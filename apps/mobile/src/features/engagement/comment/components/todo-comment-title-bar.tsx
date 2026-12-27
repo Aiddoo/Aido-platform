@@ -1,3 +1,4 @@
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { useFeedSelectedTodoId } from '@src/features/planning/todo/hooks/use-feed-params';
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
 import {
@@ -5,6 +6,10 @@ import {
   selectReportTarget,
 } from '@src/features/planning/todo/queries/todo-details.queries';
 import { useGetTodoDetailsQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
+import {
+  type ModerationAction,
+  ModerationMenu,
+} from '@src/features/social/moderation/components/moderation-menu';
 import { useAndroidBackHandler } from '@src/shared/hooks/use-android-back-handler';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
@@ -12,9 +17,6 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  BlockIcon,
-  ReportIcon,
-  SettingsListGroup,
   STACK_MENU_ICON,
   HStack,
   IconButton,
@@ -174,8 +176,6 @@ function useOwnTodoActions() {
   } as const;
 }
 
-type ModerationAction = 'report' | 'block';
-
 /** 친구 할 일의 신고·차단. 펼친 피드의 오른쪽 칸에는 네이티브 메뉴가 없어 시트로 연다 */
 function TodoModerationButton() {
   const { t } = useTranslation('moderation');
@@ -189,7 +189,7 @@ function TodoModerationButton() {
 
   const openModeration = async () => {
     const action = await openSheet<ModerationAction>((close) => (
-      <ModerationBottomSheet onChange={close} />
+      <ModerationMenu className="-mx-4" onChange={close} />
     ));
     if (action != null) {
       moderation[action]();
@@ -212,32 +212,9 @@ function TodoModerationButton() {
   );
 }
 
-function ModerationBottomSheet({ onChange }: { onChange: (action: ModerationAction) => void }) {
-  const { t } = useTranslation('moderation');
-
-  return (
-    <SettingsListGroup className="-mx-4 bg-transparent py-0">
-      <SettingsListGroup.Item
-        icon={<SettingsListGroup.Icon Icon={ReportIcon} />}
-        label={t('menu.report')}
-        hasArrow={false}
-        onPress={() => onChange('report')}
-      />
-      <SettingsListGroup.Separator />
-      <SettingsListGroup.Item
-        icon={<SettingsListGroup.Icon Icon={BlockIcon} tone="danger" />}
-        label={t('block.action')}
-        tone="danger"
-        hasArrow={false}
-        onPress={() => onChange('block')}
-      />
-    </SettingsListGroup>
-  );
-}
-
 /** 주인 이름은 차단을 확인하는 문구에 쓴다 */
 function useTodoModerationActions() {
-  const { t } = useTranslation('moderation');
+  const formatUserName = useFormatUserName();
   const [todoId] = useTodoId();
   const router = useRouter();
   const push = useNavigationTap(router.push);
@@ -256,7 +233,7 @@ function useTodoModerationActions() {
     block: () =>
       push({
         pathname: '/users/[userId]/block',
-        params: { userId: owner.id, name: owner.name ?? t('fallbackName') },
+        params: { userId: owner.id, name: formatUserName(owner.name, 'friend') },
       }),
   } as const;
 }

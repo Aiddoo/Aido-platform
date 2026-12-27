@@ -1,5 +1,5 @@
 import { useTranslation } from '@src/shared/i18n';
-import { EditIcon, SettingsListGroup } from '@src/shared/ui';
+import { SettingsListGroup, ShareIcon } from '@src/shared/ui';
 import type { ComponentProps } from 'react';
 
 import { useExportMemos } from '../hooks/use-export-memos';
@@ -16,7 +16,7 @@ export function MemoExportRow(props: MemoExportRowProps) {
 
   return (
     <SettingsListGroup.Item
-      icon={<SettingsListGroup.Icon Icon={EditIcon} />}
+      icon={<SettingsListGroup.Icon Icon={ShareIcon} />}
       label={t('export.action')}
       isDisabled={isExporting}
       onPress={exportMemos}

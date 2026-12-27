@@ -19,8 +19,10 @@ import {
   AUTOMATIC_SCROLL_EDGES,
   Box,
   Button,
+  ErrorIllustration,
   HStack,
   IconButton,
+  MoreIcon,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   ReadableContent,
@@ -28,7 +30,6 @@ import {
   StyledSafeAreaView,
   Text,
   TextSkeleton,
-  TrashIcon,
   VStack,
   MemoIllustration,
 } from '@src/shared/ui';
@@ -36,7 +37,7 @@ import { cn } from '@src/shared/utils/cn';
 import { formatCount, formatFileSize } from '@src/shared/utils/number-format';
 import { range } from 'es-toolkit';
 import { Link, useRouter } from 'expo-router';
-import { PressableFeedback } from 'heroui-native';
+import { PressableFeedback, Skeleton } from 'heroui-native';
 import type { PropsWithChildren } from 'react';
 import { ScrollView } from 'react-native';
 import { match } from 'ts-pattern';
@@ -69,7 +70,7 @@ export function VoiceNoteList() {
     ) : (
       // 저장소를 열지 못했을 뿐 녹음은 기기에 있다. 비었다고 말하지 않는다
       <Result
-        icon={<MemoIllustration />}
+        icon={<ErrorIllustration />}
         title={t('list.loadFailed')}
         testID="voice-note-list-locked"
       />
@@ -204,14 +205,7 @@ function VoiceNoteListItem({ note, soundBytes }: VoiceNoteListItemProps) {
         accessibilityLabel={t('list.menu', { title })}
         onPress={handleMenuPress}
         testID="voice-note-menu"
-        icon={
-          <TrashIcon
-            width={menuIconSize}
-            height={menuIconSize}
-            colorClassName="text-muted"
-            faceColorClassName="text-accent-face-muted"
-          />
-        }
+        icon={<MoreIcon width={menuIconSize} height={menuIconSize} colorClassName="text-muted" />}
       />
     </HStack>
   );
@@ -356,18 +350,27 @@ function VoiceNoteListLoading() {
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" scrollEnabled={false}>
       <ReadableRow className="pt-4 pb-3">
-        <VStack gap={2} className="rounded-3xl bg-surface px-5 py-5">
-          <TextSkeleton size="h1" className="w-32" />
-          <TextSkeleton size="b4" className="w-2/3" />
+        <VStack gap={16} className="rounded-3xl bg-surface px-5 py-5">
+          <VStack gap={2}>
+            <TextSkeleton size="h1" className="w-32" />
+            <TextSkeleton size="b4" className="w-2/3" />
+          </VStack>
+          <VStack gap={8}>
+            <Skeleton className="h-11 rounded-field" />
+            <RecordAllowance />
+          </VStack>
         </VStack>
       </ReadableRow>
       <ReadableRow>
         <Box className="rounded-3xl bg-surface py-1">
           {range(LOADING_ROW_COUNT).map((index) => (
-            <VStack key={index} gap={2} className="px-5 py-3">
-              <TextSkeleton size="b2" className="w-1/2" />
-              <TextSkeleton size="b4" className="w-1/3" />
-            </VStack>
+            <HStack key={index} gap={12} align="center" className="py-3 pr-13 pl-5">
+              <VStack flex={1} gap={2}>
+                <TextSkeleton size="b2" className="w-1/2" />
+                <TextSkeleton size="b4" className="w-1/3" />
+              </VStack>
+              <TextSkeleton size="b4" className="w-12" />
+            </HStack>
           ))}
         </Box>
       </ReadableRow>

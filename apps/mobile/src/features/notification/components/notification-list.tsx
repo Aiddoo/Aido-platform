@@ -1,6 +1,7 @@
 import { NOTIFICATION_CATEGORY } from '@aido/api/vocabulary';
 import { useLogger } from '@src/bootstrap/providers/di-context';
 import { useEntitlementGate } from '@src/features/billing/subscription/hooks/use-entitlement-gate';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { createCheerMessageReportTarget } from '@src/features/social/moderation/domains/user-report.model';
 import { useTrack } from '@src/shared/analytics';
 import { DEFAULT_PAGE_SIZE } from '@src/shared/constants/page-size';
@@ -375,7 +376,7 @@ function useResolveInboxDestination() {
 
 /** 받은 응원이면 그 메시지를 신고하는 화면을 연다. 응원이 아니면 행에 길게 누르기를 달지 않는다 */
 function useReportCheer({ receivedCheer, body }: Notification) {
-  const { t } = useTranslation('moderation');
+  const formatUserName = useFormatUserName();
   const router = useRouter();
   const push = useNavigationTap(router.push);
 
@@ -389,7 +390,7 @@ function useReportCheer({ receivedCheer, body }: Notification) {
       pathname: '/users/[userId]/report',
       params: {
         userId: target.targetUserId,
-        name: receivedCheer.senderName ?? t('fallbackName'),
+        name: formatUserName(receivedCheer.senderName, 'friend'),
         targetType: target.targetType,
         targetId: target.targetId,
         content: body,

@@ -18,6 +18,7 @@ import {
   Box,
   Button,
   HStack,
+  Meter,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
@@ -51,6 +52,7 @@ import { CompletionHourChart } from './completion-hour-chart';
 import { CompletionRateHeadline } from './completion-rate-headline';
 import { DailyCompletionChart } from './daily-completion-chart';
 import { DailyValueLine } from './daily-value-line';
+import { ReportStat } from './report-stat';
 import { ReportTypeChip } from './report-type-chip';
 
 const LOADING_STAT_COUNT = 3;
@@ -99,17 +101,17 @@ function ActivityReportCards({ report, onFirstChartTap }: ActivityReportCardsPro
         <ReportPeriodLabel report={report} />
         <CompletionRateHeadline report={report} />
         <HStack gap={20} wrap="wrap">
-          <Stat
+          <ReportStat
             label={t('report.card.completed')}
             value={`${formatTodoCount(stats.completedTodos)}/${formatTodoCount(stats.totalTodos)}`}
           />
           {stats.perfectDays != null && (
-            <Stat
+            <ReportStat
               label={t('report.card.perfectDays')}
               value={t('report.card.days', { count: stats.perfectDays })}
             />
           )}
-          <Stat
+          <ReportStat
             label={t('report.card.streak')}
             value={t('report.card.days', { count: stats.streakDays })}
           />
@@ -374,7 +376,7 @@ function ActivityReportLoading() {
         <CompletionRateHeadline.Loading />
         <HStack gap={20}>
           {range(LOADING_STAT_COUNT).map((index) => (
-            <Stat.Loading key={index} />
+            <ReportStat.Loading key={index} />
           ))}
         </HStack>
       </Surface>
@@ -448,29 +450,6 @@ function ReportPeriodLabel({ report }: { report: AiReport }) {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <VStack gap={2} align="center">
-      <Text size="e1" color="muted">
-        {label}
-      </Text>
-      <Text size="b2" weight="bold" className="tabular-nums">
-        {value}
-      </Text>
-    </VStack>
-  );
-}
-
-function StatLoading() {
-  return (
-    <VStack gap={2} align="center">
-      <TextSkeleton size="e1" className="w-12" />
-      <TextSkeleton size="b2" className="w-16" />
-    </VStack>
-  );
-}
-Stat.Loading = StatLoading;
-
 function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) {
   const { t } = useTranslation('ai');
   const { locale } = useDateFormatContext();
@@ -498,12 +477,14 @@ function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) 
               {formatPercent(item.rate, locale)})
             </Text>
           </HStack>
-          <Box className="h-2 overflow-hidden rounded-full bg-track">
-            <Box
-              className="h-full rounded-full"
-              style={{ width: `${item.rate}%`, backgroundColor: item.color }}
-            />
-          </Box>
+          <Meter
+            value={item.completed}
+            maximum={item.total}
+            color={item.color}
+            size="md"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          />
         </VStack>
       ))}
     </Surface>

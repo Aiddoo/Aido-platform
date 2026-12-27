@@ -94,7 +94,7 @@ export default function InviteCodeEntryScreen() {
       >
         <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
           <ReadableContent>
-            <Box className="px-6 pt-5">
+            <Box className="px-4 pt-6">
               <H3>{t('codeEntry.headline')}</H3>
 
               <Spacing size={8} />

@@ -1,4 +1,5 @@
 import { PremiumAccessPolicy } from '@src/features/identity/user/domains/premium-access.model';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { ANIMATION } from '@src/shared/constants/animation';
 import { useEffectLevel } from '@src/shared/hooks/use-effect-level';
@@ -29,9 +30,10 @@ interface InviteWelcomeProps {
 /** 수락하고 난 뒤 달라진 것. 친구가 됐는지, 무엇을 받았는지 */
 export function InviteWelcome({ redemption }: InviteWelcomeProps) {
   const { t } = useTranslation('invite');
+  const formatUserName = useFormatUserName();
   const effectLevel = useEffectLevel();
   const { data: me } = useSuspenseQuery(useGetMeQueryOptions());
-  const name = redemption.inviter.name ?? t('card.unnamedInviter');
+  const name = formatUserName(redemption.inviter.name, 'friend');
   const isRequested = InviteRedemptionPolicy.isFriendRequestOnly(redemption);
 
   return (

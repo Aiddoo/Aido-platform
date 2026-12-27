@@ -108,7 +108,8 @@ export default function EmailLoginScreen() {
                 <Input
                   ref={ref}
                   testID="email-login-email"
-                  placeholder={t('emailLogin.emailPlaceholder')}
+                  label={t('signUp.emailLabel')}
+                  placeholder={t('signUp.emailPlaceholder')}
                   value={value}
                   onChange={onChange}
                   onBlur={onBlur}
@@ -142,7 +143,8 @@ export default function EmailLoginScreen() {
                 <PasswordInput
                   testID="email-login-password"
                   ref={ref}
-                  placeholder={t('emailLogin.passwordPlaceholder')}
+                  label={t('signUp.passwordLabel')}
+                  placeholder={t('signUp.passwordPlaceholder')}
                   value={value}
                   onChange={onChange}
                   onBlur={onBlur}

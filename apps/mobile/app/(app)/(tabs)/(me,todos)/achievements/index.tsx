@@ -17,6 +17,7 @@ import {
   QueryErrorBoundary,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
+  ReadableContent,
   Spacing,
   StyledSafeAreaView,
   Text,
@@ -52,14 +53,16 @@ export default function AchievementsScreen() {
           </Suspense>
         </QueryErrorBoundary>
 
-        <QueryErrorBoundary
-          resetKeys={[selectedYear, currentYear]}
-          fallback={AchievementsScreen.Error}
-        >
-          <Suspense fallback={<WeeklyAchievementList.Loading header={<AchievementOverview />} />}>
-            <WeeklyAchievementList header={<AchievementOverview />} />
-          </Suspense>
-        </QueryErrorBoundary>
+        <ReadableContent flex={1}>
+          <QueryErrorBoundary
+            resetKeys={[selectedYear, currentYear]}
+            fallback={AchievementsScreen.Error}
+          >
+            <Suspense fallback={<WeeklyAchievementList.Loading header={<AchievementOverview />} />}>
+              <WeeklyAchievementList header={<AchievementOverview />} />
+            </Suspense>
+          </QueryErrorBoundary>
+        </ReadableContent>
       </StyledSafeAreaView>
     </>
   );

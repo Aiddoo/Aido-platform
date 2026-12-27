@@ -1,6 +1,6 @@
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { AppSquareIcon, KeyIcon, NameIcon, SettingsListGroup } from '@src/shared/ui';
+import { FriendsIcon, KeyIcon, NameIcon, SettingsListGroup } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import type { ComponentProps } from 'react';
@@ -19,7 +19,7 @@ export function AccountSettingsList(props: AccountSettingsListProps) {
   return (
     <SettingsListGroup {...props}>
       <SettingsListGroup.Item
-        icon={<SettingsListGroup.Icon Icon={AppSquareIcon} />}
+        icon={<SettingsListGroup.Icon Icon={FriendsIcon} />}
         label={t('titles.profileImage')}
         onPress={() => push('/settings/profile-image')}
       />

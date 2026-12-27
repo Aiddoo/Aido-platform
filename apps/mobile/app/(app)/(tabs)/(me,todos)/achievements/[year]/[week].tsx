@@ -3,7 +3,7 @@ import { useAchievementWeek } from '@src/features/insights/achievement/hooks/use
 import { achievementParamsSchema } from '@src/features/insights/achievement/schemas/achievement-params.schema';
 import { useRouteParamsOrRedirect } from '@src/shared/hooks/use-route-params-or-redirect';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, QueryErrorBoundary, SafeAreaScrollView } from '@src/shared/ui';
+import { QueryErrorBoundary, ReadableContent, SafeAreaScrollView } from '@src/shared/ui';
 import { Stack } from 'expo-router';
 import { Suspense } from 'react';
 
@@ -32,7 +32,7 @@ function AchievementDetailScreen() {
         className="flex-1 bg-background"
         contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
       >
-        <Box className="grow justify-center px-4">
+        <ReadableContent className="grow justify-center px-4">
           <QueryErrorBoundary
             resetKeys={[year, week]}
             fallback={WeeklyAchievementCertificate.Error}
@@ -41,7 +41,7 @@ function AchievementDetailScreen() {
               <WeeklyAchievementCertificate />
             </Suspense>
           </QueryErrorBoundary>
-        </Box>
+        </ReadableContent>
       </SafeAreaScrollView>
     </>
   );

@@ -30,7 +30,6 @@
     "code": "Invite code {{code}}",
     "signUp": "Join and become friends",
     "login": "I have an account · Sign in",
-    "unnamedInviter": "Your friend",
     "existingAccountNote": "Premium rewards go to friends who just joined",
     "redeemWithReward_one": "Become friends and get {{count}} day of Premium",
     "redeemWithReward_other": "Become friends and get {{count}} days of Premium",
@@ -154,7 +153,7 @@
     "message_other": "Let's do our to-dos together on Aido! Join and get {{count}} days of Premium.",
     "dialogTitle": "Send invite link"
   },
-  "toast": {
+  "toasts": {
     "linkCopied": "Link copied",
     "codeCopied": "Invite code copied",
     "rotated": "New invite link created",
@@ -196,7 +195,7 @@
     "rewardAfterSubscription": "It starts when your subscription ends",
     "rewardAfterCurrentReward": "It starts when your current reward ends",
     "notificationContext": "When a friend finishes a to-do",
-    "notificationButton": "Notify me",
+    "notificationButton": "Turn on notifications",
     "notificationOn": "Friend updates are on",
     "createFirstTodo": "Make your first to-do",
     "openFriendFeed": "See your friend's to-dos",

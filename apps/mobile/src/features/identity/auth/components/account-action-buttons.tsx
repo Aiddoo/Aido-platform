@@ -83,7 +83,7 @@ export function AccountActionButtons(props: AccountActionButtonsProps) {
 function AccountActionButtonsLoading() {
   return (
     <Box accessibilityState={{ busy: true }} className="items-center">
-      <TextSkeleton size="b4" className="w-40" />
+      <TextSkeleton size="b3" className="w-40" />
     </Box>
   );
 }

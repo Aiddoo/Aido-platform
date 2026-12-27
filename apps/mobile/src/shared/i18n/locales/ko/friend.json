@@ -1,7 +1,6 @@
 {
   "screenTitle": "친구 관리",
-  "fallbackName": "친구",
-  "toast": {
+  "toasts": {
     "requestSent": "친구 요청을 보냈어요",
     "requestAccepted": "친구 요청을 수락했어요",
     "requestRejected": "친구 요청을 거절했어요",
@@ -9,7 +8,7 @@
   },
   "deleteDialog": {
     "title": "{{name}}님을 친구에서 삭제할까요?",
-    "description": "서로의 할 일이 보이지 않아요"
+    "description": "서로의 할 일이 보이지 않아요."
   },
   "tabs": {
     "friends": "친구 목록",

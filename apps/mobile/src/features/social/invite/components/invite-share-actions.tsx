@@ -74,7 +74,7 @@ function InviteShareButtons({ isDisabled, isCopied, onShare }: InviteShareButton
         onPress={() => onShare('kakao')}
       >
         <KakaoIcon width={kakaoIconSize} height={kakaoIconSize} />
-        <Button.Label className="text-black">{t('share.kakao')}</Button.Label>
+        <Button.Label className="text-kakao-foreground">{t('share.kakao')}</Button.Label>
       </Button>
 
       {/* 글자가 커서 한 줄에 둘이 들어가지 않으면 다음 줄로 내려간다 */}

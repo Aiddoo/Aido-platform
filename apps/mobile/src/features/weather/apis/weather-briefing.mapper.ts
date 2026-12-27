@@ -18,6 +18,7 @@ export function toWeatherBriefingTodo(
     localTime,
     scheduledAt: localTime == null ? null : toZonedInstant({ date, time: localTime, timezone }),
     completed: todo.completed,
+    priority: todo.priority,
     subTodoProgress: SubTodoPolicy.hasSubTodos(todo.subTodos)
       ? SubTodoPolicy.getSubTodoStats(todo.subTodos)
       : null,

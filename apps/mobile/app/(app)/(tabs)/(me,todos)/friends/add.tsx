@@ -55,7 +55,7 @@ export default function FriendAddScreen() {
   return (
     <Box className="flex-1 bg-background">
       <FormScrollView
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 24 }}
         bounces={false}
         alwaysBounceVertical={false}
         overScrollMode="never"
@@ -92,36 +92,40 @@ export default function FriendAddScreen() {
               control={form.control}
               name="userTag"
               render={({
-                field: { onChange, value, ref },
-                fieldState: { error },
+                field: { onChange, onBlur, value, ref },
+                fieldState,
                 formState: { isSubmitting, isSubmitSuccessful, isValid },
-              }) => (
-                <Input
-                  ref={ref}
-                  testID="friend-tag-input"
-                  label={t('add.tagLabel')}
-                  placeholder="ABC12345"
-                  value={value}
-                  // 태그는 영문 대문자·숫자라 한글 자판 대신 영문 자판을 띄우고, 소문자로 쳐도 대문자로 맞춘다
-                  onChange={(text) => onChange(text.toUpperCase())}
-                  autoFocus
-                  {...ASCII_CODE_TEXT_INPUT_PROPS}
-                  maxLength={USER_TAG_MAX_LENGTH}
-                  // 요청할 수 없는 태그면 완료 키가 키보드를 내린다. 요청할 때는 실패하면 바로 고쳐 쓰게 키보드를 둔다
-                  submitBehavior={isValid ? 'submit' : 'blurAndSubmit'}
-                  returnKeyType="done"
-                  isInvalid={error != null}
-                  errorMessage={resolveValidationMessage(error, {
-                    default: 'userTag.pattern',
-                    byType: { too_small: 'userTag.length', too_big: 'userTag.length' },
-                  })}
-                  onSubmitEditing={() => {
-                    if (isValid && !isSubmitting && !isSubmitSuccessful) {
-                      handleSendPress();
-                    }
-                  }}
-                />
-              )}
+              }) => {
+                const error = fieldState.isTouched ? fieldState.error : undefined;
+                return (
+                  <Input
+                    ref={ref}
+                    testID="friend-tag-input"
+                    label={t('add.tagLabel')}
+                    placeholder="ABC12345"
+                    value={value}
+                    // 태그는 영문 대문자·숫자라 한글 자판 대신 영문 자판을 띄우고, 소문자로 쳐도 대문자로 맞춘다
+                    onChange={(text) => onChange(text.toUpperCase())}
+                    onBlur={onBlur}
+                    autoFocus
+                    {...ASCII_CODE_TEXT_INPUT_PROPS}
+                    maxLength={USER_TAG_MAX_LENGTH}
+                    // 요청할 수 없는 태그면 완료 키가 키보드를 내린다. 요청할 때는 실패하면 바로 고쳐 쓰게 키보드를 둔다
+                    submitBehavior={isValid ? 'submit' : 'blurAndSubmit'}
+                    returnKeyType="done"
+                    isInvalid={error != null}
+                    errorMessage={resolveValidationMessage(error, {
+                      default: 'userTag.pattern',
+                      byType: { too_small: 'userTag.length', too_big: 'userTag.length' },
+                    })}
+                    onSubmitEditing={() => {
+                      if (isValid && !isSubmitting && !isSubmitSuccessful) {
+                        handleSendPress();
+                      }
+                    }}
+                  />
+                );
+              }}
             />
           </ReadableContent>
         </StyledSafeAreaView>

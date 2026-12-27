@@ -78,7 +78,8 @@ export function CategoryColorInput({
                 <PlusIcon
                   width={PLUS_ICON_SIZE}
                   height={PLUS_ICON_SIZE}
-                  colorClassName="text-foreground"
+                  colorClassName="text-muted"
+                  faceColorClassName="text-default"
                 />
               )}
             </Box>

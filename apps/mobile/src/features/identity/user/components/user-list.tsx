@@ -112,9 +112,14 @@ interface UserListItemLoadingProps {
   hasSubtitle?: boolean;
   /** 줄 끝 버튼의 자리 */
   actions?: ReactNode;
+  className?: string;
 }
 
-function UserListItemLoading({ hasSubtitle = false, actions }: UserListItemLoadingProps) {
+function UserListItemLoading({
+  hasSubtitle = false,
+  actions,
+  className,
+}: UserListItemLoadingProps) {
   return (
     <ListRow
       left={<Skeleton className="size-11 rounded-full" />}
@@ -125,13 +130,13 @@ function UserListItemLoading({ hasSubtitle = false, actions }: UserListItemLoadi
         />
       }
       right={actions}
-      className={USER_ROW_CLASS_NAME}
+      className={cn(USER_ROW_CLASS_NAME, className)}
     />
   );
 }
 UserListItem.Loading = UserListItemLoading;
 
-interface UserListLoadingProps extends UserListItemLoadingProps {
+interface UserListLoadingProps extends Omit<UserListItemLoadingProps, 'className'> {
   rows?: number;
   ListHeaderComponent?: ReactNode;
   /** 헤더 inset·키보드 inset처럼 화면이 스크롤 부모에 요구하는 값 */

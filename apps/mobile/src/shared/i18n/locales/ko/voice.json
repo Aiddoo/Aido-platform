@@ -42,16 +42,16 @@
   },
   "progress": {
     "splitting": "정리하고 있어요",
-    "adding": "할 일을 적고 있어요"
+    "adding": "할 일을 추가하고 있어요"
   },
   "added": {
-    "whole": "{{schedule}} · 할 일 하나로 적었어요",
-    "several": "할 일 {{count}}개를 적었어요",
+    "whole": "{{schedule}} · 할 일 하나로 추가했어요",
+    "several": "할 일 {{count}}개를 추가했어요",
     "subTodos": "하위 {{count}}개",
     "undoFailed": "되돌리지 못했어요"
   },
   "reopenable": {
-    "set-aside": "적지 않았어요",
+    "set-aside": "추가하지 않았어요",
     "earlier": "아까 들은 말이 있어요"
   },
   "credit": {

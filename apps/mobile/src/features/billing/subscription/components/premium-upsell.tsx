@@ -5,14 +5,15 @@ import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
 import {
   ArrowRightIcon,
+  BottomSheet,
   Button,
-  H4,
   HStack,
   Meter,
   QueryErrorBoundary,
   QueryErrorFallback,
   Text,
   TextButton,
+  TextSkeleton,
   VStack,
 } from '@src/shared/ui';
 import { formatCount } from '@src/shared/utils/number-format';
@@ -43,20 +44,14 @@ export function PremiumUpsell({ feature, title, description }: PremiumUpsellProp
     <VStack gap={20} testID="premium-upsell-sheet">
       <VStack gap={12} align="center">
         <PremiumFeatureIcon feature={feature} />
-        <H4 align="center" textBreakStrategy="highQuality">
-          {title}
-        </H4>
-        {description != null && (
-          <Text size="b3" color="muted" align="center">
-            {description}
-          </Text>
-        )}
+        <BottomSheet.Title>{title}</BottomSheet.Title>
+        {description != null && <BottomSheet.Description>{description}</BottomSheet.Description>}
       </VStack>
 
       {/* 숫자를 못 읽어도 제목과 버튼만으로 안내는 끝나 자리를 비운다 */}
       {description == null && (
         <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
-          <Suspense fallback={<PremiumUpsell.Loading />}>
+          <Suspense fallback={<PremiumUpsell.Loading feature={feature} />}>
             <PremiumUpsell.Unlock feature={feature} />
           </Suspense>
         </QueryErrorBoundary>
@@ -112,9 +107,7 @@ function PremiumUpsellUnlock({ feature }: { feature: EntitlementFeature }) {
 
   return match(feature)
     .with('AI_REPORT', 'AI_SUGGESTION', 'CUSTOM_REMINDER_TIME', 'APP_ICON', (lockedFeature) => (
-      <Text size="b3" color="muted" align="center">
-        {t(getLockedDescriptionKey(lockedFeature))}
-      </Text>
+      <BottomSheet.Description>{t(getLockedDescriptionKey(lockedFeature))}</BottomSheet.Description>
     ))
     .with('AI_PARSE', 'VOICE_NOTE', 'CHEER', 'NUDGE', 'FRIEND', 'TODO_CATEGORY', (limitFeature) => (
       <VStack gap={16}>
@@ -127,11 +120,25 @@ function PremiumUpsellUnlock({ feature }: { feature: EntitlementFeature }) {
 }
 PremiumUpsell.Unlock = PremiumUpsellUnlock;
 
-function PremiumUpsellLoading() {
+/** 막대는 다 썼을 때만 있어 자리를 잡지 않는다 */
+function PremiumUpsellLoading({ feature }: { feature: EntitlementFeature }) {
   return (
-    <VStack gap={16} accessibilityState={{ busy: true }}>
-      <Skeleton className="h-2 rounded-full" />
-      <Skeleton className="h-16 rounded-3xl" />
+    <VStack accessibilityState={{ busy: true }}>
+      {match(feature)
+        .with('AI_REPORT', 'AI_SUGGESTION', 'CUSTOM_REMINDER_TIME', 'APP_ICON', () => (
+          <TextSkeleton size="b3" className="w-48 self-center" />
+        ))
+        .with(
+          'AI_PARSE',
+          'VOICE_NOTE',
+          'CHEER',
+          'NUDGE',
+          'FRIEND',
+          'TODO_CATEGORY',
+          'CALENDAR_IMPORT',
+          () => <Skeleton className="h-16 rounded-3xl" />,
+        )
+        .exhaustive()}
     </VStack>
   );
 }

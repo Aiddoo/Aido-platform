@@ -78,4 +78,4 @@
 | `SHEET_RADIUS`  | 34     | 시트. 네이티브 값이라 토큰이 아니라 상수다 |
 | `rounded-full`  | 원     | 작은 버튼, 칩, 탭, 아바타                  |
 
-- 쓰는 단계는 이 넷이다(`aido/no-legacy-token`). `--radius-xl`·`--radius-2xl`은 heroui 부품(Chip·TagGroup·Slider·Menu) 안 모서리를 맞추려고 값만 정해 둔 것이라 우리 코드에서 쓰지 않는다. 크기에 맞춘 임의 값은 그 줄에 이유를 적고 둔다: 앱 아이콘 썸네일 `rounded-[10px]`(40의 1/4), 날씨 체크박스 `rounded-[7px]`(22 칸에 기본 체크박스 비율), 날씨 장면의 칸·알약 값.
+- 쓰는 단계는 이 넷이다(`aido/no-legacy-token`). `--radius-xl`·`--radius-2xl`은 heroui 부품(Chip·TagGroup·Slider·Menu) 안 모서리를 맞추려고 값만 정해 둔 것이라 우리 코드에서 쓰지 않는다. 크기에 맞춘 임의 값은 그 줄에 이유를 적고 둔다: 앱 아이콘 썸네일 `rounded-[10px]`(40의 1/4), 날씨 장면의 칸·알약 값.

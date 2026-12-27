@@ -61,7 +61,6 @@
   },
   "subscriber": {
     "benefitsTitle": "이용 중인 혜택",
-    "manageButton": "구독 관리 (스토어 설정)",
     "manageOpenFailed": "스토어 구독 관리를 열지 못했어요. 스토어 앱의 구독 메뉴에서 확인해주세요",
     "restoreButton": "이전 구매 복원",
     "subscribeAfterGrantButton": "구독하고 계속 쓰기",
@@ -118,7 +117,8 @@
   },
   "paymentUnconfirmed": {
     "title": "결제가 확인되지 않았어요",
-    "description": "{{date}}까지 결제 수단을 확인해주세요"
+    "description": "{{date}}까지 결제 수단을 확인해주세요",
+    "action": "결제 수단 확인하기"
   },
   "receipt": {
     "paid": {
@@ -220,7 +220,7 @@
     "refillToday": "오늘 중에 다시 {{amount}}번 생겨요",
     "refillTomorrow": "내일 다시 {{amount}}번 생겨요",
     "refillOn": "{{date}}에 다시 {{amount}}번 생겨요",
-    "notCharged": "횟수는 차감되지 않았어요"
+    "notCharged": "횟수는 차감되지 않았어요."
   },
   "quota": {
     "summaryTitle": "이번 달 AI 사용량",
@@ -272,7 +272,7 @@
         "term": "자주 하는 일을 찾아 반복 할 일로 제안해줘요."
       },
       "voiceNote": {
-        "label": "녹음 AI 요약",
+        "label": "녹음 정리",
         "term": "녹음하면 요약과 해야 할 일을 찾아줘요. 녹음 파일은 아이두 서버로 보내지 않아요."
       },
       "friend": {

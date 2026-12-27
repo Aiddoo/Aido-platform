@@ -4,7 +4,8 @@ import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { WordWrapText } from '@src/shared/ui';
+import { useFontScale } from '@src/shared/providers/font-scale-provider';
+import { getTextMetrics, getTouchTargetInset, WordWrapText } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { PressableFeedback } from 'heroui-native';
 import type { ComponentProps } from 'react';
@@ -27,6 +28,7 @@ export function ImportFreePlanNotice({
   ...props
 }: ImportFreePlanNoticeProps) {
   const { t } = useTranslation('todoImport');
+  const { fontScale } = useFontScale();
   const todayKey = useTodayKey();
   const dateFormatContext = useDateFormatContext();
   const { data: snapshot } = useQuery(useGetEntitlementsQueryOptions());
@@ -64,8 +66,12 @@ export function ImportFreePlanNotice({
     );
   }
 
+  // 한 줄일 때도 44가 되게 위아래만 넓힌다
+  const verticalInset = getTouchTargetInset(getTextMetrics('b4', fontScale).lineHeight);
+
   return (
     <PressableFeedback
+      hitSlop={{ top: verticalInset, bottom: verticalInset }}
       accessibilityRole="button"
       accessibilityHint={t('range.freeUntilHint')}
       onPress={onPremiumPress}

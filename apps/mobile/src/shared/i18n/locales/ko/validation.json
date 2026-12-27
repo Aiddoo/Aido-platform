@@ -8,8 +8,8 @@
     "mismatch": "비밀번호가 일치하지 않아요",
     "incorrect": "이메일 또는 비밀번호를 확인해주세요"
   },
-  "nickname": {
-    "required": "닉네임을 입력해주세요",
+  "name": {
+    "required": "이름을 입력해주세요",
     "tooLong": "이름은 {{count}}자 이내로 입력해주세요"
   },
   "userTag": {

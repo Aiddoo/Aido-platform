@@ -1,5 +1,6 @@
 import { useHaptics } from '@src/bootstrap/providers/di-context';
 import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { todoCompletionWritesFilter } from '@src/features/planning/todo/queries/todo-cache';
 import { ANIMATION } from '@src/shared/constants/animation';
 import { formatRelativeTimeLabel } from '@src/shared/date/format/date-labels';
@@ -45,14 +46,23 @@ import {
   useGetNudgeInteractionAvailabilityQueryOptions,
   useGetNudgeThanksPreviewInfiniteQueryOptions,
 } from '../queries/todo-nudge.queries';
-import { formatNudgeUserName } from '../utils/nudge-user-name.view-model';
 
 const VISIBLE_AVATAR_COUNT = 2;
 const HEART_SPRING = { damping: 12, stiffness: 320 } as const;
 
+/** 겹친 얼굴의 테두리는 카드 바탕과 같은 색이라야 얼굴이 나뉘어 보인다 */
+const SURFACE_CLASS_NAME = {
+  screen: { card: 'bg-surface', avatar: 'border-surface' },
+  sheet: { card: 'bg-surface-secondary', avatar: 'border-surface-secondary' },
+} as const;
+
+type ThanksSummarySurface = keyof typeof SURFACE_CLASS_NAME;
+
 interface ThanksSummaryRowProps {
   todoId: number;
   onOpenThanks: () => void;
+  /** 카드를 놓는 바탕. 시트 바탕은 화면 카드와 색이 같다 */
+  surface?: ThanksSummarySurface;
 }
 
 /** 두 번 조회해야 보일지 알아 로딩 자리를 잡지 않는다. 완료 저장 중에는 서버가 아직 완료 전이라 묻지 않는다 */
@@ -67,7 +77,11 @@ export function ThanksSummaryRow(props: ThanksSummaryRowProps) {
   return <ThanksSummaryRow.Preview {...props} />;
 }
 
-function ThanksSummaryRowPreview({ todoId, onOpenThanks }: ThanksSummaryRowProps) {
+function ThanksSummaryRowPreview({
+  todoId,
+  onOpenThanks,
+  surface = 'screen',
+}: ThanksSummaryRowProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const { data: thanksPreviewPages } = useSuspenseInfiniteQuery(
@@ -89,7 +103,8 @@ function ThanksSummaryRowPreview({ todoId, onOpenThanks }: ThanksSummaryRowProps
     .with('NONE', () => null)
     .with('PENDING', () => (
       <ThanksSummaryCard
-        left={<RecipientAvatars recipients={preview.items} />}
+        surface={surface}
+        left={<RecipientAvatars recipients={preview.items} surface={surface} />}
         contents={
           <>
             <CardTitle>
@@ -112,6 +127,7 @@ function ThanksSummaryRowPreview({ todoId, onOpenThanks }: ThanksSummaryRowProps
     ))
     .with('SENT', () => (
       <ThanksSummaryCard
+        surface={surface}
         left={<SentHeart style={heartStyle} />}
         contents={
           <>
@@ -125,6 +141,7 @@ function ThanksSummaryRowPreview({ todoId, onOpenThanks }: ThanksSummaryRowProps
     ))
     .with('SENT_WITH_PENDING', () => (
       <ThanksSummaryCard
+        surface={surface}
         left={<SentHeart style={heartStyle} />}
         contents={
           <>
@@ -202,13 +219,14 @@ function useThanksCelebration(thankedRecipientCount: number) {
 }
 
 interface ThanksSummaryCardProps {
+  surface: ThanksSummarySurface;
   left: ReactNode;
   contents: ReactNode;
   /** 글자가 아주 크면 아래로 내려가 한 줄을 다 쓴다 */
   right?: ReactNode;
 }
 
-function ThanksSummaryCard({ left, contents, right }: ThanksSummaryCardProps) {
+function ThanksSummaryCard({ surface, left, contents, right }: ThanksSummaryCardProps) {
   const { fontScale } = useFontScale();
   const isRightStacked = fontScale === 'xlarge';
 
@@ -219,7 +237,7 @@ function ThanksSummaryCard({ left, contents, right }: ThanksSummaryCardProps) {
         align="center"
         gap={12}
         wrap={isRightStacked ? 'wrap' : 'nowrap'}
-        className="min-h-16 rounded-3xl bg-default py-3 pr-3 pl-4"
+        className={cn('min-h-16 rounded-3xl py-3 pr-3 pl-4', SURFACE_CLASS_NAME[surface].card)}
       >
         {left}
         <VStack flex={1} gap={2} className="min-w-0">
@@ -247,14 +265,21 @@ function CardDescription({ children }: { children: string }) {
   );
 }
 
-function RecipientAvatars({ recipients }: { recipients: NudgeThanksRecipient[] }) {
+interface RecipientAvatarsProps {
+  recipients: NudgeThanksRecipient[];
+  surface: ThanksSummarySurface;
+}
+
+function RecipientAvatars({ recipients, surface }: RecipientAvatarsProps) {
+  const formatUserName = useFormatUserName();
+
   return (
     <HStack accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {recipients.slice(0, VISIBLE_AVATAR_COUNT).map((recipient, index) => (
         <Box key={recipient.id} className={cn(index > 0 && '-ml-2')}>
           <UserAvatar
-            alt={formatNudgeUserName(recipient.name, recipient.userTag)}
-            className="size-8 border-2 border-default"
+            alt={formatUserName(recipient.name, 'friend')}
+            className={cn('size-8 border-2', SURFACE_CLASS_NAME[surface].avatar)}
             profileImage={recipient.profileImage}
           />
         </Box>

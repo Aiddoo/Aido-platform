@@ -5,6 +5,7 @@ import {
   Box,
   Button,
   HStack,
+  MicIcon,
   QueryErrorBoundary,
   QueryErrorFallback,
   Spacing,
@@ -111,6 +112,7 @@ export function QuickVoice({
               />
               <CoachmarkPopover
                 kind="quick-voice"
+                Icon={MicIcon}
                 title={t('coach.title')}
                 description={t('coach.description')}
                 placement="top"
@@ -263,10 +265,7 @@ function QuickVoicePillButton({ className, ...props }: ComponentProps<typeof But
     <Button
       variant="tertiary"
       size="md"
-      className={cn(
-        'rounded-full border border-separator bg-overlay shadow-[0px_4px_14px_rgba(0,0,0,0.1)]',
-        className,
-      )}
+      className={cn('rounded-full border border-separator bg-overlay shadow-floating', className)}
       {...props}
     />
   );

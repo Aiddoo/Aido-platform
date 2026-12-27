@@ -1,10 +1,12 @@
+import { useHaptics } from '@src/bootstrap/providers/di-context';
 import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
 import { useEntitlementGate } from '@src/features/billing/subscription/hooks/use-entitlement-gate';
 import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
+import { PICKER_CHIP_HIT_SLOP } from '@src/features/planning/todo/components/picker-chips';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { getTouchTargetInset, HStack, LockIcon, VStack } from '@src/shared/ui';
+import { HStack, LockIcon, VStack } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Skeleton, TagGroup } from 'heroui-native';
 import type { ComponentProps } from 'react';
@@ -18,13 +20,7 @@ import {
 import { getRangePresetLabelKey } from '../utils/todo-import.view-model';
 import { ImportFreePlanNotice } from './import-free-plan-notice';
 
-// heroui TagGroup lg의 높이(글줄 21 + 위아래 6씩). 가로는 글자 폭이라 옆 칩과 겹치지 않게 위아래만 넓힌다
-const CHIP_HEIGHT_PT = 33;
 const LOCK_ICON_SIZE = 14;
-const CHIP_HIT_SLOP = {
-  top: getTouchTargetInset(CHIP_HEIGHT_PT),
-  bottom: getTouchTargetInset(CHIP_HEIGHT_PT),
-};
 
 interface ImportEndDateChipsProps {
   // 칩은 첫날부터 센 기간의 끝 날을 고른다
@@ -96,6 +92,7 @@ interface ChipProps {
 // 하나만 고르는 칩이라 목록이 아니라 라디오로 읽힌다
 function ImportEndDateChipsChip({ id, isSelected, isLocked }: ChipProps) {
   const { t } = useTranslation('todoImport');
+  const haptics = useHaptics();
   const fontScaledSize = useFontScaledSize();
   const iconSize = fontScaledSize(LOCK_ICON_SIZE);
   const label = t(getRangePresetLabelKey(id));
@@ -103,10 +100,11 @@ function ImportEndDateChipsChip({ id, isSelected, isLocked }: ChipProps) {
   return (
     <TagGroup.Item
       id={id}
-      hitSlop={CHIP_HIT_SLOP}
+      hitSlop={PICKER_CHIP_HIT_SLOP}
       role="radio"
       accessibilityState={{ checked: isSelected }}
       accessibilityLabel={isLocked ? t('range.lockedPreset', { label }) : label}
+      onPress={() => haptics.selection()}
     >
       {isLocked && (
         <LockIcon
@@ -125,9 +123,11 @@ ImportEndDateChips.Chip = ImportEndDateChipsChip;
 function ImportEndDateChipsLoading() {
   return (
     <HStack gap={8} className="flex-wrap">
-      <Skeleton className="h-[33px] w-14 rounded-3xl" />
-      <Skeleton className="h-[33px] w-16 rounded-3xl" />
-      <Skeleton className="h-[33px] w-16 rounded-3xl" />
+      <Skeleton className="h-8.25 w-14 rounded-3xl" />
+      <Skeleton className="h-8.25 w-16 rounded-3xl" />
+      <Skeleton className="h-8.25 w-16 rounded-3xl" />
+      <Skeleton className="h-8.25 w-16 rounded-3xl" />
+      <Skeleton className="h-8.25 w-14 rounded-3xl" />
     </HStack>
   );
 }

@@ -309,8 +309,8 @@ function UserInfoStep({ form, step, onNext }: UserInfoStepProps) {
               return (
                 <Input
                   ref={ref}
-                  label={t('auth:signUp.nicknameLabel')}
-                  placeholder={t('auth:signUp.nicknamePlaceholder')}
+                  label={t('auth:signUp.nameLabel')}
+                  placeholder={t('auth:signUp.namePlaceholder')}
                   value={value}
                   onChange={onChange}
                   onBlur={onBlur}
@@ -320,8 +320,8 @@ function UserInfoStep({ form, step, onNext }: UserInfoStepProps) {
                   returnKeyType="next"
                   isInvalid={error != null}
                   errorMessage={resolveValidationMessage(error, {
-                    default: 'nickname.required',
-                    byType: { too_big: 'nickname.tooLong' },
+                    default: 'name.required',
+                    byType: { too_big: 'name.tooLong' },
                   })}
                   onSubmitEditing={openNextStep}
                 />
@@ -446,7 +446,7 @@ function PasswordStep({ form, step, isTermsOpen, onNext }: PasswordStepProps) {
                 );
               }}
             />
-            <Spacing size={20} />
+            <Spacing size={8} />
           </RevealedField>
         )}
 
@@ -459,7 +459,7 @@ function PasswordStep({ form, step, isTermsOpen, onNext }: PasswordStepProps) {
             render={({ field: { ref, onChange, onBlur, value }, fieldState }) => {
               const error = fieldState.isTouched ? fieldState.error : undefined;
               return (
-                <VStack gap={8}>
+                <VStack gap={4}>
                   <PasswordInput
                     ref={ref}
                     label={t('signUp.passwordLabel')}

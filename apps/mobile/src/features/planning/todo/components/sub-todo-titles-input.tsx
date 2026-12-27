@@ -161,7 +161,7 @@ export function SubTodoTitlesInput({ ref, value, onChange, onLeave }: SubTodoTit
         );
       })}
       {!hasSubTodoRoom(value.length) && (
-        <Text size="e1" color="muted" className="py-2 pl-14">
+        <Text size="e1" color="muted" className="py-2 pl-13.5">
           {t('subTodo.limitReached', { limit: TODO_ITEM_LIMITS.MAX_PER_TODO })}
         </Text>
       )}

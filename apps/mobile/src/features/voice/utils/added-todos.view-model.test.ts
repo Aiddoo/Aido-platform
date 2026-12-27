@@ -54,7 +54,7 @@ describe('formatAddedTodos', () => {
     const result = formatAddedTodos({ origin: 'whole', todos: [added] }, CONTEXT);
 
     // Then
-    expect(result).toBe('내일 · 할 일 하나로 적었어요');
+    expect(result).toBe('내일 · 할 일 하나로 추가했어요');
   });
 
   it('여럿을 적으면 몇 개인지만 알린다', () => {
@@ -65,6 +65,6 @@ describe('formatAddedTodos', () => {
     const result = formatAddedTodos({ origin: 'plan', todos }, CONTEXT);
 
     // Then
-    expect(result).toBe('할 일 2개를 적었어요');
+    expect(result).toBe('할 일 2개를 추가했어요');
   });
 });

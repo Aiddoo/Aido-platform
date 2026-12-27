@@ -9,8 +9,8 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   TextArea,
+  BottomSheet,
   Button,
-  H4,
   KeyboardBottomSheet,
   Text,
   VStack,
@@ -176,12 +176,10 @@ function NudgeMessageBottomSheet({
       }
     >
       <VStack gap={16}>
-        {/* 오른쪽 고양이가 긴 제목을 가리지 않게 그 폭만큼 비운다 */}
-        <VStack gap={2} className="pr-22">
-          <Text size="b3" color="muted">
-            {caption}
-          </Text>
-          <H4>{t('nudge.sheetTitle')}</H4>
+        {/* 오른쪽 고양이가 긴 제목을 가리지 않게 그 폭만큼 비우고, 글은 가운데가 아니라 왼쪽에 맞춘다 */}
+        <VStack gap={4} className="pr-22">
+          <BottomSheet.Title className="text-left">{t('nudge.sheetTitle')}</BottomSheet.Title>
+          <BottomSheet.Description align="start">{caption}</BottomSheet.Description>
         </VStack>
 
         <Box>

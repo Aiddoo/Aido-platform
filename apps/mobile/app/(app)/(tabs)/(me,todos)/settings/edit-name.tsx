@@ -112,7 +112,11 @@ function EditName() {
               returnKeyType="done"
               isInvalid={error != null}
               counter={
-                <Text size="b4" color="muted" className="tabular-nums">
+                <Text
+                  size="e1"
+                  color={error?.type === 'too_big' ? 'danger' : 'muted'}
+                  className="tabular-nums"
+                >
                   {value.length}/{USER_PROFILE_LIMITS.NAME_MAX_LENGTH}
                 </Text>
               }

@@ -94,7 +94,7 @@ function QueryErrorFallbackInline({
       >
         {message}
       </Text>
-      <InlineRetryButton onPress={reset} />
+      <QueryErrorFallbackInlineRetryButton onPress={reset} />
     </HStack>
   );
 }
@@ -103,8 +103,17 @@ QueryErrorFallback.Inline = QueryErrorFallbackInline;
 const RETRY_ICON_SIZE = 14;
 const RETRY_TEXT_SIZE = 'b4';
 
+interface QueryErrorFallbackInlineRetryButtonProps {
+  onPress: () => void;
+  /** 옆에 안내 글이 없어 "다시 시도"만으로 무엇인지 알 수 없을 때 읽을 말 */
+  accessibilityLabel?: string;
+}
+
 /** 안내 글보다 무겁지 않게 바탕 없이 글자와 화살표만 둔다. 누르는 자리는 44로 넓힌다 */
-function InlineRetryButton({ onPress }: { onPress: () => void }) {
+function QueryErrorFallbackInlineRetryButton({
+  onPress,
+  accessibilityLabel,
+}: QueryErrorFallbackInlineRetryButtonProps) {
   const { t } = useTranslation('common');
   const { fontScale } = useFontScale();
   const fontScaledSize = useFontScaledSize();
@@ -116,6 +125,7 @@ function InlineRetryButton({ onPress }: { onPress: () => void }) {
   return (
     <LinkButton
       className="gap-1"
+      accessibilityLabel={accessibilityLabel}
       hitSlop={{ top: verticalHitSlop, bottom: verticalHitSlop, left: 8, right: 8 }}
       onPress={retry}
     >
@@ -130,6 +140,7 @@ function InlineRetryButton({ onPress }: { onPress: () => void }) {
     </LinkButton>
   );
 }
+QueryErrorFallback.InlineRetryButton = QueryErrorFallbackInlineRetryButton;
 
 /** 실패하면 아무것도 그리지 않는 값 조각(설정 줄 끝 값·개수 배지)의 fallback. 오류 보고는 경계가 한다 */
 function QueryErrorFallbackHidden() {

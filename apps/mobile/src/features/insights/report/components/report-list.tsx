@@ -17,6 +17,7 @@ import {
   Button,
   HintPopoverContent,
   HStack,
+  getTouchTargetInset,
   IconButton,
   InfoIcon,
   QueryErrorBoundary,
@@ -61,10 +62,12 @@ import { createSampleReport, getSampleTrendWeeks } from '../utils/sample-report.
 import { CompletionRateHeadline } from './completion-rate-headline';
 import { CompletionTrendLine } from './completion-trend-line';
 import { DailyCompletionChart } from './daily-completion-chart';
+import { ReportStat } from './report-stat';
 import { ThisWeekRecordChart } from './this-week-record-chart';
 
 const LOADING_CARD_COUNT = 3;
 const LOADING_STAT_COUNT = 3;
+const INFO_ICON_SIZE = 16;
 /** 예시 목록 맨 위 최근 리포트 카드는 지난주·지난달이다 */
 const LATEST_SAMPLE_PERIODS_AGO = 1;
 
@@ -273,15 +276,15 @@ function ReportListItem({ report, href, isLast = false }: ReportListItemProps) {
               </HStack>
 
               <HStack gap={20}>
-                <Stat
+                <ReportStat
                   label={t('report.card.completionRate')}
                   value={formatPercent(report.stats.completionRate, dateFormatContext.locale)}
                 />
-                <Stat
+                <ReportStat
                   label={t('report.card.completed')}
                   value={`${formatTodoCount(report.stats.completedTodos)}/${formatTodoCount(report.stats.totalTodos)}`}
                 />
-                <Stat
+                <ReportStat
                   label={t('report.card.streak')}
                   value={t('report.card.days', { count: report.stats.streakDays })}
                 />
@@ -395,10 +398,7 @@ function ReportListLoading() {
                 </HStack>
                 <HStack gap={20}>
                   {range(LOADING_STAT_COUNT).map((statIndex) => (
-                    <VStack key={statIndex} gap={2} align="center">
-                      <TextSkeleton size="e1" className="w-12" />
-                      <TextSkeleton size="b2" className="w-16" />
-                    </VStack>
+                    <ReportStat.Loading key={statIndex} />
                   ))}
                 </HStack>
                 <Box className="items-end">
@@ -609,14 +609,14 @@ function ThisWeekRecordGuideTooltip({ description }: { description: string }) {
           accessibilityLabel={t('report.thisWeek.info.label')}
           icon={
             <InfoIcon
-              width={fontScaledSize(16)}
-              height={fontScaledSize(16)}
+              width={fontScaledSize(INFO_ICON_SIZE)}
+              height={fontScaledSize(INFO_ICON_SIZE)}
               colorClassName="text-muted"
               faceColorClassName="text-accent-face-muted"
             />
           }
           className="size-4 min-h-0 min-w-0"
-          hitSlop={14}
+          hitSlop={getTouchTargetInset(INFO_ICON_SIZE)}
           onPress={() => setIsOpen(true)}
           testID="report-this-week-record-info"
         />
@@ -650,16 +650,3 @@ function ThisWeekRecordError({ reset }: QueryErrorFallbackProps) {
   );
 }
 ThisWeekRecord.Error = ThisWeekRecordError;
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <VStack gap={2} align="center">
-      <Text size="e1" color="muted">
-        {label}
-      </Text>
-      <Text size="b2" weight="bold">
-        {value}
-      </Text>
-    </VStack>
-  );
-}

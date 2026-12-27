@@ -203,7 +203,13 @@ function FriendTodoListItem({
           },
         ]),
       )}
-      left={<TodoRow.Checkbox isSelected={todo.completed} color={todo.category.color} />}
+      left={
+        <TodoRow.Checkbox
+          isSelected={todo.completed}
+          color={todo.category.color}
+          priority={todo.priority}
+        />
+      }
       contents={
         <>
           <TodoRow.Label isCompleted={todo.completed}>{todo.title}</TodoRow.Label>

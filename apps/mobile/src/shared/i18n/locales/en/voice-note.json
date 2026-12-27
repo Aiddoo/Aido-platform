@@ -10,7 +10,6 @@
   "keyPoints": {
     "title": "Key points",
     "playFrom": "Play from {{time}}",
-    "marked": "Marked sentence",
     "playHint": "Tap to hear that part"
   },
   "player": {
@@ -36,10 +35,9 @@
     "cost": "Uses 1 recording · {{amount}} left",
     "usedUp": "All {{limit}} recordings used · Refills {{date}}",
     "usedUpNoDate": "You've used this month's recordings",
-    "later": "Later",
+    "later": "Not now",
     "action": "Summarize",
     "retry": "Try again",
-    "viewPremium": "See Premium",
     "resume": "Keep recording",
     "canResume": "You can now record up to {{minutes}} minutes",
     "keptForLater": "Saved to your recordings",
@@ -76,7 +74,6 @@
         "description": "Delete some audio, then summarize"
       }
     },
-    "notCharged": "This didn't count",
     "viewRecordings": "See recordings",
     "soundOnly": "No words were transcribed"
   },
@@ -116,10 +113,10 @@
     "failedDescription": "Everything so far is saved",
     "failedEmptyDescription": "We haven't heard anything yet",
     "leaveTitle": "Finish recording?",
-    "leaveDescription": "What we heard stays in your recordings",
+    "leaveDescription": "What we heard stays in your recordings.",
     "leaveConfirm": "Finish",
     "leaveCancel": "Keep recording",
-    "leaveUnsavedDescription": "Words that weren't saved will be lost",
+    "leaveUnsavedDescription": "Words that weren't saved will be lost.",
     "leaveUnsavedCancel": "Go back",
     "permissionOffTitle": "Microphone or speech recognition is off",
     "permissionOffDescription": "Turn it on in Settings to record again.",
@@ -136,7 +133,7 @@
     "viewRecordings": "See recordings",
     "noSpaceTitle": "Not enough storage",
     "noSpaceDescription": "Delete some audio to record again",
-    "noSpaceLater": "Later"
+    "noSpaceLater": "Not now"
   },
   "limit": {
     "title": "Free recordings stop at {{minutes}} minutes",
@@ -172,7 +169,7 @@
     "more": "More",
     "delete": "Delete recording",
     "deleteTitle": "Delete this recording?",
-    "deleteDescription": "Deletes the summary, what we heard, and the audio from this device. This can't be undone",
+    "deleteDescription": "Deletes the summary, what we heard, and the audio from this device. This can't be undone.",
     "notFound": "This recording isn't on this phone",
     "goToTodos": "See to-dos",
     "mayHaveAppliedTitle": "These may already be added",
@@ -199,12 +196,12 @@
     "record": "Record something long",
     "allowance": "{{amount}} left this month · {{minutes}} min each",
     "retention": "Audio is deleted after {{count}} days",
-    "menu": "{{title}}, delete",
+    "menu": "{{title}}, more",
     "removeSound": "Delete audio only",
     "removeSoundTitle": "Delete only the audio?",
     "removeAllSounds": "Delete all audio",
     "removeAllSoundsTitle": "Delete all audio?",
-    "removeSoundDescription": "The text and summary stay. You can't listen again or undo this",
+    "removeSoundDescription": "The text and summary stay. You can't listen again or undo this.",
     "loadFailed": "We couldn't load your recordings"
   }
 }

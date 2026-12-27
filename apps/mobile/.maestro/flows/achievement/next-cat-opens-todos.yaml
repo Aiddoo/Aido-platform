@@ -1,5 +1,5 @@
 appId: ${MAESTRO_APP_ID}
-name: 다음에 만날 고양이를 누르면 배지 시트가 열리고 할 일 하러 가기가 할 일 화면을 연다
+name: 다음에 만날 고양이를 누르면 배지 시트가 열리고 할 일로 가기가 할 일 화면을 연다
 tags:
   - regression
   - achievement
@@ -24,12 +24,12 @@ onFlowStart:
 
 # When: 다음에 만날 고양이를 누른다
 - tapOn: ${output.labels.achievement.nearestCat}
-# Then: 배지 시트에 할 일 하러 가기가 있다
+# Then: 배지 시트에 할 일로 가기가 있다
 - extendedWaitUntil:
     visible: ${output.labels.achievement.startNow}
     timeout: 10000
 
-# When: 할 일 하러 가기를 누른다
+# When: 할 일로 가기를 누른다
 - tapOn: ${output.labels.achievement.startNow}
 # Then: 시트가 닫히고 할 일 화면이다
 - extendedWaitUntil:

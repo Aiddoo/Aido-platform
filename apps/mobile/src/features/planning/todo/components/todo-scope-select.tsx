@@ -1,24 +1,14 @@
 import type { DateKey } from '@src/shared/date/date-key';
 import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  ArrowLeftIcon,
-  Button,
-  ChoiceOption,
-  HStack,
-  IconButton,
-  Text,
-  VStack,
-} from '@src/shared/ui';
+import { Button, ChoiceOption, VStack } from '@src/shared/ui';
 import { RadioGroup } from 'heroui-native';
 import { useState } from 'react';
 
 import type { TodoEditScope } from '../domains/todo-repeat.model';
-
-const BACK_ICON_SIZE = 20;
+import { PickerTitleBar } from './picker-title-bar';
 
 interface TodoScopeSelectProps<TScope extends TodoEditScope> {
   action: 'edit' | 'delete';
@@ -38,8 +28,7 @@ export function TodoScopeSelect<TScope extends TodoEditScope>({
   onChange,
   onBack,
 }: TodoScopeSelectProps<TScope>) {
-  const { t } = useTranslation(['todo', 'common']);
-  const fontScaledSize = useFontScaledSize();
+  const { t } = useTranslation('todo');
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
   const [selectedScope, setSelectedScope] = useState(scopes.at(0));
@@ -49,23 +38,11 @@ export function TodoScopeSelect<TScope extends TodoEditScope>({
 
   return (
     <VStack gap={16} testID="todo-scope-select">
-      <HStack align="center" gap={4}>
-        <IconButton
-          accessibilityLabel={t('common:actions.goBack')}
-          className="-ml-3"
-          icon={
-            <ArrowLeftIcon
-              width={fontScaledSize(BACK_ICON_SIZE)}
-              height={fontScaledSize(BACK_ICON_SIZE)}
-              colorClassName="text-foreground"
-            />
-          }
-          onPress={onBack}
-        />
-        <Text size="t3" weight="bold" className="shrink">
-          {isDelete ? t('scope.deleteTitle') : t('scope.editTitle')}
-        </Text>
-      </HStack>
+      <PickerTitleBar
+        isNested
+        title={isDelete ? t('scope.deleteTitle') : t('scope.editTitle')}
+        onCancel={onBack}
+      />
 
       <RadioGroup
         value={selectedScope}

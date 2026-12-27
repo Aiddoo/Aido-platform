@@ -1,5 +1,5 @@
 import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
-import { useTranslation } from '@src/shared/i18n';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { cn } from '@src/shared/utils/cn';
 import type { ComponentProps } from 'react';
 
@@ -22,12 +22,12 @@ export function TodoCommentAuthorAvatar({
   className,
   ...avatarProps
 }: TodoCommentAuthorAvatarProps) {
-  const { t } = useTranslation('todoComment');
+  const formatUserName = useFormatUserName();
 
   return (
     <UserAvatar
       {...avatarProps}
-      alt={author?.name ?? t('list.unknownUser')}
+      alt={formatUserName(author?.name, 'stranger')}
       className={cn(AVATAR_CLASS_NAME[size], className)}
       profileImage={author?.profileImage ?? null}
     />

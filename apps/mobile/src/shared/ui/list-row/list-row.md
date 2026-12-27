@@ -5,11 +5,12 @@
 ## 사용법
 
 ```tsx
-// features/billing/subscription/components/subscription-welcome.tsx
+// features/planning/category/components/category-delete-bottom-sheet.tsx
 <ListRow
-  onPress={open}
-  contents={<ListRow.Texts type="2RowTypeA" top={title} bottom={description} />}
-  right={<ArrowRightIcon colorClassName="text-muted" />}
+  left={<CategoryIcon icon={icon} color={color} size="sm" />}
+  contents={<Text size="b3">{name}</Text>}
+  right={<ListRow.Arrow />}
+  horizontalPadding="medium"
 />
 ```
 
@@ -23,7 +24,6 @@
 | `onPress`                         | 넘기면 행 전체가 `button` 역할의 `PressableFeedback`이다 | -        |
 | `verticalPadding`                 | `small`(4) · `medium`(8) · `large`(16)                   | `medium` |
 | `horizontalPadding`               | `none` · `medium`(16)                                    | `none`   |
-| `leftAlignment`                   | 글이 여러 줄이면 `top`으로 왼쪽을 첫 줄에 둔다           | `center` |
 | `isDisabled`                      | 흐리게(`opacity-disabled`) 그리고 누름을 막는다          | `false`  |
 
 ### ListRow.Texts

@@ -1,6 +1,7 @@
 import { APP_ICONS } from '@src/shared/constants/app-icons';
 import { PROFILE_ICONS } from '@src/shared/constants/profile-icons';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTranslation } from '@src/shared/i18n';
 import {
   ArrowRightIcon,
@@ -11,6 +12,7 @@ import {
   MicIcon,
   PawIcon,
   RepeatIcon,
+  ScallopedShape,
   type StyledIcon,
   Text,
   VStack,
@@ -311,11 +313,14 @@ function ReminderTime({ title, before, after }: { title: string; before: string;
   );
 }
 
-/** 할 일 화면의 줄처럼 동그라미, 이름, 때 순서다 */
+/** 할 일 화면의 줄처럼 도장, 이름, 때 순서다 */
 function TodoRow({ title, when }: { title: string; when: string }) {
+  const fontScaledSize = useFontScaledSize();
+  const lineColor = useResolvedColor('text-outline');
+
   return (
     <HStack gap={12} align="center" className="min-h-10 py-1">
-      <Box className="size-5 rounded-full border-2 border-accent" />
+      <ScallopedShape size={fontScaledSize(ICON_SIZE)} lineColor={lineColor} />
       <HStack align="center" justify="between" className="flex-1 flex-wrap gap-x-3">
         <Text size="b2" weight="semibold">
           {title}

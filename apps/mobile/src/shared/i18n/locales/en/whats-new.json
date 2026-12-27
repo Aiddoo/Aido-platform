@@ -137,6 +137,7 @@
       "leftFirst": "Return a book",
       "leftSecond": "Ship a package",
       "spoken": "Dentist at three today, and I need to buy milk",
+      "spokenCategory": "Personal",
       "spokenFirst": "Go to the dentist",
       "spokenFirstTime": "3:00 PM",
       "spokenSecond": "Buy milk"

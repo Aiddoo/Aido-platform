@@ -191,36 +191,40 @@ function EmailStep({ form, isRequesting, onRequestCode, onNext }: EmailStepProps
             <Controller
               control={control}
               name="email"
-              render={({ field: { ref, onChange, onBlur, value }, fieldState: { error } }) => (
-                <VStack gap={8}>
-                  <Input
-                    ref={ref}
-                    placeholder={t('forgotPassword.emailPlaceholder')}
-                    value={value}
-                    onChange={onChange}
-                    onBlur={onBlur}
-                    keyboardType="email-address"
-                    textContentType="emailAddress"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoFocus
-                    returnKeyType="done"
-                    submitBehavior="submit"
-                    isInvalid={error != null}
-                    errorMessage={resolveValidationMessage(error, {
-                      default: 'email.invalid',
-                      byType: { too_big: 'email.tooLong' },
-                    })}
-                    onSubmitEditing={() => {
-                      if (isEmailReady && !isRequesting) {
-                        handleNextPress();
-                      }
-                    }}
-                  />
-                  <SuggestedEmailDomainList value={value} onChange={onChange} />
-                </VStack>
-              )}
+              render={({ field: { ref, onChange, onBlur, value }, fieldState }) => {
+                const error = fieldState.isTouched ? fieldState.error : undefined;
+                return (
+                  <VStack gap={8}>
+                    <Input
+                      ref={ref}
+                      label={t('signUp.emailLabel')}
+                      placeholder={t('signUp.emailPlaceholder')}
+                      value={value}
+                      onChange={onChange}
+                      onBlur={onBlur}
+                      keyboardType="email-address"
+                      textContentType="emailAddress"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoFocus
+                      returnKeyType="done"
+                      submitBehavior="submit"
+                      isInvalid={error != null}
+                      errorMessage={resolveValidationMessage(error, {
+                        default: 'email.invalid',
+                        byType: { too_big: 'email.tooLong' },
+                      })}
+                      onSubmitEditing={() => {
+                        if (isEmailReady && !isRequesting) {
+                          handleNextPress();
+                        }
+                      }}
+                    />
+                    <SuggestedEmailDomainList value={value} onChange={onChange} />
+                  </VStack>
+                );
+              }}
             />
           </VStack>
         </Animated.View>

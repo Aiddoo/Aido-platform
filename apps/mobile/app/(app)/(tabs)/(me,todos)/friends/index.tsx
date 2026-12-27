@@ -15,6 +15,7 @@ import {
   PillTabList,
   PillTabTrigger,
   QueryErrorBoundary,
+  ReadableContent,
   StyledSafeAreaView,
   ViewTabs,
 } from '@src/shared/ui';
@@ -45,51 +46,53 @@ export default function FriendsScreen() {
         </Stack.Toolbar.Button>
       </Stack.Toolbar>
 
-      <ViewTabs
-        schema={friendListViewSchema}
-        value={view}
-        onValueChange={setView}
-        className="flex-1 pt-2"
-      >
-        <PillTabList>
-          <PillTabTrigger value={FRIEND_LIST_VIEW.friends}>{t('tabs.friends')}</PillTabTrigger>
-          <PillTabTrigger
-            value={FRIEND_LIST_VIEW.receiver}
-            count={receivedRequestCount === 0 ? undefined : receivedRequestCount}
-          >
-            {t('tabs.received')}
-          </PillTabTrigger>
-          <PillTabTrigger value={FRIEND_LIST_VIEW.sender}>{t('tabs.sent')}</PillTabTrigger>
-        </PillTabList>
+      <ReadableContent flex={1}>
+        <ViewTabs
+          schema={friendListViewSchema}
+          value={view}
+          onValueChange={setView}
+          className="flex-1 pt-2"
+        >
+          <PillTabList>
+            <PillTabTrigger value={FRIEND_LIST_VIEW.friends}>{t('tabs.friends')}</PillTabTrigger>
+            <PillTabTrigger
+              value={FRIEND_LIST_VIEW.receiver}
+              count={receivedRequestCount === 0 ? undefined : receivedRequestCount}
+            >
+              {t('tabs.received')}
+            </PillTabTrigger>
+            <PillTabTrigger value={FRIEND_LIST_VIEW.sender}>{t('tabs.sent')}</PillTabTrigger>
+          </PillTabList>
 
-        <Tabs.Content value={view} className="flex-1">
-          <Box flex={1} className="px-4">
-            {match(view)
-              .with(FRIEND_LIST_VIEW.friends, () => (
-                <QueryErrorBoundary resetKeys={[view]} fallback={FriendList.Error}>
-                  <Suspense fallback={<FriendList.Loading />}>
-                    <FriendList />
-                  </Suspense>
-                </QueryErrorBoundary>
-              ))
-              .with(FRIEND_LIST_VIEW.receiver, () => (
-                <QueryErrorBoundary resetKeys={[view]} fallback={ReceivedRequestList.Error}>
-                  <Suspense fallback={<ReceivedRequestList.Loading />}>
-                    <ReceivedRequestList />
-                  </Suspense>
-                </QueryErrorBoundary>
-              ))
-              .with(FRIEND_LIST_VIEW.sender, () => (
-                <QueryErrorBoundary resetKeys={[view]} fallback={SentRequestList.Error}>
-                  <Suspense fallback={<SentRequestList.Loading />}>
-                    <SentRequestList />
-                  </Suspense>
-                </QueryErrorBoundary>
-              ))
-              .exhaustive()}
-          </Box>
-        </Tabs.Content>
-      </ViewTabs>
+          <Tabs.Content value={view} className="flex-1">
+            <Box flex={1} className="px-4">
+              {match(view)
+                .with(FRIEND_LIST_VIEW.friends, () => (
+                  <QueryErrorBoundary resetKeys={[view]} fallback={FriendList.Error}>
+                    <Suspense fallback={<FriendList.Loading />}>
+                      <FriendList />
+                    </Suspense>
+                  </QueryErrorBoundary>
+                ))
+                .with(FRIEND_LIST_VIEW.receiver, () => (
+                  <QueryErrorBoundary resetKeys={[view]} fallback={ReceivedRequestList.Error}>
+                    <Suspense fallback={<ReceivedRequestList.Loading />}>
+                      <ReceivedRequestList />
+                    </Suspense>
+                  </QueryErrorBoundary>
+                ))
+                .with(FRIEND_LIST_VIEW.sender, () => (
+                  <QueryErrorBoundary resetKeys={[view]} fallback={SentRequestList.Error}>
+                    <Suspense fallback={<SentRequestList.Loading />}>
+                      <SentRequestList />
+                    </Suspense>
+                  </QueryErrorBoundary>
+                ))
+                .exhaustive()}
+            </Box>
+          </Tabs.Content>
+        </ViewTabs>
+      </ReadableContent>
     </StyledSafeAreaView>
   );
 }

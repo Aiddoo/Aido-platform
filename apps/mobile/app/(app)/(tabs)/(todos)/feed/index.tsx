@@ -13,6 +13,7 @@ import { TodoCommentTitleBar } from '@src/features/engagement/comment/components
 import { TodoDetailSummary } from '@src/features/engagement/comment/components/todo-detail-summary';
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { MemoExportNotice } from '@src/features/notes/memo/components/memo-export-notice';
 import { useIsMemoExportOffered } from '@src/features/notes/memo/hooks/use-is-memo-export-offered';
 import { NotificationBellToolbar } from '@src/features/notification/components/notification-bell-toolbar';
@@ -468,13 +469,13 @@ function useBottomGuide({ isWhatsNewOffered }: { isWhatsNewOffered: boolean }) {
 
 /** 보고 있는 친구의 이름. 내 피드이거나 아직 친구인지 모르면 null이다 */
 function useFeedFriendName(): string | null {
-  const { t } = useTranslation('friend');
+  const formatUserName = useFormatUserName();
   const [friendId] = useFeedFriendId();
   const { data: friend } = useInfiniteQuery(
     useGetFriendInfiniteQueryOptions({ friendId: friendId ?? '' }),
   );
 
-  return friend == null ? null : (friend.name ?? t('fallbackName'));
+  return friend == null ? null : formatUserName(friend.name, 'friend');
 }
 
 /** 이 화면을 보기 시작한 횟수. 다른 화면에 다녀오면 는다 */
@@ -490,7 +491,7 @@ function useVisitCount(): number {
 
 /** 친구의 하루. 뼈대와 콕 안내는 친구를 읽는 동안·실패해도 같은 자리에 그려져 상태가 바뀌어도 칸이 밀리지 않는다 */
 function FriendFeed() {
-  const { t } = useTranslation('friend');
+  const formatUserName = useFormatUserName();
   const routeFriend = useRouteFriend();
   const [selectedDateKey] = useFeedDateKey();
   const isToday = selectedDateKey === useTodayKey();
@@ -546,7 +547,7 @@ function FriendFeed() {
             <FriendTodoList.Error error={error} reset={reset} />
           ))
           .with({ status: 'ready' }, ({ friend }) => {
-            const receiver = { id: friend.id, displayName: friend.name ?? t('fallbackName') };
+            const receiver = { id: friend.id, displayName: formatUserName(friend.name, 'friend') };
             return (
               <QueryErrorBoundary resetKeys={[selectedDateKey]} fallback={FriendTodoList.Error}>
                 <Suspense fallback={<FriendTodoList.Loading />}>

@@ -2,9 +2,12 @@ import { DAYS_PER_WEEK } from '@src/shared/constants/time-units';
 import { addDaysToDateKey, type DateKey, getMondayOfDateKey } from '@src/shared/date/date-key';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { SheetHeaderLayout, VStack } from '@src/shared/ui';
+import { HStack, SheetHeaderLayout, TextSkeleton, VStack } from '@src/shared/ui';
+import { Skeleton } from 'heroui-native';
 import { useState } from 'react';
 
+import { PICKER_MONTH_HEIGHT } from '../constants/todo.constants';
+import { WeekdayRow } from './calendar/weekday-row';
 import { DatePickerCalendar } from './date-picker-calendar';
 import { PickerChips } from './picker-chips';
 import { PickerTitleBar } from './picker-title-bar';
@@ -61,3 +64,27 @@ export function TodoDatePicker({ value, onChange, onCancel }: TodoDatePickerProp
     </SheetHeaderLayout>
   );
 }
+
+function TodoDatePickerLoading() {
+  return (
+    <SheetHeaderLayout gap={8} header={<PickerTitleBar.Loading />}>
+      <VStack gap={12}>
+        <HStack gap={8}>
+          <Skeleton className="h-8.25 w-14 rounded-3xl" />
+          <Skeleton className="h-8.25 w-14 rounded-3xl" />
+          <Skeleton className="h-8.25 w-22 rounded-3xl" />
+        </HStack>
+        <VStack gap={4}>
+          <HStack align="center" className="min-h-11 px-2">
+            <TextSkeleton size="b2" className="w-24" />
+          </HStack>
+          <WeekdayRow />
+          <VStack className="px-2" style={{ height: PICKER_MONTH_HEIGHT }}>
+            <Skeleton className="flex-1 rounded-3xl" />
+          </VStack>
+        </VStack>
+      </VStack>
+    </SheetHeaderLayout>
+  );
+}
+TodoDatePicker.Loading = TodoDatePickerLoading;

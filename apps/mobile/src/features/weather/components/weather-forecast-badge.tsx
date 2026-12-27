@@ -28,7 +28,6 @@ export function WeatherForecastBadge({ isTemperatureHidden = false }: WeatherFor
     <PressableFeedback
       {...button}
       accessibilityRole="button"
-      hitSlop={4}
       className={cn(
         'min-h-11 min-w-16 items-end justify-center',
         isTemperatureHidden && 'min-w-11',

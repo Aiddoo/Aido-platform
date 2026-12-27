@@ -8,7 +8,7 @@ import { useRouter } from 'expo-router';
 
 /** 한도를 이미 말한 쪽지에서 쓴다. 안내 시트를 또 띄우지 않고 구독 화면을 바로 연다 */
 export function VoiceNotePremiumButton() {
-  const { t } = useTranslation('voiceNote');
+  const { t } = useTranslation('subscription');
   const router = useRouter();
   const { trackEvent } = useTrack();
   const isConfirmingPremium = useIsConfirmingPremium();
@@ -26,7 +26,7 @@ export function VoiceNotePremiumButton() {
 
   return (
     <Button isLoading={isConfirmingPremium} onPress={openPaywall} testID="voice-note-premium">
-      {t('digest.viewPremium')}
+      {t('upsell.viewPremium')}
     </Button>
   );
 }

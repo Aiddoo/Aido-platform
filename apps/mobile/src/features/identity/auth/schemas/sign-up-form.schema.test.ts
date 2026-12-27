@@ -20,7 +20,7 @@ describe('signUpFormSchema', () => {
     ['가', true],
     ['가'.repeat(20), true],
     ['가'.repeat(21), false],
-  ])('닉네임 %j 검사 결과는 %s다', (name, expected) => {
+  ])('이름 %j 검사 결과는 %s다', (name, expected) => {
     // When
     const result = signUpFormSchema.safeParse({ ...validSignUp, name });
 
@@ -45,7 +45,7 @@ describe('signUpFormSchema', () => {
     expect(issuePaths(result)).toEqual(['termsAgreed']);
   });
 
-  it('서버 계약에서는 선택인 닉네임을 회원가입 폼에서는 필수로 요구한다', () => {
+  it('서버 계약에서는 선택인 이름을 회원가입 폼에서는 필수로 요구한다', () => {
     // When
     const result = signUpFormSchema.safeParse({ ...validSignUp, name: '' });
 

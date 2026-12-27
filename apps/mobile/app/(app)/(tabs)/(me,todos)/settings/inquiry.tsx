@@ -92,16 +92,19 @@ export default function InquiryScreen() {
                     label={t('category.bugReport')}
                     testID={`inquiry-category-${INQUIRY_CATEGORY.BUG_REPORT}`}
                   />
+                  <SettingsListGroup.Separator />
                   <SettingsListGroup.Radio
                     value={INQUIRY_CATEGORY.FEATURE_REQUEST}
                     label={t('category.featureRequest')}
                     testID={`inquiry-category-${INQUIRY_CATEGORY.FEATURE_REQUEST}`}
                   />
+                  <SettingsListGroup.Separator />
                   <SettingsListGroup.Radio
                     value={INQUIRY_CATEGORY.PAYMENT}
                     label={t('category.payment')}
                     testID={`inquiry-category-${INQUIRY_CATEGORY.PAYMENT}`}
                   />
+                  <SettingsListGroup.Separator />
                   <SettingsListGroup.Radio
                     value={INQUIRY_CATEGORY.OTHER}
                     label={t('category.other')}

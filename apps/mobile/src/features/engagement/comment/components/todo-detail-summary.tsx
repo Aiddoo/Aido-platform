@@ -1,4 +1,5 @@
 import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { TodoFacts } from '@src/features/planning/todo/components/todo-facts';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
 import { TodoStamp } from '@src/features/planning/todo/components/todo-stamp';
@@ -127,7 +128,7 @@ TodoDetailSummary.Unavailable = TodoDetailSummaryUnavailable;
 
 /** 친구의 할 일이면 누구 것인지 보인다 */
 function FriendName() {
-  const { t } = useTranslation('todo');
+  const formatUserName = useFormatUserName();
   const [todoId] = useTodoId();
   const { data: friend } = useSuspenseQuery({
     ...useGetTodoDetailsQueryOptions({ todoId }),
@@ -137,7 +138,7 @@ function FriendName() {
   if (friend == null) {
     return null;
   }
-  const name = friend.name ?? t('detail.unknownOwner');
+  const name = formatUserName(friend.name, 'friend');
 
   return (
     <HStack gap={8} align="center" className="pb-3" testID="todo-detail-owner">
@@ -350,7 +351,7 @@ function ViewCount() {
 }
 
 function NudgeButton() {
-  const { t } = useTranslation('todo');
+  const formatUserName = useFormatUserName();
   const [todoId] = useTodoId();
   const { data: nudge } = useSuspenseQuery({
     ...useGetTodoDetailsQueryOptions({ todoId }),
@@ -365,7 +366,7 @@ function NudgeButton() {
     <TodoNudgeButton
       receiver={{
         id: nudge.owner.id,
-        displayName: nudge.owner.name ?? t('detail.unknownOwner'),
+        displayName: formatUserName(nudge.owner.name, 'friend'),
       }}
       todo={{ id: todoId, title: nudge.todoTitle }}
     />

@@ -270,8 +270,6 @@ interface SettingsListGroupRadioProps extends Omit<
   label: string;
   description?: string;
   icon?: ReactNode;
-  /** 라디오 앞에 둘 짧은 표시(추천 칩 등). 글자와 같은 흐름에 놓여 큰 글꼴에서도 겹치지 않는다 */
-  badge?: ReactNode;
 }
 
 /** `RadioGroup` 안에서 `.Item`과 같은 글자·여백으로 고르는 행. 오른쪽 화살표 자리에 라디오를 둔다 */
@@ -279,7 +277,6 @@ function SettingsListGroupRadio({
   label,
   description,
   icon,
-  badge,
   className,
   accessibilityLabel,
   ...props
@@ -304,7 +301,6 @@ function SettingsListGroupRadio({
           </Text>
         )}
       </Box>
-      {badge}
       <Radio />
     </RadioGroup.Item>
   );
@@ -322,37 +318,6 @@ function SettingsListGroupRadioLoading({ icon }: { icon?: ReactNode }) {
   );
 }
 SettingsListGroupRadio.Loading = SettingsListGroupRadioLoading;
-
-interface SettingsListGroupSegmentProps {
-  isFirst: boolean;
-  isLast: boolean;
-  /** 첫 조각에만 그리는 카드 제목 */
-  label?: string;
-  children: ReactNode;
-}
-
-/** 가상 목록의 행 하나를 카드 조각으로 그린다. 행마다 그려도 이어 붙이면 `SettingsListGroup` 한 장처럼 보인다 */
-function SettingsListGroupSegment({
-  isFirst,
-  isLast,
-  label,
-  children,
-}: SettingsListGroupSegmentProps) {
-  return (
-    <Box
-      className={cn(
-        'overflow-hidden bg-surface',
-        isFirst && 'rounded-t-3xl pt-1.5',
-        isLast && 'rounded-b-3xl pb-1.5',
-      )}
-    >
-      {isFirst && label != null && <SettingsListGroupLabel label={label} />}
-      {!isFirst && <SettingsListGroup.Separator />}
-      {children}
-    </Box>
-  );
-}
-SettingsListGroup.Segment = SettingsListGroupSegment;
 
 // `.Loading`을 단 부속은 함수 선언이어야 TS가 그 속성을 안다
 SettingsListGroup.Item = SettingsListGroupItem;

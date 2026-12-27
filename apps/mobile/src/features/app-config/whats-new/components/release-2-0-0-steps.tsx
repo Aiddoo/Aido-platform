@@ -12,12 +12,24 @@ import { HeardWords } from '@src/features/voice/components/heard-words';
 import { QuickVoiceBubble } from '@src/features/voice/components/quick-voice-bubble';
 import { QuickVoiceButton } from '@src/features/voice/components/quick-voice-button';
 import { toInstant } from '@src/shared/date/instant';
+import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
 import { useStepper } from '@src/shared/hooks/use-stepper';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, Button, Grid, HStack, Mascot, Spacing, Steps, Text, VStack } from '@src/shared/ui';
+import {
+  Box,
+  Button,
+  Grid,
+  HStack,
+  Mascot,
+  PlusIcon,
+  Spacing,
+  Steps,
+  Text,
+  VStack,
+} from '@src/shared/ui';
 import { noop } from 'es-toolkit';
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 // oxlint-disable-next-line no-restricted-imports -- GestureDetector는 네이티브 View 자식 하나에 제스처를 붙인다
 import { View } from 'react-native';
 import {
@@ -239,12 +251,7 @@ function DesignDemo() {
           completion={isFirstCompleted ? DEMO_TODAY.finished : DEMO_TODAY.unfinished}
         />
         <VStack gap={8} className="px-4 pt-3">
-          <HStack gap={8} align="center">
-            <CategoryIcon icon="paw" color={DEMO_COLOR.work} />
-            <Text size="b2" weight="bold">
-              {t('v2_0_0.demo.category')}
-            </Text>
-          </HStack>
+          <DemoCategory icon="paw" color={DEMO_COLOR.work} name={t('v2_0_0.demo.category')} />
           <Box>
             <DemoWorkTodo title={t('v2_0_0.demo.todayTodo')} isCompleted={isFirstCompleted} />
             <DemoWorkTodo title={t('v2_0_0.demo.todaySecond')} isCompleted={false} />
@@ -254,6 +261,32 @@ function DesignDemo() {
         <Mascot pose="holding" coat={coat} className="absolute right-3 bottom-3 h-14" />
       </Box>
     </WhatsNewStep.Stage>
+  );
+}
+
+interface DemoCategoryProps extends Pick<ComponentProps<typeof CategoryIcon>, 'icon' | 'color'> {
+  name: string;
+}
+
+/** 할 일 화면의 카테고리 머리. 이름 옆 더하기까지 그대로 보인다 */
+function DemoCategory({ icon, color, name }: DemoCategoryProps) {
+  const fontScaledSize = useFontScaledSize();
+
+  return (
+    <HStack gap={8} align="center">
+      <CategoryIcon icon={icon} color={color} />
+      <HStack gap={6} align="center" className="shrink">
+        <Text size="b1" weight="bold" numberOfLines={1} className="shrink">
+          {name}
+        </Text>
+        <PlusIcon
+          width={fontScaledSize(24)}
+          height={fontScaledSize(24)}
+          colorClassName="text-muted"
+          faceColorClassName="text-default"
+        />
+      </HStack>
+    </HStack>
   );
 }
 
@@ -422,10 +455,15 @@ function QuickVoiceDemo() {
         {/* 작은 화면에서는 목록이 먼저 잘리고 말풍선과 고양이가 남는다 */}
         <Box flex={1} className="overflow-hidden">
           <WhatsNewStep.Reveal isVisible={frame >= 2}>
+            <DemoCategory
+              icon="bowl"
+              color={DEMO_COLOR.home}
+              name={t('v2_0_0.demo.spokenCategory')}
+            />
             <TodoRow
               left={
                 <TodoRow.Checkbox
-                  color={DEMO_COLOR.health}
+                  color={DEMO_COLOR.home}
                   isSelected={false}
                   onSelectedChange={noop}
                 />

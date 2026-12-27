@@ -117,7 +117,7 @@ function WhatsNewStepHeader({ isNew, version, onClose }: HeaderProps) {
       </Stack.Toolbar>
       <HStack align="center" gap={8}>
         {isNew && (
-          <Chip size="sm" variant="soft">
+          <Chip size="sm" variant="soft" pointerEvents="none">
             <Chip.Label>{t('list.newBadge')}</Chip.Label>
           </Chip>
         )}
@@ -143,7 +143,12 @@ function WhatsNewStepStage({ children, className, ...boxProps }: StageProps) {
       className={cn('overflow-hidden rounded-3xl bg-accent-soft p-3', className)}
       {...boxProps}
     >
-      <Chip size="sm" variant="secondary" className="self-start bg-background/70">
+      <Chip
+        size="sm"
+        variant="secondary"
+        pointerEvents="none"
+        className="self-start bg-background/70"
+      >
         <Chip.Label className="text-muted">{t('stage.badge')}</Chip.Label>
       </Chip>
       <Spacing size={8} />

@@ -2,7 +2,6 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
   AppleIcon,
-  Box,
   Button,
   GoogleIcon,
   HStack,
@@ -18,9 +17,8 @@ import {
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { Chip, Skeleton, Spinner } from 'heroui-native';
+import { Chip, Skeleton } from 'heroui-native';
 import type { ReactNode } from 'react';
-import { match } from 'ts-pattern';
 
 import { toOAuthProviderSlug } from '../apis/oauth.mapper';
 import { LinkedAccountsPolicy } from '../domains/linked-accounts.model';
@@ -150,7 +148,9 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
       left={<IconCircle icon={icon} className={cn('size-10', iconClassName)} />}
       contents={
         <VStack gap={2}>
-          <Text size="b3">{t(getOAuthProviderLabelKey(provider))}</Text>
+          <Text size="b2" weight="semibold">
+            {t(getOAuthProviderLabelKey(provider))}
+          </Text>
           <Chip
             size="sm"
             variant="soft"
@@ -169,26 +169,22 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
           )}
         </VStack>
       }
-      right={match({ isPending, isLinked })
-        .with({ isPending: true }, () => (
-          <Box className="w-16 items-center">
-            <Spinner size="sm" />
-          </Box>
-        ))
-        .with({ isPending: false, isLinked: true }, () => (
+      right={
+        isLinked ? (
           <Button
             size="sm"
-            variant="secondary"
+            variant="tertiary"
+            isLoading={isPending}
             onPress={requestUnlink}
             isDisabled={isLastLoginMethod}
             accessibilityHint={isLastLoginMethod ? t('linkedAccounts.lastLoginMethod') : undefined}
           >
             {t('linkedAccounts.unlink')}
           </Button>
-        ))
-        .with({ isPending: false, isLinked: false }, () => (
+        ) : (
           <Button
             size="sm"
+            isLoading={isPending}
             onPress={() =>
               link({
                 provider: toOAuthProviderSlug(provider),
@@ -198,8 +194,8 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
           >
             {t('linkedAccounts.connect')}
           </Button>
-        ))
-        .exhaustive()}
+        )
+      }
     />
   );
 }
@@ -209,8 +205,8 @@ function ProviderRowLoading() {
     <HStack align="center" gap={12} className="px-4 py-4">
       <Skeleton className="size-10 rounded-full" />
       <VStack flex={1} gap={2}>
-        <TextSkeleton size="b3" className="w-16" />
-        <TextSkeleton size="e2" className="w-12" />
+        <TextSkeleton size="b2" className="w-16" />
+        <Skeleton className="mt-0.5 h-5 w-14 rounded-full" />
       </VStack>
       <Skeleton className="h-9 w-16 rounded-full" />
     </HStack>

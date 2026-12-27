@@ -7,6 +7,7 @@ import {
   CategoryNameInput,
   getCategoryNameErrorMessage,
 } from '@src/features/planning/category/components/category-name-input';
+import { PickerChoice } from '@src/features/planning/category/components/picker-choice';
 import { getSuggestedCategoryIcon } from '@src/features/planning/category/domains/category-icon.model';
 import {
   filterByName,
@@ -15,12 +16,12 @@ import {
 } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { todoCategoryFormSchema } from '@src/features/planning/category/schemas/todo-category-form.schema';
+import { PickerTitleBar } from '@src/features/planning/todo/components/picker-title-bar';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
   BottomSheet,
   Button,
-  H4,
   HStack,
   SearchField,
   KeyboardBottomSheet,
@@ -30,13 +31,11 @@ import {
   type QueryErrorFallbackProps,
   SettingsListGroup,
   Text,
-  TextButton,
   VStack,
 } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { noop, pick } from 'es-toolkit';
-import { RadioGroup } from 'heroui-native';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { match, P } from 'ts-pattern';
 
@@ -76,7 +75,6 @@ type SheetView = 'pick' | 'create';
 
 /** 카테고리가 이보다 많으면 맨 위에 이름 찾기 칸을 둔다 */
 const SEARCH_THRESHOLD_COUNT = 8;
-const NEW_CATEGORY_VALUE = 'new';
 const ICON_SIZE = 18;
 
 /** 카테고리·요금제는 여는 단계가 이미 받아 둔 캐시를 읽는다 */
@@ -151,10 +149,11 @@ export function CategoryTargetBottomSheet({
         ))
         .with('create', () => (
           <VStack gap={20}>
-            <HStack align="center" justify="between" gap={12}>
-              <H4 className="shrink">{t('categories.sheet.newTitle')}</H4>
-              <TextButton onPress={() => setView('pick')}>{t('common:actions.back')}</TextButton>
-            </HStack>
+            <PickerTitleBar
+              isNested
+              title={t('categories.sheet.newTitle')}
+              onCancel={() => setView('pick')}
+            />
             <VStack gap={20}>
               <Controller
                 control={form.control}
@@ -231,22 +230,6 @@ function CategoryTargetBottomSheetChoices({ value, onChange }: ChoicesProps) {
   const [query, setQuery] = useState('');
 
   const visibleCategories = categories.filter((category) => filterByName(category, query));
-  const selectedKey = match(value)
-    .with({ kind: 'NEW_CATEGORY' }, () => NEW_CATEGORY_VALUE)
-    .with({ kind: 'EXISTING_CATEGORY' }, ({ categoryId }) => String(categoryId))
-    .exhaustive();
-
-  // 고른 줄을 다시 눌러도 고른 것으로 보고 시트를 닫는다
-  const handleKeyChange = (key: string) => {
-    if (key === selectedKey) {
-      onChange(value);
-      return;
-    }
-    const category = categories.find(({ id }) => String(id) === key);
-    if (category != null) {
-      onChange({ kind: 'EXISTING_CATEGORY', categoryId: category.id });
-    }
-  };
 
   return (
     <VStack gap={8}>
@@ -260,47 +243,45 @@ function CategoryTargetBottomSheetChoices({ value, onChange }: ChoicesProps) {
       <Text size="b3" weight="semibold" accessibilityRole="header">
         {t('categories.sheet.existingTitle')}
       </Text>
-      <SettingsListGroup>
-        <RadioGroup value={selectedKey} onValueChange={handleKeyChange} className="gap-0">
-          {value.kind === 'NEW_CATEGORY' && (
-            <SettingsListGroup.Radio
-              value={NEW_CATEGORY_VALUE}
-              label={value.name}
-              description={t('categories.sheet.pendingNew')}
-              icon={
-                <CategoryIcon
-                  icon={getSuggestedCategoryIcon(value.name)}
-                  color={value.color}
-                  size="sm"
-                />
-              }
-            />
-          )}
-          {visibleCategories.map((category, index) => (
-            <Fragment key={category.id}>
-              {(index > 0 || value.kind === 'NEW_CATEGORY') && <SettingsListGroup.Separator />}
-              <SettingsListGroup.Radio
-                value={String(category.id)}
-                label={category.name}
-                icon={
-                  <CategoryIcon
-                    icon={TodoCategoryPolicy.getIcon(category)}
-                    color={category.color}
-                    size="sm"
-                  />
-                }
+      <VStack accessibilityRole="radiogroup">
+        {value.kind === 'NEW_CATEGORY' && (
+          <PickerChoice
+            icon={
+              <CategoryIcon
+                icon={getSuggestedCategoryIcon(value.name)}
+                color={value.color}
+                size="sm"
               />
-            </Fragment>
-          ))}
-        </RadioGroup>
-        {visibleCategories.length === 0 && (
-          <SettingsListGroup.Custom>
-            <Text size="b3" color="muted">
-              {t('categories.sheet.noMatch')}
-            </Text>
-          </SettingsListGroup.Custom>
+            }
+            label={value.name}
+            hint={t('categories.sheet.pendingNew')}
+            tone="neutral"
+            isSelected
+            onPress={() => onChange(value)}
+          />
         )}
-      </SettingsListGroup>
+        {visibleCategories.map((category) => (
+          <PickerChoice
+            key={category.id}
+            icon={
+              <CategoryIcon
+                icon={TodoCategoryPolicy.getIcon(category)}
+                color={category.color}
+                size="sm"
+              />
+            }
+            label={category.name}
+            tone="neutral"
+            isSelected={value.kind === 'EXISTING_CATEGORY' && value.categoryId === category.id}
+            onPress={() => onChange({ kind: 'EXISTING_CATEGORY', categoryId: category.id })}
+          />
+        ))}
+      </VStack>
+      {visibleCategories.length === 0 && (
+        <Text size="b3" color="muted" className="px-4 py-3">
+          {t('categories.sheet.noMatch')}
+        </Text>
+      )}
     </VStack>
   );
 }
@@ -402,7 +383,12 @@ function CategoryTargetBottomSheetNewCategoryOption({
               faceColorClassName="text-accent-face-muted"
             />
           ) : (
-            <PlusIcon width={iconSize} height={iconSize} colorClassName="text-foreground" />
+            <PlusIcon
+              width={iconSize}
+              height={iconSize}
+              colorClassName="text-muted"
+              faceColorClassName="text-default"
+            />
           )
         }
         onPress={option.onPress}

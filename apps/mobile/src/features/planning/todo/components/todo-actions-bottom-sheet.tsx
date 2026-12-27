@@ -35,6 +35,7 @@ import type { ComponentProps, PropsWithChildren } from 'react';
 
 import { TodoPolicy } from '../domains/todo.model';
 import { useDeleteTodo } from '../hooks/use-delete-todo';
+import { useIsPushOff } from '../hooks/use-is-push-off';
 import { useMoveTodoMutationOptions } from '../hooks/use-move-todo-mutation-options';
 import { useSelectTodoScope } from '../hooks/use-select-todo-scope';
 import { useSuspenseSheetTodo } from '../hooks/use-suspense-sheet-todo';
@@ -46,7 +47,7 @@ import { getScheduleSpokenLabel } from '../utils/todo-row.view-model';
 import { formatTodoTime } from '../utils/todo-time.view-model';
 import { TodoScopeStep } from './todo-scope-step';
 
-const LOADING_ROW_COUNT = 8;
+const LOADING_ROW_COUNT = 7;
 
 type TodoActionsBottomSheetProps = Omit<
   ComponentProps<typeof RouteBottomSheet>,
@@ -83,6 +84,7 @@ function TodoActionsBottomSheetActionList({ onClose, children }: TodoActionListP
   const { selectDeleteScope } = scopeSelector;
   const confirmBottomSheet = useConfirmBottomSheet();
   const dateFormatContext = useDateFormatContext();
+  const isPushOff = useIsPushOff();
   // 시간 표기만 정하는 값이라 기다리지 않는다. 받기 전에는 기본 표기로 보인다
   const { data: preference } = useQuery(useGetPreferenceQueryOptions());
 
@@ -101,7 +103,7 @@ function TodoActionsBottomSheetActionList({ onClose, children }: TodoActionListP
     repeat: null,
     isRepeating: false,
     timeLabel: formatTodoTime(todo, selectTimeFormat(preference), dateFormatContext),
-    isReminderSilent: TodoPolicy.isReminderTurnedOff(todo),
+    isReminderSilent: TodoPolicy.isReminderSilent(todo, isPushOff),
     language: i18n.language,
   });
 

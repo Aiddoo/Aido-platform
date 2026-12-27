@@ -2,6 +2,7 @@ import {
   UserList,
   useUserListContentStyle,
 } from '@src/features/identity/user/components/user-list';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
 import { useGetInviteAvailabilityQueryOptions } from '@src/features/social/invite/queries/invite.queries';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
@@ -73,10 +74,13 @@ interface ReceivedRequestListItemProps extends Omit<
 
 /** 할 일 화면의 받은 요청 시트도 같은 줄을 쓴다 */
 function ReceivedRequestListItem({ request, ...props }: ReceivedRequestListItemProps) {
+  const formatUserName = useFormatUserName();
+
   return (
     <UserList.Item
       {...props}
-      displayName={request.name ?? request.userTag}
+      displayName={formatUserName(request.name, 'stranger')}
+      userTag={request.name == null ? request.userTag : undefined}
       profileImage={request.profileImage}
       // 목록이 행을 재활용해도 처리 중 상태가 다른 요청으로 넘어가지 않게 요청마다 새로 만든다
       actions={<RequestAnswerButtons key={request.id} requestId={request.id} />}

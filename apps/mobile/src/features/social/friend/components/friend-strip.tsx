@@ -2,6 +2,7 @@ import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useHaptics } from '@src/bootstrap/providers/di-context';
 import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useFeedFriendId } from '@src/features/planning/todo/hooks/use-feed-params';
 import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
@@ -14,6 +15,7 @@ import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import {
   Box,
+  FriendsIcon,
   HStack,
   PlusIcon,
   type QueryErrorFallbackProps,
@@ -74,6 +76,7 @@ interface FriendStripProps {
 /** 친구는 서버 순서(친구 목록 편집에서 정한 순서)대로 커서 페이지를 이어 붙인다 */
 export function FriendStrip({ empty }: FriendStripProps) {
   const { t } = useTranslation('friend');
+  const formatUserName = useFormatUserName();
   const listRef = useRef<FlashListRef<FriendUser>>(null);
   const [isListLoaded, setIsListLoaded] = useState(false);
   const { width, height } = useFriendStripItemSize();
@@ -130,7 +133,7 @@ export function FriendStrip({ empty }: FriendStripProps) {
             renderItem={({ item: friend }) => (
               <FriendStrip.Item
                 friendId={friend.id}
-                name={friend.name ?? t('fallbackName')}
+                name={formatUserName(friend.name, 'friend')}
                 profileImage={friend.profileImage}
                 width={width}
                 isSelected={selectedFriendId === friend.id}
@@ -294,6 +297,7 @@ function FriendStripEmpty({ isHintDismissed, shouldShowHint = true }: FriendStri
   return (
     <CoachmarkPopover
       kind="friend-strip"
+      Icon={FriendsIcon}
       description={hint}
       dismissKey={layoutKey}
       isDismissed={isHintDismissed}

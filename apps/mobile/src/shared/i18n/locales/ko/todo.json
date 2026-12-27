@@ -165,14 +165,12 @@
   },
   "chip": {
     "repeat": "반복",
-    "private": "비공개",
     "public": "공개",
     "category": "카테고리",
     "more": "더 보기"
   },
   "add": {
     "placeholder": "무엇을 하고 싶나요?",
-    "submit": "선택하기",
     "save": "저장하기",
     "subTodos": "하위 할 일"
   },
@@ -355,7 +353,7 @@
       "completeDay": "다 한 날",
       "remainingDay": "남은 날"
     },
-    "loadFailed": "캘린더 표시를 불러오지 못했어요"
+    "loadFailed": "달력 표시를 불러오지 못했어요"
   },
   "feed": {
     "loading": "불러오는 중…",
@@ -388,7 +386,6 @@
     "unavailableDescription": "할 일이 삭제됐거나 친구 관계가 바뀌었을 수 있어요",
     "open": "댓글",
     "pageTitle": "할 일 상세",
-    "unknownOwner": "사용자",
     "viewCount": "조회 {{count}}회",
     "emptyTitle": "선택한 할 일이 없어요"
   },

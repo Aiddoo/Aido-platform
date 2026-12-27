@@ -1,6 +1,5 @@
 import { ANIMATION } from '@src/shared/constants/animation';
-import { HStack, type Input } from '@src/shared/ui';
-import { Chip } from 'heroui-native';
+import { Button, HStack, type Input } from '@src/shared/ui';
 import type { ComponentProps } from 'react';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
@@ -18,15 +17,14 @@ export function SuggestedEmailDomainList({ value = '', onChange }: SuggestedEmai
     <Animated.View entering={FadeInUp.duration(ANIMATION.durationMs.normal).springify()}>
       <HStack gap={8} className="flex-wrap">
         {suggestions.map((suggestion) => (
-          <Chip
+          <Button
             key={suggestion.domain}
-            variant="soft"
-            color="default"
-            size="md"
+            size="sm"
+            variant="tertiary"
             onPress={() => onChange?.(suggestion.value)}
           >
-            <Chip.Label>@{suggestion.domain}</Chip.Label>
-          </Chip>
+            {`@${suggestion.domain}`}
+          </Button>
         ))}
       </HStack>
     </Animated.View>

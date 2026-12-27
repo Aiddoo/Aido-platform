@@ -59,7 +59,7 @@ describe('useSelectTodoScope', () => {
     const { onSettled } = await renderSheet();
 
     // When
-    await fireEvent.press(screen.getByLabelText('뒤로 가기'));
+    await fireEvent.press(screen.getByLabelText('이전'));
 
     // Then
     expect(onSettled).toHaveBeenCalledWith(null);

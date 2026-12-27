@@ -62,7 +62,7 @@
 
 - **빈·못 찾은·오류 화면은 `Result` 한 틀이다.** 내용에 맞는 그림(`Illustration`) 하나, 제목, 설명 한 줄, 다음에 할 일 하나다. 무엇을 못 불러왔는지는 제목이 말한다. 전에 받은 내용이 있으면 비우지 않고 목록 아래 한 줄(`RefetchErrorNotice`)로만 알린다. 고양이나 선 아이콘을 대표 그림으로 두지 않는다. 프리미엄 안내만 그 기능의 아이콘(`PremiumFeatureIcon`)이다. 넓은 화면에서 아직 고르지 않은 상세 칸도 `Result`다.
 - **빈·오류 그림은 영수증 톤이다**(`src/shared/ui/illustration`). 몸통은 연회색 `#EFEFEF` 하나이고 다크에서도 밝다. 코랄(`accent`)은 덮개·배지·안쪽 줄에만 쓰고 테두리 선이 없다. 원 안 선 아이콘으로 바꾸지 않는다.
-- **시트가 물을 때만 고양이가 앉는다**(`BottomSheet.Decoration`). 글을 쓰거나 고르는 시트, `Result`가 뜰 수 있는 시트에는 두지 않는다. 한 화면에 고양이는 하나다.
+- **시트가 물을 때만 고양이가 앉는다**(`BottomSheet.Decoration`). 글을 쓰거나 고르는 시트, `Result`가 뜰 수 있는 시트에는 두지 않는다. 한 화면에 고양이는 하나다. 콕 보내기 시트(`NudgeBottomSheet`)만 예외로 입력칸 위에 고양이 배너가 앉는다(1.19.0부터 있던 그림).
 - **고양이 캐릭터·앱 아이콘은 부드러운 3D 렌더 톤이다**(`assets/images/mascot/`, `assets/premium-app-icons/`). 손으로 그린 평면 SVG로 다시 그리지 않는다. 그림은 통째로 쓴다. 자르거나 돌려 일부만 보이게 하지 않는다. 화면에서는 `Mascot`으로 쓴다.
 - **앱 아이콘과 프로필 사진은 그림이 다르다.** 앱 아이콘은 할 일 종이 뒤에서 고개를 내민 고양이(`assets/images/app-icons/`가 앱 안 미리 보기), 프로필 사진은 얼굴(`assets/images/profile-icons/`)이다. 고양이 이름(`PROFILE_ICON_KEYS`)만 함께 쓴다.
 - 장식은 한 장면에 눈에 띄는 움직임 하나다. 모션 규칙은 [ui](./architecture/ui.md#모션과-skia)에 있다.

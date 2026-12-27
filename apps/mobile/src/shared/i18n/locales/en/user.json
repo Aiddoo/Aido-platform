@@ -56,5 +56,9 @@
     "submit": "Change name",
     "required": "Please enter your name",
     "maxLength": "Use up to {{count, number}} characters for your name"
+  },
+  "unnamed": {
+    "friend": "Friend",
+    "stranger": "Unknown user"
   }
 }

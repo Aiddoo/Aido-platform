@@ -1,4 +1,5 @@
 import {
+  TODO_PRIORITIES,
   WEATHER_DAY_PARTS,
   WEATHER_WET_HAZARDS,
   type WeatherRescheduleReason,
@@ -37,6 +38,7 @@ const weatherBriefingTodoSchema = z.object({
   // 예보 칸을 찾는 순간. 서머타임으로 없는 시각이면 전환 뒤로 밀려 localTime과 다를 수 있다
   scheduledAt: instantSchema.nullable(),
   completed: z.boolean(),
+  priority: z.enum(TODO_PRIORITIES),
   subTodoProgress: subTodoProgressSchema,
 });
 export type WeatherBriefingTodo = z.infer<typeof weatherBriefingTodoSchema>;
@@ -50,6 +52,7 @@ const weatherForecastTodoSchema = z.object({
   scheduledAt: instantSchema,
   // 브리핑에서 체크해도 줄이 사라지지 않도록 완료한 할 일도 남긴다. 옮기기 대상에서는 뺀다
   completed: z.boolean(),
+  priority: z.enum(TODO_PRIORITIES),
   subTodoProgress: subTodoProgressSchema,
   hour: forecastHourSchema,
 });
@@ -171,6 +174,7 @@ export function createWeatherForecastTodos(
         localTime,
         scheduledAt,
         completed: todo.completed,
+        priority: todo.priority,
         subTodoProgress: todo.subTodoProgress,
         hour,
       },

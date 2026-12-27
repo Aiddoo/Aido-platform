@@ -85,7 +85,7 @@
     "categoryRestoreFailed": "Couldn't undo the category change",
     "todoUpdateFailed": "Couldn't update the to-do",
     "todoDeleteFailed": "Couldn't delete the to-do",
-    "seriesStopFailed": "Couldn't end the repeat",
+    "seriesStopFailed": "Couldn't stop repeating",
     "categoryAddFailed": "Couldn't add the category",
     "categoryUpdateFailed": "Couldn't update the category",
     "categoryDeleteFailed": "Couldn't delete the category",
@@ -172,14 +172,12 @@
   },
   "chip": {
     "repeat": "Repeat",
-    "private": "Private",
     "public": "Public",
     "category": "Category",
     "more": "More"
   },
   "add": {
     "placeholder": "What do you want to get done?",
-    "submit": "Select",
     "save": "Save",
     "subTodos": "Subtasks"
   },
@@ -271,7 +269,7 @@
       "AVAILABLE": "{{title}}, nudge",
       "SENT": "{{title}}, already nudged"
     },
-    "emptyDescription": "Nudge them to create one",
+    "emptyDescription": "Send a nudge to cheer on their day",
     "unavailableDescription": "Your friendship may have changed"
   },
   "remindNudge": {
@@ -406,7 +404,6 @@
     "unavailableDescription": "It may have been deleted, or your friendship may have changed",
     "open": "Comments",
     "pageTitle": "To-do details",
-    "unknownOwner": "User",
     "viewCount_one": "{{count}} view",
     "viewCount_other": "{{count}} views",
     "emptyTitle": "No to-do selected"

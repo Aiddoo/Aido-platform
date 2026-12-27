@@ -168,7 +168,12 @@ function UnderParentTodo({ todo, children }: PropsWithChildren<{ todo: Todo }>) 
   return (
     <Box>
       <Box>
-        <ThreadLine.Trunk x={x} top={top} />
+        <ThreadLine.Trunk
+          x={x}
+          top={top}
+          color={todo.category.color}
+          isDone={todo.subTodos.some((subTodo) => subTodo.completed)}
+        />
         <HStack
           gap={TODO_STAMP_GAP_PT}
           align="center"

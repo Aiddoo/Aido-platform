@@ -31,7 +31,7 @@ import { Controller, FormState, useForm } from 'react-hook-form';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 export default function DeleteAccountScreen() {
-  const { t } = useTranslation(['auth', 'settings', 'common']);
+  const { t } = useTranslation(['auth', 'user', 'settings', 'common']);
   const dismissKeyboard = useDismissKeyboard();
   const confirmBottomSheet = useConfirmBottomSheet();
   const accountId = useMyAccountId();
@@ -48,13 +48,13 @@ export default function DeleteAccountScreen() {
   const submitAccountDeletion = form.handleSubmit(async ({ password }) => {
     dismissKeyboard();
     await confirmBottomSheet.openAsync({
-      title: t('deleteAccount.dialogTitle'),
+      title: t('user:withdraw.confirmTitle'),
       description: compact([
-        t('deleteAccount.dialogMessage', { date: formatLastRestorableDate(getNowInstant()) }),
+        t('user:withdraw.confirmDescription', { date: formatLastRestorableDate(getNowInstant()) }),
         getVoiceNoteRemovalNotice(accountId),
       ]).join('\n'),
       cancelLabel: t('common:actions.cancel'),
-      confirmLabel: t('deleteAccount.confirm'),
+      confirmLabel: t('user:withdraw.confirmAction'),
       confirmVariant: 'danger',
       onConfirm: async () => {
         try {

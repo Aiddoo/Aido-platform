@@ -50,7 +50,12 @@ export function PremiumFeatureIcon({ feature, className, ...props }: PremiumFeat
       className={cn('size-14 items-center justify-center rounded-3xl bg-accent-soft', className)}
       {...props}
     >
-      <Icon width={iconSize} height={iconSize} colorClassName="text-foreground" />
+      <Icon
+        width={iconSize}
+        height={iconSize}
+        colorClassName="text-foreground"
+        faceColorClassName="text-transparent"
+      />
     </Box>
   );
 }

@@ -51,11 +51,12 @@ interface SubscriptionOfflineResultProps {
 /** 오프라인은 실패가 아니라 기다리면 풀리는 상태라 다시 시도·문의 대신 자동으로 이어진다고 알린다 */
 function SubscriptionResultOffline({ target }: SubscriptionOfflineResultProps) {
   const { t } = useTranslation('subscription');
+  const isInline = target === 'plans';
 
   return (
     <SubscriptionResult
-      icon={<OfflineIllustration />}
-      placement={target === 'plans' ? 'inline' : 'screen'}
+      icon={<OfflineIllustration size={isInline ? 'block' : 'screen'} />}
+      placement={isInline ? 'inline' : 'screen'}
       title={t(target === 'receipt' ? 'offline.receiptTitle' : 'offline.plansTitle')}
       description={t('offline.description')}
       testID="subscription-offline"
@@ -81,7 +82,7 @@ function SubscriptionResultFailure({
 
   return (
     <SubscriptionResult
-      icon={<ErrorIllustration />}
+      icon={<ErrorIllustration size={placement === 'inline' ? 'block' : 'screen'} />}
       isAlert
       placement={placement}
       title={t(failure.titleKey)}

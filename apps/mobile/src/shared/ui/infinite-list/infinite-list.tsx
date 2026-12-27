@@ -1,17 +1,13 @@
 import { FlashList, type FlashListProps, type FlashListRef } from '@shopify/flash-list';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import type { FetchNextPageOptions } from '@tanstack/react-query';
-import { PressableFeedback, Spinner } from 'heroui-native';
+import { Spinner } from 'heroui-native';
 import type { Ref } from 'react';
 
 import { HStack } from '../h-stack/h-stack';
-import { RefreshIcon } from '../icon/icons';
-import { Text } from '../text/text';
+import { QueryErrorFallback } from '../query-error-boundary/query-error-fallback';
 import { TintedRefreshControl } from '../tinted-refresh-control/tinted-refresh-control';
 import { useFetchNextPage } from './use-fetch-next-page';
-
-const RETRY_ICON_SIZE = 16;
 
 const END_REACHED_THRESHOLD = 0.5;
 
@@ -80,12 +76,10 @@ export function InfiniteListFooter({
   onRetry: () => void;
 }) {
   const { t } = useTranslation('common');
-  const fontScaledSize = useFontScaledSize();
-  const retryIconSize = fontScaledSize(RETRY_ICON_SIZE);
 
   if (isFetchingNextPage) {
     return (
-      <HStack className="py-4" align="center">
+      <HStack className="py-4" align="center" justify="center">
         <Spinner size="sm" />
       </HStack>
     );
@@ -93,25 +87,11 @@ export function InfiniteListFooter({
 
   if (isFetchNextPageError) {
     return (
-      <HStack className="py-2" align="center">
-        <PressableFeedback
-          accessibilityRole="button"
+      <HStack className="min-h-11 py-2" align="center" justify="center">
+        <QueryErrorFallback.InlineRetryButton
           accessibilityLabel={t('infiniteList.loadMoreFailedLabel')}
           onPress={onRetry}
-          className="min-h-11 justify-center px-4"
-        >
-          <HStack align="center" gap={6}>
-            <RefreshIcon
-              width={retryIconSize}
-              height={retryIconSize}
-              colorClassName="text-muted"
-              faceColorClassName="text-accent-face-muted"
-            />
-            <Text size="b4" color="muted">
-              {t('actions.retry')}
-            </Text>
-          </HStack>
-        </PressableFeedback>
+        />
       </HStack>
     );
   }

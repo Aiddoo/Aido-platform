@@ -74,7 +74,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       </View>
       <Text
         allowFontScaling={false}
-        className="text-center font-bold text-b1 text-foreground"
+        className="text-center font-semibold text-b3 text-foreground"
         lineBreakStrategyIOS="hangul-word"
         textBreakStrategy="highQuality"
       >
@@ -90,13 +90,10 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       </Text>
       <Pressable
         accessibilityRole="button"
-        className="mt-5 min-h-11 min-w-32 items-center justify-center rounded-field bg-accent-soft px-5 py-1.5"
+        className="mt-5 min-h-11 min-w-32 items-center justify-center rounded-field bg-default px-5 py-1.5"
         onPress={retry}
       >
-        <Text
-          allowFontScaling={false}
-          className="font-semibold text-b3 text-accent-soft-foreground"
-        >
+        <Text allowFontScaling={false} className="font-semibold text-b3 text-foreground">
           {t('actions.retry')}
         </Text>
       </Pressable>
@@ -115,7 +112,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
         hitSlop={INQUIRY_HIT_SLOP}
         onPress={openSupportMail}
       >
-        <Text allowFontScaling={false} className="text-e1 text-muted">
+        <Text allowFontScaling={false} className="font-semibold text-b4 text-muted">
           {t('errorBoundary.inquiry')}
         </Text>
       </Pressable>

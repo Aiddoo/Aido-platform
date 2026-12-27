@@ -1,5 +1,4 @@
 {
-  "fallbackName": "Unknown user",
   "report": {
     "title": "Why are you reporting this?",
     "reason": {
@@ -20,21 +19,21 @@
   "block": {
     "action": "Block",
     "confirmTitle": "Block {{name}}?",
-    "confirmDescription": "You'll no longer be friends or see each other's to-dos, nudges, or comments",
+    "confirmDescription": "You'll no longer be friends or see each other's to-dos, nudges, or comments.",
     "confirm": "Block",
     "toast": "You blocked {{name}}"
   },
   "unblock": {
     "action": "Unblock",
     "confirmTitle": "Unblock {{name}}?",
-    "confirmDescription": "You'll need to send a new friend request",
+    "confirmDescription": "You'll need to send a new friend request.",
     "confirm": "Unblock",
     "toast": "Unblocked"
   },
   "blockedUsers": {
-    "subtitle": "#{{userTag}} · Blocked {{date}}",
+    "subtitle": "Blocked {{date}}",
     "emptyTitle": "No blocked users",
-    "emptyDescription": "Blocked people can't see your to-dos or comments"
+    "emptyDescription": "When you block someone, you won't see each other's to-dos or comments"
   },
   "menu": {
     "report": "Report",

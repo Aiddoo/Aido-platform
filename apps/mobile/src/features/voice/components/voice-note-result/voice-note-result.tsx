@@ -1,13 +1,11 @@
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
 import { useTrack } from '@src/shared/analytics';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useView } from '@src/shared/hooks/use-view';
 import { useWindowSizeClass } from '@src/shared/hooks/use-window-size-class';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
-  FlagIcon,
   HStack,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
@@ -37,6 +35,7 @@ import type { VoiceNotePlayer } from '../../hooks/use-voice-note-player';
 import { type VoiceNoteTab, voiceNoteTabSchema } from '../../schemas/voice-note-params.schema';
 import { formatMediaTime } from '../../utils/media-time.view-model';
 import { getDurationBucket } from '../../utils/voice-analytics';
+import { BookmarkFlag } from '../bookmark-flag';
 import { SentenceCaptionList } from '../sentence-caption-list';
 import { VoiceNoteTitle } from '../voice-note-title';
 import { VoiceNoteToolbar } from '../voice-note-toolbar';
@@ -210,6 +209,7 @@ function VoiceNoteResultKeyPoints({ player, canPlay }: VoiceNoteResultPlaybackPr
         const time = startMs != null && (
           <KeyPointTime
             startMs={startMs}
+            isSelected={id === activeKeyPointId}
             isRepeated={hasSameTime(keyPoint, keyPoints[index - 1])}
           />
         );
@@ -323,7 +323,6 @@ function KeyPointItem({
   ...pressableProps
 }: KeyPointItemProps) {
   const { t } = useTranslation('voiceNote');
-  const fontScaledSize = useFontScaledSize();
   const pressProps =
     onPress == null || keyPoint.startMs == null
       ? { isDisabled: true }
@@ -345,14 +344,7 @@ function KeyPointItem({
         <WordWrapText size="b3" className="flex-1">
           {keyPoint.text}
         </WordWrapText>
-        {keyPoint.isBookmarked && (
-          <FlagIcon
-            colorClassName="text-foreground"
-            width={fontScaledSize(16)}
-            height={fontScaledSize(16)}
-            accessibilityLabel={t('keyPoints.marked')}
-          />
-        )}
+        {keyPoint.isBookmarked && <BookmarkFlag />}
       </HStack>
     </PressableFeedback>
   );
@@ -360,11 +352,13 @@ function KeyPointItem({
 
 interface KeyPointTimeProps {
   startMs: number;
+  /** 고른 줄은 바탕이 칩과 같은 색이라 칩을 흰 면으로 바꾼다 */
+  isSelected: boolean;
   /** 바로 위 핵심과 같은 시각이다. 칩을 숨기되 글자 시작선이 맞게 자리는 남긴다 */
   isRepeated: boolean;
 }
 
-function KeyPointTime({ startMs, isRepeated }: KeyPointTimeProps) {
+function KeyPointTime({ startMs, isSelected, isRepeated }: KeyPointTimeProps) {
   return (
     <Text
       size="e1"
@@ -374,6 +368,7 @@ function KeyPointTime({ startMs, isRepeated }: KeyPointTimeProps) {
       importantForAccessibility={isRepeated ? 'no-hide-descendants' : 'auto'}
       className={cn(
         'rounded-full bg-accent-soft px-2 py-1 tabular-nums',
+        isSelected && 'bg-background',
         isRepeated && 'opacity-0',
       )}
     >

@@ -1,29 +1,19 @@
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
+import { PickerChoice } from '@src/features/planning/category/components/picker-choice';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  CheckIcon,
-  RouteBottomSheet,
-  SettingsListGroup,
-  Text,
-  TextSkeleton,
-  VStack,
-} from '@src/shared/ui';
+import { RouteBottomSheet, SheetHeaderLayout, VStack } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { range } from 'es-toolkit';
-import { Skeleton, Spinner } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
 import { TodoPolicy } from '../domains/todo.model';
 import { useMoveTodoCategoryMutationOptions } from '../hooks/use-move-todo-category-mutation-options';
 import { useSelectTodoScope } from '../hooks/use-select-todo-scope';
 import { useSuspenseSheetTodo } from '../hooks/use-suspense-sheet-todo';
+import { PickerTitleBar } from './picker-title-bar';
+import { TodoCategoryPicker } from './todo-category-picker';
 import { TodoScopeStep } from './todo-scope-step';
-
-const CHECK_ICON_SIZE = 20;
-const LOADING_ROW_COUNT = 3;
 
 type TodoCategoryBottomSheetProps = Omit<
   ComponentProps<typeof RouteBottomSheet>,
@@ -41,14 +31,12 @@ export function TodoCategoryBottomSheet(props: TodoCategoryBottomSheetProps) {
 /** 누르면 바로 옮기고 되돌리기를 보인다. 반복 할 일만 옮기기 전에 범위를 묻는다 */
 function TodoCategoryBottomSheetCategoryList({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation('todo');
-  const fontScaledSize = useFontScaledSize();
   const todo = useSuspenseSheetTodo({ onMissing: onClose });
   const {
     data: { categories },
   } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
   const moveCategory = useMutation(useMoveTodoCategoryMutationOptions());
   const scopeSelector = useSelectTodoScope();
-  const checkSize = fontScaledSize(CHECK_ICON_SIZE);
 
   if (todo == null) {
     return null;
@@ -77,43 +65,36 @@ function TodoCategoryBottomSheetCategoryList({ onClose }: { onClose: () => void 
     );
   };
 
+  // 저장하는 동안에는 옮겨 갈 줄이 골라져 보인다
+  const selectedCategoryId = moveCategory.isPending
+    ? moveCategory.variables.input.categoryId
+    : todo.category.id;
+
   return (
     <TodoScopeStep request={scopeSelector.scopeRequest} onChange={scopeSelector.settleScope}>
-      <VStack gap={8}>
-        <Text size="t3" weight="bold">
-          {t('actions.changeCategory')}
-        </Text>
-        <SettingsListGroup className="-mx-4 bg-transparent py-0">
+      <SheetHeaderLayout
+        gap={8}
+        header={<PickerTitleBar title={t('actions.changeCategory')} onCancel={onClose} />}
+      >
+        <VStack accessibilityRole="radiogroup">
           {categories.map((category) => {
-            const isCurrent = category.id === todo.category.id;
-            const isMovingHere =
-              moveCategory.isPending && moveCategory.variables.input.categoryId === category.id;
+            const isSelected = category.id === selectedCategoryId;
 
             return (
-              <SettingsListGroup.Item
+              <PickerChoice
                 key={category.id}
                 testID={`category-select-option-${category.id}`}
                 icon={
                   <CategoryIcon
                     icon={TodoCategoryPolicy.getIcon(category)}
                     color={category.color}
+                    size="sm"
                   />
                 }
                 label={category.name}
-                accessibilityState={{ selected: isCurrent, busy: isMovingHere }}
-                hasArrow={false}
-                value={
-                  <>
-                    {isMovingHere && <Spinner size="sm" />}
-                    {isCurrent && !moveCategory.isPending && (
-                      <CheckIcon
-                        width={checkSize}
-                        height={checkSize}
-                        colorClassName="text-accent"
-                      />
-                    )}
-                  </>
-                }
+                tone="neutral"
+                isSelected={isSelected}
+                isPending={isSelected && moveCategory.isPending}
                 isDisabled={
                   moveCategory.isPending || TodoCategoryPolicy.isOptimisticCategory(category)
                 }
@@ -121,26 +102,11 @@ function TodoCategoryBottomSheetCategoryList({ onClose }: { onClose: () => void 
               />
             );
           })}
-        </SettingsListGroup>
-      </VStack>
+        </VStack>
+      </SheetHeaderLayout>
     </TodoScopeStep>
   );
 }
 TodoCategoryBottomSheet.CategoryList = TodoCategoryBottomSheetCategoryList;
 
-function TodoCategoryBottomSheetLoading() {
-  return (
-    <VStack gap={8}>
-      <TextSkeleton size="t3" className="w-32" />
-      <VStack className="-mx-4">
-        {range(LOADING_ROW_COUNT).map((index) => (
-          <SettingsListGroup.Radio.Loading
-            key={index}
-            icon={<Skeleton className="size-7 rounded-full" />}
-          />
-        ))}
-      </VStack>
-    </VStack>
-  );
-}
-TodoCategoryBottomSheet.Loading = TodoCategoryBottomSheetLoading;
+TodoCategoryBottomSheet.Loading = TodoCategoryPicker.Loading;

@@ -42,7 +42,7 @@ describe('CatBadgeSheetRoute', () => {
     // Then
     expect(await screen.findByText('하얀 고양이')).toBeOnTheScreen();
     expect(screen.getByText('주간 배지 13개 더')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: '할 일 하러 가기' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '할 일로 가기' })).toBeOnTheScreen();
   });
 
   it('앱이 모르는 고양이 주소는 배지 화면으로 돌려보내고 묻지 않는다', async () => {

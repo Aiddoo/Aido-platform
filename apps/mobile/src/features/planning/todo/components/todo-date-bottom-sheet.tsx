@@ -1,7 +1,6 @@
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { RouteBottomSheet } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
-import { Skeleton } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
 import { TodoPolicy } from '../domains/todo.model';
@@ -16,7 +15,12 @@ type TodoDateBottomSheetProps = Omit<
 
 export function TodoDateBottomSheet(props: TodoDateBottomSheetProps) {
   return (
-    <RouteBottomSheet {...props} fallbackHref="/feed" loading={<TodoDateBottomSheet.Loading />}>
+    <RouteBottomSheet
+      {...props}
+      hasFixedHeader
+      fallbackHref="/feed"
+      loading={<TodoDateBottomSheet.Loading />}
+    >
       {(sheet) => <TodoDateBottomSheet.DateForm onClose={() => sheet.close()} />}
     </RouteBottomSheet>
   );
@@ -63,7 +67,4 @@ function TodoDateBottomSheetDateForm({ onClose }: { onClose: () => void }) {
 }
 TodoDateBottomSheet.DateForm = TodoDateBottomSheetDateForm;
 
-function TodoDateBottomSheetLoading() {
-  return <Skeleton className="h-96 w-full rounded-3xl" />;
-}
-TodoDateBottomSheet.Loading = TodoDateBottomSheetLoading;
+TodoDateBottomSheet.Loading = TodoDatePicker.Loading;

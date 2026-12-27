@@ -8,7 +8,7 @@ import { MenuContent } from '../menu-content/menu-content';
 import { Text } from '../text/text';
 
 const MENU_WIDTH = 208;
-const ARROW_SIZE = 13;
+const ARROW_SIZE = 14;
 
 interface SortOption<T extends string> {
   value: T;

@@ -87,9 +87,9 @@ describe('AchievementSummary', () => {
   });
 
   it.each([
-    { language: 'ko', certificate: /완료율 93\.3%를 달성하였기에/ },
+    { language: 'ko', certificate: /달성률 93\.3%를 기록하였기에/ },
     { language: 'en', certificate: /achieving a 93\.3% completion rate/ },
-  ] as const)('$language 상장 문구의 완료율에 %가 붙는다', async ({ language, certificate }) => {
+  ] as const)('$language 상장 문구의 달성률에 %가 붙는다', async ({ language, certificate }) => {
     // Given
     await renderSummary(language);
 
@@ -104,7 +104,7 @@ describe('AchievementSummary', () => {
     // Given
     jest.mocked(useIsFocused).mockReturnValue(false);
     const { weekly, badgeViews, queryClient, rerender } = await renderSummary('ko');
-    await screen.findByText(/완료율 93\.3%를 달성하였기에/);
+    await screen.findByText(/달성률 93\.3%를 기록하였기에/);
 
     // When
     weekly.current = createWeeklyAchievements(11);

@@ -167,6 +167,7 @@ function CategoryListLoading() {
           <TextSkeleton size="b4" className="w-12" />
         </VStack>
       }
+      right={<Skeleton className="size-5 rounded-full" />}
       horizontalPadding="medium"
     />
   ));

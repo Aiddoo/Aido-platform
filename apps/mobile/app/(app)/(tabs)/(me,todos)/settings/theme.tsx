@@ -1,3 +1,4 @@
+import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTranslation } from '@src/shared/i18n';
 import type { ThemeMode } from '@src/shared/preferences/theme-mode.preference';
 import { useThemeModeSetting } from '@src/shared/preferences/use-theme-mode-setting';
@@ -5,6 +6,7 @@ import {
   AspectRatio,
   Box,
   HStack,
+  ScallopedShape,
   SettingsListGroup,
   SettingsScreenLayout,
   Text,
@@ -18,6 +20,7 @@ import { ScopedTheme } from 'uniwind';
 
 /** 세로로 든 휴대폰 화면의 가로 ÷ 세로 */
 const PICTURE_RATIO = 5 / 7;
+const PICTURE_STAMP_SIZE_PT = 10;
 
 export default function ThemeSettingsScreen() {
   const { mode, changeMode } = useThemeModeSetting();
@@ -101,7 +104,7 @@ function ScreenPicture({ theme }: { theme: 'light' | 'dark' }) {
   return (
     <ScopedTheme theme={theme}>
       <VStack className="h-full bg-background">
-        <Box className="h-1/6 bg-default" />
+        <Box className="h-1/6 bg-accent-hero" />
         <HStack align="center" justify="between" className="h-1/5 px-2">
           <PictureDay />
           <PictureDay />
@@ -123,10 +126,15 @@ function PictureDay({ className }: { className?: string }) {
 }
 
 function PictureTodo() {
+  const lineColor = useResolvedColor('text-outline');
+
   return (
-    <VStack gap={6}>
-      <Box className="h-1 w-2/5 rounded-full bg-foreground" />
-      <Box className="h-1 w-3/4 rounded-full bg-track" />
-    </VStack>
+    <HStack gap={4} align="center">
+      <ScallopedShape size={PICTURE_STAMP_SIZE_PT} lineColor={lineColor} />
+      <VStack flex={1} gap={4}>
+        <Box className="h-1 w-1/2 rounded-full bg-foreground" />
+        <Box className="h-1 w-3/4 rounded-full bg-track" />
+      </VStack>
+    </HStack>
   );
 }

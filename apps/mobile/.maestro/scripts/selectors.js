@@ -259,7 +259,7 @@ output.labels = {
   // src/shared/i18n/locales/*/achievement.json catBadges
   achievement: {
     nearestCat: '다음에 만날 고양이, .+|Next cat to meet, .+',
-    startNow: '할 일 하러 가기|Go to my to-dos',
+    startNow: '할 일로 가기|Go to to-dos',
   },
   // src/shared/i18n/locales/*/memo.json export.action. 파일 이름은 iOS가 확장자를 떼고 보일 수 있다
   memo: {

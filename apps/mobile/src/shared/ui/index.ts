@@ -105,6 +105,7 @@ export {
   ReportIcon,
   ShapesIcon,
   ShareIcon,
+  SoundOffIcon,
   StopIcon,
   TermsIcon,
   ThemeIcon,

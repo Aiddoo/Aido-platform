@@ -2,15 +2,15 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
   ChatBubbleIcon,
-  H4,
-  ListRow,
   PawIcon,
-  type StyledIcon,
+  SettingsListGroup,
+  Text,
   useOpenSheet,
   VStack,
 } from '@src/shared/ui';
 
-const ACTION_ICON_SIZE = 21;
+/** 발자국은 옅은 면이 없는 그림이라 `SettingsListGroup.Icon`에 넣지 못한다. 크기는 같다 */
+const NUDGE_ICON_SIZE = 24;
 
 interface FriendTodoMenuTarget {
   title: string;
@@ -41,38 +41,35 @@ interface FriendTodoMenuProps {
 function FriendTodoMenu({ title, onOpenDetail, onNudge }: FriendTodoMenuProps) {
   const { t } = useTranslation('todo');
 
-  return (
-    <VStack gap={8}>
-      <H4 numberOfLines={2} className="px-2">
-        {title}
-      </H4>
-      <VStack>
-        <FriendTodoMenuItem Icon={ChatBubbleIcon} label={t('detail.open')} onPress={onOpenDetail} />
-        {onNudge != null && (
-          <FriendTodoMenuItem Icon={PawIcon} label={t('friendTodo.nudge')} onPress={onNudge} />
-        )}
-      </VStack>
-    </VStack>
-  );
-}
-
-interface FriendTodoMenuItemProps {
-  Icon: StyledIcon;
-  label: string;
-  onPress: () => void;
-}
-
-function FriendTodoMenuItem({ Icon, label, onPress }: FriendTodoMenuItemProps) {
   const fontScaledSize = useFontScaledSize();
-  const iconSize = fontScaledSize(ACTION_ICON_SIZE);
+  const nudgeIconSize = fontScaledSize(NUDGE_ICON_SIZE);
 
   return (
-    <ListRow
-      onPress={onPress}
-      horizontalPadding="medium"
-      className="min-h-13"
-      left={<Icon width={iconSize} height={iconSize} colorClassName="text-foreground" />}
-      contents={<ListRow.Texts type="1RowTypeA" top={label} topProps={{ weight: 'semibold' }} />}
-    />
+    <VStack gap={12}>
+      <Text size="b1" weight="bold" numberOfLines={2}>
+        {title}
+      </Text>
+      <SettingsListGroup className="-mx-4 bg-transparent py-0">
+        <SettingsListGroup.Item
+          icon={<SettingsListGroup.Icon Icon={ChatBubbleIcon} />}
+          label={t('detail.open')}
+          onPress={onOpenDetail}
+        />
+        {onNudge != null && (
+          <SettingsListGroup.Item
+            icon={
+              <PawIcon
+                width={nudgeIconSize}
+                height={nudgeIconSize}
+                colorClassName="text-foreground"
+              />
+            }
+            label={t('friendTodo.nudge')}
+            hasArrow={false}
+            onPress={onNudge}
+          />
+        )}
+      </SettingsListGroup>
+    </VStack>
   );
 }

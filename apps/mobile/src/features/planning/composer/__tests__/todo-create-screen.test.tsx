@@ -352,7 +352,7 @@ describe('TodoCreateSheetScreen', () => {
     expect(httpClient.post.mock.calls[0]?.[1]).toMatchObject({ startDate: '2026-10-30' });
   });
 
-  it('카테고리 고르기 시트에서 고른 카테고리와 비공개로 바꾼 공개 범위를 보낸다', async () => {
+  it('카테고리 고르기 시트에서 고른 카테고리와 나만 보기로 바꾼 공개 범위를 보낸다', async () => {
     // Given
     const { httpClient } = await renderCreateRoute();
     await typeTitle('보고서 쓰기');
@@ -360,7 +360,6 @@ describe('TodoCreateSheetScreen', () => {
     // When
     await openPicker('기본');
     await fireEvent.press(await screen.findByTestId('category-select-option-2'));
-    await fireEvent.press(screen.getByTestId('category-select-submit'));
     await openPicker('공개');
     await save();
 

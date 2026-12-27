@@ -3,6 +3,7 @@ import {
   UserList,
   useUserListContentStyle,
 } from '@src/features/identity/user/components/user-list';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
@@ -92,11 +93,11 @@ export function FriendSearchList({ query, settledQuery }: FriendSearchListProps)
 }
 
 function FriendSearchListItem({ user }: { user: SearchedUser }) {
-  const { t } = useTranslation('friend');
+  const formatUserName = useFormatUserName();
 
   return (
     <UserList.Item
-      displayName={user.name ?? t('fallbackName')}
+      displayName={formatUserName(user.name, 'stranger')}
       userTag={user.userTag}
       profileImage={user.profileImage}
       // 목록이 행을 재활용해도 처리 중 상태가 다른 사용자로 넘어가지 않게 사용자마다 새로 만든다
@@ -216,7 +217,7 @@ function OtherWaysToAdd() {
   const { t } = useTranslation(['friend', 'invite']);
   const router = useRouter();
   const openAddFriend = useNavigationTap(() => router.navigate('/friends/add'));
-  const openInvite = useInviteEntry('friend_limit_dialog');
+  const openInvite = useInviteEntry('friend_search');
 
   return (
     <VStack align="center" gap={12}>

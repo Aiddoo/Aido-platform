@@ -1,3 +1,4 @@
+import { useHaptics } from '@src/bootstrap/providers/di-context';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { getTouchTargetInset, isShortWindow, SheetChipRow } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
@@ -6,7 +7,8 @@ import type { ComponentProps } from 'react';
 
 /** heroui `TagGroup` lg의 높이(글줄 21 + 위아래 6씩) */
 const CHIP_HEIGHT = 33;
-const CHIP_HIT_SLOP = {
+/** 가로는 글자 폭이라 옆 칩과 겹치지 않게 위아래만 넓힌다 */
+export const PICKER_CHIP_HIT_SLOP = {
   top: getTouchTargetInset(CHIP_HEIGHT),
   bottom: getTouchTargetInset(CHIP_HEIGHT),
 };
@@ -41,9 +43,19 @@ interface PickerChipsItemProps extends Omit<ComponentProps<typeof TagGroup.Item>
 }
 
 /** 누르면 바로 정해지는 알약. 여러 개를 켜고 끄는 줄에서는 `role="checkbox"`다 */
-function PickerChipsItem({ label, ...props }: PickerChipsItemProps) {
+function PickerChipsItem({ label, onPress, ...props }: PickerChipsItemProps) {
+  const haptics = useHaptics();
+
   return (
-    <TagGroup.Item hitSlop={CHIP_HIT_SLOP} role="radio" {...props}>
+    <TagGroup.Item
+      hitSlop={PICKER_CHIP_HIT_SLOP}
+      role="radio"
+      onPress={(event) => {
+        haptics.selection();
+        onPress?.(event);
+      }}
+      {...props}
+    >
       <TagGroup.ItemLabel className="tabular-nums">{label}</TagGroup.ItemLabel>
     </TagGroup.Item>
   );

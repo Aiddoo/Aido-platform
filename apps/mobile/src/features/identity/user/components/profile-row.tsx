@@ -1,5 +1,5 @@
 import { useTranslation } from '@src/shared/i18n';
-import { ListRow, H4, HStack, SettingsListGroup, TextSkeleton } from '@src/shared/ui';
+import { Box, ListRow, H4, HStack, SettingsListGroup, TextSkeleton } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { PressableFeedback, Skeleton } from 'heroui-native';
@@ -58,7 +58,10 @@ function ProfileRowLoading() {
   return (
     <HStack gap={12} align="center" className="rounded-3xl px-4 py-3">
       <Skeleton className="size-12 rounded-full" />
-      <TextSkeleton size="t3" className="w-24" />
+      <Box className="flex-1">
+        <TextSkeleton size="t3" className="w-24" />
+      </Box>
+      <ListRow.Arrow isLoading />
     </HStack>
   );
 }
