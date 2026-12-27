@@ -12,7 +12,7 @@
 
 - 화면은 `background`, 카드는 `surface`, 시트·팝오버는 `overlay`, 시트 안 카드는 `surface-secondary`다. 날씨 화면만 하늘 장면을 배경으로 두고 그 위 글자·면은 `on-sky`다.
 - 카드는 그림자 없이 면 색으로 나눈다(`SurfaceCard`). 그림자는 다른 것 위에 떠 있는 것(끌고 있는 줄, 시트, 팝오버, 토스트)만 갖는다. 시트 모서리는 `SHEET_RADIUS`(32)다.
-- **비활성은 `opacity-40`이다**(`disabled:opacity-40`). DESIGN.md 기본 0.5보다 흐리다. 비활성 컨트롤은 누를 수 없다.
+- **누를 수 없는 부품은 heroui 기본인 0.5로 흐리게 한다.** `Button`만 다르다. 면까지 흐리면 흰 화면에서 버튼이 사라지므로 면은 `track`으로 두고 글자만 흐리게 한다([대비](./design-tokens.md#대비)).
 
 ## 글꼴
 

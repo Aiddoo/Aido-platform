@@ -292,22 +292,18 @@ function PremiumUpsellActions({
   if (alternativeAction == null) {
     return (
       <VStack gap={12}>
-        <Button size="large" display="full" onPress={onSubscribe} testID="premium-upsell-cta">
+        <Button onPress={onSubscribe} testID="premium-upsell-cta">
           {t('upsell.viewPremium')}
         </Button>
-        <TextButton size="medium" onPress={onLater}>
-          {t('upsell.later')}
-        </TextButton>
+        <TextButton onPress={onLater}>{t('upsell.later')}</TextButton>
       </VStack>
     );
   }
 
   return (
     <VStack gap={12}>
-      <Button size="large" display="full" onPress={alternativeAction.onPress}>
-        {alternativeAction.label}
-      </Button>
-      <TextButton size="medium" onPress={onSubscribe} testID="premium-upsell-cta">
+      <Button onPress={alternativeAction.onPress}>{alternativeAction.label}</Button>
+      <TextButton onPress={onSubscribe} testID="premium-upsell-cta">
         {t('upsell.viewPremium')}
       </TextButton>
     </VStack>

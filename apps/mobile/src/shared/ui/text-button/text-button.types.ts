@@ -1,14 +1,12 @@
 import type { LinkButton } from 'heroui-native';
 import type { ComponentProps, ReactNode } from 'react';
 
-type TextButtonSize = 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge';
-type TextButtonVariant = 'clear' | 'underline' | 'arrow';
-
 export interface TextButtonProps extends Omit<
   ComponentProps<typeof LinkButton>,
   'children' | 'size' | 'variant'
 > {
   children: ReactNode;
-  size?: TextButtonSize;
-  variant?: TextButtonVariant;
+  size?: 'sm' | 'md';
+  /** `arrow`는 다른 화면으로 갈 때, `underline`은 글 옆이나 약관처럼 링크로 보여야 할 때 */
+  variant?: 'arrow' | 'underline';
 }

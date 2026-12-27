@@ -4,8 +4,8 @@ import {
   BottomSheet,
   Box,
   Button,
+  ButtonGroup,
   EditIcon,
-  HStack,
   SettingsListGroup,
   Text,
   VStack,
@@ -119,29 +119,22 @@ function ProfileAvatarButtonImageSheet({
       isOpen={isOpen}
       onOpenChange={handleOpenChange}
       footer={
-        <HStack gap={12}>
-          <Button
-            variant="weak"
-            size="large"
-            color="dark"
-            display="block"
-            onPress={() => handleSave(null)}
-            isDisabled={updateProfile.isPending}
-            className="flex-1"
-          >
-            {t('profile.imageSheet.clear')}
-          </Button>
-          <Button
-            size="large"
-            color="primary"
-            display="block"
-            onPress={() => handleSave(selectedIcon)}
-            isLoading={updateProfile.isPending}
-            className="flex-1"
-          >
-            {t('common:actions.save')}
-          </Button>
-        </HStack>
+        <ButtonGroup
+          primary={
+            <Button onPress={() => handleSave(selectedIcon)} isLoading={updateProfile.isPending}>
+              {t('common:actions.save')}
+            </Button>
+          }
+          secondary={
+            <Button
+              variant="tertiary"
+              onPress={() => handleSave(null)}
+              isDisabled={updateProfile.isPending}
+            >
+              {t('profile.imageSheet.clear')}
+            </Button>
+          }
+        />
       }
     >
       <VStack gap={20}>

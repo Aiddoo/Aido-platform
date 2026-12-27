@@ -170,7 +170,7 @@ interface SkyButtonProps extends Omit<
 /** 하늘은 테마와 상관없이 낮·밤으로 바뀌어 버튼은 늘 밝은 면에 어두운 글자다 */
 function SkyButton({ children, isDisabled = false, ...props }: SkyButtonProps) {
   return (
-    <Result.Button className="bg-on-sky dark:bg-on-sky" isDisabled={isDisabled} {...props}>
+    <Result.Button className="bg-on-sky" isDisabled={isDisabled} {...props}>
       <Text
         size="b4"
         weight="semibold"

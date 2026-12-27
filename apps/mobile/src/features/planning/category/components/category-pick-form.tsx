@@ -108,7 +108,6 @@ export function CategoryPickForm({
       </RadioGroup>
 
       <Button
-        size="large"
         testID="category-select-submit"
         onPress={() => onSubmit(selectedCategoryId)}
         isLoading={isLoading}

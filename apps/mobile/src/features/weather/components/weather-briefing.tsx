@@ -338,6 +338,7 @@ function WeatherBriefingChip({
   const iconSize = Math.round(CHIP_ICON_SIZE * useFontScaleRatio());
   return (
     <Chip
+      size="sm"
       variant="tertiary"
       className={cn(
         'min-h-[26px] gap-0.75 self-start rounded-[13px] py-0 pr-2.25 pl-1.75',
@@ -352,9 +353,7 @@ function WeatherBriefingChip({
         width={iconSize}
         height={iconSize}
       />
-      <Text size="e1" weight="semibold" color="onSky" className="tabular-nums">
-        {label}
-      </Text>
+      <Chip.Label className="text-on-sky tabular-nums">{label}</Chip.Label>
     </Chip>
   );
 }
@@ -394,13 +393,7 @@ WeatherBriefing.HiddenCount = WeatherBriefingHiddenCount;
 function WeatherBriefingRescheduleButton({ action }: { action: RescheduleAction }) {
   const translate = useTranslateBriefingCopy();
   const openReschedule = useOpenReschedule(action);
-  return (
-    <Button onPress={openReschedule} className="h-auto min-h-14 py-2">
-      <Text size="b1" weight="semibold" color="onSky" align="center" numberOfLines={2}>
-        {translate(action.label)}
-      </Text>
-    </Button>
-  );
+  return <Button onPress={openReschedule}>{translate(action.label)}</Button>;
 }
 WeatherBriefing.RescheduleButton = WeatherBriefingRescheduleButton;
 
@@ -426,10 +419,8 @@ function WeatherBriefingSuggestTodoButton({ action }: { action: SuggestTodoActio
   };
 
   return (
-    <Button onPress={handlePress} className="h-auto min-h-14 bg-on-sky/16 py-2">
-      <Text size="b1" weight="semibold" color="onSky" align="center" numberOfLines={2}>
-        {translate(action.label)}
-      </Text>
+    <Button onPress={handlePress} className="bg-on-sky/16">
+      <Button.Label className="grow text-on-sky">{translate(action.label)}</Button.Label>
     </Button>
   );
 }

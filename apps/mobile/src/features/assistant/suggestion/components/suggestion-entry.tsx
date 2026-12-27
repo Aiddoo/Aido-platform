@@ -6,16 +6,10 @@ import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context'
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  AiFilledIcon,
-  Box,
-  LabelChip,
-  ListRow,
-  type QueryErrorFallbackProps,
-} from '@src/shared/ui';
+import { AiFilledIcon, Box, ListRow, type QueryErrorFallbackProps } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter, useIsFocused } from 'expo-router';
-import { PressableFeedback } from 'heroui-native';
+import { Chip, PressableFeedback } from 'heroui-native';
 import { type ComponentProps, type ComponentRef, type ReactNode, Suspense, useRef } from 'react';
 import type { View } from 'react-native';
 import { match } from 'ts-pattern';
@@ -211,12 +205,9 @@ function InfoCard({ label, isPremiumOnly = false, ...props }: InfoCardProps) {
         right={
           isPremiumOnly && (
             // Chip도 Pressable이라 그대로 두면 칩 자리 탭을 가로채 카드가 눌리지 않는다
-            <LabelChip
-              color="accent"
-              label={t('tier.premium')}
-              labelProps={{ weight: 'semibold', numberOfLines: 1 }}
-              pointerEvents="none"
-            />
+            <Chip size="sm" variant="soft" pointerEvents="none">
+              <Chip.Label numberOfLines={1}>{t('tier.premium')}</Chip.Label>
+            </Chip>
           )
         }
       />

@@ -40,7 +40,6 @@ export function UnreadNotificationCard(props: UnreadNotificationCardProps) {
         </HStack>
 
         <TextButton
-          size="medium"
           variant="underline"
           onPress={() => markAllAsRead.mutate()}
           isDisabled={markAllAsRead.isPending}

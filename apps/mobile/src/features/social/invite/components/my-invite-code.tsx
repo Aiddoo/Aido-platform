@@ -70,10 +70,8 @@ export function MyInviteCode() {
 
         <Button
           className="shrink-0"
-          size="medium"
-          variant="weak"
-          display="inline"
-          radius="md"
+          size="md"
+          variant="secondary"
           accessibilityLabel={t('myInvite.copyLink')}
           isDisabled={share.isPending}
           onPress={() =>
@@ -83,16 +81,12 @@ export function MyInviteCode() {
             })
           }
         >
-          <HStack align="center" gap={6}>
-            <CopyIcon
-              width={fontScaledSize(16)}
-              height={fontScaledSize(16)}
-              colorClassName="text-main"
-            />
-            <Text size="b4" weight="semibold" color="accent">
-              {t('myInvite.copy')}
-            </Text>
-          </HStack>
+          <CopyIcon
+            width={fontScaledSize(16)}
+            height={fontScaledSize(16)}
+            colorClassName="text-accent-soft-foreground"
+          />
+          <Button.Label>{t('myInvite.copy')}</Button.Label>
         </Button>
       </HStack>
 
@@ -103,7 +97,7 @@ export function MyInviteCode() {
 
         <TextButton
           testID="my-invite-rotate"
-          size="small"
+          size="sm"
           onPress={handleRotatePress}
           isDisabled={rotate.isPending}
         >
@@ -120,7 +114,7 @@ function MyInviteCodeLoading() {
       <TextSkeleton size="b4" className="w-20" />
       <HStack align="center" justify="between">
         <TextSkeleton size="h1" className="w-44" />
-        <Skeleton className="h-10 w-[72px] rounded-lg" />
+        <Skeleton className="h-11 w-[72px] rounded-field" />
       </HStack>
       <TextSkeleton size="b3" className="w-36" />
     </MyInviteCodeSurface>

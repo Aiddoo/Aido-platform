@@ -4,7 +4,6 @@ import { Menu } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
 import type { StyledIcon } from '../icon/create-styled-icon';
-import { Text } from '../text/text';
 import { VStack } from '../v-stack/v-stack';
 
 const MENU_ICON_SIZE = 18;
@@ -25,30 +24,22 @@ export function MenuActionItem({
   const fontScaledSize = useFontScaledSize();
   const iconSize = fontScaledSize(MENU_ICON_SIZE);
   const isDanger = variant === 'danger';
-  const titleElement = (
-    <Menu.ItemTitle>
-      <Text size="b2" color={isDanger ? 'danger' : 'default'}>
-        {title}
-      </Text>
-    </Menu.ItemTitle>
-  );
+  const titleElement = <Menu.ItemTitle lineBreakStrategyIOS="hangul-word">{title}</Menu.ItemTitle>;
 
   return (
     <Menu.Item variant={variant} {...itemProps}>
       <Icon
         width={iconSize}
         height={iconSize}
-        colorClassName={cn(isDanger ? 'text-danger' : 'text-main')}
+        colorClassName={cn(isDanger ? 'text-danger-soft-foreground' : 'text-accent')}
       />
       {description == null ? (
         titleElement
       ) : (
         <VStack flex={1}>
           {titleElement}
-          <Menu.ItemDescription>
-            <Text size="b4" color="muted">
-              {description}
-            </Text>
+          <Menu.ItemDescription lineBreakStrategyIOS="hangul-word">
+            {description}
           </Menu.ItemDescription>
         </VStack>
       )}

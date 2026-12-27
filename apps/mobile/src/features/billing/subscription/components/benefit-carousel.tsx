@@ -203,9 +203,9 @@ function BenefitSlideCard({ slide, number, copyMinHeight, onCopyLayout }: Benefi
           onLayout={(event) => onCopyLayout?.(event.nativeEvent.layout.height)}
         >
           <Chip size="sm" pointerEvents="none" className="self-start bg-on-sky/20">
-            <Text size="e1" weight="semibold" color="onSky">
+            <Chip.Label className="text-on-sky">
               {t('paywall.benefitChip', { index: number })}
-            </Text>
+            </Chip.Label>
           </Chip>
 
           <VStack gap={2}>

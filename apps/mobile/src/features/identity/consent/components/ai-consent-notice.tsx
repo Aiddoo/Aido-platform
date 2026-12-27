@@ -27,7 +27,6 @@ export function AiConsentNotice({ title }: AiConsentNoticeProps) {
       image={null}
       action={
         <TextButton
-          size="medium"
           variant="arrow"
           onPress={() => aiConsent.requestAgreement()}
           testID="ai-consent-notice-action"

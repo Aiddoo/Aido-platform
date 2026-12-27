@@ -419,7 +419,7 @@ function MemoListMore({
           {t('memo:list.nextPageFailed')}
         </Text>
       )}
-      <Button variant="weak" display="inline" {...props}>
+      <Button variant="secondary" {...props}>
         {t(hasError ? 'common:actions.retry' : 'memo:list.loadMore')}
       </Button>
     </VStack>
@@ -491,7 +491,7 @@ function MemoListEmpty() {
             <Result.Button onPress={() => push('/memo/create')} testID="memo-empty-create">
               {t('list.emptyCreate')}
             </Result.Button>
-            <TextButton size="small" onPress={() => startVoiceNote()}>
+            <TextButton size="sm" onPress={() => startVoiceNote()}>
               {tVoiceNote('start.label')}
             </TextButton>
           </VStack>

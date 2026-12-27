@@ -91,7 +91,6 @@ export function TodoImportResult() {
 
       <VStack gap={8}>
         <Button
-          size="large"
           onPress={() =>
             leaveToFeed(
               firstDate == null ? '/feed' : { pathname: '/feed', params: { date: firstDate } },
@@ -100,9 +99,7 @@ export function TodoImportResult() {
         >
           {t('result.viewTodos')}
         </Button>
-        <TodoImportUndoButton size="large" variant="weak">
-          {t('result.undo')}
-        </TodoImportUndoButton>
+        <TodoImportUndoButton variant="secondary">{t('result.undo')}</TodoImportUndoButton>
       </VStack>
     </VStack>
   );

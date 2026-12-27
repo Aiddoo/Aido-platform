@@ -6,8 +6,6 @@ import type { ComponentProps, ReactNode } from 'react';
 
 import { Box } from '../box/box';
 import { CloseIcon } from '../icon/icons';
-import { Text } from '../text/text';
-import type { TextColor } from '../text/text.types';
 import { getTouchTargetInset } from '../touch-target/touch-target';
 
 const CLOSE_ICON_SIZE = 20;
@@ -17,17 +15,11 @@ const CLOSE_HIT_SLOP = getTouchTargetInset(CLOSE_BUTTON_SIZE);
 // 매개변수 기본값에 JSX를 바로 쓰면 React Compiler가 이 컴포넌트를 건너뛴다
 const DEFAULT_IMAGE = <Alert.Indicator />;
 
-type InlineAlertStatus = NonNullable<ComponentProps<typeof Alert>['status']>;
-
-const TITLE_COLORS = {
-  default: 'default',
-  accent: 'accent',
-  success: 'default',
-  warning: 'danger',
-  danger: 'danger',
-} as const satisfies Record<InlineAlertStatus, TextColor>;
-
-export interface InlineAlertProps extends Omit<ComponentProps<typeof Alert>, 'children'> {
+export interface InlineAlertProps extends Omit<
+  ComponentProps<typeof Alert>,
+  'children' | 'status'
+> {
+  status?: Exclude<ComponentProps<typeof Alert>['status'], 'success' | 'warning'>;
   /** 강조 단어가 있으면 글자 조각을 넘긴다. 한 문장 안내는 비우고 description만 쓴다 */
   title?: ReactNode;
   description?: string;
@@ -46,7 +38,6 @@ export interface InlineAlertProps extends Omit<ComponentProps<typeof Alert>, 'ch
 
 /** 특정 버튼을 가리키는 말풍선은 `CoachmarkPopover`가 맡고 그 밖의 인라인 안내는 이 부품으로 한다 */
 export function InlineAlert({
-  status = 'default',
   title,
   description,
   image = DEFAULT_IMAGE,
@@ -63,19 +54,18 @@ export function InlineAlert({
 
   const contents = (
     <Alert.Content>
-      {/* HeroUI Title·Description은 Text라 안쪽 글자는 중첩 Text가 된다. iOS는 바깥 Text의 줄바꿈 규칙만 따라 규칙을 바깥에 준다 */}
       {title != null && (
-        <Alert.Title lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
-          <Text size="b3" color={TITLE_COLORS[status]}>
-            {title}
-          </Text>
+        <Alert.Title
+          lineBreakStrategyIOS="hangul-word"
+          textBreakStrategy="highQuality"
+          className="font-semibold text-b3"
+        >
+          {title}
         </Alert.Title>
       )}
       {description != null && (
         <Alert.Description lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
-          <Text size={title == null ? 'b4' : 'e1'} color="muted">
-            {description}
-          </Text>
+          {description}
         </Alert.Description>
       )}
       {action != null && <Box className="mt-2 self-start">{action}</Box>}
@@ -83,11 +73,7 @@ export function InlineAlert({
   );
 
   return (
-    <Alert
-      status={status}
-      className={cn('items-center rounded-xl bg-gray-1 px-4 py-3.5 shadow-none', className)}
-      {...props}
-    >
+    <Alert className={cn('items-center rounded-field px-4 py-3.5', className)} {...props}>
       {onPress == null ? (
         <>
           {image}
@@ -115,7 +101,7 @@ export function InlineAlert({
           <CloseIcon
             width={fontScaledSize(CLOSE_ICON_SIZE)}
             height={fontScaledSize(CLOSE_ICON_SIZE)}
-            colorClassName="text-gray-6"
+            colorClassName="text-muted"
           />
         </CloseButton>
       )}

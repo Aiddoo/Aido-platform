@@ -222,8 +222,7 @@ function InviteWelcomeBottomSheetActions({
       <Button onPress={onCreateFirstTodo}>{t('welcome.createFirstTodo')}</Button>
       <Button
         testID={isRequested ? 'invite-welcome-later' : 'invite-welcome-open-friend-feed'}
-        variant="weak"
-        color="dark"
+        variant="tertiary"
         onPress={isRequested ? onDismiss : onOpenFriendFeed}
       >
         {isRequested ? t('welcome.later') : t('welcome.openFriendFeed', { name })}
@@ -267,7 +266,7 @@ function WelcomeNotificationPrompt({ className }: { className?: string }) {
       </Text>
       {!isTurnedOn && (
         <TextButton
-          size="small"
+          size="sm"
           onPress={() => {
             setHasAsked(true);
             runStep(PUSH_PERMISSION_STEP.REQUEST_SYSTEM);

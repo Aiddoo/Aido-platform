@@ -150,9 +150,6 @@ function NudgeMessageSheet({
           control={form.control}
           render={({ isSubmitting, isSubmitSuccessful, isValid }) => (
             <Button
-              color="primary"
-              size="large"
-              display="block"
               onPress={handleSavePress}
               testID="nudge-send"
               isDisabled={!isValid}

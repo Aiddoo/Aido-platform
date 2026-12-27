@@ -103,9 +103,6 @@ export function ReportReasonBottomSheet({
               control={form.control}
               render={({ isSubmitting, isSubmitSuccessful }) => (
                 <Button
-                  color="primary"
-                  size="large"
-                  display="block"
                   onPress={handleSavePress}
                   isDisabled={reason == null}
                   // 신고하면 시트가 내려가는 동안에도 고른 사유가 남는다. 그동안 다시 보내지 않는다

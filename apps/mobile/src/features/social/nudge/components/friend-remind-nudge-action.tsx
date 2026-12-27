@@ -3,7 +3,7 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useNow } from '@src/shared/hooks/use-now';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { HStack, PawIcon, Result, Text } from '@src/shared/ui';
+import { Button, PawIcon, Result } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -31,22 +31,15 @@ export function FriendRemindNudgeAction({ friend }: { friend: FriendUser }) {
     });
 
   return (
-    <Result.Button
-      color="primary"
-      variant="weak"
-      onPress={openRemindNudgeSheet}
-      isDisabled={!canNudge}
-    >
-      <HStack gap={6} align="center">
-        <Text size="b4" weight="semibold" color={canNudge ? 'default' : 'muted'}>
-          {canNudge ? t('todo:friendTodo.nudge') : t('todo:friendTodo.alreadyNudged')}
-        </Text>
-        <PawIcon
-          width={fontScaledSize(16)}
-          height={fontScaledSize(16)}
-          colorClassName={cn(canNudge ? 'text-main' : 'text-gray-5')}
-        />
-      </HStack>
+    <Result.Button variant="secondary" onPress={openRemindNudgeSheet} isDisabled={!canNudge}>
+      <Button.Label>
+        {canNudge ? t('todo:friendTodo.nudge') : t('todo:friendTodo.alreadyNudged')}
+      </Button.Label>
+      <PawIcon
+        width={fontScaledSize(16)}
+        height={fontScaledSize(16)}
+        colorClassName={cn(canNudge ? 'text-accent-soft-foreground' : 'text-muted')}
+      />
     </Result.Button>
   );
 }

@@ -94,7 +94,7 @@ function TodoImportScreenStage() {
           icon={<ErrorIllustration />}
           title={t('result.undoFailedTitle')}
           description={t('result.undoFailedDescription')}
-          button={<TodoImportUndoButton size="large">{t('result.undoAgain')}</TodoImportUndoButton>}
+          button={<TodoImportUndoButton>{t('result.undoAgain')}</TodoImportUndoButton>}
         />
       </>
     ))
@@ -108,9 +108,7 @@ function TodoImportScreenStage() {
           button={
             <VStack gap={8}>
               <StartAgainButton />
-              <TodoImportUndoButton size="large" variant="weak">
-                {t('result.undo')}
-              </TodoImportUndoButton>
+              <TodoImportUndoButton variant="secondary">{t('result.undo')}</TodoImportUndoButton>
             </VStack>
           }
         />
@@ -156,11 +154,7 @@ function TodoImportScreenError({ error, reset }: QueryErrorFallbackProps) {
       icon={<ErrorIllustration />}
       title={t('result.notFoundTitle')}
       description={t('result.notFoundDescription')}
-      button={
-        <Button size="large" onPress={() => replaceOnce('/todo-import')}>
-          {t('result.startNew')}
-        </Button>
-      }
+      button={<Button onPress={() => replaceOnce('/todo-import')}>{t('result.startNew')}</Button>}
     />
   );
 }
@@ -171,11 +165,7 @@ function StartAgainButton() {
   const router = useRouter();
   const replaceOnce = useSingleTap(router.replace);
 
-  return (
-    <Button size="large" onPress={() => replaceOnce('/todo-import')}>
-      {t('result.startAgain')}
-    </Button>
-  );
+  return <Button onPress={() => replaceOnce('/todo-import')}>{t('result.startAgain')}</Button>;
 }
 
 /** 이 화면에서 처리 중이던 가져오기가 끝나는 순간만 센다. 결과를 다시 열 때는 세지 않는다 */

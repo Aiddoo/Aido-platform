@@ -64,11 +64,7 @@ export function Result({
   );
 }
 
-function ResultButton({ children, color = 'dark', className, ...props }: ResultButtonProps) {
-  return (
-    <Button size="medium" color={color} display="inline" className={className} {...props}>
-      {children}
-    </Button>
-  );
+function ResultButton(props: ResultButtonProps) {
+  return <Button size="md" {...props} />;
 }
 Result.Button = ResultButton;

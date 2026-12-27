@@ -156,7 +156,7 @@ function ViewPremiumButton() {
 
   return (
     <TextButton
-      size="small"
+      size="sm"
       variant="arrow"
       onPress={() => navigate(SUBSCRIPTION_PATHNAME)}
       testID="plan-summary-see-premium"

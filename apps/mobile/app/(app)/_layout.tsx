@@ -195,11 +195,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
               {/* 이 화면이 그려지면 문의 화면을 가진 내비게이터가 내려가 있고 로그아웃 상태일 수도 있어 메일로 연다 */}
               <QueryErrorActions.Inquiry onPress={openSupportMail} />
               {status !== 'unauthenticated' && (
-                <TextButton
-                  size="small"
-                  isDisabled={logout.isPending}
-                  onPress={() => logout.mutate()}
-                >
+                <TextButton size="sm" isDisabled={logout.isPending} onPress={() => logout.mutate()}>
                   {t('appError.logout')}
                 </TextButton>
               )}

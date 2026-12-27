@@ -20,6 +20,7 @@ import {
   VStack,
 } from '@src/shared/ui';
 import { useAppToast } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { CloseButton } from 'heroui-native';
@@ -433,7 +434,7 @@ function RemoveFieldButton({
 
   return (
     <TextButton
-      size="xsmall"
+      size="sm"
       className="min-h-11 min-w-11 shrink-0"
       isDisabled={isSubmitting}
       onPress={onPress}
@@ -457,7 +458,7 @@ function AppendButton({ isSubmitting, onPress }: { isSubmitting: boolean; onPres
 
   return (
     <TextButton
-      size="small"
+      size="sm"
       className="min-h-11 max-w-full min-w-11 self-start"
       isDisabled={!isValid || isSubmitting}
       onPress={onPress}
@@ -490,15 +491,14 @@ function SubmitButton({
     compute: hasEveryContent,
   });
   const { isValid } = useFormState({ control });
+  const isDisabled = !hasContent || !isValid;
 
   return (
     <Button
       testID="todo-comment-submit"
-      size="medium"
-      display="inline"
-      radius="full"
-      className="min-h-11 min-w-11 shrink-0 px-0"
-      isDisabled={!hasContent || !isValid || isSubmitting}
+      size="md"
+      className="min-w-11 shrink-0 px-0"
+      isDisabled={isDisabled}
       isLoading={isSubmitting}
       onPress={() => {
         // 실패 안내는 mutation의 meta.errorFeedback이 맡고 쓰던 글은 그대로 둔다
@@ -509,7 +509,7 @@ function SubmitButton({
       <ArrowUpIcon
         width={fontScaledSize(SEND_ICON_SIZE)}
         height={fontScaledSize(SEND_ICON_SIZE)}
-        colorClassName="text-white dark:text-gray-9"
+        colorClassName={cn(isDisabled ? 'text-muted' : 'text-accent-foreground')}
       />
     </Button>
   );

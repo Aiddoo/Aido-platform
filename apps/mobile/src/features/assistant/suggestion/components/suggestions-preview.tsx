@@ -55,7 +55,7 @@ export function SuggestionsPreview({ className }: SuggestionsPreviewProps) {
         <Text size="b3" weight="semibold">
           {t('suggestions.preview.title')}
         </Text>
-        <TextButton size="small" variant="arrow" onPress={() => push('/suggestions')}>
+        <TextButton size="sm" variant="arrow" onPress={() => push('/suggestions')}>
           {t('suggestions.preview.viewAll')}
         </TextButton>
       </HStack>
@@ -114,7 +114,7 @@ function SuggestionsPreviewItem({ suggestion, timeFormat, isLast }: SuggestionsP
       <Spacing size={12} />
 
       <HStack justify="end">
-        <Button size="small" display="inline" onPress={handleMakePress}>
+        <Button size="sm" onPress={handleMakePress}>
           {t('suggestions.item.make')}
         </Button>
       </HStack>
@@ -147,7 +147,7 @@ function SuggestionsPreviewLoading({ className }: SuggestionsPreviewProps) {
               </VStack>
               <Spacing size={12} />
               <HStack justify="end">
-                <Skeleton className="h-8 w-24 rounded-xl" />
+                <Skeleton className="h-9 w-24 rounded-full" />
               </HStack>
               {index < PREVIEW_SUGGESTION_COUNT - 1 && (
                 <>

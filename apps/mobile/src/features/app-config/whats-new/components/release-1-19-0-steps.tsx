@@ -149,7 +149,7 @@ export function Release1190Steps() {
 
           <Spacing size={12} />
 
-          <Button variant="weak" color="dark" onPress={flow.complete} testID="whats-new-later">
+          <Button variant="tertiary" onPress={flow.complete} testID="whats-new-later">
             {t('whatsNew:v1_19_0.finish.later')}
           </Button>
         </>

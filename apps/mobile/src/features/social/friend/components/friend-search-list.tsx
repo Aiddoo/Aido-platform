@@ -129,10 +129,8 @@ function FriendSearchListAction({
     ))
     .with('pending', () => (
       <Button
-        variant="weak"
-        color="danger"
-        size="small"
-        display="inline"
+        variant="tertiary"
+        size="sm"
         isDisabled={isProcessing}
         onPress={() => cancelRequest.mutate(user.id)}
       >
@@ -140,14 +138,7 @@ function FriendSearchListAction({
       </Button>
     ))
     .with('none', () => (
-      <Button
-        variant="fill"
-        color="primary"
-        size="small"
-        display="inline"
-        isDisabled={isProcessing}
-        onPress={() => sendRequest.mutate(user.userTag)}
-      >
+      <Button size="sm" isDisabled={isProcessing} onPress={() => sendRequest.mutate(user.userTag)}>
         {t('search.action.add')}
       </Button>
     ))
@@ -159,7 +150,7 @@ function FriendSearchListLoading() {
   return (
     <UserList.Loading
       hasSubtitle
-      right={<Skeleton className="h-8 w-12 rounded-xl" />}
+      right={<Skeleton className="h-9 w-14 rounded-full" />}
       scrollProps={{ ...SEARCH_SCROLL_PROPS, contentContainerStyle: SEARCH_CONTENT_STYLE }}
     />
   );

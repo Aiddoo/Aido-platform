@@ -63,7 +63,7 @@ export function PushPermissionOnboardingActions() {
           onPress={handleClose}
         />
       </Stack.Toolbar>
-      <Button size="large" isLoading={isPending} onPress={handleContinue}>
+      <Button isLoading={isPending} onPress={handleContinue}>
         {t('notification:permission.continue')}
       </Button>
     </>

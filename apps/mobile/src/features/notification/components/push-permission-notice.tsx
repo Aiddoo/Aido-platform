@@ -105,9 +105,8 @@ function PushPermissionNoticeRequestSystem({ className, onDismiss }: StepNoticeP
       description={t('permission.card.requestDescription')}
       action={
         <Button
-          size="small"
-          variant="weak"
-          display="inline"
+          size="sm"
+          variant="secondary"
           isLoading={isPending}
           onPress={() => runStep(PUSH_PERMISSION_STEP.REQUEST_SYSTEM)}
         >
@@ -133,9 +132,8 @@ function PushPermissionNoticeOpenSettings({ className, onDismiss }: StepNoticePr
       description={t('permission.card.settingsDescription')}
       action={
         <Button
-          size="small"
-          variant="weak"
-          display="inline"
+          size="sm"
+          variant="secondary"
           isLoading={isPending}
           onPress={() => runStep(PUSH_PERMISSION_STEP.OPEN_SETTINGS)}
         >

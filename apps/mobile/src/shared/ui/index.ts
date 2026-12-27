@@ -1,4 +1,3 @@
-export { ActionButton } from './action-button/action-button';
 export { AdaptivePane, useAdaptivePaneLayoutKey } from './adaptive-pane/adaptive-pane';
 export { getPaneEdgeInsets } from './adaptive-pane/get-pane-edge-insets';
 export { PaneArea, usePaneColumns, usePaneSizeClass } from './adaptive-pane/pane-area';
@@ -28,7 +27,9 @@ export { SheetRouteScreen } from './bottom-sheet/sheet-route-screen';
 export { useIsSheetPresented } from './bottom-sheet/sheet-screen-position';
 export { useSheetRoute } from './bottom-sheet/use-sheet-route';
 export { Box } from './box/box';
+export { ActionBar } from './button/action-bar';
 export { Button } from './button/button';
+export { ButtonGroup } from './button/button-group';
 export { KeyboardAdaptiveButton } from './button/keyboard-adaptive-button';
 export { Checkbox } from './checkbox/checkbox';
 export { ChoiceRadio } from './choice-radio/choice-radio';
@@ -165,7 +166,6 @@ export { InfiniteList, InfiniteListFooter } from './infinite-list/infinite-list'
 export { useFetchNextPage } from './infinite-list/use-fetch-next-page';
 export { InlineAlert } from './inline-alert/inline-alert';
 export { Input } from './input/input';
-export { LabelChip } from './label-chip/label-chip';
 export { ListRow, type ListRowProps } from './list-row/list-row';
 export { Mascot } from './mascot/mascot';
 export { MenuActionItem } from './menu-action-item/menu-action-item';

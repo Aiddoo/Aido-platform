@@ -49,7 +49,7 @@ function SampleActivityReportSubscribeButton() {
   });
 
   return (
-    <Button size="medium" testID="report-sample-subscribe" onPress={handlePress}>
+    <Button size="md" testID="report-sample-subscribe" onPress={handlePress}>
       {t('report.list.subscribeCta')}
     </Button>
   );

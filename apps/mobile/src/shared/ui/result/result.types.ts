@@ -14,4 +14,4 @@ export interface ResultProps {
   testID?: ViewProps['testID'];
 }
 
-export interface ResultButtonProps extends Omit<ButtonProps, 'size' | 'display'> {}
+export interface ResultButtonProps extends Omit<ButtonProps, 'size'> {}

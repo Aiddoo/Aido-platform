@@ -20,7 +20,7 @@ import { ICON_COUNT_BUTTON_ICON_SIZE, IconCountButton } from '@src/shared/ui';
     <ChatBubbleIcon
       width={ICON_COUNT_BUTTON_ICON_SIZE}
       height={ICON_COUNT_BUTTON_ICON_SIZE}
-      colorClassName="text-gray-6"
+      colorClassName="text-muted"
     />
   }
   count={todo.commentCount}

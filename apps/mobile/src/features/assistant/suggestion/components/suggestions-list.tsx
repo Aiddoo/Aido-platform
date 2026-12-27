@@ -16,7 +16,6 @@ import {
   Button,
   DashedDivider,
   HStack,
-  LabelChip,
   type QueryErrorFallbackProps,
   ScallopedContainer,
   Spacing,
@@ -25,6 +24,7 @@ import {
 } from '@src/shared/ui';
 import { useMutation, usePrefetchQuery, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter, useIsFocused } from 'expo-router';
+import { Chip } from 'heroui-native';
 
 import { type AiSuggestion, AiSuggestionPolicy } from '../domains/ai-suggestion.model';
 import { isSuggestionsPremiumRequiredError } from '../domains/suggestion.error';
@@ -135,17 +135,10 @@ function SuggestionsListItem({
       <Spacing size={12} />
 
       <HStack gap={8} justify="end">
-        <Button
-          size="small"
-          display="inline"
-          variant="weak"
-          color="dark"
-          isLoading={isDismissing}
-          onPress={onDismiss}
-        >
+        <Button size="sm" variant="tertiary" isLoading={isDismissing} onPress={onDismiss}>
           {t('suggestions.item.dismiss')}
         </Button>
-        <Button size="small" display="inline" isDisabled={isDismissing} onPress={onMake}>
+        <Button size="sm" isDisabled={isDismissing} onPress={onMake}>
           {t('suggestions.item.make')}
         </Button>
       </HStack>
@@ -189,12 +182,9 @@ function SuggestionsListFree() {
         <DashedDivider className="mx-5" />
         <Box className="px-5 pt-4 pb-2">
           <Box className="items-start">
-            <LabelChip
-              color="warning"
-              label={t('suggestions.paywall.exampleBadge')}
-              labelProps={{ numberOfLines: 1 }}
-              pointerEvents="none"
-            />
+            <Chip size="sm" variant="soft" color="warning" pointerEvents="none">
+              <Chip.Label numberOfLines={1}>{t('suggestions.paywall.exampleBadge')}</Chip.Label>
+            </Chip>
           </Box>
           <SuggestionsList.Item
             suggestion={{
@@ -268,7 +258,7 @@ function SuggestionsListFree() {
         </Box>
       </ScallopedContainer>
 
-      <Button size="medium" onPress={handleSubscribePress}>
+      <Button size="md" onPress={handleSubscribePress}>
         {t('suggestions.paywall.subscribeCta')}
       </Button>
     </VStack>

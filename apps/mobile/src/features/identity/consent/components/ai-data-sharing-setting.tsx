@@ -80,7 +80,7 @@ export function AiDataSharingSetting(props: SettingsSectionProps) {
                 {t('settings:terms.aiDataSharing.undecidedStatus')}
               </Text>
               <TextButton
-                size="small"
+                size="sm"
                 variant="underline"
                 isDisabled={updateConsent.isPending}
                 onPress={() => updateConsent.mutate({ agreed: false })}

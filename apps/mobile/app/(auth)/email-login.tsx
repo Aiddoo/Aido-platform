@@ -78,7 +78,6 @@ export default function EmailLoginScreen() {
               render={({ isSubmitting, isSubmitSuccessful }) => (
                 <KeyboardAdaptiveButton
                   testID="email-login-submit"
-                  color="primary"
                   onPress={handleLoginPress}
                   // 로그인하면 인증 화면이 빠지는 동안에도 같은 값이 남는다. 그동안 다시 보내지 않는다
                   isLoading={isSubmitting || isSubmitSuccessful || emailLogin.isPending}
@@ -163,10 +162,8 @@ export default function EmailLoginScreen() {
             <Spacing size={24} />
 
             <AuthLinkRow>
-              <TextButton size="medium" onPress={() => pushOnce('/sign-up')}>
-                {t('emailLogin.signUp')}
-              </TextButton>
-              <TextButton size="medium" onPress={() => pushOnce('/(auth)/forgot-password')}>
+              <TextButton onPress={() => pushOnce('/sign-up')}>{t('emailLogin.signUp')}</TextButton>
+              <TextButton onPress={() => pushOnce('/(auth)/forgot-password')}>
                 {t('emailLogin.forgotPassword')}
               </TextButton>
             </AuthLinkRow>

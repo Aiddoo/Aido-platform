@@ -107,11 +107,7 @@ export function EmailVerificationCodeStep({
             <Text size="b4" color="muted">
               {t('verification.didNotReceive')}
             </Text>
-            <TextButton
-              size="medium"
-              onPress={handleResend}
-              isDisabled={cooldown > 0 || isResending}
-            >
+            <TextButton onPress={handleResend} isDisabled={cooldown > 0 || isResending}>
               {cooldown > 0
                 ? t('verification.resendIn', { count: cooldown })
                 : t('verification.resend')}

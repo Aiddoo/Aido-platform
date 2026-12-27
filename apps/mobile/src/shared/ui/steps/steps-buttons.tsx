@@ -92,9 +92,9 @@ export function StepsButtons({
           <PressableFeedback
             accessibilityRole="button"
             onPress={handleBack}
-            className={cn(BUTTON_CLASS, 'bg-gray-9/5 dark:bg-gray-9/20')}
+            className={cn(BUTTON_CLASS, 'bg-default')}
           >
-            <Text size="b3" weight="semibold">
+            <Text size="b1" weight="bold">
               {backLabel}
             </Text>
           </PressableFeedback>
@@ -104,17 +104,17 @@ export function StepsButtons({
         <PressableFeedback
           accessibilityRole="button"
           onPress={handleNext}
-          className={cn(BUTTON_CLASS, 'bg-main')}
+          className={cn(BUTTON_CLASS, 'bg-accent')}
         >
           <View style={styles.label}>
             <Animated.View style={[styles.check, checkStyle]}>
               <CheckmarkIcon
                 width={checkSize}
                 height={checkSize}
-                colorClassName="text-white dark:text-gray-9"
+                colorClassName="text-accent-foreground"
               />
             </Animated.View>
-            <Text size="b3" weight="semibold" color="onAccent">
+            <Text size="b1" weight="bold" color="onAccent">
               {nextLabel}
             </Text>
           </View>
@@ -124,8 +124,8 @@ export function StepsButtons({
   );
 }
 
-// 공용 Button의 xlarge·lg와 같은 높이·모서리다
-const BUTTON_CLASS = 'h-14 items-center justify-center rounded-xl';
+// `Button`의 `lg`와 같은 높이와 모서리다
+const BUTTON_CLASS = 'min-h-13.5 items-center justify-center rounded-field py-2';
 
 const styles = StyleSheet.create({
   row: {

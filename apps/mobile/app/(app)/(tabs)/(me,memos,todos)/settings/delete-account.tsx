@@ -81,7 +81,7 @@ export default function DeleteAccountScreen() {
                   control={form.control}
                   render={({ isValid }) => (
                     <KeyboardAdaptiveButton
-                      color="danger"
+                      variant="danger"
                       onPress={handleDeletePress}
                       isDisabled={!isValid}
                       isLoading={deleteAccount.isPending}
@@ -126,7 +126,7 @@ export default function DeleteAccountScreen() {
               >
                 <Spacing size={16} />
                 <InlineAlert
-                  status="warning"
+                  status="danger"
                   title={t('deleteAccount.restoreNotice', {
                     days: ACCOUNT_DELETION.GRACE_PERIOD_DAYS,
                   })}

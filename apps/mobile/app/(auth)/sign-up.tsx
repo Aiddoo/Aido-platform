@@ -223,7 +223,7 @@ function UserInfoStep({ form, step, onNext }: UserInfoStepProps) {
       <FormStepLayout
         title={t(USER_INFO_STEP_TITLE_KEYS[step])}
         footer={
-          <KeyboardAdaptiveButton color="dark" onPress={openNextStep} isDisabled={!isNextEnabled}>
+          <KeyboardAdaptiveButton onPress={openNextStep} isDisabled={!isNextEnabled}>
             {t('auth:signUp.next')}
           </KeyboardAdaptiveButton>
         }
@@ -387,7 +387,6 @@ function PasswordStep({ form, step, onNext, terms, onSubmit }: PasswordStepProps
           title={t('signUp.passwordTitle')}
           footer={
             <KeyboardAdaptiveButton
-              color="dark"
               onPress={openNextStepOrTerms}
               isDisabled={!isNextEnabled}
               enabled={!terms.isOpen}

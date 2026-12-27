@@ -1,6 +1,5 @@
 import { useTranslation } from '@src/shared/i18n';
-import { LabelChip } from '@src/shared/ui';
-import type { Chip } from 'heroui-native';
+import { Chip } from 'heroui-native';
 import type { ComponentProps } from 'react';
 import { match } from 'ts-pattern';
 
@@ -19,10 +18,14 @@ export function ReportTypeChip({ type, ...props }: ReportTypeChipProps) {
 
   return match(type)
     .with('WEEKLY', () => (
-      <LabelChip color="accent" label={t(getReportTypeLabelKey('WEEKLY'))} {...props} />
+      <Chip size="sm" variant="soft" {...props}>
+        <Chip.Label>{t(getReportTypeLabelKey('WEEKLY'))}</Chip.Label>
+      </Chip>
     ))
     .with('MONTHLY', () => (
-      <LabelChip color="success" label={t(getReportTypeLabelKey('MONTHLY'))} {...props} />
+      <Chip size="sm" variant="soft" color="success" {...props}>
+        <Chip.Label>{t(getReportTypeLabelKey('MONTHLY'))}</Chip.Label>
+      </Chip>
     ))
     .exhaustive();
 }

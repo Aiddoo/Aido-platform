@@ -10,6 +10,7 @@ import {
   Text,
   VStack,
 } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { useMutation } from '@tanstack/react-query';
 import type { ComponentProps, ReactNode } from 'react';
 
@@ -106,7 +107,8 @@ function SocialLoginButton({
   ...props
 }: SocialLoginButtonProps) {
   return (
-    <Button {...props} className={className}>
+    // 흰 구글 버튼 위에서도 기다리는 표시가 보이게 tertiary의 글자색을 쓴다. 면은 className이 정한다
+    <Button {...props} variant="tertiary" className={cn('min-h-14', className)}>
       <HStack align="center" gap={8}>
         {icon}
         <Text size="b4" weight="semibold" className={labelClassName}>

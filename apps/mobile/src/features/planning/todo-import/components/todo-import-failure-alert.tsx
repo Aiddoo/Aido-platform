@@ -68,15 +68,14 @@ export function TodoImportFailureAlert({
       action={
         <HStack gap={8} className="flex-wrap">
           {hasSetUpAgain && (
-            <Button size="small" variant="weak" display="inline" onPress={handleSetUpAgainPress}>
+            <Button size="sm" variant="secondary" onPress={handleSetUpAgainPress}>
               {t('failure.setUpAgain')}
             </Button>
           )}
           {isLimitFailure && (
             <Button
-              size="small"
-              variant="weak"
-              display="inline"
+              size="sm"
+              variant="secondary"
               onPress={() => gate.promptIfBlockedError(rejection)}
             >
               {t('failure.viewPlan')}

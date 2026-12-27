@@ -207,10 +207,8 @@ function FriendListItem({ friend, isEditing, onDelete }: FriendListItemProps) {
                   >
                     <Button
                       testID="friend-delete"
-                      variant="weak"
-                      color="danger"
-                      size="small"
-                      display="inline"
+                      variant="tertiary"
+                      size="sm"
                       onPress={() => onDelete({ userId: friend.id, displayName })}
                     >
                       {t('actions.delete')}
@@ -381,10 +379,10 @@ function FriendListEmpty({ onInvite, inviteWelcomeDays }: FriendListProps) {
         })}
         button={
           <VStack align="center" gap={4}>
-            <Result.Button testID="friends-empty-invite" color="primary" onPress={onInvite}>
+            <Result.Button testID="friends-empty-invite" onPress={onInvite}>
               {t('invite:entry.inviteFriends')}
             </Result.Button>
-            <TextButton size="small" variant="underline" onPress={() => push('/friends/add')}>
+            <TextButton size="sm" variant="underline" onPress={() => push('/friends/add')}>
               {t('invite:entry.findByTag')}
             </TextButton>
           </VStack>

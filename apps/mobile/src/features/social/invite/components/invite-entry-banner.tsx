@@ -47,12 +47,7 @@ export function InviteEntryBanner({
       }
       description={t('entry.allDoneDescription')}
       action={
-        <Button
-          size="small"
-          display="inline"
-          radius="md"
-          onPress={() => openMyInvite('all_done_banner')}
-        >
+        <Button size="sm" onPress={() => openMyInvite('all_done_banner')}>
           {t('entry.inviteFriends')}
         </Button>
       }

@@ -65,7 +65,7 @@ function QueryErrorActionsInquiry({ onPress = openInquiry }: { onPress?: (href: 
   const inquire = useSingleTap(() => onPress(getInquiryHref()));
 
   return (
-    <TextButton size="small" testID="query-error-inquiry" onPress={inquire}>
+    <TextButton size="sm" testID="query-error-inquiry" onPress={inquire}>
       {t('errorBoundary.inquiry')}
     </TextButton>
   );

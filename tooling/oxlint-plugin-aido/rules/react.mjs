@@ -50,12 +50,6 @@ const tabsLabelText = createRawTextRule(
   'Tabs.Label의 날글자는 앱 글꼴을 따르지 않습니다. SegmentTabTrigger, LineTabTrigger를 쓰거나 자식 <Text>로 넣으세요.',
 );
 
-const menuItemTitleText = createRawTextRule(
-  'Menu',
-  'ItemTitle',
-  'Menu.ItemTitle의 날글자는 앱 글꼴을 따르지 않습니다. MenuActionItem을 쓰거나 자식 <Text>로 넣으세요.',
-);
-
 function isStringNode(node) {
   return (
     (node.type === 'Literal' && typeof node.value === 'string') || node.type === 'TemplateLiteral'
@@ -567,7 +561,6 @@ export default {
   'error-boundary-fallback': errorBoundaryFallback,
   'props-interface': propsInterface,
   'tabs-label-text': tabsLabelText,
-  'menu-item-title-text': menuItemTitleText,
   'no-classname-concat': noClassNameConcat,
   'shared-value-accessor': sharedValueAccessor,
   'no-render-call': noRenderCall,
