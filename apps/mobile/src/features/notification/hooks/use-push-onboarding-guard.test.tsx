@@ -149,9 +149,10 @@ describe('usePushOnboardingGuardState — 다른 자동 화면이 기다리는 �
   });
 });
 
-const SIGNED_UP_AT = '2026-11-08T00:00:00.000Z';
+// 창이 끝나는 때가 자정이면 날짜도 함께 바뀌어 다시 그린다. 서울과 UTC 모두 한낮·새벽인 시각을 쓴다
+const SIGNED_UP_AT = '2026-11-08T03:00:00.000Z';
 // 첫 할 일 뒤의 창(1일)이 끝나기 3분 전
-const NOW = Date.parse('2026-11-08T23:57:00.000Z');
+const NOW = Date.parse('2026-11-09T02:57:00.000Z');
 
 async function renderGuard() {
   const queryClient = createTestQueryClient({
