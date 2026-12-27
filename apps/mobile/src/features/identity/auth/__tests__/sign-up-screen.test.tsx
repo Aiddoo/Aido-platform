@@ -100,7 +100,7 @@ async function openTermsSheet() {
 }
 
 async function agreeAll() {
-  await fireEvent.press(screen.getByText('모두 동의'));
+  await fireEvent.press(screen.getByText('모두 동의 (선택 포함)'));
   await waitFor(() => expect(screen.getByRole('button', { name: START })).toBeEnabled());
 }
 

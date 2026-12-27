@@ -76,9 +76,7 @@
     },
     "sample": {
       "title": "Sample report",
-      "badge": "Sample data",
       "listDescription": "With Premium, your reports stack up like this every week and month",
-      "noticeTitle": "This is a sample report",
       "noticeDescription": "Subscribe and we’ll analyze your to-dos like this every week and month",
       "categories": {
         "work": "Work",

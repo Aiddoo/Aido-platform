@@ -225,7 +225,6 @@ function WeeklyAchievementListEmpty() {
       icon={<TodoIllustration size="block" />}
       placement="inline"
       title={t('list.emptyRecordTitle')}
-      description={t('list.emptyRecordDescription')}
     />
   );
 }

@@ -29,11 +29,10 @@
     "sectionTitle": "기록",
     "emptyTitle": "이번 주 할 일을 완료하면\n첫 번째 배지가 여기에 나타나요",
     "startNow": "할 일 하러 가기",
-    "emptyRecordTitle": "배지를 모으면 기록이 쌓여요",
+    "emptyRecordTitle": "아직 기록이 없어요",
     "periodWithCompletedRatio": "{{period}} · {{completed}}/{{total}} 완료",
     "openCertificate": "인증서 보기",
-    "shareCertificate": "상장 보고 공유하기",
-    "emptyRecordDescription": "매주 완료한 할 일이 여기에 기록돼요"
+    "shareCertificate": "상장 보고 공유하기"
   },
   "yearBar": {
     "previousYear": "이전 연도",

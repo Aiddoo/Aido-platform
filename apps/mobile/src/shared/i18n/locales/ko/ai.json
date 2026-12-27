@@ -72,9 +72,7 @@
     },
     "sample": {
       "title": "예시 리포트",
-      "badge": "예시 데이터",
       "listDescription": "구독하면 매주·매월 리포트가 이렇게 쌓여요",
-      "noticeTitle": "예시 리포트예요",
       "noticeDescription": "구독하면 내 할 일을 매주·매월 이렇게 분석해드려요",
       "categories": {
         "work": "업무",
