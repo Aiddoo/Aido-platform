@@ -16,7 +16,7 @@ import { SuggestionStatus } from './suggestion-status';
 /** 서버에 없는 제안이라 처리 요청에 쓰지 않는 id다 */
 const SAMPLE_SUGGESTION_ID = 0;
 
-/** 무료 계정에 보이는 예시 제안. 줄의 버튼도 결제 안내를 연다 */
+/** 무료 계정에 보이는 예시 제안. 거절할 제안이 없어 만들기만 두고, 만들기는 결제 안내를 연다 */
 export function SampleSuggestionList() {
   const { t } = useTranslation('ai');
   const handleSubscribePress = useInlinePremiumGate('AI_SUGGESTION', { surface: 'suggestions' });
@@ -37,7 +37,7 @@ export function SampleSuggestionList() {
           scheduledTime="08:30"
           recordedCount={14}
           completedCount={13}
-          onPress={handleSubscribePress}
+          onMake={handleSubscribePress}
         />
         <SampleSuggestion
           title={t('suggestions.paywall.examples.gym')}
@@ -45,7 +45,7 @@ export function SampleSuggestionList() {
           scheduledTime="19:00"
           recordedCount={6}
           completedCount={5}
-          onPress={handleSubscribePress}
+          onMake={handleSubscribePress}
         />
         <SampleSuggestion
           title={t('suggestions.paywall.examples.recycling')}
@@ -53,7 +53,7 @@ export function SampleSuggestionList() {
           scheduledTime="21:00"
           recordedCount={4}
           completedCount={3}
-          onPress={handleSubscribePress}
+          onMake={handleSubscribePress}
         />
         <SampleSuggestion
           title={t('suggestions.paywall.examples.weeklyReview')}
@@ -61,7 +61,7 @@ export function SampleSuggestionList() {
           scheduledTime={null}
           recordedCount={2}
           completedCount={2}
-          onPress={handleSubscribePress}
+          onMake={handleSubscribePress}
           isLast
         />
       </Surface>
@@ -79,7 +79,7 @@ interface SampleSuggestionProps extends Pick<
 > {
   recordedCount: number;
   completedCount: number;
-  onPress: () => void;
+  onMake: () => void;
   isLast?: boolean;
 }
 
@@ -89,7 +89,7 @@ function SampleSuggestion({
   scheduledTime,
   recordedCount,
   completedCount,
-  onPress,
+  onMake,
   isLast,
 }: SampleSuggestionProps) {
   // 예시라 설정을 받기까지 기다리지 않고 기본 표기로 먼저 보인다
@@ -110,8 +110,7 @@ function SampleSuggestion({
         },
       }}
       timeFormat={selectTimeFormat(preference)}
-      onMake={onPress}
-      onDismiss={onPress}
+      onMake={onMake}
       isLast={isLast}
     />
   );

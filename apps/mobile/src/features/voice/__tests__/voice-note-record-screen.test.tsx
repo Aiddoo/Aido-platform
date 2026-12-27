@@ -305,6 +305,10 @@ describe('VoiceNoteRecordScreen', () => {
           params: { feature: 'VOICE_NOTE' },
         });
         expect(getTrackedEvents(analytics, 'limit_reached_shown')).toHaveLength(1);
+        expect(getTrackedEvents(analytics, 'limit_reached_cta_tapped')).toHaveLength(1);
+        const gate = { feature: 'voice_note', surface: 'voice_note', presentation: 'inline' };
+        expect(getTrackedEvents(analytics, 'premium_gate_shown')).toEqual([gate]);
+        expect(getTrackedEvents(analytics, 'premium_gate_cta_tapped')).toEqual([gate]);
         expect(screen.getByTestId('voice-note-summarize')).toBeTruthy();
       });
 

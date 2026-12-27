@@ -1,11 +1,10 @@
 import { INVITE_QUALIFICATION } from '@aido/api/vocabulary';
+import { useInlinePremiumGate } from '@src/features/billing/subscription/hooks/use-inline-premium-gate';
 import type { InviteEntrySource } from '@src/features/social/invite/constants/invite.events';
 import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
-import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { Button, HStack, Text, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { useRouter } from 'expo-router';
 import type { ComponentProps } from 'react';
 
 import { useFriendLimit } from '../hooks/use-friend-limit';
@@ -17,9 +16,7 @@ interface FriendLimitNoticeProps extends Omit<ComponentProps<typeof VStack>, 'ch
 
 /** 친구 자리가 다 찼을 때만 보이는 안내. 막힌 뒤에 알지 않게 더하기 전에 늘리는 길을 보인다 */
 export function FriendLimitNotice({ inviteEntry, className, ...props }: FriendLimitNoticeProps) {
-  const { t } = useTranslation(['friend', 'invite', 'subscription']);
-  const router = useRouter();
-  const push = useNavigationTap(router.push);
+  const { t } = useTranslation(['friend', 'invite']);
   const { limit, isReached } = useFriendLimit();
   const openInvite = useInviteEntry(inviteEntry);
 
@@ -43,14 +40,20 @@ export function FriendLimitNotice({ inviteEntry, className, ...props }: FriendLi
             {t('invite:entry.inviteFriends')}
           </Button>
         )}
-        <Button
-          size="md"
-          variant="tertiary"
-          onPress={() => push({ pathname: '/paywall', params: { feature: 'FRIEND' } })}
-        >
-          {t('subscription:upsell.viewPremium')}
-        </Button>
+        <ViewPremiumButton />
       </HStack>
     </VStack>
+  );
+}
+
+/** 그려질 때 안내 노출을 세므로 자리가 찼을 때만 붙는 곳에 둔다 */
+function ViewPremiumButton() {
+  const { t } = useTranslation('subscription');
+  const openPaywall = useInlinePremiumGate('FRIEND', { surface: 'friend_request' });
+
+  return (
+    <Button size="md" variant="tertiary" onPress={openPaywall}>
+      {t('upsell.viewPremium')}
+    </Button>
   );
 }

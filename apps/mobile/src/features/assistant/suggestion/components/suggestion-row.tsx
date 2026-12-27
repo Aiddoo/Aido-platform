@@ -13,7 +13,8 @@ interface SuggestionRowProps {
   suggestion: AiSuggestion;
   timeFormat: TimeFormat;
   onMake: () => void;
-  onDismiss: () => void;
+  /** 없으면 거절 버튼을 그리지 않는다 */
+  onDismiss?: () => void;
   isDismissing?: boolean;
   isLast?: boolean;
 }
@@ -60,9 +61,11 @@ export function SuggestionRow({
       <Spacing size={12} />
 
       <HStack gap={8} justify="end">
-        <Button size="sm" variant="tertiary" isLoading={isDismissing} onPress={onDismiss}>
-          {t('suggestions.item.dismiss')}
-        </Button>
+        {onDismiss != null && (
+          <Button size="sm" variant="tertiary" isLoading={isDismissing} onPress={onDismiss}>
+            {t('suggestions.item.dismiss')}
+          </Button>
+        )}
         <Button size="sm" isDisabled={isDismissing} onPress={onMake}>
           {t('suggestions.item.make')}
         </Button>
