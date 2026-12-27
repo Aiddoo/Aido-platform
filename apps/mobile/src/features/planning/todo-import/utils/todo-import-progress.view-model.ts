@@ -64,8 +64,9 @@ export function getProgressView(
         }))
         .with({ stage: 'committing' }, () => ({
           ...base,
-          stage: 'creating',
-          ratio: 1,
+          // 다 보냈고 서버가 만들 차례를 기다린다. 이어지는 QUEUED와 같아 막대가 찼다가 비지 않는다
+          stage: 'queued',
+          ratio: 0,
         }))
         .with({ stage: P.union('idle', 'starting', 'reading') }, () => ({
           ...base,

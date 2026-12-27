@@ -1,5 +1,6 @@
+import { useWindowBottomGap } from '@src/shared/hooks/use-window-bottom-gap';
 import { use } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { KeyboardStickyView, useKeyboardHandler } from 'react-native-keyboard-controller';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,6 +29,7 @@ export function KeyboardAdaptiveButton({
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const reportFooterHeight = use(KeyboardFooterHeightContext);
+  const { ref, gap, onLayout } = useWindowBottomGap();
   const isKeyboardOpen = useSharedValue(false);
 
   useKeyboardHandler({
@@ -57,21 +59,24 @@ export function KeyboardAdaptiveButton({
   }));
 
   return (
-    <KeyboardStickyView enabled={isSticky}>
-      <Animated.View style={containerStyle}>
-        <ReadableContent>
-          {/* 키보드가 열리면 바깥 여백이 0이 되어 버튼 높이만 키보드 위를 덮는다. 바깥 여백은 애니메이션 중 매 프레임 바뀌므로 버튼만 잰다 */}
-          <Animated.View
-            style={buttonStyle}
-            className="overflow-hidden"
-            onLayout={(event) => reportFooterHeight?.(event.nativeEvent.layout.height)}
-          >
-            <Button {...buttonProps} className="rounded-none">
-              {children}
-            </Button>
-          </Animated.View>
-        </ReadableContent>
-      </Animated.View>
-    </KeyboardStickyView>
+    // 키보드를 따라 움직이지 않는 바깥에서 재야 Android 탭 막대만큼 더 떠오르지 않는다
+    <View ref={ref} onLayout={onLayout}>
+      <KeyboardStickyView offset={{ closed: 0, opened: gap }} enabled={isSticky}>
+        <Animated.View style={containerStyle}>
+          <ReadableContent>
+            {/* 키보드가 열리면 바깥 여백이 0이 되어 버튼 높이만 키보드 위를 덮는다. 바깥 여백은 애니메이션 중 매 프레임 바뀌므로 버튼만 잰다 */}
+            <Animated.View
+              style={buttonStyle}
+              className="overflow-hidden"
+              onLayout={(event) => reportFooterHeight?.(event.nativeEvent.layout.height)}
+            >
+              <Button {...buttonProps} className="rounded-none">
+                {children}
+              </Button>
+            </Animated.View>
+          </ReadableContent>
+        </Animated.View>
+      </KeyboardStickyView>
+    </View>
   );
 }

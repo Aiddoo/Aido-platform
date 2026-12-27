@@ -68,6 +68,12 @@ describe('getProgressView', () => {
     ['꺼졌다 다시 연 앱은 캘린더부터 다시 읽는다', { status: 'UPLOADING' }, IDLE, 'reading'],
     ['멈췄으면 하는 일이 없다', { status: 'UPLOADING' }, INTERRUPTED, null],
     ['서버가 받지 않았으면 하는 일이 없다', { status: 'UPLOADING' }, FAILED, null],
+    [
+      '다 보냈으면 만들 차례를 기다린다',
+      { status: 'UPLOADING' },
+      { stage: 'committing', importId: IMPORT_ID },
+      'queued',
+    ],
     ['서버가 다 받았으면 만들 차례를 기다린다', { status: 'QUEUED' }, IDLE, 'queued'],
     ['서버가 만들기 시작하면 만드는 중이다', { status: 'RUNNING' }, IDLE, 'creating'],
     ['끝났으면 하는 일이 없다', { status: 'COMPLETED' }, IDLE, null],
