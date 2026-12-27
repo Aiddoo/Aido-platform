@@ -20,7 +20,6 @@ import {
   PillTabList,
   PillTabTrigger,
   Spacing,
-  Text,
   TintedRefreshControl,
   ViewTabs,
   VStack,
@@ -83,10 +82,7 @@ export default function ReportsScreen() {
             ))
             .with('free', () => (
               <>
-                <Intro
-                  title={t('report.list.freeTitle')}
-                  description={t('report.list.freeDescription')}
-                />
+                <Intro title={t('report.list.freeTitle')} />
 
                 <Spacing size={16} />
 
@@ -151,13 +147,8 @@ export default function ReportsScreen() {
   );
 }
 
-interface IntroProps {
-  title: string;
-  description: string;
-}
-
 /** 무료 회원에게 리포트가 무엇인지 알린다. 프리미엄은 매번 보는 화면이라 리포트부터 보인다 */
-function Intro({ title, description }: IntroProps) {
+function Intro({ title }: { title: string }) {
   return (
     <Box className="items-center px-5">
       <Mascot pose="seated" className="h-20" />
@@ -167,9 +158,6 @@ function Intro({ title, description }: IntroProps) {
       <H4 align="center" textBreakStrategy="highQuality">
         {title}
       </H4>
-      <Text size="b4" color="muted" align="center">
-        {description}
-      </Text>
     </Box>
   );
 }

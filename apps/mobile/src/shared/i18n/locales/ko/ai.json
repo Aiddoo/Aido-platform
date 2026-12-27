@@ -30,7 +30,8 @@
       "peakHour": "{{hour}}에 가장 많이 끝냈어요",
       "hourCompletions": "{{hour}} · {{count}}개 끝냈어요",
       "nextWeekTip": "다음 주에 해 볼 것",
-      "nextMonthTip": "다음 달에 해 볼 것"
+      "nextMonthTip": "다음 달에 해 볼 것",
+      "subscribeTitle": "매주 이런 리포트를 받아요"
     },
     "coach": {
       "aiTitle": "AI 코치",
@@ -50,7 +51,6 @@
     "list": {
       "pastReports": "지난 리포트",
       "freeTitle": "AI가 분석한 나만의 리포트",
-      "freeDescription": "프리미엄으로 매주·매월 AI 리포트를 받아보세요",
       "subscribeCta": "구독하고 리포트 받기",
       "arrivalToday": "오늘 첫 번째 {{type}} 리포트가 도착해요",
       "arrivalInDays": "{{count}}일 뒤에 첫 번째 {{type}} 리포트가 도착해요",
@@ -119,8 +119,10 @@
       "description": "지난주 할 일 기록을 AI에 보내서 만들어요",
       "creating": "지난주 기록을 살펴보고 있어요. 1분쯤 걸릴 수 있어요.",
       "create": "내 첫 리포트 만들기",
-      "readyTitle": "내 첫 리포트가 준비됐어요",
-      "open": "내 첫 리포트 보기",
+      "upcomingTitle": "다음 주부터 만들 수 있어요",
+      "upcomingDescription": "이번 주에 적은 할 일로 만들어드려요",
+      "readyTitle": "첫 리포트는 계속 볼 수 있어요",
+      "open": "리포트 보기",
       "createFailed": "첫 리포트를 만들지 못했어요",
       "statusFailed": "첫 리포트를 만들 수 있는지 확인하지 못했어요",
       "failure": {

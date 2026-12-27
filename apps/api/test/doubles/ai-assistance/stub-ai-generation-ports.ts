@@ -4,6 +4,7 @@ import type { EntitlementReaderPort } from "#api/modules/access/feature-grants/a
 import { AiClientAppVersionReaderPort } from "#api/modules/ai-assistance/ai-generations/application/ports/client-app-version.reader.port";
 import { TodoStatsReaderPort } from "#api/modules/ai-assistance/ai-reports/application/ports/todo-stats.reader.port";
 import type {
+  ActivityPeriod,
   AggregateParams,
   AggregationInputs,
 } from "#api/modules/ai-assistance/ai-reports/domain/ai-reports.constants";
@@ -61,6 +62,7 @@ export class StubAiGenerationAccess
 
 export class StubAiTodoStatsReader extends TodoStatsReaderPort {
   readonly calls: AggregateParams[] = [];
+  readonly activityChecks: ActivityPeriod[] = [];
   inputs: AggregationInputs = {
     dailyTotalGroups: [],
     dailyCompletedGroups: [],
@@ -74,6 +76,11 @@ export class StubAiTodoStatsReader extends TodoStatsReaderPort {
   async fetchAggregationInputs(params: AggregateParams) {
     this.calls.push(structuredClone(params));
     return structuredClone(this.inputs);
+  }
+
+  async hasActivity(period: ActivityPeriod) {
+    this.activityChecks.push(structuredClone(period));
+    return this.inputs.dailyTotalGroups.length > 0;
   }
 }
 

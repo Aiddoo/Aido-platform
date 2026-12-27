@@ -139,7 +139,7 @@ output.ids = {
   // src/features/insights/report/components/first-report.tsx, report-list.tsx, activity-report.tsx, sample-activity-report.tsx,
   // app/(app)/(tabs)/(me,todos)/reports/sample.tsx
   report: {
-    firstOffer: 'first-report-offer',
+    firstUpcoming: 'first-report-upcoming',
     firstCreate: 'first-report-create',
     thisWeekRecord: 'report-this-week-record',
     summary: 'report-summary',
@@ -250,8 +250,6 @@ output.labels = {
   // src/features/insights/report/components/report-list.tsx(report.card.viewDetail, src/shared/i18n/locales/*/ai.json)
   report: {
     viewDetail: '자세히 보기|View details',
-    // ai.json report.first.failure.noTodosLastWeek
-    firstWithoutTodos: '지난주에 적은 할 일이 없어서.*|You had no to-dos last week.*',
   },
   // src/features/voice/components/mic-blocked-note.tsx, src/shared/i18n/locales/*/voice.json actions
   voice: {

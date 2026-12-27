@@ -194,7 +194,7 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     ReplyToNudgeDto: "2c07738c97d43c4014654c370c50a553c83864cb71ee3a12197f8795f63e2fb8",
     ReportPushDeviceDto: "724ef93ed58cf74a223a44c25387a4ea4e3be1e6e0cf523c79d4535877c0bd7d",
     /** 2.0.0: 늘 보내는 firstReport(state·reportId)만 추가. 이전 값 41dba5aff33db5d9c91822a1f696a1d631efa76fe68d76125509d3a962eeb106 */
-    ReportStatusResponseDto: "54dcfba326f025a1ae46febdfb1bbb1929cf41b6e3e0df74025ad9c08d6f6527",
+    ReportStatusResponseDto: "95e6d7b026603a4e5f200ed05c93962a1e508a0bcef343afb0d0b3e2a27676f6",
     ResendVerificationDto: "09a114eaed54059d449a719a175af973a3ff98afae77165cf27a752534d44c30",
     ResetPasswordDto: "887284c0e1d4c9c5d74d719827e244fa9f6baa16deaa7ff4e11ca4fe4a31bbdb",
     ResolveUserReportDto: "af6da92def54d053a6e17b03921c6e5935c5fc740c538fa9b71ac55a4577f053",

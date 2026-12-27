@@ -8,6 +8,7 @@ import { ErrorCode, type ErrorCodeType } from '@aido/api/errors';
 import type { ApiError } from '@src/core/errors/api-error';
 import { fail, ok, type Result } from '@src/core/errors/result';
 import { createConsentDto } from '@src/features/identity/consent/__tests__/consent.fixtures';
+import { MINUTE_MS, SECOND_MS } from '@src/shared/constants/time-units';
 import { ServerError } from '@src/shared/errors';
 import {
   createApiError,
@@ -28,6 +29,7 @@ setupFakeTimersPerTest({ now: REPORT_NOW, doNotFake: ['nextTick'] });
 type FirstReportDto = ReportStatusDto['firstReport'];
 
 const AVAILABLE: FirstReportDto = { state: 'AVAILABLE', reportId: null };
+const NO_ACTIVITY: FirstReportDto = { state: 'NO_ACTIVITY', reportId: null };
 const CREATED: FirstReportDto = { state: 'USED', reportId: WEEKLY_REPORT.id };
 const FIRST_REPORT_HREF = {
   pathname: '/reports/[reportId]',
@@ -71,7 +73,12 @@ async function renderFirstReport({
     withLocalDate: true,
     withOverlay: true,
   });
-  return { httpClient };
+  return {
+    httpClient,
+    changeFirstReport: (next: FirstReportDto) => {
+      savedFirstReport = next;
+    },
+  };
 }
 
 async function pressCreate() {
@@ -83,6 +90,31 @@ async function pressCreate() {
 }
 
 describe('무료 계정의 첫 리포트', () => {
+  it('지난주 할 일이 없는 새 사용자에게는 만들기 버튼 없이 언제 만들 수 있는지 알린다', async () => {
+    // When
+    await renderFirstReport({ firstReport: NO_ACTIVITY });
+
+    // Then
+    expect(await screen.findByTestId('first-report-upcoming')).toBeOnTheScreen();
+    expect(screen.queryByTestId('first-report-create')).not.toBeOnTheScreen();
+  });
+
+  it('화면을 켜 둔 채 월요일이 되면 만들기 버튼이 나온다', async () => {
+    // Given
+    // 서울 일요일 11월 29일 23:59
+    jest.setSystemTime(new Date('2026-11-29T14:59:00.000Z'));
+    const { changeFirstReport } = await renderFirstReport({ firstReport: NO_ACTIVITY });
+    await screen.findByTestId('first-report-upcoming');
+
+    // When
+    changeFirstReport(AVAILABLE);
+    await act(async () => jest.advanceTimersByTimeAsync(MINUTE_MS + SECOND_MS));
+
+    // Then
+    expect(await screen.findByTestId('first-report-create')).toBeOnTheScreen();
+    expect(screen.queryByTestId('first-report-upcoming')).not.toBeOnTheScreen();
+  });
+
   it('두 번 눌러도 한 번만 만들고 만든 리포트를 바로 연다', async () => {
     // Given
     const { httpClient } = await renderFirstReport({ isSavedOnServer: true });
@@ -93,13 +125,13 @@ describe('무료 계정의 첫 리포트', () => {
     // Then
     await waitFor(() => expect(router.navigate).toHaveBeenCalledWith(FIRST_REPORT_HREF));
     expect(httpClient.post.mock.calls.map(([path]) => path)).toEqual(['v1/ai/reports/first']);
-    expect(await screen.findByRole('button', { name: '내 첫 리포트 보기' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: '리포트 보기' })).toBeOnTheScreen();
   });
 
   it('이미 만들었으면 만들기 대신 그 리포트를 여는 버튼을 보인다', async () => {
     // Given
     await renderFirstReport({ firstReport: CREATED });
-    const open = await screen.findByRole('button', { name: '내 첫 리포트 보기' });
+    const open = await screen.findByRole('button', { name: '리포트 보기' });
 
     // When
     await act(async () => fireEvent.press(open));
@@ -159,7 +191,7 @@ describe('무료 계정의 첫 리포트', () => {
     await pressCreate();
 
     // Then
-    expect(await screen.findByRole('button', { name: '내 첫 리포트 보기' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: '리포트 보기' })).toBeOnTheScreen();
     expect(screen.queryByTestId('first-report-failure')).not.toBeOnTheScreen();
   });
 

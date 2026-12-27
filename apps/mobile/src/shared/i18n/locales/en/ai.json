@@ -31,7 +31,8 @@
       "peakHour": "You finished the most around {{hour}}",
       "hourCompletions": "{{hour}} · Finished {{count}}",
       "nextWeekTip": "Try this next week",
-      "nextMonthTip": "Try this next month"
+      "nextMonthTip": "Try this next month",
+      "subscribeTitle": "Get a report like this every week"
     },
     "coach": {
       "aiTitle": "AI coach",
@@ -53,7 +54,6 @@
     "list": {
       "pastReports": "Past reports",
       "freeTitle": "Your personal AI-powered report",
-      "freeDescription": "Subscribe to Premium to get weekly and monthly AI reports",
       "subscribeCta": "Subscribe to get reports",
       "arrivalToday": "Your first {{type}} report arrives today",
       "arrivalInDays_one": "Your first {{type}} report arrives in {{count}} day",
@@ -123,8 +123,10 @@
       "description": "We'll send last week's to-dos to AI to make it",
       "creating": "Looking through your last week. This can take about a minute.",
       "create": "Make my first report",
-      "readyTitle": "Your first report is ready",
-      "open": "View my first report",
+      "upcomingTitle": "You can make it next week",
+      "upcomingDescription": "We'll use this week's to-dos",
+      "readyTitle": "Your first report is always here",
+      "open": "View report",
       "createFailed": "Couldn't make your first report",
       "statusFailed": "Couldn't check whether you can make your first report",
       "failure": {

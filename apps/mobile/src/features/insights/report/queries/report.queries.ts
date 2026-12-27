@@ -2,6 +2,11 @@ import { useReportApi } from '@src/bootstrap/providers/di-context';
 import type { ApiError } from '@src/core/errors/api-error';
 import { type Result, unwrap } from '@src/core/errors/result';
 import { invalidateEntitlements } from '@src/features/billing/subscription/queries/entitlement-cache';
+import {
+  getNowInstant,
+  millisecondsUntilNextLocalMidnight,
+  readLocalDateState,
+} from '@src/shared/date/clock';
 import { getNextCursor, selectPageItems } from '@src/shared/query/cursor-page';
 import { infiniteQueryOptions, type QueryClient, queryOptions } from '@tanstack/react-query';
 
@@ -40,7 +45,13 @@ export function useGetReportStatusQueryOptions() {
     queryKey: REPORT_QUERY_KEYS.status(),
     queryFn: async ({ signal, client }) =>
       unwrapReport(await reportApi.getReportStatus(signal), client),
-    meta: { refreshOnPremiumChange: true },
+    // 화면을 켜 둔 채 월요일이 되면 "지난주"가 바뀐다. 아직 만들 수 없을 때만 날이 바뀌는 순간에 다시 묻는다
+    refetchInterval: ({ state: { data: status } }) =>
+      status?.firstReport.state === 'noTodosLastWeek'
+        ? millisecondsUntilNextLocalMidnight(getNowInstant(), readLocalDateState().currentTimezone)
+        : false,
+    // 지난주 날짜에 할 일을 적거나 지우면 첫 리포트를 만들 수 있는지가 달라진다
+    meta: { refreshOnPremiumChange: true, refreshOnTodoChange: true },
   });
 }
 

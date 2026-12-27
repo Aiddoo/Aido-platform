@@ -50,6 +50,8 @@ describe("ReportAggregator 통합 테스트 (실제 DB)", () => {
     const result = assembleAggregatedData(inputs, params, "기타");
     const transactionInputs = await uow.run(() => reader.fetchAggregationInputs(params));
     expect(assembleAggregatedData(transactionInputs, params, "기타")).toEqual(result);
+    // 첫 리포트를 만들 수 있다고 알리는 값과 실제로 만들 때 세는 값이 갈라지지 않게 모든 경우에 견준다
+    expect(await reader.hasActivity(params)).toBe(result.hasActivity);
     return result;
   };
 

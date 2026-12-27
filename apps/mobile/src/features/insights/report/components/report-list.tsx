@@ -38,7 +38,7 @@ import {
 } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { type Href, Link, useRouter } from 'expo-router';
-import { Chip, Popover, PressableFeedback, Separator, Surface } from 'heroui-native';
+import { Popover, PressableFeedback, Separator, Surface } from 'heroui-native';
 import { type ComponentProps, type ReactNode, Suspense, useState } from 'react';
 import { match } from 'ts-pattern';
 
@@ -325,14 +325,9 @@ function ReportListFree() {
   return (
     <VStack gap={20}>
       <VStack gap={4}>
-        <HStack align="center" gap={6}>
-          <Text size="b3" weight="semibold" accessibilityRole="header">
-            {t('report.sample.title')}
-          </Text>
-          <Chip size="sm" variant="soft" color="accent" pointerEvents="none">
-            <Chip.Label numberOfLines={1}>{t('report.sample.badge')}</Chip.Label>
-          </Chip>
-        </HStack>
+        <Text size="b3" weight="semibold" accessibilityRole="header">
+          {t('report.sample.title')}
+        </Text>
         <Text size="b4" color="muted">
           {t('report.sample.listDescription')}
         </Text>

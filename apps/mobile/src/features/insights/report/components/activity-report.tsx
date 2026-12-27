@@ -1,4 +1,7 @@
 import { PremiumRequired } from '@src/features/billing/subscription/components/premium-required';
+import { useFeatureAccess } from '@src/features/billing/subscription/hooks/use-feature-access';
+import { useInlinePremiumGate } from '@src/features/billing/subscription/hooks/use-inline-premium-gate';
+import { useIsConfirmingPremium } from '@src/features/billing/subscription/hooks/use-is-confirming-premium';
 import { AiConsentAction } from '@src/features/identity/consent/components/ai-consent-action';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
@@ -13,6 +16,7 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   AiIcon,
   Box,
+  Button,
   HStack,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
@@ -325,6 +329,34 @@ function ActivityReportCoach({ contentSource, summary, tips }: ActivityReportCoa
   );
 }
 ActivityReport.Coach = ActivityReportCoach;
+
+/** 첫 리포트를 다 읽은 무료 회원에게만 다음 리포트를 받는 길을 준다. 방금 구독해 서버가 확인하는 동안에도 다시 권하지 않는다 */
+function ActivityReportSubscribeOffer() {
+  const { status } = useFeatureAccess('AI_REPORT');
+  const isConfirmingPremium = useIsConfirmingPremium();
+
+  if (status !== 'free' || isConfirmingPremium) {
+    return null;
+  }
+  return <SubscribeOffer />;
+}
+ActivityReport.SubscribeOffer = ActivityReportSubscribeOffer;
+
+function SubscribeOffer() {
+  const { t } = useTranslation('ai');
+  const handlePress = useInlinePremiumGate('AI_REPORT', { surface: 'report_detail' });
+
+  return (
+    <VStack gap={12}>
+      <Text size="b2" weight="semibold" align="center">
+        {t('report.detail.subscribeTitle')}
+      </Text>
+      <Button size="md" testID="report-detail-subscribe" onPress={handlePress}>
+        {t('report.list.subscribeCta')}
+      </Button>
+    </VStack>
+  );
+}
 
 function ActivityReportLoading() {
   return (

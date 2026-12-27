@@ -20,7 +20,7 @@ import { REPORT_MUTATION_KEYS } from '../queries/report-mutation-keys';
 import { useCreateFirstReportMutationOptions } from '../queries/report.mutations';
 import { useGetReportStatusQueryOptions } from '../queries/report.queries';
 
-/** 무료 계정이 지난주 내 기록으로 한 번 만드는 리포트. 만들었으면 여는 길이 되고, 기회를 썼으면 그리지 않는다 */
+/** 무료 계정이 지난주 내 기록으로 한 번 만드는 리포트. 지난주 할 일이 없으면 언제 만들 수 있는지 알리고, 만들었으면 여는 길이 된다 */
 export function FirstReport() {
   const navigation = useNavigation();
   const router = useRouter();
@@ -58,6 +58,7 @@ export function FirstReport() {
         onCreate={handleCreatePress}
       />
     ))
+    .with({ state: 'noTodosLastWeek' }, () => <FirstReport.Upcoming />)
     .with({ state: 'created' }, ({ reportId }) => (
       <FirstReport.Ready onOpen={() => openReport(reportId)} />
     ))
@@ -127,6 +128,26 @@ function FirstReportFailure({ error }: { error: unknown }) {
   );
 }
 FirstReport.Failure = FirstReportFailure;
+
+/** 지난주 할 일이 없어 아직 만들 수 없다. 누를 것 없이 언제 만들 수 있는지만 알린다 */
+function FirstReportUpcoming() {
+  const { t } = useTranslation('ai');
+
+  return (
+    <Surface className="gap-1" testID="first-report-upcoming">
+      <Text size="b4" weight="semibold" color="accent">
+        {t('report.first.badge')}
+      </Text>
+      <Text size="b1" weight="bold" textBreakStrategy="highQuality">
+        {t('report.first.upcomingTitle')}
+      </Text>
+      <Text size="b4" color="muted" textBreakStrategy="highQuality">
+        {t('report.first.upcomingDescription')}
+      </Text>
+    </Surface>
+  );
+}
+FirstReport.Upcoming = FirstReportUpcoming;
 
 function FirstReportReady({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation('ai');

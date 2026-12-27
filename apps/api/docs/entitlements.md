@@ -31,9 +31,10 @@
 
 `AI_REPORT`는 프리미엄 기능이지만 계정의 첫 리포트 하나는 요금제를 보지 않는다. 예외는 [first-report.domain-service](../src/modules/ai-assistance/ai-reports/domain/first-report.domain-service.ts) 한 곳에 있고 `PLAN_CATALOG`와 횟수 원장은 바꾸지 않는다.
 
+- 만들 수 있는지(`GET /v1/ai/reports/status`의 `firstReport.state`): 리포트가 있으면 `USED`다. 없으면 지난주(월~일, 사용자 시간대)에 할 일이 하나라도 있을 때 `AVAILABLE`, 없을 때 `NO_ACTIVITY`다. 앱은 `AVAILABLE`에서만 만들기 버튼을 보인다. 만들 때 세는 기록과 같은 기간을 `TodoStatsReaderPort.hasActivity`로 본다.
 - 만들기(`POST /v1/ai/reports/first`): 저장된 리포트가 없는 계정이면 무료와 프리미엄 모두 지난주 리포트를 만든다. 하나라도 있으면 가장 이른 것을 돌려준다.
 - 열기(`GET /v1/ai/reports/{id}`): 가장 이른 리포트만 프리미엄이 아니어도 열린다. 구독이 끝난 사람도 같다. 목록과 다른 리포트는 프리미엄이다.
-- 실패하면 저장하지 않아 기회가 남는다. 통계로 채운 글은 주간·월간 작업만 저장한다.
+- 실패하면 저장하지 않아 기회가 남는다. 지난주에 할 일이 없으면 `AI_1319`다. 통계로 채운 글은 주간·월간 작업만 저장한다.
 - 앱 2.0.0부터다. 그보다 낮은 앱은 모두 `AI_1308`이다([호환](../../../docs/conventions/compatibility.md)).
 
 ## 받은 자리(grant)와 충전 확장 지점

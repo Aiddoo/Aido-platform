@@ -8,6 +8,8 @@ import type { ReportType } from './report.model';
 /** 요금제와 상관없이 계정에 한 번 만드는 첫 리포트. 만들 수 있는지는 서버가 정한다 */
 const firstReportSchema = z.discriminatedUnion('state', [
   z.object({ state: z.literal('available') }),
+  // 지난주에 할 일이 없었다. 이번 주에 적으면 다음 주에 만들 수 있다
+  z.object({ state: z.literal('noTodosLastWeek') }),
   z.object({ state: z.literal('created'), reportId: z.number() }),
   // 기회는 썼지만 열어 볼 리포트를 모른다
   z.object({ state: z.literal('used') }),

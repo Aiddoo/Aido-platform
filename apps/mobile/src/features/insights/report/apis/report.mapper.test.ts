@@ -106,6 +106,7 @@ describe('toReportStatus', () => {
       { state: 'created', reportId: 11 },
     ],
     [{ state: 'USED', reportId: null }, { state: 'used' }],
+    [{ state: 'NO_ACTIVITY', reportId: null }, { state: 'noTodosLastWeek' }],
     // 앱이 모르는 상태에서는 무료 만들기를 권하지 않는다
     [{ state: 'PAUSED', reportId: null }, { state: 'used' }],
   ])('첫 리포트 %j는 %j로 읽는다', (firstReport, expected) => {

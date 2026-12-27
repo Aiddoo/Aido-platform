@@ -331,7 +331,7 @@ describe("AI 리포트 E2E", () => {
       // Then
       expect(withoutConsent.status).toBe(403);
       expect(withoutConsent.body.error.code).toBe(ErrorCode.AI_1311);
-      expect((await readFirstReport()).state).toBe("AVAILABLE");
+      expect(await readFirstReport()).toEqual({ state: "NO_ACTIVITY", reportId: null });
 
       // When
       await agreeToAi();
@@ -340,6 +340,12 @@ describe("AI 리포트 E2E", () => {
       // Then
       expect(withoutTodos.status).toBe(409);
       expect(withoutTodos.body.error.code).toBe(ErrorCode.AI_1319);
+      expect((await readFirstReport()).state).toBe("NO_ACTIVITY");
+
+      // When
+      await seedLastWeekTodo(userId);
+
+      // Then
       expect((await readFirstReport()).state).toBe("AVAILABLE");
       expect(fakeAiGenerator.getCallCount()).toBe(0);
     });
