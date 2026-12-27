@@ -19,7 +19,7 @@ export const todoImportTargetSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('EXISTING_CATEGORY'), categoryId: z.int() }),
 ]);
 export type TodoImportTarget = z.infer<typeof todoImportTargetSchema>;
-type NewCategoryTarget = Extract<TodoImportTarget, { kind: 'NEW_CATEGORY' }>;
+export type NewCategoryTarget = Extract<TodoImportTarget, { kind: 'NEW_CATEGORY' }>;
 
 // 새 카테고리 기본 이름에 쓰는 앱 언어 문구. 부르는 쪽이 정해 넘긴다
 interface NewCategoryNaming {
@@ -36,7 +36,7 @@ export interface NewCategoryDefaults {
 }
 
 // limit: 남은 카테고리 자리가 없다, otherCalendars: 다른 캘린더가 고른 새 카테고리가 남은 자리를 다 잡았다
-export type NewCategoryAvailability =
+type NewCategoryAvailability =
   | { kind: 'unlimited' }
   | { kind: 'available'; remainingCount: number }
   | { kind: 'locked'; reason: 'limit' | 'otherCalendars' };
@@ -180,8 +180,10 @@ export const TodoImportTargetPolicy = {
   // 남은 자리(서버 값, null은 무제한)를 다른 캘린더가 고른 새 카테고리가 먼저 쓰고, 이름이 같으면 한 자리를 함께 쓴다
   getNewCategoryAvailability(
     newCategory: TodoImportTarget,
-    otherTargets: readonly TodoImportTarget[],
-    remainingCategoryCount: number | null,
+    {
+      otherTargets,
+      remainingCategoryCount,
+    }: { otherTargets: readonly TodoImportTarget[]; remainingCategoryCount: number | null },
   ): NewCategoryAvailability {
     if (remainingCategoryCount == null) {
       return { kind: 'unlimited' };

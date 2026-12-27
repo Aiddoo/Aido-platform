@@ -2,18 +2,19 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useOpenAppSettings } from '@src/shared/hooks/use-open-app-settings';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  Mascot,
-  CheckmarkIcon,
+  CalendarIcon,
+  CopyIcon,
   HStack,
-  ListRow,
+  LockIcon,
+  Mascot,
   QueryErrorFallback,
-  type QueryErrorFallbackProps,
   Spacing,
+  type StyledIcon,
   Text,
   VStack,
   WordWrapText,
 } from '@src/shared/ui';
-import type { ReactNode } from 'react';
+import { Surface } from 'heroui-native';
 import { match } from 'ts-pattern';
 
 import type { CalendarPermissionView } from '../utils/todo-import.view-model';
@@ -22,94 +23,56 @@ interface CalendarPermissionPromptProps {
   view: CalendarPermissionView;
 }
 
-const FACT_ICON_SIZE = 12;
-const FACT_BADGE_SIZE = 20;
+const FACT_ICON_SIZE = 24;
 
 /** 시스템 캘린더 창 바로 앞의 안내다(App Store 5.1.1, Play 눈에 띄는 공개) */
 export function CalendarPermissionPrompt({ view }: CalendarPermissionPromptProps) {
-  return match(view)
-    .with('ask', () => <CalendarPermissionPrompt.Ask />)
-    .with('denied', 'blocked', () => <CalendarPermissionPrompt.Denied />)
-    .exhaustive();
-}
-
-function CalendarPermissionPromptAsk() {
-  const { t } = useTranslation('todoImport');
-
-  return (
-    <Prompt>
-      <VStack gap={4} className="self-stretch">
-        <Fact>{t('permission.facts.sources')}</Fact>
-        <Fact>{t('permission.facts.read')}</Fact>
-        <Fact>{t('permission.facts.noAccountInfo')}</Fact>
-        <Fact>{t('permission.facts.oneTime')}</Fact>
-        <Fact>{t('permission.facts.optional')}</Fact>
-      </VStack>
-    </Prompt>
-  );
-}
-CalendarPermissionPrompt.Ask = CalendarPermissionPromptAsk;
-
-/** Mac은 아이두 설정 화면이 아니라 시스템 설정의 개인정보 보호에서 켠다 */
-function CalendarPermissionPromptDenied() {
   const { t } = useTranslation('todoImport');
   const appSettings = useOpenAppSettings();
 
   return (
-    <Prompt>
-      <VStack gap={4} align="center">
-        <Text size="b2" weight="semibold" align="center">
-          {t('permission.deniedTitle')}
-        </Text>
-        <WordWrapText size="b3" color="muted" align="center">
-          {appSettings.canOpen
-            ? t('permission.deniedDescription')
-            : t('permission.deniedDescriptionMac')}
-        </WordWrapText>
-      </VStack>
-    </Prompt>
-  );
-}
-CalendarPermissionPrompt.Denied = CalendarPermissionPromptDenied;
-
-function CalendarPermissionPromptError({ reset }: QueryErrorFallbackProps) {
-  return <QueryErrorFallback reset={reset} />;
-}
-CalendarPermissionPrompt.Error = CalendarPermissionPromptError;
-
-function Prompt({ children }: { children: ReactNode }) {
-  return (
     <VStack align="center">
       <Mascot pose="seated" className="h-28" />
-      <Spacing size={24} />
-      {children}
+      <Spacing size={16} />
+      <Surface className="w-full gap-4 p-5">
+        {match(view)
+          .with('ask', () => (
+            <>
+              <Fact Icon={CalendarIcon}>{t('permission.facts.sources')}</Fact>
+              <Fact Icon={LockIcon}>{t('permission.facts.saved')}</Fact>
+              <Fact Icon={CopyIcon}>{t('permission.facts.oneTime')}</Fact>
+            </>
+          ))
+          .with('denied', 'blocked', () => (
+            // Mac은 아이두 설정 화면이 아니라 시스템 설정의 개인정보 보호에서 켠다
+            <WordWrapText size="b2" align="center">
+              {appSettings.canOpen
+                ? t('permission.deniedDescription')
+                : t('permission.deniedDescriptionMac')}
+            </WordWrapText>
+          ))
+          .exhaustive()}
+      </Surface>
     </VStack>
   );
 }
+CalendarPermissionPrompt.Error = QueryErrorFallback;
 
-function Fact({ children }: { children: string }) {
+interface FactProps {
+  Icon: StyledIcon;
+  children: string;
+}
+
+function Fact({ Icon, children }: FactProps) {
   const fontScaledSize = useFontScaledSize();
-  const badgeSize = fontScaledSize(FACT_BADGE_SIZE);
+  const iconSize = fontScaledSize(FACT_ICON_SIZE);
 
   return (
-    <ListRow
-      verticalPadding="small"
-      leftAlignment="top"
-      left={
-        <HStack
-          align="center"
-          justify="center"
-          className="rounded-full bg-main"
-          style={{ width: badgeSize, height: badgeSize }}
-        >
-          <CheckmarkIcon
-            width={fontScaledSize(FACT_ICON_SIZE)}
-            height={fontScaledSize(FACT_ICON_SIZE)}
-            colorClassName="text-white dark:text-gray-9"
-          />
-        </HStack>
-      }
-      contents={<WordWrapText size="b3">{children}</WordWrapText>}
-    />
+    <HStack align="center" gap={12}>
+      <Icon width={iconSize} height={iconSize} colorClassName="text-accent-soft-foreground" />
+      <Text size="b2" weight="semibold" className="flex-1">
+        {children}
+      </Text>
+    </HStack>
   );
 }

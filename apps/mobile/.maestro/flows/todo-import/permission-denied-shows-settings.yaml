@@ -10,7 +10,7 @@ onFlowStart:
   - runFlow: ../../subflows/app/launch-fresh.yaml
 ---
 # 지키는 것: 거절한 뒤에는 다시 조르지 않고 설정 열기만 둔다
-# (app/(app)/(tabs)/(me,todos)/todo-import/index.tsx PermissionStep, getCalendarPermissionView의 'blocked')
+# (app/(app)/(tabs)/(me,todos)/todo-import/index.tsx의 권한 단계, getCalendarPermissionView의 'blocked')
 # iOS는 거절하면 canAskAgain이 false라 'blocked'다. Android는 pm revoke 뒤에도 canAskAgain이 true라 'ask'(계속 버튼)여서
 # 거절 상태를 만들려면 시스템 창을 두 번 거절해야 한다. 그래서 iOS에서만 본다
 - runFlow:

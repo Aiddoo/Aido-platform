@@ -6,7 +6,7 @@ import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { H4, SettingsListGroup, useOpenSheet, VStack } from '@src/shared/ui';
+import { BottomSheet, SettingsListGroup, useOpenSheet, VStack } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 
@@ -17,13 +17,13 @@ import {
 } from '../domains/todo-import-range.model';
 import { ImportFreePlanNotice } from './import-free-plan-notice';
 
-interface ImportRangeInputProps extends Omit<ComponentProps<typeof SettingsListGroup>, 'children'> {
+interface ImportRangeInputProps extends ComponentProps<typeof SettingsListGroup> {
   value: TodoImportRange;
   onChange: (range: TodoImportRange) => void;
 }
 
-// 가져올 기간의 첫날과 끝 날. 누르면 날짜 시트를 열고, 요금제 기간(서버 CALENDAR_IMPORT 한도)을 넘는 날은 시트가 막는다
-export function ImportRangeInput({ value, onChange, ...props }: ImportRangeInputProps) {
+// 가져올 기간의 첫날과 끝 날. 기간을 함께 바꾸는 빠른 선택은 children으로 같은 카드 위쪽에 둔다. 누르면 날짜 시트를 열고, 요금제 기간(서버 CALENDAR_IMPORT 한도)을 넘는 날은 시트가 막는다
+export function ImportRangeInput({ value, onChange, children, ...props }: ImportRangeInputProps) {
   const { t } = useTranslation('todoImport');
   const todayKey = useTodayKey();
   const dateFormatContext = useDateFormatContext();
@@ -41,7 +41,7 @@ export function ImportRangeInput({ value, onChange, ...props }: ImportRangeInput
 
   const handleStartPress = async () => {
     const startDate = await openSheet<DateKey>((close) => (
-      <ImportDateSheet
+      <ImportDateBottomSheet
         title={t('range.start')}
         value={value.startDate}
         onChange={close}
@@ -56,7 +56,7 @@ export function ImportRangeInput({ value, onChange, ...props }: ImportRangeInput
 
   const handleEndPress = async () => {
     const endDate = await openSheet<DateKey>((close) => (
-      <ImportDateSheet
+      <ImportDateBottomSheet
         title={t('range.end')}
         value={value.endDate}
         onChange={close}
@@ -71,6 +71,7 @@ export function ImportRangeInput({ value, onChange, ...props }: ImportRangeInput
 
   return (
     <SettingsListGroup {...props}>
+      {children}
       <SettingsListGroup.Item
         label={t('range.start')}
         value={<SettingsListGroup.Value>{startLabel}</SettingsListGroup.Value>}
@@ -88,7 +89,7 @@ export function ImportRangeInput({ value, onChange, ...props }: ImportRangeInput
   );
 }
 
-interface ImportDateSheetProps {
+interface ImportDateBottomSheetProps {
   // 첫날·끝 날 중 무엇을 고르는지
   title: string;
   value: DateKey;
@@ -99,10 +100,16 @@ interface ImportDateSheetProps {
 }
 
 // 날을 누르면 확인 없이 바로 고른다. 무료 플랜이면 고를 수 없는 날이 왜 막혔는지 아래에 적는다
-function ImportDateSheet({ title, value, onChange, minimum, maximum }: ImportDateSheetProps) {
+function ImportDateBottomSheet({
+  title,
+  value,
+  onChange,
+  minimum,
+  maximum,
+}: ImportDateBottomSheetProps) {
   return (
     <VStack gap={16}>
-      <H4>{title}</H4>
+      <BottomSheet.Title>{title}</BottomSheet.Title>
       <DatePickerCalendar value={value} onChange={onChange} minimum={minimum} maximum={maximum} />
       <ImportFreePlanNotice />
     </VStack>

@@ -35,6 +35,11 @@ export interface TodoImportCategoryLimit {
   limit: TodoResourceLimit;
 }
 
+interface TodoImportDefaults {
+  // 아직 고르지 않은 캘린더가 들어갈 곳
+  defaultTarget: TodoImportTarget;
+}
+
 interface TodoImportAssignment {
   collection: TodoImportCollection;
   target: TodoImportTarget;
@@ -84,8 +89,7 @@ export const TodoImportPlanPolicy = {
 
   findTarget(
     plan: TodoImportPlan,
-    defaultTarget: TodoImportTarget,
-    collectionKey: string,
+    { defaultTarget, collectionKey }: TodoImportDefaults & { collectionKey: string },
   ): TodoImportTarget | null {
     const assignment = this.getAssignments(plan, defaultTarget).find(
       ({ collection }) => collection.collectionKey === collectionKey,
@@ -93,11 +97,18 @@ export const TodoImportPlanPolicy = {
     return assignment?.target ?? null;
   },
 
+  // 캘린더 하나의 넣을 곳만 바꾼다. 다른 캘린더에 고른 곳은 그대로다
+  withTarget(
+    plan: TodoImportPlan,
+    { collectionKey, target }: { collectionKey: string; target: TodoImportTarget },
+  ): TodoImportPlan {
+    return { ...plan, targets: { ...plan.targets, [collectionKey]: target } };
+  },
+
   // 새 카테고리를 더 만들 수 있는지 셀 때 다른 캘린더가 가리키는 곳을 함께 센다
   getOtherTargets(
     plan: TodoImportPlan,
-    defaultTarget: TodoImportTarget,
-    collectionKey: string,
+    { defaultTarget, collectionKey }: TodoImportDefaults & { collectionKey: string },
   ): TodoImportTarget[] {
     return this.getAssignments(plan, defaultTarget)
       .filter(({ collection }) => collection.collectionKey !== collectionKey)
@@ -107,8 +118,7 @@ export const TodoImportPlanPolicy = {
   // 고른 카테고리를 그사이 삭제했다
   hasMissingCategory(
     plan: TodoImportPlan,
-    defaultTarget: TodoImportTarget,
-    categories: readonly TodoCategory[],
+    { defaultTarget, categories }: TodoImportDefaults & { categories: readonly TodoCategory[] },
   ): boolean {
     return this.getAssignments(plan, defaultTarget).some(({ target }) =>
       TodoImportTargetPolicy.isMissingCategory(target, categories),
@@ -127,8 +137,10 @@ export const TodoImportPlanPolicy = {
   // 고른 곳마다 넣을 일정 수와 실제로 들어가는 수. 같은 곳을 고른 캘린더는 합쳐 세고 한도를 모르는 곳은 세지 않는다
   calculatePlacements(
     plan: TodoImportPlan,
-    defaultTarget: TodoImportTarget,
-    categoryLimits: readonly TodoImportCategoryLimit[],
+    {
+      defaultTarget,
+      categoryLimits,
+    }: TodoImportDefaults & { categoryLimits: readonly TodoImportCategoryLimit[] },
   ): TodoImportPlacement[] {
     const assignments = this.getAssignments(plan, defaultTarget);
 

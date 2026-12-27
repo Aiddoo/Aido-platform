@@ -6,7 +6,7 @@ import {
   IMPORT_ID,
 } from '../__tests__/todo-import.fixtures';
 import type { TodoImportUploadSnapshot } from '../services/todo-import-upload.session';
-import { getProgressView } from './todo-import-progress.view-model';
+import { getProgressView, type ProgressStage } from './todo-import-progress.view-model';
 
 const IDLE: TodoImportUploadSnapshot = { stage: 'idle' };
 const UPLOADING: TodoImportUploadSnapshot = {
@@ -59,6 +59,27 @@ describe('getProgressView', () => {
 
     // Then
     expect(view.pauseReason).toBe(expectedPauseReason);
+  });
+
+  it.each<
+    [string, Parameters<typeof createTodoImport>[0], TodoImportUploadSnapshot, ProgressStage | null]
+  >([
+    ['이 기기가 보내는 중이면 옮기는 중이다', { status: 'UPLOADING' }, UPLOADING, 'uploading'],
+    ['꺼졌다 다시 연 앱은 캘린더부터 다시 읽는다', { status: 'UPLOADING' }, IDLE, 'reading'],
+    ['멈췄으면 하는 일이 없다', { status: 'UPLOADING' }, INTERRUPTED, null],
+    ['서버가 받지 않았으면 하는 일이 없다', { status: 'UPLOADING' }, FAILED, null],
+    ['서버가 다 받았으면 만들 차례를 기다린다', { status: 'QUEUED' }, IDLE, 'queued'],
+    ['서버가 만들기 시작하면 만드는 중이다', { status: 'RUNNING' }, IDLE, 'creating'],
+    ['끝났으면 하는 일이 없다', { status: 'COMPLETED' }, IDLE, null],
+  ])('%s', (_case, overrides, snapshot, expectedStage) => {
+    // Given
+    const todoImport = createTodoImport(overrides);
+
+    // When
+    const view = getProgressView(todoImport, snapshot, { hasStoredSession: true, isOnline: true });
+
+    // Then
+    expect(view.stage).toBe(expectedStage);
   });
 
   it('서버가 확정한 뒤에는 이 기기 상태와 상관없이 멈출 수 없다', () => {

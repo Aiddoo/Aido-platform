@@ -2,7 +2,7 @@ import type { TodoImportStatus } from '@aido/api/vocabulary';
 import { toInstant } from '@src/shared/date/instant';
 
 import { createTodoImport, IMPORT_ID } from '../__tests__/todo-import.fixtures';
-import { rememberTodoImportId, TodoImportPolicy } from './todo-import.model';
+import { calculateLastUndoDate, rememberTodoImportId, TodoImportPolicy } from './todo-import.model';
 
 const PREVIOUS_IMPORT_ID = 'clz7x5p8k0010qz0z8z8z8z8a';
 const OLDEST_IMPORT_ID = 'clz7x5p8k0010qz0z8z8z8z8b';
@@ -90,6 +90,33 @@ describe('TodoImportPolicy', () => {
     });
   });
 
+  describe('findLastUndoDate', () => {
+    it('서버가 준 기한을 사용자의 시간대 날짜로 알린다', () => {
+      // Given
+      const todoImport = createTodoImport({
+        status: 'COMPLETED',
+        undoableUntil: toInstant('2026-12-01T01:00:00.000Z'),
+      });
+
+      // When
+      const lastUndoDate = TodoImportPolicy.findLastUndoDate(todoImport, 'Asia/Seoul');
+
+      // Then
+      expect(lastUndoDate).toBe('2026-12-01');
+    });
+
+    it('서버가 기한을 주지 않으면 마지막 날도 없다', () => {
+      // Given
+      const todoImport = createTodoImport({ status: 'UNDONE', undoableUntil: null });
+
+      // When
+      const lastUndoDate = TodoImportPolicy.findLastUndoDate(todoImport, 'Asia/Seoul');
+
+      // Then
+      expect(lastUndoDate).toBeNull();
+    });
+  });
+
   describe('canCancel', () => {
     it('업로드 중에만 멈출 수 있다', () => {
       // When
@@ -123,6 +150,23 @@ describe('TodoImportPolicy', () => {
     });
   });
 
+  describe('calculateTotalItemCount', () => {
+    it.each([
+      ['아직 덜 보냈으면 시작할 때 알린 수다', 200, 50, 200],
+      ['시작한 뒤 일정이 늘었으면 서버가 받은 수다', 100, 120, 120],
+      ['넣을 일정이 없으면 0이다', 0, 0, 0],
+    ])('%s', (_case, expectedItemCount, receivedItemCount, expected) => {
+      // Given
+      const todoImport = createTodoImport({ expectedItemCount, receivedItemCount });
+
+      // When
+      const total = TodoImportPolicy.calculateTotalItemCount(todoImport);
+
+      // Then
+      expect(total).toBe(expected);
+    });
+  });
+
   describe('calculateProcessedRatio', () => {
     it.each([
       {
@@ -152,6 +196,45 @@ describe('TodoImportPolicy', () => {
       // Then
       expect(ratio).toBe(expected);
     });
+  });
+});
+
+describe('calculateLastUndoDate', () => {
+  // 기한 시각 자체는 이미 지난 것이라(canUndo) 그 1밀리초 전이 속한 날이 마지막 날이다
+  it.each([
+    ['한낮이 기한이면 그날이다', '2026-12-01T03:00:00.000Z', 'Asia/Seoul', '2026-12-01'],
+    ['딱 자정이 기한이면 그 전날이다', '2026-11-30T15:00:00.000Z', 'Asia/Seoul', '2026-11-30'],
+    ['자정을 1밀리초 넘기면 그날이다', '2026-11-30T15:00:00.001Z', 'Asia/Seoul', '2026-12-01'],
+    [
+      '가져온 뒤 다른 시간대로 옮기면 지금 있는 곳의 날짜다',
+      '2026-12-01T03:00:00.000Z',
+      'America/New_York',
+      '2026-11-30',
+    ],
+    [
+      '서머타임이 끝나 한 시간이 늘어난 날의 자정이면 그 전날이다',
+      '2026-11-02T05:00:00.000Z',
+      'America/New_York',
+      '2026-11-01',
+    ],
+    [
+      '서머타임이 시작해 한 시간이 줄어든 날의 자정이면 그 전날이다',
+      '2027-03-15T04:00:00.000Z',
+      'America/New_York',
+      '2027-03-14',
+    ],
+    [
+      '해가 바뀌는 자정이면 지난해 마지막 날이다',
+      '2026-12-31T15:00:00.000Z',
+      'Asia/Seoul',
+      '2026-12-31',
+    ],
+  ])('%s', (_case, undoableUntil, timezone, expected) => {
+    // When
+    const lastUndoDate = calculateLastUndoDate(toInstant(undoableUntil), timezone);
+
+    // Then
+    expect(lastUndoDate).toBe(expected);
   });
 });
 

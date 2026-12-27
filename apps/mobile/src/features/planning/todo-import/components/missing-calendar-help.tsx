@@ -51,45 +51,41 @@ function MissingCalendarHelpGuide() {
       {match(getHelpDevice(settingsApp))
         .with('iphone', () => (
           <VStack gap={10}>
-            <Step
-              order={1}
-              text={
+            <Step order={1}>
+              {
                 // 설정 > 앱 아래로 옮겨진 OS는 캘린더 계정 메뉴 이름도 다르다
                 settingsApp.hasAppsMenu
                   ? t('calendars.missingHelp.iphone.openAppsSettings')
                   : t('calendars.missingHelp.iphone.openSettings')
               }
-            />
-            <Step order={2} text={t('calendars.missingHelp.ios.addAccount')} />
-            <Step order={3} text={t('calendars.missingHelp.comeBack')} />
+            </Step>
+            <Step order={2}>{t('calendars.missingHelp.ios.addAccount')}</Step>
+            <Step order={3}>{t('calendars.missingHelp.comeBack')}</Step>
           </VStack>
         ))
         .with('ipad', () => (
           <VStack gap={10}>
-            <Step
-              order={1}
-              text={
-                settingsApp.hasAppsMenu
-                  ? t('calendars.missingHelp.ipad.openAppsSettings')
-                  : t('calendars.missingHelp.ipad.openSettings')
-              }
-            />
-            <Step order={2} text={t('calendars.missingHelp.ios.addAccount')} />
-            <Step order={3} text={t('calendars.missingHelp.comeBack')} />
+            <Step order={1}>
+              {settingsApp.hasAppsMenu
+                ? t('calendars.missingHelp.ipad.openAppsSettings')
+                : t('calendars.missingHelp.ipad.openSettings')}
+            </Step>
+            <Step order={2}>{t('calendars.missingHelp.ios.addAccount')}</Step>
+            <Step order={3}>{t('calendars.missingHelp.comeBack')}</Step>
           </VStack>
         ))
         .with('mac', () => (
           <VStack gap={10}>
-            <Step order={1} text={t('calendars.missingHelp.mac.openSettings')} />
-            <Step order={2} text={t('calendars.missingHelp.mac.addAccount')} />
-            <Step order={3} text={t('calendars.missingHelp.comeBack')} />
+            <Step order={1}>{t('calendars.missingHelp.mac.openSettings')}</Step>
+            <Step order={2}>{t('calendars.missingHelp.mac.addAccount')}</Step>
+            <Step order={3}>{t('calendars.missingHelp.comeBack')}</Step>
           </VStack>
         ))
         .with('android', () => (
           <VStack gap={10}>
-            <Step order={1} text={t('calendars.missingHelp.android.addAccount')} />
-            <Step order={2} text={t('calendars.missingHelp.android.turnOnSync')} />
-            <Step order={3} text={t('calendars.missingHelp.comeBack')} />
+            <Step order={1}>{t('calendars.missingHelp.android.addAccount')}</Step>
+            <Step order={2}>{t('calendars.missingHelp.android.turnOnSync')}</Step>
+            <Step order={3}>{t('calendars.missingHelp.comeBack')}</Step>
           </VStack>
         ))
         .exhaustive()}
@@ -100,17 +96,17 @@ MissingCalendarHelp.Guide = MissingCalendarHelpGuide;
 
 interface StepProps {
   order: number;
-  text: string;
+  children: string;
 }
 
-function Step({ order, text }: StepProps) {
+function Step({ order, children }: StepProps) {
   return (
     <HStack gap={10} align="start">
       <Text size="b3" weight="semibold" color="accent" className="tabular-nums">
         {order}
       </Text>
       <WordWrapText size="b3" className="flex-1">
-        {text}
+        {children}
       </WordWrapText>
     </HStack>
   );

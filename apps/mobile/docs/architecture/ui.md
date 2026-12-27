@@ -63,7 +63,7 @@ export function CategorySummary() {
 - 부모 없이 의미 없는 조각은 **무엇이든** 부모 파일 아래 `Parent.Part`로 둔다(`PlanSummary.Quota`, `DailyForecast.TemperatureBar`, `TodoCommentPane.CommentsError`). 부모를 지우면 함께 지워지고, 이름이 부모와의 결합을 알린다.
 - 같은 뜻은 같은 조각 이름이다: `.Loading`·`.Error`·`.Empty`·`.Item`(행), `.Link`(행을 감싼 Link), `.Contents`(id를 좁혀 받는 조각). `Row`·`Cell`·`Entry`·`PaneLoading`·`ItemLink`와 객체 묶음 네임스페이스를 쓰지 않는다. 행마다 로딩은 `X.Item.Loading`이다.
 - 형태는 `function XPart() {}` 바로 뒤의 `X.Part = XPart;`다(`Object.assign` 금지). React Compiler는 대입식 오른쪽의 함수(`X.Part = function Part() {}`)를 건너뛰고 건너뛴 목록에도 남기지 않는다. `XPart`를 가져온 이름이 이미 쓰면 역할을 덧붙인다(`VoiceNoteDigestFailureCard`). 쓰지 않는 부속은 만들지 않는다.
-- **값이 올 때까지 꺼 두기만 하는 컨트롤은 기다리지 않고 읽는다.** 다음 버튼처럼 값이 없으면 꺼 둘 뿐인 컨트롤은 `useQuery`로 읽어 `data == null`이면 꺼 두고 경계·`.Loading`·`.Error`를 두지 않는다. 오류와 다시 시도는 같은 조회를 보여 주는 칸의 경계가 맡는다(`ConfirmImportPlanButton`).
+- **값이 올 때까지 꺼 두기만 하는 컨트롤은 기다리지 않고 읽는다.** 다음 버튼처럼 값이 없으면 꺼 둘 뿐인 컨트롤은 `useQuery`로 읽어 `data == null`이면 꺼 두고 경계·`.Loading`·`.Error`를 두지 않는다. 오류와 다시 시도는 같은 조회를 보여 주는 칸의 경계가 맡는다(캘린더 가져오기의 `CategoriesActionBar`).
 - **스스로 조회하면 `.Loading`·`.Error`를 짝으로 둔다.** 부모 경계 하나에 묶여 함께 그려지는 조각(날씨 리포트 칸)은 그 부모의 조각이고 자기 짝을 두지 않는다(칸은 `.Loading`만, 실패는 부모 `WeatherReportGate.Error` 하나). route 시트는 `RouteBottomSheet`가 오류·문의를 그리므로 `.Error`를 두지 않는다. 원본을 넘기기만 하는 `X.Item = (props) => <UserList.Item {...props} />`을 만들지 않고, 같은 fallback은 `X.Error = UserList.Error`로 잇는다.
 - 같은 모양으로 반복되는 **고정** UI는 역할이 드러나는 지역 컴포넌트로 추상화하고(`Fact`, `Stat`) 항목마다 **한 줄씩** 쓴다. 설정 배열을 `.map`하지 않는다. "이 항목만 강조·숨김" 같은 기획 수정이 그 한 줄에서 끝난다. `.map`·`FlashList`는 서버 데이터 목록에만 쓴다([목록](#레이아웃-시프트워터폴목록)). 화면 등록 설정(`app/(app)/_layout.tsx`의 `SHEET_ROUTES.map`)은 UI가 아니라 예외다. 본보기는 `plan-comparison-table.tsx`의 비교 줄이다.
 

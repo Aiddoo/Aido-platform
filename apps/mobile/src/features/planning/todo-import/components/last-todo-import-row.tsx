@@ -1,5 +1,5 @@
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
-import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
+import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
@@ -71,7 +71,9 @@ function LastTodoImportRowContents({ importId, onExpired, ...props }: ContentsPr
     }
   }, [isExpired]);
 
-  if (!TodoImportPolicy.canUndo(todoImport, now) || todoImport.undoableUntil == null) {
+  const lastUndoDate = TodoImportPolicy.findLastUndoDate(todoImport, dateFormatContext.timezone);
+
+  if (!TodoImportPolicy.canUndo(todoImport, now) || lastUndoDate == null) {
     return null;
   }
 
@@ -82,7 +84,7 @@ function LastTodoImportRowContents({ importId, onExpired, ...props }: ContentsPr
         description={t('lastImport.description', {
           count: todoImport.counts.created,
           date: formatUnbreakableLabel(
-            formatYearAwareDateLabel(todoImport.undoableUntil, todayKey, dateFormatContext),
+            formatYearAwareDateKeyLabel(lastUndoDate, todayKey, dateFormatContext),
           ),
         })}
         onPress={() => push({ pathname: '/todo-import/[importId]', params: { importId } })}

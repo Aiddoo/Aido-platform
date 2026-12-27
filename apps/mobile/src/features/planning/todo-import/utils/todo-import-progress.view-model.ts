@@ -10,14 +10,13 @@ import type {
   TodoImportUploadSnapshot,
 } from '../services/todo-import-upload.session';
 
-export type StageStatus = 'pending' | 'active' | 'done';
+/** queued는 서버가 다 받고 만들 차례를 기다린다 */
+export type ProgressStage = 'reading' | 'uploading' | 'queued' | 'creating';
 
 interface ProgressView {
-  read: StageStatus;
-  upload: StageStatus;
-  create: StageStatus;
+  /** 지금 하는 일. 멈췄거나 끝났으면 null */
+  stage: ProgressStage | null;
   ratio: number;
-  isQueued: boolean;
   /** 이 기기의 업로드가 멈춘 이유. 멈추지 않았거나 업로드 중·온라인이 아니면 null */
   pauseReason: TodoImportPauseReason | null;
   /** 업로드 중인데 이 기기가 보내고 있지도, 이어 보낼 상태를 갖고 있지도 않다(다른 기기에서 시작했다) */
@@ -48,7 +47,6 @@ export function getProgressView(
     isUploadingOnline && localSnapshot.stage === 'paused' ? localSnapshot.reason : null;
   const deviceUpload = toDeviceUpload(localSnapshot, hasStoredSession);
   const base = {
-    isQueued: false,
     pauseReason,
     isSentElsewhere: isUploadingOnline && deviceUpload === 'elsewhere',
     // 오프라인이면 멈춤 요청도 닿지 않아 오프라인 안내만 보인다
@@ -61,48 +59,35 @@ export function getProgressView(
         .returnType<ProgressView>()
         .with({ stage: 'uploading' }, ({ uploadedChunkCount, chunkCount }) => ({
           ...base,
-          read: 'done',
-          upload: 'active',
-          create: 'pending',
+          stage: 'uploading',
           ratio: chunkCount === 0 ? 0 : uploadedChunkCount / chunkCount,
         }))
         .with({ stage: 'committing' }, () => ({
           ...base,
-          read: 'done',
-          upload: 'done',
-          create: 'active',
+          stage: 'creating',
           ratio: 1,
         }))
         .with({ stage: P.union('idle', 'starting', 'reading') }, () => ({
           ...base,
-          read: 'active',
-          upload: 'pending',
-          create: 'pending',
+          stage: 'reading',
           ratio: 0,
         }))
-        // 멈췄거나 서버가 받지 않았다. 도는 단계가 없어 읽는 중처럼 보이지 않게 한다
+        // 멈췄거나 서버가 받지 않았다. 하는 일이 없어 읽는 중처럼 보이지 않게 한다
         .with({ stage: P.union('paused', 'failed') }, () => ({
           ...base,
-          read: 'pending',
-          upload: 'pending',
-          create: 'pending',
+          stage: null,
           ratio: 0,
         }))
         .exhaustive(),
     )
     .with(P.union('QUEUED', 'RUNNING', 'UNDOING'), (status) => ({
       ...base,
-      read: 'done' as const,
-      upload: 'done' as const,
-      create: 'active' as const,
+      stage: status === 'QUEUED' ? ('queued' as const) : ('creating' as const),
       ratio: TodoImportPolicy.calculateProcessedRatio(todoImport),
-      isQueued: status === 'QUEUED',
     }))
     .with(P.union('COMPLETED', 'FAILED', 'CANCELED', 'ABANDONED', 'UNDONE'), () => ({
       ...base,
-      read: 'done' as const,
-      upload: 'done' as const,
-      create: 'done' as const,
+      stage: null,
       ratio: 1,
     }))
     .exhaustive();

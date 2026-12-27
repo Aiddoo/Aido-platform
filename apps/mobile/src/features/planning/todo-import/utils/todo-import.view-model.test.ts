@@ -38,7 +38,7 @@ describe('getCalendarPermissionView', () => {
 });
 
 describe('groupCollectionsBySource', () => {
-  it('출처 계정마다 캘린더를 한 줄로 묶고 일정 수를 더한다', () => {
+  it('출처 계정마다 캘린더를 묶는다', () => {
     // Given
     const personal = createTodoImportCollection({ collectionKey: 'personal', itemCount: 12 });
     const work = createTodoImportCollection({ collectionKey: 'work', title: '업무', itemCount: 7 });
@@ -61,16 +61,12 @@ describe('groupCollectionsBySource', () => {
         provider: 'icloud',
         accountLabel: null,
         collections: [personal, work],
-        calendarNames: '개인 · 업무',
-        itemCount: 19,
       },
       {
         sourceKey: 'google:me@gmail.com',
         provider: 'google',
         accountLabel: null,
         collections: [family],
-        calendarNames: '가족',
-        itemCount: 1,
       },
     ]);
   });

@@ -30,16 +30,11 @@ interface ImportEndDateChipsProps {
   // 칩은 첫날부터 센 기간의 끝 날을 고른다
   value: TodoImportRange;
   onChange: (range: TodoImportRange) => void;
-  // 칩 묶음(라디오 그룹)을 읽는 이름
-  accessibilityLabel?: string;
 }
 
 // 요금제 기간(서버 CALENDAR_IMPORT 한도)을 넘는 칩은 잠그고 누르면 프리미엄 안내를 연다
-export function ImportEndDateChips({
-  value,
-  onChange,
-  accessibilityLabel,
-}: ImportEndDateChipsProps) {
+export function ImportEndDateChips({ value, onChange }: ImportEndDateChipsProps) {
+  const { t } = useTranslation('todoImport');
   const todayKey = useTodayKey();
   const gate = useEntitlementGate('CALENDAR_IMPORT', { surface: 'todo_import' });
 
@@ -78,7 +73,7 @@ export function ImportEndDateChips({
         selectedKeys={selectedPreset == null ? [] : [selectedPreset]}
         onSelectionChange={handleSelectionChange}
       >
-        <TagGroup.List role="radiogroup" accessibilityLabel={accessibilityLabel}>
+        <TagGroup.List role="radiogroup" accessibilityLabel={t('range.title')}>
           <ImportEndDateChips.Chip {...getChipProps('week')} />
           <ImportEndDateChips.Chip {...getChipProps('month')} />
           <ImportEndDateChips.Chip {...getChipProps('quarter')} />

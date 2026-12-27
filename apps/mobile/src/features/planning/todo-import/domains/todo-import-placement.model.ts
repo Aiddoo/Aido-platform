@@ -33,7 +33,7 @@ export type TodoImportPlacement = z.infer<typeof todoImportPlacementSchema>;
 // 넘치거나(overflow) 가득 찬(full) 곳은 일정을 건너뛴다
 type TodoImportPlacementStatus = 'fits' | 'fillsUp' | 'overflow' | 'full';
 
-export interface TodoImportPlacementSummary {
+interface TodoImportPlacementSummary {
   totalCount: number;
   placedCount: number;
   // 일정이 들어가는 아이두 카테고리 수

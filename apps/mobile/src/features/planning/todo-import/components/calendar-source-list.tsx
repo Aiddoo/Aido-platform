@@ -4,6 +4,7 @@ import {
   Checkbox,
   HStack,
   ListRow,
+  Result,
   SettingsListGroup,
   Text,
   TextSkeleton,
@@ -12,7 +13,7 @@ import {
 import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Accordion, ControlField, Skeleton } from 'heroui-native';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useDeferredValue } from 'react';
 import { match, P } from 'ts-pattern';
 
 import {
@@ -24,6 +25,7 @@ import {
   selectCollectionsByAccount,
   useGetImportCollectionsQueryOptions,
 } from '../queries/todo-import-source.queries';
+import { CalendarColorDot } from './calendar-color-dot';
 
 interface CalendarSourceListProps extends TodoImportRange {
   // null은 아직 고르지 않아 기본 선택(공휴일·생일·구독 제외)을 보인다
@@ -42,11 +44,16 @@ export function CalendarSourceList({
 }: CalendarSourceListProps) {
   const { t } = useTranslation('todoImport');
   const formatCalendarSource = useFormatCalendarSource();
+  // 기간을 바꿔 다시 읽는 동안 앞 목록을 흐리게 두고 스켈레톤으로 바꾸지 않는다
+  const listedStartDate = useDeferredValue(startDate);
+  const listedEndDate = useDeferredValue(endDate);
 
   const { data: groups } = useSuspenseQuery({
-    ...useGetImportCollectionsQueryOptions({ startDate, endDate }),
+    ...useGetImportCollectionsQueryOptions({ startDate: listedStartDate, endDate: listedEndDate }),
     select: selectCollectionsByAccount,
   });
+
+  const isStale = listedStartDate !== startDate || listedEndDate !== endDate;
 
   const { collections, accounts, receivedCollections } = groups;
   const selected = TodoImportCollectionPolicy.getSelectedCollections(collections, value);
@@ -56,9 +63,9 @@ export function CalendarSourceList({
     selectedKeys.has(collection.collectionKey),
   );
 
-  if (!collections.some((collection) => TodoImportCollectionPolicy.isSelectable(collection))) {
-    return <CalendarSourceList.Empty />;
-  }
+  const hasEvents = collections.some((collection) =>
+    TodoImportCollectionPolicy.isSelectable(collection),
+  );
 
   const getItemProps = (collection: TodoImportCollection) => ({
     collection,
@@ -78,7 +85,10 @@ export function CalendarSourceList({
   });
 
   return (
-    <VStack gap={12}>
+    <VStack gap={12} className={cn(isStale && 'opacity-50')}>
+      {/* 일정이 없어도 캘린더는 아래에 남겨, 캘린더를 못 찾은 것과 가려진다 */}
+      {!hasEvents && <CalendarSourceList.Empty />}
+
       {accounts.map(({ accountKey, account, collections: group }) => (
         // 회사 로고는 상표 규정상 쓰지 않고, iOS 캘린더처럼 계정 이름만 글자로 보인다
         <SettingsListGroup key={accountKey} label={formatCalendarSource(account)}>
@@ -93,12 +103,13 @@ export function CalendarSourceList({
 
       {receivedCollections.length > 0 && (
         <Accordion
+          variant="surface"
           selectionMode="multiple"
           defaultValue={hasSelectedReceived ? [RECEIVED_ACCORDION_VALUE] : []}
           hideSeparator
         >
           <Accordion.Item value={RECEIVED_ACCORDION_VALUE}>
-            <Accordion.Trigger className="min-h-12 px-1 py-2">
+            <Accordion.Trigger className="min-h-13.5 px-4 py-2">
               <Text size="b2" weight="semibold" numberOfLines={1} className="flex-1">
                 {t('calendars.receivedTitle', { count: receivedCollections.length })}
               </Text>
@@ -106,14 +117,12 @@ export function CalendarSourceList({
             </Accordion.Trigger>
             <Accordion.Content className="px-0 pb-0">
               {/* 접는 목록은 머리말이 묶음 이름이라 묶음에 다시 적지 않는다 */}
-              <SettingsListGroup>
-                {receivedCollections.map((collection, index) => (
-                  <Box key={collection.collectionKey}>
-                    {index > 0 && <SettingsListGroup.Separator />}
-                    <CalendarSourceList.Item {...getItemProps(collection)} />
-                  </Box>
-                ))}
-              </SettingsListGroup>
+              {receivedCollections.map((collection) => (
+                <Box key={collection.collectionKey}>
+                  <SettingsListGroup.Separator />
+                  <CalendarSourceList.Item {...getItemProps(collection)} />
+                </Box>
+              ))}
             </Accordion.Content>
           </Accordion.Item>
         </Accordion>
@@ -126,7 +135,7 @@ interface ItemProps extends Omit<ComponentProps<typeof ControlField>, 'children'
   collection: TodoImportCollection;
 }
 
-// 데모가 같은 줄을 값만 바꿔 쓴다. 일정이 없는 캘린더는 스스로 막는다
+// 일정이 없는 캘린더는 스스로 막는다
 function CalendarSourceListItem({
   collection,
   isSelected,
@@ -156,12 +165,7 @@ function CalendarSourceListItem({
         verticalPadding="medium"
         isDisabled={isDisabled}
         className="flex-1"
-        left={
-          <Box
-            className="size-2.5 rounded-full bg-gray-4"
-            style={collection.color == null ? undefined : { backgroundColor: collection.color }}
-          />
-        }
+        left={<CalendarColorDot color={collection.color} />}
         contents={
           <Text size="b2" weight="semibold" numberOfLines={2}>
             {collection.title}
@@ -189,9 +193,9 @@ function CalendarSourceListItemLoading() {
       verticalPadding="medium"
       horizontalPadding="medium"
       className="min-h-13.5"
-      left={<Skeleton className="size-2.5 rounded-full" />}
+      left={<Skeleton className="size-3 rounded-full" />}
       contents={<TextSkeleton size="b2" className="w-28" />}
-      right={<Skeleton className="size-6 rounded-lg" />}
+      right={<Skeleton className="size-6 rounded-full" />}
     />
   );
 }
@@ -221,7 +225,8 @@ function CalendarSourceListEmpty() {
   const { t } = useTranslation('todoImport');
 
   return (
-    <SettingsListGroup.Empty
+    <Result
+      placement="inline"
       title={t('calendars.emptyTitle')}
       description={t('calendars.emptyDescription')}
     />
