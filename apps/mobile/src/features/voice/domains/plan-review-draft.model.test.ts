@@ -7,6 +7,7 @@ import {
   createPlanReviewDraft,
   type PlanReviewDraft,
   PlanReviewDraftPolicy,
+  planReviewDraftSchema,
   type SelectablePlannedAction,
 } from './plan-review-draft.model';
 import { type VoicePlan, voicePlanIdSchema } from './voice-plan.model';
@@ -102,21 +103,74 @@ describe('PlanReviewDraftPolicy', () => {
     });
   });
 
-  describe('hasTodo', () => {
+  describe('getTodoCount: 메모 카드', () => {
     it.each([
-      ['메모만 있으면 할 일이 없다', [{ ...createPlannedMemo(), isSelected: true }], false],
-      [
-        '고르지 않은 할 일이라도 있으면 할 일이 있다',
-        [{ ...createPlannedTodo(), isSelected: false }],
-        true,
-      ],
-      ['카드가 없으면 할 일이 없다', [], false],
+      ['메모 카드뿐이면 할 일 하나로 센다', [{ ...createPlannedMemo(), isSelected: true }], 1],
+      ['카드가 없으면 0이다', [], 0],
     ])('%s', (_case, actions: SelectablePlannedAction[], expected) => {
       // When
-      const hasTodo = PlanReviewDraftPolicy.hasTodo(createDraft(actions));
+      const count = PlanReviewDraftPolicy.getTodoCount(createDraft(actions));
 
       // Then
-      expect(hasTodo).toBe(expected);
+      expect(count).toBe(expected);
+    });
+  });
+
+  describe('withoutMemos', () => {
+    const today = createDateKey('2026-11-05');
+
+    it('할 일이 있으면 메모 카드만 빼고 담지 못한 할 일로 세지 않는다', () => {
+      // Given
+      const todo = { ...createPlannedTodo(), isSelected: false };
+      const draft = createDraft([todo, { ...createPlannedMemo(), isSelected: true }]);
+
+      // When
+      const next = PlanReviewDraftPolicy.withoutMemos(draft, today);
+
+      // Then
+      expect(next).toEqual({ omittedTodoCount: draft.omittedTodoCount, form: { actions: [todo] } });
+    });
+
+    it('메모 카드뿐이면 말한 날의 할 일 하나로 바꾼다', () => {
+      // Given
+      const draft = createDraft([{ ...createPlannedMemo(), isSelected: false }]);
+
+      // When
+      const next = PlanReviewDraftPolicy.withoutMemos(draft, today);
+
+      // Then
+      expect(next.form.actions).toEqual([
+        expect.objectContaining({
+          type: 'create-todo',
+          title: '내용',
+          startDate: today,
+          isSelected: true,
+        }),
+      ]);
+    });
+  });
+
+  describe('withPastTodosDeselected', () => {
+    const today = createDateKey('2026-11-05');
+    const everyDay = { frequency: 'DAILY', end: { type: 'NEVER' } };
+
+    it.each([
+      ['어제 할 일은 끈다', { startDate: '2026-11-04' }, false],
+      ['오늘 할 일은 켜 둔다', { startDate: '2026-11-05' }, true],
+      ['어제 시작해 오늘 끝나면 켜 둔다', { startDate: '2026-11-04', endDate: '2026-11-05' }, true],
+      ['어제 시작한 반복은 켜 둔다', { startDate: '2026-11-04', repeat: everyDay }, true],
+    ])('%s', (_case, overrides, expected) => {
+      // Given
+      const draft = planReviewDraftSchema.parse({
+        omittedTodoCount: 0,
+        form: { actions: [{ ...createPlannedTodo(), ...overrides, isSelected: true }] },
+      });
+
+      // When
+      const next = PlanReviewDraftPolicy.withPastTodosDeselected(draft, today);
+
+      // Then
+      expect(next.form.actions.map(({ isSelected }) => isSelected)).toEqual([expected]);
     });
   });
 

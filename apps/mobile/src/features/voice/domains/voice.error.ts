@@ -1,6 +1,12 @@
 import { ErrorCode } from '@aido/api/errors';
+import { isFreeOfChargeError } from '@src/features/billing/subscription/domains/entitlement.error';
 import { findTodoSeriesFailure } from '@src/features/planning/todo/domains/todo-series.error';
 import { isApiError, isConnectivityError, ServerError } from '@src/shared/errors';
+
+import type { DigestStopReason } from './voice-note.model';
+
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_TOO_MANY_REQUESTS = 429;
 
 export type VoicePlanFailure =
   | 'network'
@@ -94,4 +100,49 @@ export function getVoicePlanFailure(error: unknown): VoicePlanFailure {
 /** 같은 글자를 다시 보내도 소용없는 실패인지. 너무 긴 글은 서버가 다시 받아 주지 않는다 */
 export function canRetryPlanFailure(cause: VoicePlanFailure) {
   return cause !== 'too-long';
+}
+
+type DigestFailure =
+  /** 서버가 아직 만들고 있거나(AI_1314) 답을 받지 못했다 */
+  | { type: 'unfinished' }
+  /** 하루 한도에 걸리면 기다릴 시간이 오지 않아 null이다 */
+  | { type: 'rate-limited'; retryAfterMs: number | null }
+  | { type: 'refused'; reason: DigestStopReason }
+  /** 같은 키에 다른 내용이거나 7일이 지난 키다(AI_1318) */
+  | { type: 'stale-key' };
+
+/** 정리 답마다 갈 곳. AI_1313은 429이고 AI_1301은 503이라 상태 번호보다 오류 코드를 먼저 본다 */
+export function toDigestFailure(error: unknown): DigestFailure {
+  // 답이 없거나 서버가 넘어졌으면 결과가 남아 있을 수 있어 같은 키로 다시 묻는다
+  if (isConnectivityError(error)) {
+    return { type: 'unfinished' };
+  }
+  if (error instanceof ServerError) {
+    return isFreeOfChargeError(error) ? { type: 'refused', reason: 'ai' } : { type: 'unfinished' };
+  }
+  if (!isApiError(error)) {
+    return { type: 'refused', reason: 'ai' };
+  }
+  if (error.hasCode(ErrorCode.AI_1313)) {
+    return { type: 'refused', reason: 'quota' };
+  }
+  if (error.hasCode(ErrorCode.AI_1311)) {
+    return { type: 'refused', reason: 'consent' };
+  }
+  if (error.hasCode(ErrorCode.AI_1312)) {
+    return { type: 'refused', reason: 'too-long' };
+  }
+  if (isPlanKeyConflictError(error)) {
+    return { type: 'stale-key' };
+  }
+  // 401은 세션이 끝난 것이다. 키를 남겨 두면 다시 로그인한 뒤 이어진다
+  if (isPlanInProgressError(error) || error.status === HTTP_UNAUTHORIZED) {
+    return { type: 'unfinished' };
+  }
+  if (error.hasCode(ErrorCode.AI_1302) || error.hasCode(ErrorCode.AI_1310)) {
+    return isFreeOfChargeError(error) ? { type: 'refused', reason: 'ai' } : { type: 'unfinished' };
+  }
+  return error.status === HTTP_TOO_MANY_REQUESTS
+    ? { type: 'rate-limited', retryAfterMs: error.retryAfterMs }
+    : { type: 'refused', reason: 'ai' };
 }

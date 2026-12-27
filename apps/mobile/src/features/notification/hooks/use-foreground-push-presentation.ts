@@ -9,6 +9,7 @@ import { useEffect, useEffectEvent } from 'react';
 
 import { parsePushNotification } from '../apis/push-notification.mapper';
 import { NOTIFICATION_LOG_EVENT } from '../constants/notification-log-events';
+import type { NotificationTarget } from '../domains/notification.model';
 import { getForegroundPushPresentation } from '../utils/foreground-push-presentation.view-model';
 import {
   isViewingNotificationDestination,
@@ -16,7 +17,14 @@ import {
 } from '../utils/notification-destination.view-model';
 import { useResolveNotificationDestination } from './use-notification-destination';
 
-export function useForegroundPushPresentation() {
+interface UseForegroundPushPresentationOptions {
+  /** 앱이 스스로 알리는 목적지인지. 기능을 아는 bootstrap이 조립한다 */
+  isShownInApp?: (target: NotificationTarget) => boolean;
+}
+
+export function useForegroundPushPresentation({
+  isShownInApp,
+}: UseForegroundPushPresentationOptions = {}) {
   const gateway = usePushNotification();
   const logger = useLogger();
   const resolveDestination = useResolveNotificationDestination();
@@ -41,6 +49,7 @@ export function useForegroundPushPresentation() {
       const currentRoute = { pathname, params };
       const destination = resolveDestination(pushNotification.target);
       return getForegroundPushPresentation(pushNotification, {
+        isShownInApp: isShownInApp?.(pushNotification.target) === true,
         isViewingInbox: isViewingNotificationDestination(
           NOTIFICATION_INBOX_DESTINATION,
           currentRoute,

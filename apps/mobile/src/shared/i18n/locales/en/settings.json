@@ -14,7 +14,7 @@
     "subscription": "Manage subscription",
     "categorySettings": "Manage categories",
     "blockedUsers": "Blocked users",
-    "voiceStorage": "Recording storage"
+    "voiceStorage": "Recordings"
   },
   "language": {
     "label": "App language",
@@ -62,17 +62,6 @@
     "add": "Add category",
     "todoCount_one": "{{count}} to-do",
     "todoCount_other": "{{count}} to-dos"
-  },
-  "voiceStorage": {
-    "totalLabel": "Recordings on this device",
-    "description": "Audio files aren't sent to Aido's servers. Voice notes and their audio are deleted automatically after {{count}} days.",
-    "listLabel": "Recordings by note",
-    "empty": "No saved recordings",
-    "emptyDescription": "Recordings from your voice notes appear here, so you can check their size and delete them",
-    "removeOneTitle": "Delete this recording?",
-    "removeAllTitle": "Delete all recordings?",
-    "removeDescription": "The text and summary stay. Only the audio is deleted, so you can't play it back. This can't be undone.",
-    "removeAll": "Delete all recordings"
   },
   "sections": {
     "timeDisplay": "Time display",

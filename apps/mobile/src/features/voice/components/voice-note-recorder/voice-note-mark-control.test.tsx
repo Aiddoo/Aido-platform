@@ -28,11 +28,11 @@ async function layoutHint() {
 
 async function renderMarkControl({
   isSeen = false,
-  isListening = true,
+  isDisabled = false,
   markCount = 0,
 }: {
   isSeen?: boolean;
-  isListening?: boolean;
+  isDisabled?: boolean;
   markCount?: number;
 }) {
   const httpClient = createHttpClientStub();
@@ -45,7 +45,7 @@ async function renderMarkControl({
 
   await renderScreen(
     <Suspense>
-      <VoiceNoteMarkControl markCount={markCount} isListening={isListening} onPress={onPress} />
+      <VoiceNoteMarkControl markCount={markCount} isDisabled={isDisabled} onPress={onPress} />
     </Suspense>,
     { di: createTestDi({ ports: { httpClient, syncStorage, analytics } }) },
   );
@@ -71,7 +71,7 @@ describe('VoiceNoteMarkControl', () => {
 
   it('듣기 전에는 안내를 열지 않고 눌러도 표시하지 않는다', async () => {
     // Given
-    const { analytics, onPress } = await renderMarkControl({ isListening: false });
+    const { analytics, onPress } = await renderMarkControl({ isDisabled: true });
 
     // When
     await fireEvent.press(screen.getByTestId('voice-note-mark'));

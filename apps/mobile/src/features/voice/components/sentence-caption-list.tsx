@@ -1,7 +1,7 @@
 import { FlashList } from '@shopify/flash-list';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, FlagIcon, HStack, Text, WordWrapText } from '@src/shared/ui';
+import { Box, FlagIcon, HStack, Text, VStack, WordWrapText } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { PressableFeedback } from 'heroui-native';
 import type { ComponentProps } from 'react';
@@ -12,6 +12,8 @@ import { formatMediaTime } from '../utils/media-time.view-model';
 import { getCaptionTextParts } from '../utils/voice-caption.view-model';
 
 const AUTOSCROLL_THRESHOLD = 0.2;
+/** "0:00"이 들어가는 너비. 한 시간을 넘지 않는 시각이라 다섯 자까지다 */
+const TIME_COLUMN_WIDTH = 40;
 
 type CaptionItem =
   | { type: 'sentence'; sentence: VoiceNoteSentence; index: number }
@@ -41,6 +43,7 @@ export function SentenceCaptionList({
   className,
 }: SentenceCaptionListProps) {
   const { t } = useTranslation('voiceNote');
+  const timeColumnWidth = useFontScaledSize()(TIME_COLUMN_WIDTH);
   const items: CaptionItem[] = [
     ...sentences.map((sentence, index): CaptionItem => ({ type: 'sentence', sentence, index })),
     ...(interimText != null && interimText !== ''
@@ -89,16 +92,17 @@ export function SentenceCaptionList({
               .with({ type: 'sentence' }, ({ sentence, index }) => (
                 <SentenceCaptionList.Card
                   sentence={sentence}
-                  isActive={index === activeSentenceIndex}
+                  isSelected={index === activeSentenceIndex}
                   onPress={onPressSentence == null ? undefined : () => onPressSentence(sentence)}
                 />
               ))
               .with({ type: 'interim' }, ({ text }) => (
-                <Box className="rounded-xl bg-gray-1 px-3 py-3">
-                  <WordWrapText size="b3" color="muted">
+                <HStack gap={8} className="items-start px-3 py-1">
+                  <Box style={{ width: timeColumnWidth }} />
+                  <WordWrapText size="b1" color="muted" className="flex-1">
                     {text}
                   </WordWrapText>
-                </Box>
+                </HStack>
               ))
               .exhaustive()
           }
@@ -108,21 +112,23 @@ export function SentenceCaptionList({
   );
 }
 
-interface SentenceCardProps extends Omit<
+interface SentenceCaptionListCardProps extends Omit<
   ComponentProps<typeof PressableFeedback>,
   'children' | 'accessibilityLabel'
 > {
   sentence: VoiceNoteSentence;
-  isActive: boolean;
+  /** 지금 들리는 문장 */
+  isSelected: boolean;
 }
 
+/** 시각은 왼쪽 고정 열에 서고 중요 표시는 그 아래에 온다. `onPress`가 있으면 누르는 버튼이 된다 */
 function SentenceCaptionListCard({
   sentence,
-  isActive,
+  isSelected,
   onPress,
   className,
   ...pressableProps
-}: SentenceCardProps) {
+}: SentenceCaptionListCardProps) {
   const { t } = useTranslation('voiceNote');
   const fontScaledSize = useFontScaledSize();
   const time = formatMediaTime(sentence.startMs);
@@ -133,19 +139,26 @@ function SentenceCaptionListCard({
       accessibilityLabel={onPress == null ? undefined : t('captions.playFrom', { time })}
       isDisabled={onPress == null}
       onPress={onPress}
-      className={cn(
-        'rounded-xl bg-gray-1 px-3 py-3',
-        sentence.isBookmarked && 'border-l-2 border-main',
-        isActive && 'bg-main/10',
-        className,
-      )}
+      className={cn('rounded-3xl px-3 py-1', isSelected && 'bg-accent-soft', className)}
       {...pressableProps}
     >
       <HStack gap={8} className="items-start">
-        <Text size="e1" color="muted" className="tabular-nums">
-          {time}
-        </Text>
-        <WordWrapText size="b3" className="flex-1">
+        <VStack gap={4} style={{ width: fontScaledSize(TIME_COLUMN_WIDTH) }}>
+          <Text size="b4" color={isSelected ? 'accent' : 'muted'} className="tabular-nums">
+            {time}
+          </Text>
+          {sentence.isBookmarked && (
+            <Box className="size-5 items-center justify-center rounded-full bg-accent">
+              <FlagIcon
+                colorClassName="text-accent-foreground"
+                width={12}
+                height={12}
+                accessibilityLabel={t('captions.marked')}
+              />
+            </Box>
+          )}
+        </VStack>
+        <WordWrapText size="b1" className="flex-1">
           {getCaptionTextParts(sentence.text, sentence.lowConfidenceWords).map(
             ({ text, isLowConfidence }) => ({
               text,
@@ -154,14 +167,6 @@ function SentenceCaptionListCard({
             }),
           )}
         </WordWrapText>
-        {sentence.isBookmarked && (
-          <FlagIcon
-            colorClassName="text-main"
-            width={fontScaledSize(14)}
-            height={fontScaledSize(14)}
-            accessibilityLabel={t('captions.marked')}
-          />
-        )}
       </HStack>
     </PressableFeedback>
   );

@@ -1,227 +1,253 @@
+import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
 import { useQuotaStatus } from '@src/features/billing/subscription/hooks/use-quota-status';
+import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
+import { SECONDS_PER_MINUTE } from '@src/shared/constants/time-units';
+import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
+import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  AiFilledIcon,
-  Box,
-  Button,
-  CheckmarkIcon,
-  HStack,
-  Text,
-  TextSkeleton,
-  VStack,
-} from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
+import { Button, ButtonGroup, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { formatCount } from '@src/shared/utils/number-format';
-import { Stack } from 'expo-router';
-import { Spinner, Surface } from 'heroui-native';
-import type { ComponentProps } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Stack, useRouter } from 'expo-router';
+import { Separator } from 'heroui-native';
+import type { PropsWithChildren } from 'react';
 import { match } from 'ts-pattern';
 
-import { VoiceNotePolicy } from '../domains/voice-note.model';
-import { canRetryPlanFailure } from '../domains/voice.error';
+import {
+  type DigestStopReason,
+  type VoiceNote,
+  VoiceNotePolicy,
+} from '../domains/voice-note.model';
 import { useCurrentVoiceNote } from '../hooks/use-current-voice-note';
-import { useVoiceNoteDigest, type VoiceNoteDigestFailure } from '../hooks/use-voice-note-digest';
+import { useVoiceNoteDigest } from '../hooks/use-voice-note-digest';
+import { useVoiceNoteMaxSeconds } from '../hooks/use-voice-note-max-seconds';
 import { useVoiceNoteDraftId } from '../hooks/use-voice-note-params';
-import { DigestScanPreview } from './digest-scan-preview';
+import { getHeardDuration } from '../utils/heard-duration.view-model';
 import { SentenceCaptionList } from './sentence-caption-list';
+import { VoiceNoteLaterButton } from './voice-note-later-button';
+import { VoiceNotePremiumButton } from './voice-note-premium-button';
 import { VoiceNoteToolbar } from './voice-note-toolbar';
 
-const SCAN_PREVIEW_SENTENCES = 12;
-
+/** 정리하기 전의 녹음. 얼마나 들었고 무엇이 줄어드는지 보고 고른다. 정리하다 멈췄으면 까닭이 제목 자리에 온다 */
 export function VoiceNoteDigest() {
-  const { t } = useTranslation(['voiceNote', 'ai']);
+  const { t } = useTranslation('voiceNote');
+  const router = useRouter();
   const accountId = useSuspenseMyAccountId();
   const [draftId] = useVoiceNoteDraftId();
   const note = useCurrentVoiceNote(accountId);
-  const { digest, isPending, failure } = useVoiceNoteDigest({ accountId, draftId });
-
-  if (isPending) {
-    return <VoiceNoteDigest.Progress />;
-  }
+  const { digest, isUnsaved } = useVoiceNoteDigest({ accountId, draftId });
+  const choice = useDigestChoice(note, { isUnsaved });
+  const openRecordings = useSingleTap(() => router.navigate('/voice-notes'));
+  const continueRecording = useSingleTap(() =>
+    router.replace({ pathname: '/voice-notes/record', params: { draftId } }),
+  );
 
   return (
-    <VStack flex={1} gap={12} className="pb-3">
-      <Stack.Screen options={{ title: t('digest.readyTitle') }} />
+    <VStack flex={1} gap={16} className="pb-3">
+      <Stack.Screen options={{ title: '' }} />
       <VoiceNoteToolbar />
+      {match(choice)
+        .with('free-up', () => <DigestFailure reason="storage-full" />)
+        .with('too-long', 'retry', () => (
+          <DigestFailure reason={note.digestRequest?.failure ?? 'no-answer'}>
+            {note.digestRequest?.isFreeOfCharge === true && t('digest.notCharged')}
+          </DigestFailure>
+        ))
+        .with('continue', 'used-up', 'start', () => <HeardDuration durationMs={note.durationMs} />)
+        .exhaustive()}
+      <Separator />
       <SentenceCaptionList sentences={note.sentences} className="min-h-24 flex-1" />
-      {failure != null && <VoiceNoteDigest.Failure failure={failure} />}
-      {(failure == null || canRetryPlanFailure(failure.cause)) && (
-        <DigestButton
-          label={match(failure?.cause)
-            .with(undefined, () => t('digest.action'))
-            .with('consent-required', () => t('ai:consent.notice.action'))
-            .otherwise(() => t('digest.retry'))}
-          isDisabled={!VoiceNotePolicy.canDigest(note)}
-          onPress={() => digest()}
-        />
-      )}
+      {match(choice)
+        .with('free-up', () => (
+          <ButtonGroup
+            secondary={<VoiceNoteLaterButton />}
+            primary={<Button onPress={openRecordings}>{t('digest.viewRecordings')}</Button>}
+          />
+        ))
+        .with('too-long', () => (
+          <ButtonGroup secondary={<VoiceNoteLaterButton />} primary={<VoiceNotePremiumButton />} />
+        ))
+        .with('retry', () => (
+          <ButtonGroup
+            secondary={<VoiceNoteLaterButton />}
+            primary={
+              <Button onPress={digest} testID="voice-note-digest">
+                {t('digest.retry')}
+              </Button>
+            }
+          />
+        ))
+        .with('continue', () => (
+          <VStack gap={12}>
+            <ContinueHint />
+            <ButtonGroup
+              secondary={
+                <Button variant="tertiary" onPress={digest} testID="voice-note-digest">
+                  {t('digest.action')}
+                </Button>
+              }
+              primary={
+                <Button onPress={continueRecording} testID="voice-note-continue">
+                  {t('digest.resume')}
+                </Button>
+              }
+            />
+          </VStack>
+        ))
+        .with('used-up', () => (
+          <VStack gap={12}>
+            <DigestCost />
+            <ButtonGroup
+              secondary={<VoiceNoteLaterButton />}
+              primary={<VoiceNotePremiumButton />}
+            />
+          </VStack>
+        ))
+        .with('start', () => (
+          <VStack gap={12}>
+            <DigestCost />
+            <ButtonGroup
+              secondary={<VoiceNoteLaterButton />}
+              primary={
+                <Button onPress={digest} testID="voice-note-digest">
+                  {t('digest.action')}
+                </Button>
+              }
+            />
+          </VStack>
+        ))
+        .exhaustive()}
     </VStack>
   );
 }
 
-function VoiceNoteDigestProgress() {
+/** `free-up`은 키를 남길 자리가 없어 보내지 않았다. `continue`는 무료 길이에서 끝난 녹음을 두고 구독했다 */
+type DigestChoice = 'free-up' | 'too-long' | 'retry' | 'continue' | 'used-up' | 'start';
+
+/** 이 녹음과 지금 구독으로 무엇을 고르게 할지 */
+function useDigestChoice(note: VoiceNote, { isUnsaved }: { isUnsaved: boolean }): DigestChoice {
+  const { data: snapshot } = useQuery(useGetEntitlementsQueryOptions());
+  const { type: quotaType } = useQuotaStatus('VOICE_NOTE');
+  const maxSeconds = useVoiceNoteMaxSeconds();
+  const hasFullAccess = snapshot != null && EntitlementPolicy.hasFullAccess(snapshot);
+
+  if (isUnsaved) {
+    return 'free-up';
+  }
+  if (VoiceNotePolicy.getStatus(note) === 'digest-failed') {
+    // 지금 요금제로는 다시 보내도 같은 답이다. 그 사이 구독했으면 다시 정리할 수 있다
+    return note.digestRequest?.failure === 'too-long' && !hasFullAccess ? 'too-long' : 'retry';
+  }
+  if (snapshot == null) {
+    return 'start';
+  }
+  const canContinueRecording = VoiceNotePolicy.canContinuePastFreeLimit(note, {
+    freeMaxSeconds: EntitlementPolicy.findPlanMaxSeconds(snapshot, 'VOICE_NOTE', 'free'),
+    maxSeconds,
+  });
+  if (canContinueRecording) {
+    return 'continue';
+  }
+  return quotaType === 'used-up' && EntitlementPolicy.shouldOfferPremium(snapshot)
+    ? 'used-up'
+    : 'start';
+}
+
+function HeardDuration({ durationMs }: { durationMs: number }) {
   const { t } = useTranslation('voiceNote');
-  const accountId = useSuspenseMyAccountId();
-  const note = useCurrentVoiceNote(accountId);
 
   return (
-    <VStack flex={1} gap={16} className="pb-3" testID="voice-note-digesting">
-      <Stack.Screen options={{ title: t('digest.title') }} />
-      <DigestScanPreview
-        paragraphs={note.sentences.slice(0, SCAN_PREVIEW_SENTENCES).map(({ text }) => text)}
-        className="max-h-[50%]"
-      />
-      <DigestProgress
-        characterCount={VoiceNotePolicy.getCharacterCount(note)}
-        markCount={VoiceNotePolicy.getMarkCount(note)}
-      />
-      <Text size="e1" color="muted" align="center">
-        {t('digest.hint')}
-      </Text>
-    </VStack>
+    <Text size="t2" weight="bold" align="center" accessibilityRole="header">
+      {match(getHeardDuration(durationMs))
+        .with({ unit: 'seconds' }, ({ seconds }) => t('digest.heard.seconds', { seconds }))
+        .with({ unit: 'minutes' }, ({ minutes }) => t('digest.heard.minutes', { minutes }))
+        .with({ unit: 'minutesSeconds' }, ({ minutes, seconds }) =>
+          t('digest.heard.minutesSeconds', { minutes, seconds }),
+        )
+        .exhaustive()}
+    </Text>
   );
 }
-VoiceNoteDigest.Progress = VoiceNoteDigestProgress;
 
-function VoiceNoteDigestFailureCard({ failure }: { failure: VoiceNoteDigestFailure }) {
-  const { t } = useTranslation(['voiceNote', 'voicePlan']);
-
-  return (
-    <Surface className="gap-1 px-4 py-3" testID="voice-note-digest-failure">
-      <Text size="b3" weight="semibold">
-        {t(`voicePlan:failure.${failure.cause}.title`)}
-      </Text>
-      <Text size="b4" color="muted">
-        {failure.cause === 'too-long' ? `${t('voiceNote:digest.tooLong')} ` : ''}
-        {failure.cause === 'network' ? `${t('voiceNote:digest.offline')} ` : ''}
-        {t('voiceNote:digest.kept')}
-        {failure.isFreeOfCharge ? ` ${t('voiceNote:digest.notCharged')}` : ''}
-      </Text>
-    </Surface>
-  );
-}
-VoiceNoteDigest.Failure = VoiceNoteDigestFailureCard;
-
-interface DigestButtonProps extends Omit<ComponentProps<typeof Button>, 'children'> {
-  label: string;
+interface DigestFailureProps extends PropsWithChildren {
+  reason: DigestStopReason | 'storage-full';
 }
 
-/** 확인 창 없이 횟수를 쓰므로 보조 문구로 알린다. 프리미엄·관리자는 숨기고, 읽는 동안 자리를 잡아 밀리지 않게 한다 */
-function DigestButton({ label, ...buttonProps }: DigestButtonProps) {
+/** 멈춘 까닭. 덧붙일 한 줄이 있으면 children으로 받는다 */
+function DigestFailure({ reason, children }: DigestFailureProps) {
   const { t } = useTranslation('voiceNote');
-  const fontScaledSize = useFontScaledSize();
-  const { status, isPending } = useQuotaStatus('VOICE_NOTE');
-  const cost = match(status)
-    .with({ type: 'untracked' }, () => null)
-    .with({ type: 'remaining' }, ({ count }) => t('digest.cost', { amount: count }))
-    .with({ type: 'used-up' }, () => t('digest.usedUp'))
+  const message = match(reason)
+    .with('too-long', 'rate-limited', 'storage-full', (known) => known)
+    .with('ai', 'no-answer', 'quota', 'consent', () => 'ai' as const)
     .exhaustive();
 
   return (
-    <VStack gap={8}>
-      <Button {...buttonProps} testID="voice-note-digest">
-        {label}
-      </Button>
-      {cost == null && isPending && <TextSkeleton size="e1" className="mx-auto w-32" />}
-      {cost != null && (
-        <HStack gap={4} align="center" justify="center">
-          <AiFilledIcon
-            width={fontScaledSize(14)}
-            height={fontScaledSize(14)}
-            colorClassName="text-main"
-          />
-          <Text size="e1" color="muted" numberOfLines={1} testID="voice-note-digest-cost">
-            {cost}
-          </Text>
-        </HStack>
-      )}
-    </VStack>
-  );
-}
-
-interface DigestProgressProps {
-  characterCount: number;
-  markCount: number;
-}
-
-function DigestProgress({ characterCount, markCount }: DigestProgressProps) {
-  const { t } = useTranslation('voiceNote');
-  const { locale } = useDateFormatContext();
-
-  // 핵심과 할 일은 서버가 한 요청으로 만들어 어느 쪽이 끝났는지 몰라 둘 다 진행 중으로 둔다
-  return (
-    <VStack gap={12}>
-      <DigestProgress.Step
-        label={t('digest.steps.transcript')}
-        status="done"
-        detail={t('digest.characters', {
-          count: characterCount,
-          amount: formatCount(characterCount, locale),
-        })}
-      />
-      <DigestProgress.Step
-        label={t('digest.steps.keyPoints')}
-        status="doing"
-        detail={markCount > 0 ? t('digest.marks', { count: markCount }) : undefined}
-      />
-      <DigestProgress.Step label={t('digest.steps.todos')} status="doing" />
-    </VStack>
-  );
-}
-
-interface DigestStepProps {
-  label: string;
-  status: 'done' | 'doing';
-  detail?: string;
-}
-
-function DigestProgressStep({ label, status, detail }: DigestStepProps) {
-  const { t } = useTranslation('voiceNote');
-  const fontScaledSize = useFontScaledSize();
-  const stateLabel = {
-    done: t('digest.state.done'),
-    doing: t('digest.state.doing'),
-  }[status];
-
-  return (
-    <HStack
-      accessible
-      accessibilityLabel={`${label}, ${stateLabel}`}
-      gap={12}
-      className="items-center"
-    >
-      <Box
-        className={cn(
-          'size-6 items-center justify-center rounded-full border-2',
-          status === 'done' ? 'border-main bg-main' : 'border-gray-3',
-        )}
-      >
-        {status === 'done' && (
-          <CheckmarkIcon
-            colorClassName="text-white"
-            width={fontScaledSize(14)}
-            height={fontScaledSize(14)}
-          />
-        )}
-        {status === 'doing' && <Spinner size="sm" />}
-      </Box>
-      <Text
-        size="b3"
-        weight={status === 'doing' ? 'semibold' : 'medium'}
-        numberOfLines={1}
-        className="shrink"
-      >
-        {label}
+    <VStack gap={4} align="center" testID="voice-note-digest-failure">
+      <Text size="t2" weight="bold" align="center" accessibilityLiveRegion="polite">
+        {t(`digest.failure.${message}.title`)}
       </Text>
-      {detail != null && (
-        <Text size="e1" color="muted" numberOfLines={1} className="ml-auto tabular-nums">
-          {detail}
+      <Text size="b4" color="muted" align="center">
+        {t(`digest.failure.${message}.description`)}
+      </Text>
+      {children != null && children !== false && (
+        <Text size="b4" color="muted" align="center">
+          {children}
         </Text>
       )}
-    </HStack>
+    </VStack>
   );
 }
-DigestProgress.Step = DigestProgressStep;
+
+/** 확인 창 없이 횟수를 쓰므로 누르기 전에 알린다. 프리미엄·관리자는 숨기고, 읽는 동안 자리를 잡아 밀리지 않게 한다 */
+function DigestCost() {
+  const { t } = useTranslation('voiceNote');
+  const dateFormatContext = useDateFormatContext();
+  const todayKey = useTodayKey();
+  const now = useMinuteNow();
+  const { data: snapshot, isPending } = useQuery(useGetEntitlementsQueryOptions());
+
+  if (snapshot == null) {
+    return isPending && <TextSkeleton size="b4" className="mx-auto w-40" />;
+  }
+  const limit = EntitlementPolicy.findLimit(snapshot, 'VOICE_NOTE');
+  const resetsAt = EntitlementPolicy.findUpcomingResetAt(snapshot, 'VOICE_NOTE', now);
+  const cost = match(EntitlementPolicy.getQuotaStatus(snapshot, 'VOICE_NOTE', now))
+    .with({ type: 'untracked' }, () => null)
+    .with({ type: 'remaining' }, ({ count }) =>
+      t('digest.cost', { amount: formatCount(count, dateFormatContext.locale) }),
+    )
+    .with({ type: 'used-up' }, () =>
+      limit == null || resetsAt == null
+        ? t('digest.usedUpNoDate')
+        : t('digest.usedUp', {
+            limit: formatCount(limit, dateFormatContext.locale),
+            date: formatYearAwareDateLabel(resetsAt, todayKey, dateFormatContext),
+          }),
+    )
+    .exhaustive();
+
+  return (
+    cost != null && (
+      <Text size="b4" color="muted" align="center" testID="voice-note-digest-cost">
+        {cost}
+      </Text>
+    )
+  );
+}
+
+function ContinueHint() {
+  const { t } = useTranslation('voiceNote');
+  const maxSeconds = useVoiceNoteMaxSeconds();
+
+  return (
+    maxSeconds != null && (
+      <Text size="b4" color="muted" align="center">
+        {t('digest.canResume', { minutes: Math.round(maxSeconds / SECONDS_PER_MINUTE) })}
+      </Text>
+    )
+  );
+}

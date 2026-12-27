@@ -89,4 +89,9 @@ export const expoLocalFileSystem: LocalFileSystem = {
       file.delete();
     }
   },
+
+  getAvailableBytes: () => {
+    const bytes = Paths.availableDiskSpace;
+    return Number.isFinite(bytes) && bytes >= 0 ? bytes : null;
+  },
 };

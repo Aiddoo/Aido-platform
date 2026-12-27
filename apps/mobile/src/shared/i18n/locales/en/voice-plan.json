@@ -12,7 +12,6 @@
     },
     "omitted_one": "{{count}} to-do couldn't be included here.",
     "omitted_other": "{{count}} to-dos couldn't be included here.",
-    "empty": "No to-dos found",
     "duplicate": "Already added",
     "select": "Add {{title}}",
     "editHint": "Edits this to-do",

@@ -47,17 +47,17 @@ import { SettingsListGroup, SettingsScreenLayout } from '@src/shared/ui';
 
 ```tsx
 <FlashList
-  data={notes}
+  data={users}
   renderItem={({ item, index }) => (
     <SettingsListGroup.Segment
-      label={t('voiceStorage.listLabel')}
+      label={t('blockedUsers.totalCount', { count: users.length })}
       isFirst={index === 0}
-      isLast={index === notes.length - 1}
+      isLast={index === users.length - 1}
     >
-      <Row note={item} />
+      <Row user={item} />
     </SettingsListGroup.Segment>
   )}
-  ListEmptyComponent={<SettingsListGroup.Empty title={t('voiceStorage.empty')} />}
+  ListEmptyComponent={<SettingsListGroup.Empty title={t('blockedUsers.emptyTitle')} />}
 />
 ```
 

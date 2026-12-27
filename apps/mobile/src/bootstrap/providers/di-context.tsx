@@ -64,6 +64,7 @@ import type { VoiceApi } from '@src/features/voice/apis/voice.api';
 import type { VoiceNoteDraftRepository } from '@src/features/voice/repositories/voice-note-draft.repository';
 import type { VoiceRecordingRepository } from '@src/features/voice/repositories/voice-recording.repository';
 import type { QuickVoiceDraftService } from '@src/features/voice/services/quick-voice-draft.service';
+import type { VoiceNoteDigestSession } from '@src/features/voice/services/voice-note-digest.session';
 import type { VoiceNoteStorageService } from '@src/features/voice/services/voice-note-storage.service';
 import type { WeatherApi } from '@src/features/weather/apis/weather.api';
 import type { WeatherLocationService } from '@src/features/weather/services/weather-location.service';
@@ -133,6 +134,7 @@ export interface DIContainer extends SharedDependencies {
 
   voiceApi: VoiceApi;
   quickVoiceDraftService: QuickVoiceDraftService;
+  voiceNoteDigestSession: VoiceNoteDigestSession;
   voiceNoteStorageService: VoiceNoteStorageService;
   voiceNoteDraftRepository: VoiceNoteDraftRepository;
   voiceRecordingRepository: VoiceRecordingRepository;
@@ -348,6 +350,9 @@ export function useVoiceApi() {
 }
 export function useQuickVoiceDraftService() {
   return useDI().quickVoiceDraftService;
+}
+export function useVoiceNoteDigestSession() {
+  return useDI().voiceNoteDigestSession;
 }
 export function useVoiceNoteStorageService() {
   return useDI().voiceNoteStorageService;

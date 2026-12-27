@@ -15,6 +15,39 @@ function createRepository() {
 }
 
 describe('VoiceRecordingRepository', () => {
+  it.each([
+    {
+      name: '소리의 두 배가 비어 있으면',
+      maxSeconds: 180,
+      availableBytes: 11_520_000,
+      hasSpace: true,
+    },
+    {
+      name: '두 배에서 1바이트가 모자라면',
+      maxSeconds: 180,
+      availableBytes: 11_519_999,
+      hasSpace: false,
+    },
+    {
+      name: '길이에 끝이 없으면 30분으로 재어',
+      maxSeconds: null,
+      availableBytes: 115_200_000,
+      hasSpace: true,
+    },
+    { name: '30분보다 모자라면', maxSeconds: null, availableBytes: 115_199_999, hasSpace: false },
+    { name: '남은 자리를 알 수 없으면', maxSeconds: 180, availableBytes: null, hasSpace: true },
+  ])('$name 녹음할 자리가 있는지: $hasSpace', ({ maxSeconds, availableBytes, hasSpace }) => {
+    // Given
+    const { files, repository } = createRepository();
+    files.setAvailableBytes(availableBytes);
+
+    // When
+    const result = repository.hasSpaceFor(maxSeconds);
+
+    // Then
+    expect(result).toBe(hasSpace);
+  });
+
   it('인식기가 쓴 파일을 초안 이름으로 옮겨 계정 폴더에 둔다', async () => {
     // Given
     const { files, repository } = createRepository();

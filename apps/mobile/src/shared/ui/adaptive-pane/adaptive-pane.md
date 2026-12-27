@@ -16,7 +16,7 @@ iPadOS 26+에서 NativeTabs(`sidebarAdaptable`) 사이드바는 탭 폭을 줄�
 - 펼친 iPhone Duo는 레일(84pt)을 뺀 폭으로 정해 창 폭이 600/840 경계 바로 위면 한 단계 아래(`medium`·`compact`)가 될 수 있고, 레일이 옮겨 가면 경계를 넘나든다. 레일이 칸 자리를 차지하므로 의도한 동작이다.
 - `usePaneColumns()`: 두 칸인지와 목록 칸 폭이다. 목록 칸은 내용 320/400에 닿는 가장자리의 사이드바·레일 inset을 더한다(Android inset은 더하지 않는다). 접힘선이 있으면 접힘선 x, 한 칸이면 영역 전체다. `AdaptivePane`·마이 탭 칸·달력·날씨 배경이 쓴다.
 - 첫 프레임은 바깥 provider(창)의 값으로 어림한다. 네이티브가 잰 뒤 한 번 더 그리고, 목록 칸은 같은 트리 슬롯이라 다시 마운트되지 않는다.
-- `useWindowSizeClass()`는 창 전체 정책(시트·말로 메모 화면·알림에서 여는 경로)에 남긴다. 알림이 창 폭으로 `/feed?todoId=`를 골랐는데 탭 안이 좁으면 피드의 `useOpenDetailWhenCompact`가 상세로 넘긴다.
+- `useWindowSizeClass()`는 창 전체 정책(시트·녹음 화면·알림에서 여는 경로)에 남긴다. 알림이 창 폭으로 `/feed?todoId=`를 골랐는데 탭 안이 좁으면 피드의 `useOpenDetailWhenCompact`가 상세로 넘긴다.
 
 ## 동작
 

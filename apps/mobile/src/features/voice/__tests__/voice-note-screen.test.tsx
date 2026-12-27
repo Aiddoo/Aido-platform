@@ -1,9 +1,10 @@
+import { PLAN_CATALOG } from '@aido/api/vocabulary';
+import '@src/shared/i18n/init';
 import { fail, ok } from '@src/core/errors/result';
 import {
   createEntitlementSnapshot,
   ENTITLEMENT_NOW,
 } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
-import '@src/shared/i18n/init';
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { createAllSeenCoachmarkStorage } from '@src/features/device/coachmark/__tests__/coachmark.fixtures';
 import { createPreference } from '@src/features/identity/preference/__tests__/preference.fixtures';
@@ -35,8 +36,13 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 
 import VoiceNoteRoute from '../../../../app/(app)/voice-notes/[draftId]';
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
+import { voiceNoteSchema } from '../domains/voice-note.model';
 import { voicePlanSchema } from '../domains/voice-plan.model';
-import { createVoiceNoteDigest, createSpokenVoiceNote } from './voice-note.fixtures';
+import {
+  createSpokenVoiceNote,
+  createVoiceNoteDigest,
+  RELEASED_VOICE_NOTE_DRAFTS,
+} from './voice-note.fixtures';
 import { createVoiceNoteDigestDto } from './voice.fixtures';
 
 const ACCOUNT_ID = 'user-1';
@@ -80,11 +86,12 @@ const emptyPlanDraft = createPlanReviewDraft(
 );
 
 async function renderVoiceNote(
-  note: Parameters<typeof createSpokenVoiceNote>[0],
-  tab?: string,
+  note: NonNullable<Parameters<typeof createSpokenVoiceNote>[0]>,
+  { tab, isDigestReady }: { tab?: string; isDigestReady?: string } = {},
   entitlements = createEntitlementSnapshot(),
 ) {
-  jest.mocked(useLocalSearchParams).mockReturnValue({ draftId: DRAFT_ID, tab });
+  const { draftId = DRAFT_ID } = note;
+  jest.mocked(useLocalSearchParams).mockReturnValue({ draftId, tab, isDigestReady });
   const httpClient = createHttpClientStub();
   httpClient.get.mockReturnValue(new Promise(() => undefined));
   const queryClient = createTestQueryClient({
@@ -103,6 +110,7 @@ async function renderVoiceNote(
     createPreference({ timeFormat: 'TWELVE_HOUR' }),
   );
   const analytics = createAnalyticsStub();
+  const voice = createVoiceNoteStorageFake();
   const di = createTestDi({
     ports: {
       httpClient,
@@ -110,14 +118,11 @@ async function renderVoiceNote(
       analytics,
       syncStorage: createAllSeenCoachmarkStorage(ACCOUNT_ID).syncStorage,
       storage: createMemoryKeyValueStorage(),
-      ...createVoiceNoteStorageFake().ports,
+      ...voice.ports,
       logger,
     },
   });
-  di.voiceNoteDraftRepository.save(
-    ACCOUNT_ID,
-    createSpokenVoiceNote({ draftId: DRAFT_ID, ...note }),
-  );
+  di.voiceNoteDraftRepository.save(ACCOUNT_ID, createSpokenVoiceNote({ ...note, draftId }));
 
   const { unmount } = await renderScreen(<VoiceNoteRoute />, {
     di,
@@ -125,7 +130,8 @@ async function renderVoiceNote(
     withOverlay: true,
   });
 
-  return { httpClient, di, unmount, queryClient, analytics };
+  const { draftStorage } = voice.ports;
+  return { httpClient, di, unmount, queryClient, analytics, draftStorage };
 }
 
 function findPosts(httpClient: ReturnType<typeof createHttpClientStub>, path: string) {
@@ -164,7 +170,13 @@ const planDraftWithThreeTodos = createPlanReviewDraft(
 );
 
 describe('VoiceNoteRoute', () => {
-  describe('말로 메모 화면', () => {
+  describe('녹음 화면', () => {
+    // 다른 타이머 안에서 건 0ms는 1ms 뒤로 밀린다. 정리하는 중을 그리자마자 내리면 실 그림의 해제가 등록보다 먼저 돈다
+    afterEach(async () => {
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+    });
     // 화면을 떠난 뒤 오는 응답·동의 결과가 토스트를 띄워도 타이머가 테스트 밖에 남지 않게 한다
     setupFakeTimersPerTest({ now: ENTITLEMENT_NOW, advanceTimers: true });
 
@@ -178,13 +190,13 @@ describe('VoiceNoteRoute', () => {
       // Then
       expect(button).toBeOnTheScreen();
       expect(screen.getByTestId('voice-note-digest-cost')).toHaveTextContent(
-        '1번 사용 · 이번 달 3번 남음',
+        '녹음 1번 사용 · 지금 3번 남음',
       );
     });
 
     it('프리미엄은 정리할 때 쓰는 횟수 문구를 숨긴다', async () => {
       // Given
-      await renderVoiceNote({}, undefined, createEntitlementSnapshot({ tier: 'PREMIUM' }));
+      await renderVoiceNote({}, {}, createEntitlementSnapshot({ tier: 'PREMIUM' }));
 
       // When
       const button = await screen.findByRole('button', { name: '정리하기' });
@@ -206,29 +218,83 @@ describe('VoiceNoteRoute', () => {
       await user.press(await screen.findByRole('button', { name: '정리하기' }));
 
       // Then
-      expect(await screen.findByText('다시 정리')).toBeOnTheScreen();
+      expect(await screen.findByRole('button', { name: '다시 정리하기' })).toBeOnTheScreen();
       expect(screen.getByTestId('voice-note-digest-failure')).toHaveTextContent(
         /횟수는 차감되지 않았어요/,
       );
     });
 
-    it('연결이 안 돼 정리하지 못하면 연결되면 다시 정리할 수 있다고 알린다', async () => {
+    it('정리하는 동안 닫아도 이어져 답이 오면 녹음에 결과가 남는다', async () => {
       // Given
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      const { httpClient } = await renderVoiceNote({});
+      const { httpClient, di, unmount } = await renderVoiceNote({});
+      const digested = createPendingResponse(ok(createVoiceNoteDigestDto()));
+      httpClient.post.mockReturnValue(digested.response);
+      await user.press(await screen.findByRole('button', { name: '정리하기' }));
+
+      // When
+      await user.press(await screen.findByTestId('voice-note-digesting-close'));
+      await act(async () => unmount());
+      await act(async () => digested.settle());
+
+      // Then
+      expect(router.back).toHaveBeenCalledTimes(1);
+      await waitFor(() =>
+        expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.digest?.summary).toBe(
+          '요약이에요',
+        ),
+      );
+    });
+
+    it('결과를 열어 보면 고양이가 다시 말하지 않게 알린 것으로 적는다', async () => {
+      // When
+      const { di } = await renderVoiceNote({
+        digest: createVoiceNoteDigest(),
+        isDigestAnnounced: false,
+      });
+
+      // Then
+      await waitFor(() =>
+        expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.isDigestAnnounced).toBe(
+          true,
+        ),
+      );
+    });
+
+    it('답을 받지 못하면 실패라고 하지 않고 정리하는 중으로 남는다', async () => {
+      // Given
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      const { httpClient, di } = await renderVoiceNote({});
       httpClient.post.mockRejectedValue(new NetworkError());
 
       // When
       await user.press(await screen.findByRole('button', { name: '정리하기' }));
 
       // Then
-      const failure = await screen.findByTestId('voice-note-digest-failure');
-      expect(failure).toHaveTextContent(/인터넷 연결을 확인해주세요/);
-      expect(failure).toHaveTextContent(/인터넷에 연결되면 다시 정리할 수 있어요/);
-      expect(screen.getByText('다시 정리')).toBeOnTheScreen();
+      expect(await screen.findByTestId('voice-note-digesting')).toBeOnTheScreen();
+      expect(screen.queryByTestId('voice-note-digest-failure')).toBeNull();
+      expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.digestRequest?.status).toBe(
+        'sent',
+      );
     });
 
-    it('너무 길어 정리하지 못하면 이유를 알리고 소용없는 다시 정리를 보이지 않는다', async () => {
+    it('정리가 끝났다는 알림으로 열면 실패로 멈춘 녹음도 같은 키로 결과를 가져온다', async () => {
+      // Given
+      const digestRequest = {
+        idempotencyKey: 'sent-key',
+        status: 'failed',
+        failure: 'ai',
+      } as const;
+
+      // When
+      const { httpClient } = await renderVoiceNote({ digestRequest }, { isDigestReady: 'true' });
+
+      // Then
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+      expect(httpClient.post.mock.calls[0]?.[2]?.headers?.['Idempotency-Key']).toBe('sent-key');
+    });
+
+    it('무료로 정리하기에 길면 소용없는 다시 정리하기 대신 구독 화면을 보인다', async () => {
       // Given
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       const { httpClient } = await renderVoiceNote({});
@@ -239,10 +305,61 @@ describe('VoiceNoteRoute', () => {
 
       // Then
       expect(await screen.findByTestId('voice-note-digest-failure')).toHaveTextContent(
-        /한 번에 정리할 수 있는 길이를 넘었어요/,
+        /무료로 정리하기에 길어요/,
       );
-      expect(screen.queryByText('다시 정리')).toBeNull();
-      expect(screen.getByLabelText('더 보기')).toBeOnTheScreen();
+      expect(screen.queryByTestId('voice-note-digest')).toBeNull();
+      expect(screen.getByTestId('voice-note-premium')).toBeOnTheScreen();
+    });
+
+    it('이번 달 횟수를 다 썼으면 정리하기 대신 구독 화면을 보인다', async () => {
+      // When
+      await renderVoiceNote(
+        {},
+        {},
+        createEntitlementSnapshot({ used: { VOICE_NOTE: PLAN_CATALOG.VOICE_NOTE.free } }),
+      );
+
+      // Then
+      expect(await screen.findByTestId('voice-note-premium')).toBeOnTheScreen();
+      expect(screen.getByTestId('voice-note-digest-cost')).toHaveTextContent(/다 썼어요/);
+      expect(screen.queryByTestId('voice-note-digest')).toBeNull();
+    });
+
+    it('무료 길이에서 멈춘 녹음은 구독한 뒤 이어서 녹음할 수 있다', async () => {
+      // Given
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await renderVoiceNote(
+        { durationMs: 180_000 },
+        {},
+        createEntitlementSnapshot({ tier: 'PREMIUM' }),
+      );
+
+      // When
+      await user.press(await screen.findByTestId('voice-note-continue'));
+
+      // Then
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/voice-notes/record',
+        params: { draftId: DRAFT_ID },
+      });
+      expect(screen.getByTestId('voice-note-digest')).toBeOnTheScreen();
+    });
+
+    it('저장 공간이 없어 키를 남기지 못하면 보내지 않고 녹음 목록으로 이끈다', async () => {
+      // Given
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      const { httpClient, draftStorage } = await renderVoiceNote({});
+      draftStorage.set.mockImplementation(() => {
+        throw new Error('disk full');
+      });
+      await user.press(await screen.findByRole('button', { name: '정리하기' }));
+
+      // When
+      await user.press(await screen.findByRole('button', { name: '녹음 보기' }));
+
+      // Then
+      expect(httpClient.post).not.toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalledWith('/voice-notes');
     });
 
     it('정리가 끝나면 결과로 바뀌고 할 일이 없으면 요약을 남겼다고 알린다', async () => {
@@ -257,47 +374,37 @@ describe('VoiceNoteRoute', () => {
       // Then
       expect(await screen.findByText('요약이에요')).toBeOnTheScreen();
       expect(screen.getByTestId('voice-note-no-todos')).toHaveTextContent(
-        '할 일로 나눌 내용은 없었어요. 요약을 남겨뒀어요.',
+        /할 일로 나눌 내용은 없었어요/,
       );
     });
 
-    it('메모로 저장하면 요약을 메모로 보내고 저장했다고 바뀐다', async () => {
+    it('공유하면 요약을 글로 내보내고 공유 창을 열지 못하면 복사한다', async () => {
       // Given
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      const { httpClient } = await renderVoiceNote({
+      const { di } = await renderVoiceNote({
         digest: createVoiceNoteDigest({ keyPoints: [] }),
         planDraft: emptyPlanDraft,
       });
-      httpClient.post.mockResolvedValue(ok({ todos: [], memo: null }));
+      const text = '온보딩 개선 주간 회의\n온보딩 이탈을 줄이는 게 이번 주 목표예요.';
 
       // When
-      await user.press(await screen.findByRole('button', { name: '메모로 저장' }));
+      await user.press(await screen.findByText('공유'));
 
       // Then
-      expect(await screen.findByRole('button', { name: '메모로 저장했어요' })).toBeDisabled();
-      expect(httpClient.post.mock.calls[0]?.[0]).toBe('v1/action-plans/apply');
-    });
-
-    it('메모로 저장에 실패하면 저장한 것으로 바뀌지 않고 같은 키로 다시 저장할 수 있다', async () => {
-      // Given
-      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      const { httpClient, di } = await renderVoiceNote({
-        digest: createVoiceNoteDigest({ keyPoints: [] }),
-        planDraft: emptyPlanDraft,
-      });
-      httpClient.post.mockRejectedValue(new NetworkError());
-
-      // When
-      await user.press(await screen.findByRole('button', { name: '메모로 저장' }));
-
-      // Then
-      expect(await screen.findByRole('button', { name: '메모로 저장' })).toBeEnabled();
-      const kept = di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID);
-      expect(kept?.memoSavedAt).toBeNull();
-      expect(kept?.digest).not.toBeNull();
-      expect(kept?.memoSaveRequest?.idempotencyKey).toBe(
-        httpClient.post.mock.calls[0]?.[2]?.headers?.['Idempotency-Key'],
+      await waitFor(() =>
+        expect(di.systemShare.share).toHaveBeenCalledWith(
+          expect.objectContaining({ message: text }),
+        ),
       );
+      expect(di.clipboard.copy).not.toHaveBeenCalled();
+
+      // When
+      jest.mocked(di.systemShare.share).mockRejectedValueOnce(new Error('share unavailable'));
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await user.press(screen.getByText('공유'));
+
+      // Then
+      await waitFor(() => expect(di.clipboard.copy).toHaveBeenCalledWith(text));
     });
 
     it('삭제를 확인하면 기기에서 지우고 화면을 닫는다', async () => {
@@ -309,8 +416,8 @@ describe('VoiceNoteRoute', () => {
       });
 
       // When
-      await user.press(await screen.findByText('이 메모 삭제'));
-      await screen.findByText('이 메모를 삭제할까요?');
+      await user.press(await screen.findByText('이 녹음 삭제'));
+      await screen.findByText('이 녹음을 삭제할까요?');
       await user.press(screen.getByRole('button', { name: '삭제' }));
 
       // Then
@@ -318,7 +425,7 @@ describe('VoiceNoteRoute', () => {
       expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)).toBeNull();
     });
 
-    it('녹음을 지운 메모는 글자와 요약이 남고 다시 들을 수 없다고 알린다', async () => {
+    it('소리를 지운 녹음은 글자와 요약이 남고 다시 들을 수 없다고 알린다', async () => {
       // Given
       const digest = createVoiceNoteDigest({ summary: '남아 있는 요약', keyPoints: [] });
 
@@ -330,14 +437,62 @@ describe('VoiceNoteRoute', () => {
       expect(screen.getByText('녹음 파일이 없어서 다시 들을 수 없어요')).toBeOnTheScreen();
     });
 
-    it('이미 할 일을 추가한 메모는 할 일 탭에서 다시 추가하지 않게 안내한다', async () => {
+    it.each([
+      { name: '정리 전 녹음', note: RELEASED_VOICE_NOTE_DRAFTS.undigested, text: '정리하기' },
+      {
+        name: '메모 카드만 나온 녹음',
+        note: RELEASED_VOICE_NOTE_DRAFTS.memoOnly,
+        text: '비밀번호는 공유기 뒷면에 있어요.',
+      },
+      {
+        name: '저장을 보낸 채 꺼진 녹음',
+        note: RELEASED_VOICE_NOTE_DRAFTS.pending,
+        text: '이미 적었을 수 있어요',
+      },
+      {
+        name: '할 일과 메모를 저장한 녹음',
+        note: RELEASED_VOICE_NOTE_DRAFTS.applied,
+        text: 'Call the dentist on Monday.',
+      },
+    ])('1.19.0까지가 남긴 $name을 연다', async ({ note, text }) => {
+      // When
+      await renderVoiceNote(voiceNoteSchema.parse(note));
+
+      // Then
+      expect(await screen.findByText(text)).toBeOnTheScreen();
+    });
+
+    it('글자로 옮긴 말이 없는 녹음은 정리하기 없이 소리만 듣게 한다', async () => {
+      // When
+      await renderVoiceNote({ sentences: [] });
+
+      // Then
+      expect(await screen.findByTestId('voice-note-sound-only')).toBeOnTheScreen();
+      expect(screen.queryByTestId('voice-note-digest')).toBeNull();
+    });
+
+    it('이 휴대폰에 없는 녹음이면 알리고 녹음 목록을 연다', async () => {
+      // Given
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      const { di } = await renderVoiceNote({});
+      await act(async () => di.voiceNoteStorageService.discard(ACCOUNT_ID, DRAFT_ID));
+
+      // When
+      await user.press(await screen.findByRole('button', { name: '녹음 보기' }));
+
+      // Then
+      expect(screen.getByTestId('voice-note-not-found')).toBeOnTheScreen();
+      expect(router.replace).toHaveBeenCalledWith('/voice-notes');
+    });
+
+    it('이미 할 일을 추가한 녹음은 할 일 탭에서 다시 추가하지 않게 안내한다', async () => {
       // Given
       const appliedAt = toInstant('2026-11-02T00:00:00.000Z');
 
       // When
       await renderVoiceNote(
         { digest: createVoiceNoteDigest(), planDraft: null, appliedAt },
-        'todos',
+        { tab: 'todos' },
       );
 
       // Then
@@ -346,7 +501,7 @@ describe('VoiceNoteRoute', () => {
       );
     });
 
-    it('할 일을 추가한 메모는 할 일 탭이 추가한 수를 세고 몇 개를 추가했는지 알린다', async () => {
+    it('할 일을 추가한 녹음은 할 일 탭이 추가한 수를 세고 몇 개를 추가했는지 알린다', async () => {
       // Given
       stubWindowDimensions(390);
       const appliedAt = toInstant('2026-11-02T00:00:00.000Z');
@@ -354,7 +509,7 @@ describe('VoiceNoteRoute', () => {
       // When
       await renderVoiceNote(
         { digest: createVoiceNoteDigest(), planDraft: null, appliedAt, appliedTodoCount: 2 },
-        'todos',
+        { tab: 'todos' },
       );
 
       // Then
@@ -369,7 +524,7 @@ describe('VoiceNoteRoute', () => {
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       const { httpClient, di, unmount } = await renderVoiceNote(
         { digest: createVoiceNoteDigest(), planDraft: planDraftWithTodo },
-        'todos',
+        { tab: 'todos' },
       );
       const saved = createPendingResponse(ok({ todos: [], memo: null }));
       httpClient.post.mockReturnValue(saved.response);
@@ -394,7 +549,7 @@ describe('VoiceNoteRoute', () => {
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       const { httpClient, di, unmount } = await renderVoiceNote(
         { digest: createVoiceNoteDigest(), planDraft: planDraftWithTodo },
-        'todos',
+        { tab: 'todos' },
       );
       httpClient.post.mockRejectedValue(new NetworkError());
       expect(await screen.findByRole('button', { name: /^할 일 \d+개 추가$/ })).toBeEnabled();
@@ -409,77 +564,6 @@ describe('VoiceNoteRoute', () => {
 
       // Then
       expect(reopened?.planApplyRequest?.idempotencyKey).toBe(firstKey);
-    });
-
-    it('메모로 저장을 누르고 화면을 떠나도 응답이 오면 저장했다고 초안에 남기고 키를 지운다', async () => {
-      // Given
-      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      const { httpClient, di, unmount } = await renderVoiceNote({
-        digest: createVoiceNoteDigest({ keyPoints: [] }),
-        planDraft: emptyPlanDraft,
-      });
-      const saved = createPendingResponse(ok({ todos: [], memo: null }));
-      httpClient.post.mockReturnValue(saved.response);
-      await user.press(await screen.findByRole('button', { name: '메모로 저장' }));
-      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
-      expect(
-        di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.memoSaveRequest?.idempotencyKey,
-      ).toBe(httpClient.post.mock.calls[0]?.[2]?.headers?.['Idempotency-Key']);
-
-      // When
-      await act(async () => unmount());
-      await act(async () => saved.settle());
-
-      // Then
-      await waitFor(() =>
-        expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.memoSavedAt).toEqual(
-          expect.any(String),
-        ),
-      );
-      expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.memoSaveRequest).toBeNull();
-    });
-
-    it('응답을 놓친 뒤 메모로 저장을 다시 누르면 같은 키로 다시 보낸다', async () => {
-      // Given
-      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      const { httpClient } = await renderVoiceNote({
-        digest: createVoiceNoteDigest({ keyPoints: [] }),
-        planDraft: emptyPlanDraft,
-      });
-      httpClient.post.mockRejectedValue(new NetworkError());
-      await user.press(await screen.findByRole('button', { name: '메모로 저장' }));
-      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
-      await act(async () => {});
-
-      // When
-      await user.press(await screen.findByRole('button', { name: '메모로 저장' }));
-
-      // Then
-      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(2));
-      expect(httpClient.post.mock.calls[1]?.[2]?.headers?.['Idempotency-Key']).toBe(
-        httpClient.post.mock.calls[0]?.[2]?.headers?.['Idempotency-Key'],
-      );
-    });
-
-    it('서버가 같은 키로 다른 내용이라고 거절하면 저장해 둔 키를 지운다', async () => {
-      // Given
-      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      const { httpClient, di } = await renderVoiceNote({
-        digest: createVoiceNoteDigest({ keyPoints: [] }),
-        planDraft: emptyPlanDraft,
-      });
-      httpClient.post.mockResolvedValue(
-        fail(createApiError('AI_1318', { message: '키 충돌', status: 409 })),
-      );
-
-      // When
-      await user.press(await screen.findByRole('button', { name: '메모로 저장' }));
-
-      // Then
-      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
-      await waitFor(() =>
-        expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)?.memoSaveRequest).toBeNull(),
-      );
     });
   });
 
@@ -523,6 +607,8 @@ describe('VoiceNoteRoute', () => {
       expect(digest?.[1]).toEqual({
         text: '이번 주 목표는 온보딩 이탈을 줄이는 거예요.',
         durationSeconds: 178,
+        spokenAt: '2026-11-01T00:00:00.000Z',
+        notifyWhenDone: { noteId: DRAFT_ID },
         segments: [
           {
             startMs: 12_000,
@@ -550,7 +636,7 @@ describe('VoiceNoteRoute', () => {
     async function renderTodosTab() {
       const rendered = await renderVoiceNote(
         { digest: createVoiceNoteDigest(), planDraft: planDraftWithThreeTodos },
-        'todos',
+        { tab: 'todos' },
       );
       await screen.findByTestId('plan-review-apply');
 
@@ -688,27 +774,6 @@ describe('VoiceNoteRoute', () => {
       expect(getTrackedEvents(analytics, 'voice_plan_applied')).toHaveLength(1);
       expect(getApplyKeys(httpClient)).toHaveLength(1);
     });
-
-    it('메모로 저장을 같은 프레임에 두 번 눌러도 저장 요청은 한 번이다', async () => {
-      // Given
-      const { httpClient } = await renderVoiceNote({
-        digest: createVoiceNoteDigest({ keyPoints: [] }),
-        planDraft: emptyPlanDraft,
-      });
-      const saved = createPendingResponse(ok({ todos: [], memo: null }));
-      httpClient.post.mockReturnValue(saved.response);
-      const saveMemo = await screen.findByRole('button', { name: '메모로 저장' });
-
-      // When
-      await act(async () => {
-        await fireEvent.press(saveMemo);
-        await fireEvent.press(saveMemo);
-      });
-
-      // Then
-      expect(getApplyKeys(httpClient)).toHaveLength(1);
-      await act(async () => saved.settle());
-    });
   });
 
   describe('조회와 다시 그리기', () => {
@@ -723,7 +788,7 @@ describe('VoiceNoteRoute', () => {
       // When
       const { httpClient } = await renderVoiceNote(
         { digest: createVoiceNoteDigest(), planDraft: planDraftWithThreeTodos },
-        'todos',
+        { tab: 'todos' },
       );
       await screen.findByTestId('plan-review-apply');
 
@@ -735,7 +800,7 @@ describe('VoiceNoteRoute', () => {
       // Given
       await renderVoiceNote(
         { digest: createVoiceNoteDigest(), planDraft: planDraftWithThreeTodos },
-        'todos',
+        { tab: 'todos' },
       );
       const checkbox = await screen.findByLabelText('회의 추가하기');
       const renderCountBeforeToggle = countScreenRenders();

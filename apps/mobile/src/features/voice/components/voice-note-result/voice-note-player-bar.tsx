@@ -1,3 +1,4 @@
+import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useIsAppInBackground } from '@src/shared/hooks/use-is-app-in-background';
@@ -8,8 +9,8 @@ import { useTranslation } from '@src/shared/i18n';
 import { Box, HStack, IconButton, PauseIcon, PlayIcon, Text } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { noop } from 'es-toolkit';
-import { useEffect, useMemo, useState } from 'react';
-import type { AccessibilityActionEvent, AccessibilityValue } from 'react-native';
+import { type ComponentProps, useEffect, useMemo, useState } from 'react';
+import type { AccessibilityActionEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import {
   clamp,
@@ -22,11 +23,20 @@ import { Canvas, Path, Skia, type SkPathBuilder } from 'react-native-skia';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { WAVEFORM_BAR } from '../../constants/voice-note.constants';
+import type { VoiceNoteSound } from '../../domains/voice-note.model';
+import { useCurrentVoiceNote } from '../../hooks/use-current-voice-note';
 import { useVoiceNotePlayback } from '../../hooks/use-voice-note-playback';
 import type { VoiceNotePlayer } from '../../hooks/use-voice-note-player';
 import { formatMediaTime } from '../../utils/media-time.view-model';
-import { getPlayedBarCount, resampleLevels, toRoundedBar } from '../../utils/waveform.geometry';
+import {
+  createSpeechLevels,
+  getFlagBarIndexes,
+  getPlayedBarCount,
+  resampleLevels,
+  toRoundedBar,
+} from '../../utils/waveform.geometry';
 
+const PLAY_ICON_SIZE = 16;
 const STEP = WAVEFORM_BAR.width + WAVEFORM_BAR.gap;
 const FLAG = { poleWidth: 2, width: 6, height: 6, poleHeightShare: 0.45 } as const;
 const SCRUBBER_ACCESSIBILITY_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }];
@@ -34,20 +44,19 @@ const SCRUBBER_ACCESSIBILITY_ACTIONS = [{ name: 'increment' }, { name: 'decremen
 const ACCESSIBILITY_SEEK_STEP_MS = 5 * SECOND_MS;
 
 interface VoiceNotePlayerBarProps {
+  /** 네이티브 플레이어는 화면에 하나다. 여는 화면이 만들어 탭들과 함께 쓴다 */
   player: VoiceNotePlayer;
-  /** 한 칸이 `WAVEFORM_BAR.intervalMs`인 노트 전체 소리 크기 */
-  levels: readonly number[];
-  flagIndexes: readonly number[];
-  isRecordingAvailable: boolean;
+  sound: VoiceNoteSound;
 }
 
-export function VoiceNotePlayerBar({
-  player,
-  levels,
-  flagIndexes,
-  isRecordingAvailable,
-}: VoiceNotePlayerBarProps) {
+/** 지금 화면 녹음의 재생 막대. 다시 들을 수 없으면 까닭 한 줄이 된다 */
+export function VoiceNotePlayerBar({ player, sound }: VoiceNotePlayerBarProps) {
   const { t } = useTranslation('voiceNote');
+  const accountId = useSuspenseMyAccountId();
+  const { sentences, durationMs: noteDurationMs } = useCurrentVoiceNote(accountId);
+  // 듣는 화면에서는 문장이 바뀌지 않아 한 번만 만든다. 자동 저장으로 녹음이 바뀔 때마다 다시 계산하지 않는다
+  const [levels] = useState(() => createSpeechLevels(sentences, noteDurationMs));
+  const [flagIndexes] = useState(() => getFlagBarIndexes(sentences));
   const fontScaledSize = useFontScaledSize();
   const isPlaying = useVoiceNotePlayback(player, (playback) => playback.isPlaying);
   const isLoaded = useVoiceNotePlayback(player, (playback) => playback.isLoaded);
@@ -90,42 +99,36 @@ export function VoiceNotePlayerBar({
   const shownText = dragSeconds == null ? positionText : formatMediaTime(dragSeconds * SECOND_MS);
   const durationText = formatMediaTime(durationMs);
 
-  if (!isRecordingAvailable) {
+  if (sound !== 'playable') {
     return (
-      // 안내 알약은 글자만큼만 차지한다. 바깥 줄이 재생 줄과 같은 폭을 잡아 화면이 배치를 따로 정하지 않는다
-      <HStack>
-        <HStack className="shrink rounded-xl bg-gray-1 px-3 py-2">
-          <Text size="e1" color="muted" className="shrink">
-            {t('player.unavailable')}
-          </Text>
-        </HStack>
-      </HStack>
+      <Text size="b4" color="muted">
+        {sound === 'expired' ? t('player.expired') : t('player.unavailable')}
+      </Text>
     );
   }
 
   return (
-    <HStack gap={12} className="items-center rounded-2xl bg-gray-1 px-3 py-3">
+    <HStack gap={12} className="items-center rounded-3xl bg-surface px-4 py-3">
       <IconButton
         accessibilityLabel={isPlaying ? t('player.pause') : t('player.play')}
         isDisabled={!isLoaded}
-        hitSlop={4}
         onPress={() => {
           // 위치 이동 실패는 플레이어가 로그로 남기고 재생 상태는 그대로 보인다
           player.togglePlay().catch(noop);
         }}
-        className="size-9 min-h-0 min-w-0 rounded-full bg-main"
+        className="size-11 min-h-0 min-w-0 rounded-full bg-accent"
         icon={
           isPlaying ? (
             <PauseIcon
-              colorClassName="text-white dark:text-gray-9"
-              width={fontScaledSize(14)}
-              height={fontScaledSize(14)}
+              colorClassName="text-accent-foreground"
+              width={fontScaledSize(PLAY_ICON_SIZE)}
+              height={fontScaledSize(PLAY_ICON_SIZE)}
             />
           ) : (
             <PlayIcon
-              colorClassName="text-white dark:text-gray-9"
-              width={fontScaledSize(14)}
-              height={fontScaledSize(14)}
+              colorClassName="text-accent-foreground"
+              width={fontScaledSize(PLAY_ICON_SIZE)}
+              height={fontScaledSize(PLAY_ICON_SIZE)}
             />
           )
         }
@@ -133,16 +136,16 @@ export function VoiceNotePlayerBar({
       <Scrubber
         levels={levels}
         flagIndexes={flagIndexes}
-        positionRatio={positionRatio}
-        dragRatio={dragRatio}
+        value={positionRatio}
+        dragValue={dragRatio}
+        step={durationMs > 0 ? ACCESSIBILITY_SEEK_STEP_MS / durationMs : 0}
+        onChangeEnd={(ratio) => {
+          // 위치 이동 실패는 플레이어가 로그로 남긴다
+          player.seekTo(ratio * durationMs).catch(noop);
+        }}
         accessibilityLabel={t('player.position')}
         accessibilityValue={{
           text: t('player.positionValue', { position: shownText, duration: durationText }),
-        }}
-        accessibilityStepRatio={durationMs > 0 ? ACCESSIBILITY_SEEK_STEP_MS / durationMs : 0}
-        onSeek={(ratio) => {
-          // 위치 이동 실패는 플레이어가 로그로 남긴다
-          player.seekTo(ratio * durationMs).catch(noop);
         }}
         className="flex-1"
       />
@@ -175,34 +178,32 @@ function addBars(
   }
 }
 
-interface ScrubberProps {
+interface ScrubberProps extends Omit<ComponentProps<typeof Box>, 'children' | 'onLayout'> {
+  /** 한 칸이 `WAVEFORM_BAR.intervalMs`인 전체 소리 크기 */
   levels: readonly number[];
   flagIndexes: readonly number[];
   /** 0..1 재생 위치 */
-  positionRatio: SharedValue<number>;
-  /** 0..1 끌고 있는 위치. 끌지 않으면 null */
-  dragRatio: SharedValue<number | null>;
+  value: SharedValue<number>;
+  /** 끄는 동안의 0..1 위치. 끌지 않으면 null이라 부르는 쪽이 시간 글자를 바꿔 쓴다 */
+  dragValue: SharedValue<number | null>;
   /** 스크린 리더의 증가·감소 한 번이 옮기는 0..1 길이 */
-  accessibilityStepRatio: number;
-  onSeek: (ratio: number) => void;
-  accessibilityLabel: string;
-  accessibilityValue: AccessibilityValue;
-  className?: string;
+  step: number;
+  /** 손을 뗐거나 스크린 리더가 옮겼을 때 한 번 불린다 */
+  onChangeEnd: (value: number) => void;
 }
 
 function Scrubber({
   levels,
   flagIndexes,
-  positionRatio,
-  dragRatio,
-  accessibilityStepRatio,
-  onSeek,
-  accessibilityLabel,
-  accessibilityValue,
+  value,
+  dragValue,
+  step,
+  onChangeEnd,
   className,
+  ...boxProps
 }: ScrubberProps) {
-  const playedColor = useResolvedColor('text-main');
-  const restColor = useResolvedColor('text-gray-4');
+  const playedColor = useResolvedColor('text-accent');
+  const restColor = useResolvedColor('text-track');
   const [size, handleLayout] = useLayoutSize();
   const width = size?.width ?? 0;
   const height = size?.height ?? 0;
@@ -214,30 +215,30 @@ function Scrubber({
     minDistance: 0,
     onBegin: (event) => {
       'worklet';
-      dragRatio.set(getDragRatio(event.x, width));
+      dragValue.set(getDragRatio(event.x, width));
     },
     onUpdate: (event) => {
       'worklet';
-      dragRatio.set(getDragRatio(event.x, width));
+      dragValue.set(getDragRatio(event.x, width));
     },
     onFinalize: (event) => {
       'worklet';
-      dragRatio.set(null);
+      dragValue.set(null);
       // 다른 제스처나 시스템이 가로채 끊긴 터치는 위치를 옮기지 않는다
       if (!event.canceled) {
-        scheduleOnRN(onSeek, getDragRatio(event.x, width));
+        scheduleOnRN(onChangeEnd, getDragRatio(event.x, width));
       }
     },
   });
 
   const handleAccessibilityAction = ({ nativeEvent }: AccessibilityActionEvent) => {
     const direction = nativeEvent.actionName === 'increment' ? 1 : -1;
-    onSeek(clamp(positionRatio.get() + direction * accessibilityStepRatio, 0, 1));
+    onChangeEnd(clamp(value.get() + direction * step, 0, 1));
   };
 
   // 칸 수가 그대로면 값이 같아 아래 경로를 다시 만들지 않는다. 드래그 중에도 칸이 바뀔 때만 그린다
   const playedBarCount = useDerivedValue(() =>
-    getPlayedBarCount(dragRatio.get() ?? positionRatio.get(), barCount),
+    getPlayedBarCount(dragValue.get() ?? value.get(), barCount),
   );
 
   const readPlayedBarCount = () => {
@@ -277,11 +278,10 @@ function Scrubber({
     <GestureDetector gesture={gesture}>
       <Box
         accessibilityRole="adjustable"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityValue={accessibilityValue}
         accessibilityActions={SCRUBBER_ACCESSIBILITY_ACTIONS}
         onAccessibilityAction={handleAccessibilityAction}
-        className={cn('h-8', className)}
+        {...boxProps}
+        className={cn('h-10', className)}
         onLayout={handleLayout}
       >
         <Canvas style={{ flex: 1 }}>

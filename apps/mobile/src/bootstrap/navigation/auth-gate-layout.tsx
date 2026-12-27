@@ -9,6 +9,7 @@ import { usePushNotificationEntry } from '@src/features/notification/hooks/use-p
 import { usePushNotificationResponse } from '@src/features/notification/hooks/use-push-notification-response';
 import type { feedParamsSchema } from '@src/features/planning/todo/schemas/feed-params.schema';
 import { useInstallReferrerCapture } from '@src/features/social/invite/hooks/use-install-referrer-capture';
+import { useResendVoiceNotePlans } from '@src/features/voice/hooks/use-resend-voice-note-plans';
 import { type PaneDetailScreen, useScreenTracking } from '@src/shared/hooks/use-screen-tracking';
 import { useBindSelectedTabPath } from '@src/shared/navigation/selected-tab-path';
 import { useAppTheme } from '@src/shared/providers/theme-provider';
@@ -150,7 +151,8 @@ function WindowWatchers() {
 /** 내 정보(`data`·`dataUpdatedAt`)를 구독해 내 정보를 다시 받을 때 이것만 다시 그려진다 */
 function SessionWatchers() {
   useSyncUserIdentity();
-  useClaimDeviceDataForUser();
+  const accountId = useClaimDeviceDataForUser();
+  useResendVoiceNotePlans(accountId);
 
   return null;
 }

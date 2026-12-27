@@ -1,6 +1,5 @@
 import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
   FlagFilledIcon,
@@ -12,11 +11,10 @@ import {
   Text,
 } from '@src/shared/ui';
 import { Popover, PressableFeedback } from 'heroui-native';
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 
 import {
   RECORD_BUTTON_GAP,
-  RECORD_BUTTON_ICON_SIZE,
   RECORD_BUTTON_LABEL_CLEARANCE,
   RECORD_BUTTON_LABEL_MIN_SCALE,
   RecordButton,
@@ -37,24 +35,23 @@ const LABEL_HIT_SLOP = {
   right: 8,
 } as const;
 
-interface VoiceNoteMarkControlProps {
+interface VoiceNoteMarkControlProps extends Pick<
+  ComponentProps<typeof RecordButton>,
+  'isDisabled' | 'onPress'
+> {
   markCount: number;
-  isListening: boolean;
-  onPress: () => void;
 }
 
 export function VoiceNoteMarkControl({
   markCount,
-  isListening,
+  isDisabled = false,
   onPress,
 }: VoiceNoteMarkControlProps) {
   const { t } = useTranslation('voiceNote');
-  const fontScaledSize = useFontScaledSize();
   const [isHintPending] = useMyPendingCoachmark('voice-note-mark');
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const title = t('coach.mark.title');
   const description = t('coach.mark.description');
-  const iconSize = fontScaledSize(RECORD_BUTTON_ICON_SIZE);
   const isMarked = markCount > 0;
 
   return (
@@ -84,7 +81,7 @@ export function VoiceNoteMarkControl({
                   <InfoIcon
                     width={INFO_ICON_SIZE}
                     height={INFO_ICON_SIZE}
-                    colorClassName="text-gray-6"
+                    colorClassName="text-muted"
                   />
                 )}
               </HStack>
@@ -107,28 +104,18 @@ export function VoiceNoteMarkControl({
         description={description}
         Icon={FlagIcon}
         align="center"
-        isEnabled={isListening}
+        isEnabled={!isDisabled}
         isPassThrough
-        isTargetDisabled={!isListening}
+        isTargetDisabled={isDisabled}
       >
-        <RecordButton.Button
+        <RecordButton.Circle
           label={isMarked ? t('record.markA11y', { amount: markCount }) : t('record.mark')}
-          isActive={isMarked}
+          Icon={isMarked ? FlagFilledIcon : FlagIcon}
+          isSelected={isMarked}
           onPress={onPress}
-          isDisabled={!isListening}
+          isDisabled={isDisabled}
           testID="voice-note-mark"
-        >
-          {isMarked ? (
-            <FlagFilledIcon
-              width={iconSize}
-              height={iconSize}
-              colorClassName="text-main"
-              testID="voice-note-mark-active"
-            />
-          ) : (
-            <FlagIcon width={iconSize} height={iconSize} colorClassName="text-gray-7" />
-          )}
-        </RecordButton.Button>
+        />
       </CoachmarkPopover>
     </RecordButton.Column>
   );

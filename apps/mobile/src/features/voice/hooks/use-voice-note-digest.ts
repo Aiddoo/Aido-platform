@@ -1,33 +1,23 @@
-import { useIdGenerator, useVoiceNoteDraftRepository } from '@src/bootstrap/providers/di-context';
-import { isFreeOfChargeError } from '@src/features/billing/subscription/domains/entitlement.error';
+import {
+  useHaptics,
+  useVoiceNoteDigestSession,
+  useVoiceNoteDraftRepository,
+} from '@src/bootstrap/providers/di-context';
 import { useEntitlementGate } from '@src/features/billing/subscription/hooks/use-entitlement-gate';
 import { isAiDataSharingConsentRequiredError } from '@src/features/identity/consent/domains/consent.error';
 import { useAiDataSharingConsentGate } from '@src/features/identity/consent/hooks/use-ai-data-sharing-consent-gate';
-import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
-import { useMutation } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import { toVoiceNoteDigestInput } from '../apis/voice-plan.mapper';
-import { PlanRequestPolicy, type PreparedPlanRequest } from '../domains/plan-request.model';
-import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
-import { VoiceNotePolicy } from '../domains/voice-note.model';
-import { getVoicePlanFailure, type VoicePlanFailure } from '../domains/voice.error';
-import { useCreateVoiceNoteDigestMutationOptions } from '../queries/voice.mutations';
-import type { VoiceNoteDigestInput } from '../schemas/voice-note-digest-request.schema';
-
-export interface VoiceNoteDigestFailure {
-  cause: VoicePlanFailure;
-  /** 서버가 차감하지 않았다고 알렸을 때만 true다. 아니면 차감에 대해 말하지 않는다 */
-  isFreeOfCharge: boolean;
-}
+import type { VoiceNoteDigestEvent } from '../services/voice-note-digest.session';
 
 interface VoiceNoteDigestActions {
+  /** 한도와 동의를 확인하고 정리를 맡긴다. 보낸 뒤의 상태는 녹음(`VoiceNotePolicy.getStatus`)이 든다 */
   digest: () => Promise<void>;
-  isPending: boolean;
-  failure: VoiceNoteDigestFailure | null;
+  /** 저장 공간이 없어 키를 남기지 못했다. 두 번 차감될 수 있어 보내지 않았다 */
+  isUnsaved: boolean;
 }
 
-/** 멱등 키를 초안에 함께 저장해 떠나거나 앱을 다시 켜고 다시 눌러도 한 번만 차감된다 */
+/** 정리하기를 누르는 화면이 쓴다. 요청은 앱에 하나인 세션이 들고 있어 화면을 닫아도 이어진다 */
 export function useVoiceNoteDigest({
   accountId,
   draftId,
@@ -36,90 +26,49 @@ export function useVoiceNoteDigest({
   draftId: string;
 }): VoiceNoteDigestActions {
   const drafts = useVoiceNoteDraftRepository();
-  const idGenerator = useIdGenerator();
+  const session = useVoiceNoteDigestSession();
+  const haptics = useHaptics();
   const gate = useEntitlementGate('VOICE_NOTE', { surface: 'voice_note' });
   const aiConsent = useAiDataSharingConsentGate();
-  const mutation = useMutation(useCreateVoiceNoteDigestMutationOptions());
-  const reportUnexpectedError = useReportUnexpectedError('voice');
-  const [failure, setFailure] = useState<VoiceNoteDigestFailure | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const [isUnsaved, setIsUnsaved] = useState(false);
   const hasAskedConsentRef = useRef(false);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  const start = () => setIsUnsaved(!session.start(accountId, draftId));
 
-  /** 앱을 꺼도 키가 남게 저장했을 때만 true다 */
-  const saveRequest = (request: PreparedPlanRequest<VoiceNoteDigestInput> | null): boolean => {
-    const note = drafts.find(accountId, draftId);
-    if (note == null) {
-      return false;
-    }
-    const digestRequest = request == null ? null : { idempotencyKey: request.idempotencyKey };
-    return (
-      drafts.save(accountId, VoiceNotePolicy.withDigestRequest(note, digestRequest)) === 'saved'
-    );
-  };
-
-  const requestDigest = async (): Promise<void> => {
+  const digest = async () => {
     const note = drafts.find(accountId, draftId);
     if (note == null) {
       return;
     }
-    // 이미 키가 있으면 앞선 요청의 결과를 다시 받는 것이라 차감이 없다. 한도 판단은 서버에 맡긴다
-    if (note.digestRequest == null && gate.promptIfBlocked()) {
+    // 이미 보낸 키는 앞선 요청의 결과를 다시 받는 것이라 차감이 없다. 횟수가 없어 멈춘 것만 다시 본다
+    const isChargeable = note.digestRequest == null || note.digestRequest.failure === 'quota';
+    if (isChargeable && gate.promptIfBlocked()) {
       return;
     }
-
-    setFailure(null);
-    const input = toVoiceNoteDigestInput(note);
-    const request: PreparedPlanRequest<VoiceNoteDigestInput> = {
-      fingerprint: JSON.stringify(input),
-      input,
-      idempotencyKey: note.digestRequest?.idempotencyKey ?? idGenerator.create(),
-    };
-    // 키가 남지 않은 요청은 앱이 꺼진 뒤 같은 요청으로 알아볼 수 없어 두 번 차감될 수 있다. 보내지 않는다
-    if (!saveRequest(request)) {
-      setFailure({ cause: 'unknown', isFreeOfCharge: false });
-      return;
-    }
-
-    const abortController = new AbortController();
-    abortRef.current = abortController;
-
-    try {
-      const result = await mutation.mutateAsync({ ...request, signal: abortController.signal });
-      // 기다리는 사이 초안을 지웠거나 로그아웃했으면 늦은 응답으로 되살리지 않는다
-      const latest = drafts.find(accountId, draftId);
-      if (latest != null) {
-        drafts.save(
-          accountId,
-          VoiceNotePolicy.withDigestResult(latest, result, createPlanReviewDraft(result.plan)),
-        );
-      }
-    } catch (error) {
-      if (abortController.signal.aborted) {
-        return;
-      }
-      saveRequest(PlanRequestPolicy.findRequestToRetry(request, error));
-      // 서버가 한도로 막았으면 안내 시트를 띄운다. 아래에서 실패 카드는 그리지 않는다
-      gate.promptIfBlockedError(error);
-      if (isAiDataSharingConsentRequiredError(error) && !hasAskedConsentRef.current) {
-        hasAskedConsentRef.current = true;
-        if (await aiConsent.requestAgreement()) {
-          return requestDigest();
-        }
-      }
-      const cause = getVoicePlanFailure(error);
-      // 정리 실패는 화면이 직접 보여 mutation이 알리지 않으므로 예상하지 못한 실패는 여기서 보고한다
-      reportUnexpectedError(error);
-      setFailure(cause === 'limit' ? null : { cause, isFreeOfCharge: isFreeOfChargeError(error) });
+    const { hasAgreed, wasAsked } = await aiConsent.requestAgreementIfNeeded();
+    hasAskedConsentRef.current = wasAsked;
+    if (hasAgreed) {
+      start();
     }
   };
 
-  /** 누를 때마다 동의 안내를 한 번 볼 수 있다. 앞에서 나중에를 눌렀어도 다시 정리로 동의할 수 있어야 한다 */
-  const digest = () => {
-    hasAskedConsentRef.current = false;
-    return requestDigest();
-  };
+  /** 화면이 떠 있을 때만 시트로 묻는다. 닫은 뒤에 멈춘 까닭은 녹음에 남아 다시 열 때 보인다 */
+  const promptForStopped = useEffectEvent(async (event: VoiceNoteDigestEvent) => {
+    if (event.type !== 'stopped' || event.draftId !== draftId) {
+      return;
+    }
+    haptics.notify('error');
+    gate.promptIfBlockedError(event.error);
+    // 다른 기기에서 동의를 거뒀으면 서버가 먼저 안다. 한 번 누른 동안 안내는 한 번만 띄운다
+    if (isAiDataSharingConsentRequiredError(event.error) && !hasAskedConsentRef.current) {
+      hasAskedConsentRef.current = true;
+      if (await aiConsent.requestAgreement()) {
+        start();
+      }
+    }
+  });
 
-  return { digest, isPending: mutation.isPending, failure };
+  useEffect(() => session.subscribe((event) => promptForStopped(event)), [session]);
+
+  return { digest, isUnsaved };
 }

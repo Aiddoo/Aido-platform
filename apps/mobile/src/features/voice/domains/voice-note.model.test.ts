@@ -1,4 +1,6 @@
-import { toInstant } from '@src/shared/date/instant';
+import { DAY_MS } from '@src/shared/constants/time-units';
+import { fromEpochMs, toEpochMs, toInstant } from '@src/shared/date/instant';
+import { createDateKey } from '@src/testing/date-key';
 import { ZodError } from 'zod';
 
 import {
@@ -7,6 +9,7 @@ import {
   createVoiceNoteKeyPoint,
   createVoiceNoteSentence,
 } from '../__tests__/voice-note.fixtures';
+import { createPlanApplyRequest, createPlannedMemo } from '../__tests__/voice.fixtures';
 import { createPlanReviewDraft } from './plan-review-draft.model';
 import {
   createVoiceNote,
@@ -118,6 +121,7 @@ describe('createVoiceNote', () => {
       recordings: [],
       digest: null,
       digestRequest: null,
+      isDigestAnnounced: true,
       planDraft: null,
       planApplyRequest: null,
       appliedAt: null,
@@ -140,8 +144,8 @@ describe('createVoiceNote', () => {
 });
 
 describe('VoiceNotePolicy', () => {
-  describe('findDigestMemo', () => {
-    it('요약과 핵심 포인트를 메모 한 장으로 만든다', () => {
+  describe('findDigestText', () => {
+    it('제목, 요약, 핵심 포인트를 줄로 잇는다', () => {
       // Given
       const note = createSpokenVoiceNote({
         digest: createVoiceNoteDigest({
@@ -152,10 +156,18 @@ describe('VoiceNotePolicy', () => {
       });
 
       // When
-      const memo = VoiceNotePolicy.findDigestMemo(note);
+      const text = VoiceNotePolicy.findDigestText(note);
 
       // Then
-      expect(memo).toMatchObject({ type: 'create-memo', title: '회의', content: '요약\n- 포인트' });
+      expect(text).toBe('회의\n요약\n- 포인트');
+    });
+
+    it('정리하기 전이면 내보낼 글이 없다', () => {
+      // When
+      const text = VoiceNotePolicy.findDigestText(createSpokenVoiceNote());
+
+      // Then
+      expect(text).toBeNull();
     });
   });
 
@@ -178,16 +190,210 @@ describe('VoiceNotePolicy', () => {
       expect(notes.map((note) => note.draftId)).toEqual(['newer', 'older']);
     });
 
-    it('글자가 없는 노트는 목록에서 뺀다', () => {
+    it('소리만 있는 노트도 보이고 글자도 소리도 없으면 뺀다', () => {
       // Given
-      const empty = createSpokenVoiceNote({ draftId: 'empty', sentences: [] });
-      const spoken = createSpokenVoiceNote({ draftId: 'spoken' });
+      const soundOnly = createSpokenVoiceNote({ draftId: 'sound-only', sentences: [] });
+      const empty = createSpokenVoiceNote({ draftId: 'empty', sentences: [], recordings: [] });
 
       // When
-      const notes = VoiceNotePolicy.getListedNotes([empty, spoken]);
+      const notes = VoiceNotePolicy.getListedNotes([empty, soundOnly]);
 
       // Then
-      expect(notes.map((note) => note.draftId)).toEqual(['spoken']);
+      expect(notes.map((note) => note.draftId)).toEqual(['sound-only']);
+    });
+
+    it('나중에 정리한 노트보다 아직 정리하지 않은 노트가 위다', () => {
+      // Given
+      const digested = createSpokenVoiceNote({
+        draftId: 'digested',
+        createdAt: toInstant('2026-11-02T00:00:00.000Z'),
+        digest: createVoiceNoteDigest(),
+      });
+      const undigested = createSpokenVoiceNote({ draftId: 'undigested' });
+
+      // When
+      const notes = VoiceNotePolicy.getListedNotes([digested, undigested]);
+
+      // Then
+      expect(notes.map((note) => note.draftId)).toEqual(['undigested', 'digested']);
+    });
+  });
+
+  describe('getStatus', () => {
+    const request = {
+      idempotencyKey: 'digest-key',
+      status: 'failed',
+      sentAt: null,
+      failure: null,
+      isFreeOfCharge: false,
+      isAnnounced: false,
+    } as const;
+
+    it.each([
+      ['보낸 적이 없다', { digestRequest: null }, 'not-digested'],
+      ['1.19.0이 키만 남겼다', { digestRequest: request }, 'not-digested'],
+      ['답을 기다린다', { digestRequest: { ...request, status: 'sent' as const } }, 'digesting'],
+      [
+        '서버가 실패로 답했다',
+        { digestRequest: { ...request, failure: 'ai' as const } },
+        'digest-failed',
+      ],
+      ['요약을 받았다', { digest: createVoiceNoteDigest() }, 'digested'],
+      ['글자가 없다', { sentences: [] }, 'sound-only'],
+    ])('%s', (_case, overrides, expected) => {
+      // When
+      const status = VoiceNotePolicy.getStatus(createSpokenVoiceNote(overrides));
+
+      // Then
+      expect(status).toBe(expected);
+    });
+  });
+
+  describe('정리 요청 기록', () => {
+    const now = toInstant('2026-11-05T12:00:00.000Z');
+
+    it('처음 보낼 때는 새 키를, 다시 보낼 때는 앞의 키를 쓴다', () => {
+      // Given
+      const note = createSpokenVoiceNote();
+
+      // When
+      const sent = VoiceNotePolicy.withDigestSent(note, { newIdempotencyKey: 'key-1', now });
+      const resent = VoiceNotePolicy.withDigestSent(sent, { newIdempotencyKey: 'key-2', now });
+
+      // Then
+      expect(sent.digestRequest).toMatchObject({
+        idempotencyKey: 'key-1',
+        status: 'sent',
+        sentAt: now,
+      });
+      expect(resent.digestRequest?.idempotencyKey).toBe('key-1');
+    });
+
+    it('실패해도 키를 남기고, 다시 보내면 실패한 까닭을 지운다', () => {
+      // Given
+      const sent = VoiceNotePolicy.withDigestSent(createSpokenVoiceNote(), {
+        newIdempotencyKey: 'key-1',
+        now,
+      });
+
+      // When
+      const stopped = VoiceNotePolicy.withDigestStopped(sent, {
+        reason: 'ai',
+        isFreeOfCharge: true,
+      });
+      const resent = VoiceNotePolicy.withDigestSent(stopped, { newIdempotencyKey: 'key-2', now });
+
+      // Then
+      expect(stopped.digestRequest).toMatchObject({
+        idempotencyKey: 'key-1',
+        status: 'failed',
+        failure: 'ai',
+        isFreeOfCharge: true,
+      });
+      expect(resent.digestRequest).toMatchObject({ failure: null, isFreeOfCharge: false });
+    });
+
+    it('보낸 노트에는 이어서 녹음할 수 없다', () => {
+      // Given
+      const note = createSpokenVoiceNote();
+      const sent = VoiceNotePolicy.withDigestSent(note, { newIdempotencyKey: 'key-1', now });
+
+      // When
+      const canContinue = [note, sent].map((each) => VoiceNotePolicy.canContinueRecording(each));
+
+      // Then
+      expect(canContinue).toEqual([true, false]);
+    });
+
+    it('실패는 한 번만 알린다', () => {
+      // Given
+      const sent = VoiceNotePolicy.withDigestSent(createSpokenVoiceNote(), {
+        newIdempotencyKey: 'key-1',
+        now,
+      });
+      const stopped = VoiceNotePolicy.withDigestStopped(sent, {
+        reason: 'ai',
+        isFreeOfCharge: true,
+      });
+
+      // When
+      const shown = VoiceNotePolicy.withDigestAnnounced(stopped);
+
+      // Then
+      expect(VoiceNotePolicy.findDigestNotice(stopped)).toBe('failed');
+      expect(VoiceNotePolicy.findDigestNotice(shown)).toBeNull();
+    });
+  });
+
+  describe('canResumeDigest', () => {
+    it.each([
+      ['24시간 직전이면 이어 간다', DAY_MS - 1, true],
+      ['24시간이 되면 그만둔다', DAY_MS, false],
+    ])('%s', (_case, elapsedMs, expected) => {
+      // Given
+      const sentAt = toInstant('2026-11-05T12:00:00.000Z');
+      const sent = VoiceNotePolicy.withDigestSent(createSpokenVoiceNote(), {
+        newIdempotencyKey: 'key-1',
+        now: sentAt,
+      });
+
+      // When
+      const result = VoiceNotePolicy.canResumeDigest(
+        sent,
+        fromEpochMs(toEpochMs(sentAt) + elapsedMs),
+      );
+
+      // Then
+      expect(result).toBe(expected);
+    });
+  });
+
+  describe('getApplyRecovery', () => {
+    const sentAt = toInstant('2026-11-05T12:00:00.000Z');
+    const after = (elapsedMs: number) => fromEpochMs(toEpochMs(sentAt) + elapsedMs);
+    const request = createPlanApplyRequest({ sentAt });
+    const releasedRequest = {
+      idempotencyKey: 'apply-1',
+      fingerprint: 'action-1',
+      actions: null,
+      fallbackCategoryId: null,
+      sentAt: null,
+      status: null,
+    };
+
+    it.each([
+      ['보낸 적이 없다', null, 0, 'none'],
+      ['서버가 거절했다', { ...request, status: 'failed' as const }, 0, 'none'],
+      ['24시간이 안 됐다', request, DAY_MS - 1, 'resend'],
+      ['24시간이 됐다', request, DAY_MS, 'none'],
+      ['30일 직전이다', request, 30 * DAY_MS - 1, 'none'],
+      ['서버가 키를 잊었다', request, 30 * DAY_MS, 'may-have-applied'],
+      ['1.19.0이 키만 남겼다', releasedRequest, 0, 'none'],
+      ['1.19.0이 키만 남기고 30일이 지났다', releasedRequest, 30 * DAY_MS, 'may-have-applied'],
+    ])('%s', (_case, planApplyRequest, elapsedMs, expected) => {
+      // Given
+      const note = createSpokenVoiceNote({ createdAt: sentAt, planApplyRequest });
+
+      // When
+      const recovery = VoiceNotePolicy.getApplyRecovery(note, after(elapsedMs));
+
+      // Then
+      expect(recovery.type).toBe(expected);
+    });
+
+    it('1.19.0이 메모 카드와 함께 보냈으면 같은 키로 물을 수 없어 사람에게 묻는다', () => {
+      // Given
+      const note = createSpokenVoiceNote({
+        createdAt: sentAt,
+        planApplyRequest: releasedRequest,
+        planDraft: createPlanDraftWithActions([createPlannedMemo()]),
+      });
+
+      // When
+      const recovery = VoiceNotePolicy.getApplyRecovery(note, sentAt);
+
+      // Then
+      expect(recovery).toEqual({ type: 'may-have-applied' });
     });
   });
 
@@ -247,6 +453,107 @@ describe('VoiceNotePolicy', () => {
 
       // Then
       expect(result).toBe(true);
+    });
+  });
+
+  describe('getSound', () => {
+    // 만든 때(2026-11-01T00:00Z)에서 30일
+    const expiresAt = toInstant('2026-12-01T00:00:00.000Z');
+    const beforeExpiry = toInstant('2026-11-30T23:59:59.999Z');
+
+    it.each([
+      {
+        name: '파일이 있으면',
+        recordings: undefined,
+        hasFile: true,
+        now: expiresAt,
+        sound: 'playable',
+      },
+      {
+        name: '조각은 있는데 파일이 없으면',
+        recordings: undefined,
+        hasFile: false,
+        now: expiresAt,
+        sound: 'missing',
+      },
+      {
+        name: '기한 전에 지웠으면',
+        recordings: [],
+        hasFile: false,
+        now: beforeExpiry,
+        sound: 'missing',
+      },
+      {
+        name: '조각이 없고 기한이 됐으면',
+        recordings: [],
+        hasFile: false,
+        now: expiresAt,
+        sound: 'expired',
+      },
+    ])('$name $sound', ({ recordings, hasFile, now, sound }) => {
+      // Given
+      const note = createSpokenVoiceNote(recordings == null ? {} : { recordings });
+
+      // When
+      const result = VoiceNotePolicy.getSound(note, { hasFile, now });
+
+      // Then
+      expect(result).toBe(sound);
+    });
+  });
+
+  describe('canContinuePastFreeLimit', () => {
+    it.each([
+      { name: '무료 길이를 채웠으면', durationMs: 180_000, maxSeconds: 1_800, canContinue: true },
+      {
+        name: '한도에서 1초 안쪽으로 멈췄으면',
+        durationMs: 179_000,
+        maxSeconds: 1_800,
+        canContinue: true,
+      },
+      {
+        name: '한도보다 1초 넘게 일찍 끝냈으면',
+        durationMs: 178_999,
+        maxSeconds: 1_800,
+        canContinue: false,
+      },
+      { name: '한도가 그대로면', durationMs: 180_000, maxSeconds: 180, canContinue: false },
+      {
+        name: '길어진 한도까지 다 썼으면',
+        durationMs: 1_800_000,
+        maxSeconds: 1_800,
+        canContinue: false,
+      },
+      { name: '한도에 끝이 없으면', durationMs: 180_000, maxSeconds: null, canContinue: true },
+    ])('$name 이어 녹음할 수 있는지: $canContinue', ({ durationMs, maxSeconds, canContinue }) => {
+      // Given
+      const note = createSpokenVoiceNote({ durationMs });
+
+      // When
+      const result = VoiceNotePolicy.canContinuePastFreeLimit(note, {
+        freeMaxSeconds: 180,
+        maxSeconds,
+      });
+
+      // Then
+      expect(result).toBe(canContinue);
+    });
+
+    it('정리를 보낸 적이 있으면 글자를 더할 수 없다', () => {
+      // Given
+      const note = createSpokenVoiceNote({
+        durationMs: 180_000,
+        digestRequest: { idempotencyKey: 'key-1' },
+      });
+
+      // When
+      const result = VoiceNotePolicy.canContinuePastFreeLimit(note, {
+        freeMaxSeconds: 180,
+        maxSeconds: 1_800,
+      });
+
+      // Then
+      expect(result).toBe(false);
     });
   });
 
@@ -385,7 +692,7 @@ describe('VoiceNotePolicy', () => {
           featureQuota: null,
           isCharged: true,
         },
-        createPlanReviewDraft(emptyPlan),
+        createDateKey('2026-11-05'),
       );
 
       // Then
@@ -413,7 +720,7 @@ describe('VoiceNotePolicy', () => {
           featureQuota: null,
           isCharged: true,
         },
-        createPlanReviewDraft(emptyPlan),
+        createDateKey('2026-11-05'),
       );
 
       // Then
@@ -447,7 +754,7 @@ describe('VoiceNotePolicy', () => {
       });
 
       // When
-      const status = VoiceNotePolicy.getPlanStatus(note);
+      const status = VoiceNotePolicy.getPlanStatus(note, 'Asia/Seoul');
 
       // Then
       expect(status).toEqual({ status: 'applied' });
@@ -461,7 +768,7 @@ describe('VoiceNotePolicy', () => {
       });
 
       // When
-      const status = VoiceNotePolicy.getPlanStatus(note);
+      const status = VoiceNotePolicy.getPlanStatus(note, 'Asia/Seoul');
 
       // Then
       expect(status).toEqual({ status: 'no-todos' });
@@ -472,7 +779,7 @@ describe('VoiceNotePolicy', () => {
       const note = createSpokenVoiceNote({ digest: createVoiceNoteDigest(), planDraft: null });
 
       // When
-      const status = VoiceNotePolicy.getPlanStatus(note);
+      const status = VoiceNotePolicy.getPlanStatus(note, 'Asia/Seoul');
 
       // Then
       expect(status).toEqual({ status: 'lost' });
@@ -484,23 +791,10 @@ describe('VoiceNotePolicy', () => {
       const note = createSpokenVoiceNote({ digest: createVoiceNoteDigest(), planDraft });
 
       // When
-      const status = VoiceNotePolicy.getPlanStatus(note);
+      const status = VoiceNotePolicy.getPlanStatus(note, 'Asia/Seoul');
 
       // Then
       expect(status).toEqual({ status: 'reviewable', planDraft });
-    });
-  });
-
-  describe('getCharacterCount', () => {
-    it('문장의 글자 수를 모두 더한다', () => {
-      // Given
-      const note = createSpokenVoiceNote({ sentences: spokenSentences });
-
-      // When
-      const characterCount = VoiceNotePolicy.getCharacterCount(note);
-
-      // Then
-      expect(characterCount).toBe(5);
     });
   });
 
@@ -579,68 +873,13 @@ describe('VoiceNotePolicy', () => {
     });
   });
 
-  describe('hasAppliedOnlyMemo', () => {
-    it('저장은 했는데 할 일이 0개면 메모만 저장한 노트다', () => {
-      // Given
-      const note = createSpokenVoiceNote({
-        appliedAt: toInstant('2026-11-05T12:00:00.000Z'),
-        appliedTodoCount: 0,
-      });
-
-      // When
-      const result = VoiceNotePolicy.hasAppliedOnlyMemo(note);
-
-      // Then
-      expect(result).toBe(true);
-    });
-
-    it('할 일을 하나라도 저장했으면 메모만 저장한 노트가 아니다', () => {
-      // Given
-      const note = createSpokenVoiceNote({
-        appliedAt: toInstant('2026-11-05T12:00:00.000Z'),
-        appliedTodoCount: 1,
-      });
-
-      // When
-      const result = VoiceNotePolicy.hasAppliedOnlyMemo(note);
-
-      // Then
-      expect(result).toBe(false);
-    });
-
-    it('아직 저장하지 않은 노트는 메모만 저장한 노트가 아니다', () => {
-      // Given
-      const note = createSpokenVoiceNote({ appliedAt: null, appliedTodoCount: 0 });
-
-      // When
-      const result = VoiceNotePolicy.hasAppliedOnlyMemo(note);
-
-      // Then
-      expect(result).toBe(false);
-    });
-
-    it('저장한 할 일 수를 모르는 옛 초안은 메모만 저장한 노트로 보지 않는다', () => {
-      // Given
-      const note = createSpokenVoiceNote({
-        appliedAt: toInstant('2026-11-05T12:00:00.000Z'),
-        appliedTodoCount: null,
-      });
-
-      // When
-      const result = VoiceNotePolicy.hasAppliedOnlyMemo(note);
-
-      // Then
-      expect(result).toBe(false);
-    });
-  });
-
   describe('withAppliedAt', () => {
     it('저장한 시각과 할 일 수를 남기고 검토 초안과 저장 요청을 비운다', () => {
       // Given
       const appliedAt = toInstant('2026-11-05T12:00:00.000Z');
       const note = createSpokenVoiceNote({
         planDraft: createPlanDraftWithTodo(),
-        planApplyRequest: { idempotencyKey: 'key-1', fingerprint: 'fingerprint-1' },
+        planApplyRequest: createPlanApplyRequest(),
       });
 
       // When
@@ -758,24 +997,10 @@ describe('VoiceNotePolicy', () => {
   });
 
   describe('멱등 요청 기록', () => {
-    it('정리 요청 키를 남기고 null이면 지운다', () => {
-      // Given
-      const note = createSpokenVoiceNote();
-      const digestRequest = { idempotencyKey: 'digest-key' };
-
-      // When
-      const requested = VoiceNotePolicy.withDigestRequest(note, digestRequest);
-      const cleared = VoiceNotePolicy.withDigestRequest(requested, null);
-
-      // Then
-      expect(requested.digestRequest).toEqual(digestRequest);
-      expect(cleared.digestRequest).toBeNull();
-    });
-
     it('카드 저장 요청은 키와 내용 지문을 함께 남기고 null이면 지운다', () => {
       // Given
       const note = createSpokenVoiceNote();
-      const planApplyRequest = { idempotencyKey: 'apply-key', fingerprint: 'cards-v1' };
+      const planApplyRequest = createPlanApplyRequest();
 
       // When
       const requested = VoiceNotePolicy.withPlanApplyRequest(note, planApplyRequest);
@@ -784,37 +1009,6 @@ describe('VoiceNotePolicy', () => {
       // Then
       expect(requested.planApplyRequest).toEqual(planApplyRequest);
       expect(cleared.planApplyRequest).toBeNull();
-    });
-
-    it('메모 저장 요청 키를 남기고 null이면 지운다', () => {
-      // Given
-      const note = createSpokenVoiceNote();
-      const memoSaveRequest = { idempotencyKey: 'memo-key' };
-
-      // When
-      const requested = VoiceNotePolicy.withMemoSaveRequest(note, memoSaveRequest);
-      const cleared = VoiceNotePolicy.withMemoSaveRequest(requested, null);
-
-      // Then
-      expect(requested.memoSaveRequest).toEqual(memoSaveRequest);
-      expect(cleared.memoSaveRequest).toBeNull();
-    });
-  });
-
-  describe('withMemoSavedAt', () => {
-    it('메모로 저장한 시각을 남기고 끝난 저장 요청 키는 지운다', () => {
-      // Given
-      const note = VoiceNotePolicy.withMemoSaveRequest(createSpokenVoiceNote(), {
-        idempotencyKey: 'memo-key',
-      });
-      const savedAt = toInstant('2026-11-01T01:00:00.000Z');
-
-      // When
-      const next = VoiceNotePolicy.withMemoSavedAt(note, savedAt);
-
-      // Then
-      expect(next.memoSavedAt).toBe(savedAt);
-      expect(next.memoSaveRequest).toBeNull();
     });
   });
 

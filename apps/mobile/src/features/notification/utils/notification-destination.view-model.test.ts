@@ -156,7 +156,10 @@ const COMPACT_DESTINATIONS: Readonly<Record<string, NotificationDestination>> = 
   'PREMIUM_GRANT_ENDING는 SUBSCRIPTION 화면': SUBSCRIPTION,
   '녹음 정리 완료는 그 녹음': {
     kind: 'route',
-    href: { pathname: '/voice-notes/[draftId]', params: { draftId: 'note-42' } },
+    href: {
+      pathname: '/voice-notes/[draftId]',
+      params: { draftId: 'note-42', isDigestReady: 'true' },
+    },
   },
   '녹음 id 없는 정리 완료는 이동 없음': NONE,
 };

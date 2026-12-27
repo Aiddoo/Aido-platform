@@ -35,6 +35,7 @@ interface ProbeProps {
   onLimitReached: () => void;
   onFinished: (draftId: string) => void;
   onEmpty: () => void;
+  onNoSpace: () => void;
 }
 
 function RecordingProbe(props: ProbeProps) {
@@ -58,12 +59,14 @@ function RecordingProbe(props: ProbeProps) {
       <Pressable accessibilityRole="button" accessibilityLabel="resume" onPress={recorder.resume} />
       <Pressable accessibilityRole="button" accessibilityLabel="finish" onPress={recorder.finish} />
       <Pressable testID="mark" onPress={recorder.mark} />
+      <Pressable testID="save-again" onPress={recorder.saveAgain} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="discard"
         onPress={recorder.discard}
       />
       <Text testID="status">{recording.state.status}</Text>
+      <Text testID="unsaved">{String(recording.isUnsaved)}</Text>
       <Text testID="draft-id">{recording.draftId}</Text>
       <Text testID="captions">{recording.sentences.map(({ text }) => text).join('|')}</Text>
       <Text testID="interim">{recording.interimText}</Text>
@@ -116,6 +119,7 @@ async function renderRecording({
     onLimitReached: jest.fn(),
     onFinished: jest.fn(),
     onEmpty: jest.fn(),
+    onNoSpace: jest.fn(),
   };
 
   await renderScreen(<RecordingProbe maxSeconds={maxSeconds} {...handlers} />, {
@@ -348,7 +352,7 @@ describe('useVoiceNoteRecording', () => {
     await act(async () => speechRecognizer.emit({ type: 'end' }));
 
     // Then
-    expect(onEmpty).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onEmpty).toHaveBeenCalledTimes(1));
     expect(di.voiceNoteDraftRepository.findAll(ACCOUNT_ID)).toEqual([]);
   });
 
@@ -373,6 +377,7 @@ describe('useVoiceNoteRecording', () => {
         onLimitReached={jest.fn()}
         onFinished={jest.fn()}
         onEmpty={jest.fn()}
+        onNoSpace={jest.fn()}
       />,
       { di, withOverlay: true },
     );
@@ -546,6 +551,7 @@ describe('useVoiceNoteRecording', () => {
         onLimitReached={jest.fn()}
         onFinished={jest.fn()}
         onEmpty={jest.fn()}
+        onNoSpace={jest.fn()}
       />,
       {
         di: createTestDi({ ports: { speechRecognizer, logger } }),
@@ -687,6 +693,7 @@ describe('useVoiceNoteRecording', () => {
         onLimitReached={jest.fn()}
         onFinished={onFinished}
         onEmpty={jest.fn()}
+        onNoSpace={jest.fn()}
       />,
       { di, withOverlay: true },
     );
@@ -729,6 +736,7 @@ describe('useVoiceNoteRecording', () => {
           onLimitReached={jest.fn()}
           onFinished={jest.fn()}
           onEmpty={jest.fn()}
+          onNoSpace={jest.fn()}
         />
       );
       const { rerender } = await renderScreen(<OverlayProvider>{probe}</OverlayProvider>, {
@@ -812,6 +820,7 @@ describe('useVoiceNoteRecording', () => {
         onLimitReached={jest.fn()}
         onFinished={onFinished}
         onEmpty={jest.fn()}
+        onNoSpace={jest.fn()}
       />,
       { di, withOverlay: true },
     );
@@ -851,6 +860,7 @@ describe('useVoiceNoteRecording', () => {
         onLimitReached={jest.fn()}
         onFinished={onFinished}
         onEmpty={jest.fn()}
+        onNoSpace={jest.fn()}
       />,
       { di, withOverlay: true },
     );
@@ -896,6 +906,7 @@ describe('useVoiceNoteRecording', () => {
           onLimitReached={jest.fn()}
           onFinished={jest.fn()}
           onEmpty={jest.fn()}
+          onNoSpace={jest.fn()}
         />,
         { di, withOverlay: true },
       );
@@ -992,6 +1003,7 @@ describe('useVoiceNoteRecording', () => {
         onLimitReached={jest.fn()}
         onFinished={jest.fn()}
         onEmpty={jest.fn()}
+        onNoSpace={jest.fn()}
       />,
       { di, withOverlay: true },
     );
@@ -1033,6 +1045,7 @@ describe('useVoiceNoteRecording', () => {
         onLimitReached={jest.fn()}
         onFinished={jest.fn()}
         onEmpty={jest.fn()}
+        onNoSpace={jest.fn()}
       />,
       { di, withOverlay: true },
     );
@@ -1113,6 +1126,34 @@ describe('useVoiceNoteRecording', () => {
     expect(speechRecognizer.abort).not.toHaveBeenCalled();
   });
 
+  it('끝내다 저장하지 못한 글자는 화면에 남고, 자리가 생긴 뒤 다시 저장하면 이어서 끝낸다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const offlineModelDeclines = createOfflineModelDeclines();
+    const { draftStorage } = offlineModelDeclines;
+    const { speechRecognizer, di, onFinished } = await renderRecording({ offlineModelDeclines });
+    const writeDraft = draftStorage.set.getMockImplementation();
+    await start(speechRecognizer);
+    await say(speechRecognizer, '꼭 남아야 하는 말');
+    draftStorage.set.mockImplementation(() => {
+      throw new Error('disk full');
+    });
+    await user.press(screen.getByRole('button', { name: 'finish' }));
+    await act(async () => speechRecognizer.emit({ type: 'end' }));
+    await waitFor(() => expect(screen.getByTestId('unsaved')).toHaveTextContent('true'));
+    expect(onFinished).not.toHaveBeenCalled();
+    expect(screen.getByTestId('captions')).toHaveTextContent('꼭 남아야 하는 말');
+
+    // When
+    draftStorage.set.mockImplementation((key, value) => writeDraft?.(key, value));
+    await user.press(screen.getByTestId('save-again'));
+
+    // Then
+    await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId('unsaved')).toHaveTextContent('false');
+    expect(di.voiceNoteDraftRepository.findAll(ACCOUNT_ID)[0]?.sentences).toHaveLength(1);
+  });
+
   it('녹음 폴더를 만들지 못하면 파일 없이 글자만 받으며 듣는다', async () => {
     // Given
     const files = createLocalFileSystemFake();
@@ -1146,6 +1187,7 @@ describe('useVoiceNoteRecording', () => {
             onLimitReached={jest.fn()}
             onFinished={jest.fn()}
             onEmpty={jest.fn()}
+            onNoSpace={jest.fn()}
           />
         </OverlayProvider>
       );
@@ -1225,6 +1267,7 @@ describe('useVoiceNoteRecording', () => {
           onLimitReached={jest.fn()}
           onFinished={jest.fn()}
           onEmpty={jest.fn()}
+          onNoSpace={jest.fn()}
         />
       </OverlayProvider>
     );

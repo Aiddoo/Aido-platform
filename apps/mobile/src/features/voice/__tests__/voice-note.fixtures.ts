@@ -1,5 +1,6 @@
 import { toInstant } from '@src/shared/date/instant';
 import { defineFixture } from '@src/testing/fixture';
+import type { z } from 'zod';
 
 import { voiceNoteDigestSchema, voiceNoteKeyPointSchema } from '../domains/voice-note-digest.model';
 import {
@@ -34,7 +35,7 @@ export const createVoiceNoteDigest = defineFixture(voiceNoteDigestSchema, {
   ],
 });
 
-type VoiceNoteOverrides = Partial<Omit<VoiceNote, 'draftId'>> & { draftId?: string };
+type VoiceNoteOverrides = Partial<z.input<typeof voiceNoteSchema>>;
 
 // 녹음 파일 이름이 draftId에서 나오고 draftId 문자열에 brand를 붙여야 해 호출마다 검증한다
 export function createSpokenVoiceNote({

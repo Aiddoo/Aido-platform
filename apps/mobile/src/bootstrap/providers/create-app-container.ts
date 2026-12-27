@@ -1,5 +1,6 @@
 import { createSessionQueryCache } from '@src/bootstrap/query/session-query-cache';
 import { createTodoDeletionQueryCache } from '@src/bootstrap/query/todo-deletion-query-cache';
+import { createVoiceNoteDigestConsent } from '@src/bootstrap/query/voice-note-digest-consent';
 import type { Analytics } from '@src/core/ports/analytics';
 import type { AppIconGateway } from '@src/core/ports/app-icon-gateway';
 import type { AppLifecycleGateway } from '@src/core/ports/app-lifecycle-gateway';
@@ -113,6 +114,7 @@ import { VoiceApi } from '@src/features/voice/apis/voice.api';
 import { createVoiceNoteDraftRepository } from '@src/features/voice/repositories/voice-note-draft.repository';
 import { createVoiceRecordingRepository } from '@src/features/voice/repositories/voice-recording.repository';
 import { QuickVoiceDraftService } from '@src/features/voice/services/quick-voice-draft.service';
+import { VoiceNoteDigestSession } from '@src/features/voice/services/voice-note-digest.session';
 import { VoiceNoteStorageService } from '@src/features/voice/services/voice-note-storage.service';
 import { WeatherApi } from '@src/features/weather/apis/weather.api';
 import { WeatherLocationService } from '@src/features/weather/services/weather-location.service';
@@ -180,14 +182,14 @@ export interface AppContainerPorts {
   installationId: InstallationIdGateway;
   vendorId: VendorIdGateway;
   deviceIdStore: DeviceIdStore;
-  /** 말로 메모 녹음 파일(기기 밖으로 나가지 않는다)과 다른 앱에 건넬 메모 글 */
+  /** 녹음 파일(기기 밖으로 나가지 않는다)과 다른 앱에 건넬 글 */
   localFileSystem: LocalFileSystem;
   widgetBridge: WidgetBridge;
   /** 위젯 진입 명령과 위젯만 깨어난 프로세스의 실패 기록 */
   widgetStorage: ObservableSyncStorage;
   /** 앱과 위젯이 함께 읽는 기기 저장소. 키별 구독과 키 목록을 준다 */
   syncStorage: ObservableSyncStorage & Pick<EnumerableSyncStorage, 'keys'>;
-  /** 로그아웃 때 비우는 암호화 저장소. 초안, 말로 메모 초안, 계정 범위 저장 값이 함께 쓴다 */
+  /** 로그아웃 때 비우는 암호화 저장소. 초안, 녹음 초안, 계정 범위 저장 값이 함께 쓴다 */
   draftStorage: EnumerableSyncStorage & ObservableSyncStorage;
   /** 오프라인 조회 캐시. 암호화 저장소를 열지 못하면 null이고 기기에 남기지 않는다 */
   queryCacheStorage: QueryCacheStorage | null;
@@ -269,7 +271,10 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
     },
   });
 
-  // 말로 메모의 녹음은 기기 밖으로 나가지 않는다. 초안은 암호화 초안 저장소, 녹음은 문서 폴더에 둔다
+  const getTodayKey = () =>
+    readLocalDateState({ timezone: ports.getTimezone() }).currentLocalDateKey;
+
+  // 녹음은 기기 밖으로 나가지 않는다. 초안은 암호화 초안 저장소, 녹음은 문서 폴더에 둔다
   const voiceNoteDraftRepository = createVoiceNoteDraftRepository({
     storage: draftStorage,
     isStorageOpen: isEncryptedStorageOpen,
@@ -280,7 +285,18 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
     drafts: voiceNoteDraftRepository,
     recordings: voiceRecordingRepository,
     now: getNowInstant,
-    isDraftStorageOpen: isEncryptedStorageOpen,
+  });
+
+  const voiceApi = new VoiceApi(authHttpClient);
+  const voiceNoteDigestSession = new VoiceNoteDigestSession({
+    voiceApi,
+    drafts: voiceNoteDraftRepository,
+    idGenerator: ports.idGenerator,
+    appLifecycle: ports.appLifecycle,
+    networkStatus: ports.networkStatus,
+    aiConsent: createVoiceNoteDigestConsent(ports.queryClient),
+    now: getNowInstant,
+    getTodayKey,
   });
 
   const memoApi = new MemoApi(authHttpClient);
@@ -363,6 +379,7 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
             },
           },
       heldTodoDeletions: todoDeletionSession,
+      voiceNoteDigests: voiceNoteDigestSession,
       voiceNotes: voiceNoteStorageService,
       memoExport: memoExportService,
       deviceTimezone: { clear: () => removeStoredValue(syncStorage, deviceTimezoneStoredValue) },
@@ -465,12 +482,13 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
       getNowInstant,
     ),
 
-    voiceApi: new VoiceApi(authHttpClient),
+    voiceApi,
     quickVoiceDraftService: new QuickVoiceDraftService({
       storage: draftStorage,
       isStorageOpen: isEncryptedStorageOpen,
       now: getNowInstant,
     }),
+    voiceNoteDigestSession,
     voiceNoteStorageService,
     voiceNoteDraftRepository,
     voiceRecordingRepository,
@@ -504,7 +522,7 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
       signOutEpoch,
       idGenerator: ports.idGenerator,
       logger,
-      getTodayKey: () => readLocalDateState({ timezone: ports.getTimezone() }).currentLocalDateKey,
+      getTodayKey,
       random: Math.random,
     }),
 

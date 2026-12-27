@@ -13,6 +13,7 @@ import { SheetMascotProvider } from '@src/bootstrap/providers/sheet-mascot-provi
 import { MutationErrorFeedback } from '@src/bootstrap/query/mutation-error-feedback';
 import { QueryErrorReport } from '@src/bootstrap/query/query-error-report';
 import { TodoDeletionFeedback } from '@src/features/planning/todo/components/todo-deletion-feedback';
+import { VoiceNoteDigestFeedback } from '@src/features/voice/components/voice-note-digest-feedback';
 import { toError } from '@src/shared/errors';
 import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion-enabled';
 import { FontScaleProvider } from '@src/shared/providers/font-scale-provider';
@@ -122,6 +123,7 @@ export function AppProviders({ children, root }: AppProvidersProps) {
                     <MutationErrorFeedback />
                     <QueryErrorReport />
                     <TodoDeletionFeedback />
+                    <VoiceNoteDigestFeedback />
                     <OnlineManagerProvider>
                       <LocalDateProvider>
                         <AuthBootProvider>

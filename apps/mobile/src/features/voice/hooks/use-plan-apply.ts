@@ -19,7 +19,7 @@ interface SentPlanApplyRequest extends PlanRequestKey {
   fallbackCategoryId: number;
 }
 
-export interface PlanApplyRequestStore {
+interface PlanApplyRequestStore {
   find: () => PlanRequestKey | null;
   save: (request: SentPlanApplyRequest | null) => void;
   /** 서버가 거절해 저장되지 않은 것이 분명하다 */

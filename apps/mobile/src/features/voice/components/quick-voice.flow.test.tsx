@@ -32,8 +32,10 @@ import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useIsFocused } from 'expo-router';
+import { Suspense } from 'react';
 import { useSharedValue } from 'react-native-reanimated';
 
+import { createSpokenVoiceNote, createVoiceNoteDigest } from '../__tests__/voice-note.fixtures';
 import {
   createAppliedPlanDto,
   createPlannedTodo,
@@ -42,7 +44,9 @@ import {
 } from '../__tests__/voice.fixtures';
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
 import type { QuickVoiceDraft } from '../domains/quick-voice-draft.model';
+import type { VoiceNote } from '../domains/voice-note.model';
 import { QuickVoice } from './quick-voice';
+import { VoiceNoteDigestNotice } from './voice-note-digest-notice';
 
 const ACCOUNT_ID = createCurrentUserDto().userId;
 /** 휴대폰이 할 일 하나로 읽는 말. 내일은 11월 6일이다 */
@@ -92,6 +96,11 @@ function TodoListScreen({ shouldShowHint = false }: { shouldShowHint?: boolean }
       isFeedScrolling={isFeedScrolling}
       isRowHeld={false}
       shouldShowHint={shouldShowHint}
+      restingNotice={
+        <Suspense fallback={null}>
+          <VoiceNoteDigestNotice />
+        </Suspense>
+      }
     />
   );
 }
@@ -100,9 +109,11 @@ interface RenderQuickVoiceOptions {
   entitlements?: Parameters<typeof createEntitlementSnapshotDto>[0];
   /** 앱이 꺼지기 전에 남긴 말 */
   draft?: QuickVoiceDraft;
+  /** 이 휴대폰에 있는 녹음 */
+  voiceNote?: VoiceNote;
 }
 
-async function renderQuickVoice({ entitlements, draft }: RenderQuickVoiceOptions = {}) {
+async function renderQuickVoice({ entitlements, draft, voiceNote }: RenderQuickVoiceOptions = {}) {
   let entitlementsDto = createEntitlementSnapshotDto(entitlements);
   const httpClient = createTodoServer({
     get: {
@@ -130,6 +141,9 @@ async function renderQuickVoice({ entitlements, draft }: RenderQuickVoiceOptions
   });
   if (draft != null) {
     di.quickVoiceDraftService.save(ACCOUNT_ID, draft);
+  }
+  if (voiceNote != null) {
+    di.voiceNoteDraftRepository.save(ACCOUNT_ID, voiceNote);
   }
 
   const { rerender } = await renderScreen(<TodoListScreen />, {
@@ -626,6 +640,29 @@ describe('QuickVoice', () => {
       expect(await screen.findByRole('button', { name: '다시 열기' })).toBeOnTheScreen();
       expect(findDraft()?.plan?.form.actions).toHaveLength(2);
     });
+  });
+
+  it('다른 화면에 있는 동안 녹음 정리가 끝났으면 알리고, 열어 본 뒤에는 다시 말하지 않는다', async () => {
+    // Given
+    const voiceNote = createSpokenVoiceNote({
+      digest: createVoiceNoteDigest(),
+      isDigestAnnounced: false,
+    });
+    const { leaveScreen, returnToScreen } = await renderQuickVoice({ voiceNote });
+    expect(await screen.findByText('녹음 정리가 끝났어요')).toBeOnTheScreen();
+
+    // When
+    await pressButton('열기');
+    await leaveScreen();
+    await returnToScreen();
+
+    // Then
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/voice-notes/[draftId]',
+      params: { draftId: voiceNote.draftId },
+    });
+    expect(screen.getByTestId('quick-voice-button')).toBeOnTheScreen();
+    expect(screen.queryByText('녹음 정리가 끝났어요')).toBeNull();
   });
 
   it('말하고 나누고 저장하는 동안 동작마다 이벤트를 한 번씩 보낸다', async () => {

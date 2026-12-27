@@ -5,8 +5,11 @@ import { getErrorMessage } from '@src/shared/errors/to-error';
 
 import { VOICE_LOG_EVENT } from '../constants/voice-log-events';
 import {
+  VOICE_RECORDING_BYTES_PER_SECOND,
   VOICE_RECORDING_EXTENSION,
   VOICE_RECORDING_ROOT_DIRECTORY,
+  VOICE_RECORDING_SPACE_MARGIN,
+  VOICE_RECORDING_UNLIMITED_SECONDS,
 } from '../constants/voice-note.constants';
 import {
   isOrphanRecordingFileExpired,
@@ -31,6 +34,8 @@ interface RemoveExpiredRecordingsInput {
 export interface VoiceRecordingRepository {
   /** 인식기가 파일을 쓸 폴더. 만들지 못하면 null이라 다시 듣기 없이 글자만 남긴다 */
   prepareDirectory(accountId: string): string | null;
+  /** 이 길이를 끝까지 녹음할 자리가 있는지. 길이에 끝이 없으면 null이다. 남은 자리를 알 수 없으면 있다고 본다 */
+  hasSpaceFor(maxSeconds: number | null): boolean;
   /** 인식기가 쓰기 시작한 파일을 이 초안이 맡는다. 다 쓰이면 맡은 초안만 받는다. 옮기기를 마치면 저절로 풀리고, 지우거나 그만 기다리면 `releaseSource`로 놓는다 */
   reserveSource(sourceUri: string, draftId: string): void;
   releaseSource(sourceUri: string, draftId: string): void;
@@ -106,6 +111,20 @@ export function createVoiceRecordingRepository(
           error: getErrorMessage(error),
         });
         return null;
+      }
+    },
+
+    hasSpaceFor: (maxSeconds) => {
+      try {
+        const availableBytes = files.getAvailableBytes();
+        const neededBytes =
+          (maxSeconds ?? VOICE_RECORDING_UNLIMITED_SECONDS) *
+          VOICE_RECORDING_BYTES_PER_SECOND *
+          VOICE_RECORDING_SPACE_MARGIN;
+        return availableBytes == null || availableBytes >= neededBytes;
+      } catch (error) {
+        logger.warn(VOICE_LOG_EVENT.RECORDING_READ_FAILED, { error: getErrorMessage(error) });
+        return true;
       }
     },
 

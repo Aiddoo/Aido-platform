@@ -72,6 +72,7 @@ import { NudgeLimitBanner } from '@src/features/social/nudge/components/nudge-li
 import { useFriendTodoNudgeMenuAction } from '@src/features/social/nudge/hooks/use-friend-todo-nudge-menu-action';
 import { refreshNudges } from '@src/features/social/nudge/queries/todo-nudge-cache';
 import { QuickVoice } from '@src/features/voice/components/quick-voice';
+import { VoiceNoteDigestNotice } from '@src/features/voice/components/voice-note-digest-notice';
 import { WeatherForecastBadge } from '@src/features/weather/components/weather-forecast-badge';
 import { refreshWeather } from '@src/features/weather/queries/weather-cache';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
@@ -350,6 +351,13 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowQuickVoiceHint }:
         isFeedScrolling={isFeedScrolling}
         isRowHeld={isRowHeld}
         shouldShowHint={shouldShowQuickVoiceHint}
+        restingNotice={
+          <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
+            <Suspense fallback={null}>
+              <VoiceNoteDigestNotice />
+            </Suspense>
+          </QueryErrorBoundary>
+        }
       />
     </>
   );

@@ -6,22 +6,30 @@ import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { getNowInstant } from '@src/shared/date/clock';
 import { useFormDraftAutosave } from '@src/shared/draft/use-form-draft-autosave';
+import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
+import { useGoBack } from '@src/shared/hooks/use-go-back';
+import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
-import { QueryErrorFallback, type QueryErrorFallbackProps, Result, Button } from '@src/shared/ui';
+import {
+  Button,
+  ButtonGroup,
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
+  Result,
+  ScrollFade,
+  VStack,
+} from '@src/shared/ui';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
-import { FormState, useForm, Watch } from 'react-hook-form';
+import { Controller, FormState, useForm } from 'react-hook-form';
+import { ScrollView } from 'react-native';
 import { match } from 'ts-pattern';
 
-import {
-  createDraftVoicePlan,
-  type PlanReviewDraft,
-  type SelectablePlannedAction,
-} from '../../domains/plan-review-draft.model';
-import { VoiceNotePolicy } from '../../domains/voice-note.model';
+import { createDraftVoicePlan, type PlanReviewDraft } from '../../domains/plan-review-draft.model';
+import { type VoiceNote, VoiceNotePolicy } from '../../domains/voice-note.model';
 import { voicePlanIdSchema } from '../../domains/voice-plan.model';
 import { useCurrentVoiceNote } from '../../hooks/use-current-voice-note';
 import { usePlanApply } from '../../hooks/use-plan-apply';
@@ -29,14 +37,12 @@ import { useVoiceNoteDraftId } from '../../hooks/use-voice-note-params';
 import { planReviewFormSchema } from '../../schemas/plan-review-form.schema';
 import { PlanReview } from '../plan-review';
 
-interface VoiceNotePlanTodosProps {
-  className?: string;
-}
-
-export function VoiceNotePlanTodos({ className }: VoiceNotePlanTodosProps) {
-  const { t } = useTranslation(['voiceNote', 'voicePlan']);
+export function VoiceNotePlanTodos() {
+  const { t } = useTranslation('voiceNote');
   const accountId = useSuspenseMyAccountId();
   const note = useCurrentVoiceNote(accountId);
+  const { timezone } = useDateFormatContext();
+  const now = useMinuteNow();
   // 설정 쿼리는 값을 쓰지 않는다. 아래 PlanReview.TodoItem이 같은 설정을 기다리다 카드 사이에서 멈추지 않게 미리 받는다
   const [{ data: categoriesResult }] = useSuspenseQueries({
     queries: [useGetTodoCategoriesQueryOptions(), useGetPreferenceQueryOptions()],
@@ -46,7 +52,7 @@ export function VoiceNotePlanTodos({ className }: VoiceNotePlanTodosProps) {
     null,
   );
 
-  return match(VoiceNotePolicy.getPlanStatus(note))
+  return match(VoiceNotePolicy.getPlanStatus(note, timezone))
     .with({ status: 'applied' }, () => <VoiceNotePlanTodos.Applied />)
     .with({ status: 'no-todos' }, () => (
       <Result placement="inline" title={t('result.noTodos')} testID="voice-note-no-todos" />
@@ -59,31 +65,30 @@ export function VoiceNotePlanTodos({ className }: VoiceNotePlanTodosProps) {
         testID="voice-note-plan-lost"
       />
     ))
+    .when(
+      () => VoiceNotePolicy.getApplyRecovery(note, now).type === 'may-have-applied',
+      () => <VoiceNotePlanTodos.MayHaveApplied />,
+    )
     .with({ status: 'reviewable' }, ({ planDraft }) =>
       fallbackCategoryId == null ? (
         <Result placement="inline" title={t('result.noTodos')} />
       ) : (
-        <VoiceNotePlanTodos.Contents
-          planDraft={planDraft}
-          fallbackCategoryId={fallbackCategoryId}
-          className={className}
-        />
+        <VoiceNotePlanTodos.Review planDraft={planDraft} fallbackCategoryId={fallbackCategoryId} />
       ),
     )
     .exhaustive();
 }
 
-interface VoiceNotePlanTodosContentsProps extends VoiceNotePlanTodosProps {
+interface VoiceNotePlanTodosReviewProps {
   planDraft: PlanReviewDraft;
   fallbackCategoryId: number;
 }
 
 /** 고르는 폼. 떠 있는 동안 고친 값을 초안에 남기고, 저장 요청의 키와 저장한 사실도 초안에 남긴다 */
-function VoiceNotePlanTodosContents({
+function VoiceNotePlanTodosReview({
   planDraft,
   fallbackCategoryId,
-  className,
-}: VoiceNotePlanTodosContentsProps) {
+}: VoiceNotePlanTodosReviewProps) {
   const reportUnexpectedError = useReportUnexpectedError('voice');
   const accountId = useSuspenseMyAccountId();
   const [draftId] = useVoiceNoteDraftId();
@@ -93,36 +98,39 @@ function VoiceNotePlanTodosContents({
     defaultValues: planDraft.form,
     mode: 'onChange',
   });
-  const plan = createDraftVoicePlan(
-    { planId: voicePlanIdSchema.parse(draftId), source: 'voice-note' },
-    planDraft,
-  );
+  // 답을 기다리는 사이에도 저장한다. 화면이 그려진 때가 아니라 지금 남은 초안을 고친다
+  const updateNote = (change: (note: VoiceNote) => VoiceNote) => {
+    const latest = drafts.find(accountId, draftId);
+    if (latest != null) {
+      drafts.save(accountId, change(latest));
+    }
+  };
   const planApply = usePlanApply({
-    plan,
+    plan: createDraftVoicePlan(
+      { planId: voicePlanIdSchema.parse(draftId), source: 'voice-note' },
+      planDraft,
+    ),
     fallbackCategoryId,
     requestStore: {
       find: () => drafts.find(accountId, draftId)?.planApplyRequest ?? null,
-      save: (request) => {
-        const latest = drafts.find(accountId, draftId);
-        if (latest != null) {
-          drafts.save(
-            accountId,
-            VoiceNotePolicy.withPlanApplyRequest(
-              latest,
-              request == null
-                ? null
-                : { idempotencyKey: request.idempotencyKey, fingerprint: request.fingerprint },
-            ),
-          );
-        }
-      },
+      save: (request) =>
+        updateNote((note) =>
+          VoiceNotePolicy.withPlanApplyRequest(
+            note,
+            request == null
+              ? null
+              : {
+                  ...request,
+                  actions: [...request.actions],
+                  sentAt: getNowInstant(),
+                  status: 'sent',
+                },
+          ),
+        ),
+      markRefused: () => updateNote((note) => VoiceNotePolicy.withPlanApplyRefused(note)),
     },
-    onSaved: ({ todoCount }) => {
-      const latest = drafts.find(accountId, draftId);
-      if (latest != null) {
-        drafts.save(accountId, VoiceNotePolicy.withAppliedAt(latest, getNowInstant(), todoCount));
-      }
-    },
+    onSaved: ({ todoCount }) =>
+      updateNote((note) => VoiceNotePolicy.withAppliedAt(note, getNowInstant(), todoCount)),
   });
 
   useFormDraftAutosave(form.subscribe, {
@@ -142,44 +150,85 @@ function VoiceNotePlanTodosContents({
     clearDraft: noop,
   });
 
-  // 고친 카드의 자리만 쓴다. 배열을 통째로 바꾸면 그 사이 다른 카드에 생긴 변경을 덮는다
-  const changeAction = (index: number, action: SelectablePlannedAction) =>
-    form.setValue(`actions.${index}`, action, { shouldDirty: true, shouldValidate: true });
-
   const submitPlan = form.handleSubmit(({ actions }) => planApply.apply(actions));
   // 저장 중 표시는 다음 렌더에야 켜져 같은 프레임의 두 번째 탭이 같은 계획을 한 번 더 보낸다
-  const handleSavePress = useSingleTap(() => {
+  const handleApplyPress = useSingleTap(() => {
     submitPlan().catch(reportUnexpectedError);
   });
 
   return (
-    <FormState
+    <Controller
       control={form.control}
-      render={({ isValid }) => (
-        <Watch
-          control={form.control}
-          name="actions"
-          render={(actions) => (
-            <PlanReview
-              className={className}
-              value={actions}
-              onItemChange={changeAction}
-              plan={plan}
-              fallbackCategoryId={fallbackCategoryId}
-              isValid={isValid}
-              isApplying={planApply.isPending || planApply.isApplied}
-              onApplyPress={handleSavePress}
-            />
-          )}
-        />
+      name="actions"
+      render={({ field: { value, onChange } }) => (
+        <VStack flex={1} gap={12} className="pb-3">
+          <ScrollFade surface="screen" className="flex-1">
+            <ScrollView contentContainerClassName="pb-6" showsVerticalScrollIndicator={false}>
+              <PlanReview
+                value={value}
+                onChange={onChange}
+                fallbackCategoryId={fallbackCategoryId}
+                omittedTodoCount={planDraft.omittedTodoCount}
+              />
+            </ScrollView>
+          </ScrollFade>
+          <FormState
+            control={form.control}
+            render={({ isValid }) => (
+              <PlanReview.ApplyButton
+                value={value}
+                isDisabled={!isValid}
+                isLoading={planApply.isPending || planApply.isApplied}
+                onPress={handleApplyPress}
+              />
+            )}
+          />
+        </VStack>
       )}
     />
   );
 }
-VoiceNotePlanTodos.Contents = VoiceNotePlanTodosContents;
+VoiceNotePlanTodos.Review = VoiceNotePlanTodosReview;
 
-function VoiceNotePlanTodosLoading({ className }: Pick<VoiceNotePlanTodosProps, 'className'>) {
-  return <PlanReview.Loading className={className} />;
+/** 저장했는지 모른 채 서버의 기록도 사라졌다. 같은 키로 보내도 할 일이 또 생길 수 있어 사람이 고른다 */
+function VoiceNotePlanTodosMayHaveApplied() {
+  const { t } = useTranslation('voiceNote');
+  const accountId = useSuspenseMyAccountId();
+  const note = useCurrentVoiceNote(accountId);
+  const drafts = useVoiceNoteDraftRepository();
+  const leave = useGoBack({ fallbackHref: '/feed' });
+
+  return (
+    <Result
+      placement="inline"
+      title={t('result.mayHaveAppliedTitle')}
+      description={t('result.mayHaveAppliedDescription')}
+      button={
+        <ButtonGroup
+          secondary={
+            <Button variant="tertiary" onPress={leave}>
+              {t('result.close')}
+            </Button>
+          }
+          primary={
+            <Button
+              onPress={() =>
+                drafts.save(accountId, VoiceNotePolicy.withPlanApplyRequest(note, null))
+              }
+            >
+              {t('result.addAgain')}
+            </Button>
+          }
+        />
+      }
+      testID="voice-note-may-have-applied"
+    />
+  );
+}
+VoiceNotePlanTodos.MayHaveApplied = VoiceNotePlanTodosMayHaveApplied;
+
+function VoiceNotePlanTodosLoading() {
+  return <PlanReview.Loading />;
 }
 VoiceNotePlanTodos.Loading = VoiceNotePlanTodosLoading;
 
@@ -187,19 +236,17 @@ function VoiceNotePlanTodosApplied() {
   const { t } = useTranslation(['voiceNote', 'voicePlan']);
   const accountId = useSuspenseMyAccountId();
   const note = useCurrentVoiceNote(accountId);
-  const hasOnlyMemo = VoiceNotePolicy.hasAppliedOnlyMemo(note);
+  const todoCount = VoiceNotePolicy.findTodoCount(note);
   const leave = useSingleTap(() => dismissToTab('/feed'));
 
   return (
     <Result
       placement="inline"
-      // 말로 정리하기 시트가 추가한 뒤 보여 주는 문구와 같다. 수를 남기기 전에 추가한 노트는 수 없이 알린다
-      title={match(VoiceNotePolicy.findTodoCount(note))
-        .when(
-          () => hasOnlyMemo,
-          () => t('result.appliedMemo'),
-        )
+      // 추가한 바로 뒤의 말풍선과 같은 문구다. 수를 남기기 전에 추가한 녹음은 수 없이 알린다
+      title={match(todoCount)
         .with(null, () => t('result.applied'))
+        // 메모만 저장했던 1.19.0까지의 녹음이다
+        .with(0, () => t('result.noTodos'))
         .otherwise((count) => t('voicePlan:applied.todos', { count }))}
       button={<Button onPress={leave}>{t('result.goToTodos')}</Button>}
       testID="voice-note-applied"

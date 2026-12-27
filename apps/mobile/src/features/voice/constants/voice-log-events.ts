@@ -15,4 +15,5 @@ export const VOICE_LOG_EVENT = {
   PLAYER_SEEK_FAILED: 'voice.player.seek-failed',
   RECORD_ACTION_FAILED: 'voice.record.action-failed',
   RECORD_LANGUAGE_CHANGE_FAILED: 'voice.record.language-change-failed',
+  NOTE_COPY_FAILED: 'voice.note.copy-failed',
 } as const;

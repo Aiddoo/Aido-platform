@@ -1,14 +1,21 @@
 import '@src/shared/i18n/init';
+import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
+import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
+import { createTestDi, createTestQueryClient, createVoiceNoteStorageFake } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { useLocalSearchParams } from 'expo-router';
+import type { ComponentProps } from 'react';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
+import { createSpokenVoiceNote } from '../../__tests__/voice-note.fixtures';
 import type { VoiceNotePlayback } from '../../domains/voice-note-playback.model';
 import type { VoiceNotePlayer } from '../../hooks/use-voice-note-player';
 import { VoiceNotePlayerBar } from './voice-note-player-bar';
 
-const LEVELS = [0.2, 0.4, 0.6, 0.8];
+const ACCOUNT_ID = 'user-1';
+const DRAFT_ID = 'draft-1';
 
 function createPlayerStub(initial: Partial<VoiceNotePlayback> = {}) {
   const listeners = new Set<() => void>();
@@ -40,10 +47,21 @@ function createPlayerStub(initial: Partial<VoiceNotePlayback> = {}) {
   return { player, emit, getListenerCount: () => listeners.size };
 }
 
+/** 막대는 지금 화면의 녹음을 스스로 읽는다. 내 정보와 녹음, 주소의 id를 먼저 둔다 */
+function renderCurrentNoteBar(props: ComponentProps<typeof VoiceNotePlayerBar>) {
+  jest.mocked(useLocalSearchParams).mockReturnValue({ draftId: DRAFT_ID });
+  const queryClient = createTestQueryClient({
+    defaultOptions: { queries: { staleTime: Infinity } },
+  });
+  queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser({ id: ACCOUNT_ID }));
+  const di = createTestDi({ ports: { queryClient, ...createVoiceNoteStorageFake().ports } });
+  di.voiceNoteDraftRepository.save(ACCOUNT_ID, createSpokenVoiceNote({ draftId: DRAFT_ID }));
+
+  return renderScreen(<VoiceNotePlayerBar {...props} />, { di });
+}
+
 async function renderBar(player: VoiceNotePlayer) {
-  const view = await renderScreen(
-    <VoiceNotePlayerBar player={player} levels={LEVELS} flagIndexes={[1]} isRecordingAvailable />,
-  );
+  const view = await renderCurrentNoteBar({ player, sound: 'playable' });
   // 칸 계산은 화면 폭을 받은 뒤에 한다
   await fireEvent.layout(screen.getByLabelText('재생 위치'), { width: 200, height: 32 });
   return view;
@@ -116,21 +134,18 @@ describe('VoiceNotePlayerBar', () => {
     expect(getListenerCount()).toBe(0);
   });
 
-  it('녹음을 쓸 수 없으면 재생 대신 안내를 보여 준다', async () => {
+  it.each([
+    { sound: 'missing', reason: '녹음 파일이 없어서 다시 들을 수 없어요' },
+    { sound: 'expired', reason: '소리는 30일 동안만 보관해요' },
+  ] as const)('소리가 없으면($sound) 재생 대신 까닭을 보여 준다', async ({ sound, reason }) => {
     // Given
     const { player } = createPlayerStub();
 
     // When
-    await renderScreen(
-      <VoiceNotePlayerBar
-        player={player}
-        levels={LEVELS}
-        flagIndexes={[]}
-        isRecordingAvailable={false}
-      />,
-    );
+    await renderCurrentNoteBar({ player, sound });
 
     // Then
+    expect(screen.getByText(reason)).toBeOnTheScreen();
     expect(screen.queryByLabelText('재생 위치')).toBeNull();
   });
 });
