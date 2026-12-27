@@ -10,7 +10,7 @@ interface RecordedActivityNotification {
   readonly senderId: string;
   readonly senderName: string | null;
   readonly todoId: number;
-  readonly todoTitle: string | null;
+  readonly todoTitle: string;
   readonly commentId: string;
   readonly threadRootId: string;
 }

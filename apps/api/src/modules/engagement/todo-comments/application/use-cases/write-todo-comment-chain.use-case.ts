@@ -134,21 +134,27 @@ export class WriteTodoCommentChainUseCase {
         {
           failureEvent: TodoCommentLogEvent.WRITE_NOTIFICATION_FAILED,
           context,
-          run: async () =>
-            notification.notifyCommentsWritten({
+          run: async () => {
+            const todoTitle = await accessReader.findAccessibleTodoTitle(
+              request.todoId,
+              outcome.recipientId,
+            );
+            // 받는 사람이 할 일을 볼 수 없게 됐으면 눌러도 열 수 없어 알리지 않는다
+            if (todoTitle == null) {
+              return;
+            }
+            await notification.notifyCommentsWritten({
               recipientId: outcome.recipientId,
               senderId: request.authorId,
               senderName: first.authorName,
               todoId: request.todoId,
-              todoTitle: await accessReader.findAccessibleTodoTitle(
-                request.todoId,
-                outcome.recipientId,
-              ),
+              todoTitle,
               commentId: TodoCommentId.reconstitute(first.id),
               threadRootId: outcome.threadRootId,
               replyTarget: outcome.replyTarget,
               commentCount: outcome.addedCount,
-            }),
+            });
+          },
         },
       ]);
     }

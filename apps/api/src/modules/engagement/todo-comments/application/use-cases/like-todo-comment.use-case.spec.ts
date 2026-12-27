@@ -76,6 +76,21 @@ describe("LikeTodoCommentUseCase·UnlikeTodoCommentUseCase — 댓글 좋아요"
     expect(await storedLike(comment.id)).toBeNull();
   });
 
+  it("작성자가 할 일을 볼 수 없게 됐으면 좋아요만 저장하고 알리지 않는다", async () => {
+    // Given
+    const comment = await fixture.addComment({ authorId: TODO_COMMENT_FIXTURE_FRIEND_ID });
+    fixture.reader.revokeAccess(TODO_ID, TODO_COMMENT_FIXTURE_FRIEND_ID);
+
+    // When
+    const result = await new LikeTodoCommentUseCase(fixture).execute(command(comment.id));
+
+    // Then
+    expect(result.likeCount).toBe(1);
+    expect(fixture.notification.liked).toEqual([]);
+    expect((await storedLike(comment.id))?.isNotificationPending()).toBe(true);
+    expect(fixture.logger.messages).toEqual([]);
+  });
+
   it("알림이 실패해도 좋아요를 두고, 같은 요청을 다시 보내면 남은 알림만 보낸다", async () => {
     // Given
     const comment = await fixture.addComment();
