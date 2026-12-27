@@ -162,6 +162,7 @@ describe("카테고리 삭제 규모 측정 (할 일 5,000개)", () => {
         todoId: TodoId.reconstitute(scheduled.todoId),
         scheduledTime: scheduled.scheduledTime,
         userId: UserId.reconstitute(userId),
+        reminderMinutes: null,
       })),
     );
     await client.execute(sql`ANALYZE`);

@@ -45,6 +45,7 @@ const activeTodo = (overrides: Partial<ActiveTodoReadModel> = {}): ActiveTodoRea
   startDate: "2026-11-05",
   scheduledLocalTime: "10:00",
   scheduledAt: NOW.add({ minutes: 60 }),
+  reminderMinutes: null,
   ...overrides,
 });
 

@@ -88,6 +88,8 @@ export function createTodoReadModelFromRecord(record: PlanningTodoRecord): TodoR
     ...response,
     scheduledLocalTime: response.scheduledLocalTime ?? null,
     seriesId: recurrenceGroupId,
+    priority: record.priority,
+    reminderMinutes: record.reminderMinutes,
     repeat: null,
     occurrenceDate: record.occurrenceDate?.toString() ?? null,
   };

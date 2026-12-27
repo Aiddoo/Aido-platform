@@ -30,6 +30,8 @@ export function createTodoReadModelFixture(overrides: Partial<TodoReadModel> = {
     commentCount: 0,
     createdAt: "2026-11-10T00:00:00.000Z",
     updatedAt: "2026-11-10T00:00:00.000Z",
+    priority: "NONE",
+    reminderMinutes: null,
     repeat: null,
     occurrenceDate: null,
     ...overrides,

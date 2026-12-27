@@ -218,6 +218,7 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
         todoId: TodoId.reconstitute(id),
         scheduledTime: seoulInstant,
         userId: UserId.reconstitute(userId),
+        reminderMinutes: null,
       },
     ]);
     // When
@@ -244,6 +245,7 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
         todoId: TodoId.reconstitute(id),
         scheduledTime: nowInstant().add({ milliseconds: 5 * HOUR_MS }),
         userId: UserId.reconstitute(userId),
+        reminderMinutes: null,
       },
     ]);
     // When
@@ -266,6 +268,7 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
         todoId: TodoId.reconstitute(id),
         scheduledTime: nowInstant().add({ milliseconds: 5 * HOUR_MS }),
         userId: UserId.reconstitute(userId),
+        reminderMinutes: null,
       },
     ]);
     // When
@@ -313,6 +316,7 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
         todoId: TodoId.reconstitute(id),
         scheduledTime: seoulInstant,
         userId: UserId.reconstitute(userId),
+        reminderMinutes: null,
       },
     ]);
     // When
@@ -473,6 +477,7 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
           todoId: TodoId.reconstitute(id),
           scheduledTime: wallClockInstant(date, "10:00", SEOUL),
           userId: UserId.reconstitute(userId),
+          reminderMinutes: null,
         },
       ]);
       await setStoredTimezone(SEOUL);

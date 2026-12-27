@@ -144,7 +144,7 @@ export interface WeatherFallbackUserReadModel extends RecipientActivityReadModel
 
 export interface ActiveTodoReadModel {
   readonly userId?: string;
-  readonly reminderMinutes?: readonly number[] | null;
+  readonly reminderMinutes: readonly number[] | null;
   readonly id: number;
   readonly title: string;
   /** 반복 회차면 규칙 ID, 단일 할 일이면 null */

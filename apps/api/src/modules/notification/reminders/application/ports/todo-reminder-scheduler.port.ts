@@ -3,7 +3,7 @@ import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 export interface ReminderSchedule {
   readonly todoId: TodoId;
-  readonly reminderMinutes?: readonly number[] | null;
+  readonly reminderMinutes: readonly number[] | null;
   readonly scheduledTime: Temporal.Instant;
   readonly userId: UserId;
 }

@@ -300,6 +300,8 @@ describe("시간대 재계산", () => {
         userId: UserId.reconstitute(fixture.userId),
         categoryId: 1,
         title: TodoTitle.create("회차"),
+        priority: "NONE",
+        reminderMinutes: null,
         visibility: "PUBLIC",
         scheduledLocalTime: "10:00",
         timezone: SEOUL,

@@ -7,6 +7,7 @@ import { NotificationPushDispatchesModule } from "#api/modules/notification/push
 import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.public";
 import { PlanningTodosModule } from "#api/modules/planning/todos/planning-todos.public";
 import { SocialFriendshipsModule } from "#api/modules/social/friendships/social-friendships.public";
+import { SocialNudgesQueriesModule } from "#api/modules/social/nudges/social-nudges-queries.public";
 import { SocialUserBlocksQueriesModule } from "#api/modules/social/user-blocks/social-user-blocks.public";
 
 import { TodoCommentAccountCleanupPort } from "./application/ports/todo-comment-account-cleanup.port.js";
@@ -23,6 +24,7 @@ import { TodoCommentThreadController } from "./presentation/http/v2/todo-comment
     PlanningTodosModule,
     PlanningTodosQueriesModule,
     SocialFriendshipsModule,
+    SocialNudgesQueriesModule,
     SocialUserBlocksQueriesModule,
     ConfigModule.forFeature(engagementTodoCommentsConfig),
   ],

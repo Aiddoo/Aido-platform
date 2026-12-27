@@ -7,9 +7,9 @@ import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
 import { dayOfWeekOf, localDateTimeAt } from "../../shared/domain/user-calendar.domain-service.js";
 import type {
-  CategoryBreakdownItem,
   DailyCompletionItem,
   DayPatternItem,
+  StoredCategoryBreakdownItem,
   TimePatternItem,
 } from "./ai-reports.constants.js";
 import type {
@@ -52,7 +52,7 @@ export function computeCategoryBreakdown(
   groups: TodoGroups<CategoryTodoGroup>,
   categories: readonly ReportCategory[],
   fallbackCategoryName: string,
-): CategoryBreakdownItem[] {
+): StoredCategoryBreakdownItem[] {
   const { total: totalGroups, completed: completedGroups } = groups;
   const completedByCategoryId = keyBy(completedGroups, (g) => g.categoryId);
   const categoryById = keyBy(categories, (c) => c.id);
@@ -64,6 +64,7 @@ export function computeCategoryBreakdown(
     return {
       name: category?.name ?? fallbackCategoryName,
       color: category?.color ?? FALLBACK_CATEGORY_COLOR,
+      icon: category?.icon ?? null,
       total,
       completed,
       rate: completionRate(completed, total),

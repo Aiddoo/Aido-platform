@@ -224,6 +224,8 @@ describe("반복 할 일 휴면·복귀 (실제 PostgreSQL)", () => {
       userId: UserId.reconstitute(overrides.owner?.userId ?? userId),
       categoryId: overrides.owner?.categoryId ?? categoryId,
       title: TodoTitle.create("매일 반복"),
+      priority: "NONE",
+      reminderMinutes: null,
       visibility: "PUBLIC",
       scheduledLocalTime: overrides.scheduledLocalTime ?? null,
       timezone: overrides.timezone ?? "UTC",

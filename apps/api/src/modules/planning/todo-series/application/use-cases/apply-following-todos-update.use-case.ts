@@ -329,7 +329,7 @@ export class ApplyFollowingTodosUpdateUseCase {
 }
 
 interface RescheduledOccurrence extends TodoOccurrenceTime {
-  readonly reminderMinutes?: number[] | null;
+  readonly reminderMinutes: number[] | null;
   readonly userId: UserId;
 }
 

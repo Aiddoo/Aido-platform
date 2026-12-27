@@ -211,6 +211,7 @@ export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterP
         startDate: date,
         scheduledLocalTime: move.scheduledLocalTime,
         scheduledTime: move.scheduledTime,
+        isAllDay: move.scheduledTime == null,
         updatedAt: this.#clock.now(),
       })
       .where(eq(todo.id, todoId.value))

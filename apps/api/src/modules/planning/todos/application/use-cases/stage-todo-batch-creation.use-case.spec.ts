@@ -78,6 +78,8 @@ function draft(overrides: Partial<TodoBatchDraft> & Pick<TodoBatchDraft, "key">)
     endDate: null,
     scheduledLocalTime: null,
     visibility: "PRIVATE",
+    priority: "NONE",
+    reminderMinutes: null,
     ...overrides,
   };
 }

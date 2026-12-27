@@ -155,6 +155,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                       "minimum": 0,
                       "type": "integer",
                     },
+                    "icon": {
+                      "default": null,
+                      "description": "리포트를 만들 때의 카테고리 그림 key. 고르지 않았거나 지운 카테고리, 2.0.0 전에 만든 리포트는 null",
+                      "enum": [
+                        "bone",
+                        "cat",
+                        "paw",
+                        "yarn",
+                        "bell",
+                        "bowl",
+                        "can",
+                        "milk",
+                        "box",
+                        "mouse",
+                        "wand",
+                        "comb",
+                        null,
+                      ],
+                      "nullable": true,
+                      "type": "string",
+                    },
                     "name": {
                       "type": "string",
                     },
@@ -433,6 +454,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                     "maximum": 9007199254740991,
                     "minimum": 0,
                     "type": "integer",
+                  },
+                  "icon": {
+                    "default": null,
+                    "description": "리포트를 만들 때의 카테고리 그림 key. 고르지 않았거나 지운 카테고리, 2.0.0 전에 만든 리포트는 null",
+                    "enum": [
+                      "bone",
+                      "cat",
+                      "paw",
+                      "yarn",
+                      "bell",
+                      "bowl",
+                      "can",
+                      "milk",
+                      "box",
+                      "mouse",
+                      "wand",
+                      "comb",
+                      null,
+                    ],
+                    "nullable": true,
+                    "type": "string",
                   },
                   "name": {
                     "type": "string",
@@ -19128,6 +19170,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                         "minimum": 0,
                         "type": "integer",
                       },
+                      "icon": {
+                        "default": null,
+                        "description": "리포트를 만들 때의 카테고리 그림 key. 고르지 않았거나 지운 카테고리, 2.0.0 전에 만든 리포트는 null",
+                        "enum": [
+                          "bone",
+                          "cat",
+                          "paw",
+                          "yarn",
+                          "bell",
+                          "bowl",
+                          "can",
+                          "milk",
+                          "box",
+                          "mouse",
+                          "wand",
+                          "comb",
+                          null,
+                        ],
+                        "nullable": true,
+                        "type": "string",
+                      },
                       "name": {
                         "type": "string",
                       },
@@ -19396,6 +19459,27 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                         "maximum": 9007199254740991,
                         "minimum": 0,
                         "type": "integer",
+                      },
+                      "icon": {
+                        "default": null,
+                        "description": "리포트를 만들 때의 카테고리 그림 key. 고르지 않았거나 지운 카테고리, 2.0.0 전에 만든 리포트는 null",
+                        "enum": [
+                          "bone",
+                          "cat",
+                          "paw",
+                          "yarn",
+                          "bell",
+                          "bowl",
+                          "can",
+                          "milk",
+                          "box",
+                          "mouse",
+                          "wand",
+                          "comb",
+                          null,
+                        ],
+                        "nullable": true,
+                        "type": "string",
                       },
                       "name": {
                         "type": "string",
@@ -24638,7 +24722,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "type": "object",
         },
         "todo": {
-          "description": "댓글 화면에 표시할 할 일. priority·reminderMinutes는 주인에게만 준다",
+          "description": "댓글 화면에 표시할 할 일. priority·reminderMinutes는 주인에게만, nudgeAvailability는 친구에게만 준다",
           "example": {
             "category": {
               "color": "#FFB3B3",
@@ -24841,6 +24925,33 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "type": "object",
               },
               "type": "array",
+            },
+            "nudgeAvailability": {
+              "description": "친구가 볼 때만 주는 콕 상태. permissions.canNudge가 false면 UNAVAILABLE이고, true면 내가 보낸 콕의 쿨다운으로 AVAILABLE·SENT를 가른다. 하루 횟수는 담지 않는다",
+              "properties": {
+                "availableAt": {
+                  "description": "다시 보낼 수 있는 시각 (ISO 8601 UTC, SENT일 때만 값이 있고 나머지는 null)",
+                  "format": "date-time",
+                  "nullable": true,
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "type": "string",
+                },
+                "state": {
+                  "default": "UNAVAILABLE",
+                  "description": "콕 상태 (AVAILABLE: 지금 보낼 수 있음, SENT: 내가 보냈고 아직 다시 보낼 수 없음, UNAVAILABLE: 보낼 대상이 아님. 앱이 모르는 값은 UNAVAILABLE로 읽는다)",
+                  "enum": [
+                    "AVAILABLE",
+                    "SENT",
+                    "UNAVAILABLE",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "state",
+                "availableAt",
+              ],
+              "type": "object",
             },
             "priority": {
               "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
@@ -35375,7 +35486,7 @@ SYS_0001: 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."
 
 - 프리미엄이 아니면 가장 이른 리포트 하나만 열립니다(\`X-App-Version\` 2.0.0 이상). 그 밖에는 AI_1308입니다.
 - \`periodLabel\`은 리포트 언어에 맞춘 기간 이름입니다. 주간은 "11월 2주차", 올해가 아닌 주는 "2025년 12월 1주차", 월간은 "2026년 3월"처럼 옵니다.
-- \`categoryBreakdown\`의 지운 카테고리는 리포트 언어의 "기타"(영어 "Other")로 묶입니다.
+- \`categoryBreakdown\`의 지운 카테고리는 리포트 언어의 "기타"(영어 "Other")로 묶입니다. \`icon\`은 리포트를 만들 때의 카테고리 그림이고, 고르지 않았거나 지운 카테고리와 2.0.0 전에 만든 리포트는 null입니다.
 - \`aiSummary\`·\`aiTips\`는 리포트를 만든 시점의 언어로 저장된 글입니다.
 - \`dailyCompletions\`는 기간 첫날부터 마지막 날까지 날마다 할 일 수와 끝낸 수(빈 날은 0)입니다. 1.16.0 전에 만든 리포트는 null입니다.
 - \`aiContentSource\`가 \`AI\`면 모델이 쓴 글이고, \`TEMPLATE\`이면 AI 없이 통계로 채운 글이거나 출처를 남기기 전(2026-10-25 전)에 만든 리포트입니다.",
@@ -69602,7 +69713,8 @@ TODO_0822: 하위 항목을 찾을 수 없습니다.",
 - \`startDate\`: 시작일 (YYYY-MM-DD)
 - \`endDate\`: 종료일 (YYYY-MM-DD)
 - \`scheduledTime\`: 예정 시간 (HH:mm, 24시간 형식). 어디서든 그 시각입니다. 순간은 \`X-Timezone\`(없으면 저장된 사용자 시간대)으로 만듭니다.
-- \`isAllDay\`: 종일 여부",
+- \`isAllDay\`: 종일 여부
+- \`reminderMinutes\`: 시작 전 알림(분, 최대 2개). 생략하면 그대로, null이면 기본값, 빈 배열이면 끕니다.",
       "operationId": "updateTodoSchedule",
       "parameters": [
         {
@@ -72880,7 +72992,7 @@ TODO_0831: 댓글을 찾을 수 없습니다.",
   },
   "/v1/todos/{todoId}/details": {
     "get": {
-      "description": "댓글 화면에 필요한 할 일, 주인, 내 권한과 조회수를 돌려줍니다. 할 일 주인이 아닌 사용자가 열면 조회수를 올립니다. permissions.canThank는 콕 감사 보내기(PUT /v1/nudges/todos/{todoId}/thanks)가 받아 주는 할 일(내 할 일·완료·공개)일 때만 true입니다.",
+      "description": "댓글 화면에 필요한 할 일, 주인, 내 권한과 조회수를 돌려줍니다. 할 일 주인이 아닌 사용자가 열면 조회수를 올립니다. permissions.canThank는 콕 감사 보내기(PUT /v1/nudges/todos/{todoId}/thanks)가 받아 주는 할 일(내 할 일·완료·공개)일 때만 true입니다. todo.nudgeAvailability는 친구가 볼 때만 있고 친구의 할 일 목록 줄과 같은 콕 상태입니다.",
       "operationId": "getTodoDetails",
       "parameters": [
         {

@@ -11161,6 +11161,10 @@ exports[`댓글 읽기 응답 특성 (실제 PostgreSQL) > 상세는 주인이 �
             "updatedAt": "2026-08-26T00:00:00.000Z",
           },
         ],
+        "nudgeAvailability": {
+          "availableAt": null,
+          "state": "UNAVAILABLE",
+        },
         "recurrenceGroupId": null,
         "scheduledLocalTime": null,
         "scheduledTime": null,
@@ -11226,6 +11230,10 @@ exports[`댓글 읽기 응답 특성 (실제 PostgreSQL) > 상세는 주인이 �
             "updatedAt": "2026-08-26T00:00:00.000Z",
           },
         ],
+        "nudgeAvailability": {
+          "availableAt": null,
+          "state": "UNAVAILABLE",
+        },
         "recurrenceGroupId": null,
         "scheduledLocalTime": null,
         "scheduledTime": null,
@@ -11291,6 +11299,10 @@ exports[`댓글 읽기 응답 특성 (실제 PostgreSQL) > 상세는 주인이 �
             "updatedAt": "2026-08-26T00:00:00.000Z",
           },
         ],
+        "nudgeAvailability": {
+          "availableAt": null,
+          "state": "UNAVAILABLE",
+        },
         "recurrenceGroupId": null,
         "scheduledLocalTime": null,
         "scheduledTime": null,

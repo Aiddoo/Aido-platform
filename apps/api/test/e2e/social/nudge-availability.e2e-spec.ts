@@ -3,6 +3,7 @@ import {
   invitedFriendsListResponseSchema,
   myInviteResponseSchema,
 } from "@aido/api/contracts/invite/v1";
+import { todoDetailsResponseSchema } from "@aido/api/contracts/todo-comment/v1";
 import { friendTodoListResponseSchema } from "@aido/api/contracts/todo/v1";
 import { ErrorCode } from "@aido/api/errors";
 import { INVITE_QUALIFICATION, NUDGE_LIMITS, REMIND_NUDGE_LIMITS } from "@aido/api/vocabulary";
@@ -83,6 +84,11 @@ describe("목록의 콕 상태 HTTP (실제 DB)", () => {
       .items.map((todo) => todo.nudgeAvailability);
   }
 
+  async function todoDetails(viewer: VerifiedUser, todoId: number) {
+    const response = await get(viewer, `/v1/todos/${todoId}/details`).expect(200);
+    return todoDetailsResponseSchema.parse(response.body.data).todo;
+  }
+
   async function friendStates(viewer: VerifiedUser, timezone?: string) {
     const response = await get(viewer, "/v1/follows/friends", timezone).expect(200);
     return friendsListResponseSchema
@@ -114,6 +120,24 @@ describe("목록의 콕 상태 HTTP (실제 DB)", () => {
       },
     ]);
     expect(await todoStates(other, owner)).toEqual([AVAILABLE]);
+  });
+
+  it("할 일 상세의 상태는 목록 줄과 같고 주인의 상세에는 키가 없다", async () => {
+    // Given
+    const [owner, sender] = await Promise.all([givenUser("owner"), givenUser("sender")]);
+    await testContext.helpers.createFriendship(sender, owner);
+    const todoId = await givenTodo(owner, todayIn(TIMEZONE));
+    const before = await todoDetails(sender, todoId);
+
+    // When
+    await post(sender, "/v1/nudges", { receiverId: owner.userId, todoId }).expect(201);
+    const after = await todoDetails(sender, todoId);
+
+    // Then
+    expect(before.nudgeAvailability).toEqual(AVAILABLE);
+    expect(after.nudgeAvailability).toMatchObject({ state: "SENT" });
+    expect([after.nudgeAvailability]).toEqual(await todoStates(sender, owner));
+    expect(await todoDetails(owner, todoId)).not.toHaveProperty("nudgeAvailability");
   });
 
   it("친구 목록의 상태는 리마인드 콕 보내기의 결과와 같다", async () => {

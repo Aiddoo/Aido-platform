@@ -50,9 +50,7 @@ export interface TodoPreferencesReadModel {
 }
 
 /** 주인이 보는 할 일. 반복 회차면 규칙과 원래 회차 날짜를 함께 담는다. */
-export interface TodoReadModel extends FriendTodoReadModel {
-  readonly priority?: TodoPriority;
-  readonly reminderMinutes?: number[] | null;
+export interface TodoReadModel extends FriendTodoReadModel, TodoPreferencesReadModel {
   readonly repeat: RepeatSpec | null;
   readonly occurrenceDate: string | null;
 }

@@ -18,6 +18,8 @@ export function createTodoSeriesFixture(overrides: Partial<TodoSeriesPrimitives>
     userId: TODO_FIXTURE_USER_ID,
     categoryId: TODO_FIXTURE_CATEGORY_ID,
     title: "물 마시기",
+    priority: "NONE",
+    reminderMinutes: null,
     visibility: "PUBLIC",
     scheduledLocalTime: null,
     timezone: "Asia/Seoul",

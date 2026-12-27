@@ -1,4 +1,4 @@
-import type { AI_REPORT_TYPES, DayOfWeek, Localized } from "@aido/api/vocabulary";
+import type { AI_REPORT_TYPES, DayOfWeek, Localized, TodoCategoryIcon } from "@aido/api/vocabulary";
 
 /** 코치 카드(393pt 폭·13pt) 글자 수: ko 두 줄, en tip 두 줄·insight 세 줄. 넘는 문장은 자르지 않고 버린다 */
 export const REPORT_TEXT_MAX_LENGTH = {
@@ -14,12 +14,16 @@ export interface ReportStats {
   readonly prevCompletionRate: number | null;
   readonly streakDays: number;
 }
-export interface CategoryBreakdownItem {
+interface CategoryBreakdownItem {
   readonly name: string;
   readonly color: string;
   readonly total: number;
   readonly completed: number;
   readonly rate: number;
+}
+/** 리포트에 저장하는 카테고리 집계. 프롬프트 입력에는 없는 그림을 함께 남긴다 */
+export interface StoredCategoryBreakdownItem extends CategoryBreakdownItem {
+  readonly icon: TodoCategoryIcon | null;
 }
 export interface DayPatternItem {
   readonly day: DayOfWeek;
@@ -52,8 +56,9 @@ export interface AggregatedReportData {
   readonly hasActivity: boolean;
 }
 
-/** 프롬프트에 넣지 않고 리포트에만 저장하는 날마다 기록까지 담은 집계 */
+/** 프롬프트에 넣지 않고 리포트에만 저장하는 카테고리 그림과 날마다 기록까지 담은 집계 */
 export interface ReportAggregation extends AggregatedReportData {
+  readonly categoryBreakdown: StoredCategoryBreakdownItem[];
   readonly dailyCompletions: DailyCompletionItem[];
 }
 
@@ -97,11 +102,12 @@ export interface CategoryTodoGroup {
   readonly _count: { readonly id: number };
 }
 
-/** 리포트에 이름·색을 싣는 카테고리 */
+/** 리포트에 이름·색·그림을 싣는 카테고리 */
 export interface ReportCategory {
   readonly id: number;
   readonly name: string;
   readonly color: string;
+  readonly icon: TodoCategoryIcon | null;
 }
 
 /** 완료 시각 분석에 쓰는 할 일의 날짜와 완료 시각 */
