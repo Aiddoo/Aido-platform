@@ -18,13 +18,22 @@ export function useFeedDateKey() {
   return [toFeedDateKey(date, todayKey), setSelectedDateKey] as const;
 }
 
-/** 피드의 친구. 없으면 내 피드다. 친구를 바꾸면 날짜만 남기고 이전 피드의 할 일과 요청을 지운다 */
+/** 피드의 친구. 없으면 내 피드다. 친구를 바꾸면 날짜만 남기고 이전 피드의 할 일·요청·한 해 보기를 지운다 */
 export function useFeedFriendId() {
   const [{ friendId }, setParams] = useRouteParams(feedParamsSchema);
   const selectFriend = (next: string | undefined) =>
-    setParams({ ...CLEARED_TODO_SELECTION, friendId: next, action: undefined });
+    setParams({ ...CLEARED_TODO_SELECTION, friendId: next, action: undefined, view: undefined });
 
   return [friendId, selectFriend] as const;
+}
+
+/** 내 달력의 한 해 보기. 친구의 피드에는 없다 */
+export function useFeedYearView() {
+  const [{ view, friendId }, setParams] = useRouteParams(feedParamsSchema);
+  const isYearView = friendId == null && view === 'year';
+  const setIsYearView = (next: boolean) => setParams({ view: next ? 'year' : undefined });
+
+  return [isYearView, setIsYearView] as const;
 }
 
 /** 위젯·딥링크가 피드에 보낸 요청 */

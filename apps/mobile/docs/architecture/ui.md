@@ -164,19 +164,23 @@ route 파일이 화면을 조립한다. 제목, 경계, 문구, `Spacing`, `matc
 ## 모션과 Skia
 
 - Reanimated 4 `.get()`·`.set()`을 쓰고(`.value` 금지, `aido/shared-value-accessor`) transform·opacity만 움직인다(`width`·`height` 금지). ease-out, 시간은 `ANIMATION` 상수다. 예외는 옆 요소가 함께 밀리거나 둥근 끝이 늘어나 transform으로 같은 모양을 낼 수 없는 아래 넷뿐이다(저사양 Android 60fps는 기기에서 확인한다).
-  - 피드 달력의 주↔월 높이(`CalendarHeightTransition`): 아래 피드가 접히는 달력을 따라 올라가야 해 높이만 UI 스레드에서 움직이고, 내용 폭은 안쪽에서 재어 전환 중 다시 재지 않는다
+  - 피드 달력의 주·월·한 해 사이와 다섯 주·여섯 주 달 사이의 높이(`CalendarHeightTransition`): 아래 피드가 접히는 달력을 따라 올라가야 해 높이만 UI 스레드에서 움직이고, 내용 폭은 안쪽에서 재어 전환 중 다시 재지 않는다
   - `Steps` 뒤로 버튼·체크 슬롯 `width`·`marginRight`: 슬롯이 열리며 다음 버튼 폭이 함께 줄어든다
   - `StepsDots` 진행 막대 `width`: `scaleX`면 둥근 끝이 함께 늘어난다
   - `KeyboardAdaptiveButton` 좌우·아래 `padding`과 `borderRadius`: 키보드에 붙으면 버튼이 화면 폭을 채운다. 키보드가 움직이기 시작할 때 200ms로 따로 움직이고, 위치는 `KeyboardStickyView`가 키보드를 따라간다
 - 탭 전환은 애니메이션하지 않는다. 모션 줄이기는 `reduceMotion: ReduceMotion.System`이고 반복·강조 모션은 `useIsReduceMotionEnabled()`면 생략한다. `System`은 Reanimated가 모듈을 불러올 때 읽은 값이라 `AppProviders`의 `ReducedMotionConfig`가 `useIsReduceMotionEnabled()`로 덮어 앱이 떠 있는 동안 바꾼 OS 설정도 바로 따른다. 누름은 heroui `PressableFeedback`, 햅틱은 `useHaptics()` 한 번이다.
 
 1. **만들기.** `RuntimeEffect`·고정 `Path`·`Picture`는 모듈 수준이나 입력이 같으면 다시 만들지 않는 메모로 만든다. 렌더·프레임마다 `Skia.*.Make`하지 않는다.
-2. **정리.** `SkPath`·`SkImage`·텍스처는 Canvas가 더 읽지 않게 된 뒤 만든 쪽이 `dispose`한다. prop으로 넘긴 경로는 Canvas가 커밋 때 복사해 기록하므로 만든 effect의 정리 함수에서 바로 놓는다(`frost-layer`·`night-sky-layer`·재생 바 깃발). shared value에 든 경로·텍스처는 Canvas 매퍼가 UI 스레드에서 읽으므로 UI 스레드에서 새 값(내려갈 때는 빈 값)을 먼저 넣고 앞의 것을 놓는다(`useRebuiltPath`·`useOwnedTexture`). `PathBuilder`는 `detach` 뒤 바로 놓고, 되쓰는 빌더는 주인이 내려갈 때 놓는다. 값이 바뀔 때마다 다시 그리는 경로는 `useRebuiltPath(read, draw)`(`shared/hooks`)로 만든다. `read`가 읽은 값(`===`)이나 `draw`가 바뀔 때만 다시 그린다. 모양이 시계의 구간마다 바뀌면 시계 대신 구간 번호를 돌려준다(번개). Skia `usePathValue`는 앞 경로를 놓지 않아 쓰지 않는다. 경로에 넣는 사각형은 `Skia.XYWHRect`·`RRectXY` 대신 같은 모양의 평범한 객체(`toRoundedBar`)로 넘긴다.
+2. **정리.** `SkPath`·`SkImage`·텍스처는 Canvas가 더 읽지 않게 된 뒤 만든 쪽이 `dispose`한다. prop으로 넘긴 경로는 Canvas가 커밋 때 복사해 기록하므로 만든 effect의 정리 함수에서 바로 놓는다(`frost-layer`·`night-sky-layer`·재생 바 깃발). shared value에 든 경로·텍스처는 Canvas 매퍼가 UI 스레드에서 읽으므로 UI 스레드에서 새 값(내려갈 때는 빈 값)을 먼저 넣고 앞의 것을 놓는다(`useRebuiltPath`·`useOwnedTexture`). `PathBuilder`는 `detach` 뒤 바로 놓고, 되쓰는 빌더는 주인이 내려갈 때 놓는다. 멈춘 그림이 많으면 `SkPicture`로 기록해 Canvas 하나에 모은다(`CalendarCompletionMarks`: 하루 그림을 모양마다 한 번 기록하고 쪽 그림으로 묶는다). 기록한 그림도 만든 컴포넌트가 정리 함수에서 놓고, 렌더 중 상태를 바꾸는 컴포넌트에서는 기록하지 않는다(버려진 렌더의 그림이 남는다). `Picture`에는 `Group`의 `opacity`가 닿지 않아 `layer`나 바깥 View로 흐리게 한다. 값이 바뀔 때마다 다시 그리는 경로는 `useRebuiltPath(read, draw)`(`shared/hooks`)로 만든다. `read`가 읽은 값(`===`)이나 `draw`가 바뀔 때만 다시 그린다. 모양이 시계의 구간마다 바뀌면 시계 대신 구간 번호를 돌려준다(번개). Skia `usePathValue`는 앞 경로를 놓지 않아 쓰지 않는다. 경로에 넣는 사각형은 `Skia.XYWHRect`·`RRectXY` 대신 같은 모양의 평범한 객체(`toRoundedBar`)로 넘긴다.
 3. **프레임 작업.** worklet의 shared·derived value로만 한다. 프레임마다 React 상태를 바꾸거나 JS로 건너가지 않는다(`scheduleOnRN`은 이벤트만). 파티클 배열은 미리 만든다. 컴포넌트·훅 안 worklet(`useDerivedValue` 콜백 포함)에는 아무것도 잡지 않는 인라인 콜백(`values.map((count) => …)`)을 두지 않는다. React Compiler가 모듈 함수 `_temp`로 빼내 UI 스레드가 worklet이 아닌 함수를 불러 멈춘다([facebook/react#32580](https://github.com/facebook/react/issues/32580)). 바꾼 배열은 렌더에서 만들어 넘기거나 모듈 수준 `'worklet'` 함수 안에서 돈다(`completion-hour-chart`).
 4. **멈춤 조건 하나.** 꾸밈 프레임 콜백·`withRepeat`는 `useIsAnimationActive()`(화면 포커스 + 앱 앞 + 모션 줄이기)로 켜고 끈다. 값을 모으는 프레임 콜백·재생 위치는 투명 시트·제어 센터(`inactive`)에도 이어져야 해서 `useIsAppInBackground()`일 때만 멈춘다.
 5. **크기.** Skia 2.14의 `Canvas onSize`는 멈출 수 없는 프레임 콜백으로 매 프레임 잰다. 감싼 View의 `onLayout`에서 shared value로 `set`한다(JS 값이 필요하면 `useLayoutSize`). `onSize`는 이미 프레임마다 그리는 Canvas에서만 쓴다.
 6. **품질.** 기기 등급별 입자 상한을 지킨다(날씨는 `weather-scene-particles.geometry.ts`의 `PARTICLE_BUDGETS`, 저사양은 `lowEndCap`). 그린 화면을 다시 읽는 셰이더(`BackdropFilter`, 무더위 아지랑이)는 저사양(`isLowEndDevice`)에서 끈다.
 7. **Canvas 안은 context가 없다.** Skia는 자기 reconciler로 그려 `<Canvas>`의 자식이 React context를 받지 못한다. 자식(레이어)에서 DI·i18n·router 같은 context 훅을 부르지 않고, Canvas 밖에서 읽어 props로 내린다. 테스트의 Skia mock은 Canvas의 자식을 DI 없이 그려 DI 훅을 부른 레이어를 실패시킨다(`src/testing/mocks/react-native-skia.test.tsx`). i18n·router·theme context는 비우지 못해 기기에서 확인한다.
+8. **세 층으로 나눈다.** 새 그림은 좌표, 그리기, 움직임을 다른 파일에 둔다. 본보기는 피드 달력의 완료 표시다.
+   - 좌표(`utils/{x}.geometry.ts`): 모델을 받아 수만 돌려주는 순수 함수다. Skia에서는 `mix` 같은 계산만 쓰고 네이티브 객체를 만들지 않으며, 표로 테스트한다. 돌리고 자르는 일은 `canvas.rotate`와 셰이더에 맡겨 비율만 준다. 상태가 여럿이면 `match(status).exhaustive()`로 가르고 상태마다 함수 하나다. 치수는 이름 있는 비율, 각도는 이름에 단위를 넣은 도(`…_DEGREES`)로 적고 `toRadians`로 바꾼다.
+   - 그리기(`components/…-pictures.ts`): `recordPicture((brush) => …)`로 좌표를 `SkPicture`에 기록한다. 붓이 canvas와 네이티브 객체의 수명을 맡고 React를 모른다.
+   - 움직임(컴포넌트): 그림의 수명과 shared value만 갖는다. 움직일지는 순수 함수(`shouldWind`)에 묻는다.
 
 ## 확인
 

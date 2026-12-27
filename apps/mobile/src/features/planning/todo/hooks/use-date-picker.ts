@@ -3,7 +3,7 @@ import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context'
 import { useMemo, useReducer } from 'react';
 import { match } from 'ts-pattern';
 
-import { type CalendarDayCell, getPickerMonthWeeks } from '../utils/calendar-month.view-model';
+import { type CalendarDayCell, getMonthWeeks } from '../utils/calendar-month.view-model';
 
 interface DatePickerState {
   selectedDateKey: DateKey;
@@ -55,7 +55,7 @@ export function useDatePicker({ initialDateKey }: UseDatePickerOptions): DatePic
 
   // 달·언어가 같으면 칸 글자를 다시 만들지 않아 날짜를 눌러도 Intl을 부르지 않는다
   const weeks = useMemo(
-    () => getPickerMonthWeeks(state.displayMonthKey, { locale, timezone }),
+    () => getMonthWeeks(state.displayMonthKey, { locale, timezone }),
     [state.displayMonthKey, locale, timezone],
   );
   return {

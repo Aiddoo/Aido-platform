@@ -1,25 +1,17 @@
 import '@src/shared/i18n/init';
-import { writeStoredValue } from '@src/shared/storage/define-stored-value';
-import {
-  createMemoryObservableSyncStorage,
-  createRouteParamsFake,
-  createTestDi,
-  setupFakeTimersPerTest,
-} from '@src/testing/core';
+import type { DateKey } from '@src/shared/date/date-key';
+import { setupFakeTimersPerTest } from '@src/testing/core';
+import { createDateKey } from '@src/testing/date-key';
 import { renderScreen } from '@src/testing/render';
-import { act, fireEvent, screen } from '@testing-library/react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { type ComponentProps, useState } from 'react';
 
-import {
-  type CalendarViewMode,
-  calendarViewModeStoredValue,
-} from '../../schemas/calendar-view-mode-storage.schema';
+import type { CalendarViewMode } from '../../schemas/calendar-view-mode-storage.schema';
 import { Calendar } from './calendar';
 import { CALENDAR_CENTER_PAGE } from './calendar-pager';
 
 // 오늘과 겹치지 않게 지난 해의 날을 고른다
-const SELECTED_DATE = '2020-03-11';
-const DAYS_PER_MONTH_PAGE = 42;
+const SELECTED_DATE = createDateKey('2020-03-11');
 // iPad 13 QA에서 잰 폭: 전체 화면 목록 칸 400, 사이드바를 연 목록 칸 680(400 + 사이드바 280), 윈도우형 700 창의 목록 칸 320
 const FULL_SCREEN_PAGE_WIDTH_PT = 400;
 const SIDEBAR_LIST_WIDTH_PT = 680;
@@ -33,23 +25,33 @@ const WIDTH_CHANGES = [
   { name: '여러 번 연달아', firstWidth: 400, nextWidths: [374, 320, 680, 320, 374, 400] },
 ];
 
-async function renderCalendar(
-  viewMode: CalendarViewMode,
-  params: Record<string, string> = { date: SELECTED_DATE },
-) {
-  createRouteParamsFake(params);
-  const syncStorage = createMemoryObservableSyncStorage();
-  writeStoredValue(syncStorage, calendarViewModeStoredValue, viewMode);
-  await renderScreen(<Calendar />, {
-    di: createTestDi({ ports: { syncStorage } }),
+type CalendarHostProps = Pick<ComponentProps<typeof Calendar>, 'value' | 'onChange' | 'view'>;
+
+/** 알린 날을 그대로 고른 날로 돌려주는 쓰는 쪽 */
+function CalendarHost({ value: initialValue, onChange, view }: CalendarHostProps) {
+  const [value, setValue] = useState(initialValue);
+
+  return (
+    <Calendar
+      value={value}
+      onChange={(next) => {
+        onChange(next);
+        setValue(next);
+      }}
+      view={view}
+      onViewChange={jest.fn()}
+      views={VIEW_MODES}
+    />
+  );
+}
+
+async function renderCalendar(view: CalendarViewMode, value: DateKey = SELECTED_DATE) {
+  const onChange = jest.fn<void, [DateKey]>();
+  await renderScreen(<CalendarHost value={value} onChange={onChange} view={view} />, {
     withLocalDate: true,
   });
 
-  return { syncStorage };
-}
-
-function countRouteParamsReads() {
-  return jest.mocked(useLocalSearchParams).mock.calls.length;
+  return { onChange };
 }
 
 function getPager() {
@@ -100,19 +102,17 @@ async function resizePagerAfterStaleScrollEnd({
 }
 
 describe('Calendar', () => {
-  it('월 보기에서 다른 날을 누르면 그 날을 URL에 담고 선택을 옮긴다', async () => {
+  it('월 보기에서 다른 날을 누르면 그 날을 알리고 선택을 옮긴다', async () => {
     // Given
-    await renderCalendar('month');
-    jest.mocked(useLocalSearchParams).mockClear();
+    const { onChange } = await renderCalendar('month');
 
     // When
     await fireEvent.press(screen.getByRole('button', { name: '2020년 3월 12일' }));
 
     // Then
-    expect(router.setParams).toHaveBeenCalledWith({ date: '2020-03-12' });
+    expect(onChange.mock.calls).toEqual([['2020-03-12']]);
     expect(screen.getByRole('button', { name: '2020년 3월 12일' })).toBeSelected();
     expect(screen.getByRole('button', { name: '2020년 3월 11일' })).not.toBeSelected();
-    expect(countRouteParamsReads()).toBeLessThan(DAYS_PER_MONTH_PAGE);
   });
 
   it.each<{ viewMode: CalendarViewMode; name: string; date: string }>([
@@ -122,13 +122,13 @@ describe('Calendar', () => {
     { viewMode: 'month', name: '다음 달', date: '2020-04-01' },
   ])('$viewMode 보기의 "$name" 버튼은 이름대로 옮긴다', async ({ viewMode, name, date }) => {
     // Given
-    await renderCalendar(viewMode);
+    const { onChange } = await renderCalendar(viewMode);
 
     // When
     await fireEvent.press(screen.getByRole('button', { name }));
 
     // Then
-    expect(router.setParams).toHaveBeenCalledWith({ date });
+    expect(onChange).toHaveBeenLastCalledWith(date);
   });
 
   describe('창 폭이 바뀔 때', () => {
@@ -138,7 +138,7 @@ describe('Calendar', () => {
       '$viewMode 보기에서 폭을 $name 바꿔도 날짜를 바꾸지 않고 고른 날의 쪽을 보인다',
       async ({ viewMode, firstWidth, nextWidths }) => {
         // Given
-        await renderCalendar(viewMode);
+        const { onChange } = await renderCalendar(viewMode);
         await layoutPager(firstWidth);
 
         // When
@@ -155,7 +155,7 @@ describe('Calendar', () => {
 
         // Then
         // 고치기 전에는 쪽 × 옛 폭 ÷ 새 폭인 쪽(400 → 320이면 325쪽, 65주 뒤)을 골랐다
-        expect(router.setParams).not.toHaveBeenCalled();
+        expect(onChange).not.toHaveBeenCalled();
         expect(screen.getByRole('button', { name: '2020년 3월 11일' })).toBeSelected();
       },
     );
@@ -163,51 +163,58 @@ describe('Calendar', () => {
     describe('오늘이 2026-11-13이면', () => {
       setupFakeTimersPerTest({ now: new Date(2026, 10, 13, 9) });
 
-      it.each<{ viewMode: CalendarViewMode; date: string }>([
-        { viewMode: 'week', date: '2026-11-25' },
-        { viewMode: 'month', date: '2027-01-15' },
+      it.each<{ viewMode: CalendarViewMode; date: DateKey }>([
+        { viewMode: 'week', date: createDateKey('2026-11-18') },
+        { viewMode: 'month', date: createDateKey('2026-12-15') },
       ])(
         "$viewMode 보기에서 '오늘'로 넘기는 사이 폭이 바뀌어도 오늘이 있는 쪽을 보인다",
         async ({ viewMode, date }) => {
           // Given
-          // 오늘 쪽이 고른 쪽보다 두 쪽 앞이라 '오늘'은 넘기는 애니메이션으로 간다
-          await renderCalendar(viewMode, { date });
+          // 오늘 쪽이 고른 쪽의 바로 앞이라 '오늘'은 넘기는 애니메이션으로 간다
+          await renderCalendar(viewMode, date);
           await layoutPager(FULL_SCREEN_PAGE_WIDTH_PT);
 
           // When
           // 넘기기가 이미 좁아진 뷰포트에서 끝나 옛 폭 목록이 스크롤 끝을 보낸 뒤 새 폭으로 바뀐다
           await fireEvent.press(screen.getByText('오늘'));
           await resizePagerAfterStaleScrollEnd({
-            page: CALENDAR_CENTER_PAGE - 2,
+            page: CALENDAR_CENTER_PAGE - 1,
             fromWidth: FULL_SCREEN_PAGE_WIDTH_PT,
             toWidth: WINDOWED_PAGE_WIDTH_PT,
           });
 
           // Then
-          // 고치기 전에는 258 × 400 ÷ 320 → 323쪽을 골랐다
+          // 고치기 전에는 259 × 400 ÷ 320 → 324쪽을 골랐다
           expect(screen.getByRole('button', { name: '2026년 11월 13일' })).toBeSelected();
         },
       );
 
-      it("윈도우형으로 바꾸는 사이 옛 목록이 알린 쪽이 반영되지 않아도 '오늘'을 누르면 오늘이 있는 주를 보인다", async () => {
+      it('윈도우형으로 바꾸는 사이 옛 목록이 알린 쪽이 반영되지 않아도 오늘이 있는 주를 보인다', async () => {
         // Given
         // iPad QA처럼 오늘을 보던 400 폭 목록이 사이드바를 연 목록 폭(680) 뷰포트에서 스크롤 끝을 보내고,
         // 같은 순간 피드 링크가 날짜를 오늘로 다시 열어 고른 날짜는 그대로 오늘이다
-        await renderCalendar('week', {});
+        await renderScreen(
+          <Calendar
+            value={createDateKey('2026-11-13')}
+            onChange={jest.fn()}
+            view="week"
+            onViewChange={jest.fn()}
+            views={VIEW_MODES}
+          />,
+          { withLocalDate: true },
+        );
         await layoutPager(FULL_SCREEN_PAGE_WIDTH_PT);
-        await act(async () => {
-          getPager().props.onMomentumScrollEnd(
-            createScrollEndEvent({
-              offsetX: CALENDAR_CENTER_PAGE * FULL_SCREEN_PAGE_WIDTH_PT,
-              viewportWidth: SIDEBAR_LIST_WIDTH_PT,
-            }),
-          );
-          router.setParams({ date: undefined });
-        });
-        await layoutPager(WINDOWED_PAGE_WIDTH_PT);
+        await fireEvent(
+          getPager(),
+          'momentumScrollEnd',
+          createScrollEndEvent({
+            offsetX: CALENDAR_CENTER_PAGE * FULL_SCREEN_PAGE_WIDTH_PT,
+            viewportWidth: SIDEBAR_LIST_WIDTH_PT,
+          }),
+        );
 
         // When
-        await fireEvent.press(screen.getByText('오늘'));
+        await layoutPager(WINDOWED_PAGE_WIDTH_PT);
 
         // Then
         // 고치기 전에는 머리가 '11월 2주차'인 채 260 × 400 ÷ 680 → 153쪽(2024-10-20 주)이 남았다

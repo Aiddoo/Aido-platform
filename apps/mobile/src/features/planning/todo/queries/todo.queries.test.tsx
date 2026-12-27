@@ -4,9 +4,11 @@ import { FORECAST_DAYS } from '@src/features/weather/constants/weather.constants
 import { MINUTE_MS } from '@src/shared/constants/time-units';
 import {
   addDaysToDateKey,
+  addMonthsToDateKey,
   diffDateKeysInDays,
   getCalendarWeek,
   getIsoWeekDateRange,
+  getMonthStartDateKey,
   type DateKey,
 } from '@src/shared/date/date-key';
 import { createHttpClientStub, createTestDi, createTestQueryClient } from '@src/testing/core';
@@ -22,9 +24,9 @@ import {
   createTodoListResponseDto,
 } from '../__tests__/todo.fixtures';
 import type { DailyCompletionRange } from '../domains/daily-completion.model';
-import { useCalendarCompletions } from '../hooks/use-calendar-completions';
 import {
   useGetDailyCompletionsInRangeQueriesOptions,
+  useGetDailyCompletionsQueryOptions,
   useGetTodosByDateQueryOptions,
 } from './todo.queries';
 
@@ -102,15 +104,23 @@ describe('useGetDailyCompletionsInRangeQueriesOptions', () => {
       const renderRange = (dateRange: DailyCompletionRange) =>
         renderScreenHook(() => useQueries(useGetDailyCompletionsInRangeQueriesOptions(dateRange)), {
           di,
+          withLocalDate: true,
         });
 
       // When
       const widget = await renderRange(widgetRange);
-      const calendar = await renderScreenHook(() => useCalendarCompletions({ dateKey: todayKey }), {
-        di,
-      });
-      await waitFor(() =>
-        expect(Object.keys(calendar.result.current.completions)).not.toHaveLength(0),
+      const month = getMonthStartDateKey(todayKey);
+      await renderScreenHook(
+        () => ({
+          shown: useQuery(useGetDailyCompletionsQueryOptions({ month })),
+          previous: useQuery(
+            useGetDailyCompletionsQueryOptions({ month: addMonthsToDateKey(month, -1) }),
+          ),
+          next: useQuery(
+            useGetDailyCompletionsQueryOptions({ month: addMonthsToDateKey(month, 1) }),
+          ),
+        }),
+        { di, withLocalDate: true },
       );
       await waitFor(() => expect(httpClient.get).toHaveBeenCalledTimes(3));
       const weekly = await renderRange(weeklyRange);

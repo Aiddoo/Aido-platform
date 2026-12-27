@@ -48,6 +48,17 @@ output.ids = {
     // src/features/planning/todo/components/todo-search-list.tsx
     searchResult: (todoId) => 'todo-search-result-' + todoId,
   },
+  // src/features/planning/todo/components/calendar/calendar-title-bar.tsx(보기 전환),
+  // src/features/planning/todo/components/calendar/calendar-year-pager.tsx(올해의 달)
+  calendar: {
+    viewTab: (view) => 'calendar-view-' + view,
+    yearMonth: (month) =>
+      'calendar-year-month-' +
+      new Date().getFullYear() +
+      '-' +
+      String(month).padStart(2, '0') +
+      '-01',
+  },
   // src/features/engagement/comment/components/todo-comment-form.tsx(작성 칸은 이어 쓰기 순서마다 index),
   // src/features/engagement/comment/components/todo-comment-item.tsx(본문·좋아요)
   comment: {
@@ -144,6 +155,10 @@ output.labels = {
     openSearch: '할 일 검색|Search to-dos',
     searchField: '\\s*(할 일 제목으로 검색|Search to-do titles)',
     undo: '되돌리기|Undo',
+  },
+  // src/shared/i18n/locales/*/common.json calendar(달력 제목 줄의 화살표)
+  calendar: {
+    nextMonth: '다음 달|Next month',
   },
   // src/shared/i18n/locales/*/notification.json permission(기기 알림 권한 줄)
   notification: {

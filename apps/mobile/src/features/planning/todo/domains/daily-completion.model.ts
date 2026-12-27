@@ -1,28 +1,45 @@
 import { completionRate, isAllCompleted } from '@aido/api/vocabulary';
+import { MONTHS_PER_YEAR } from '@src/shared/constants/time-units';
 import {
   addMonthsToDateKey,
   dateKeySchema,
   getCalendarWeek,
   getMonthEndDateKey,
   getMonthStartDateKey,
+  getYearStartDateKey,
   type DateKey,
 } from '@src/shared/date/date-key';
 import { completionRateSchema } from '@src/shared/domains/completion-rate.model';
-import { orderBy, uniq } from 'es-toolkit';
+import { groupBy, keyBy, orderBy, uniqBy } from 'es-toolkit';
 import { z } from 'zod';
 
 import type { TodoDeletion } from './todo-deletion.model';
 import { type Todo, TodoPolicy } from './todo.model';
 
-const dailyCompletionSummarySchema = z.object({
+export const categoryCompletionSchema = z.object({
+  categoryId: z.int(),
+  color: z.string(),
+  totalTodos: z.int().min(0),
+  completedTodos: z.int().min(0),
+});
+export type CategoryCompletion = z.infer<typeof categoryCompletionSchema>;
+
+export const dailyCompletionSummarySchema = z.object({
   date: dateKeySchema,
   totalTodos: z.int().min(0),
   completedTodos: z.int().min(0),
   isComplete: z.boolean(),
   completionRate: completionRateSchema,
-  categoryColors: z.array(z.string()),
+  /** 그날 할 일이 있는 카테고리마다 센 수. 서버도 앱도 categoryId 오름차순이라 같은 날을 다시 받아도 같은 값이다 */
+  categoryBreakdown: z.array(categoryCompletionSchema),
 });
 export type DailyCompletionSummary = z.infer<typeof dailyCompletionSummarySchema>;
+
+/** untouched 하나도 끝내지 않음, partial 섞임, complete 모두 끝냄 */
+export type CompletionStatus = 'untouched' | 'partial' | 'complete';
+
+/** 날짜 key로 찾는 완료 기록. 할 일이 없는 날은 없다 */
+export type CompletionsByDate = Record<string, DailyCompletionSummary>;
 
 export const dailyCompletionsResultSchema = z.object({
   completions: z.array(dailyCompletionSummarySchema),
@@ -41,6 +58,16 @@ export function getCompletionMonthRange(month: DateKey): DailyCompletionRange {
   return {
     startDate: getCalendarWeek(getMonthStartDateKey(month)).startDateKey,
     endDate: getCalendarWeek(getMonthEndDateKey(month)).endDateKey,
+  };
+}
+
+/** 한 해(그 해 1월 1일)의 완료 기록으로 받는 범위. 달과 달리 앞뒤 주를 채우지 않는다 */
+export function getCompletionYearRange(year: DateKey): DailyCompletionRange {
+  const startDate = getYearStartDateKey(year);
+
+  return {
+    startDate,
+    endDate: getMonthEndDateKey(addMonthsToDateKey(startDate, MONTHS_PER_YEAR - 1)),
   };
 }
 
@@ -66,15 +93,56 @@ export function getCompletionMonthsCovering(range: DailyCompletionRange): [DateK
   return coveringMonth == null ? months : [coveringMonth];
 }
 
-/** 서버는 GROUP BY 순서로 색을 모아 응답마다 순서가 바뀔 수 있다. 서버 값도 목록에서 계산한 값도 같은 순서로 두면 같은 날을 다시 받아도 달력이 다시 그려지지 않는다 */
-export function getDistinctCategoryColors(colors: readonly string[]): string[] {
-  return uniq(colors).sort();
+/** 서버처럼 categoryId 오름차순이다 */
+function countTodosByCategory(todos: readonly Todo[]): CategoryCompletion[] {
+  const todosByCategory = groupBy(todos, (todo) => todo.category.id);
+  const categories = uniqBy(
+    todos.map((todo) => todo.category),
+    (category) => category.id,
+  );
+  const counts = categories.map(({ id, color }) => {
+    const categoryTodos = todosByCategory[id] ?? [];
+    return {
+      categoryId: id,
+      color,
+      totalTodos: categoryTodos.length,
+      completedTodos: categoryTodos.filter((todo) => todo.completed).length,
+    };
+  });
+
+  return orderBy(counts, [(count) => count.categoryId], ['asc']);
+}
+
+/** 지운 할 일을 그 카테고리에서 뺀다. 하나도 남지 않은 카테고리는 서버 응답처럼 목록에서 빠진다 */
+function subtractRemovedTodos(
+  categories: readonly CategoryCompletion[],
+  removedTodos: readonly Todo[],
+): CategoryCompletion[] {
+  const removedCounts = keyBy(countTodosByCategory(removedTodos), (count) => count.categoryId);
+
+  return categories.flatMap((category) => {
+    const removed = removedCounts[category.categoryId];
+    if (removed == null) {
+      return [category];
+    }
+    const totalTodos = category.totalTodos - removed.totalTodos;
+    if (totalTodos <= 0) {
+      return [];
+    }
+    return [
+      {
+        ...category,
+        totalTodos,
+        completedTodos: Math.max(category.completedTodos - removed.completedTodos, 0),
+      },
+    ];
+  });
 }
 
 function createDailyCompletionSummary(
   summary: Pick<
     DailyCompletionSummary,
-    'date' | 'totalTodos' | 'completedTodos' | 'categoryColors'
+    'date' | 'totalTodos' | 'completedTodos' | 'categoryBreakdown'
   >,
 ): DailyCompletionSummary {
   const { totalTodos, completedTodos } = summary;
@@ -98,6 +166,28 @@ function withCompletions(
 }
 
 export const DailyCompletionPolicy = {
+  getStatus(completion: DailyCompletionSummary): CompletionStatus {
+    if (completion.isComplete) {
+      return 'complete';
+    }
+    return completion.completedTodos === 0 ? 'untouched' : 'partial';
+  },
+
+  /** 할 일이 많은 순서이고, 같으면 categoryId 순서다 */
+  getCategoriesByTodoCount(completion: DailyCompletionSummary): CategoryCompletion[] {
+    return orderBy(
+      completion.categoryBreakdown,
+      [(category) => category.totalTodos, (category) => category.categoryId],
+      ['desc', 'asc'],
+    );
+  },
+
+  /** 그날을 대표하는 카테고리. 할 일이 없는 날은 없음이다 */
+  findLargestCategory(completion: DailyCompletionSummary): CategoryCompletion | null {
+    const [largest] = this.getCategoriesByTodoCount(completion);
+    return largest ?? null;
+  },
+
   withTodoDailyCompletion(
     result: DailyCompletionsResult,
     date: DateKey,
@@ -117,12 +207,11 @@ export const DailyCompletionPolicy = {
       date,
       totalTodos: dayTodos.length,
       completedTodos: dayTodos.filter((todo) => todo.completed).length,
-      categoryColors: getDistinctCategoryColors(dayTodos.map((todo) => todo.category.color)),
+      categoryBreakdown: countTodosByCategory(dayTodos),
     });
     return withCompletions(result, [...others, dayCompletion]);
   },
 
-  // 서버 완료 기록에서 지우기로 한 할 일을 뺀다. 남은 할 일의 색은 알 수 없어 그날이 비지 않으면 색은 그대로 둔다
   withoutDeletedTodos(
     result: DailyCompletionsResult,
     deletions: readonly TodoDeletion[],
@@ -140,7 +229,7 @@ export const DailyCompletionPolicy = {
           date: completion.date,
           totalTodos,
           completedTodos: Math.max(completion.completedTodos - removedCompleted, 0),
-          categoryColors: completion.categoryColors,
+          categoryBreakdown: subtractRemovedTodos(completion.categoryBreakdown, removed),
         }),
       ];
     });

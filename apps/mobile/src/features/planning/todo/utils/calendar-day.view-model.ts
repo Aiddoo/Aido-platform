@@ -41,7 +41,7 @@ interface MonthViewDayInput {
   todayKey: DateKey;
 }
 
-/** 피드 달력 칸의 선택·글자색·오늘 강조. 날짜 키만 비교해 칸마다 날짜를 다시 읽지 않는다 */
+/** 피드 달력 칸의 선택·오늘·글자색. 날짜 키만 비교해 칸마다 날짜를 다시 읽지 않는다 */
 export function getMonthViewDayState({
   dateKey,
   dayOfWeek,
@@ -53,26 +53,10 @@ export function getMonthViewDayState({
 
   return {
     isSelected,
-    dayType: getMonthViewDayType({ dayOfWeek, isSelected, isToday }),
-    isTodayHighlighted: !isSelected && isToday,
+    isToday,
+    // 피드 달력은 오늘을 고리로 알려 글자색은 그 요일의 색 그대로다
+    dayType: getPickerDayType({ dayOfWeek, isSelected, isToday: false }),
   };
-}
-
-/** 피드 달력은 주말 색이 오늘보다 앞선다 */
-function getMonthViewDayType({ dayOfWeek, isSelected, isToday }: DayTypeInput): CalendarDayType {
-  if (isSelected) {
-    return 'selected';
-  }
-  if (dayOfWeek === DAY_OF_WEEK_MAP.SUN) {
-    return 'sunday';
-  }
-  if (dayOfWeek === DAY_OF_WEEK_MAP.SAT) {
-    return 'saturday';
-  }
-  if (isToday) {
-    return 'today';
-  }
-  return 'default';
 }
 
 export const DAY_TYPE_COLOR = {

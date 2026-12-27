@@ -15,7 +15,6 @@ import { toNullableInstant } from '@src/shared/date/instant';
 import {
   type DailyCompletionsResult,
   type DailyCompletionSummary,
-  getDistinctCategoryColors,
 } from '../domains/daily-completion.model';
 import type { TodoDetails } from '../domains/todo-details.model';
 import type { TodoListResult } from '../domains/todo-list.model';
@@ -68,7 +67,14 @@ function toDailyCompletionSummary(dto: DailyCompletionSummaryDto): DailyCompleti
     completedTodos: dto.completedTodos,
     isComplete: dto.isComplete,
     completionRate: dto.completionRate,
-    categoryColors: getDistinctCategoryColors(dto.categoryColors),
+    categoryBreakdown: dto.categoryBreakdown.map(
+      ({ categoryId, color, totalTodos, completedTodos }) => ({
+        categoryId,
+        color,
+        totalTodos,
+        completedTodos,
+      }),
+    ),
   };
 }
 

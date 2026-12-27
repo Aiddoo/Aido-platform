@@ -76,7 +76,7 @@ const createCompletions = (totalTodos: number, completedTodos: number): DailyCom
       completedTodos,
       isComplete: totalTodos > 0 && totalTodos === completedTodos,
       completionRate: totalTodos > 0 ? Math.round((completedTodos / totalTodos) * 100) : 0,
-      categoryColors: [RED],
+      categoryBreakdown: [{ categoryId: 1, color: RED, totalTodos, completedTodos }],
     },
   ],
   totalCompleteDays: totalTodos > 0 && totalTodos === completedTodos ? 1 : 0,

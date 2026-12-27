@@ -676,6 +676,59 @@ describe('할 일 쓰기의 낙관적 값과 렌더', () => {
   });
 });
 
+describe('할 일 쓰기와 한 해 완료 기록', () => {
+  const YEAR_KEY = TODO_QUERY_KEYS.completionsByYear({ year: createDateKey('2026-01-01') });
+
+  /** 한 해 보기를 열어 둔 적이 있어 그 기록이 캐시에 있다. 값은 받아 둔 달과 같다 */
+  async function renderFeedWithYear() {
+    const feed = await renderFeed();
+    feed.queryClient.setQueryData(
+      YEAR_KEY,
+      feed.queryClient.getQueryData(TODO_QUERY_KEYS.completionsByMonth({ month: MONTH })),
+    );
+    const yearDay = () =>
+      feed.queryClient
+        .getQueryData(YEAR_KEY)
+        ?.completions.find((completion) => completion.date === DAY);
+    return { ...feed, yearDay };
+  }
+
+  it('체크하면 한 해의 그날도 달과 같이 바뀌고, 실패하면 함께 돌아온다', async () => {
+    // Given
+    const { tap, settleWrites, failNextWrite, calendarDay, yearDay } = await renderFeedWithYear();
+    const before = yearDay();
+    failNextWrite();
+
+    // When
+    await tap((w) => w.toggleTodo.mutateAsync({ todoId: 1, body: { completed: true }, date: DAY }));
+    const optimistic = yearDay();
+    const optimisticMonth = calendarDay();
+    await settleWrites();
+
+    // Then
+    expect(optimistic?.completedTodos).toBe((before?.completedTodos ?? 0) + 1);
+    expect(optimistic).toEqual(optimisticMonth);
+    expect(yearDay()).toEqual(before);
+  });
+
+  it('지우고 보내기 전에도 한 해의 그날에서 빠진다', async () => {
+    // Given
+    const { di, listTodo, yearDay } = await renderFeedWithYear();
+    const todo = listTodo(1);
+    if (todo == null) {
+      throw new Error('할 일 1이 목록에 없다');
+    }
+    const totalBefore = yearDay()?.totalTodos ?? 0;
+
+    // When
+    await act(async () => di.todoDeletionSession.hold({ todo }, { holdMs: MINUTE_MS }));
+
+    // Then
+    expect(yearDay()?.totalTodos).toBe(totalBefore - 1);
+    di.todoDeletionSession.dispose();
+  });
+});
+
 describe('할 일 쓰기의 되돌리기와 겹친 쓰기', () => {
   it('지우고 보내기 전에 화면들이 다시 받아도 서버에 남은 할 일이 돌아오지 않는다', async () => {
     // Given

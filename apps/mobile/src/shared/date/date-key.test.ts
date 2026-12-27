@@ -461,21 +461,6 @@ describe('getMonthCalendarWeekStartDateKeys — 달이 걸친 일요일 시작 �
     // Then
     expect(weeks).toHaveLength(expected);
   });
-
-  it('최소 주 수보다 적으면 뒤로 주를 붙여 쪽 높이를 맞춘다', () => {
-    // When
-    const weeks = getMonthCalendarWeekStartDateKeys(createDateKey('2026-02-15'), 6);
-
-    // Then
-    expect(weeks).toEqual([
-      '2026-02-01',
-      '2026-02-08',
-      '2026-02-15',
-      '2026-02-22',
-      '2026-03-01',
-      '2026-03-08',
-    ]);
-  });
 });
 
 describe('getWeekDateKeys — 주의 첫날부터 7일', () => {

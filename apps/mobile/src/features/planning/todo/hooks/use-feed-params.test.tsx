@@ -37,7 +37,7 @@ describe('useFeedFriendId', () => {
     expect(result.current[0]).toBeUndefined();
   });
 
-  it('친구를 바꾸면 이전 할 일 선택·댓글·요청 상태를 지우고 날짜는 건드리지 않는다', async () => {
+  it('친구를 바꾸면 이전 할 일 선택·댓글·요청 상태·한 해 보기를 지우고 날짜는 건드리지 않는다', async () => {
     // Given
     mockedUseLocalSearchParams.mockReturnValue({ date: '2026-10-23', todoId: '5' });
     const { result } = await renderHook(() => useFeedFriendId());
@@ -52,6 +52,7 @@ describe('useFeedFriendId', () => {
       comment: undefined,
       sort: undefined,
       action: undefined,
+      view: undefined,
     });
   });
 

@@ -66,7 +66,7 @@ describe('getMonthViewDayState', () => {
     ['선택된 날짜는 항상 selected', keys('2025-03-23', '2025-03-23'), 'selected'],
     ['일요일이고 선택되지 않으면 sunday', keys('2025-03-23', '2025-03-17'), 'sunday'],
     ['토요일이고 선택되지 않으면 saturday', keys('2025-03-22', '2025-03-17'), 'saturday'],
-    ['오늘이고 주말이 아니고 선택되지 않으면 today', keys('2025-03-20', '2025-03-17'), 'today'],
+    ['오늘은 고리로 알려 글자색은 평일과 같다', keys('2025-03-20', '2025-03-17'), 'default'],
     ['평일이고 선택되지 않고 오늘이 아니면 default', keys('2025-03-17', '2025-03-18'), 'default'],
     [
       '오늘이 일요일이어도 월 달력에서는 sunday가 today보다 우선',
@@ -87,15 +87,15 @@ describe('getMonthViewDayState', () => {
   });
 
   it.each([
-    ['오늘이고 선택되지 않으면 오늘을 강조한다', keys('2025-03-20', '2025-03-17'), true, false],
-    ['오늘이 선택되면 선택으로만 칠한다', keys('2025-03-20', '2025-03-20'), false, true],
-    ['오늘이 아닌 날은 강조하지 않는다', keys('2025-03-18', '2025-03-17'), false, false],
-  ])('%s', (_title, params, isTodayHighlighted, isSelected) => {
+    ['고르지 않은 오늘', keys('2025-03-20', '2025-03-17'), true, false],
+    ['고른 오늘은 둘 다다', keys('2025-03-20', '2025-03-20'), true, true],
+    ['오늘도 고른 날도 아닌 날', keys('2025-03-18', '2025-03-17'), false, false],
+  ])('%s', (_title, params, isToday, isSelected) => {
     // When
     const result = getMonthViewDayState(params);
 
     // Then
-    expect(result.isTodayHighlighted).toBe(isTodayHighlighted);
+    expect(result.isToday).toBe(isToday);
     expect(result.isSelected).toBe(isSelected);
   });
 });

@@ -28,6 +28,7 @@ import {
   settleTodoBatchWrite,
   settleTodoEdit,
   settleTodoWrite,
+  shouldPersistCompletionMonth,
   shouldPersistTodosByDate,
   syncDailyCompletionWithList,
   updateCachedTodo,
@@ -562,7 +563,7 @@ describe('todo-cache', () => {
             completedTodos: 0,
             isComplete: false,
             completionRate: 0,
-            categoryColors: [],
+            categoryBreakdown: [],
           },
         ],
       });
@@ -615,6 +616,25 @@ describe('todo-cache', () => {
       // Then
       expect(monthEnd).toBe(true);
       expect(yearEnd).toBe(true);
+    });
+  });
+
+  describe('shouldPersistCompletionMonth', () => {
+    it.each([
+      { name: '지지난달', month: '2026-11-01', expected: false },
+      { name: '지난달', month: '2026-12-01', expected: true },
+      { name: '이번 달', month: '2027-01-01', expected: true },
+      { name: '다음 달', month: '2027-02-01', expected: true },
+      { name: '다다음 달', month: '2027-03-01', expected: false },
+    ])('해가 바뀐 1월에 $name의 기록을 기기에 남기는지는 $expected다', ({ month, expected }) => {
+      // When
+      const result = shouldPersistCompletionMonth({
+        month: createDateKey(month),
+        todayKey: createDateKey('2027-01-31'),
+      });
+
+      // Then
+      expect(result).toBe(expected);
     });
   });
 

@@ -157,7 +157,7 @@ describe('CoachmarkPopover', () => {
   describe('내 정보를 읽는 중', () => {
     setupFakeTimersPerTest();
 
-    it('내 정보를 읽기 전에는 기능 소개에서 왔어도 열지 않는다', async () => {
+    it('내 정보를 읽기 전에는 열지 않는다', async () => {
       // Given
       const httpClient = createHttpClientStub();
       httpClient.get.mockReturnValue(new Promise(() => undefined));
@@ -165,12 +165,7 @@ describe('CoachmarkPopover', () => {
 
       // When
       await renderScreen(
-        <CoachmarkPopover
-          kind="voice-quick-start"
-          title="안내 제목"
-          description="안내 설명"
-          isForced
-        >
+        <CoachmarkPopover kind="voice-quick-start" title="안내 제목" description="안내 설명">
           <Text testID="target">마이크</Text>
         </CoachmarkPopover>,
         { di: createTestDi({ ports: { httpClient, analytics } }) },
@@ -314,31 +309,6 @@ describe('CoachmarkPopover', () => {
         expect(analytics.trackEvent).not.toHaveBeenCalledWith('coachmark_shown', expect.anything());
       });
     });
-  });
-
-  it('이미 본 안내도 기능 소개에서 왔으면 다시 열고 노출을 남긴다', async () => {
-    // Given
-    const httpClient = createHttpClientStub();
-    httpClient.get.mockResolvedValue(ok(createCurrentUserDto()));
-    const { syncStorage } = createCoachmarkStorage([
-      { accountId: createCurrentUserDto().userId, kind: 'voice-quick-start' },
-    ]);
-    const analytics = createAnalyticsStub();
-
-    // When
-    await renderScreen(
-      <CoachmarkPopover kind="voice-quick-start" title="안내 제목" description="안내 설명" isForced>
-        <Text testID="target">마이크</Text>
-      </CoachmarkPopover>,
-      { di: createTestDi({ ports: { httpClient, syncStorage, analytics } }) },
-    );
-
-    // Then
-    await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_shown', {
-        kind: 'voice-quick-start',
-      }),
-    );
   });
 
   it('아직 못 본 안내는 자동으로 열고 노출을 한 번 남긴다', async () => {

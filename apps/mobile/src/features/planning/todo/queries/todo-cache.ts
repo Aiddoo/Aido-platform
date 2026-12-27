@@ -3,7 +3,7 @@ import {
   invalidateTodoCategories,
 } from '@src/features/planning/category/queries/todo-category-cache';
 import { SECOND_MS } from '@src/shared/constants/time-units';
-import { addDaysToDateKey, type DateKey } from '@src/shared/date/date-key';
+import { addDaysToDateKey, type DateKey, diffDateKeysInMonths } from '@src/shared/date/date-key';
 import { mapInfiniteItems } from '@src/shared/query/cursor-page';
 import { isLastMutation } from '@src/shared/query/is-last-mutation';
 import { getExponentialBackoffMs } from '@src/shared/utils/get-exponential-backoff-ms';
@@ -18,13 +18,14 @@ import type {
   QueryKey,
   QueryState,
 } from '@tanstack/react-query';
-import { last } from 'es-toolkit';
+import { last, noop } from 'es-toolkit';
 import { isMatching, P } from 'ts-pattern';
 
 import {
   DailyCompletionPolicy,
   type DailyCompletionsResult,
   getCompletionMonthRange,
+  getCompletionYearRange,
 } from '../domains/daily-completion.model';
 import type { TodoDeletion } from '../domains/todo-deletion.model';
 import { type TodoDetails, TodoDetailsPolicy } from '../domains/todo-details.model';
@@ -33,13 +34,28 @@ import type { TodoOverview } from '../domains/todo-overview.model';
 import { createTodoDateSpan, type TodoDateSpan } from '../domains/todo-schedule.model';
 import type { TodoSearchPage } from '../domains/todo-search.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
-import { todoDateQueryKeySchema, todoMonthQueryKeySchema } from '../schemas/todo-query-key.schema';
+import {
+  todoDateQueryKeySchema,
+  todoMonthQueryKeySchema,
+  todoYearQueryKeySchema,
+} from '../schemas/todo-query-key.schema';
 import { TODO_MUTATION_KEYS } from './todo-mutation-keys';
 import { TODO_QUERY_KEYS } from './todo-query-keys';
 
 /** 다시 열 때 먼저 보일 어제·오늘·내일 목록만 기기에 남긴다. 둘러본 다른 날짜는 콜드 스타트 복원 크기만 키운다 */
 export function shouldPersistTodosByDate({ date, todayKey }: { date: DateKey; todayKey: DateKey }) {
   return addDaysToDateKey(todayKey, -1) <= date && date <= addDaysToDateKey(todayKey, 1);
+}
+
+/** 다시 열 때 먼저 보일 이번 달과 앞뒤 달의 완료 기록만 기기에 남긴다. `month`는 그 달 1일이다 */
+export function shouldPersistCompletionMonth({
+  month,
+  todayKey,
+}: {
+  month: DateKey;
+  todayKey: DateKey;
+}) {
+  return Math.abs(diffDateKeysInMonths(todayKey, month)) <= 1;
 }
 
 /** 서버는 X-Timezone 기준 오늘·내일 요약만 받는다. 자정을 넘긴 뒤 아직 바뀌지 않은 날짜로는 묻지 않는다 */
@@ -104,6 +120,19 @@ type TodoDetailsQueryOptions = QueryExecuteOptions<
   TodoDetails,
   ReturnType<typeof TODO_QUERY_KEYS.detail>
 >;
+
+type TodosByDateQueryOptions = QueryExecuteOptions<
+  TodoListResult,
+  DefaultError,
+  TodoListResult,
+  TodoListResult,
+  ReturnType<typeof TODO_QUERY_KEYS.listByDate>
+>;
+
+/** 고를 날의 할 일을 미리 받는다. 이미 받은 날은 묻지 않고, 실패는 그날 목록이 다시 받아 보인다 */
+export function prefetchTodosByDate(queryClient: QueryClient, options: TodosByDateQueryOptions) {
+  return queryClient.query(options).catch(noop);
+}
 
 /** 다른 기기가 바꿨을 수 있어 캐시가 신선해도 다시 받고, 같은 상세를 받는 중이면 그 요청을 함께 기다린다 */
 export function fetchFreshTodoDetails(queryClient: QueryClient, options: TodoDetailsQueryOptions) {
@@ -248,7 +277,7 @@ export function syncDailyCompletionWithList(queryClient: QueryClient, { date }: 
     return;
   }
   queryClient.setQueriesData<DailyCompletionsResult>(
-    completionMonthsFilter({ startDate: date, endDate: date }),
+    completionsFilter({ startDate: date, endDate: date }),
     (old) => old && DailyCompletionPolicy.withTodoDailyCompletion(old, date, list.todos),
   );
 }
@@ -262,9 +291,13 @@ function getKeyDate(queryKey: QueryKey) {
   return todoDateQueryKeySchema.safeParse(last(queryKey)).data?.date;
 }
 
-function getKeyMonthRange(queryKey: QueryKey) {
+function getKeyCompletionRange(queryKey: QueryKey) {
   const month = todoMonthQueryKeySchema.safeParse(last(queryKey)).data?.month;
-  return month == null ? null : getCompletionMonthRange(month);
+  if (month != null) {
+    return getCompletionMonthRange(month);
+  }
+  const year = todoYearQueryKeySchema.safeParse(last(queryKey)).data?.year;
+  return year == null ? null : getCompletionYearRange(year);
 }
 
 /** 접두사로 고르면 목록과 달력 범위가 섞여 데이터 모양을 확인하고 읽는다 */
@@ -274,12 +307,12 @@ function showsTodo(query: Pick<Query, 'state'>, todoId: number) {
   return todos.some((todo) => isMatching({ id: todoId }, todo));
 }
 
-/** 그 기간과 하루라도 겹치는 달의 완료 기록 */
-function completionMonthsFilter(span: TodoDateSpan) {
+/** 그 기간과 하루라도 겹치는 달과 해의 완료 기록 */
+function completionsFilter(span: TodoDateSpan) {
   return {
-    queryKey: TODO_QUERY_KEYS.completionMonths(),
+    queryKey: TODO_QUERY_KEYS.completions(),
     predicate: (query: Pick<Query, 'queryKey'>) => {
-      const range = getKeyMonthRange(query.queryKey);
+      const range = getKeyCompletionRange(query.queryKey);
       return range != null && range.startDate <= span.endDate && span.startDate <= range.endDate;
     },
   };
@@ -394,7 +427,7 @@ export async function beginTodoWrite(
       queryClient.cancelQueries({ queryKey: TODO_QUERY_KEYS.detail({ todoId }), exact: true }),
     todoId != null && queryClient.cancelQueries(searchesShowingTodoFilter(todoId)),
     isCompletionAffected &&
-      queryClient.cancelQueries(completionMonthsFilter({ startDate: date, endDate: date })),
+      queryClient.cancelQueries(completionsFilter({ startDate: date, endDate: date })),
   ]);
 
   return { sequence, startedWithOthers };
@@ -453,7 +486,7 @@ export function settleTodoWrite(
   }
   if (isCompletionAffected) {
     if (needsReconcile || !isCompletionCountable(queryClient, target.span)) {
-      filters.push(completionMonthsFilter(target.span));
+      filters.push(completionsFilter(target.span));
     }
     filters.push(widgetSummariesFilter(target.span));
   }
@@ -490,14 +523,13 @@ export function settleTodoEdit(
   const afterSpan = TodoPolicy.getDateSpan(after);
   const spans = isSameSpan(beforeSpan, afterSpan) ? [afterSpan] : [beforeSpan, afterSpan];
   const isCategoryChanged = before.category.id !== after.category.id;
-  const isCalendarChanged =
-    !isSameSpan(beforeSpan, afterSpan) || before.category.color !== after.category.color;
+  const isCalendarChanged = !isSameSpan(beforeSpan, afterSpan) || isCategoryChanged;
   const isPermissionInputChanged =
     before.completed !== after.completed || before.visibility !== after.visibility;
   const filters: InvalidateQueryFilters[] = [
     todoListsFilter(after.id, spans),
     ...spans.map(widgetSummariesFilter),
-    ...(isCalendarChanged ? spans.map(completionMonthsFilter) : []),
+    ...(isCalendarChanged ? spans.map(completionsFilter) : []),
     ...getRepeatOverviewFilters(before),
     ...getTodoSearchFilters(),
     ...(isPermissionInputChanged ? [getTodoDetailsFilter({ todoId: after.id })] : []),
@@ -600,9 +632,7 @@ export function settleTodoDeletions(queryClient: QueryClient, deletions: readonl
         ...getTodoOverviewFilters(),
         ...getTodoSearchFilters(),
         ...spans.map(widgetSummariesFilter),
-        ...spans
-          .filter((span) => !isCompletionCountable(queryClient, span))
-          .map(completionMonthsFilter),
+        ...spans.filter((span) => !isCompletionCountable(queryClient, span)).map(completionsFilter),
       ],
       { isOutsideWrites: true },
     ),

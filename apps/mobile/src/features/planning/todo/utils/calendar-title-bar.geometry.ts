@@ -1,26 +1,21 @@
-import { sum } from 'es-toolkit';
-
 export type CalendarTitleBarLayout = 'inline' | 'stacked';
 
 interface CalendarTitleBarWidths {
   availableWidth: number;
   gap: number;
-  widestTitleWidth: number;
-  todayWidth: number;
+  widestHeadingWidth: number;
   viewModeTabsWidth: number;
   navigationWidth: number;
 }
 
-/** 가장 긴 제목·오늘·보기 전환·이동이 간격을 두고 한 줄에 들어가면 한 줄, 아니면 제목 줄과 버튼 줄로 나눈다 */
+/** 가장 넓은 머리(제목과 '오늘')·보기 전환·이동이 한 줄에 들어가면 한 줄, 아니면 제목 줄과 버튼 줄로 나눈다 */
 export function getCalendarTitleBarLayout({
   availableWidth,
   gap,
-  widestTitleWidth,
-  todayWidth,
+  widestHeadingWidth,
   viewModeTabsWidth,
   navigationWidth,
 }: CalendarTitleBarWidths): CalendarTitleBarLayout {
-  const itemWidths = [widestTitleWidth, todayWidth, viewModeTabsWidth, navigationWidth];
-  const inlineWidth = sum(itemWidths) + gap * (itemWidths.length - 1);
+  const inlineWidth = widestHeadingWidth + gap + viewModeTabsWidth + navigationWidth;
   return inlineWidth <= availableWidth ? 'inline' : 'stacked';
 }

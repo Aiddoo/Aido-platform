@@ -4,13 +4,18 @@ import { createDateKey } from '@src/testing/date-key';
 import { z } from 'zod';
 
 import dailyCompletionCases from '../../../../../../../packages/api/test/fixtures/daily-completion-cases.json';
+import {
+  createCategoryCompletion,
+  createDailyCompletion,
+} from '../__tests__/daily-completion.fixtures';
 import { createParentTodo } from '../__tests__/sub-todo.fixtures';
 import {
+  categoryCompletionSchema,
   DailyCompletionPolicy,
   type DailyCompletionsResult,
   getCompletionMonthRange,
   getCompletionMonthsCovering,
-  getDistinctCategoryColors,
+  getCompletionYearRange,
 } from './daily-completion.model';
 
 /**
@@ -28,6 +33,7 @@ const SHARED_DAY_TALLY_CASES = z
             startDate: z.iso.date(),
             endDate: z.iso.date().nullable(),
             completed: z.boolean(),
+            categoryId: z.int(),
             categoryColor: z.string(),
             // 같은 할 일 여러 개(199/200 같은 날)를 한 줄로 적는다
             count: z.int().positive().default(1),
@@ -39,7 +45,7 @@ const SHARED_DAY_TALLY_CASES = z
             completedTodos: z.int(),
             isComplete: z.boolean(),
             completionRate: z.number(),
-            categoryColors: z.array(z.string()),
+            categoryBreakdown: z.array(categoryCompletionSchema),
           })
           .nullable(),
       }),
@@ -100,23 +106,89 @@ describe('getCompletionMonthsCovering', () => {
   });
 });
 
-describe('getDistinctCategoryColors', () => {
-  it('서버가 어떤 순서로 모아도 같은 색 목록이 되어 다시 받아도 구조적 공유로 같은 값이다', () => {
-    // Given
-    const fromServer = ['#FF0000', '#0000FF', '#FF0000'];
-    const fromList = ['#0000FF', '#FF0000'];
+describe('getCompletionYearRange', () => {
+  it.each([
+    { name: '평년', year: '2026-01-01', startDate: '2026-01-01', endDate: '2026-12-31' },
+    { name: '윤년', year: '2028-01-01', startDate: '2028-01-01', endDate: '2028-12-31' },
+  ])(
+    '$name은 앞뒤 주를 붙이지 않고 1월 1일부터 12월 31일까지다',
+    ({ year, startDate, endDate }) => {
+      // When
+      const range = getCompletionYearRange(createDateKey(year));
 
-    // When
-    const serverColors = getDistinctCategoryColors(fromServer);
-    const listColors = getDistinctCategoryColors(fromList);
-
-    // Then
-    expect(serverColors).toEqual(['#0000FF', '#FF0000']);
-    expect(serverColors).toEqual(listColors);
-  });
+      // Then
+      expect(range).toEqual({ startDate, endDate });
+    },
+  );
 });
 
 describe('DailyCompletionPolicy', () => {
+  describe('getStatus', () => {
+    it.each([
+      { totalTodos: 3, completedTodos: 0, expected: 'untouched' },
+      { totalTodos: 3, completedTodos: 1, expected: 'partial' },
+      { totalTodos: 200, completedTodos: 199, expected: 'partial' },
+      { totalTodos: 1, completedTodos: 1, expected: 'complete' },
+    ])(
+      '$totalTodos개 중 $completedTodos개를 끝낸 날은 $expected다',
+      ({ totalTodos, completedTodos, expected }) => {
+        // Given
+        const completion = createDailyCompletion({
+          date: '2026-11-05',
+          categoryBreakdown: [createCategoryCompletion({ totalTodos, completedTodos })],
+        });
+
+        // When
+        const status = DailyCompletionPolicy.getStatus(completion);
+
+        // Then
+        expect(status).toBe(expected);
+      },
+    );
+  });
+
+  describe('getCategoriesByTodoCount', () => {
+    it('할 일이 많은 순서이고, 같으면 categoryId 순서다. 하나도 못 끝낸 카테고리도 센다', () => {
+      // Given
+      const completion = createDailyCompletion({
+        date: '2026-11-05',
+        categoryBreakdown: [
+          createCategoryCompletion({ categoryId: 2, totalTodos: 1, completedTodos: 1 }),
+          createCategoryCompletion({ categoryId: 9, totalTodos: 3, completedTodos: 0 }),
+          createCategoryCompletion({ categoryId: 10, totalTodos: 3, completedTodos: 3 }),
+        ],
+      });
+
+      // When
+      const categories = DailyCompletionPolicy.getCategoriesByTodoCount(completion);
+
+      // Then
+      expect(categories.map((category) => category.categoryId)).toEqual([9, 10, 2]);
+    });
+  });
+
+  describe('findLargestCategory', () => {
+    it.each([
+      { name: '할 일이 없는 날', counts: [], expected: null },
+      { name: '하나가 가장 많은 날', counts: [1, 3, 2], expected: 2 },
+      { name: '둘이 같은 날', counts: [1, 2, 2], expected: 2 },
+    ])('$name의 대표 카테고리는 $expected다', ({ counts, expected }) => {
+      // Given
+      const completion = createDailyCompletion({
+        date: '2026-11-05',
+        categoryBreakdown: counts.map((totalTodos, index) =>
+          createCategoryCompletion({ categoryId: index + 1, totalTodos }),
+        ),
+      });
+
+      // When
+      const category = DailyCompletionPolicy.findLargestCategory(completion);
+
+      // Then
+      expect(category?.categoryId ?? null).toBe(expected);
+    });
+  });
+
   describe('withTodoDailyCompletion — 서버와 같은 하루 집계 표', () => {
     it.each(SHARED_DAY_TALLY_CASES)('$name', ({ date, todos, expected }) => {
       // Given
@@ -137,7 +209,10 @@ describe('DailyCompletionPolicy', () => {
             startDate: createDateKey(todo.startDate),
             endDate: todo.endDate == null ? null : createDateKey(todo.endDate),
             completed: todo.completed,
-            category: createTodoCategorySummary({ id: index + 1, color: todo.categoryColor }),
+            category: createTodoCategorySummary({
+              id: todo.categoryId,
+              color: todo.categoryColor,
+            }),
           }),
         );
 
@@ -162,7 +237,9 @@ describe('DailyCompletionPolicy', () => {
           completedTodos: 1,
           isComplete: true,
           completionRate: 100,
-          categoryColors: ['#FF0000'],
+          categoryBreakdown: [
+            { categoryId: 1, color: '#FF0000', totalTodos: 1, completedTodos: 1 },
+          ],
         },
         {
           date: DATE,
@@ -170,14 +247,16 @@ describe('DailyCompletionPolicy', () => {
           completedTodos: 0,
           isComplete: false,
           completionRate: 0,
-          categoryColors: ['#FF0000'],
+          categoryBreakdown: [
+            { categoryId: 1, color: '#FF0000', totalTodos: 1, completedTodos: 0 },
+          ],
         },
       ],
       totalCompleteDays: 1,
       dateRange: { startDate: createDateKey('2026-11-01'), endDate: createDateKey('2026-11-07') },
     });
 
-    it('그날 할 일로 숫자·달성·완료율·색을 다시 계산하고 달성한 날 수를 맞춘다', () => {
+    it('그날 할 일로 숫자·달성·완료율·카테고리별 수를 다시 계산하고 달성한 날 수를 맞춘다', () => {
       // Given
       const todos = [
         createParentTodo({ id: 1, startDate: DATE, category: RED, completed: true }),
@@ -195,8 +274,10 @@ describe('DailyCompletionPolicy', () => {
         completedTodos: 2,
         isComplete: false,
         completionRate: 67,
-        // 서버 응답과 같은 순서가 되도록 정렬한다
-        categoryColors: ['#0000FF', '#FF0000'],
+        categoryBreakdown: [
+          { categoryId: 1, color: '#FF0000', totalTodos: 2, completedTodos: 2 },
+          { categoryId: 2, color: '#0000FF', totalTodos: 1, completedTodos: 0 },
+        ],
       });
       expect(result.totalCompleteDays).toBe(1);
     });
@@ -262,14 +343,11 @@ describe('DailyCompletionPolicy', () => {
   describe('withoutDeletedTodos', () => {
     const FIRST_DAY = createDateKey('2026-03-08');
     const SECOND_DAY = createDateKey('2026-03-09');
-    const summary = (date: string, totalTodos: number, completedTodos: number) => ({
-      date: createDateKey(date),
-      totalTodos,
-      completedTodos,
-      isComplete: totalTodos === completedTodos,
-      completionRate: Math.round((completedTodos / totalTodos) * 100),
-      categoryColors: ['#FF0000'],
-    });
+    const summary = (date: string, totalTodos: number, completedTodos: number) =>
+      createDailyCompletion({
+        date,
+        categoryBreakdown: [createCategoryCompletion({ totalTodos, completedTodos })],
+      });
     const result = {
       completions: [summary(FIRST_DAY, 2, 1), summary(SECOND_DAY, 1, 0)],
       totalCompleteDays: 0,
@@ -315,6 +393,37 @@ describe('DailyCompletionPolicy', () => {
 
       // Then
       expect(next.completions[0]).toEqual(summary(FIRST_DAY, 1, 0));
+    });
+
+    it('지운 할 일의 카테고리에서만 빼고, 하나도 남지 않은 카테고리는 사라진다', () => {
+      // Given
+      const RED = createTodoCategorySummary({ id: 1, color: '#FF0000' });
+      const BLUE = createTodoCategorySummary({ id: 2, color: '#0000FF' });
+      const red = createCategoryCompletion({ categoryId: RED.id, color: RED.color });
+      const blue = createCategoryCompletion({
+        categoryId: BLUE.id,
+        color: BLUE.color,
+        totalTodos: 3,
+        completedTodos: 2,
+      });
+      const removedTodos = [
+        createParentTodo({ id: 1, startDate: FIRST_DAY, category: RED }),
+        createParentTodo({ id: 2, startDate: FIRST_DAY, category: BLUE, completed: true }),
+      ];
+
+      // When
+      const next = DailyCompletionPolicy.withoutDeletedTodos(
+        {
+          ...result,
+          completions: [createDailyCompletion({ date: FIRST_DAY, categoryBreakdown: [red, blue] })],
+        },
+        removedTodos.map((todo) => ({ todo, removedTodos: [todo] })),
+      );
+
+      // Then
+      expect(next.completions[0]?.categoryBreakdown).toEqual([
+        { ...blue, totalTodos: 2, completedTodos: 1 },
+      ]);
     });
   });
 });
