@@ -166,12 +166,11 @@ describe('useSendRemindNudgeMutationOptions', () => {
 
     // When
     await act(async () => rejected.settle());
-    const statesAfterReject = getStates(result.current.friends);
+    await waitFor(() => expect(getStates(result.current.friends)).toEqual(['AVAILABLE', 'SENT']));
     const requestsAfterReject = httpClient.get.mock.calls.length;
     await act(async () => sent.settle());
 
     // Then
-    expect(statesAfterReject).toEqual(['AVAILABLE', 'SENT']);
     expect(requestsAfterReject).toBe(1);
     expect(httpClient.get).toHaveBeenCalledTimes(2);
   });
