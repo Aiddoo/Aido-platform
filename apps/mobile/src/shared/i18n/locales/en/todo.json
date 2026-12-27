@@ -263,6 +263,7 @@
     "nudge": "Nudge",
     "alreadyNudged": "Already nudged",
     "nudgeAgainAt": "You can nudge again from {{time}}",
+    "nudgeAgainTomorrowAt": "You can nudge again tomorrow at {{time}}",
     "unavailableTitle": "This feed isn't available right now",
     "backToMyFeed": "Go to my to-dos",
     "nudgeLabel": {

@@ -250,6 +250,7 @@
     "nudge": "콕 찌르기",
     "alreadyNudged": "이미 콕 찔렀어요",
     "nudgeAgainAt": "{{time}}부터 다시 콕 찌를 수 있어요",
+    "nudgeAgainTomorrowAt": "내일 {{time}}부터 다시 콕 찌를 수 있어요",
     "unavailableTitle": "지금은 볼 수 없는 피드예요",
     "backToMyFeed": "내 할 일로 가기",
     "nudgeLabel": {

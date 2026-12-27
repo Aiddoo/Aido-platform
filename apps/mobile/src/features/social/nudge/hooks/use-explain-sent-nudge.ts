@@ -1,5 +1,6 @@
 import { getCachedPreference } from '@src/features/identity/preference/queries/preference-cache';
 import { selectTimeFormat } from '@src/features/identity/preference/queries/preference.queries';
+import { getNowInstant } from '@src/shared/date/clock';
 import type { NudgeAvailability } from '@src/shared/domains/nudge-availability.model';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useAppToast } from '@src/shared/ui';
@@ -16,6 +17,7 @@ export function useExplainSentNudge() {
   return (availability: NudgeAvailability) => {
     toast.toast(
       formatSentNudgeMessage(availability, {
+        now: getNowInstant(),
         timeFormat: selectTimeFormat(getCachedPreference(queryClient)),
         dateFormatContext,
       }),

@@ -3,6 +3,8 @@ import {
   formatClockTime,
   type TimeFormat,
 } from '@src/shared/date/format/date-format';
+import type { Instant } from '@src/shared/date/instant';
+import { toDateKey } from '@src/shared/date/zoned';
 import type { NudgeAvailability } from '@src/shared/domains/nudge-availability.model';
 import { t } from '@src/shared/i18n';
 
@@ -10,13 +12,19 @@ import { t } from '@src/shared/i18n';
 export function formatSentNudgeMessage(
   { availableAt }: NudgeAvailability,
   {
+    now,
     timeFormat,
     dateFormatContext,
-  }: { timeFormat: TimeFormat; dateFormatContext: DateFormatContext },
+  }: { now: Instant; timeFormat: TimeFormat; dateFormatContext: DateFormatContext },
 ): string {
-  return availableAt == null
-    ? t('todo:friendTodo.alreadyNudged')
-    : t('todo:friendTodo.nudgeAgainAt', {
-        time: formatClockTime(availableAt, timeFormat, dateFormatContext),
-      });
+  if (availableAt == null) {
+    return t('todo:friendTodo.alreadyNudged');
+  }
+  const { timezone } = dateFormatContext;
+  const time = formatClockTime(availableAt, timeFormat, dateFormatContext);
+
+  // 다시 보내기까지 하루를 넘지 않아 오늘이 아니면 내일이다
+  return toDateKey(availableAt, timezone) === toDateKey(now, timezone)
+    ? t('todo:friendTodo.nudgeAgainAt', { time })
+    : t('todo:friendTodo.nudgeAgainTomorrowAt', { time });
 }
