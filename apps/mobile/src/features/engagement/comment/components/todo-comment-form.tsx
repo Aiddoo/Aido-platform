@@ -9,11 +9,14 @@ import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import { resolveValidationMessage } from '@src/shared/i18n/validation-message';
+import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import {
   Box,
   Button,
   CheckIcon,
   CloseIcon,
+  getFirstLineInset,
+  getTextMetrics,
   HStack,
   ArrowUpIcon,
   Text,
@@ -72,6 +75,8 @@ import { TodoCommentAuthorAvatar } from './todo-comment-author-avatar';
 
 const SEND_ICON_SIZE = 18;
 const CLOSE_ICON_SIZE = 16;
+/** 보내기 버튼과 같은 높이 */
+const FIELD_ROW_HEIGHT_PT = 44;
 
 /** 모드(새 댓글·답글·수정)와 입력값은 화면이 소유한 폼에 있고, 이 컴포넌트는 필요한 필드만 구독한다 */
 export function TodoCommentForm() {
@@ -392,6 +397,11 @@ function CommentField({
   const { control } = useTodoCommentForm();
   const mode = useWatch({ control, name: 'mode' });
   const isSubmitting = useIsTodoCommentSubmitting();
+  const { fontScale } = useFontScale();
+  const lineInset = getFirstLineInset(
+    FIELD_ROW_HEIGHT_PT,
+    getTextMetrics('b3', fontScale).lineHeight,
+  );
 
   return (
     <Controller
@@ -420,8 +430,8 @@ function CommentField({
             .with({ type: 'reply' }, () => t('input.replyPlaceholder'))
             .otherwise(() => t('input.placeholder'))}
           accessibilityLabel={t('form.inputLabel', { index: index + 1, count: fieldCount })}
-          // 쓴 만큼 커지고, 작성 바가 화면의 40%를 넘으면 글만 스크롤한다
-          className="min-h-11 justify-center py-2"
+          // 여백을 글 칸에 줘야 여백을 눌러도 키보드가 뜬다
+          style={{ paddingTop: lineInset, paddingBottom: lineInset }}
         />
       )}
     />

@@ -16,7 +16,7 @@
 />
 
 // 상자 없이 내용만큼 늘어나는 칸: 댓글
-<TextArea variant="row" className="min-h-11 justify-center py-2" {...field} />
+<TextArea variant="row" style={{ paddingTop: lineInset, paddingBottom: lineInset }} {...field} />
 ```
 
 ## Props
@@ -44,7 +44,7 @@
 | `title`  | 글자만. 네이티브가 내용만큼 늘린다 | `t3` | 할 일 제목            |
 | `row`    | 글자만. 네이티브가 내용만큼 늘린다 | `b3` | 하위 할 일, 댓글      |
 
-RN이 여러 줄 칸에 넣는 위 여백 5를 없애 옆 아이콘과 첫 줄이 맞습니다.
+RN이 여러 줄 칸에 넣는 위 여백 5를 없애 옆 아이콘과 첫 줄이 맞습니다. 줄 높이를 키우는 여백은 바깥 상자(`className`)가 아니라 글 칸(`style`)에 줍니다. 바깥 여백은 눌러도 키보드가 뜨지 않습니다.
 
 ### 글 강조
 
