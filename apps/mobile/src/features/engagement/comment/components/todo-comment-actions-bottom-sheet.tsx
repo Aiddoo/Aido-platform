@@ -1,10 +1,10 @@
-import { useTranslation } from '@src/shared/i18n';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import {
   BlockIcon,
   CopyIcon,
   EditIcon,
   HStack,
-  ReportIcon,
+  FlagIcon,
   SettingsListGroup,
   Text,
   TrashIcon,
@@ -29,7 +29,7 @@ export function TodoCommentActionsBottomSheet({
   actions,
   onChange,
 }: TodoCommentActionsBottomSheetProps) {
-  const { t } = useTranslation('todoComment');
+  const formatUserName = useFormatUserName();
   const { edit, copy, remove, report, block } = actions;
   const hasSafeActions = edit != null || copy != null || report != null;
   const hasDangerActions = remove != null || block != null;
@@ -40,7 +40,7 @@ export function TodoCommentActionsBottomSheet({
         <TodoCommentAuthorAvatar author={comment.author} size="md" />
         <VStack flex={1} className="min-w-0">
           <Text size="b3" weight="bold" numberOfLines={1}>
-            {comment.author?.name ?? t('list.unknownUser')}
+            {formatUserName(comment.author?.name, 'stranger')}
           </Text>
           <Text size="b4" color="muted" numberOfLines={2}>
             {comment.content}
@@ -69,7 +69,7 @@ export function TodoCommentActionsBottomSheet({
         )}
         {report != null && (
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={ReportIcon} />}
+            icon={<SettingsListGroup.Icon Icon={FlagIcon} />}
             label={report.label}
             hasArrow={false}
             testID="todo-comment-report"

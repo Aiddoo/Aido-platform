@@ -16,7 +16,6 @@ export function VerifyEmailForm() {
 
   return (
     <EmailVerificationCodeStep
-      isSeparated
       email={email}
       isVerifying={verify.isPending}
       isResending={resend.isPending}

@@ -226,7 +226,10 @@ describe('todo.mapper', () => {
     it('계약을 통과한 할 일 상세를 매핑하면 상세 모델 스키마를 통과한다', () => {
       // Given
       const dto = todoDetailsEnvelopeSchema.parse({
-        todo: createTodoDto({ scheduledLocalTime: '18:00' }),
+        todo: {
+          ...createTodoDto({ scheduledLocalTime: '18:00' }),
+          nudgeAvailability: { state: 'SENT', availableAt: '2026-03-08T12:00:00.000Z' },
+        },
         owner: { id: 'clz7x5p8k0010qz0z8z8z8z8z', name: null, profileImage: null },
         permissions: { canEdit: false, canComment: true, canNudge: true, canThank: true },
         metrics: { viewCount: 4, commentCount: 0 },
@@ -237,6 +240,7 @@ describe('todo.mapper', () => {
 
       // Then
       expect(todoDetailsSchema.parse(result)).toEqual(result);
+      expect(result.nudgeAvailability?.state).toBe('SENT');
     });
   });
 });

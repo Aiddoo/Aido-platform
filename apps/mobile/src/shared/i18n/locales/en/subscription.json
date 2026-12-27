@@ -65,7 +65,6 @@
   },
   "subscriber": {
     "benefitsTitle": "Your benefits",
-    "manageButton": "Manage subscription (store settings)",
     "manageOpenFailed": "Couldn't open subscription management. Check Subscriptions in the store app",
     "restoreButton": "Restore purchases",
     "subscribeAfterGrantButton": "Subscribe to keep Premium",
@@ -122,7 +121,8 @@
   },
   "paymentUnconfirmed": {
     "title": "We couldn't confirm your payment",
-    "description": "Confirm your payment method by {{date}}"
+    "description": "Confirm your payment method by {{date}}",
+    "action": "Check payment method"
   },
   "receipt": {
     "paid": {
@@ -228,14 +228,14 @@
     "refillToday": "Resets to {{amount}} later today",
     "refillTomorrow": "Resets to {{amount}} tomorrow",
     "refillOn": "Resets to {{amount}} on {{date}}",
-    "notCharged": "This didn't count"
+    "notCharged": "This didn't count."
   },
   "quota": {
     "summaryTitle": "AI usage this month",
     "remainingTitle": "Left this month",
     "aiParse": "AI to-dos",
     "aiParseHint": "Used when you add to-dos by speaking",
-    "voiceNote": "Organize recordings",
+    "voiceNote": "Recording summaries",
     "remaining": "{{amount}} left",
     "usedUpMonth": "Used up this month",
     "usedUpDay": "Used up today",
@@ -280,7 +280,7 @@
         "term": "Finds what you do often and suggests it as a repeating to-do."
       },
       "voiceNote": {
-        "label": "AI recording summaries",
+        "label": "Recording summaries",
         "term": "Record and get a summary and the to-dos you mentioned. Audio files aren't sent to Aido's servers."
       },
       "friend": {

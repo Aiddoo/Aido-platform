@@ -19,7 +19,7 @@
   },
   "entry": {
     "loading": "Getting ready to add your to-do",
-    "loadError": "Couldn’t open the to-do editor",
+    "loadError": "Couldn't open the to-do editor",
     "emptyCategory": "Create a category for your to-dos first",
     "manageCategories": "Create category"
   },
@@ -40,7 +40,7 @@
       "short": "Sign in"
     },
     "stale": {
-      "title": "It’s a new day",
+      "title": "It's a new day",
       "cta": "See today",
       "short": "Open"
     }

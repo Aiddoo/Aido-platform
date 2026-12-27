@@ -164,6 +164,7 @@ export function useRequestCalendarPermissionMutationOptions() {
   return mutationOptions({
     // 권한 창은 기기 안에서 뜨므로 오프라인에서도 멈추지 않는다
     networkMode: 'always',
+    mutationKey: TODO_IMPORT_MUTATION_KEYS.requestPermission(),
     mutationFn: () => todoImportSource.requestPermission(),
     onSuccess: (permission) => {
       setCalendarPermissionInCache(queryClient, permission);

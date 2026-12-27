@@ -5,11 +5,12 @@ import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-su
 import { SECONDS_PER_MINUTE } from '@src/shared/constants/time-units';
 import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
+import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { Button, ButtonGroup, Text, TextSkeleton, VStack } from '@src/shared/ui';
+import { AiIcon, Button, ButtonGroup, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { formatCount } from '@src/shared/utils/number-format';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -36,7 +37,8 @@ import { VoiceNoteToolbar } from './voice-note-toolbar';
 
 /** 정리하기 전의 녹음. 얼마나 들었고 무엇이 줄어드는지 듣고 고른다. 정리하다 멈췄으면 까닭이 제목 자리에 온다 */
 export function VoiceNoteDigest() {
-  const { t } = useTranslation('voiceNote');
+  const { t } = useTranslation(['voiceNote', 'subscription']);
+  const fontScaledSize = useFontScaledSize();
   const router = useRouter();
   const accountId = useSuspenseMyAccountId();
   const [draftId] = useVoiceNoteDraftId();
@@ -61,7 +63,7 @@ export function VoiceNoteDigest() {
           <DigestFailure reason={note.digestRequest?.failure ?? 'no-answer'}>
             {quotaType !== 'untracked' &&
               note.digestRequest?.isFreeOfCharge === true &&
-              t('digest.notCharged')}
+              t('subscription:gate.notCharged')}
           </DigestFailure>
         ))
         .with('continue', 'used-up', 'start', () => <HeardDuration durationMs={note.durationMs} />)
@@ -95,7 +97,12 @@ export function VoiceNoteDigest() {
             <ButtonGroup
               secondary={
                 <Button variant="tertiary" onPress={digest} testID="voice-note-digest">
-                  {t('digest.action')}
+                  <AiIcon
+                    width={fontScaledSize(20)}
+                    height={fontScaledSize(20)}
+                    colorClassName="text-foreground"
+                  />
+                  <Button.Label>{t('digest.action')}</Button.Label>
                 </Button>
               }
               primary={
@@ -122,7 +129,12 @@ export function VoiceNoteDigest() {
               secondary={<VoiceNoteLaterButton />}
               primary={
                 <Button onPress={digest} testID="voice-note-digest">
-                  {t('digest.action')}
+                  <AiIcon
+                    width={fontScaledSize(20)}
+                    height={fontScaledSize(20)}
+                    colorClassName="text-accent-foreground"
+                  />
+                  <Button.Label>{t('digest.action')}</Button.Label>
                 </Button>
               }
             />
@@ -172,7 +184,7 @@ function HeardDuration({ durationMs }: { durationMs: number }) {
   const { t } = useTranslation('voiceNote');
 
   return (
-    <Text size="t2" weight="bold" align="center" accessibilityRole="header">
+    <Text size="t3" weight="bold" align="center" accessibilityRole="header">
       {match(getHeardDuration(durationMs))
         .with({ unit: 'seconds' }, ({ seconds }) => t('digest.heard.seconds', { seconds }))
         .with({ unit: 'minutes' }, ({ minutes }) => t('digest.heard.minutes', { minutes }))
@@ -198,7 +210,7 @@ function DigestFailure({ reason, children }: DigestFailureProps) {
 
   return (
     <VStack gap={4} align="center" testID="voice-note-digest-failure">
-      <Text size="t2" weight="bold" align="center" accessibilityLiveRegion="polite">
+      <Text size="t3" weight="bold" align="center" accessibilityLiveRegion="polite">
         {t(`digest.failure.${message}.title`)}
       </Text>
       <Text size="b4" color="muted" align="center">

@@ -15,7 +15,7 @@ export function MenuContent({ className, children, ...contentProps }: MenuConten
         presentation="popover"
         placement="bottom"
         align="end"
-        className={cn('rounded-3xl border border-default bg-surface', className)}
+        className={cn('rounded-3xl border border-separator bg-surface', className)}
         {...contentProps}
       >
         {children}

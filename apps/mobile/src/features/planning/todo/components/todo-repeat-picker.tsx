@@ -1,6 +1,7 @@
 import { DAY_OF_WEEK_MAP, TODO_REPEAT_MONTH_DAY_MAX } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useHaptics } from '@src/bootstrap/providers/di-context';
+import { PickerChoice } from '@src/features/planning/category/components/picker-choice';
 import { DAYS_PER_WEEK } from '@src/shared/constants/time-units';
 import type { DateKey } from '@src/shared/date/date-key';
 import { getDayOfWeekLabel, getDayOfWeekName } from '@src/shared/date/format/date-labels';
@@ -50,7 +51,6 @@ import {
 } from '../utils/todo-repeat-picker.view-model';
 import { formatRepeatEnd } from '../utils/todo-repeat-summary.view-model';
 import { DatePickerCalendar } from './date-picker-calendar';
-import { PickerChoice } from './picker-choice';
 import { PickerTitleBar } from './picker-title-bar';
 import { TodoRepeatPreview } from './todo-repeat-preview';
 
@@ -68,7 +68,6 @@ interface TodoRepeatPickerProps {
 
 /** 읽고 누르는 목록에서 바로 정하고, 목록에 없는 규칙만 한 단계 들어가 직접 고른다 */
 export function TodoRepeatPicker({ value, onChange, onCancel }: TodoRepeatPickerProps) {
-  const haptics = useHaptics();
   const startDate = value.occurrenceDate ?? value.startDate;
   const [isCustom, setIsCustom] = useState(false);
   const setRepeat = (repeat: TodoRepeat | null) => onChange({ startDate: value.startDate, repeat });
@@ -88,10 +87,7 @@ export function TodoRepeatPicker({ value, onChange, onCancel }: TodoRepeatPicker
     <RepeatList
       value={value.repeat}
       startDate={startDate}
-      onChange={(repeat) => {
-        haptics.selection();
-        setRepeat(repeat);
-      }}
+      onChange={setRepeat}
       onCustomPress={() => setIsCustom(true)}
       onCancel={onCancel}
     />
@@ -227,7 +223,6 @@ function RepeatCustomForm({ value, startDate, onChange, onCancel }: RepeatCustom
 
   // 칸마다 검사하면 한 번 누를 때 여러 번 돈다. 값을 한꺼번에 넣고 한 번만 검사한다
   const setFormValues = async (next: Partial<TodoRepeatFormValues>) => {
-    haptics.selection();
     form.setValues(next, { shouldDirty: true });
     await form.trigger();
   };
@@ -296,6 +291,7 @@ function RepeatCustomForm({ value, startDate, onChange, onCancel }: RepeatCustom
           onValueChange={(next) => {
             const picked = TODO_REPEAT_FORM_FREQUENCIES.find((candidate) => candidate === next);
             if (picked != null) {
+              haptics.selection();
               setFormValues({ frequency: picked });
             }
           }}
@@ -417,6 +413,7 @@ interface DayChoiceProps {
 }
 
 function DayChoice({ role, label, dayOfWeek, isSelected, onPress, children }: DayChoiceProps) {
+  const haptics = useHaptics();
   const dayType = getPickerDayType({ dayOfWeek, isSelected, isToday: false });
 
   return (
@@ -424,7 +421,10 @@ function DayChoice({ role, label, dayOfWeek, isSelected, onPress, children }: Da
       accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityState={{ checked: isSelected }}
-      onPress={onPress}
+      onPress={() => {
+        haptics.selection();
+        onPress();
+      }}
       className="h-11 flex-1 items-center justify-center"
     >
       {/* 바탕이 나중에 붙어도 둥글게 처음부터 뷰로 둔다(Android) */}
@@ -460,6 +460,7 @@ interface RepeatEndPickerProps {
 /** 계속 반복할지, 어느 날까지인지. 어느 쪽이든 누르면 정해지고 앞 단계로 돌아간다 */
 function RepeatEndPicker({ value, startDate, onChange, onCancel }: RepeatEndPickerProps) {
   const { t } = useTranslation('todo');
+  const haptics = useHaptics();
   const todayKey = useTodayKey();
   const { isForever, date, minimum } = getRepeatEndOptions(value, {
     startDate,
@@ -479,7 +480,10 @@ function RepeatEndPicker({ value, startDate, onChange, onCancel }: RepeatEndPick
         />
         <DatePickerCalendar
           value={date}
-          onChange={(selected) => onChange({ type: 'UNTIL', date: selected })}
+          onChange={(selected) => {
+            haptics.selection();
+            onChange({ type: 'UNTIL', date: selected });
+          }}
           minimum={minimum}
         />
       </VStack>

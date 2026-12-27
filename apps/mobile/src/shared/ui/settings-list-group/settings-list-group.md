@@ -40,26 +40,6 @@ import { SettingsListGroup, SettingsScreenLayout } from '@src/shared/ui';
 </SettingsListGroup>
 ```
 
-### 가상 목록
-
-`FlashList`처럼 행을 따로 그리는 목록은 행마다 `.Segment`로 감싸 카드 한 장처럼 이어 붙여요. 첫 조각이 위 모서리와 `label`을, 마지막 조각이 아래 모서리를 맡고 사이에는 구분선이 들어가요. 비었을 때는 `.Empty`(점선 카드)를 `ListEmptyComponent`로 넘겨요.
-
-```tsx
-<FlashList
-  data={users}
-  renderItem={({ item, index }) => (
-    <SettingsListGroup.Segment
-      label={t('blockedUsers.totalCount', { count: users.length })}
-      isFirst={index === 0}
-      isLast={index === users.length - 1}
-    >
-      <Row user={item} />
-    </SettingsListGroup.Segment>
-  )}
-  ListEmptyComponent={<SettingsListGroup.Empty title={t('blockedUsers.emptyTitle')} />}
-/>
-```
-
 ### 로딩
 
 `.Item.Loading`·`.Toggle.Loading`은 실제 행과 높이·여백이 같아 Suspense가 풀릴 때 화면이 밀리지 않아요. 실패는 카드를 그리는 컴포넌트가 `X.Error = SettingsListGroup.Error`로 짝을 두고 화면은 `fallback={X.Error}`로 걸어 카드 자리에 안내(다시 시도 + 문의하기)를 보여요.
@@ -133,28 +113,17 @@ import { SettingsListGroup, SettingsScreenLayout } from '@src/shared/ui';
 
 `RadioGroup.Item` props와 같아요(`value`, `isDisabled`, `testID` 등). `.Item`과 같은 글자·여백에 오른쪽 화살표 자리만 heroui `Radio`이고, 고른 줄은 이름이 굵어져요. `children`은 이 컴포넌트가 채워요.
 
-| Prop          | Type        | Default | Description                                                                           |
-| ------------- | ----------- | ------- | ------------------------------------------------------------------------------------- |
-| `label`       | `string`    | -       | 항목 제목                                                                             |
-| `description` | `string`    | -       | 제목 아래 보조 설명(b4)                                                               |
-| `icon`        | `ReactNode` | -       | 앞 아이콘. 보통 `<SettingsListGroup.Icon Icon={XIcon} />`                             |
-| `badge`       | `ReactNode` | -       | 라디오 앞 짧은 표시(추천 `Chip` 등). 글자와 같은 흐름이라 큰 글꼴에서도 겹치지 않는다 |
+| Prop          | Type        | Default | Description                                               |
+| ------------- | ----------- | ------- | --------------------------------------------------------- |
+| `label`       | `string`    | -       | 항목 제목                                                 |
+| `description` | `string`    | -       | 제목 아래 보조 설명(b4)                                   |
+| `icon`        | `ReactNode` | -       | 앞 아이콘. 보통 `<SettingsListGroup.Icon Icon={XIcon} />` |
 
 ### SettingsListGroup.Radio.Loading
 
 | Prop   | Type        | Default | Description             |
 | ------ | ----------- | ------- | ----------------------- |
 | `icon` | `ReactNode` | -       | 앞 아이콘 자리 스켈레톤 |
-
-### SettingsListGroup.Segment
-
-가상 목록의 행 하나를 카드 조각으로 그려요. 받는 prop은 아래 셋과 `children`이에요.
-
-| Prop      | Type      | Default | Description                     |
-| --------- | --------- | ------- | ------------------------------- |
-| `isFirst` | `boolean` | -       | 위 모서리를 둥글게, 제목을 그림 |
-| `isLast`  | `boolean` | -       | 아래 모서리를 둥글게            |
-| `label`   | `string`  | -       | 첫 조각에만 그리는 카드 제목    |
 
 ### SettingsListGroup.Empty
 

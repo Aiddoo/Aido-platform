@@ -1,10 +1,8 @@
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  H4,
-  ListRow,
-  MicIcon,
-  type DuotoneIcon,
+  SettingsListGroup,
+  SoundOffIcon,
+  Text,
   TrashIcon,
   useOpenSheet,
   VStack,
@@ -13,8 +11,6 @@ import {
 import { type VoiceNote, VoiceNotePolicy } from '../domains/voice-note.model';
 import { useDeleteVoiceNote } from './use-delete-voice-note';
 import { useRemoveVoiceNoteSound } from './use-remove-voice-note-sound';
-
-const ACTION_ICON_SIZE = 21;
 
 /** 녹음 한 줄에서 지울 것을 시트로 고른다. 고르면 시트를 내리고 확인을 받는다 */
 export function useOpenVoiceNoteMenu(): (note: VoiceNote) => Promise<void> {
@@ -50,74 +46,29 @@ function VoiceNoteMenu({ note, onRemoveSound, onDelete }: VoiceNoteMenuProps) {
   const { t } = useTranslation('voiceNote');
 
   return (
-    <VStack gap={8}>
-      <H4 numberOfLines={1} className="px-2">
+    <VStack gap={12}>
+      <Text size="b1" weight="bold" numberOfLines={1} accessibilityRole="header">
         {VoiceNotePolicy.findDigestTitle(note) ?? t('result.defaultTitle')}
-      </H4>
-      <VStack>
+      </Text>
+      <SettingsListGroup className="-mx-4 bg-transparent py-0">
         {VoiceNotePolicy.canRemoveSound(note) && (
-          <VoiceNoteMenuItem
-            Icon={MicIcon}
+          <SettingsListGroup.Item
+            icon={<SettingsListGroup.Icon Icon={SoundOffIcon} />}
             label={t('list.removeSound')}
+            hasArrow={false}
             onPress={onRemoveSound}
             testID="voice-storage-remove"
           />
         )}
-        <VoiceNoteMenuItem
-          Icon={TrashIcon}
+        <SettingsListGroup.Item
+          icon={<SettingsListGroup.Icon Icon={TrashIcon} tone="danger" />}
           label={t('result.delete')}
-          isDanger
+          tone="danger"
+          hasArrow={false}
           onPress={onDelete}
           testID="voice-note-delete"
         />
-      </VStack>
+      </SettingsListGroup>
     </VStack>
-  );
-}
-
-interface VoiceNoteMenuItemProps {
-  Icon: DuotoneIcon;
-  label: string;
-  isDanger?: boolean;
-  onPress: () => void;
-  testID: string;
-}
-
-function VoiceNoteMenuItem({
-  Icon,
-  label,
-  isDanger = false,
-  onPress,
-  testID,
-}: VoiceNoteMenuItemProps) {
-  const fontScaledSize = useFontScaledSize();
-  const iconSize = fontScaledSize(ACTION_ICON_SIZE);
-
-  return (
-    <ListRow
-      onPress={onPress}
-      horizontalPadding="medium"
-      className="min-h-13"
-      testID={testID}
-      left={
-        <Icon
-          width={iconSize}
-          height={iconSize}
-          {...(isDanger
-            ? {
-                colorClassName: 'text-danger-soft-foreground',
-                faceColorClassName: 'text-danger/20',
-              }
-            : { colorClassName: 'text-foreground' })}
-        />
-      }
-      contents={
-        <ListRow.Texts
-          type="1RowTypeA"
-          top={label}
-          topProps={{ weight: 'semibold', color: isDanger ? 'danger' : 'default' }}
-        />
-      }
-    />
   );
 }

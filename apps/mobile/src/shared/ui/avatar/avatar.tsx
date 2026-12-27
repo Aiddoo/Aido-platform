@@ -1,3 +1,4 @@
+import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { cn } from '@src/shared/utils/cn';
 import { Image as ExpoImage } from 'expo-image';
 import { type AvatarRootProps, Avatar as HeroUIAvatar } from 'heroui-native';
@@ -5,8 +6,10 @@ import type { ComponentProps } from 'react';
 import type { ImageSourcePropType } from 'react-native';
 
 import { Box } from '../box/box';
-import { CheckIcon } from '../icon/icons';
+import { ScallopedCheck } from '../scalloped-shape/scalloped-check';
 import { getAvatarRecyclingKey } from './get-avatar-recycling-key';
+
+const SELECTED_BADGE_SIZE_PT = 24;
 
 interface AvatarProps extends AvatarRootProps {
   isSelected?: boolean;
@@ -63,9 +66,11 @@ function AvatarImage({ source, ...props }: AvatarImageProps) {
 Avatar.Image = AvatarImage;
 
 function SelectedBadge() {
+  const accentColor = useResolvedColor('text-accent');
+
   return (
-    <Box className="absolute -top-1 -right-1 z-10 h-6 w-6 items-center justify-center rounded-full bg-accent">
-      <CheckIcon width={14} height={14} colorClassName="text-accent-foreground" />
+    <Box className="absolute -top-1 -right-1 z-10">
+      <ScallopedCheck size={SELECTED_BADGE_SIZE_PT} color={accentColor} />
     </Box>
   );
 }

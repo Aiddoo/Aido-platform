@@ -54,30 +54,30 @@ export default function FriendAddScreen() {
 
   return (
     <Box className="flex-1 bg-background">
-      <ReadableContent flex={1}>
-        <FormScrollView
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16 }}
-          bounces={false}
-          alwaysBounceVertical={false}
-          overScrollMode="never"
-          footer={
-            <FormState
-              control={form.control}
-              render={({ isSubmitting, isSubmitSuccessful, isValid }) => (
-                <KeyboardAdaptiveButton
-                  onPress={handleSendPress}
-                  isDisabled={!isValid}
-                  // 보내면 화면이 내려가는 동안에도 같은 태그가 남는다. 그동안 다시 보내지 않는다
-                  isLoading={isSubmitting || isSubmitSuccessful}
-                  testID="friend-tag-submit"
-                >
-                  {t('add.submit')}
-                </KeyboardAdaptiveButton>
-              )}
-            />
-          }
-        >
-          <StyledSafeAreaView edges={['left', 'right']}>
+      <FormScrollView
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 24 }}
+        bounces={false}
+        alwaysBounceVertical={false}
+        overScrollMode="never"
+        footer={
+          <FormState
+            control={form.control}
+            render={({ isSubmitting, isSubmitSuccessful, isValid }) => (
+              <KeyboardAdaptiveButton
+                onPress={handleSendPress}
+                isDisabled={!isValid}
+                // 보내면 화면이 내려가는 동안에도 같은 태그가 남는다. 그동안 다시 보내지 않는다
+                isLoading={isSubmitting || isSubmitSuccessful}
+                testID="friend-tag-submit"
+              >
+                {t('add.submit')}
+              </KeyboardAdaptiveButton>
+            )}
+          />
+        }
+      >
+        <StyledSafeAreaView edges={['left', 'right']}>
+          <ReadableContent>
             <H3>{t('add.title')}</H3>
 
             <Spacing size={4} />
@@ -92,40 +92,44 @@ export default function FriendAddScreen() {
               control={form.control}
               name="userTag"
               render={({
-                field: { onChange, value, ref },
-                fieldState: { error },
+                field: { onChange, onBlur, value, ref },
+                fieldState,
                 formState: { isSubmitting, isSubmitSuccessful, isValid },
-              }) => (
-                <Input
-                  ref={ref}
-                  testID="friend-tag-input"
-                  label={t('add.tagLabel')}
-                  placeholder="ABC12345"
-                  value={value}
-                  // 태그는 영문 대문자·숫자라 한글 자판 대신 영문 자판을 띄우고, 소문자로 쳐도 대문자로 맞춘다
-                  onChange={(text) => onChange(text.toUpperCase())}
-                  autoFocus
-                  {...ASCII_CODE_TEXT_INPUT_PROPS}
-                  maxLength={USER_TAG_MAX_LENGTH}
-                  // 요청할 수 없는 태그면 완료 키가 키보드를 내린다. 요청할 때는 실패하면 바로 고쳐 쓰게 키보드를 둔다
-                  submitBehavior={isValid ? 'submit' : 'blurAndSubmit'}
-                  returnKeyType="done"
-                  isInvalid={error != null}
-                  errorMessage={resolveValidationMessage(error, {
-                    default: 'userTag.pattern',
-                    byType: { too_small: 'userTag.length', too_big: 'userTag.length' },
-                  })}
-                  onSubmitEditing={() => {
-                    if (isValid && !isSubmitting && !isSubmitSuccessful) {
-                      handleSendPress();
-                    }
-                  }}
-                />
-              )}
+              }) => {
+                const error = fieldState.isTouched ? fieldState.error : undefined;
+                return (
+                  <Input
+                    ref={ref}
+                    testID="friend-tag-input"
+                    label={t('add.tagLabel')}
+                    placeholder="ABC12345"
+                    value={value}
+                    // 태그는 영문 대문자·숫자라 한글 자판 대신 영문 자판을 띄우고, 소문자로 쳐도 대문자로 맞춘다
+                    onChange={(text) => onChange(text.toUpperCase())}
+                    onBlur={onBlur}
+                    autoFocus
+                    {...ASCII_CODE_TEXT_INPUT_PROPS}
+                    maxLength={USER_TAG_MAX_LENGTH}
+                    // 요청할 수 없는 태그면 완료 키가 키보드를 내린다. 요청할 때는 실패하면 바로 고쳐 쓰게 키보드를 둔다
+                    submitBehavior={isValid ? 'submit' : 'blurAndSubmit'}
+                    returnKeyType="done"
+                    isInvalid={error != null}
+                    errorMessage={resolveValidationMessage(error, {
+                      default: 'userTag.pattern',
+                      byType: { too_small: 'userTag.length', too_big: 'userTag.length' },
+                    })}
+                    onSubmitEditing={() => {
+                      if (isValid && !isSubmitting && !isSubmitSuccessful) {
+                        handleSendPress();
+                      }
+                    }}
+                  />
+                );
+              }}
             />
-          </StyledSafeAreaView>
-        </FormScrollView>
-      </ReadableContent>
+          </ReadableContent>
+        </StyledSafeAreaView>
+      </FormScrollView>
     </Box>
   );
 }

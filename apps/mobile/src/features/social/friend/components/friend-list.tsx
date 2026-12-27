@@ -3,6 +3,7 @@ import {
   UserList,
   useUserListContentStyle,
 } from '@src/features/identity/user/components/user-list';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { InviteRewardPolicy } from '@src/features/social/invite/domains/invite-reward.model';
 import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
 import { useGetInviteAvailabilityQueryOptions } from '@src/features/social/invite/queries/invite.queries';
@@ -240,17 +241,18 @@ interface FriendListItemProps {
 
 /** 누르면 그 친구의 하루가 열린다. 끝의 발바닥과 더 보기는 따로 눌린다 */
 function FriendListItem({ friend, nudgeState }: FriendListItemProps) {
+  const formatUserName = useFormatUserName();
   const { t } = useTranslation(['friend', 'moderation']);
   const fontScaledSize = useFontScaledSize();
   const nudge = useSingleTap(useNudgeFriend());
   const openMenu = useNavigationTap(useOpenFriendMenu());
-  const displayName = friend.name ?? t('friend:fallbackName');
+  const displayName = formatUserName(friend.name, 'friend');
   const iconSize = fontScaledSize(MORE_ICON_SIZE);
 
   return (
     <HStack align="center" className="pr-1">
       <Box className="flex-1">
-        <FriendList.Link friend={friend}>
+        <FriendList.Link friend={friend} onNudge={() => nudge(friend, nudgeState)}>
           <UserList.Item
             displayName={displayName}
             profileImage={friend.profileImage}
@@ -289,12 +291,13 @@ function FriendListEditableItem({
   onMove,
   onDelete,
 }: FriendListEditableItemProps) {
+  const formatUserName = useFormatUserName();
   const { t } = useTranslation(['friend', 'common']);
   const fontScaledSize = useFontScaledSize();
   const drag = useReorderableDrag();
   const isHeld = useIsActive();
   const moveActions = useMoveItemActions({ id: friend.followId, isFirst, isLast, onMove });
-  const displayName = friend.name ?? t('friend:fallbackName');
+  const displayName = formatUserName(friend.name, 'friend');
   const iconSize = fontScaledSize(HANDLE_ICON_SIZE);
 
   return (
@@ -346,18 +349,21 @@ FriendList.EditableItem = FriendListEditableItem;
 
 interface FriendListLinkProps {
   friend: FriendUser;
+  /** 줄 끝 발바닥과 같은 일을 한다 */
+  onNudge: () => void;
   children: ReactNode;
 }
 
 /** 피드는 다른 탭이라 미리보기는 붙이지 않는다(state-and-routing Link 규칙) */
-function FriendListLink({ friend, children }: FriendListLinkProps) {
+function FriendListLink({ friend, onNudge, children }: FriendListLinkProps) {
+  const formatUserName = useFormatUserName();
   const { t } = useTranslation(['friend', 'todo', 'moderation']);
   const router = useRouter();
   // Link가 navigate로 열어 같은 화면은 한 번만 쌓인다. 메뉴도 같은 동사여야 겹쳐 쌓이지 않는다
   const navigate = useNavigationTap(router.navigate);
   const push = useNavigationTap(router.push);
   const href = { pathname: '/feed', params: { friendId: friend.id } } as const;
-  const displayName = friend.name ?? t('friend:fallbackName');
+  const displayName = formatUserName(friend.name, 'friend');
   const person = { userId: friend.id, name: displayName };
 
   return (
@@ -377,10 +383,7 @@ function FriendListLink({ friend, children }: FriendListLinkProps) {
         <Link.MenuAction icon="person.2" onPress={() => navigate(href)}>
           {t('friend:list.openFeed')}
         </Link.MenuAction>
-        <Link.MenuAction
-          icon="hand.point.up.left"
-          onPress={() => push({ pathname: '/users/[userId]/nudge', params: person })}
-        >
+        <Link.MenuAction icon="hand.point.up.left" onPress={onNudge}>
           {t('todo:friendTodo.nudge')}
         </Link.MenuAction>
         <Link.MenuAction

@@ -5,6 +5,8 @@ import { useIsConfirmingPremium } from '@src/features/billing/subscription/hooks
 import { AiConsentAction } from '@src/features/identity/consent/components/ai-consent-action';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
+import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
+import { getSuggestedCategoryIcon } from '@src/features/planning/category/domains/category-icon.model';
 import { useTrack, useTrackView } from '@src/shared/analytics';
 import { HOURS_PER_DAY } from '@src/shared/constants/time-units';
 import { formatHourLabel } from '@src/shared/date/format/date-format';
@@ -15,9 +17,9 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   AiIcon,
-  Box,
   Button,
   HStack,
+  Meter,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
@@ -51,6 +53,7 @@ import { CompletionHourChart } from './completion-hour-chart';
 import { CompletionRateHeadline } from './completion-rate-headline';
 import { DailyCompletionChart } from './daily-completion-chart';
 import { DailyValueLine } from './daily-value-line';
+import { ReportStat } from './report-stat';
 import { ReportTypeChip } from './report-type-chip';
 
 const LOADING_STAT_COUNT = 3;
@@ -99,17 +102,17 @@ function ActivityReportCards({ report, onFirstChartTap }: ActivityReportCardsPro
         <ReportPeriodLabel report={report} />
         <CompletionRateHeadline report={report} />
         <HStack gap={20} wrap="wrap">
-          <Stat
+          <ReportStat
             label={t('report.card.completed')}
             value={`${formatTodoCount(stats.completedTodos)}/${formatTodoCount(stats.totalTodos)}`}
           />
           {stats.perfectDays != null && (
-            <Stat
+            <ReportStat
               label={t('report.card.perfectDays')}
               value={t('report.card.days', { count: stats.perfectDays })}
             />
           )}
-          <Stat
+          <ReportStat
             label={t('report.card.streak')}
             value={t('report.card.days', { count: stats.streakDays })}
           />
@@ -374,7 +377,7 @@ function ActivityReportLoading() {
         <CompletionRateHeadline.Loading />
         <HStack gap={20}>
           {range(LOADING_STAT_COUNT).map((index) => (
-            <Stat.Loading key={index} />
+            <ReportStat.Loading key={index} />
           ))}
         </HStack>
       </Surface>
@@ -448,29 +451,6 @@ function ReportPeriodLabel({ report }: { report: AiReport }) {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <VStack gap={2} align="center">
-      <Text size="e1" color="muted">
-        {label}
-      </Text>
-      <Text size="b2" weight="bold" className="tabular-nums">
-        {value}
-      </Text>
-    </VStack>
-  );
-}
-
-function StatLoading() {
-  return (
-    <VStack gap={2} align="center">
-      <TextSkeleton size="e1" className="w-12" />
-      <TextSkeleton size="b2" className="w-16" />
-    </VStack>
-  );
-}
-Stat.Loading = StatLoading;
-
 function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) {
   const { t } = useTranslation('ai');
   const { locale } = useDateFormatContext();
@@ -485,9 +465,10 @@ function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) 
           <HStack justify="between" align="center" gap={12}>
             {/* 이름만 줄여 개수·달성률은 늘 다 보인다 */}
             <HStack align="center" gap={6} className="shrink">
-              <Box
-                className="h-3 w-3 shrink-0 rounded-full"
-                style={{ backgroundColor: item.color }}
+              <CategoryIcon
+                icon={item.icon ?? getSuggestedCategoryIcon(item.name)}
+                color={item.color}
+                size="sm"
               />
               <Text size="b4" numberOfLines={1} className="shrink">
                 {item.name}
@@ -498,12 +479,14 @@ function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) 
               {formatPercent(item.rate, locale)})
             </Text>
           </HStack>
-          <Box className="h-2 overflow-hidden rounded-full bg-track">
-            <Box
-              className="h-full rounded-full"
-              style={{ width: `${item.rate}%`, backgroundColor: item.color }}
-            />
-          </Box>
+          <Meter
+            value={item.completed}
+            maximum={item.total}
+            color={item.color}
+            size="md"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          />
         </VStack>
       ))}
     </Surface>

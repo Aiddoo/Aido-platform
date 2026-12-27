@@ -38,6 +38,25 @@ const ALL_TODOS = [SINGLE, EARLIER, TARGET, LATER, LATER_COMPLETED, OTHER_SERIES
 
 describe('TodoDeletionPolicy', () => {
   describe('withoutDeleted', () => {
+    it('앞당긴 회차부터 지우면 원래 회차 날짜부터 뺀다', () => {
+      // Given
+      const moved = createParentTodo({
+        id: 13,
+        startDate: createDateKey('2026-03-13'),
+        occurrenceDate: createDateKey('2026-03-16'),
+        recurrenceGroupId: 'series-1',
+      });
+
+      // When
+      const remaining = TodoDeletionPolicy.withoutDeleted(
+        [{ kind: 'todo', todo: moved, scope: 'THIS_AND_FOLLOWING' }],
+        [EARLIER, TARGET, moved, LATER],
+      );
+
+      // Then
+      expect(remaining.map((todo) => todo.id)).toEqual([EARLIER.id, TARGET.id]);
+    });
+
     it.each([
       ['범위가 없으면 그 할 일만', undefined, [1, 9, 11, 12, 20]],
       ['이 회차만이면 그 회차만', 'THIS_ONLY' as const, [1, 9, 11, 12, 20]],

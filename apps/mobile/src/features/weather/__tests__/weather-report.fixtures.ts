@@ -264,6 +264,7 @@ export function createForecastTodo(
     localTime: '15:00',
     scheduledAt: hour.startsAt,
     completed: false,
+    priority: 'NONE',
     subTodoProgress: null,
     hour,
     ...overrides,
@@ -280,6 +281,7 @@ export function createBriefingTodo(
     localTime: '16:30',
     scheduledAt: toInstant('2026-11-02T07:30:00.000Z'),
     completed: false,
+    priority: 'NONE',
     subTodoProgress: null,
     ...overrides,
   };

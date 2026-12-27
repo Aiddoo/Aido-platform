@@ -114,7 +114,10 @@ describe('FriendAddScreen', () => {
 
       // When
       await typeTag(userTag);
+      expect(screen.queryByText(message)).toBeNull();
+      // 형식이 틀리면 완료 키가 blurAndSubmit이라 칸을 떠난다
       await fireEvent(screen.getByTestId('friend-tag-input'), 'submitEditing');
+      await fireEvent(screen.getByTestId('friend-tag-input'), 'blur');
 
       // Then
       expect(await screen.findByText(message)).toBeOnTheScreen();

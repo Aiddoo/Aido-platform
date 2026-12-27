@@ -1,1 +1,1 @@
-Aido - AI To-do Planner
+Aido: AI To-Do List & Planner

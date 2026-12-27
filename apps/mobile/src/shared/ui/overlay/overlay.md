@@ -28,13 +28,19 @@ if (startDate != null) {
 }
 ```
 
-입력 시트는 내용이 `KeyboardBottomSheet`를 스스로 그립니다. `onOpenChange(false)`가 오면 지우고, `close()`는 닫기 애니메이션을 시작합니다.
+입력 시트는 내용이 `KeyboardBottomSheet`를 스스로 그립니다. 저장이나 보내기를 마치면 `close()`로 내립니다. `onOpenChange(false)`는 시트가 다 내려간 뒤 스스로 보내는 신호라 직접 부르지 않습니다. 떠 있을 때 부르면 네이티브 시트가 빈 채로 남습니다.
 
 ```tsx
 const openKeyboardSheet = useOpenKeyboardSheet();
 
-openKeyboardSheet(({ isOpen, onOpenChange }) => (
-  <NudgeBottomSheet receiver={receiver} todo={todo} isOpen={isOpen} onOpenChange={onOpenChange} />
+openKeyboardSheet(({ isOpen, onOpenChange, close }) => (
+  <NudgeBottomSheet
+    receiver={receiver}
+    todo={todo}
+    isOpen={isOpen}
+    onOpenChange={onOpenChange}
+    onSent={close}
+  />
 ));
 ```
 

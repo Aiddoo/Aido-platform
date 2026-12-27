@@ -1,5 +1,6 @@
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
 import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { getUserFacingMessage } from '@src/shared/errors';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
@@ -98,8 +99,9 @@ InvitePreview.Member = InvitePreviewMember;
 /** 초대한 친구의 얼굴이 카드 윗변에 걸친다 */
 function Inviter({ inviteCode, reward }: { inviteCode: InviteCode; reward: string | null }) {
   const { t } = useTranslation('invite');
+  const formatUserName = useFormatUserName();
   const { data: preview } = useSuspenseQuery(useGetInvitePreviewQueryOptions({ inviteCode }));
-  const name = preview.inviter.name ?? t('card.unnamedInviter');
+  const name = formatUserName(preview.inviter.name, 'friend');
 
   return (
     <VStack align="center">

@@ -11,6 +11,7 @@ export type InviteEntrySource =
   | 'friends_list'
   | 'friend_strip_empty'
   | 'friend_limit_dialog'
+  | 'friend_search'
   | 'mypage_card'
   | 'activation_checklist'
   | 'all_done_banner';

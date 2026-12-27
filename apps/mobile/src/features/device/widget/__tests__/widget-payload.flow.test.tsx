@@ -63,7 +63,7 @@ describe('위젯에 넘기는 값', () => {
               title: '분기 보고서 초안을 정리하고 팀 공유 문서에 올린 뒤 피드백 받기',
               completed: false,
               color: '#ffb3b3',
-              checkColor: '#1F1F1F',
+              checkColor: '#4d3636',
               timeLabel: '15:00',
               destination: 'aido://todo/12',
             },
@@ -71,21 +71,21 @@ describe('위젯에 넘기는 값', () => {
               title: '장보기',
               completed: false,
               color: '#FF6B43',
-              checkColor: '#FFFFFF',
+              checkColor: '#ffffff',
               destination: 'aido://todo/13',
             },
             {
               title: '운동하기',
               completed: true,
               color: '#B3E5C1',
-              checkColor: '#1F1F1F',
+              checkColor: '#36453a',
               destination: 'aido://todo/11',
             },
             {
               title: '물 마시기',
               completed: true,
               color: '#FF6B43',
-              checkColor: '#FFFFFF',
+              checkColor: '#ffffff',
               destination: 'aido://todo/14',
             },
           ],
@@ -120,7 +120,7 @@ describe('위젯에 넘기는 값', () => {
       getWrittenEntries(AIDO_WIDGETS.today).map(({ date, props }) => [date, props.notice]),
     ).toEqual([
       [NOW, { kind: 'allDone', title: 'All done', cta: 'See you tomorrow', short: 'Done' }],
-      [NEXT_MIDNIGHT, { kind: 'stale', title: 'It’s a new day', cta: 'See today', short: 'Open' }],
+      [NEXT_MIDNIGHT, { kind: 'stale', title: "It's a new day", cta: 'See today', short: 'Open' }],
     ]);
   });
 

@@ -19,14 +19,7 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useStepper } from '@src/shared/hooks/use-stepper';
 import { useTranslation } from '@src/shared/i18n';
 import { resolveValidationMessage } from '@src/shared/i18n/validation-message';
-import {
-  Box,
-  FormStepLayout,
-  KeyboardAdaptiveButton,
-  ReadableContent,
-  Spacing,
-  VStack,
-} from '@src/shared/ui';
+import { Box, FormStepLayout, KeyboardAdaptiveButton, Spacing, VStack } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
 import { Stack, useNavigation } from 'expo-router';
 import { Controller, useForm, type UseFormReturn, useFormState } from 'react-hook-form';
@@ -106,15 +99,13 @@ export default function ChangePasswordScreen() {
       <Stack.Screen options={{ title: t('titles.changePassword') }} />
 
       <Box className="flex-1 bg-background">
-        <ReadableContent flex={1}>
-          <stepper.Render
-            currentPassword={({ history }) => (
-              <CurrentPasswordStep form={form} onNext={() => history.push('newPassword')} />
-            )}
-            newPassword={renderNewPassword}
-            newPasswordConfirm={renderNewPassword}
-          />
-        </ReadableContent>
+        <stepper.Render
+          currentPassword={({ history }) => (
+            <CurrentPasswordStep form={form} onNext={() => history.push('newPassword')} />
+          )}
+          newPassword={renderNewPassword}
+          newPasswordConfirm={renderNewPassword}
+        />
       </Box>
     </>
   );

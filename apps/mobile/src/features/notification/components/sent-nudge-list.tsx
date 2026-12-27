@@ -1,4 +1,5 @@
 import type { NudgeReplyKind } from '@aido/api/vocabulary';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { NudgeInteractionPolicy } from '@src/features/social/nudge/domains/nudge-interaction.model';
 import type { NudgeInteraction } from '@src/features/social/nudge/domains/nudge-interaction.model';
 import { isNudgeDisabledError } from '@src/features/social/nudge/domains/todo-nudge.error';
@@ -95,10 +96,11 @@ function SentNudgeListItem({
   hasPreview: boolean;
 }) {
   const { t } = useTranslation('todo');
+  const formatUserName = useFormatUserName();
   const detailHref: Href = { pathname: '/nudges/[nudgeId]', params: { nudgeId: nudge.id } };
   const router = useRouter();
   const openDetail = useNavigationTap(() => router.navigate(detailHref));
-  const receiverName = nudge.receiverName ?? nudge.receiverUserTag;
+  const receiverName = formatUserName(nudge.receiverName, 'friend');
   const status = match(NudgeInteractionPolicy.getNudgeInteractionStatus(nudge))
     // 할 일 자리의 글이 이미 까닭이라 상태를 덧붙이지 않는다
     .with('UNAVAILABLE', () => null)

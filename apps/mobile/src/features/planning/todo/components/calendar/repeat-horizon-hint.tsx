@@ -78,8 +78,8 @@ export function RepeatHorizonHint({ shouldShowHint = true }: RepeatHorizonHintPr
                 {t('repeat.horizonHint')}
               </Text>
               <InfoIcon
-                width={fontScaledSize(16)}
-                height={fontScaledSize(16)}
+                width={fontScaledSize(14)}
+                height={fontScaledSize(14)}
                 colorClassName="text-muted"
                 faceColorClassName="text-accent-face-muted"
               />

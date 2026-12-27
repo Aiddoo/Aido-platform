@@ -97,6 +97,14 @@
       "title": "Aido has a new look",
       "description": "Every screen is redesigned, with what's left to do right at the top."
     },
+    "quickVoice": {
+      "title": "Just tell the cat",
+      "description": "Tap the cat in To-dos and talk. Dates, categories and priority fill in for you."
+    },
+    "voiceNote": {
+      "title": "Hold to record",
+      "description": "Record a meeting or class. You get a summary and the to-dos in it."
+    },
     "calendar": {
       "title": "Watch your day wind into yarn",
       "description": "Each to-do you finish winds its category's color onto that day."
@@ -108,7 +116,7 @@
     "widgets": {
       "title": "Right on your home screen",
       "description": "Choose from Today, Calendar and This year widgets.",
-      "descriptionWithLockScreen": "Choose from Today, Calendar and This year widgets. They fit on your Lock Screen too.",
+      "descriptionWithLockScreen": "Choose from Today, Calendar and This year widgets. Today and Calendar fit on your Lock Screen too.",
       "addAgainNote": "This update removes the Aido widgets you already placed. Please add them again."
     },
     "carryOver": {
@@ -119,13 +127,47 @@
       "title": "Collect cat badges",
       "description": "Keep at your to-dos and meet nine cats, one by one."
     },
-    "quickVoice": {
-      "title": "Just tell the cat",
-      "description": "Tap the cat in To-dos and talk. Dates and categories fill in for you.",
+    "finish": {
+      "title": "New in every corner",
+      "description": "Open it again in Me, under What's new.",
       "memoNote": "The Memos tab is gone. Your memos are safe, and you can export them as text from Me.",
       "action": "Talk to the cat",
       "card": "Try saying your next to-do.",
       "later": "Maybe later"
+    },
+    "changes": {
+      "repeat": {
+        "title": "Repeat",
+        "description": "Pick common repeats in one tap"
+      },
+      "category": {
+        "title": "Categories",
+        "description": "Choose a picture that fits"
+      },
+      "subTodo": {
+        "title": "Sub-to-dos",
+        "description": "Tied to their to-do with yarn"
+      },
+      "recording": {
+        "title": "Recordings",
+        "description": "Summarized even if you leave"
+      },
+      "friend": {
+        "title": "Friends",
+        "description": "See what's left in their day"
+      },
+      "comment": {
+        "title": "Comments",
+        "description": "Replies are tied with yarn"
+      },
+      "weather": {
+        "title": "Weather",
+        "description": "A heads-up before it rains"
+      },
+      "report": {
+        "title": "AI reports",
+        "description": "Your first one is free"
+      }
     },
     "demo": {
       "category": "Work",
@@ -136,10 +178,42 @@
       "widgetTime": "2:00 PM",
       "leftFirst": "Return a book",
       "leftSecond": "Ship a package",
-      "spoken": "Dentist at three today, and I need to buy milk",
-      "spokenFirst": "Go to the dentist",
-      "spokenFirstTime": "3:00 PM",
-      "spokenSecond": "Buy milk"
+      "voice": {
+        "split": {
+          "spoken": "Dentist at three tomorrow, and the report is urgent",
+          "homeCategory": "Personal",
+          "homeTodo": "Go to the dentist",
+          "homeTime": "Tomorrow 3:00 PM",
+          "workCategory": "Work",
+          "workTodo": "Write the report"
+        },
+        "subTodos": {
+          "spoken": "Pack for camping on Saturday, tent and lantern",
+          "category": "Hobby",
+          "todo": "Pack for camping",
+          "date": "Saturday",
+          "first": "Tent",
+          "second": "Lantern"
+        },
+        "repeat": {
+          "spoken": "Run at seven in the morning, Monday, Wednesday and Friday",
+          "category": "Fitness",
+          "todo": "Go for a run",
+          "time": "7:00 AM"
+        }
+      },
+      "note": {
+        "press": "Press and hold",
+        "clock": "12:04",
+        "caption": "We'll send the quote by Tuesday",
+        "title": "New product meeting",
+        "summary": "We'll send a new quote and choose a design on Friday.",
+        "todos": "To-dos found",
+        "first": "Send the quote",
+        "firstDate": "Tuesday",
+        "second": "Choose a design",
+        "secondDate": "Friday"
+      }
     }
   }
 }

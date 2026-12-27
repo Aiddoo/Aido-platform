@@ -29,6 +29,7 @@ import { useRouter } from 'expo-router';
 import { PressableFeedback, Skeleton } from 'heroui-native';
 import type { ComponentProps, ReactNode } from 'react';
 
+import { useIsPushOff } from '../hooks/use-is-push-off';
 import { useTodoId } from '../hooks/use-todo-params';
 import { createSelectFacts, createSelectRepeat } from '../queries/todo-details.queries';
 import {
@@ -47,13 +48,14 @@ export function TodoFacts() {
   const todayKey = useTodayKey();
   const dateFormatContext = useDateFormatContext();
   const { timezone } = dateFormatContext;
+  const isPushOff = useIsPushOff();
   const router = useRouter();
   const push = useNavigationTap(router.push);
   const [{ data: facts }, { data: preference }] = useSuspenseQueries({
     queries: [
       {
         ...useGetTodoDetailsQueryOptions({ todoId }),
-        select: createSelectFacts({ todayKey, timezone }),
+        select: createSelectFacts({ todayKey, timezone, isPushOff }),
       },
       useGetPreferenceQueryOptions(),
     ],

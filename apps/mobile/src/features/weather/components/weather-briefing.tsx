@@ -1,5 +1,6 @@
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
+import { hasTodoPriority } from '@src/features/planning/todo/domains/todo.model';
 import { useToggleTodoWithReviewMutationOptions } from '@src/features/planning/todo/hooks/use-toggle-todo-with-review-mutation-options';
 import { useGetTodosByDateQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { useTrack, useTrackView } from '@src/shared/analytics';
@@ -32,7 +33,7 @@ import {
   WordWrapText,
 } from '@src/shared/ui';
 import { useMutation, useQuery, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
-import { mapValues } from 'es-toolkit';
+import { compact, mapValues } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { Separator } from 'heroui-native';
 import { Fragment, useState } from 'react';
@@ -225,12 +226,10 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
 
   return (
     <TodoRow
-      accessibilityLabel={t('weather:briefing.itemLabel', {
-        title: todo.title,
-        time,
-        advice,
-        value,
-      })}
+      accessibilityLabel={compact([
+        t('weather:briefing.itemLabel', { title: todo.title, time, advice, value }),
+        hasTodoPriority(todo.priority) && t(`todo:priority.${todo.priority}`),
+      ]).join(', ')}
       accessibilityHint={t('todo:actions.more')}
       onPress={openActions}
       className="py-1"
@@ -238,6 +237,7 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
         <TodoRow.Checkbox
           accessibilityLabel={todo.title}
           color={todo.category.color}
+          priority={todo.priority}
           isSelected={todo.completed}
           isDisabled={toggleTodo.isPending}
           onSelectedChange={() =>
@@ -252,14 +252,16 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
       contents={
         <>
           <TodoRow.Label isCompleted={todo.completed}>{todo.title}</TodoRow.Label>
-          <Text size="b4" color="muted" className="tabular-nums">
-            {row.isAdviceShown ? `${time} · ${advice}` : time}
-          </Text>
+          <HStack gap={8} align="center" wrap="wrap">
+            <TodoRow.Priority priority={todo.priority} isCompleted={todo.completed} />
+            <Text size="b4" color="muted" className="tabular-nums">
+              {row.isAdviceShown ? `${time} · ${advice}` : time}
+            </Text>
+          </HStack>
           {todo.subTodoProgress != null && (
-            <TodoRow.Progress
-              value={todo.subTodoProgress.completed}
+            <TodoRow.SubTodoCount
+              completed={todo.subTodoProgress.completed}
               total={todo.subTodoProgress.total}
-              color={todo.category.color}
             />
           )}
           {isForecastBelow && forecast}

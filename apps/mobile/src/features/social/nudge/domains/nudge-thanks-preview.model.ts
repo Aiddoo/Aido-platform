@@ -4,7 +4,6 @@ import { userSummarySchema } from '@src/shared/domains/user-summary.model';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-// 이름을 정하지 않은 친구는 화면이 태그로 부른다
 export type NudgeThanksRecipient = z.infer<typeof userSummarySchema>;
 
 const nudgeThanksCursorSchema = z.object({ cursor: z.number(), throughNudgeId: z.number() });

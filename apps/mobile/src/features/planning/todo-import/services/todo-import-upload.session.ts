@@ -69,12 +69,18 @@ interface TodoImportUploadInput {
   untitledTitle: string;
 }
 
+export interface TodoImportQueryCache {
+  /** 업로드 중에 받은 서버 값을 화면이 읽는 조회에 넣는다. 다음 조회까지 옛 상태로 남지 않는다 */
+  sync(todoImport: TodoImport): Promise<void>;
+}
+
 interface TodoImportUploadSessionPorts {
   todoImportApi: Pick<
     TodoImportApi,
     'startImport' | 'getImport' | 'uploadItems' | 'commitImport' | 'cancelImport'
   >;
   source: Pick<TodoImportSource, 'getPermission' | 'readEvents'>;
+  queryCache: TodoImportQueryCache;
   storage: SyncStorage;
   signOutEpoch: Pick<SignOutEpoch, 'current'>;
   idGenerator: IdGenerator;
@@ -423,8 +429,7 @@ export class TodoImportUploadSession {
     }
     if (todoImport.status !== 'UPLOADING') {
       // 다른 기기가 확정했거나 서버가 정리했다. 서버 상태가 진실이다
-      this.#clear(accountId, isCurrent);
-      this.#emitIfCurrent(isCurrent, IDLE_SNAPSHOT);
+      await this.#finish(todoImport, context);
       return;
     }
 
@@ -465,10 +470,19 @@ export class TodoImportUploadSession {
     }
 
     this.#emitIfCurrent(isCurrent, { stage: 'committing', importId });
-    await this.#request(() => todoImportApi.commitImport(importId, signal), context);
+    const committed = await this.#request(
+      () => todoImportApi.commitImport(importId, signal),
+      context,
+    );
     if (!isCurrent()) {
       return;
     }
+    await this.#finish(committed, context);
+  };
+
+  // 조회에 먼저 넣고 기기 상태를 지운다. 순서가 바뀌면 화면이 다른 기기의 업로드로 본다
+  #finish = async (todoImport: TodoImport, { accountId, isCurrent }: RunContext) => {
+    await this.#ports.queryCache.sync(todoImport);
     this.#clear(accountId, isCurrent);
     this.#emitIfCurrent(isCurrent, IDLE_SNAPSHOT);
   };

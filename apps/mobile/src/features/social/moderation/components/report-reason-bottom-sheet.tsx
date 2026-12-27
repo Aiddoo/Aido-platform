@@ -8,7 +8,6 @@ import {
   BottomSheet,
   Button,
   ChoiceOption,
-  HStack,
   KeyboardBottomSheet,
   Text,
   TextArea,
@@ -116,6 +115,7 @@ export function ReportReasonBottomSheet({
       <VStack gap={16} className="pb-4" testID="report-reason-sheet">
         <VStack gap={4}>
           <BottomSheet.Title>{t('report.title')}</BottomSheet.Title>
+          {/* 신고하는 글이 길 수 있어 줄 수를 정할 수 없는 BottomSheet.Description을 쓰지 않는다 */}
           <Text size="b3" color="muted" align="center" numberOfLines={2}>
             {compact([targetDisplayName, targetContent]).join(' · ')}
           </Text>
@@ -155,32 +155,25 @@ export function ReportReasonBottomSheet({
           )}
         />
 
-        <VStack gap={6}>
-          <Controller
-            control={form.control}
-            name="detail"
-            render={({ field: { onChange, value, ref }, fieldState: { error } }) => (
-              <TextArea
-                ref={ref}
-                label={t('report.detailLabel')}
-                placeholder={t('report.detailPlaceholder')}
-                value={value ?? ''}
-                onChange={onChange}
-                isInvalid={error != null}
-                errorMessage={resolveValidationMessage(error, { default: 'reportDetail.tooLong' })}
-                maxLength={USER_REPORT_LIMITS.MAX_DETAIL_LENGTH}
-                className="max-h-32 min-h-22"
-                testID="report-detail-input"
-              />
-            )}
-          />
-          {/* 상세 내용 길이만 구독해 글자를 칠 때 시트 전체가 다시 그려지지 않게 한다 */}
-          <Watch
-            control={form.control}
-            name="detail"
-            render={(detail) => <DetailLengthCounter length={detail?.length ?? 0} />}
-          />
-        </VStack>
+        <Controller
+          control={form.control}
+          name="detail"
+          render={({ field: { onChange, value, ref }, fieldState: { error } }) => (
+            <TextArea
+              ref={ref}
+              label={t('report.detailLabel')}
+              placeholder={t('report.detailPlaceholder')}
+              value={value ?? ''}
+              onChange={onChange}
+              isInvalid={error != null}
+              errorMessage={resolveValidationMessage(error, { default: 'reportDetail.tooLong' })}
+              counter={<DetailLengthCounter length={value?.length ?? 0} />}
+              maxLength={USER_REPORT_LIMITS.MAX_DETAIL_LENGTH}
+              className="max-h-32 min-h-22"
+              testID="report-detail-input"
+            />
+          )}
+        />
 
         <Text size="b4" color="muted" align="center">
           {t('report.notice')}
@@ -194,10 +187,8 @@ function DetailLengthCounter({ length }: { length: number }) {
   const { locale } = useDateFormatContext();
 
   return (
-    <HStack justify="end">
-      <Text size="e1" color="muted" className="tabular-nums">
-        {formatCount(length, locale)}/{formatCount(USER_REPORT_LIMITS.MAX_DETAIL_LENGTH, locale)}
-      </Text>
-    </HStack>
+    <Text size="e1" color="muted" className="tabular-nums">
+      {formatCount(length, locale)}/{formatCount(USER_REPORT_LIMITS.MAX_DETAIL_LENGTH, locale)}
+    </Text>
   );
 }

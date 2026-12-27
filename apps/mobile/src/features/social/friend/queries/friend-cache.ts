@@ -2,6 +2,7 @@ import { mapInfiniteItems } from '@src/shared/query/cursor-page';
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 
 import type { SearchedUser, SearchedUserPage } from '../domains/searched-user.model';
+import { FRIEND_MUTATION_KEYS } from './friend-mutation-keys';
 import type { FriendPages } from './friend-pages-cache';
 import { FRIEND_QUERY_KEYS } from './friend-query-keys';
 
@@ -40,6 +41,13 @@ export function setFriendListInCache(
 
 export function invalidateFriendList(queryClient: QueryClient) {
   return queryClient.invalidateQueries({ queryKey: FRIEND_QUERY_KEYS.friends(), exact: true });
+}
+
+/** 친구를 지우는 중이면 지운 친구가 돌아오지 않게 마지막 지우기가 끝날 때 다시 받는다 */
+export function settleFriendReorder(queryClient: QueryClient) {
+  if (queryClient.isMutating({ mutationKey: FRIEND_MUTATION_KEYS.writes() }) === 0) {
+    return invalidateFriendList(queryClient);
+  }
 }
 
 export function invalidateFriendSearches(queryClient: QueryClient) {

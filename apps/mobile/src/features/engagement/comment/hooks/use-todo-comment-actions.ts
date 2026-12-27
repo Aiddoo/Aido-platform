@@ -1,3 +1,4 @@
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { useCopyToClipboard } from '@src/shared/hooks/use-copy-to-clipboard';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
@@ -33,6 +34,7 @@ export function useTodoCommentActions(
   { rowRef }: UseTodoCommentActionsOptions,
 ): TodoCommentActions {
   const { t } = useTranslation(['todoComment', 'moderation', 'common']);
+  const formatUserName = useFormatUserName();
   const router = useRouter();
   const push = useNavigationTap(router.push);
   const copy = useCopyToClipboard();
@@ -40,7 +42,7 @@ export function useTodoCommentActions(
   const { reset } = useTodoCommentForm();
   const { reveal } = useTodoCommentReveal();
   const { author } = comment;
-  const authorName = author?.name ?? t('moderation:fallbackName');
+  const authorName = formatUserName(author?.name, 'stranger');
   const copyableContent = TodoCommentPolicy.findCopyableContent(comment);
 
   return {
@@ -77,7 +79,7 @@ export function useTodoCommentActions(
     report: TodoCommentPolicy.canReportComment(comment)
       ? {
           name: 'report',
-          label: t('actions.report'),
+          label: t('moderation:menu.report'),
           onAction: () =>
             push({
               pathname: '/todo/[todoId]/comments/[commentId]/report',
@@ -89,7 +91,7 @@ export function useTodoCommentActions(
       author != null && TodoCommentPolicy.canBlockCommentAuthor(comment)
         ? {
             name: 'block',
-            label: t('actions.block', { name: authorName }),
+            label: t('moderation:block.action'),
             onAction: () =>
               push({
                 pathname: '/users/[userId]/block',

@@ -181,7 +181,7 @@ describe('친구 피드의 콕', () => {
     });
   });
 
-  it('이미 독촉한 친구면 이미 찔렀다고 보이고 눌러도 시트를 열지 않는다', async () => {
+  it('이미 독촉한 친구의 콕을 누르면 시트를 열지 않고 언제 다시 보낼 수 있는지 알린다', async () => {
     // Given
     const httpClient = createFriendServer({
       friendTodos: [],
@@ -197,7 +197,7 @@ describe('친구 피드의 콕', () => {
     await fireEvent.press(button);
 
     // Then
-    expect(button).toBeDisabled();
+    expect(await screen.findAllByText(/부터 다시 콕 찌를 수 있어요$/u)).not.toHaveLength(0);
     expect(router.push).not.toHaveBeenCalled();
   });
 });

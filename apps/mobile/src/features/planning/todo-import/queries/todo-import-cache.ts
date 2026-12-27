@@ -3,6 +3,7 @@ import { invalidateEntitlements } from '@src/features/billing/subscription/queri
 import { settleTodoBatchWrite } from '@src/features/planning/todo/queries/todo-cache';
 import { getOsPermissionAccess } from '@src/shared/utils/get-os-permission-access';
 import type { QueryClient } from '@tanstack/react-query';
+import { noop } from 'es-toolkit';
 
 import { type TodoImport, TodoImportPolicy } from '../domains/todo-import.model';
 import { TODO_IMPORT_QUERY_KEYS } from './todo-import-query-keys';
@@ -31,6 +32,17 @@ export function findCachedActiveTodoImport(queryClient: QueryClient): TodoImport
 
 export function setTodoImportInCache(queryClient: QueryClient, todoImport: TodoImport) {
   queryClient.setQueryData(TODO_IMPORT_QUERY_KEYS.detail({ importId: todoImport.id }), todoImport);
+}
+
+// 앞서 보낸 조회가 늦게 와 옛 상태로 덮지 않게 먼저 멈춘다
+export async function syncTodoImport(queryClient: QueryClient, todoImport: TodoImport) {
+  await queryClient.cancelQueries({
+    queryKey: TODO_IMPORT_QUERY_KEYS.detail({ importId: todoImport.id }),
+  });
+  const previous = getCachedTodoImport(queryClient, todoImport.id);
+  setTodoImportInCache(queryClient, todoImport);
+  // 다시 받기 실패는 조회 캐시가 보고한다
+  settleTodoImportFinished(queryClient, { previous, next: todoImport })?.catch(noop);
 }
 
 export function setCalendarPermissionInCache(queryClient: QueryClient, permission: OsPermission) {

@@ -1,20 +1,38 @@
+import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { cn } from '@src/shared/utils/cn';
 import { Checkbox as HeroCheckbox } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
+import { ScallopedCheck } from '../scalloped-shape/scalloped-check';
+import { ScallopedShape } from '../scalloped-shape/scalloped-shape';
+
+/** heroui 기본 크기(`size-6`)와 같다 */
+const CHECKBOX_SIZE_PT = 24;
+
 type CheckboxProps = ComponentProps<typeof HeroCheckbox>;
 
-/** 할 일의 도장처럼 둥근 칸. 고르지 않은 칸은 면을 비우고 테두리만 남긴다. heroui 기본 면은 같은 색 카드·시트 위에서 사라진다 */
-export function Checkbox({ isSelected, className, ...props }: CheckboxProps) {
+/** 할 일의 도장과 같은 물결 모양 칸. 비었으면 테두리만, 고르면 강조색 도장이다 */
+export function Checkbox({ className, children, ...props }: CheckboxProps) {
   return (
     <HeroCheckbox
-      isSelected={isSelected}
-      className={cn(
-        'rounded-full border-2 border-outline bg-transparent shadow-none',
-        isSelected && 'border-accent',
-        className,
-      )}
+      className={cn('overflow-visible rounded-none border-0 bg-transparent shadow-none', className)}
       {...props}
-    />
+    >
+      {children ?? <CheckboxStamp />}
+    </HeroCheckbox>
+  );
+}
+
+function CheckboxStamp() {
+  const lineColor = useResolvedColor('text-outline');
+  const accentColor = useResolvedColor('text-accent');
+
+  return (
+    <>
+      <ScallopedShape size={CHECKBOX_SIZE_PT} lineColor={lineColor} />
+      <HeroCheckbox.Indicator className="bg-transparent">
+        <ScallopedCheck size={CHECKBOX_SIZE_PT} color={accentColor} />
+      </HeroCheckbox.Indicator>
+    </>
   );
 }

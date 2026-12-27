@@ -1,11 +1,20 @@
 import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { IconButton, type IconButtonProps, MicIcon, PauseIcon } from '@src/shared/ui';
+import {
+  getTouchTargetInset,
+  IconButton,
+  type IconButtonProps,
+  MicIcon,
+  StopIcon,
+} from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useRef } from 'react';
 
 import { useDictation } from '../hooks/use-dictation';
+
+/** className의 `size-9`와 같은 값 */
+const BUTTON_SIZE_PT = 36;
 
 interface DictationButtonProps extends Omit<
   IconButtonProps,
@@ -51,7 +60,7 @@ export function DictationButton({
       accessibilityLabel={isListening ? t('dictation.stop') : t('dictation.start')}
       icon={
         isListening ? (
-          <PauseIcon
+          <StopIcon
             width={fontScaledSize(20)}
             height={fontScaledSize(20)}
             colorClassName="text-danger"
@@ -64,7 +73,7 @@ export function DictationButton({
           />
         )
       }
-      hitSlop={4}
+      hitSlop={getTouchTargetInset(BUTTON_SIZE_PT)}
       {...props}
       onPress={(event) => {
         handlePress();

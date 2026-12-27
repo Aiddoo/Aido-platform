@@ -319,6 +319,8 @@ const COMPONENT_OR_HOOK_IMPORTER = /^src\/(?:features|shared)\/.+\/(?:components
 // 한 파일만 쓰지만 따로 두는 파일과 이유. 새 파일은 경고하고, 더는 해당하지 않는 파일은 목록에서 지우라고 실패한다.
 // `/`로 끝나는 항목은 그 폴더 아래 전부다. 같은 이유로 따로 두는 파일 묶음(Skia 장면 레이어)을 한 줄로 적는다
 const ALLOWED_LOCAL_ONLY_FILES = {
+  'src/features/app-config/whats-new/components/voice-demo.tsx':
+    '2.0.0 소개만 쓴다. 말하기와 녹음을 장면마다 돌려 보이는 스스로 완결된 예시라, 단계 흐름을 가진 소개 파일에 합치면 800줄이 넘는다. 소개를 지울 때 함께 지운다',
   'src/features/app-config/whats-new/components/widgets-demo.tsx':
     '2.0.0 소개만 쓴다. 위젯 셋을 앱 부품으로 줄여 그리는 스스로 완결된 장면이라, 단계 흐름을 가진 소개 파일에 합치면 800줄이 넘는다. 소개를 지울 때 함께 지운다',
   'src/features/planning/composer/components/todo-create-form.tsx':
@@ -369,8 +371,6 @@ const ALLOWED_LOCAL_ONLY_FILES = {
     '빠른 말하기의 쪽지만 쓴다. 네이티브 시트가 닫히는 동안의 순서를 숨기는 훅이라, 그리는 파일에 합치면 무엇을 보이는지가 묻힌다',
   'src/features/voice/hooks/use-listen-request.ts':
     '고양이만 쓴다. 주소로 온 말하기 요청을 한 번만 받는 훅이다',
-  'src/features/voice/components/voice-note-recorder/voice-yarn.tsx':
-    '녹음 화면만 쓴다. 말소리에 흔들리는 실과 중요 표시를 프레임 콜백으로 그리는 스스로 완결된 Skia 그림이다',
 };
 
 /** 운영 importer가 컴포넌트·훅 하나뿐이고 자체 테스트가 없는 기능 components/·hooks/ 파일과 그 importer */

@@ -3,9 +3,6 @@ export const WIDGET_TOP_TODOS_LIMIT = 10;
 
 export const WIDGET_BRAND_COLOR = '#FF6B43';
 
-/** 카테고리 색으로 채운 도장 위의 체크 */
-export const WIDGET_CHECK_COLORS = { onDark: '#FFFFFF', onLight: '#1F1F1F' } as const;
-
 /**
  * 위젯 색. 위젯은 CSS 변수를 읽지 못해 global.css 토큰과 같은 값을 적는다(`widget-palette-contract.test.ts`).
  * iOS 위젯은 격리된 함수라 같은 값을 그 안에 한 번 더 적는다

@@ -7,7 +7,6 @@ import {
   Box,
   HintPopoverContent,
   type HintPopoverContentProps,
-  MicIcon,
   useIsSheetPresented,
   useOverlayState,
 } from '@src/shared/ui';
@@ -81,7 +80,7 @@ export function CoachmarkPopover({
   dismissKey,
   isDismissed = false,
   shouldWaitUntilOnScreen = false,
-  Icon = MicIcon,
+  Icon,
   placement,
   align,
   avoidCollisions,

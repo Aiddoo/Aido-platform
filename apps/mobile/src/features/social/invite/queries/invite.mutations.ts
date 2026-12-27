@@ -115,7 +115,7 @@ export function useRotateInviteCodeMutationOptions() {
     onSuccess: (myInvite) => {
       setMyInviteInCache(queryClient, myInvite);
       haptics.notify('success');
-      toast.success(t('invite:toast.rotated'));
+      toast.success(t('invite:toasts.rotated'));
     },
     meta: { errorFeedback: { feature: 'invite' } },
   });
@@ -151,11 +151,11 @@ export function useShareInviteMutationOptions() {
       if (outcome === 'copied') {
         haptics.notify('success');
         toast.success(
-          t(channel === 'copy_code' ? 'invite:toast.codeCopied' : 'invite:toast.linkCopied'),
+          t(channel === 'copy_code' ? 'invite:toasts.codeCopied' : 'invite:toasts.linkCopied'),
         );
       }
     },
     // 복사까지 실패하면 다시 시도하게만 알린다(공유는 화면 상태를 바꾸지 않는다)
-    meta: { errorFeedback: { feature: 'invite', fallbackKey: 'invite:toast.shareFailed' } },
+    meta: { errorFeedback: { feature: 'invite', fallbackKey: 'invite:toasts.shareFailed' } },
   });
 }

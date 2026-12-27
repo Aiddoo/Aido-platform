@@ -1,10 +1,10 @@
 import { TODO_PRIORITIES, type TodoPriority } from '@aido/api/vocabulary';
+import { PickerChoice } from '@src/features/planning/category/components/picker-choice';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import { FlagFilledIcon, FlagIcon, SheetHeaderLayout, VStack } from '@src/shared/ui';
 
 import { TODO_PRIORITY_STYLE } from '../utils/todo-priority.view-model';
-import { PickerChoice } from './picker-choice';
 import { PickerTitleBar } from './picker-title-bar';
 
 interface TodoPriorityPickerProps {

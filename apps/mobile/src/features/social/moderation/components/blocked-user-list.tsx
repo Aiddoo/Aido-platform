@@ -2,6 +2,7 @@ import {
   UserList,
   useUserListContentStyle,
 } from '@src/features/identity/user/components/user-list';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
@@ -57,15 +58,16 @@ export function BlockedUserList() {
 
 function BlockedUserListItem({ blockedUser }: { blockedUser: BlockedUser }) {
   const { t } = useTranslation('moderation');
+  const formatUserName = useFormatUserName();
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
-  const displayName = blockedUser.name ?? t('fallbackName');
+  const displayName = formatUserName(blockedUser.name, 'stranger');
 
   return (
     <UserList.Item
       displayName={displayName}
+      userTag={blockedUser.userTag}
       subtitle={t('blockedUsers.subtitle', {
-        userTag: blockedUser.userTag,
         date: formatYearAwareDateLabel(blockedUser.blockedAt, todayKey, dateFormatContext),
       })}
       profileImage={blockedUser.profileImage}

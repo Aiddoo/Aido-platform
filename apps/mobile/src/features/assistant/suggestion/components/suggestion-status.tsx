@@ -6,10 +6,12 @@ import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/
 import { useTrack, useTrackView } from '@src/shared/analytics';
 import { formatDayCountLabel } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
+import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
 import {
+  AiIcon,
   Box,
   Button,
   H4,
@@ -176,6 +178,7 @@ SuggestionStatus.NeedsAiConsent = SuggestionStatusNeedsAiConsent;
 function SuggestionStatusWaitingForNextRun({ canRequestNow }: { canRequestNow: boolean }) {
   const { t } = useTranslation('ai');
   const { trackEvent } = useTrack();
+  const fontScaledSize = useFontScaledSize();
   const requestAnalysis = useMutation(useRequestSuggestionAnalysisMutationOptions());
 
   // isPending은 다시 그린 뒤에야 켜져 같은 프레임의 두 번째 누름이 분석을 한 번 더 요청한다
@@ -187,8 +190,18 @@ function SuggestionStatusWaitingForNextRun({ canRequestNow }: { canRequestNow: b
   return (
     <SuggestionStatus.NextAnalysis title={t('suggestions.status.waitingForNextRun')}>
       {canRequestNow && (
-        <Button size="sm" isLoading={requestAnalysis.isPending} onPress={handleRequestPress}>
-          {t('suggestions.status.requestNow')}
+        <Button
+          size="sm"
+          accessibilityLabel={t('suggestions.status.requestNow')}
+          isLoading={requestAnalysis.isPending}
+          onPress={handleRequestPress}
+        >
+          <AiIcon
+            width={fontScaledSize(16)}
+            height={fontScaledSize(16)}
+            colorClassName="text-accent-foreground"
+          />
+          <Button.Label>{t('suggestions.status.requestNow')}</Button.Label>
         </Button>
       )}
     </SuggestionStatus.NextAnalysis>

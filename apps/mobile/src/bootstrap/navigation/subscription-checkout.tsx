@@ -148,7 +148,14 @@ function SubscriptionCheckoutPlans({ onPurchased }: PurchaseFlowProps) {
           <VStack gap={12}>
             <PlanPicker />
             <TrialTimeline>
-              {(reminderDateKey) => <TrialReminderToggle reminderDateKey={reminderDateKey} />}
+              {(reminderDateKey) => (
+                // 권한·알림 설정을 못 읽어도 요금제와 결제는 그대로 보이게 이 칸만 숨긴다
+                <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
+                  <Suspense fallback={<SettingsListGroup.Toggle.Loading hasDescription />}>
+                    <TrialReminderToggle reminderDateKey={reminderDateKey} className="px-1 py-0" />
+                  </Suspense>
+                </QueryErrorBoundary>
+              )}
             </TrialTimeline>
           </VStack>
         </Suspense>
@@ -204,7 +211,15 @@ function SubscriptionCheckoutWelcome({
                 isUpgradeFromReward={isUpgradeFromReward}
               />
 
-              {reminderDateKey != null && <TrialReminderToggle reminderDateKey={reminderDateKey} />}
+              {reminderDateKey != null && (
+                <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
+                  <SettingsListGroup>
+                    <Suspense fallback={<SettingsListGroup.Toggle.Loading hasDescription />}>
+                      <TrialReminderToggle reminderDateKey={reminderDateKey} />
+                    </Suspense>
+                  </SettingsListGroup>
+                </QueryErrorBoundary>
+              )}
 
               <SubscriptionWelcome.Quickstart />
             </VStack>
@@ -269,7 +284,7 @@ function SubscriptionCheckoutReceipt() {
         <Spacing size={16} />
 
         <VStack gap={8} align="center">
-          <RestorePurchaseButton />
+          <RestorePurchaseButton size="sm" />
           {!isOnline && <SubscriptionOfflineActionsNotice />}
         </VStack>
 
@@ -416,25 +431,26 @@ function PlanComparisonHeading() {
 }
 
 /** billing은 알림 기능을 모르므로 체험 일정의 알림 칸은 화면이 알림 토글로 채운다 */
-function TrialReminderToggle({ reminderDateKey }: { reminderDateKey: DateKey }) {
+function TrialReminderToggle({
+  reminderDateKey,
+  className,
+}: {
+  reminderDateKey: DateKey;
+  className?: string;
+}) {
   const { t } = useTranslation('notification');
   const todayKey = useTodayKey();
   const date = formatYearAwareDateKeyLabel(reminderDateKey, todayKey, useDateFormatContext());
 
   return (
-    // 권한·알림 설정을 못 읽어도 요금제와 결제는 그대로 보이게 이 칸만 숨긴다
-    <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
-      <Suspense fallback={<SettingsListGroup.Toggle.Loading hasDescription />}>
-        <PushPermissionToggle
-          source="paywall"
-          label={t('billingReminder.label')}
-          descriptions={{
-            on: t('billingReminder.on', { date }),
-            off: t('billingReminder.off', { date }),
-          }}
-          className="px-1 py-0"
-        />
-      </Suspense>
-    </QueryErrorBoundary>
+    <PushPermissionToggle
+      source="paywall"
+      label={t('billingReminder.label')}
+      descriptions={{
+        on: t('billingReminder.on', { date }),
+        off: t('billingReminder.off', { date }),
+      }}
+      className={className}
+    />
   );
 }

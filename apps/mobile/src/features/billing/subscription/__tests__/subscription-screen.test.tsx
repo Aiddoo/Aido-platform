@@ -158,7 +158,7 @@ describe('SubscriptionScreen', () => {
     });
     const notice = await screen.findByTestId('subscription-payment-unconfirmed');
     await act(async () =>
-      fireEvent.press(within(notice).getByRole('button', { name: '구독 관리 (스토어 설정)' })),
+      fireEvent.press(within(notice).getByRole('button', { name: '결제 수단 확인하기' })),
     );
 
     // Then

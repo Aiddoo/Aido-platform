@@ -22,7 +22,7 @@ interface ValidationMessageKeys {
 // 한도가 바뀌면 문구도 함께 바뀌도록 스키마와 같은 계약 상수를 {{count}}로 넘긴다
 const VALIDATION_MESSAGE_COUNTS: Readonly<Record<string, number>> = {
   'email.tooLong': EMAIL_MAX_LENGTH,
-  'nickname.tooLong': USER_PROFILE_LIMITS.NAME_MAX_LENGTH,
+  'name.tooLong': USER_PROFILE_LIMITS.NAME_MAX_LENGTH,
   'userTag.length': USER_TAG_LENGTH,
   'todoTitle.tooLong': TODO_LIMITS.TITLE_MAX_LENGTH,
   'categoryName.tooLong': TODO_CATEGORY_LIMITS.NAME_MAX_LENGTH,

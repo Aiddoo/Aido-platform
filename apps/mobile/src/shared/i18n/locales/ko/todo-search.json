@@ -17,7 +17,7 @@
     "remove": "최근 검색어 ‘{{term}}’ 삭제",
     "removeAll": "모두 삭제",
     "removeAllTitle": "최근 검색어를 모두 삭제할까요?",
-    "removed": "최근 검색어를 지웠어요"
+    "removed": "최근 검색어를 삭제했어요"
   },
   "empty": {
     "title": "‘{{term}}’ 검색 결과가 없어요",

@@ -1,15 +1,13 @@
 import { getLegalUrl } from '@src/shared/constants/legal-urls';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useOpenInAppBrowser } from '@src/shared/hooks/use-open-in-app-browser';
 import { useTranslation } from '@src/shared/i18n';
 import { useLanguage } from '@src/shared/providers/language-provider';
 import {
-  ArrowRightIcon,
   BottomSheet,
   Button,
-  H4,
   HStack,
   IconButton,
+  ListRow,
   Text,
   VStack,
   Checkbox,
@@ -25,8 +23,8 @@ export type TermsAgreement = Pick<
   'termsAgreed' | 'privacyAgreed' | 'isMarketingAgreed'
 >;
 
-/** 약관 보기 화살표 칸(size-4) */
-const LINK_BUTTON_SIZE = 16;
+/** 약관 보기 화살표 칸(size-4.5) */
+const LINK_BUTTON_SIZE = 18;
 /** 두 약관 줄의 화살표는 위아래로 24 떨어져 있어 반씩만 넓혀 서로 겹치지 않게 한다 */
 const LINK_HIT_SLOP = {
   top: 12,
@@ -69,9 +67,26 @@ export function TermsAgreementBottomSheet({
   };
 
   return (
-    <BottomSheet {...sheetProps} isOpen={isOpen} isDismissible={!isSubmitting}>
+    <BottomSheet
+      {...sheetProps}
+      isOpen={isOpen}
+      isDismissible={!isSubmitting}
+      footer={
+        // 가입한 뒤 시트가 내려가는 동안 다시 누르지 못하게 한다
+        <Button
+          onPress={onSubmit}
+          isLoading={isSubmitting}
+          isDisabled={isSubmitDisabled || !isOpen}
+        >
+          {t('terms.submit')}
+        </Button>
+      }
+    >
       <VStack gap={24}>
-        <H4>{t('terms.title')}</H4>
+        <VStack gap={12}>
+          <BottomSheet.Decoration />
+          <BottomSheet.Title>{t('terms.title')}</BottomSheet.Title>
+        </VStack>
 
         <VStack gap={16}>
           <ControlField
@@ -116,15 +131,6 @@ export function TermsAgreementBottomSheet({
             </Text>
           </VStack>
         </VStack>
-
-        {/* 가입한 뒤 시트가 내려가는 동안 다시 누르지 못하게 한다 */}
-        <Button
-          onPress={onSubmit}
-          isLoading={isSubmitting}
-          isDisabled={isSubmitDisabled || !isOpen}
-        >
-          {t('terms.submit')}
-        </Button>
       </VStack>
     </BottomSheet>
   );
@@ -136,8 +142,6 @@ interface TermsAgreementItemProps extends Omit<ComponentProps<typeof ControlFiel
 }
 
 function TermsAgreementBottomSheetItem({ label, onLinkPress, ...props }: TermsAgreementItemProps) {
-  const fontScaledSize = useFontScaledSize();
-
   return (
     <ControlField {...props}>
       <ControlField.Indicator>
@@ -150,14 +154,8 @@ function TermsAgreementBottomSheetItem({ label, onLinkPress, ...props }: TermsAg
         {onLinkPress && (
           <IconButton
             accessibilityLabel={label}
-            icon={
-              <ArrowRightIcon
-                width={fontScaledSize(16)}
-                height={fontScaledSize(16)}
-                colorClassName="text-outline"
-              />
-            }
-            className="size-4 min-h-0 min-w-0"
+            icon={<ListRow.Arrow />}
+            className="size-4.5 min-h-0 min-w-0"
             hitSlop={LINK_HIT_SLOP}
             onPress={onLinkPress}
           />

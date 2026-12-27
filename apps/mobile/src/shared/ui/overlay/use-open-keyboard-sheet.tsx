@@ -4,8 +4,9 @@ import { useOverlay } from './use-overlay';
 
 interface KeyboardSheetControl {
   isOpen: boolean;
-  /** `false`가 오면 트리에서 지운다. 시트가 닫힘 애니메이션 뒤에 보내고, 보낸 뒤처럼 바로 지울 때도 쓴다 */
+  /** 시트가 다 내려간 뒤 보내는 `false`에 트리에서 지운다. 떠 있을 때 부르면 네이티브 시트가 빈 채로 화면에 남는다 */
   onOpenChange: (isOpen: boolean) => void;
+  /** 저장이나 보내기를 마치고 닫을 때. 시트를 내리는 애니메이션을 시작한다 */
   close: () => void;
 }
 
@@ -19,7 +20,6 @@ export function useOpenKeyboardSheet() {
         isOpen,
         onOpenChange: (nextIsOpen) => {
           if (!nextIsOpen) {
-            close();
             unmount();
           }
         },

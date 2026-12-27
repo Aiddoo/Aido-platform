@@ -6,7 +6,6 @@ import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  HStack,
   IconButton,
   InfiniteList,
   MoreIcon,
@@ -34,7 +33,7 @@ import {
   TODO_SEARCH_SCROLL_PROPS,
 } from '../constants/todo-search.constants';
 import type { TodoSearch } from '../domains/todo-search.model';
-import { type Todo, TodoPolicy } from '../domains/todo.model';
+import type { Todo } from '../domains/todo.model';
 import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
 import { useTodoSearchHistory } from '../hooks/use-todo-search-history';
 import { useToggleTodoWithReviewMutationOptions } from '../hooks/use-toggle-todo-with-review-mutation-options';
@@ -170,20 +169,18 @@ function TodoSearchListItem({ todo, term, onOpenDetail }: TodoSearchListItemProp
           }
           contents={
             <>
-              <TodoRow.TitleLine
-                label={
-                  <TodoRow.Label isCompleted={todo.completed} className="flex-1">
-                    <TodoSearchList.Title title={todo.title} term={term} />
-                  </TodoRow.Label>
-                }
-                isPrivate={TodoPolicy.isPrivateTodo(todo)}
-              />
-              <HStack gap={8} align="center" className="flex-wrap">
-                <TodoRow.Priority priority={todo.priority} isCompleted={todo.completed} />
-                <Text size="b4" color="muted" className="shrink tabular-nums">
-                  {compact([period, timeLabel, todo.category.name]).join(' · ')}
+              <TodoRow.Label isCompleted={todo.completed}>
+                <TodoSearchList.Title title={todo.title} term={term} />
+              </TodoRow.Label>
+              <TodoRow.MetaLine
+                todo={todo}
+                timeLabel={compact([period, timeLabel]).join(' · ')}
+                isExpanded={false}
+              >
+                <Text size="b4" color="muted" className="shrink">
+                  {todo.category.name}
                 </Text>
-              </HStack>
+              </TodoRow.MetaLine>
             </>
           }
           right={

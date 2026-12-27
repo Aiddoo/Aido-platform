@@ -38,7 +38,7 @@ import { getScheduleSpokenLabel } from '../utils/todo-row.view-model';
 import { TodoRowHighlight } from './todo-row-highlight';
 import { TodoStamp } from './todo-stamp';
 
-const META_ICON_SIZE = 13;
+const META_ICON_SIZE = 14;
 
 export const TODO_ROW_ACCESSIBILITY_ACTION = {
   toggleCompleted: 'toggleCompleted',
@@ -193,10 +193,7 @@ function TodoRowCheckbox({
       hitSlop={getTouchTargetInset(sizePt)}
       {...props}
       // 읽기만 하는 도장은 막힌 것이 아니라 내 할 일과 같은 색으로 보인다
-      className={cn(
-        'overflow-visible rounded-none border-0',
-        onSelectedChange == null && 'disabled:opacity-100',
-      )}
+      className={cn(onSelectedChange == null && 'disabled:opacity-100')}
       style={{ width: sizePt, height: sizePt }}
       isSelected={isSelected}
       onSelectedChange={onSelectedChange}
@@ -271,10 +268,18 @@ interface TodoRowMetaLineProps extends Pick<
   todo: Todo;
   /** 하위 할 일을 접었을 때만 끝낸 수를 적는다. 펼치면 줄마다 도장이 보인다 */
   isExpanded: boolean;
+  /** 같은 줄 끝에 덧붙일 것(검색의 카테고리 이름) */
+  children?: ReactNode;
 }
 
 /** 제목 아래 한 줄. 줄 전체의 이름(`getTodoRowLabel`)이 같은 내용을 말하므로 스스로 이름을 갖지 않는다 */
-function TodoRowMetaLine({ todo, timeLabel, isReminderSilent, isExpanded }: TodoRowMetaLineProps) {
+function TodoRowMetaLine({
+  todo,
+  timeLabel,
+  isReminderSilent,
+  isExpanded,
+  children,
+}: TodoRowMetaLineProps) {
   const { t } = useTranslation('todo');
   const { total, completed } = SubTodoPolicy.getSubTodoStats(todo.subTodos);
 
@@ -289,12 +294,24 @@ function TodoRowMetaLine({ todo, timeLabel, isReminderSilent, isExpanded }: Todo
       />
       {TodoPolicy.isPrivateTodo(todo) && <MetaMark Icon={LockIcon} label={t('list.privateOnly')} />}
       {SubTodoPolicy.hasSubTodos(todo.subTodos) && !isExpanded && (
-        <MetaMark Icon={ChecklistIcon} label={`${completed}/${total}`} />
+        <TodoRow.SubTodoCount completed={completed} total={total} />
       )}
+      {children}
     </HStack>
   );
 }
 TodoRow.MetaLine = TodoRowMetaLine;
+
+interface TodoRowSubTodoCountProps {
+  completed: number;
+  total: number;
+}
+
+/** 하위 할 일 가운데 끝낸 수 */
+function TodoRowSubTodoCount({ completed, total }: TodoRowSubTodoCountProps) {
+  return <MetaMark Icon={ChecklistIcon} label={`${completed}/${total}`} />;
+}
+TodoRow.SubTodoCount = TodoRowSubTodoCount;
 
 function TodoRowProgress({ value, total, color }: TodoProgressProps) {
   return (

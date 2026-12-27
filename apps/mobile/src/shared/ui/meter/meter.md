@@ -1,6 +1,6 @@
 # Meter
 
-쓴 양을 가로 막대로 보여 준다. 하위 할 일 진행(`TodoRow.Progress`)과 남은 AI 횟수(마이·프리미엄 안내 시트)가 쓴다.
+쓴 양을 가로 막대로 보여 준다. 남은 AI 횟수(마이·프리미엄 안내 시트)와 1.19.0 새 기능 소개의 하위 할 일 진행(`TodoRow.Progress`)이 쓴다. 할 일 줄은 막대 대신 끝낸 수(`TodoRow.SubTodoCount`)를 적는다.
 숫자 글자는 쓰는 쪽이 옆에 둔다. 막대는 값만 그린다.
 
 ## 사용법
@@ -12,7 +12,7 @@ import { Meter } from '@src/shared/ui';
 <Meter value={used} maximum={limit} size="md" />
 ```
 
-채운 부분은 브랜드 색(`accent`)이고 바탕은 `track`이다. 하위 할 일처럼 카테고리에 딸린 막대만 `color`로 그 색을 준다.
+채운 부분은 브랜드 색(`accent`)이고 바탕은 `track`이다. 카테고리에 딸린 막대만 `color`로 그 색을 준다.
 
 ## Props
 

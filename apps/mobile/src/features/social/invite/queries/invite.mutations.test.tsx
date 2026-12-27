@@ -51,7 +51,7 @@ describe('useShareInviteMutationOptions', () => {
     });
 
     // Then
-    expect(await screen.findAllByText(i18n.t('invite:toast.shareFailed'))).not.toHaveLength(0);
+    expect(await screen.findAllByText(i18n.t('invite:toasts.shareFailed'))).not.toHaveLength(0);
     expect(screen.queryByText(sdkError.message)).toBeNull();
     expect(haptics.notify).toHaveBeenCalledTimes(1);
     expect(errorReporter.captureException).toHaveBeenCalledWith(

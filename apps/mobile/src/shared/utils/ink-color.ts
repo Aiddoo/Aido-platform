@@ -1,6 +1,7 @@
 import { sumBy } from 'es-toolkit';
 
 import { parseHexColor, toLinearChannel } from './hex-color';
+import { toHex } from './to-hex';
 
 /** WCAG 상대 휘도에서 빨강·초록·파랑이 차지하는 몫 */
 const LUMINANCE_WEIGHTS = [0.2126, 0.7152, 0.0722] as const;
@@ -18,7 +19,7 @@ function getContrastWithWhite(channels: readonly number[]): number {
   return 1.05 / (luminance + 0.05);
 }
 
-/** 사용자가 고른 색(HEX)을 채운 바탕 위의 그림과 체크 색. 흰색이 묻히는 밝은 색에서는 같은 색의 어두운 톤이다 */
+/** 사용자가 고른 색(HEX)을 채운 바탕 위의 그림과 체크 색(HEX). 흰색이 묻히는 밝은 색에서는 같은 색의 어두운 톤이다 */
 export function getInkColor(backgroundColor: string): string {
   const channels = parseHexColor(backgroundColor);
   if (channels == null || MIN_WHITE_CONTRAST <= getContrastWithWhite(channels)) {
@@ -26,5 +27,5 @@ export function getInkColor(backgroundColor: string): string {
   }
 
   const darkChannels = channels.map((channel) => Math.round(channel * DARK_INK_LIGHTNESS));
-  return `rgb(${darkChannels.join(', ')})`;
+  return `#${toHex(Uint8Array.from(darkChannels))}`;
 }

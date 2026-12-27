@@ -12,7 +12,6 @@ import {
 import { useTrack } from '@src/shared/analytics';
 import type { DateKey } from '@src/shared/date/date-key';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { t } from '@src/shared/i18n';
 import { isLastMutation } from '@src/shared/query/is-last-mutation';
 import { useAppToast } from '@src/shared/ui';
@@ -46,9 +45,7 @@ import {
   getCachedTodoListByDate,
   getTodoOverviewFilters,
   getTodoDetailsFilter,
-  invalidatePastCompletionQueries,
   invalidateTodoDependentQueries,
-  invalidateTodos,
   type OptimisticTodo,
   removeTodoFromList,
   saveCreatedTodo,
@@ -75,7 +72,6 @@ export function useToggleTodoMutationOptions() {
   const todoApi = useTodoApi();
   const { trackEvent } = useTrack();
   const queryClient = useQueryClient();
-  const todayKey = useTodayKey();
 
   return mutationOptions({
     // 응답까지 이 체크박스가 꺼진다. 오프라인에 멈춰 두면 연결될 때까지 꺼진 채 남으니 바로 실패해 되돌리고 알린다
@@ -131,10 +127,6 @@ export function useToggleTodoMutationOptions() {
       syncDailyCompletionWithList(queryClient, { date });
     },
     onSettled: (_data, error, { todoId, body, date }, context) => {
-      // 주간 달성(목록·상세)은 서버가 주간 알림 때 저장한 값이라 할 일을 바꿔도 바로 다시 계산되지 않는다. 지우기·일정 옮기기도 다시 받지 않는다
-      if (date < todayKey) {
-        invalidatePastCompletionQueries(queryClient, { date });
-      }
       invalidateTodoDependentQueries(queryClient);
       settleTodoWrite(queryClient, {
         date,
@@ -368,7 +360,7 @@ export function useRestoreTodoScheduleMutationOptions() {
       }
       if (restored == null) {
         // 다른 곳에서 고친 값을 몰라 넓게 맞춘다
-        invalidateTodos(queryClient);
+        settleTodoSeriesWrite(queryClient);
         return;
       }
       settleTodoEdit(queryClient, { before: moved, after: restored });
@@ -415,7 +407,7 @@ export function useRestoreTodoCategoryMutationOptions() {
       }
       if (restored == null) {
         // 다른 곳에서 고친 값을 몰라 넓게 맞춘다
-        invalidateTodos(queryClient);
+        settleTodoSeriesWrite(queryClient);
         return;
       }
       settleTodoEdit(queryClient, { before: moved, after: restored });

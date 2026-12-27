@@ -1,7 +1,6 @@
 {
   "screenTitle": "Friends",
-  "fallbackName": "Friend",
-  "toast": {
+  "toasts": {
     "requestSent": "Friend request sent",
     "requestAccepted": "Friend request accepted",
     "requestRejected": "Friend request declined",
@@ -9,7 +8,7 @@
   },
   "deleteDialog": {
     "title": "Remove {{name}} from friends?",
-    "description": "You won’t see each other’s to-dos"
+    "description": "You won’t see each other’s to-dos."
   },
   "tabs": {
     "friends": "Friends",

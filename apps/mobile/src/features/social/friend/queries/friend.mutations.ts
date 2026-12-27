@@ -20,6 +20,7 @@ import {
   invalidateSentFriendRequests,
   patchSearchedUser,
   setFriendListInCache,
+  settleFriendReorder,
 } from './friend-cache';
 import { FRIEND_MUTATION_KEYS } from './friend-mutation-keys';
 import { findFriendPlacement, withFriendRemoved, withFriendRestored } from './friend-pages-cache';
@@ -39,7 +40,7 @@ export function useAcceptRequestMutationOptions() {
       return unwrap(result);
     },
     onSuccess: () => {
-      toast.success(t('friend:toast.requestAccepted'));
+      toast.success(t('friend:toasts.requestAccepted'));
       trackEvent('friend_request_accepted');
     },
     // 친구 수가 한도(FRIEND)를 써 남은 횟수도 다시 받고, 행이 사라질 때까지 버튼을 꺼 둬 요청이 또 가지 않게 한다
@@ -87,7 +88,7 @@ export function useRejectRequestMutationOptions() {
       return unwrap(result);
     },
     onSuccess: () => {
-      toast.success(t('friend:toast.requestRejected'));
+      toast.success(t('friend:toasts.requestRejected'));
       trackEvent('friend_request_rejected');
     },
     // 화면에 머무는 목록이라 행이 사라질 때까지 버튼을 꺼 둔다. 다시 눌러 요청이 또 가지 않게 한다
@@ -160,7 +161,7 @@ export function useReorderFriendMutationOptions() {
       trackEvent('friend_reordered');
     },
     // 성공하면 서버 순서로, 실패하면 끌기 전 순서로 맞춘다
-    onSettled: () => invalidateFriendList(queryClient),
+    onSettled: () => settleFriendReorder(queryClient),
     meta: { errorFeedback: { feature: 'friend' } },
   });
 }
@@ -193,7 +194,9 @@ export function useSendRequestByTagMutationOptions() {
       if (accountId != null) {
         trackAttributedFeatureSuccess({ accountId, feature: 'friend_search' });
       }
-      toast.success(t('friend:toast.requestSent'));
+      toast.success(
+        t(result.isAutoAccepted ? 'friend:toasts.requestAccepted' : 'friend:toasts.requestSent'),
+      );
     },
     // 상대가 먼저 보낸 요청이 있어 바로 친구가 되면 받은 요청·친구 목록·한도까지 바뀐다
     onSettled: (result) => {
@@ -207,7 +210,7 @@ export function useSendRequestByTagMutationOptions() {
     meta: {
       errorFeedback: {
         feature: 'friend',
-        fallbackKey: 'friend:toast.requestFailed',
+        fallbackKey: 'friend:toasts.requestFailed',
         isHandledByFeature: isLimitedFeatureError,
       },
     },

@@ -32,7 +32,6 @@ import {
 
 const TODAY = createDateKey('2026-10-27');
 const TODAY_MONTH_COMPLETIONS = TODO_QUERY_KEYS.completionsByMonth({ month: '2026-10-01' });
-const YESTERDAY = createDateKey('2026-10-26');
 const ACCOUNT_ID = 'account-1';
 
 setupFakeTimersPerTest({ now: new Date('2026-10-27T03:00:00.000Z'), doNotFake: ['nextTick'] });
@@ -152,29 +151,6 @@ describe('useToggleTodoMutationOptions', () => {
       // Then
       expect(isInvalidated(TODO_QUERY_KEYS.listByDate({ date: TODAY }))).toBe(true);
       expect(isInvalidated(TODAY_MONTH_COMPLETIONS)).toBe(true);
-    });
-
-    it.each([
-      {
-        title: '지난 날을 체크하면 그 해의 주간 기록만 다시 부른다',
-        date: YESTERDAY,
-        isRefreshed: true,
-      },
-      { title: '오늘을 체크하면 주간 기록을 다시 부르지 않는다', date: TODAY, isRefreshed: false },
-    ])('$title', async ({ date, isRefreshed }) => {
-      // Given
-      const { httpClient, givenList, givenCached, toggle, isInvalidated } = await renderToggle();
-      givenList(date, [createParentTodo({ id: 42, completed: false })]);
-      givenCached(['other-feature', 2026], { refreshOnPastCompletionInYear: 2026 });
-      givenCached(['other-feature', 2025], { refreshOnPastCompletionInYear: 2025 });
-      httpClient.patch.mockResolvedValue(respondWithTodo(42));
-
-      // When
-      await toggle(42, true, date);
-
-      // Then
-      expect(isInvalidated(['other-feature', 2026])).toBe(isRefreshed);
-      expect(isInvalidated(['other-feature', 2025])).toBe(false);
     });
   });
 });

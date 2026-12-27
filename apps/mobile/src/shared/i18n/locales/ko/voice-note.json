@@ -10,7 +10,6 @@
   "keyPoints": {
     "title": "핵심 포인트",
     "playFrom": "{{time}}부터 듣기",
-    "marked": "중요 표시한 문장",
     "playHint": "누르면 그때부터 들려요"
   },
   "player": {
@@ -39,7 +38,6 @@
     "later": "나중에",
     "action": "정리하기",
     "retry": "다시 정리하기",
-    "viewPremium": "프리미엄 보기",
     "resume": "이어서 녹음",
     "canResume": "이어서 {{minutes}}분까지 녹음할 수 있어요",
     "keptForLater": "녹음에 남겨뒀어요",
@@ -76,7 +74,6 @@
         "description": "소리를 지우면 정리할 수 있어요"
       }
     },
-    "notCharged": "횟수는 차감되지 않았어요",
     "viewRecordings": "녹음 보기",
     "soundOnly": "글자로 옮긴 말이 없어요"
   },
@@ -116,10 +113,10 @@
     "failedDescription": "들은 내용은 모두 남아 있어요",
     "failedEmptyDescription": "아직 들은 내용은 없어요",
     "leaveTitle": "녹음을 끝낼까요?",
-    "leaveDescription": "들은 내용은 녹음에 남아요",
+    "leaveDescription": "들은 내용은 녹음에 남아요.",
     "leaveConfirm": "끝내기",
     "leaveCancel": "계속 녹음",
-    "leaveUnsavedDescription": "저장하지 못한 글자는 사라져요",
+    "leaveUnsavedDescription": "저장하지 못한 글자는 사라져요.",
     "leaveUnsavedCancel": "돌아가기",
     "permissionOffTitle": "마이크나 음성 인식이 꺼져 있어요",
     "permissionOffDescription": "설정에서 켜면 다시 녹음할 수 있어요.",
@@ -172,7 +169,7 @@
     "more": "더 보기",
     "delete": "이 녹음 삭제",
     "deleteTitle": "이 녹음을 삭제할까요?",
-    "deleteDescription": "요약과 들은 내용, 녹음 파일을 기기에서 삭제해요. 되돌릴 수 없어요",
+    "deleteDescription": "요약과 들은 내용, 녹음 파일을 기기에서 삭제해요. 되돌릴 수 없어요.",
     "notFound": "이 휴대폰에 없는 녹음이에요",
     "goToTodos": "할 일 보러 가기",
     "mayHaveAppliedTitle": "이미 적었을 수 있어요",
@@ -199,12 +196,12 @@
     "record": "길게 녹음하기",
     "allowance": "이번 달 {{amount}}번 남음 · 한 번에 {{minutes}}분",
     "retention": "소리는 {{count}}일이 지나면 자동으로 삭제돼요",
-    "menu": "{{title}}, 삭제",
+    "menu": "{{title}}, 더 보기",
     "removeSound": "소리만 삭제",
     "removeSoundTitle": "소리만 삭제할까요?",
     "removeAllSounds": "소리 모두 삭제",
     "removeAllSoundsTitle": "소리를 모두 삭제할까요?",
-    "removeSoundDescription": "들은 내용과 요약은 남아요. 다시 들을 수 없고 되돌릴 수도 없어요",
+    "removeSoundDescription": "들은 내용과 요약은 남아요. 다시 들을 수 없고 되돌릴 수도 없어요.",
     "loadFailed": "녹음을 불러오지 못했어요"
   }
 }

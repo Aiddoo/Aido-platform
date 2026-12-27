@@ -200,7 +200,7 @@ TodoTimePicker.Error = QueryErrorFallback;
 
 function TodoTimePickerLoading() {
   return (
-    <SheetHeaderLayout gap={8} header={<TextSkeleton size="b1" className="w-24 self-center" />}>
+    <SheetHeaderLayout gap={8} header={<PickerTitleBar.Loading />}>
       <VStack gap={16}>
         <HStack gap={8}>
           <Skeleton className="h-8.25 w-14 rounded-3xl" />

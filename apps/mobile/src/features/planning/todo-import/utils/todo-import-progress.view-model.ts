@@ -13,9 +13,13 @@ import type {
 /** queued는 서버가 다 받고 만들 차례를 기다린다 */
 export type ProgressStage = 'reading' | 'uploading' | 'queued' | 'creating';
 
+/** 막대 하나를 옮기기와 만들기가 이어서 채운다. 단계마다 처음부터 채우면 넘어갈 때 막대가 비었다 다시 찬다 */
+const UPLOAD_SHARE = 0.5;
+
 interface ProgressView {
   /** 지금 하는 일. 멈췄거나 끝났으면 null */
   stage: ProgressStage | null;
+  /** 옮기기부터 만들기까지 전체에서 지난 만큼(0~1) */
   ratio: number;
   /** 이 기기의 업로드가 멈춘 이유. 멈추지 않았거나 업로드 중·온라인이 아니면 null */
   pauseReason: TodoImportPauseReason | null;
@@ -60,12 +64,13 @@ export function getProgressView(
         .with({ stage: 'uploading' }, ({ uploadedChunkCount, chunkCount }) => ({
           ...base,
           stage: 'uploading',
-          ratio: chunkCount === 0 ? 0 : uploadedChunkCount / chunkCount,
+          ratio: chunkCount === 0 ? 0 : (uploadedChunkCount / chunkCount) * UPLOAD_SHARE,
         }))
         .with({ stage: 'committing' }, () => ({
           ...base,
-          stage: 'creating',
-          ratio: 1,
+          // 다 보냈고 서버가 만들 차례를 기다린다. 이어지는 QUEUED와 같은 모양이다
+          stage: 'queued',
+          ratio: UPLOAD_SHARE,
         }))
         .with({ stage: P.union('idle', 'starting', 'reading') }, () => ({
           ...base,
@@ -83,7 +88,8 @@ export function getProgressView(
     .with(P.union('QUEUED', 'RUNNING', 'UNDOING'), (status) => ({
       ...base,
       stage: status === 'QUEUED' ? ('queued' as const) : ('creating' as const),
-      ratio: TodoImportPolicy.calculateProcessedRatio(todoImport),
+      ratio:
+        UPLOAD_SHARE + TodoImportPolicy.calculateProcessedRatio(todoImport) * (1 - UPLOAD_SHARE),
     }))
     .with(P.union('COMPLETED', 'FAILED', 'CANCELED', 'ABANDONED', 'UNDONE'), () => ({
       ...base,

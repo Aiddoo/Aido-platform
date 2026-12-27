@@ -9,7 +9,7 @@ afterEach(async () => {
 describe('resolveValidationMessage', () => {
   // 한도는 계약 상수에서 오고, 지금 값으로 그린 문구는 숫자를 카탈로그에 적던 때와 같다
   it.each([
-    ['nickname.tooLong', '이름은 20자 이내로 입력해주세요'],
+    ['name.tooLong', '이름은 20자 이내로 입력해주세요'],
     ['categoryName.tooLong', '카테고리 이름은 50자 이내로 입력해주세요'],
     ['todoTitle.tooLong', '제목은 200자 이내로 입력해주세요'],
     ['inquiryContent.tooShort', '내용은 10자 이상 입력해주세요'],

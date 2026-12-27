@@ -2,9 +2,10 @@ import { TODO_SERIES_LIMITS } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuotaStatus } from '@src/features/billing/subscription/hooks/use-quota-status';
 import { AiConsentPrompt } from '@src/features/identity/consent/components/ai-consent-prompt';
+import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useRetainedValue } from '@src/shared/hooks/use-retained-value';
 import { useTranslation } from '@src/shared/i18n';
-import { BottomSheet, Box, Button, ButtonGroup, QueryErrorBoundary } from '@src/shared/ui';
+import { AiIcon, BottomSheet, Box, Button, ButtonGroup, QueryErrorBoundary } from '@src/shared/ui';
 import { useIsFocused, useRouter } from 'expo-router';
 import { type ReactNode, Suspense } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
@@ -34,6 +35,7 @@ export function QuickVoiceNoteBottomSheet({
   const { t } = useTranslation(['voice', 'subscription']);
   const router = useRouter();
   const isFocused = useIsFocused();
+  const fontScaledSize = useFontScaledSize();
   const note = findQuickVoiceNote(state);
   // 닫히는 동안에도 마지막 내용을 보인다
   const shownNote = useRetainedValue(note);
@@ -94,7 +96,12 @@ export function QuickVoiceNoteBottomSheet({
           }
           secondary={
             <Button variant="tertiary" onPress={voice.split}>
-              {t('actions.splitWithAi')}
+              <AiIcon
+                width={fontScaledSize(20)}
+                height={fontScaledSize(20)}
+                colorClassName="text-foreground"
+              />
+              <Button.Label>{t('actions.splitWithAi')}</Button.Label>
             </Button>
           }
         />

@@ -215,7 +215,8 @@ function TodoGroupHeader({ category, date }: TodoGroupHeaderProps) {
         <PlusIcon
           width={fontScaledSize(PLUS_ICON_SIZE)}
           height={fontScaledSize(PLUS_ICON_SIZE)}
-          colorClassName="text-foreground"
+          colorClassName="text-muted"
+          faceColorClassName="text-default"
         />
       </PressableFeedback>
     </HStack>

@@ -11,7 +11,7 @@
   "card": {
     "title": "주간 달성 배지",
     "nameLabel": "성명",
-    "certificate": "위 사람은 {{weekLabel}}에\n{{total}}개의 할 일 중 {{completed}}개를 완료하여\n완료율 {{rate}}를 달성하였기에\n이 배지를 수여합니다.",
+    "certificate": "위 사람은 {{weekLabel}}에\n{{total}}개의 할 일 중 {{completed}}개를 완료하여\n달성률 {{rate}}를 기록하였기에\n이 배지를 수여합니다.",
     "share": "공유하기",
     "statPerfect": "완벽",
     "statStreak": "연속",
@@ -28,10 +28,10 @@
   "list": {
     "sectionTitle": "기록",
     "emptyTitle": "이번 주 할 일을 완료하면\n첫 번째 배지가 여기에 나타나요",
-    "startNow": "할 일 하러 가기",
+    "startNow": "할 일로 가기",
     "emptyRecordTitle": "아직 기록이 없어요",
     "periodWithCompletedRatio": "{{period}} · {{completed}}/{{total}} 완료",
-    "openCertificate": "인증서 보기",
+    "openCertificate": "상장 보기",
     "shareCertificate": "상장 보고 공유하기"
   },
   "yearBar": {
@@ -65,7 +65,7 @@
     "lockedLabel": "{{name}}, {{goal}}, {{remaining}}",
     "metOn": "{{date}}에 만났어요",
     "metSoFar": "그동안 고양이 {{count}}마리를 만났어요",
-    "startNow": "할 일 하러 가기",
+    "startNow": "할 일로 가기",
     "loadFailed": "고양이 배지를 불러오지 못했어요",
     "celebration": {
       "title": "새 고양이를 만났어요",

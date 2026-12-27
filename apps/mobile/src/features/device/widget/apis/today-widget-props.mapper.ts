@@ -1,20 +1,15 @@
 import { formatHHmmTime } from '@src/shared/date/format/date-format';
 import { APP_LOCALES } from '@src/shared/i18n/app-locales';
-import { sumBy, zip } from 'es-toolkit';
+import { parseHexColor } from '@src/shared/utils/hex-color';
+import { getInkColor } from '@src/shared/utils/ink-color';
 
-import { WIDGET_BRAND_COLOR, WIDGET_CHECK_COLORS } from '../constants/widget.constants';
+import { WIDGET_BRAND_COLOR } from '../constants/widget.constants';
 import {
   WidgetSnapshotDayPolicy,
   type WidgetSnapshotStatus,
 } from '../domains/widget-snapshot.model';
 import type { WidgetDay } from '../schemas/widget-day-payload.schema';
 import type { TodayWidgetProps, WidgetTodoProps } from '../schemas/widget-props-payload.schema';
-
-const HEX_COLOR = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
-/** 눈에 보이는 밝기에서 빨강·초록·파랑이 차지하는 몫(YIQ) */
-const BRIGHTNESS_WEIGHTS = [0.299, 0.587, 0.114];
-/** 이보다 밝은 도장에서는 흰 체크가 묻힌다(0~255) */
-const LIGHT_STAMP_BRIGHTNESS = 186;
 
 /** 쓰기 시점에 굽는 문구에서 수가 들어갈 자리 */
 const COUNT_PLACEHOLDER = '{count}';
@@ -24,18 +19,7 @@ const WALL_CLOCK_TIMEZONE = 'UTC';
 
 /** 위젯 렌더러는 HEX 색만 그린다. 손상된 카테고리 색은 null이다 */
 function parseWidgetColor(value: string): string | null {
-  return HEX_COLOR.test(value) ? value : null;
-}
-
-function getCheckColor(stampColor: string): string {
-  const channels = HEX_COLOR.exec(stampColor)?.slice(1) ?? [];
-  const brightness = sumBy(
-    zip(channels, BRIGHTNESS_WEIGHTS),
-    ([channel, weight]) => Number.parseInt(channel, 16) * weight,
-  );
-  return brightness < LIGHT_STAMP_BRIGHTNESS
-    ? WIDGET_CHECK_COLORS.onDark
-    : WIDGET_CHECK_COLORS.onLight;
+  return parseHexColor(value) == null ? null : value;
 }
 
 /** 위젯이 앱을 여는 주소. 출시한 위젯이 쓰는 외부 계약이다 */
@@ -78,7 +62,7 @@ function toWidgetTodoProps(
     title: todo.title,
     completed: todo.completed,
     color,
-    checkColor: getCheckColor(color),
+    checkColor: getInkColor(color),
     timeLabel:
       todo.scheduledLocalTime == null
         ? undefined

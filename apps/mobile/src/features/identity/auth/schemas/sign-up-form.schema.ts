@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 const { email, password, passwordConfirm, name } = registerSchema.shape;
 
-/** 서버 계약과 달리 닉네임은 필수다. 약관은 체크 전 false로 시작하고 필수 두 개가 켜져야 제출된다 */
+/** 서버 계약과 달리 이름은 필수다. 약관은 체크 전 false로 시작하고 필수 두 개가 켜져야 제출된다 */
 export const signUpFormSchema = z
   .object({
     email,

@@ -17,7 +17,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import ReminderSettingsScreen from '../../../../app/(app)/(tabs)/(me,todos)/settings/notifications/reminder';
 
 const PREFERENCE_PATH = 'v1/auth/preference';
-const MORNING_LABEL = '오전 리마인드';
+const MORNING_LABEL = '아침 리마인드';
 
 type HostNode = ReturnType<typeof screen.getByText>;
 

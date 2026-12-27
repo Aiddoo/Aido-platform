@@ -55,7 +55,6 @@ import {
   FormStepLayout,
   InlineAlert,
   QueryErrorBoundary,
-  ReadableContent,
   SettingsListGroup,
   Spacing,
   STACK_BACK_ICON,
@@ -122,14 +121,12 @@ export default function TodoImportSetupScreen() {
     <Box className="flex-1 bg-background">
       <Stack.Screen options={{ title: t('titles.setup') }} />
 
-      <ReadableContent flex={1}>
-        <QueryErrorBoundary fallback={CalendarPermissionPrompt.Error}>
-          {/* 첫 단계를 고르는 권한은 기기 안에서 바로 읽혀, 권한 안내 모양의 자리를 모든 사용자에게 번쩍이지 않는다 */}
-          <Suspense fallback={null}>
-            <TodoImportSetup />
-          </Suspense>
-        </QueryErrorBoundary>
-      </ReadableContent>
+      <QueryErrorBoundary fallback={CalendarPermissionPrompt.Error}>
+        {/* 첫 단계를 고르는 권한은 기기 안에서 바로 읽혀, 권한 안내 모양의 자리를 모든 사용자에게 번쩍이지 않는다 */}
+        <Suspense fallback={null}>
+          <TodoImportSetup />
+        </Suspense>
+      </QueryErrorBoundary>
     </Box>
   );
 }

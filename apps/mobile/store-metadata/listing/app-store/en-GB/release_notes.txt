@@ -2,7 +2,7 @@ New
 - Every screen has a new design.
 - Finished to-dos wind into yarn on your calendar, in each category's colour.
 - See your whole year on one screen.
-- Add Today, Calendar and This year widgets to your Home Screen and Lock Screen.
+- Add Today, Calendar and This year widgets to your Home Screen, and Today and Calendar to your Lock Screen.
 - Tap the cat in To-dos and talk to add to-dos.
 - Move yesterday's unfinished to-dos to today in one tap.
 - Keep going to collect nine cat badges.

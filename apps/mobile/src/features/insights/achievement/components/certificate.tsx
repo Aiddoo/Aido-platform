@@ -49,15 +49,15 @@ function CertificateShareButton(
       className="min-h-11 flex-row items-center gap-1.5 self-end px-1"
       {...props}
     >
-      <Text size="b3" color="muted">
-        {t('card.share')}
-      </Text>
       <ShareIcon
         width={fontScaledSize(16)}
         height={fontScaledSize(16)}
         colorClassName="text-muted"
         faceColorClassName="text-accent-face-muted"
       />
+      <Text size="b3" color="muted">
+        {t('card.share')}
+      </Text>
     </PressableFeedback>
   );
 }

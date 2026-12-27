@@ -13,13 +13,17 @@ import { act, screen, waitFor } from '@testing-library/react-native';
 
 import {
   createFriendApiError,
+  createFriendDto,
   createFriendUser,
+  createSendFriendRequestDto,
   createSentRequestsDto,
 } from '../__tests__/friend.fixtures';
 import { FRIEND_QUERY_KEYS } from './friend-query-keys';
 import {
   useCancelRequestMutationOptions,
   useRemoveFriendMutationOptions,
+  useReorderFriendMutationOptions,
+  useSendRequestByTagMutationOptions,
 } from './friend.mutations';
 import { useGetSentRequestsInfiniteQueryOptions } from './friend.queries';
 
@@ -104,5 +108,70 @@ describe('친구 끊기', () => {
     });
     await removals[1];
     expect(queryClient.getQueryState(FRIEND_QUERY_KEYS.friends())?.isInvalidated).toBe(true);
+  });
+});
+
+describe('친구 순서 바꾸기', () => {
+  it('친구를 지우는 중에 끝나면 목록을 다시 받지 않고 마지막 지우기에 맡긴다', async () => {
+    // Given
+    const [removed, kept] = [createFriendUser('friend-1'), createFriendUser('friend-2')];
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(FRIEND_QUERY_KEYS.friends(), {
+      pages: [{ items: [removed, kept], nextCursor: null, totalCount: 2 }],
+      pageParams: [undefined],
+    });
+    const removal = createPendingResponse(ok({ message: '친구를 삭제했습니다.' }));
+    const httpClient = createHttpClientStub();
+    httpClient.delete.mockReturnValueOnce(removal.response);
+    httpClient.patch.mockResolvedValue(
+      ok({ message: '순서를 바꿨습니다.', friend: createFriendDto() }),
+    );
+    const { result } = await renderScreenHook(
+      () => ({
+        remove: useMutation(useRemoveFriendMutationOptions()),
+        reorder: useMutation(useReorderFriendMutationOptions()),
+      }),
+      { di: createTestDi({ ports: { httpClient, queryClient } }) },
+    );
+    const [removing] = await act(async () => [result.current.remove.mutateAsync(removed.id)]);
+
+    // When
+    await act(async () => {
+      result.current.reorder.mutate({ followId: 'follow-2', input: { position: 'before' } });
+    });
+    await waitFor(() => expect(result.current.reorder.isSuccess).toBe(true));
+
+    // Then
+    const isListInvalidated = () =>
+      queryClient.getQueryState(FRIEND_QUERY_KEYS.friends())?.isInvalidated;
+    expect(isListInvalidated()).toBe(false);
+    await act(async () => {
+      removal.settle();
+    });
+    await removing;
+    expect(isListInvalidated()).toBe(true);
+  });
+});
+
+describe('태그로 친구 요청', () => {
+  it.each([
+    { isAccepted: false, message: '친구 요청을 보냈어요' },
+    { isAccepted: true, message: '친구 요청을 수락했어요' },
+  ])('바로 친구가 됐는지($isAccepted)에 맞게 알린다', async ({ isAccepted, message }) => {
+    // Given
+    const httpClient = createHttpClientStub();
+    httpClient.post.mockResolvedValue(ok(createSendFriendRequestDto({ autoAccepted: isAccepted })));
+    const { result } = await renderScreenHook(
+      () => useMutation(useSendRequestByTagMutationOptions()),
+      { di: createTestDi({ ports: { httpClient } }) },
+    );
+
+    // When
+    await act(async () => {
+      result.current.mutate('ABCD1234');
+    });
+
+    // Then
+    expect(await screen.findAllByText(message)).not.toHaveLength(0);
   });
 });

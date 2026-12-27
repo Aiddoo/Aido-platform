@@ -2,6 +2,7 @@ import {
   UserList,
   useUserListContentStyle,
 } from '@src/features/identity/user/components/user-list';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useTranslation } from '@src/shared/i18n';
@@ -53,9 +54,12 @@ export function SentRequestList() {
 }
 
 function SentRequestListItem({ request }: { request: FriendRequest }) {
+  const formatUserName = useFormatUserName();
+
   return (
     <UserList.Item
-      displayName={request.name ?? request.userTag}
+      displayName={formatUserName(request.name, 'stranger')}
+      userTag={request.name == null ? request.userTag : undefined}
       profileImage={request.profileImage}
       // 목록이 행을 재활용해도 취소 중 상태가 다른 요청으로 넘어가지 않게 요청마다 새로 만든다
       actions={<CancelRequestButton key={request.id} requestId={request.id} />}

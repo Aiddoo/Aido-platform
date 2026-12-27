@@ -7,11 +7,11 @@ import {
   AiIcon,
   ArrowUpIcon,
   BottomSheet,
-  Box,
   Button,
   ButtonGroup,
   CheckIcon,
   HStack,
+  IconCircle,
   Text,
   TextButton,
   VStack,
@@ -23,7 +23,6 @@ import type { ReactNode } from 'react';
 import { useUpdateAiDataSharingConsentMutationOptions } from '../queries/consent.mutations';
 
 const ITEM_ICON_SIZE = 16;
-const PRIVACY_LINK_MIN_HEIGHT = 44;
 
 interface AiConsentPromptProps {
   /** 이전 안내에 동의한 사람에게 바뀐 내용을 다시 알린다. 답하지 않아도 이전 동의는 그대로다 */
@@ -67,6 +66,7 @@ export function AiConsentPrompt({ isRenewal = false }: AiConsentPromptProps) {
               width={fontScaledSize(ITEM_ICON_SIZE)}
               height={fontScaledSize(ITEM_ICON_SIZE)}
               colorClassName="text-foreground"
+              faceColorClassName="text-transparent"
             />
           }
           title={t('consent.items.processor.title')}
@@ -88,7 +88,6 @@ export function AiConsentPrompt({ isRenewal = false }: AiConsentPromptProps) {
       <TextButton
         variant="underline"
         accessibilityRole="link"
-        style={{ minHeight: PRIVACY_LINK_MIN_HEIGHT }}
         className="justify-center self-center"
         onPress={() => openUrl(getLegalUrl('privacy', resolvedLanguage, 'overseas-transfer'))}
       >
@@ -148,7 +147,7 @@ interface ConsentItemProps {
 function ConsentItem({ icon, title, description }: ConsentItemProps) {
   return (
     <HStack gap={12} align="start">
-      <Box className="size-7 items-center justify-center rounded-full bg-accent-soft">{icon}</Box>
+      <IconCircle icon={icon} className="size-7 bg-accent-soft" />
       <VStack gap={2} className="flex-1">
         <Text size="b3" weight="semibold">
           {title}

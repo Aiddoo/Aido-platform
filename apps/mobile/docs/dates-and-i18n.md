@@ -113,7 +113,7 @@ src/shared/i18n/
 ```tsx
 const { t } = useTranslation('todo'); // 컴포넌트: 언어 변경 시 자동 리렌더
 import { t } from '@src/shared/i18n'; // 비컴포넌트(오류 팩토리, 토스트 헬퍼): 싱글턴
-toast.error(t('friend:toast.sendFailed'));
+toast.error(t('friend:toasts.requestFailed'));
 ```
 
 - 모듈 로드 시점에 `const MSG = t('...')`로 평가하지 않는다. 호출 시점에 `t()`한다.

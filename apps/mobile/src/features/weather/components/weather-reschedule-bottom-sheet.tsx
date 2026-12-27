@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
+import { TodoRow } from '@src/features/planning/todo/components/todo-row';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
 import { useGetTodosByDateQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { getNowInstant } from '@src/shared/date/clock';
@@ -72,7 +73,7 @@ const WEATHER_HREF = '/weather';
 const LOADING_TODO_COUNT = 2;
 const FORECAST_ICON_SIZE = 20;
 /** 이보다 좁은 창은 '오전 11:00' 세 칸이 한 줄에 들어가지 않는다 */
-const THREE_SLOT_MIN_WIDTH = 390;
+const THREE_SLOT_MIN_WIDTH = 360;
 /** 고르는 시각 칸과 '그대로' 칸의 같은 모양 */
 const TIME_SLOT_CLASS =
   'min-h-12 grow items-center justify-center rounded-field bg-default px-1 py-1.5';
@@ -100,13 +101,19 @@ export function WeatherRescheduleBottomSheet() {
 
 function WeatherRescheduleBottomSheetLoading() {
   return (
-    <VStack className="px-4 pb-2">
+    <VStack className="pb-2">
       <TextSkeleton size="t3" className="w-40 self-center" />
       <Spacing size={20} />
       <VStack gap={24}>
         {range(LOADING_TODO_COUNT).map((index) => (
           <VStack key={index} gap={12}>
-            <TextSkeleton size="b2" className="w-1/2" />
+            <HStack align="center" gap={12}>
+              <Skeleton className="size-7 rounded-full" />
+              <VStack flex={1}>
+                <TextSkeleton size="b2" className="w-1/2" />
+                <TextSkeleton size="b4" className="w-1/3" />
+              </VStack>
+            </HStack>
             <Skeleton className="h-12 rounded-field" />
           </VStack>
         ))}
@@ -174,7 +181,7 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
     );
   }
   return (
-    <VStack className="px-4 pb-2">
+    <VStack className="pb-2">
       <BottomSheet.Title>{t(copy.title)}</BottomSheet.Title>
       <Spacing size={20} />
       <VStack gap={24}>
@@ -251,9 +258,7 @@ function RescheduleTodoListItem({ todo, reason }: RescheduleTodoListItemProps) {
     >
       <CategoryIcon icon={TodoCategoryPolicy.getIcon(category)} color={category.color} />
       <VStack flex={1}>
-        <Text size="b2" weight="bold">
-          {todo.title}
-        </Text>
+        <TodoRow.Label isCompleted={false}>{todo.title}</TodoRow.Label>
         <HStack align="center" gap={4} wrap="wrap">
           <Text size="b4" color="muted" className="tabular-nums">
             {time}

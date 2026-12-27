@@ -47,6 +47,7 @@ const { MAX_COUNT, MIN_MINUTES } = TODO_REMINDER_LIMITS;
 // 작은 외부 화면에서 시트 위쪽 확인 버튼을 시스템 상태 표시 아래에 둔다
 const SHEET_HEIGHT_RATIO = 0.65;
 const WHEEL_STYLE = { height: 132 };
+const PLUS_ICON_SIZE = 20;
 
 /** 지금 바꾸는 칸. 고른 시각이 알림 범위 밖이면 `minutes`가 null이고 칸의 값은 그대로다 */
 interface PickingSlot {
@@ -73,6 +74,7 @@ export function TodoReminderPicker({
   ...schedule
 }: TodoReminderPickerProps) {
   const { t } = useTranslation('todo');
+  const fontScaledSize = useFontScaledSize();
   const { timezone } = useDateFormatContext();
   const { height } = useAppWindow();
   const {
@@ -206,8 +208,13 @@ export function TodoReminderPicker({
                 className="min-h-15 flex-1 items-center justify-center rounded-3xl bg-default px-3"
               >
                 <HStack align="center" gap={6}>
-                  <PlusIcon width={20} height={20} colorClassName="text-foreground" />
-                  <Text size="b3" weight="semibold" color="accent">
+                  <PlusIcon
+                    width={fontScaledSize(PLUS_ICON_SIZE)}
+                    height={fontScaledSize(PLUS_ICON_SIZE)}
+                    colorClassName="text-muted"
+                    faceColorClassName="text-default"
+                  />
+                  <Text size="b3" color="muted">
                     {t('reminders.add')}
                   </Text>
                 </HStack>

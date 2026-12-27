@@ -1,5 +1,5 @@
 import { useTranslation } from '@src/shared/i18n';
-import { Box, H4, TextButton, VStack } from '@src/shared/ui';
+import { BottomSheet, Box, TextButton, VStack } from '@src/shared/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
 
@@ -29,7 +29,7 @@ export function FriendRequestBottomSheet({ onClose, onSeeAll }: FriendRequestBot
 
   return (
     <VStack gap={8}>
-      <H4 align="center">{t('requestSheet.title')}</H4>
+      <BottomSheet.Title>{t('requestSheet.title')}</BottomSheet.Title>
       <Box>
         {requests?.items.map((request) => (
           <ReceivedRequestList.Item key={request.id} request={request} className="px-0" />

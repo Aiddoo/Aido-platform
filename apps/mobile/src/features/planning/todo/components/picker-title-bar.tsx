@@ -1,6 +1,14 @@
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { ArrowLeftIcon, Box, CloseIcon, HStack, IconButton, Text } from '@src/shared/ui';
+import {
+  ArrowLeftIcon,
+  Box,
+  CloseIcon,
+  HStack,
+  IconButton,
+  Text,
+  TextSkeleton,
+} from '@src/shared/ui';
 import { PressableFeedback } from 'heroui-native';
 
 interface PickerTitleProps {
@@ -64,3 +72,13 @@ export function PickerTitleBar({
     </HStack>
   );
 }
+
+/** 닫기 버튼과 같은 높이라 머리가 나타나도 아래가 밀리지 않는다 */
+function PickerTitleBarLoading() {
+  return (
+    <HStack align="center" justify="center" className="min-h-11">
+      <TextSkeleton size="b1" className="w-24" />
+    </HStack>
+  );
+}
+PickerTitleBar.Loading = PickerTitleBarLoading;

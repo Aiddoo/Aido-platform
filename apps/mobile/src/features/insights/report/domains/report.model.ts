@@ -1,4 +1,8 @@
-import { AI_REPORT_CONTENT_SOURCES, AI_REPORT_TYPES } from '@aido/api/vocabulary';
+import {
+  AI_REPORT_CONTENT_SOURCES,
+  AI_REPORT_TYPES,
+  TODO_CATEGORY_ICONS,
+} from '@aido/api/vocabulary';
 import { HOURS_PER_DAY } from '@src/shared/constants/time-units';
 import { dateKeySchema } from '@src/shared/date/date-key';
 import { instantSchema } from '@src/shared/date/instant';
@@ -22,6 +26,8 @@ const reportStatsSchema = z.object({
 const categoryBreakdownItemSchema = z.object({
   name: z.string(),
   color: z.string(),
+  // 2.0.0 전에 만든 리포트에는 그림이 없다
+  icon: z.enum(TODO_CATEGORY_ICONS).nullable(),
   total: z.int().nonnegative(),
   completed: z.int().nonnegative(),
   rate: completionRateSchema,

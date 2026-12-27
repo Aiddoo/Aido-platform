@@ -194,6 +194,25 @@ describe('TodoDetailRoute', () => {
     expect(screen.queryByRole('button', { name: '더 보기' })).toBeNull();
   });
 
+  it.each([
+    { state: 'AVAILABLE', label: '운동하기, 콕 찌르기' },
+    { state: 'SENT', label: '운동하기, 이미 콕 찔렀어요' },
+  ])('친구 할 일의 콕 상태가 $state이면 "$label" 버튼을 보인다', async ({ state, label }) => {
+    // When
+    await renderTodoDetail({
+      details: {
+        ...FRIEND_DETAILS,
+        todo: {
+          ...createTodoDto({ id: TODO_ID, userId: FRIEND_ID, title: '운동하기' }),
+          nudgeAvailability: { state, availableAt: null },
+        },
+      },
+    });
+
+    // Then
+    expect(await screen.findByRole('button', { name: label })).toBeOnTheScreen();
+  });
+
   describe('할 일 상세 입력창과 키보드', () => {
     it('입력창은 키보드가 열린 채 첫 탭에 보내기가 눌리고 제스처 영역과 같은 id를 쓴다', async () => {
       // Given

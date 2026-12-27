@@ -1,5 +1,6 @@
 import { useTrack } from '@src/shared/analytics';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
@@ -9,6 +10,7 @@ import {
   InfoIcon,
   type QueryErrorFallbackProps,
   QueryErrorFallback,
+  ScallopedCheck,
   Text,
   TextSkeleton,
   VStack,
@@ -243,24 +245,15 @@ function Cell({ value, isPremium = false }: { value: PlanValue; isPremium?: bool
   const fontScaledSize = useFontScaledSize();
   const valueColumnWidth = useValueColumnWidth();
   const label = formatPlanValue(value);
+  const accentColor = useResolvedColor('text-accent');
   const markSize = fontScaledSize(20);
 
   return (
     <Box className="items-center px-1 py-3" style={{ width: valueColumnWidth }}>
       {match(value)
         .with({ type: 'included' }, () => (
-          <Box
-            accessible
-            accessibilityRole="text"
-            accessibilityLabel={label}
-            className="items-center justify-center rounded-full bg-accent"
-            style={{ width: markSize, height: markSize }}
-          >
-            <CheckIcon
-              width={fontScaledSize(12)}
-              height={fontScaledSize(12)}
-              colorClassName="text-accent-foreground"
-            />
+          <Box accessible accessibilityRole="text" accessibilityLabel={label}>
+            <ScallopedCheck size={markSize} color={accentColor} />
           </Box>
         ))
         .with({ type: 'excluded' }, () => (

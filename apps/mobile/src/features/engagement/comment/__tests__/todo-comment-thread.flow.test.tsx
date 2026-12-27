@@ -242,8 +242,8 @@ describe('TodoDetailRoute 댓글 묶음', () => {
       expect(accessibilityActions).toEqual([
         { name: 'copy', label: '복사' },
         { name: 'delete', label: '삭제' },
-        { name: 'report', label: '신고' },
-        { name: 'block', label: '안드친구님 차단' },
+        { name: 'report', label: '신고하기' },
+        { name: 'block', label: '차단하기' },
       ]);
       expect(await screen.findByText('댓글을 삭제할까요?')).toBeOnTheScreen();
       await fireEvent.press(screen.getByRole('button', { name: '취소' }));

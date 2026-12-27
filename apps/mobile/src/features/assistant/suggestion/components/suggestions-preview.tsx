@@ -1,27 +1,16 @@
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
-import { TodoRow } from '@src/features/planning/todo/components/todo-row';
-import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
-import {
-  Box,
-  Button,
-  HStack,
-  Spacing,
-  Text,
-  TextButton,
-  TextSkeleton,
-  VStack,
-} from '@src/shared/ui';
+import { Box, HStack, Spacing, Text, TextButton, TextSkeleton, VStack } from '@src/shared/ui';
 import { usePrefetchQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { useRouter, useIsFocused } from 'expo-router';
 import { Separator, Skeleton, Surface } from 'heroui-native';
 
 import { PREVIEW_SUGGESTION_COUNT } from '../constants/suggestion.constants';
-import { type AiSuggestion, AiSuggestionPolicy } from '../domains/ai-suggestion.model';
+import type { AiSuggestion } from '../domains/ai-suggestion.model';
 import { SuggestionListSelect, useGetSuggestionsQueryOptions } from '../queries/suggestion.queries';
-import { formatSuggestionTime } from '../utils/suggestion-schedule.view-model';
+import { SuggestionRow } from './suggestion-row';
 
 interface SuggestionsPreviewProps {
   /** 리포트와의 간격은 상세 화면이 정한다 */
@@ -56,7 +45,7 @@ export function SuggestionsPreview({ className }: SuggestionsPreviewProps) {
           {t('suggestions.preview.viewAll')}
         </TextButton>
       </HStack>
-      <Surface className="py-2">
+      <Surface className="py-1">
         {suggestions.map((suggestion, index) => (
           <SuggestionsPreview.Item
             key={suggestion.id}
@@ -75,9 +64,7 @@ interface SuggestionsPreviewItemProps {
 }
 
 function SuggestionsPreviewItem({ suggestion, isLast }: SuggestionsPreviewItemProps) {
-  const { t } = useTranslation('ai');
   const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
-  const dateFormatContext = useDateFormatContext();
   const router = useRouter();
   const push = useNavigationTap(router.push);
 
@@ -88,38 +75,12 @@ function SuggestionsPreviewItem({ suggestion, isLast }: SuggestionsPreviewItemPr
     });
 
   return (
-    <Box className="py-2">
-      <VStack gap={2}>
-        <TodoRow.TitleLine
-          label={
-            <TodoRow.Label isCompleted={false} numberOfLines={2} className="flex-1">
-              {suggestion.title}
-            </TodoRow.Label>
-          }
-          isPrivate={false}
-        />
-        <TodoRow.ScheduleLine
-          repeat={AiSuggestionPolicy.getTodoRepeat(suggestion)}
-          isRepeating
-          timeLabel={formatSuggestionTime(suggestion, preference.timeFormat, dateFormatContext)}
-        />
-      </VStack>
-
-      <Spacing size={12} />
-
-      <HStack justify="end">
-        <Button size="sm" onPress={handleMakePress}>
-          {t('suggestions.item.make')}
-        </Button>
-      </HStack>
-
-      {!isLast && (
-        <>
-          <Spacing size={12} />
-          <Separator />
-        </>
-      )}
-    </Box>
+    <SuggestionRow
+      suggestion={suggestion}
+      timeFormat={preference.timeFormat}
+      onMake={handleMakePress}
+      isLast={isLast}
+    />
   );
 }
 SuggestionsPreview.Item = SuggestionsPreviewItem;
@@ -131,12 +92,13 @@ function SuggestionsPreviewLoading({ className }: SuggestionsPreviewProps) {
         <TextSkeleton size="b3" className="w-32" />
         <TextSkeleton size="e1" className="w-16" />
       </HStack>
-      <Surface className="py-2">
+      <Surface className="py-1">
         {range(PREVIEW_SUGGESTION_COUNT).map((index) => (
-          <Box key={index} className="py-2">
+          <Box key={index} className="py-3">
             <VStack gap={2}>
-              <TextSkeleton size="b3" className="w-32" />
-              <TextSkeleton size="e1" className="w-40" />
+              <TextSkeleton size="b2" className="w-32" />
+              <TextSkeleton size="b4" className="w-40" />
+              <TextSkeleton size="e1" className="w-48" />
             </VStack>
             <Spacing size={12} />
             <HStack justify="end">

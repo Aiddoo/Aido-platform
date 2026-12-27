@@ -2,6 +2,7 @@ import { ANIMATION } from '@src/shared/constants/animation';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion-enabled';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useWindowSizeClass } from '@src/shared/hooks/use-window-size-class';
 import { useTranslation } from '@src/shared/i18n';
 import {
   ListRow,
@@ -19,7 +20,7 @@ import {
 import { cn } from '@src/shared/utils/cn';
 import { Stack } from 'expo-router';
 import { Chip, PressableFeedback } from 'heroui-native';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, PropsWithChildren, ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ReduceMotion } from 'react-native-reanimated';
 
@@ -35,24 +36,80 @@ const REVEAL = FadeInDown.duration(ANIMATION.durationMs.slow)
   .withInitialValues({ translateY: 8 })
   .reduceMotion(ReduceMotion.System);
 
-interface WhatsNewStepProps {
+export interface WhatsNewStepContent {
   media: ReactNode;
+  /** `fill`은 남는 높이를 채우고, `content`는 스스로 정한 높이 그대로 보인다 */
+  mediaFit?: 'fill' | 'content';
+  /** 그림만 있는 장면은 더 줄여 작은 화면에서도 제목이 아래 버튼에 밀리지 않게 한다 */
+  mediaMinHeight?: number;
   title: string;
   description: string;
   /** 설명과 다른 이야기를 덧붙이는 한 줄 */
   note?: string;
-  /** 그림만 있는 장면은 더 줄여 작은 화면에서도 제목이 아래 버튼에 밀리지 않게 한다 */
-  mediaMinHeight?: number;
 }
 
-/** 큰 글꼴이나 작은 화면에서는 미디어가 먼저 줄고, 그래도 넘치면 스크롤해 설명 끝까지 읽는다 */
+interface WhatsNewStepProps extends WhatsNewStepContent {
+  /** 단계 이름. 바뀌면 그림과 글이 새로 나타나고 처음부터 스크롤된다 */
+  step: string;
+  /** 단계가 바뀌어도 남아 있는 아래 버튼들 */
+  footer: ReactNode;
+}
+
+/** 폰에서는 그림 아래에 글과 버튼이, 가로로 펼친 Duo·iPad에서는 그림 옆에 글과 버튼이 온다 */
 export function WhatsNewStep({
+  step,
   media,
+  mediaFit = 'fill',
+  mediaMinHeight = MEDIA_MIN_HEIGHT,
   title,
   description,
   note,
-  mediaMinHeight = MEDIA_MIN_HEIGHT,
+  footer,
 }: WhatsNewStepProps) {
+  const isWide = useWindowSizeClass() === 'expanded';
+  const picture =
+    mediaFit === 'content' ? (
+      media
+    ) : (
+      <Box flex={1} style={{ minHeight: mediaMinHeight, maxHeight: MEDIA_MAX_HEIGHT }}>
+        {media}
+      </Box>
+    );
+  const text = <StepText title={title} description={description} note={note} />;
+
+  if (isWide) {
+    return (
+      <HStack flex={1} gap={32}>
+        <StepFade key={step}>
+          <StepScroll>{picture}</StepScroll>
+        </StepFade>
+        <VStack flex={1}>
+          <StepFade key={step}>
+            <StepScroll>{text}</StepScroll>
+          </StepFade>
+          <Spacing size={12} />
+          {footer}
+        </VStack>
+      </HStack>
+    );
+  }
+  return (
+    <>
+      <StepFade key={step}>
+        <StepScroll>
+          {picture}
+          <Spacing size={24} />
+          {text}
+          <Spacing size={4} />
+        </StepScroll>
+      </StepFade>
+      <Spacing size={12} />
+      {footer}
+    </>
+  );
+}
+
+function StepFade({ children }: PropsWithChildren) {
   const isReducedMotion = useIsReduceMotionEnabled();
 
   return (
@@ -60,38 +117,49 @@ export function WhatsNewStep({
       entering={isReducedMotion ? undefined : FadeIn.duration(ANIMATION.durationMs.normal)}
       style={{ flex: 1 }}
     >
-      <ScrollView
-        alwaysBounceVertical={false}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
-      >
-        <Box flex={1} style={{ minHeight: mediaMinHeight, maxHeight: MEDIA_MAX_HEIGHT }}>
-          {media}
-        </Box>
-
-        <Spacing size={24} />
-
-        <H3 textBreakStrategy="highQuality">{title}</H3>
-
-        <Spacing size={6} />
-
-        <WordWrapText size="b3" color="muted">
-          {description}
-        </WordWrapText>
-
-        {note != null && (
-          <>
-            <Spacing size={8} />
-
-            <WordWrapText size="b4" color="muted">
-              {note}
-            </WordWrapText>
-          </>
-        )}
-
-        <Spacing size={4} />
-      </ScrollView>
+      {children}
     </Animated.View>
+  );
+}
+
+/** 큰 글꼴이나 작은 화면에서는 그림이 먼저 줄고, 그래도 넘치면 스크롤해 끝까지 읽는다 */
+function StepScroll({ children }: PropsWithChildren) {
+  return (
+    <ScrollView
+      alwaysBounceVertical={false}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
+function StepText({
+  title,
+  description,
+  note,
+}: Pick<WhatsNewStepContent, 'title' | 'description' | 'note'>) {
+  return (
+    <Box>
+      <H3 textBreakStrategy="highQuality">{title}</H3>
+
+      <Spacing size={6} />
+
+      <WordWrapText size="b3" color="muted">
+        {description}
+      </WordWrapText>
+
+      {note != null && (
+        <>
+          <Spacing size={8} />
+
+          <WordWrapText size="b4" color="muted">
+            {note}
+          </WordWrapText>
+        </>
+      )}
+    </Box>
   );
 }
 
@@ -117,7 +185,7 @@ function WhatsNewStepHeader({ isNew, version, onClose }: HeaderProps) {
       </Stack.Toolbar>
       <HStack align="center" gap={8}>
         {isNew && (
-          <Chip size="sm" variant="soft">
+          <Chip size="sm" variant="soft" pointerEvents="none">
             <Chip.Label>{t('list.newBadge')}</Chip.Label>
           </Chip>
         )}
@@ -143,7 +211,12 @@ function WhatsNewStepStage({ children, className, ...boxProps }: StageProps) {
       className={cn('overflow-hidden rounded-3xl bg-accent-soft p-3', className)}
       {...boxProps}
     >
-      <Chip size="sm" variant="secondary" className="self-start bg-background/70">
+      <Chip
+        size="sm"
+        variant="secondary"
+        pointerEvents="none"
+        className="self-start bg-background/70"
+      >
         <Chip.Label className="text-muted">{t('stage.badge')}</Chip.Label>
       </Chip>
       <Spacing size={8} />

@@ -3,6 +3,7 @@ import {
   selectTimeFormat,
   useGetPreferenceQueryOptions,
 } from '@src/features/identity/preference/queries/preference.queries';
+import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { ANIMATION } from '@src/shared/constants/animation';
@@ -432,7 +433,7 @@ function TodoScheduleChipsRepeat<TValue extends TodoScheduleChipsValue>({
 }
 TodoScheduleChips.Repeat = TodoScheduleChipsRepeat;
 
-/** 공개는 기본값이라 아이콘만 둔다. 비공개로 바꾸면 이름이 함께 보인다 */
+/** 공개는 기본값이라 아이콘만 둔다. 나만 보기로 바꾸면 이름이 함께 보인다 */
 function TodoScheduleChipsVisibility<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
@@ -445,11 +446,11 @@ function TodoScheduleChipsVisibility<TValue extends TodoScheduleChipsValue>({
       size="sm"
       variant="tertiary"
       className={cn(!isPrivate && 'min-w-9 px-0')}
-      accessibilityLabel={isPrivate ? t('chip.private') : t('chip.public')}
+      accessibilityLabel={isPrivate ? t('list.privateOnly') : t('chip.public')}
       onPress={() => onChange({ ...value, visibility: getToggledVisibility(value.visibility) })}
     >
       <ScheduleChip.Icon Icon={isPrivate ? LockIcon : FriendsIcon} />
-      {isPrivate && <Button.Label>{t('chip.private')}</Button.Label>}
+      {isPrivate && <Button.Label>{t('list.privateOnly')}</Button.Label>}
     </Button>
   );
 }
@@ -560,11 +561,15 @@ function CategoryChip<TValue extends TodoScheduleChipsValue>({
       (close) => (
         <QueryErrorBoundary fallback={TodoCategoryPicker.Error}>
           <Suspense fallback={<TodoCategoryPicker.Loading />}>
-            <TodoCategoryPicker value={value.categoryId} onChange={close} />
+            <TodoCategoryPicker
+              value={value.categoryId}
+              onChange={close}
+              onCancel={() => close()}
+            />
           </Suspense>
         </QueryErrorBoundary>
       ),
-      { onFocusReturn },
+      { onFocusReturn, hasFixedHeader: true },
     );
     if (categoryId != null) {
       onChange({ ...value, categoryId });
@@ -574,10 +579,15 @@ function CategoryChip<TValue extends TodoScheduleChipsValue>({
   return (
     <ScheduleChip
       icon={
-        <Box
-          className={cn('size-2 rounded-full', category == null && 'bg-outline')}
-          style={category == null ? undefined : { backgroundColor: category.color }}
-        />
+        category == null ? (
+          <Box className="size-6 rounded-full bg-outline" />
+        ) : (
+          <CategoryIcon
+            icon={TodoCategoryPolicy.getIcon(category)}
+            color={category.color}
+            size="sm"
+          />
+        )
       }
       label={category?.name ?? t('chip.category')}
       isRejected={isRejected}

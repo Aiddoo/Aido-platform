@@ -56,17 +56,14 @@ interface NudgePawButtonProps extends Omit<ComponentProps<typeof IconButton>, 'i
 }
 
 /** 콕 찌르기 발바닥 버튼. 할 일 콕과 친구 콕이 같은 모양을 쓴다 */
-export function NudgePawButton({ isSent = false, isDisabled, ...props }: NudgePawButtonProps) {
+export function NudgePawButton({ isSent = false, ...props }: NudgePawButtonProps) {
   const fontScaledSize = useFontScaledSize();
   const effectLevel = useEffectLevel();
   const pawSize = fontScaledSize(PAW_ICON_SIZE);
-  const isFaint = isSent || isDisabled === true;
 
   return (
     <IconButton
       {...props}
-      isDisabled={isDisabled}
-      accessibilityState={{ ...props.accessibilityState, disabled: isDisabled === true }}
       icon={
         // 처음부터 보낸 콕은 움직임 없이 보낸 모습이다
         <LayoutAnimationConfig skipEntering>
@@ -75,13 +72,13 @@ export function NudgePawButton({ isSent = false, isDisabled, ...props }: NudgePa
             entering={isSent ? TAP_ENTERING[effectLevel] : undefined}
             className={cn(
               'size-7 items-center justify-center rounded-full bg-accent-soft',
-              isFaint && 'bg-default',
+              isSent && 'bg-default',
             )}
           >
             <PawIcon
               width={pawSize}
               height={pawSize}
-              colorClassName={cn('text-accent-soft-foreground', isFaint && 'text-muted')}
+              colorClassName={cn('text-accent-soft-foreground', isSent && 'text-muted')}
             />
             {isSent && (
               <Box className="absolute -right-1 -bottom-1 rounded-full bg-background p-px">

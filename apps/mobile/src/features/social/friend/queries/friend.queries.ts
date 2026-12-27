@@ -2,10 +2,11 @@ import { useFriendApi } from '@src/bootstrap/providers/di-context';
 import { unwrap } from '@src/core/errors/result';
 import { PERSISTED_QUERY_OPTIONS } from '@src/shared/constants/query-persistence';
 import { getNextCursor, selectPageItems } from '@src/shared/query/cursor-page';
-import { type InfiniteData, infiniteQueryOptions } from '@tanstack/react-query';
+import { infiniteQueryOptions } from '@tanstack/react-query';
 
 import type { FriendUser, FriendUserPage } from '../domains/friend.model';
 import { isValidSearchQuery } from '../schemas/friend-request.schema';
+import type { FriendPages } from './friend-pages-cache';
 import { FRIEND_QUERY_KEYS } from './friend-query-keys';
 
 const FIRST_PAGE_CURSOR: string | undefined = undefined;
@@ -15,8 +16,6 @@ function selectItemsWithTotal<TItem>(data: {
 }) {
   return { items: selectPageItems(data), totalCount: selectTotalCount(data) };
 }
-
-type FriendPages = InfiniteData<FriendUserPage, string | undefined>;
 
 export function selectFriendById(
   data: { pages: ReadonlyArray<Pick<FriendUserPage, 'items'>> },

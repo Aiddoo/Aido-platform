@@ -2,7 +2,7 @@ import { VerifyEmailForm } from '@src/features/identity/auth/components/verify-e
 import { verifyEmailParamsSchema } from '@src/features/identity/auth/schemas/verify-email-params.schema';
 import { useRouteParamsOrRedirect } from '@src/shared/hooks/use-route-params-or-redirect';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, ReadableContent } from '@src/shared/ui';
+import { Box } from '@src/shared/ui';
 import { Stack } from 'expo-router';
 
 export default function VerifyEmailRoute() {
@@ -22,9 +22,7 @@ function VerifyEmailScreen() {
     <Box className="flex-1 bg-background">
       <Stack.Screen options={{ title: t('verifyEmail.title') }} />
 
-      <ReadableContent flex={1}>
-        <VerifyEmailForm />
-      </ReadableContent>
+      <VerifyEmailForm />
     </Box>
   );
 }

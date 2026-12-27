@@ -16,7 +16,13 @@ export function ReportTypeChip({ type, ...props }: ReportTypeChipProps) {
   const { t } = useTranslation('ai');
 
   return (
-    <Chip size="sm" variant="soft" color={type === 'WEEKLY' ? 'accent' : 'default'} {...props}>
+    <Chip
+      size="sm"
+      variant="soft"
+      color={type === 'WEEKLY' ? 'accent' : 'default'}
+      pointerEvents="none"
+      {...props}
+    >
       <Chip.Label>{t(getReportTypeLabelKey(type))}</Chip.Label>
     </Chip>
   );

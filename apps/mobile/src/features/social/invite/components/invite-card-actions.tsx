@@ -1,5 +1,6 @@
 import { INVITE_FRIENDSHIP } from '@aido/api/vocabulary';
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { getNowInstant } from '@src/shared/date/clock';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
@@ -75,11 +76,12 @@ InviteCardActions.Guest = InviteCardActionsGuest;
 /** 최종 판정은 서버가 하고 결과는 환영 화면이 보여 준다 */
 function InviteCardActionsRedeem({ inviteCode }: { inviteCode: InviteCode }) {
   const { t } = useTranslation('invite');
+  const formatUserName = useFormatUserName();
   const premiumDays = useExpectedPremiumDays({ inviteCode });
   const { data: preview } = useSuspenseQuery(useGetInvitePreviewQueryOptions({ inviteCode }));
   const redeem = useMutation(useRedeemInviteMutationOptions());
   const toast = useAppToast();
-  const inviterName = preview.inviter.name ?? t('card.unnamedInviter');
+  const inviterName = formatUserName(preview.inviter.name, 'friend');
 
   // 이동은 호출부 콜백에 둬 화면을 떠났으면 끌려가지 않는다. isPending은 다음 렌더에야 켜져 두 번째 탭을 막지 못한다
   const handleRedeem = useSingleTap(() => {

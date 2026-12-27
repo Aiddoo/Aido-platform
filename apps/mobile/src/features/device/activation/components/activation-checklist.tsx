@@ -7,8 +7,17 @@ import { useOpenMyInvite } from '@src/features/social/invite/hooks/use-open-my-i
 import { useGetInviteQueryOptions } from '@src/features/social/invite/queries/invite.queries';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
+import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, CheckIcon, HeightReveal, HStack, Text, VStack } from '@src/shared/ui';
+import {
+  Box,
+  HeightReveal,
+  HStack,
+  ScallopedCheck,
+  ScallopedShape,
+  Text,
+  VStack,
+} from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery } from '@tanstack/react-query';
 import { Chip, PressableFeedback, Surface } from 'heroui-native';
@@ -141,23 +150,15 @@ interface ActivationStepIndicatorProps {
   isCompleted: boolean;
 }
 
-// 두 상태의 크기와 테두리를 같게 둬 행이 움직이지 않는다
 function ActivationStepIndicator({ isCompleted }: ActivationStepIndicatorProps) {
   const fontScaledSize = useFontScaledSize();
+  const accentColor = useResolvedColor('text-accent');
+  const lineColor = useResolvedColor('text-outline');
   const size = fontScaledSize(24);
-  const checkSize = fontScaledSize(14);
 
-  return (
-    <Box
-      style={{ width: size, height: size }}
-      className={cn(
-        'items-center justify-center rounded-full border-[1.5px]',
-        isCompleted ? 'border-accent bg-accent' : 'border-outline',
-      )}
-    >
-      {isCompleted && (
-        <CheckIcon width={checkSize} height={checkSize} colorClassName="text-accent-foreground" />
-      )}
-    </Box>
+  return isCompleted ? (
+    <ScallopedCheck size={size} color={accentColor} />
+  ) : (
+    <ScallopedShape size={size} lineColor={lineColor} />
   );
 }

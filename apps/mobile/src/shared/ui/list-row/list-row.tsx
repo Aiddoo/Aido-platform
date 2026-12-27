@@ -37,8 +37,6 @@ export interface ListRowProps
   contents: ReactNode;
   right?: ReactNode;
   onPress?: () => void;
-  /** 글이 여러 줄이 되는 줄에서 왼쪽을 첫 줄 높이에 둘 때 `top` */
-  leftAlignment?: 'top' | 'center';
   className?: string;
 }
 
@@ -48,7 +46,6 @@ export function ListRow({
   right,
   verticalPadding,
   horizontalPadding,
-  leftAlignment = 'center',
   isDisabled,
   onPress,
   className,
@@ -61,7 +58,7 @@ export function ListRow({
   );
   const columns = (
     <>
-      {left && <Box className={cn(leftAlignment === 'top' && 'self-start')}>{left}</Box>}
+      {left && <Box>{left}</Box>}
       <Box className="flex-1">{contents}</Box>
       {right && <Box>{right}</Box>}
     </>

@@ -262,7 +262,6 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
                 ref={subTodoEntry.inputRef}
                 value={subTodoTitles}
                 onChange={(titles) => form.setValue('subTodoTitles', titles, { shouldDirty: true })}
-                autoFocus={subTodoEntry.isOpened}
                 onLeave={subTodoEntry.close}
               />
             )

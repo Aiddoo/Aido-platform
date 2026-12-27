@@ -1,3 +1,4 @@
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { createNudgeMessageReportTarget } from '@src/features/social/moderation/domains/user-report.model';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
@@ -9,11 +10,11 @@ import { useRouter, Stack } from 'expo-router';
 import { NudgeInteractionPolicy } from '../domains/nudge-interaction.model';
 import { useNudgeId } from '../hooks/use-nudge-params';
 import { useGetNudgeInteractionQueryOptions } from '../queries/todo-nudge.queries';
-import { formatNudgeUserName } from '../utils/nudge-user-name.view-model';
 
 /** 받은 콕 찌르기의 ⋯ 메뉴. 보낸 사람의 메시지를 신고하거나 보낸 사람을 차단한다 */
 export function NudgeModerationToolbar() {
   const [nudgeId] = useNudgeId();
+  const formatUserName = useFormatUserName();
   const { t } = useTranslation('moderation');
   const router = useRouter();
   const push = useNavigationTap(router.push);
@@ -24,7 +25,7 @@ export function NudgeModerationToolbar() {
   if (!NudgeInteractionPolicy.isReceivedBy(nudge, me.id)) {
     return null;
   }
-  const senderName = formatNudgeUserName(nudge.senderName, nudge.senderUserTag);
+  const senderName = formatUserName(nudge.senderName, 'friend');
 
   return (
     <Stack.Toolbar placement="right">

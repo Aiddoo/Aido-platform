@@ -11,6 +11,7 @@ import {
   SettingsListGroup,
 } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { Skeleton } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
 import { TodoImportPlacementPolicy } from '../domains/todo-import-placement.model';
@@ -109,13 +110,15 @@ export function ImportReviewSummary({
 }
 
 function ImportReviewSummaryLoading() {
+  const icon = <Skeleton className="size-6 rounded-full" />;
+
   return (
     <SettingsListGroup>
-      <SettingsListGroup.Item.Loading descriptionLines={1} />
+      <SettingsListGroup.Item.Loading icon={icon} descriptionLines={1} />
       <SettingsListGroup.Separator />
-      <SettingsListGroup.Item.Loading descriptionLines={1} />
+      <SettingsListGroup.Item.Loading icon={icon} descriptionLines={1} />
       <SettingsListGroup.Separator />
-      <SettingsListGroup.Item.Loading descriptionLines={1} />
+      <SettingsListGroup.Item.Loading icon={icon} descriptionLines={1} />
     </SettingsListGroup>
   );
 }

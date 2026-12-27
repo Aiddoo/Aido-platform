@@ -43,12 +43,13 @@ pnpm --filter @aido/mobile test:node                    # store-listing 테스�
 App Store는 이름·부제·키워드를 함께 검색해요. 이름·부제에 있는 단어는 키워드에 다시 넣지 않고, 각 키워드는
 세 글자 이상으로 써요(Apple 규칙이자 맞춤형 제품 페이지에 배정할 수 있는 조건).
 
-- `ko`: 기존 조합(할일관리·투두리스트·체크리스트·캘린더·리마인더·작심삼일·콕찌르기)을 유지하고, 두 글자 단어는
-  검색어 형태를 살려 늘렸어요(습관→습관만들기, 루틴→루틴관리, 일정→일정관리, 위젯→홈위젯, 갓생→갓생살기).
-  1.13.0 초대(친구초대·초대코드·초대링크)와 맞춤형 제품 페이지용 단어(AI할일·음성입력·자동일정·폴더블·친구피드)를 더했어요.
+- `ko`: 이름(투두리스트·플래너)과 부제(할 일·친구·습관)에 없는 검색어만 둬요. 두 글자 단어는 실제로 찾는 말로 늘려 써요
+  (루틴→루틴관리, 일정→일정관리, 위젯→홈위젯, 갓생→갓생살기). 초대(친구초대·초대코드·초대링크)와 맞춤형 제품 페이지용
+  단어(AI할일·음성입력·자동일정·폴더블)는 지우지 않아요.
   Apple 문서는 100바이트라고 하지만 App Store Connect는 한글 100자를 받아 왔어요(1.12.1). `store:check`는 글자 수(100자)로 막아요.
-- `en-US`: 미국 스토어 검색어. 이름(Aido, AI, To-do, Planner)·부제(friends, done)에 없는 단어 — `todo` 표기, `list`, `task`,
-  `checklist`, `habit`, `routine`, `reminder`, `widget`, `schedule`, `streak`, `goal`과 맞춤형 제품 페이지용 `invite`, `social`, `voice`, `ipad`.
+- `en-US`: 미국 스토어 검색어. 이름(Aido, AI, To-Do, List, Planner)·부제(daily, tasks, done, friends)에 없는 단어 — `todo` 표기,
+  `checklist`, `habit`, `routine`, `reminder`, `calendar`, `streak`, `goal`과 맞춤형 제품 페이지용
+  `invite`, `social`, `voice`, `schedule`, `ipad`, `widget`.
 - `en-GB`: 영국 스토어는 `en-GB`만 색인하고, 한국 스토어는 `ko`와 함께 `en-GB`도 색인해요. 그래서 `en-US`를 피하는 보조 조합이 아니라
   영국 사용자가 쓰는 핵심 단어를 영국식 철자(`organiser`)로 담은 완결된 세트로 둬요.
 - 공통 규칙: 100자 이하, 쉼표 뒤 공백 없음, 이름·부제에 있는 단어와 복수형 중복 금지, 경쟁 앱·상표 이름 금지, 한 단어 3글자 이상.

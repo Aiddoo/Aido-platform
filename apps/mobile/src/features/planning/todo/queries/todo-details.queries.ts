@@ -23,12 +23,19 @@ export function createSelectTitle(todayKey: DateKey) {
   });
 }
 
-export function createSelectFacts({ todayKey, timezone }: { todayKey: DateKey; timezone: string }) {
+interface SelectFactsOptions {
+  todayKey: DateKey;
+  timezone: string;
+  isPushOff: boolean;
+}
+
+export function createSelectFacts({ todayKey, timezone, isPushOff }: SelectFactsOptions) {
   return ({ todo, permissions }: TodoDetails) => ({
     category: todo.category,
     period: { startDate: todo.startDate, endDate: todo.endDate },
     localTime: TodoPolicy.findLocalTime(todo, timezone),
-    isReminderSilent: TodoPolicy.isReminderTurnedOff(todo),
+    // 내 기기의 알림 설정은 친구의 할 일과 무관하다
+    isReminderSilent: permissions.canEdit && TodoPolicy.isReminderSilent(todo, isPushOff),
     isRepeating: TodoPolicy.isRecurringTodo(todo),
     priority: todo.priority,
     isPrivate: TodoPolicy.isPrivateTodo(todo),
@@ -55,9 +62,9 @@ export function selectViewCount({ metrics }: TodoDetails) {
   return metrics.viewCount;
 }
 
-/** 콕 찌를 수 없으면 null. 할 수 있는지는 서버가 정한다 */
-export function selectNudgeTarget({ todo, owner, permissions }: TodoDetails) {
-  return permissions.canNudge ? { owner, todoTitle: todo.title } : null;
+/** 내 할 일이면 null. 콕 찌를 수 있는지와 이미 보냈는지는 서버가 정한다 */
+export function selectNudgeTarget({ todo, owner, nudgeAvailability }: TodoDetails) {
+  return nudgeAvailability == null ? null : { owner, title: todo.title, nudgeAvailability };
 }
 
 /** 신고하거나 차단할 할 일 주인. 내 할 일이면 null */

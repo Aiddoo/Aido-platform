@@ -8,16 +8,34 @@ import { WeekdayRow } from '@src/features/planning/todo/components/calendar/week
 import { TodoCarryOverCard } from '@src/features/planning/todo/components/todo-carry-over-card';
 import { TodoDaySummary } from '@src/features/planning/todo/components/todo-day-summary/todo-day-summary';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
-import { HeardWords } from '@src/features/voice/components/heard-words';
-import { QuickVoiceBubble } from '@src/features/voice/components/quick-voice-bubble';
-import { QuickVoiceButton } from '@src/features/voice/components/quick-voice-button';
 import { toInstant } from '@src/shared/date/instant';
+import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
 import { useStepper } from '@src/shared/hooks/use-stepper';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, Button, Grid, HStack, Mascot, Spacing, Steps, Text, VStack } from '@src/shared/ui';
+import {
+  Box,
+  Button,
+  ChatBubbleIcon,
+  ChecklistIcon,
+  CloudSunIcon,
+  FriendsIcon,
+  Grid,
+  HStack,
+  Mascot,
+  MicIcon,
+  PlusIcon,
+  RepeatIcon,
+  ReportIcon,
+  ShapesIcon,
+  Spacing,
+  Steps,
+  Text,
+  VStack,
+  WordWrapText,
+} from '@src/shared/ui';
 import { noop } from 'es-toolkit';
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 // oxlint-disable-next-line no-restricted-imports -- GestureDetector는 네이티브 View 자식 하나에 제스처를 붙인다
 import { View } from 'react-native';
 import {
@@ -26,6 +44,7 @@ import {
   useCompetingGestures,
   useFlingGesture,
 } from 'react-native-gesture-handler';
+import { match } from 'ts-pattern';
 
 import { RELEASE_2_0_0_STEPS } from '../constants/release-2-0-0.constants';
 import { RELEASE_2_0_0, RELEASES } from '../constants/releases.constants';
@@ -42,14 +61,14 @@ import {
   DEMO_WINDING_DATE_KEY,
   DEMO_YEAR_KEY,
 } from '../utils/release-2-0-0-demo.view-model';
-import { WhatsNewStep } from './whats-new-step';
+import { QuickVoiceDemo, VoiceNoteDemo } from './voice-demo';
+import { WhatsNewStep, type WhatsNewStepContent } from './whats-new-step';
 import { WidgetsDemo } from './widgets-demo';
 
 /** 왼쪽 끝은 iOS 스와이프 뒤로 가기 자리라 밀어 넘기기에서 뺀다 */
 const SCREEN_EDGE_INSET = 24;
 const DEMO_FRAME_MS = 650;
-/** 마지막 단계는 고를 카드가 아래에 붙어 있어, 작은 화면·큰 글꼴에서 그림이 먼저 줄고 제목이 보이게 한다 */
-const LAST_STEP_MEDIA_MIN_HEIGHT = 168;
+const CHANGE_ICON_SIZE = 24;
 
 type Release200Step = (typeof RELEASE_2_0_0_STEPS)[number];
 type Release200StepContexts = Record<Release200Step, Record<string, never>>;
@@ -100,6 +119,62 @@ export function Release200Steps({ hasExportableMemo }: Release200StepsProps) {
   });
   const fling = useCompetingGestures(flingNext, flingBack);
 
+  const content = match(step)
+    .returnType<WhatsNewStepContent>()
+    .with('design', () => ({
+      media: <DesignDemo />,
+      title: t('whatsNew:v2_0_0.design.title'),
+      description: t('whatsNew:v2_0_0.design.description'),
+    }))
+    .with('quickVoice', () => ({
+      media: <QuickVoiceDemo />,
+      title: t('whatsNew:v2_0_0.quickVoice.title'),
+      description: t('whatsNew:v2_0_0.quickVoice.description'),
+    }))
+    .with('voiceNote', () => ({
+      media: <VoiceNoteDemo />,
+      title: t('whatsNew:v2_0_0.voiceNote.title'),
+      description: t('whatsNew:v2_0_0.voiceNote.description'),
+    }))
+    .with('calendar', () => ({
+      media: <CalendarDemo />,
+      title: t('whatsNew:v2_0_0.calendar.title'),
+      description: t('whatsNew:v2_0_0.calendar.description'),
+    }))
+    .with('yearCalendar', () => ({
+      media: <YearCalendarDemo />,
+      title: t('whatsNew:v2_0_0.yearCalendar.title'),
+      description: t('whatsNew:v2_0_0.yearCalendar.description'),
+    }))
+    .with('widgets', () => ({
+      media: <WidgetsDemo />,
+      title: t('whatsNew:v2_0_0.widgets.title'),
+      description:
+        process.env.EXPO_OS === 'ios'
+          ? t('whatsNew:v2_0_0.widgets.descriptionWithLockScreen')
+          : t('whatsNew:v2_0_0.widgets.description'),
+      note:
+        process.env.EXPO_OS === 'android' ? t('whatsNew:v2_0_0.widgets.addAgainNote') : undefined,
+    }))
+    .with('carryOver', () => ({
+      media: <CarryOverDemo />,
+      title: t('whatsNew:v2_0_0.carryOver.title'),
+      description: t('whatsNew:v2_0_0.carryOver.description'),
+    }))
+    .with('catBadges', () => ({
+      media: <CatBadgesDemo />,
+      title: t('whatsNew:v2_0_0.catBadges.title'),
+      description: t('whatsNew:v2_0_0.catBadges.description'),
+    }))
+    .with('finish', () => ({
+      media: <ChangeList />,
+      mediaFit: 'content',
+      title: t('whatsNew:v2_0_0.finish.title'),
+      description: t('whatsNew:v2_0_0.finish.description'),
+      note: hasExportableMemo ? t('whatsNew:v2_0_0.finish.memoNote') : undefined,
+    }))
+    .exhaustive();
+
   return (
     <>
       <WhatsNewStep.Header
@@ -112,108 +187,53 @@ export function Release200Steps({ hasExportableMemo }: Release200StepsProps) {
 
       <GestureDetector gesture={fling}>
         <View className="flex-1">
-          <stepper.Render
-            design={() => (
-              <WhatsNewStep
-                media={<DesignDemo />}
-                title={t('whatsNew:v2_0_0.design.title')}
-                description={t('whatsNew:v2_0_0.design.description')}
-              />
-            )}
-            calendar={() => (
-              <WhatsNewStep
-                media={<CalendarDemo />}
-                title={t('whatsNew:v2_0_0.calendar.title')}
-                description={t('whatsNew:v2_0_0.calendar.description')}
-              />
-            )}
-            yearCalendar={() => (
-              <WhatsNewStep
-                media={<YearCalendarDemo />}
-                title={t('whatsNew:v2_0_0.yearCalendar.title')}
-                description={t('whatsNew:v2_0_0.yearCalendar.description')}
-              />
-            )}
-            widgets={() => (
-              <WhatsNewStep
-                media={<WidgetsDemo />}
-                title={t('whatsNew:v2_0_0.widgets.title')}
-                description={
-                  process.env.EXPO_OS === 'ios'
-                    ? t('whatsNew:v2_0_0.widgets.descriptionWithLockScreen')
-                    : t('whatsNew:v2_0_0.widgets.description')
-                }
-                note={
-                  process.env.EXPO_OS === 'android'
-                    ? t('whatsNew:v2_0_0.widgets.addAgainNote')
-                    : undefined
-                }
-              />
-            )}
-            carryOver={() => (
-              <WhatsNewStep
-                media={<CarryOverDemo />}
-                title={t('whatsNew:v2_0_0.carryOver.title')}
-                description={t('whatsNew:v2_0_0.carryOver.description')}
-              />
-            )}
-            catBadges={() => (
-              <WhatsNewStep
-                media={<CatBadgesDemo />}
-                title={t('whatsNew:v2_0_0.catBadges.title')}
-                description={t('whatsNew:v2_0_0.catBadges.description')}
-              />
-            )}
-            quickVoice={() => (
-              <WhatsNewStep
-                media={<QuickVoiceDemo />}
-                mediaMinHeight={LAST_STEP_MEDIA_MIN_HEIGHT}
-                title={t('whatsNew:v2_0_0.quickVoice.title')}
-                description={t('whatsNew:v2_0_0.quickVoice.description')}
-                note={hasExportableMemo ? t('whatsNew:v2_0_0.quickVoice.memoNote') : undefined}
-              />
-            )}
+          <WhatsNewStep
+            step={step}
+            {...content}
+            footer={
+              step === 'finish' ? (
+                <>
+                  <WhatsNewStep.FeatureCard
+                    icon={<Mascot pose="holding" coat={coat} className="h-10" />}
+                    title={t('whatsNew:v2_0_0.finish.action')}
+                    description={t('whatsNew:v2_0_0.finish.card')}
+                    onPress={() => {
+                      flow.trackCta({ step, feature: RELEASE_2_0_0.cta.feature });
+                      flow.leaveTo(RELEASE_2_0_0.cta.href);
+                    }}
+                    testID="whats-new-quick-voice"
+                  />
+
+                  <Spacing size={12} />
+
+                  <Button variant="tertiary" onPress={flow.complete} testID="whats-new-later">
+                    {t('whatsNew:v2_0_0.finish.later')}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Steps.Dots
+                    index={position}
+                    count={RELEASE_2_0_0_STEPS.length}
+                    className="self-center"
+                  />
+
+                  <Spacing size={16} />
+
+                  <Steps.Buttons
+                    index={position}
+                    isLast={false}
+                    backLabel={t('common:actions.back')}
+                    nextLabel={t('common:actions.continue')}
+                    onBack={history.back}
+                    onNext={goNext}
+                  />
+                </>
+              )
+            }
           />
         </View>
       </GestureDetector>
-
-      <Spacing size={12} />
-
-      {step === 'quickVoice' ? (
-        <>
-          <WhatsNewStep.FeatureCard
-            icon={<Mascot pose="holding" coat={coat} className="h-10" />}
-            title={t('whatsNew:v2_0_0.quickVoice.action')}
-            description={t('whatsNew:v2_0_0.quickVoice.card')}
-            onPress={() => {
-              flow.trackCta({ step, feature: RELEASE_2_0_0.cta.feature });
-              flow.leaveTo(RELEASE_2_0_0.cta.href);
-            }}
-            testID="whats-new-quick-voice"
-          />
-
-          <Spacing size={12} />
-
-          <Button variant="tertiary" onPress={flow.complete} testID="whats-new-later">
-            {t('whatsNew:v2_0_0.quickVoice.later')}
-          </Button>
-        </>
-      ) : (
-        <>
-          <Steps.Dots index={position} count={RELEASE_2_0_0_STEPS.length} className="self-center" />
-
-          <Spacing size={16} />
-
-          <Steps.Buttons
-            index={position}
-            isLast={false}
-            backLabel={t('common:actions.back')}
-            nextLabel={t('common:actions.continue')}
-            onBack={history.back}
-            onNext={goNext}
-          />
-        </>
-      )}
     </>
   );
 }
@@ -239,12 +259,7 @@ function DesignDemo() {
           completion={isFirstCompleted ? DEMO_TODAY.finished : DEMO_TODAY.unfinished}
         />
         <VStack gap={8} className="px-4 pt-3">
-          <HStack gap={8} align="center">
-            <CategoryIcon icon="paw" color={DEMO_COLOR.work} />
-            <Text size="b2" weight="bold">
-              {t('v2_0_0.demo.category')}
-            </Text>
-          </HStack>
+          <DemoCategory icon="paw" color={DEMO_COLOR.work} name={t('v2_0_0.demo.category')} />
           <Box>
             <DemoWorkTodo title={t('v2_0_0.demo.todayTodo')} isCompleted={isFirstCompleted} />
             <DemoWorkTodo title={t('v2_0_0.demo.todaySecond')} isCompleted={false} />
@@ -254,6 +269,32 @@ function DesignDemo() {
         <Mascot pose="holding" coat={coat} className="absolute right-3 bottom-3 h-14" />
       </Box>
     </WhatsNewStep.Stage>
+  );
+}
+
+interface DemoCategoryProps extends Pick<ComponentProps<typeof CategoryIcon>, 'icon' | 'color'> {
+  name: string;
+}
+
+/** 할 일 화면의 카테고리 머리. 이름 옆 더하기까지 그대로 보인다 */
+function DemoCategory({ icon, color, name }: DemoCategoryProps) {
+  const fontScaledSize = useFontScaledSize();
+
+  return (
+    <HStack gap={8} align="center">
+      <CategoryIcon icon={icon} color={color} />
+      <HStack gap={6} align="center" className="shrink">
+        <Text size="b1" weight="bold" numberOfLines={1} className="shrink">
+          {name}
+        </Text>
+        <PlusIcon
+          width={fontScaledSize(24)}
+          height={fontScaledSize(24)}
+          colorClassName="text-muted"
+          faceColorClassName="text-default"
+        />
+      </HStack>
+    </HStack>
   );
 }
 
@@ -411,67 +452,40 @@ function CatBadgesDemo() {
   );
 }
 
-/** 한 번에 말한 두 가지가 날짜와 시간이 채워진 할 일로 나뉜다. 할 일 화면처럼 목록 위에 말풍선과 고양이가 뜬다 */
-function QuickVoiceDemo() {
+const CHANGES = [
+  { key: 'repeat', Icon: RepeatIcon },
+  { key: 'category', Icon: ShapesIcon },
+  { key: 'subTodo', Icon: ChecklistIcon },
+  { key: 'recording', Icon: MicIcon },
+  { key: 'friend', Icon: FriendsIcon },
+  { key: 'comment', Icon: ChatBubbleIcon },
+  { key: 'weather', Icon: CloudSunIcon },
+  { key: 'report', Icon: ReportIcon },
+] as const;
+
+/** 앞에서 다 보이지 못한 것을 한 화면에 모은다. 예시가 아니라 화면 읽기로도 읽힌다 */
+function ChangeList() {
   const { t } = useTranslation('whatsNew');
-  const frame = useDemoScript({ frameCount: 3, frameMs: DEMO_FRAME_MS });
+  const fontScaledSize = useFontScaledSize();
+  const iconSize = fontScaledSize(CHANGE_ICON_SIZE);
 
   return (
-    <WhatsNewStep.Stage accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <VStack flex={1} gap={14} className="pb-3" pointerEvents="none">
-        {/* 작은 화면에서는 목록이 먼저 잘리고 말풍선과 고양이가 남는다 */}
-        <Box flex={1} className="overflow-hidden">
-          <WhatsNewStep.Reveal isVisible={frame >= 2}>
-            <TodoRow
-              left={
-                <TodoRow.Checkbox
-                  color={DEMO_COLOR.health}
-                  isSelected={false}
-                  onSelectedChange={noop}
-                />
-              }
-              contents={
-                <>
-                  <TodoRow.Label isCompleted={false}>{t('v2_0_0.demo.spokenFirst')}</TodoRow.Label>
-                  <TodoRow.ScheduleLine
-                    repeat={null}
-                    isRepeating={false}
-                    timeLabel={t('v2_0_0.demo.spokenFirstTime')}
-                  />
-                </>
-              }
-            />
-          </WhatsNewStep.Reveal>
-          <WhatsNewStep.Reveal isVisible={frame >= 3}>
-            <TodoRow
-              left={
-                <TodoRow.Checkbox
-                  color={DEMO_COLOR.home}
-                  isSelected={false}
-                  onSelectedChange={noop}
-                />
-              }
-              contents={
-                <TodoRow.Label isCompleted={false}>{t('v2_0_0.demo.spokenSecond')}</TodoRow.Label>
-              }
-            />
-          </WhatsNewStep.Reveal>
-        </Box>
-        <QuickVoiceBubble>
-          {frame >= 1 ? (
-            <HeardWords.Lines>{t('v2_0_0.demo.spoken')}</HeardWords.Lines>
-          ) : (
-            <HeardWords.Prompt />
-          )}
-        </QuickVoiceBubble>
-        <Box className="self-end">
-          <QuickVoiceButton
-            action={frame >= 1 ? 'finish' : 'stop'}
-            onPress={noop}
-            onLongPress={noop}
-          />
-        </Box>
-      </VStack>
-    </WhatsNewStep.Stage>
+    <Grid columns={2} gap={16} className="rounded-3xl bg-accent-soft p-4">
+      {CHANGES.map(({ key, Icon }) => (
+        <Grid.Item key={key}>
+          <HStack gap={10} align="start" accessible>
+            <Icon width={iconSize} height={iconSize} colorClassName="text-foreground" />
+            <VStack flex={1} gap={2}>
+              <Text size="b3" weight="bold">
+                {t(`v2_0_0.changes.${key}.title`)}
+              </Text>
+              <WordWrapText size="b4" color="muted">
+                {t(`v2_0_0.changes.${key}.description`)}
+              </WordWrapText>
+            </VStack>
+          </HStack>
+        </Grid.Item>
+      ))}
+    </Grid>
   );
 }

@@ -30,7 +30,7 @@
   "list": {
     "sectionTitle": "History",
     "emptyTitle": "Complete this week's to-dos\nand your first badge will appear here",
-    "startNow": "Go to my to-dos",
+    "startNow": "Go to to-dos",
     "emptyRecordTitle": "No history yet",
     "periodWithCompletedRatio": "{{period}} · {{completed}}/{{total}} done",
     "openCertificate": "View certificate",
@@ -72,7 +72,7 @@
     "metOn": "Met on {{date}}",
     "metSoFar_one": "You've met {{count}} cat so far",
     "metSoFar_other": "You've met {{count}} cats so far",
-    "startNow": "Go to my to-dos",
+    "startNow": "Go to to-dos",
     "loadFailed": "Couldn't load your cat badges",
     "celebration": {
       "title": "You met a new cat",

@@ -1,4 +1,5 @@
 import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { formatRelativeTimeLabel } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -15,13 +16,13 @@ import { PressableFeedback, Skeleton } from 'heroui-native';
 import { type NudgeInteraction, NudgeInteractionPolicy } from '../domains/nudge-interaction.model';
 import { useNudgeId } from '../hooks/use-nudge-params';
 import { useGetNudgeInteractionQueryOptions } from '../queries/todo-nudge.queries';
-import { formatNudgeUserName } from '../utils/nudge-user-name.view-model';
 
 const TODO_ICON_SIZE = 24;
 
 /** 콕 하나. 친구가 남긴 말이 주인공이고, 어느 할 일에 받은 콕인지 그 아래에 둔다 */
 export function NudgeSummary() {
   const [nudgeId] = useNudgeId();
+  const formatUserName = useFormatUserName();
   const { t } = useTranslation('todo');
   const dateFormatContext = useDateFormatContext();
   const now = useMinuteNow();
@@ -31,11 +32,11 @@ export function NudgeSummary() {
   const isReceived = NudgeInteractionPolicy.isReceivedBy(nudge, me.id);
   const friend = isReceived
     ? {
-        name: formatNudgeUserName(nudge.senderName, nudge.senderUserTag),
+        name: formatUserName(nudge.senderName, 'friend'),
         profileImage: nudge.senderProfileImage,
       }
     : {
-        name: formatNudgeUserName(nudge.receiverName, nudge.receiverUserTag),
+        name: formatUserName(nudge.receiverName, 'friend'),
         profileImage: nudge.receiverProfileImage,
       };
 

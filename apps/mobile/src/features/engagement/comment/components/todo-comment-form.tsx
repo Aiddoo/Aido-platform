@@ -1,5 +1,6 @@
 import { TODO_COMMENT_LIMITS } from '@aido/api/vocabulary';
 import { useDraftService, useIdGenerator, useLogger } from '@src/bootstrap/providers/di-context';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
 import { useDraftStorage } from '@src/shared/draft/use-draft-storage';
@@ -335,6 +336,7 @@ function TodoCommentDraftAutosave({
 /** 누구에게 답하는지, 또는 고치는 중인지 한 줄. 닫으면 새 댓글로 돌아간다 */
 function ReplyTarget() {
   const { t } = useTranslation('todoComment');
+  const formatUserName = useFormatUserName();
   const fontScaledSize = useFontScaledSize();
   const dismissKeyboard = useDismissKeyboard();
   const { control, reset } = useTodoCommentForm();
@@ -347,7 +349,7 @@ function ReplyTarget() {
 
   const label = match(mode)
     .with({ type: 'reply' }, ({ target }) =>
-      t('input.replyingTo', { name: target.author?.name ?? t('list.unknownUser') }),
+      t('input.replyingTo', { name: formatUserName(target.author?.name, 'stranger') }),
     )
     .with({ type: 'edit' }, () => t('input.editing'))
     .exhaustive();

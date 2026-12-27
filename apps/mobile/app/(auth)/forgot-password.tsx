@@ -26,7 +26,6 @@ import {
   FormStepLayout,
   Input,
   KeyboardAdaptiveButton,
-  ReadableContent,
   Spacing,
   VStack,
 } from '@src/shared/ui';
@@ -115,39 +114,37 @@ export default function ForgotPasswordScreen() {
 
   return (
     <Box className="flex-1 bg-background">
-      <ReadableContent flex={1}>
-        <stepper.Render
-          email={({ history }) => (
-            <EmailStep
-              form={form}
-              isRequesting={forgotPassword.isPending}
-              onRequestCode={requestCode}
-              onNext={(email) => history.push('verificationCode', { email })}
-            />
-          )}
-          verificationCode={({ context: { email }, history }) => (
-            <FormState
-              control={form.control}
-              name="code"
-              render={({ errors }) => (
-                <EmailVerificationCodeStep
-                  email={email}
-                  isRejected={errors.code != null}
-                  isResending={forgotPassword.isPending}
-                  // 코드는 마지막에 서버가 확인한다. 여기서는 받아 두고 새 비밀번호 단계로 간다
-                  onComplete={async (code) => {
-                    form.setValue('code', code, { shouldValidate: true });
-                    history.push('newPassword');
-                  }}
-                  onResend={() => requestCode(email)}
-                />
-              )}
-            />
-          )}
-          newPassword={renderNewPassword}
-          newPasswordConfirm={renderNewPassword}
-        />
-      </ReadableContent>
+      <stepper.Render
+        email={({ history }) => (
+          <EmailStep
+            form={form}
+            isRequesting={forgotPassword.isPending}
+            onRequestCode={requestCode}
+            onNext={(email) => history.push('verificationCode', { email })}
+          />
+        )}
+        verificationCode={({ context: { email }, history }) => (
+          <FormState
+            control={form.control}
+            name="code"
+            render={({ errors }) => (
+              <EmailVerificationCodeStep
+                email={email}
+                isRejected={errors.code != null}
+                isResending={forgotPassword.isPending}
+                // 코드는 마지막에 서버가 확인한다. 여기서는 받아 두고 새 비밀번호 단계로 간다
+                onComplete={async (code) => {
+                  form.setValue('code', code, { shouldValidate: true });
+                  history.push('newPassword');
+                }}
+                onResend={() => requestCode(email)}
+              />
+            )}
+          />
+        )}
+        newPassword={renderNewPassword}
+        newPasswordConfirm={renderNewPassword}
+      />
     </Box>
   );
 }
@@ -194,36 +191,40 @@ function EmailStep({ form, isRequesting, onRequestCode, onNext }: EmailStepProps
             <Controller
               control={control}
               name="email"
-              render={({ field: { ref, onChange, onBlur, value }, fieldState: { error } }) => (
-                <VStack gap={8}>
-                  <Input
-                    ref={ref}
-                    placeholder={t('forgotPassword.emailPlaceholder')}
-                    value={value}
-                    onChange={onChange}
-                    onBlur={onBlur}
-                    keyboardType="email-address"
-                    textContentType="emailAddress"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoFocus
-                    returnKeyType="done"
-                    submitBehavior="submit"
-                    isInvalid={error != null}
-                    errorMessage={resolveValidationMessage(error, {
-                      default: 'email.invalid',
-                      byType: { too_big: 'email.tooLong' },
-                    })}
-                    onSubmitEditing={() => {
-                      if (isEmailReady && !isRequesting) {
-                        handleNextPress();
-                      }
-                    }}
-                  />
-                  <SuggestedEmailDomainList value={value} onChange={onChange} />
-                </VStack>
-              )}
+              render={({ field: { ref, onChange, onBlur, value }, fieldState }) => {
+                const error = fieldState.isTouched ? fieldState.error : undefined;
+                return (
+                  <VStack gap={8}>
+                    <Input
+                      ref={ref}
+                      label={t('signUp.emailLabel')}
+                      placeholder={t('signUp.emailPlaceholder')}
+                      value={value}
+                      onChange={onChange}
+                      onBlur={onBlur}
+                      keyboardType="email-address"
+                      textContentType="emailAddress"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoFocus
+                      returnKeyType="done"
+                      submitBehavior="submit"
+                      isInvalid={error != null}
+                      errorMessage={resolveValidationMessage(error, {
+                        default: 'email.invalid',
+                        byType: { too_big: 'email.tooLong' },
+                      })}
+                      onSubmitEditing={() => {
+                        if (isEmailReady && !isRequesting) {
+                          handleNextPress();
+                        }
+                      }}
+                    />
+                    <SuggestedEmailDomainList value={value} onChange={onChange} />
+                  </VStack>
+                );
+              }}
             />
           </VStack>
         </Animated.View>

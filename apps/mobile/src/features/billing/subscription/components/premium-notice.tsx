@@ -134,7 +134,7 @@ function PremiumNoticePaymentUnconfirmed({
       description={t('paymentUnconfirmed.description', { date: formatDate(date) })}
       action={
         <Button size="sm" onPress={openSubscriptionManagement}>
-          {t('subscriber.manageButton')}
+          {t('paymentUnconfirmed.action')}
         </Button>
       }
     />

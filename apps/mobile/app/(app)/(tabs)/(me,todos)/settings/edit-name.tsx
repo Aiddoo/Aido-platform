@@ -14,7 +14,6 @@ import {
   KeyboardAdaptiveButton,
   QueryErrorBoundary,
   QueryErrorFallback,
-  ReadableContent,
   Text,
 } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
@@ -32,14 +31,12 @@ export default function EditNameScreen() {
       <Stack.Screen options={{ title: t('titles.editName') }} />
 
       <Box className="flex-1 bg-background">
-        <ReadableContent flex={1}>
-          <QueryErrorBoundary fallback={EditName.Error}>
-            {/* 내 정보는 마이페이지에서 이미 불러와 캐시에서 바로 읽혀 따로 보여 줄 로딩이 없다 */}
-            <Suspense fallback={<Box className="flex-1" />}>
-              <EditName />
-            </Suspense>
-          </QueryErrorBoundary>
-        </ReadableContent>
+        <QueryErrorBoundary fallback={EditName.Error}>
+          {/* 내 정보는 마이페이지에서 이미 불러와 캐시에서 바로 읽혀 따로 보여 줄 로딩이 없다 */}
+          <Suspense fallback={<Box className="flex-1" />}>
+            <EditName />
+          </Suspense>
+        </QueryErrorBoundary>
       </Box>
     </>
   );
@@ -115,7 +112,11 @@ function EditName() {
               returnKeyType="done"
               isInvalid={error != null}
               counter={
-                <Text size="b4" color="muted" className="tabular-nums">
+                <Text
+                  size="e1"
+                  color={error?.type === 'too_big' ? 'danger' : 'muted'}
+                  className="tabular-nums"
+                >
                   {value.length}/{USER_PROFILE_LIMITS.NAME_MAX_LENGTH}
                 </Text>
               }

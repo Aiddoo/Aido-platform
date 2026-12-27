@@ -50,7 +50,9 @@ export const createAiReportDto = defineFixture(reportSchema, {
     streakDays: 3,
     perfectDays: 2,
   },
-  categoryBreakdown: [{ name: '업무', color: '#3B82F6', total: 10, completed: 9, rate: 90 }],
+  categoryBreakdown: [
+    { name: '업무', color: '#3B82F6', icon: 'box', total: 10, completed: 9, rate: 90 },
+  ],
   dayPatterns: [],
   timePatterns: [
     { hour: 7, count: 6 },

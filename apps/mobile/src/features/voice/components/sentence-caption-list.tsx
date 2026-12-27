@@ -1,7 +1,7 @@
 import { FlashList } from '@shopify/flash-list';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, FlagIcon, HStack, Text, VStack, WordWrapText } from '@src/shared/ui';
+import { Box, HStack, Text, VStack, WordWrapText } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { PressableFeedback } from 'heroui-native';
 import type { ComponentProps } from 'react';
@@ -10,6 +10,7 @@ import { match } from 'ts-pattern';
 import type { VoiceNoteSentence } from '../domains/voice-note.model';
 import { formatMediaTime } from '../utils/media-time.view-model';
 import { getCaptionTextParts } from '../utils/voice-caption.view-model';
+import { BookmarkFlag } from './bookmark-flag';
 
 const AUTOSCROLL_THRESHOLD = 0.2;
 /** "0:00"이 들어가는 너비. 한 시간을 넘지 않는 시각이라 다섯 자까지다 */
@@ -147,16 +148,7 @@ function SentenceCaptionListCard({
           <Text size="b4" color={isSelected ? 'accent' : 'muted'} className="tabular-nums">
             {time}
           </Text>
-          {sentence.isBookmarked && (
-            <Box className="size-5 items-center justify-center rounded-full bg-accent">
-              <FlagIcon
-                colorClassName="text-accent-foreground"
-                width={12}
-                height={12}
-                accessibilityLabel={t('captions.marked')}
-              />
-            </Box>
-          )}
+          {sentence.isBookmarked && <BookmarkFlag />}
         </VStack>
         <WordWrapText size="b1" className="flex-1">
           {getCaptionTextParts(sentence.text, sentence.lowConfidenceWords).map(

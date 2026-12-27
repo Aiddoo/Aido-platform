@@ -13,12 +13,14 @@ import {
   createHttpClientStub,
   createIdGeneratorStub,
   createMemorySyncStorage,
+  createTestQueryClient,
   createTodoImportSourceStub,
 } from '@src/testing/core';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { range } from 'es-toolkit';
 
 import {
+  createTodoImport,
   createTodoImportApiError,
   createTodoImportDto,
   createTodoImportItem,
@@ -34,6 +36,9 @@ import {
   createTodoImportSession,
   TodoImportSessionPolicy,
 } from '../domains/todo-import-session.model';
+import type { TodoImport } from '../domains/todo-import.model';
+import { getCachedTodoImport, syncTodoImport } from '../queries/todo-import-cache';
+import { TODO_IMPORT_QUERY_KEYS } from '../queries/todo-import-query-keys';
 import { todoImportSessionStoredValue } from '../schemas/todo-import-session-storage.schema';
 import {
   chunkItems,
@@ -89,6 +94,7 @@ function setup({
   });
   const signOutEpoch = createSignOutEpoch();
   const logger = createAppLoggerStub();
+  const queryClient = createTestQueryClient();
   const uploading = createTodoImportDto();
   httpClient.get.mockImplementation(
     respond({ [DETAIL_PATH]: async () => ok({ todoImport: uploading }) }),
@@ -103,6 +109,7 @@ function setup({
   const session = new TodoImportUploadSession({
     todoImportApi: new TodoImportApi(httpClient),
     source,
+    queryCache: { sync: (todoImport) => syncTodoImport(queryClient, todoImport) },
     storage,
     signOutEpoch,
     idGenerator: createIdGeneratorStub(),
@@ -113,7 +120,17 @@ function setup({
   const readSession = () => readStoredValue(storage, todoImportSessionStoredValue, ACCOUNT_ID);
   const postsTo = (path: string) => httpClient.post.mock.calls.filter(([url]) => url === path);
 
-  return { httpClient, storage, source, signOutEpoch, logger, session, readSession, postsTo };
+  return {
+    httpClient,
+    storage,
+    source,
+    signOutEpoch,
+    logger,
+    queryClient,
+    session,
+    readSession,
+    postsTo,
+  };
 }
 
 /** 이 기기가 시작까지 받은 가져오기. 지문은 같은 일정을 서울 시간대로 나눈 값이다 */
@@ -270,6 +287,36 @@ describe('TodoImportUploadSession', () => {
       expect(postsTo(COMMIT_PATH)).toHaveLength(1);
       expect(readSession()).toBeNull();
       expect(session.getSnapshot()).toEqual({ stage: 'idle' });
+    });
+
+    it('확정한 상태를 조회에 넣은 뒤에 끝내고, 확정 전에 보낸 조회가 늦게 와도 덮지 않는다', async () => {
+      // Given
+      const { session, queryClient } = setup();
+      const lateResponse = Promise.withResolvers<TodoImport>();
+      queryClient.setQueryData(
+        TODO_IMPORT_QUERY_KEYS.detail({ importId: IMPORT_ID }),
+        createTodoImport({ status: 'UPLOADING' }),
+      );
+      queryClient.prefetchQuery({
+        queryKey: TODO_IMPORT_QUERY_KEYS.detail({ importId: IMPORT_ID }),
+        queryFn: () => lateResponse.promise,
+      });
+      const statusesWhenIdle: (string | undefined)[] = [];
+      session.subscribe(() => {
+        if (session.getSnapshot().stage === 'idle') {
+          statusesWhenIdle.push(getCachedTodoImport(queryClient, IMPORT_ID)?.status);
+        }
+      });
+
+      // When
+      await session.start({ ...INPUT, selection: createTodoImportSelection() });
+      await session.resume(INPUT);
+      lateResponse.resolve(createTodoImport({ status: 'UPLOADING' }));
+      await lateResponse.promise;
+
+      // Then
+      expect(statusesWhenIdle).toEqual(['QUEUED']);
+      expect(getCachedTodoImport(queryClient, IMPORT_ID)?.status).toBe('QUEUED');
     });
 
     it('기기 자정과 서버 자정이 어긋나면 오늘부터로 기간을 맞춰 새 키로 한 번만 다시 보낸다', async () => {

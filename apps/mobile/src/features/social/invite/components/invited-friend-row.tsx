@@ -1,5 +1,6 @@
 import { INVITE_QUALIFICATION, REDEMPTION_REJECTION_REASON } from '@aido/api/vocabulary';
 import { UserList } from '@src/features/identity/user/components/user-list';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { RemindNudgeButton } from '@src/features/social/nudge/components/remind-nudge-button';
 import { useExplainSentNudge } from '@src/features/social/nudge/hooks/use-explain-sent-nudge';
 import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
@@ -36,6 +37,7 @@ export function InvitedFriendRow({
   ...props
 }: InvitedFriendRowProps) {
   const { t } = useTranslation('invite');
+  const formatUserName = useFormatUserName();
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
   const pawPrintState = InvitedFriendPolicy.getPawPrintState(friend);
@@ -67,7 +69,7 @@ export function InvitedFriendRow({
 
   return (
     <UserList.Item
-      displayName={friend.name ?? friend.userTag}
+      displayName={formatUserName(friend.name, 'friend')}
       userTag={friend.userTag}
       subtitle={status ?? undefined}
       profileImage={friend.profileImage}
@@ -105,7 +107,8 @@ function NudgeButton({ friend, state }: { friend: InvitedFriend; state: NudgeAva
   const router = useRouter();
   const push = useNavigationTap(router.push);
   const explainSentNudge = useExplainSentNudge();
-  const name = friend.name ?? friend.userTag;
+  const formatUserName = useFormatUserName();
+  const name = formatUserName(friend.name, 'friend');
 
   return (
     <RemindNudgeButton

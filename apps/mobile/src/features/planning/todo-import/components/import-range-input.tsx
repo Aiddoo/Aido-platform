@@ -1,12 +1,13 @@
 import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
 import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
 import { DatePickerCalendar } from '@src/features/planning/todo/components/date-picker-calendar';
+import { PickerTitleBar } from '@src/features/planning/todo/components/picker-title-bar';
 import type { DateKey } from '@src/shared/date/date-key';
 import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { BottomSheet, SettingsListGroup, useOpenSheet, VStack } from '@src/shared/ui';
+import { SettingsListGroup, SheetHeaderLayout, useOpenSheet, VStack } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 
@@ -40,30 +41,38 @@ export function ImportRangeInput({ value, onChange, children, ...props }: Import
   const endLabel = formatYearAwareDateKeyLabel(value.endDate, todayKey, dateFormatContext);
 
   const handleStartPress = async () => {
-    const startDate = await openSheet<DateKey>((close) => (
-      <ImportDateBottomSheet
-        title={t('range.start')}
-        value={value.startDate}
-        onChange={close}
-        minimum={todayKey}
-        maximum={lastAllowedDate}
-      />
-    ));
+    const startDate = await openSheet<DateKey>(
+      (close) => (
+        <ImportDateBottomSheet
+          title={t('range.start')}
+          value={value.startDate}
+          onChange={close}
+          onCancel={() => close()}
+          minimum={todayKey}
+          maximum={lastAllowedDate}
+        />
+      ),
+      { hasFixedHeader: true },
+    );
     if (startDate != null) {
       onChange(TodoImportRangePolicy.withStartDate(value, startDate));
     }
   };
 
   const handleEndPress = async () => {
-    const endDate = await openSheet<DateKey>((close) => (
-      <ImportDateBottomSheet
-        title={t('range.end')}
-        value={value.endDate}
-        onChange={close}
-        minimum={value.startDate}
-        maximum={lastAllowedDate}
-      />
-    ));
+    const endDate = await openSheet<DateKey>(
+      (close) => (
+        <ImportDateBottomSheet
+          title={t('range.end')}
+          value={value.endDate}
+          onChange={close}
+          onCancel={() => close()}
+          minimum={value.startDate}
+          maximum={lastAllowedDate}
+        />
+      ),
+      { hasFixedHeader: true },
+    );
     if (endDate != null) {
       onChange(TodoImportRangePolicy.withEndDate(value, endDate));
     }
@@ -94,6 +103,7 @@ interface ImportDateBottomSheetProps {
   title: string;
   value: DateKey;
   onChange: (dateKey: DateKey) => void;
+  onCancel: () => void;
   minimum: DateKey;
   // null이면 막지 않는다
   maximum: DateKey | null;
@@ -104,14 +114,16 @@ function ImportDateBottomSheet({
   title,
   value,
   onChange,
+  onCancel,
   minimum,
   maximum,
 }: ImportDateBottomSheetProps) {
   return (
-    <VStack gap={16}>
-      <BottomSheet.Title>{title}</BottomSheet.Title>
-      <DatePickerCalendar value={value} onChange={onChange} minimum={minimum} maximum={maximum} />
-      <ImportFreePlanNotice />
-    </VStack>
+    <SheetHeaderLayout gap={8} header={<PickerTitleBar title={title} onCancel={onCancel} />}>
+      <VStack gap={16}>
+        <DatePickerCalendar value={value} onChange={onChange} minimum={minimum} maximum={maximum} />
+        <ImportFreePlanNotice />
+      </VStack>
+    </SheetHeaderLayout>
   );
 }

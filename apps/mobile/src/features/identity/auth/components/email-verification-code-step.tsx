@@ -16,10 +16,7 @@ import { isVerificationCode } from '../domains/auth.model';
 import { getRemainingCooldownSeconds } from '../utils/cooldown.view-model';
 import { formatMaskedEmail } from '../utils/email.view-model';
 
-interface EmailVerificationCodeStepProps extends Pick<
-  ComponentProps<typeof VerificationCodeInput>,
-  'isSeparated'
-> {
+interface EmailVerificationCodeStepProps {
   email: string;
   /** 서버가 이 코드를 거절해 돌아왔다. 칸을 오류로 보이고 비운 채 연다. 처음 열 때만 읽는다 */
   isRejected?: boolean;
@@ -40,7 +37,6 @@ export function EmailVerificationCodeStep({
   isRejected = false,
   isVerifying = false,
   isResending = false,
-  isSeparated,
 }: EmailVerificationCodeStepProps) {
   const { t } = useTranslation('auth');
   const inputOTPRef = useRef<InputOTPRef>(null);
@@ -97,7 +93,6 @@ export function EmailVerificationCodeStep({
         <VStack gap={32} align="center">
           <VerificationCodeInput
             ref={inputOTPRef}
-            isSeparated={isSeparated}
             value={code}
             onChange={setCode}
             onComplete={handleComplete}
@@ -127,40 +122,16 @@ export function EmailVerificationCodeStep({
   );
 }
 
-interface VerificationCodeInputProps extends Omit<
-  ComponentProps<typeof InputOTP>,
-  'maxLength' | 'children'
-> {
-  /** 코드를 절반씩 나누고 가운데 구분선을 보여 준다. */
-  isSeparated?: boolean;
-}
+type VerificationCodeInputProps = Omit<ComponentProps<typeof InputOTP>, 'maxLength' | 'children'>;
 
-function VerificationCodeInput({ isSeparated = false, ...props }: VerificationCodeInputProps) {
-  const half = Math.ceil(VERIFICATION_CODE.LENGTH / 2);
-
+function VerificationCodeInput(props: VerificationCodeInputProps) {
   return (
     <InputOTP maxLength={VERIFICATION_CODE.LENGTH} {...props}>
-      {isSeparated ? (
-        <>
-          <InputOTP.Group>
-            {range(half).map((index) => (
-              <InputOTP.Slot key={index} index={index} />
-            ))}
-          </InputOTP.Group>
-          <InputOTP.Separator />
-          <InputOTP.Group>
-            {range(VERIFICATION_CODE.LENGTH - half).map((offset) => (
-              <InputOTP.Slot key={half + offset} index={half + offset} />
-            ))}
-          </InputOTP.Group>
-        </>
-      ) : (
-        <InputOTP.Group>
-          {range(VERIFICATION_CODE.LENGTH).map((index) => (
-            <InputOTP.Slot key={index} index={index} />
-          ))}
-        </InputOTP.Group>
-      )}
+      <InputOTP.Group>
+        {range(VERIFICATION_CODE.LENGTH).map((index) => (
+          <InputOTP.Slot key={index} index={index} />
+        ))}
+      </InputOTP.Group>
     </InputOTP>
   );
 }

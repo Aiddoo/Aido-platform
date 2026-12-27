@@ -30,7 +30,7 @@ export default function InvitedFriendsScreen() {
     <>
       <Stack.Screen options={{ title: t('friendList.title') }} />
 
-      <StyledSafeAreaView edges={['left', 'right']} className="flex-1">
+      <StyledSafeAreaView edges={['left', 'right']} className="flex-1 bg-background">
         <ReadableContent flex={1}>
           {/* 탭의 수와 목록은 다른 조회라 수를 못 받아도 목록은 그대로 보인다 */}
           <QueryErrorBoundary fallback={InvitedFriendFilterTabs.Error}>

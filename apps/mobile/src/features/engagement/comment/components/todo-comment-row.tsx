@@ -1,5 +1,6 @@
 import { useHaptics } from '@src/bootstrap/providers/di-context';
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
+import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
 import { useTrack } from '@src/shared/analytics';
 import { formatRelativeTimeLabel } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -8,6 +9,7 @@ import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
+  getTouchTargetInset,
   HStack,
   ICON_COUNT_BUTTON_INK_INSET,
   IconButton,
@@ -25,7 +27,7 @@ import {
 import { cn } from '@src/shared/utils/cn';
 import { useMutation } from '@tanstack/react-query';
 import { compact } from 'es-toolkit';
-import { PressableFeedback, Skeleton } from 'heroui-native';
+import { Chip, PressableFeedback, Skeleton } from 'heroui-native';
 import {
   type ComponentRef,
   type Ref,
@@ -64,6 +66,8 @@ import { TodoCommentAuthorAvatar } from './todo-comment-author-avatar';
 import { TodoCommentLikeButton } from './todo-comment-like-button';
 
 const MORE_ICON_SIZE = 18;
+/** `min-h-6` */
+const MORE_BUTTON_HEIGHT = 24;
 
 interface TodoCommentRowProps {
   comment: TodoComment;
@@ -227,6 +231,7 @@ function ActiveComment({ comment, rowRef }: ActiveCommentProps) {
 /** 모자라면 줄바꿈에 맡기고 폭을 재서 나누지 않아 첫 화면 뒤에 줄 수가 바뀌며 밀리지 않는다 */
 function AuthorLine({ comment }: { comment: TodoComment }) {
   const { t } = useTranslation('todoComment');
+  const formatUserName = useFormatUserName();
   const now = useMinuteNow();
   const dateFormatContext = useDateFormatContext();
   const { author } = comment;
@@ -238,7 +243,7 @@ function AuthorLine({ comment }: { comment: TodoComment }) {
   return (
     <HStack wrap="wrap" gap={6} align="center" className="min-w-0 flex-1 gap-y-0">
       <Text size="b4" weight="bold" numberOfLines={1} className="max-w-full">
-        {author?.name ?? t('list.unknownUser')}
+        {formatUserName(author?.name, 'stranger')}
       </Text>
       {author?.userTag != null && (
         <Text size="e1" color="muted" numberOfLines={1} className="min-w-0 shrink">
@@ -246,11 +251,9 @@ function AuthorLine({ comment }: { comment: TodoComment }) {
         </Text>
       )}
       {author?.isTodoOwner === true && (
-        <Box className="shrink-0 rounded-full bg-accent-soft px-1.5">
-          <Text size="e2" weight="bold" color="accent">
-            {t('list.authorBadge')}
-          </Text>
-        </Box>
+        <Chip size="sm" variant="soft" color="accent" pointerEvents="none" className="shrink-0">
+          <Chip.Label>{t('list.authorBadge')}</Chip.Label>
+        </Chip>
       )}
       <Text size="e1" color="muted" numberOfLines={1} className="shrink-0 tabular-nums">
         {timeLabel}
@@ -269,7 +272,7 @@ function MoreButton(props: { testID: string; onPress: () => void }) {
       {...props}
       // 이름 줄 높이를 늘리지 않고 누르는 자리만 44pt를 채운다
       className="min-h-6 min-w-8 items-end"
-      hitSlop={12}
+      hitSlop={getTouchTargetInset(MORE_BUTTON_HEIGHT)}
       accessibilityLabel={t('actions.more')}
       icon={<MoreIcon width={iconSize} height={iconSize} colorClassName="text-muted" />}
     />
@@ -369,6 +372,7 @@ function useCommentGesture(commentId: string, { onDoubleTap, onLongPress }: Comm
 
 function ReplyButton({ comment, rowRef }: ActiveCommentProps) {
   const { t } = useTranslation('todoComment');
+  const formatUserName = useFormatUserName();
   const { trackEvent } = useTrack();
   const { reset } = useTodoCommentForm();
   const { reveal } = useTodoCommentReveal();
@@ -382,7 +386,7 @@ function ReplyButton({ comment, rowRef }: ActiveCommentProps) {
       className="min-h-11 justify-center px-2"
       accessibilityRole="button"
       accessibilityLabel={t('actions.replyTo', {
-        name: comment.author?.name ?? t('list.unknownUser'),
+        name: formatUserName(comment.author?.name, 'stranger'),
       })}
       testID={`todo-comment-reply-${comment.id}`}
       onPress={() => {

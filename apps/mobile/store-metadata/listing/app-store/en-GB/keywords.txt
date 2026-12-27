@@ -1,1 +1,1 @@
-todo,list,task,checklist,habit,routine,reminder,widget,organiser,diary,schedule,productivity,streak
+todo,goal,task,checklist,habit,routine,reminder,widget,organiser,diary,schedule,productivity,streak

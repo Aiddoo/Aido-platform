@@ -21,7 +21,6 @@ import {
   FormStepLayout,
   InlineAlert,
   KeyboardAdaptiveButton,
-  ReadableContent,
   Spacing,
   useConfirmBottomSheet,
 } from '@src/shared/ui';
@@ -32,7 +31,7 @@ import { Controller, FormState, useForm } from 'react-hook-form';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 export default function DeleteAccountScreen() {
-  const { t } = useTranslation(['auth', 'settings', 'common']);
+  const { t } = useTranslation(['auth', 'user', 'settings', 'common']);
   const dismissKeyboard = useDismissKeyboard();
   const confirmBottomSheet = useConfirmBottomSheet();
   const accountId = useMyAccountId();
@@ -49,13 +48,13 @@ export default function DeleteAccountScreen() {
   const submitAccountDeletion = form.handleSubmit(async ({ password }) => {
     dismissKeyboard();
     await confirmBottomSheet.openAsync({
-      title: t('deleteAccount.dialogTitle'),
+      title: t('user:withdraw.confirmTitle'),
       description: compact([
-        t('deleteAccount.dialogMessage', { date: formatLastRestorableDate(getNowInstant()) }),
+        t('user:withdraw.confirmDescription', { date: formatLastRestorableDate(getNowInstant()) }),
         getVoiceNoteRemovalNotice(accountId),
       ]).join('\n'),
       cancelLabel: t('common:actions.cancel'),
-      confirmLabel: t('deleteAccount.confirm'),
+      confirmLabel: t('user:withdraw.confirmAction'),
       confirmVariant: 'danger',
       onConfirm: async () => {
         try {
@@ -84,70 +83,66 @@ export default function DeleteAccountScreen() {
       <Stack.Screen options={{ title: t('settings:titles.deleteAccount') }} />
 
       <Box className="flex-1 bg-background">
-        <ReadableContent flex={1}>
-          <Box className="flex-1">
-            <FormStepLayout
-              title={t('deleteAccount.passwordTitle')}
-              footer={
-                <FormState
-                  control={form.control}
-                  render={({ isValid }) => (
-                    <KeyboardAdaptiveButton
-                      variant="danger"
-                      onPress={handleDeletePress}
-                      isDisabled={!isValid}
-                      isLoading={deleteAccount.isPending}
-                    >
-                      {t('deleteAccount.submit')}
-                    </KeyboardAdaptiveButton>
-                  )}
-                />
-              }
-            >
-              <Animated.View entering={FadeIn.duration(ANIMATION.durationMs.normal)}>
-                <Controller
-                  control={form.control}
-                  name="password"
-                  render={({ field: { ref, onChange, value }, fieldState: { error } }) => (
-                    <PasswordInput
-                      ref={ref}
-                      label={t('deleteAccount.currentPasswordLabel')}
-                      placeholder={t('deleteAccount.passwordPlaceholder')}
-                      value={value}
-                      onChange={onChange}
-                      textContentType="password"
-                      autoComplete="password"
-                      autoFocus
-                      submitBehavior="submit"
-                      returnKeyType="done"
-                      isInvalid={error != null}
-                      errorMessage={resolveValidationMessage(error, {
-                        default: 'password.required',
-                        byType: { [PASSWORD_MISMATCH_FIELD_ERROR.type]: 'password.mismatch' },
-                      })}
-                      onSubmitEditing={handleDeletePress}
-                    />
-                  )}
-                />
-              </Animated.View>
-
-              <Animated.View
-                entering={FadeIn.duration(ANIMATION.durationMs.normal).delay(
-                  ANIMATION.delayMs.short,
+        <Box className="flex-1">
+          <FormStepLayout
+            title={t('deleteAccount.passwordTitle')}
+            footer={
+              <FormState
+                control={form.control}
+                render={({ isValid }) => (
+                  <KeyboardAdaptiveButton
+                    variant="danger"
+                    onPress={handleDeletePress}
+                    isDisabled={!isValid}
+                    isLoading={deleteAccount.isPending}
+                  >
+                    {t('deleteAccount.submit')}
+                  </KeyboardAdaptiveButton>
                 )}
-              >
-                <Spacing size={16} />
-                <InlineAlert
-                  status="danger"
-                  title={t('deleteAccount.restoreNotice', {
-                    date: formatLastRestorableDate(now),
-                  })}
-                  description={t('deleteAccount.purgeNotice')}
-                />
-              </Animated.View>
-            </FormStepLayout>
-          </Box>
-        </ReadableContent>
+              />
+            }
+          >
+            <Animated.View entering={FadeIn.duration(ANIMATION.durationMs.normal)}>
+              <Controller
+                control={form.control}
+                name="password"
+                render={({ field: { ref, onChange, value }, fieldState: { error } }) => (
+                  <PasswordInput
+                    ref={ref}
+                    label={t('deleteAccount.currentPasswordLabel')}
+                    placeholder={t('deleteAccount.passwordPlaceholder')}
+                    value={value}
+                    onChange={onChange}
+                    textContentType="password"
+                    autoComplete="password"
+                    autoFocus
+                    submitBehavior="submit"
+                    returnKeyType="done"
+                    isInvalid={error != null}
+                    errorMessage={resolveValidationMessage(error, {
+                      default: 'password.required',
+                      byType: { [PASSWORD_MISMATCH_FIELD_ERROR.type]: 'password.mismatch' },
+                    })}
+                    onSubmitEditing={handleDeletePress}
+                  />
+                )}
+              />
+            </Animated.View>
+
+            <Animated.View
+              entering={FadeIn.duration(ANIMATION.durationMs.normal).delay(ANIMATION.delayMs.short)}
+            >
+              <Spacing size={16} />
+              <InlineAlert
+                status="danger"
+                title={t('deleteAccount.restoreNotice', {
+                  date: formatLastRestorableDate(now),
+                })}
+                description={t('deleteAccount.purgeNotice')}
+              />
+            </Animated.View>
+          </FormStepLayout>
+        </Box>
       </Box>
     </>
   );

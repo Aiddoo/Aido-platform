@@ -25,6 +25,7 @@
 | ------------------------------------------------------------- | ----------------------------- | ------------------------ |
 | 칩, 버튼, 메뉴, 시트, 안내                                    | `text-foreground`             | 기본                     |
 | 보조 글 옆, 잠김·꺼짐                                         | `text-muted`                  | `text-accent-face-muted` |
+| 더하기 줄과 카테고리 이름 옆 더하기                           | `text-muted`                  | `text-default`           |
 | 지우기·차단·입력 오류                                         | `text-danger-soft-foreground` | `text-danger/20`         |
 | 동그란 바탕(`bg-accent-soft`)이 이미 면인 자리                | `text-foreground`             | `text-transparent`       |
 | 비었다는 뜻이 중요한 자리(누르기 전 하트, 우선순위 없음 깃발) | 그 자리의 색                  | `text-transparent`       |

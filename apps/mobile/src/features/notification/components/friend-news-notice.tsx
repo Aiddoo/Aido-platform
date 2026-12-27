@@ -10,7 +10,7 @@ import { PushPermissionPolicy } from '../domains/push-permission.model';
 import { usePushPermissionAction } from '../hooks/use-push-permission-action';
 import { useGetPushPermissionQueryOptions } from '../queries/push-permission.queries';
 
-const BELL_ICON_SIZE = 22;
+const BELL_ICON_SIZE = 20;
 const CHECK_ICON_SIZE = 18;
 
 /** 친구 소식을 받으려면 알림이 필요하다는 것을 친구가 생긴 순간에 한 번 알린다. 이미 켰으면 그리지 않는다 */

@@ -16,6 +16,7 @@ import { useTranslation } from '@src/shared/i18n';
 import { resolveValidationMessage } from '@src/shared/i18n/validation-message';
 import {
   Box,
+  FocusedFieldGroup,
   FormScrollView,
   H3,
   Input,
@@ -67,32 +68,32 @@ export default function EmailLoginScreen() {
 
   return (
     <Box className="flex-1 bg-background">
-      <ReadableContent flex={1}>
-        <FormScrollView
-          contentContainerStyle={{ paddingHorizontal: 16 }}
-          onLayout={handleViewportLayout}
-          footer={
-            <FormState
-              control={form.control}
-              render={({ isSubmitting, isSubmitSuccessful }) => (
-                <KeyboardAdaptiveButton
-                  testID="email-login-submit"
-                  onPress={handleLoginPress}
-                  // 로그인하면 인증 화면이 빠지는 동안에도 같은 값이 남는다. 그동안 다시 보내지 않는다
-                  isLoading={isSubmitting || isSubmitSuccessful || emailLogin.isPending}
-                >
-                  {t('emailLogin.submit')}
-                </KeyboardAdaptiveButton>
-              )}
-            />
-          }
+      <FormScrollView
+        contentContainerStyle={{ paddingHorizontal: 16 }}
+        onLayout={handleViewportLayout}
+        footer={
+          <FormState
+            control={form.control}
+            render={({ isSubmitting, isSubmitSuccessful }) => (
+              <KeyboardAdaptiveButton
+                testID="email-login-submit"
+                onPress={handleLoginPress}
+                // 로그인하면 인증 화면이 빠지는 동안에도 같은 값이 남는다. 그동안 다시 보내지 않는다
+                isLoading={isSubmitting || isSubmitSuccessful || emailLogin.isPending}
+              >
+                {t('emailLogin.submit')}
+              </KeyboardAdaptiveButton>
+            )}
+          />
+        }
+      >
+        {/* 스크롤 내용 전체를 가운데 두면 키보드 높이만큼 끼는 여백에 칸이 함께 밀려 스크롤 계산이 어긋난다. 화면 높이만 가운데 둔다 */}
+        <StyledSafeAreaView
+          edges={['left', 'right']}
+          className="justify-center pb-10"
+          style={{ minHeight: viewportSize?.height ?? 0 }}
         >
-          {/* 스크롤 내용 전체를 가운데 두면 키보드 높이만큼 끼는 여백에 칸이 함께 밀려 스크롤 계산이 어긋난다. 화면 높이만 가운데 둔다 */}
-          <StyledSafeAreaView
-            edges={['left', 'right']}
-            className="justify-center pb-10"
-            style={{ minHeight: viewportSize?.height ?? 0 }}
-          >
+          <ReadableContent>
             <Mascot pose="seated" className="h-24 self-center" />
 
             <Spacing size={16} />
@@ -101,68 +102,72 @@ export default function EmailLoginScreen() {
 
             <Spacing size={32} />
 
-            <Controller
-              control={form.control}
-              name="email"
-              render={({ field: { ref, onChange, onBlur, value }, fieldState: { error } }) => (
-                <Input
-                  ref={ref}
-                  testID="email-login-email"
-                  placeholder={t('emailLogin.emailPlaceholder')}
-                  value={value}
-                  onChange={onChange}
-                  onBlur={onBlur}
-                  keyboardType="email-address"
-                  textContentType="emailAddress"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="next"
-                  submitBehavior="submit"
-                  isInvalid={error != null}
-                  errorMessage={resolveValidationMessage(error, {
-                    default: 'email.invalid',
-                    byType: { too_big: 'email.tooLong' },
-                  })}
-                  onSubmitEditing={() => form.setFocus('password')}
-                />
-              )}
-            />
+            <FocusedFieldGroup>
+              <Controller
+                control={form.control}
+                name="email"
+                render={({ field: { ref, onChange, onBlur, value }, fieldState: { error } }) => (
+                  <Input
+                    ref={ref}
+                    testID="email-login-email"
+                    label={t('signUp.emailLabel')}
+                    placeholder={t('signUp.emailPlaceholder')}
+                    value={value}
+                    onChange={onChange}
+                    onBlur={onBlur}
+                    keyboardType="email-address"
+                    textContentType="emailAddress"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="next"
+                    submitBehavior="submit"
+                    isInvalid={error != null}
+                    errorMessage={resolveValidationMessage(error, {
+                      default: 'email.invalid',
+                      byType: { too_big: 'email.tooLong' },
+                    })}
+                    onSubmitEditing={() => form.setFocus('password')}
+                  />
+                )}
+              />
 
-            <Spacing size={4} />
+              <Spacing size={4} />
 
-            <Controller
-              control={form.control}
-              name="password"
-              render={({
-                field: { ref, onChange, onBlur, value },
-                fieldState: { error },
-                formState: { isSubmitting, isSubmitSuccessful },
-              }) => (
-                <PasswordInput
-                  testID="email-login-password"
-                  ref={ref}
-                  placeholder={t('emailLogin.passwordPlaceholder')}
-                  value={value}
-                  onChange={onChange}
-                  onBlur={onBlur}
-                  textContentType="password"
-                  autoComplete="password"
-                  returnKeyType="done"
-                  submitBehavior="submit"
-                  isInvalid={error != null}
-                  errorMessage={resolveValidationMessage(error, {
-                    default: 'password.required',
-                    byType: { [PASSWORD_MISMATCH_FIELD_ERROR.type]: 'password.incorrect' },
-                  })}
-                  onSubmitEditing={() => {
-                    if (!isSubmitting && !isSubmitSuccessful) {
-                      handleLoginPress();
-                    }
-                  }}
-                />
-              )}
-            />
+              <Controller
+                control={form.control}
+                name="password"
+                render={({
+                  field: { ref, onChange, onBlur, value },
+                  fieldState: { error },
+                  formState: { isSubmitting, isSubmitSuccessful },
+                }) => (
+                  <PasswordInput
+                    testID="email-login-password"
+                    ref={ref}
+                    label={t('signUp.passwordLabel')}
+                    placeholder={t('signUp.passwordPlaceholder')}
+                    value={value}
+                    onChange={onChange}
+                    onBlur={onBlur}
+                    textContentType="password"
+                    autoComplete="password"
+                    returnKeyType="done"
+                    submitBehavior="submit"
+                    isInvalid={error != null}
+                    errorMessage={resolveValidationMessage(error, {
+                      default: 'password.required',
+                      byType: { [PASSWORD_MISMATCH_FIELD_ERROR.type]: 'password.incorrect' },
+                    })}
+                    onSubmitEditing={() => {
+                      if (!isSubmitting && !isSubmitSuccessful) {
+                        handleLoginPress();
+                      }
+                    }}
+                  />
+                )}
+              />
+            </FocusedFieldGroup>
 
             <Spacing size={24} />
 
@@ -172,9 +177,9 @@ export default function EmailLoginScreen() {
                 {t('emailLogin.forgotPassword')}
               </TextButton>
             </AuthLinkRow>
-          </StyledSafeAreaView>
-        </FormScrollView>
-      </ReadableContent>
+          </ReadableContent>
+        </StyledSafeAreaView>
+      </FormScrollView>
     </Box>
   );
 }

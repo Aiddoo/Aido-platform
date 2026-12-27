@@ -36,7 +36,7 @@ const NAME = '아이두';
 const EMAIL = 'user@example.com';
 const PASSWORD = 'FakePass123';
 const CODE = '123456';
-const NAME_PLACEHOLDER = '닉네임을 입력해주세요';
+const NAME_PLACEHOLDER = '이름을 입력해주세요';
 const EMAIL_PLACEHOLDER = 'example@email.com';
 const PASSWORD_PLACEHOLDER = '비밀번호를 입력해주세요';
 const CONFIRM_PLACEHOLDER = '비밀번호를 다시 입력해주세요';
@@ -199,7 +199,7 @@ describe('SignUpScreen', () => {
       expect(await screen.findByText('올바른 이메일 형식이 아니에요')).toBeTruthy();
     });
 
-    it('이메일이 틀린 채 닉네임 칸에서 키보드 다음을 눌러도 비밀번호 단계로 가지 않는다', async () => {
+    it('이메일이 틀린 채 이름 칸에서 키보드 다음을 눌러도 비밀번호 단계로 가지 않는다', async () => {
       // Given
       await renderSignUp(httpClient);
       const nameInput = await screen.findByPlaceholderText(NAME_PLACEHOLDER);
@@ -229,7 +229,7 @@ describe('SignUpScreen', () => {
   });
 
   describe('비밀번호 단계', () => {
-    it('비밀번호 단계에서 Android 뒤로 가기로 이전 단계로 돌아가도 적은 닉네임과 이메일이 남는다', async () => {
+    it('비밀번호 단계에서 Android 뒤로 가기로 이전 단계로 돌아가도 적은 이름과 이메일이 남는다', async () => {
       // Given
       const androidBack = givenAndroidBack();
       await renderSignUp(httpClient);

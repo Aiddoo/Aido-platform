@@ -40,6 +40,7 @@ export function TodoThanksSummary({ onClose }: TodoThanksSummaryProps) {
       <Suspense fallback={null}>
         <ThanksSummaryRow
           todoId={todoId}
+          surface="sheet"
           onOpenThanks={() =>
             onClose({
               type: 'replace',

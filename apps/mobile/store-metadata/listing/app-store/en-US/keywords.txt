@@ -1,1 +1,1 @@
-todo,list,task,checklist,habit,routine,reminder,widget,schedule,invite,social,voice,ipad,streak,goal
+todo,checklist,habit,routine,reminder,widget,schedule,calendar,voice,invite,social,ipad,streak,goal

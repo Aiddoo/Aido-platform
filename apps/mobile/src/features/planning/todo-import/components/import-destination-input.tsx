@@ -148,6 +148,7 @@ function ImportDestinationInputLoading() {
         <TextSkeleton size="b2" className="w-24" />
         <TextSkeleton size="b4" className="w-40" />
       </VStack>
+      <TextSkeleton size="b3" className="w-10" />
     </HStack>
   );
 }
