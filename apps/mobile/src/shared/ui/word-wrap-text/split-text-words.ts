@@ -40,7 +40,3 @@ export function splitRunsIntoWords(runs: readonly TextRun[]): TextRun[][] {
 
   return words.filter((word) => word.length > 0);
 }
-
-export function splitWords(text: string): string[] {
-  return text.split(/\s+/).filter((word) => word.length > 0);
-}

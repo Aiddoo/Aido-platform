@@ -1,5 +1,3 @@
-import { AmountDueToday } from '@src/features/billing/subscription/components/amount-due-today';
-import { BenefitCarousel } from '@src/features/billing/subscription/components/benefit-carousel';
 import { Paywall } from '@src/features/billing/subscription/components/paywall';
 import { PlanComparisonTable } from '@src/features/billing/subscription/components/plan-comparison-table';
 import { PlanPicker } from '@src/features/billing/subscription/components/plan-picker';
@@ -15,6 +13,7 @@ import { EntitlementPolicy } from '@src/features/billing/subscription/domains/en
 import type { SubscriptionPlan } from '@src/features/billing/subscription/domains/subscription-plan.model';
 import { useCheckoutRoute } from '@src/features/billing/subscription/hooks/use-checkout-route';
 import { useOpenSubscriptionManagement } from '@src/features/billing/subscription/hooks/use-open-subscription-management';
+import { useResumableFeature } from '@src/features/billing/subscription/hooks/use-resumable-feature';
 import { useSubscriptionParams } from '@src/features/billing/subscription/hooks/use-subscription-params';
 import { useSuspenseSubscriptionReceipt } from '@src/features/billing/subscription/hooks/use-suspense-subscription-receipt';
 import {
@@ -23,7 +22,9 @@ import {
 } from '@src/features/billing/subscription/queries/entitlement.queries';
 import { useGetOfferingsQueryOptions } from '@src/features/billing/subscription/queries/subscription.queries';
 import type { SubscriptionView } from '@src/features/billing/subscription/schemas/subscription-params.schema';
+import { getPurchaseResumeLabelKey } from '@src/features/billing/subscription/utils/purchase-resume.view-model';
 import { getSubscriptionLoadFailure } from '@src/features/billing/subscription/utils/subscription-failure.view-model';
+import { findTrialSchedule } from '@src/features/billing/subscription/utils/trial-schedule.view-model';
 import {
   selectIsNeverSubscribed,
   useGetMeQueryOptions,
@@ -43,13 +44,11 @@ import {
   ActionBar,
   Box,
   Button,
-  DashedDivider,
   QueryErrorBoundary,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   ReadableContent,
   SafeAreaScrollView,
-  ScallopedContainer,
   SettingsListGroup,
   Spacing,
   StyledSafeAreaView,
@@ -64,7 +63,7 @@ import { match } from 'ts-pattern';
 
 type CheckoutStepContexts = {
   status: Record<string, never>;
-  welcome: { plan: SubscriptionPlan; purchasedOn: DateKey; hadRewardOnly: boolean };
+  welcome: { plan: SubscriptionPlan; purchasedOn: DateKey; isUpgradeFromReward: boolean };
 };
 
 /** 결제가 끝나면 서버 반영과 상관없이 방금 산 요금제로 시작 화면을 보여 주고, 뒤로 가기로 결제 화면에 돌아가지 않는다 */
@@ -83,8 +82,8 @@ export function SubscriptionCheckout() {
     <stepper.Render
       status={({ history }) => (
         <SubscriptionCheckout.Status
-          onPurchased={({ plan, hadRewardOnly }) =>
-            history.replace('welcome', { plan, purchasedOn: todayKey, hadRewardOnly })
+          onPurchased={({ plan, isUpgradeFromReward }) =>
+            history.replace('welcome', { plan, purchasedOn: todayKey, isUpgradeFromReward })
           }
         />
       )}
@@ -96,7 +95,7 @@ export function SubscriptionCheckout() {
 }
 
 interface PurchaseFlowProps {
-  onPurchased: (purchase: { plan: SubscriptionPlan; hadRewardOnly: boolean }) => void;
+  onPurchased: (purchase: { plan: SubscriptionPlan; isUpgradeFromReward: boolean }) => void;
 }
 
 function SubscriptionCheckoutStatus({ onPurchased }: PurchaseFlowProps) {
@@ -136,53 +135,35 @@ function SubscriptionCheckoutPlans({ onPurchased }: PurchaseFlowProps) {
       testID="subscription-paywall"
       footer={<PurchaseButton onPurchased={onPurchased} />}
     >
-      <PremiumNotice.GrantEnded className="mb-3" />
+      <PremiumNotice.GrantEnded />
 
-      <ScallopedContainer>
-        <Box className="p-5">
+      <QueryErrorBoundary fallback={Paywall.Error}>
+        <Suspense fallback={<Paywall.Loading />}>
           <Paywall />
+        </Suspense>
+      </QueryErrorBoundary>
 
-          <Spacing size={20} />
+      <QueryErrorBoundary fallback={PlanPicker.Error} resetKeys={[plansUpdatedAt]}>
+        <Suspense fallback={<PlanPickerFallback />}>
+          <VStack gap={12}>
+            <PlanPicker />
+            <TrialTimeline>
+              {(reminderDateKey) => <TrialReminderToggle reminderDateKey={reminderDateKey} />}
+            </TrialTimeline>
+          </VStack>
+        </Suspense>
+      </QueryErrorBoundary>
 
-          <Paywall.BlockedFeature className="mb-4" />
+      <VStack gap={12}>
+        <PlanComparisonHeading />
+        <QueryErrorBoundary fallback={PlanComparisonTable.Error}>
+          <Suspense fallback={<PlanComparisonTable.Loading />}>
+            <PlanComparisonTable />
+          </Suspense>
+        </QueryErrorBoundary>
+      </VStack>
 
-          <QueryErrorBoundary fallback={BenefitCarousel.Error}>
-            <Suspense fallback={<BenefitCarousel.Loading />}>
-              <BenefitCarousel />
-            </Suspense>
-          </QueryErrorBoundary>
-
-          <Spacing size={24} />
-
-          <QueryErrorBoundary fallback={PlanPicker.Error} resetKeys={[plansUpdatedAt]}>
-            <Suspense fallback={<PlanPickerFallback />}>
-              <VStack gap={16}>
-                <PlanPicker />
-                <AmountDueToday className="px-1" />
-                <TrialTimeline reminder={TrialReminderToggle} />
-              </VStack>
-            </Suspense>
-          </QueryErrorBoundary>
-
-          <Spacing size={24} />
-          <DashedDivider />
-          <Spacing size={24} />
-
-          <PlanComparisonHeading />
-
-          <Spacing size={12} />
-
-          <QueryErrorBoundary fallback={PlanComparisonTable.Error}>
-            <Suspense fallback={<PlanComparisonTable.Loading />}>
-              <PlanComparisonTable />
-            </Suspense>
-          </QueryErrorBoundary>
-        </Box>
-      </ScallopedContainer>
-
-      <Spacing size={24} />
-
-      <VStack gap={8} className="items-center">
+      <VStack gap={8} align="center">
         <Paywall.RenewalNotice />
         <Paywall.Terms />
         <RestorePurchaseButton size="sm" />
@@ -195,12 +176,19 @@ SubscriptionCheckout.Plans = SubscriptionCheckoutPlans;
 interface WelcomeProps {
   plan: SubscriptionPlan;
   purchasedOn: DateKey;
-  hadRewardOnly: boolean;
+  isUpgradeFromReward: boolean;
   onDone: () => void;
 }
 
-function SubscriptionCheckoutWelcome({ plan, purchasedOn, hadRewardOnly, onDone }: WelcomeProps) {
+function SubscriptionCheckoutWelcome({
+  plan,
+  purchasedOn,
+  isUpgradeFromReward,
+  onDone,
+}: WelcomeProps) {
   const { t } = useTranslation('subscription');
+  const resumableFeature = useResumableFeature();
+  const reminderDateKey = findTrialSchedule(plan, purchasedOn)?.reminderDateKey;
 
   return (
     <Box className="flex-1">
@@ -209,19 +197,24 @@ function SubscriptionCheckoutWelcome({ plan, purchasedOn, hadRewardOnly, onDone 
           <ReadableContent>
             <Spacing size={24} />
 
-            <SubscriptionWelcome
-              plan={plan}
-              purchasedOn={purchasedOn}
-              hadRewardOnly={hadRewardOnly}
-              reminder={TrialReminderToggle}
-            />
+            <VStack gap={20} testID="subscription-welcome">
+              <SubscriptionWelcome
+                plan={plan}
+                purchasedOn={purchasedOn}
+                isUpgradeFromReward={isUpgradeFromReward}
+              />
+
+              {reminderDateKey != null && <TrialReminderToggle reminderDateKey={reminderDateKey} />}
+
+              <SubscriptionWelcome.Quickstart />
+            </VStack>
           </ReadableContent>
         </StyledSafeAreaView>
       </ScrollView>
 
       <ActionBar>
         <Button onPress={onDone} testID="subscription-welcome-done">
-          {t('welcome.done')}
+          {t(getPurchaseResumeLabelKey(resumableFeature))}
         </Button>
       </ActionBar>
     </Box>
@@ -247,7 +240,7 @@ function SubscriptionCheckoutReceipt() {
 
         <SubscriptionReceipt />
 
-        <Spacing size={16} />
+        <Spacing size={12} />
 
         {match(primaryAction)
           .with('subscribe', () => (
@@ -263,16 +256,19 @@ function SubscriptionCheckoutReceipt() {
             </Button>
           ))
           .with('manage', () => (
-            <Button onPress={openSubscriptionManagement} variant="tertiary">
-              {t('subscriber.manageButton')}
-            </Button>
+            <SettingsListGroup>
+              <SettingsListGroup.Item
+                label={t('subscriber.manageInStore')}
+                onPress={openSubscriptionManagement}
+              />
+            </SettingsListGroup>
           ))
           .with(null, () => null)
           .exhaustive()}
 
         <Spacing size={16} />
 
-        <VStack gap={8} className="items-center">
+        <VStack gap={8} align="center">
           <RestorePurchaseButton />
           {!isOnline && <SubscriptionOfflineActionsNotice />}
         </VStack>
@@ -326,31 +322,14 @@ function SubscriptionCheckoutLoading() {
       isScrollEnabled={false}
       footer={<PurchaseButton.Loading />}
     >
-      <ScallopedContainer>
-        <Box className="p-5">
-          <Paywall />
+      <Paywall.Loading />
 
-          <Spacing size={20} />
+      <PlanPickerFallback />
 
-          <Paywall.BlockedFeature.Loading className="mb-4" />
-
-          <BenefitCarousel.Loading />
-
-          <Spacing size={24} />
-
-          <PlanPickerFallback />
-
-          <Spacing size={24} />
-          <DashedDivider />
-          <Spacing size={24} />
-
-          <PlanComparisonHeading />
-
-          <Spacing size={12} />
-
-          <PlanComparisonTable.Loading />
-        </Box>
-      </ScallopedContainer>
+      <VStack gap={12}>
+        <PlanComparisonHeading />
+        <PlanComparisonTable.Loading />
+      </VStack>
     </PlansScaffold>
   );
 }
@@ -387,9 +366,9 @@ function PlansScaffold({ children, footer, isScrollEnabled = true, testID }: Pla
       >
         <StyledSafeAreaView edges={['left', 'right']}>
           <ReadableContent>
-            <Spacing size={16} />
-
-            {children}
+            <VStack gap={24} className="pt-4">
+              {children}
+            </VStack>
           </ReadableContent>
         </StyledSafeAreaView>
       </ScrollView>
@@ -413,9 +392,8 @@ function PlanPickerFallback() {
   }
 
   return (
-    <VStack gap={16}>
+    <VStack gap={12}>
       <PlanPicker.Loading />
-      <AmountDueToday.Loading className="px-1" />
       {/* 내 정보를 아직 모르면 체험 일정 자리를 잡지 않는다 */}
       {isNeverSubscribed === true && <TrialTimeline.Loading />}
     </VStack>
@@ -427,10 +405,10 @@ function PlanComparisonHeading() {
 
   return (
     <VStack gap={2}>
-      <Text size="b2" weight="bold">
+      <Text size="b1" weight="bold" accessibilityRole="header">
         {t('planComparison.title')}
       </Text>
-      <Text size="e1" color="muted">
+      <Text size="b4" color="muted">
         {t('planComparison.hint')}
       </Text>
     </VStack>

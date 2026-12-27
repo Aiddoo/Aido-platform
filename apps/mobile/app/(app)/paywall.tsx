@@ -19,7 +19,7 @@ export default function PaywallScreen() {
           onPress={close}
         />
       </Stack.Toolbar>
-      <Box className="flex-1 bg-white">
+      <Box className="flex-1 bg-background">
         <QueryErrorBoundary fallback={SubscriptionCheckout.Error}>
           <Suspense fallback={<SubscriptionCheckout.Loading />}>
             <SubscriptionCheckout />

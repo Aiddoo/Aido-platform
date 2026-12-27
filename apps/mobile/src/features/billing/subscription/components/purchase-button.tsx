@@ -1,5 +1,4 @@
 import { useTrack } from '@src/shared/analytics';
-import type { DateKey } from '@src/shared/date/date-key';
 import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
@@ -7,7 +6,7 @@ import { useScreenName } from '@src/shared/hooks/use-screen-name';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, Button, Text, TextSkeleton, useConfirmBottomSheet } from '@src/shared/ui';
+import { Button, Text, TextSkeleton, useConfirmBottomSheet } from '@src/shared/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { match } from 'ts-pattern';
@@ -28,35 +27,16 @@ import { SubscriptionOfflineActionsNotice } from './subscription-offline-actions
 
 interface PurchaseButtonProps {
   /** 스토어 결제가 끝났다. 서버 반영을 기다리지 않고 방금 산 요금제로 다음 화면을 그린다 */
-  onPurchased: (purchase: { plan: SubscriptionPlan; hadRewardOnly: boolean }) => void;
+  onPurchased: (purchase: { plan: SubscriptionPlan; isUpgradeFromReward: boolean }) => void;
 }
 
 export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
   const { t } = useTranslation('subscription');
-  const [planId] = useSelectedPlanId();
   const purchase = useMutation(usePurchaseMutationOptions());
   const offerPurchaseInquiry = useOfferPurchaseInquiry();
   const isOnline = useIsOnline();
-  const todayKey = useTodayKey();
-  // 요금제 자리의 경계 밖이라 실패를 던지지 않는다. 요금제를 받기 전에는 버튼만 잠긴다
-  const {
-    data: availability,
-    isLoading: isPlanLoading,
-    isFetching: isPlanFetching,
-    refetch: refetchPlans,
-  } = useQuery({
-    ...useGetOfferingsQueryOptions(),
-    throwOnError: false,
-  });
-  const selectedPlan =
-    availability?.status === 'available'
-      ? SubscriptionOfferingPolicy.findSelectedPlan(availability.offering, planId)
-      : null;
+  const { selectedPlan, isPlanLoading, isPlanFetching, refetchPlans } = useSelectedPlan();
   const freeTrial = selectedPlan?.freeTrial ?? null;
-  const trialEndDateKey =
-    selectedPlan == null
-      ? null
-      : SubscriptionPlanPolicy.findFreeTrialEndDateKey(selectedPlan, todayKey);
 
   // isPending은 다음 렌더에야 바뀌어 같은 프레임의 두 번째 탭이 결제 창을 한 번 더 연다
   const handlePurchase = useSingleTap(() => {
@@ -64,7 +44,8 @@ export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
       return;
     }
     purchase.mutate(selectedPlan, {
-      onSuccess: ({ hadRewardOnly }) => onPurchased({ plan: selectedPlan, hadRewardOnly }),
+      onSuccess: ({ isUpgradeFromReward }) =>
+        onPurchased({ plan: selectedPlan, isUpgradeFromReward }),
       onError: offerPurchaseInquiry,
     });
   });
@@ -76,11 +57,7 @@ export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
 
   return (
     <>
-      {!isOnline && (
-        <Box className="pb-2">
-          <SubscriptionOfflineActionsNotice />
-        </Box>
-      )}
+      {!isOnline && <SubscriptionOfflineActionsNotice className="pb-2" />}
       <Button
         onPress={handlePurchase}
         isLoading={purchase.isPending}
@@ -97,11 +74,7 @@ export function PurchaseButton({ onPurchased }: PurchaseButtonProps) {
         })}
       </Button>
       {/* "무료"만 크게 보이지 않게 버튼 바로 아래에 금액·주기·해지를 함께 둔다(App Store 3.1.2) */}
-      <PurchaseDisclosure
-        plan={selectedPlan}
-        trialEndDateKey={trialEndDateKey}
-        isPlanLoading={isPlanLoading}
-      />
+      <PurchaseDisclosure />
     </>
   );
 }
@@ -148,26 +121,24 @@ PurchaseButton.Loading = PurchaseButtonLoading;
 
 const DISCLOSURE_TEXT_SIZE = 'e1';
 
-interface PurchaseDisclosureProps {
-  plan: SubscriptionPlan | null;
-  trialEndDateKey: DateKey | null;
-  isPlanLoading: boolean;
-}
-
 /** 체험이 있든 없든 같은 한 줄로 그리고, 요금제를 받는 동안에도 그 줄을 잡아 둬 하단 바 높이가 바뀌지 않는다 */
-function PurchaseDisclosure({ plan, trialEndDateKey, isPlanLoading }: PurchaseDisclosureProps) {
+function PurchaseDisclosure() {
   const { t } = useTranslation('subscription');
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
+  const { selectedPlan, isPlanLoading } = useSelectedPlan();
 
-  if (plan == null) {
+  if (selectedPlan == null) {
     // 오프라인으로 멈춘 조회는 로딩이 아니라 자리를 잡지 않는다. 버튼 위 오프라인 안내가 대신 알린다
     return isPlanLoading ? (
       <TextSkeleton size={DISCLOSURE_TEXT_SIZE} className="mt-2 w-56 self-center" />
     ) : null;
   }
 
-  const price = t(getPlanPriceLabelKey(plan.planType), { price: plan.priceString });
+  const price = t(getPlanPriceLabelKey(selectedPlan.planType), {
+    price: selectedPlan.priceString,
+  });
+  const trialEndDateKey = SubscriptionPlanPolicy.findFreeTrialEndDateKey(selectedPlan, todayKey);
 
   return (
     <Text
@@ -189,6 +160,26 @@ function PurchaseDisclosure({ plan, trialEndDateKey, isPlanLoading }: PurchaseDi
           })}
     </Text>
   );
+}
+
+/** 요금제 자리의 경계 밖이라 실패를 던지지 않는다. 요금제를 받기 전에는 버튼만 잠긴다 */
+function useSelectedPlan() {
+  const [planId] = useSelectedPlanId();
+  const {
+    data: availability,
+    isLoading: isPlanLoading,
+    isFetching: isPlanFetching,
+    refetch: refetchPlans,
+  } = useQuery({
+    ...useGetOfferingsQueryOptions(),
+    throwOnError: false,
+  });
+  const selectedPlan =
+    availability?.status === 'available'
+      ? SubscriptionOfferingPolicy.findSelectedPlan(availability.offering, planId)
+      : null;
+
+  return { selectedPlan, isPlanLoading, isPlanFetching, refetchPlans };
 }
 
 /** 돈이 빠져나갔을 수도 있는 결제 실패는 지나가는 토스트 대신 확인 시트로 문의할 길을 남긴다 */

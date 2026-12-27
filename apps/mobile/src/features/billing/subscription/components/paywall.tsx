@@ -1,101 +1,114 @@
+import { useTrackView } from '@src/shared/analytics';
 import { getLegalUrl } from '@src/shared/constants/legal-urls';
+import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useOpenInAppBrowser } from '@src/shared/hooks/use-open-in-app-browser';
 import { Trans, useTranslation } from '@src/shared/i18n';
 import { useLanguage } from '@src/shared/providers/language-provider';
-import { H3, HStack, Text, TextSkeleton, VStack } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
+import {
+  H3,
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
+  Text,
+  TextSkeleton,
+  VStack,
+} from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Chip, Skeleton } from 'heroui-native';
-import type { ComponentProps } from 'react';
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 
-import { BENEFIT_SLIDES } from '../constants/subscription.constants';
-import { type EntitlementFeature } from '../domains/feature-quota.model';
+import type { EntitlementSnapshot } from '../domains/entitlement.model';
+import type { EntitlementFeature } from '../domains/feature-quota.model';
 import { useFormatPlanAmount } from '../hooks/use-format-plan-amount';
+import { useFormatPlanValue } from '../hooks/use-format-plan-value';
+import { useFormatRefillSentence } from '../hooks/use-format-refill-sentence';
 import { useSubscriptionParams } from '../hooks/use-subscription-params';
 import { useGetEntitlementsQueryOptions } from '../queries/entitlement.queries';
-import { hasBenefitSlide } from '../utils/benefit-slides.view-model';
-import { getPlanBenefitAmounts } from '../utils/plan-benefit.view-model';
+import { getPaywallPitch, type PaywallPitch } from '../utils/paywall-pitch.view-model';
+import { getPremiumBenefitAmounts } from '../utils/plan-benefit.view-model';
+import { getPremiumGateAnalyticsFeature } from '../utils/subscription-analytics';
 import {
   findSubscriptionStore,
   type RenewalNoticeStore,
 } from '../utils/subscription-store.view-model';
-import { PremiumFeatureIcon } from './premium-feature-icon';
+import { getGateTitleKey } from '../utils/upsell.view-model';
+import { PremiumScene } from './premium-scene';
 
-type BlockedFeatureProps = Pick<ComponentProps<typeof VStack>, 'className'>;
-
-const BLOCKED_LABEL_KEYS = {
-  AI_PARSE: 'paywall.blockedLimit',
-  VOICE_NOTE: 'paywall.blockedLimit',
-  CHEER: 'paywall.blockedLimit',
-  NUDGE: 'paywall.blockedLimit',
-  FRIEND: 'paywall.blockedLimit',
-  TODO_CATEGORY: 'paywall.blockedLimit',
-  AI_REPORT: 'paywall.blockedLocked',
-  AI_SUGGESTION: 'paywall.blockedLocked',
-  CUSTOM_REMINDER_TIME: 'paywall.blockedLocked',
-  APP_ICON: 'paywall.blockedLocked',
-  // 기간 기능은 다 써서 막히지 않고 더 먼 기간이 프리미엄 전용이다
-  CALENDAR_IMPORT: 'paywall.blockedLocked',
-} as const satisfies Record<EntitlementFeature, string>;
+/** 막힌 일 없이 열면 가장 많이 쓰는 기능을 보여 준다 */
+const DEFAULT_PITCH_FEATURE = 'AI_PARSE' satisfies EntitlementFeature;
 
 const RENEWAL_NOTICE_KEYS = {
   appStore: 'paywall.renewalNotice.appStore',
   googlePlay: 'paywall.renewalNotice.googlePlay',
 } as const satisfies Record<RenewalNoticeStore, string>;
 
+/** 결제 안내 첫 장. 막힌 까닭, 무엇이 되는지, 쓰는 모습 하나, 무료와 프리미엄의 차이 순서다 */
 export function Paywall() {
-  const { t } = useTranslation('subscription');
+  const [{ feature: blockedFeature }] = useSubscriptionParams();
+  const feature = blockedFeature ?? DEFAULT_PITCH_FEATURE;
+  const { data: entitlements } = useSuspenseQuery(useGetEntitlementsQueryOptions());
+  const now = useMinuteNow();
+  const formatBenefitTitle = useFormatBenefitTitle();
+  const formatRefillSentence = useFormatRefillSentence();
+  const pitch = getPaywallPitch(entitlements, feature, now);
+  // 둘러보러 왔으면 그 기능을 다 썼어도 막혀서 온 것처럼 말하지 않는다
+  const reason = blockedFeature == null ? null : pitch.reason;
+  const refill =
+    reason?.type === 'blocked' ? formatRefillSentence(entitlements, feature, now) : null;
+  const analyticsFeature = getPremiumGateAnalyticsFeature(feature);
+
+  // 한 장면만 보여 주므로 순서는 늘 1이다. 이벤트 칸은 지금까지의 집계와 이어지게 둔다
+  useTrackView('paywall_benefit_viewed', {
+    key: analyticsFeature,
+    params: { feature: analyticsFeature, index: 1 },
+  });
 
   return (
-    <VStack gap={4} align="center">
-      <H3>{t('paywall.title')}</H3>
+    <VStack gap={16}>
+      <VStack gap={4} align="center">
+        <PitchReason feature={feature} reason={reason} />
+        <H3 align="center" textBreakStrategy="highQuality">
+          {formatBenefitTitle(entitlements, feature)}
+        </H3>
+      </VStack>
 
-      <Text size="b3" color="muted">
-        {t('paywall.subtitle')}
-      </Text>
+      <PremiumScene feature={feature} />
+
+      <VStack gap={2} align="center">
+        <PitchQuota quota={pitch.quota} />
+        {refill != null && (
+          <Text size="b4" color="muted" align="center">
+            {refill}
+          </Text>
+        )}
+      </VStack>
     </VStack>
   );
 }
 
-/** 혜택 장에 없는 기능에서 막혀 들어왔을 때 그 기능을 요금제보다 먼저 보여 준다. 혜택 장에 있으면 넘기기가 그 장부터 보여 준다 */
-function PaywallBlockedFeature({ className }: BlockedFeatureProps) {
-  const feature = useBlockedFeature();
-
-  if (feature == null) {
-    return null;
-  }
-
-  return <BlockedFeatureCard feature={feature} className={className} />;
-}
-
-/** 막힌 기능은 라우트 값으로 먼저 알아, 권한을 받는 동안에도 카드 자리를 잡아 둔다 */
-function PaywallBlockedFeatureLoading({ className }: BlockedFeatureProps) {
-  const feature = useBlockedFeature();
-
-  if (feature == null) {
-    return null;
-  }
+/** 예시 장면은 서버 값이 없어 바로 보이고, 숫자가 드는 글만 자리를 잡는다 */
+function PaywallLoading() {
+  const [{ feature }] = useSubscriptionParams();
 
   return (
-    <VStack gap={12} className={cn('rounded-2xl bg-main/10 p-4', className)}>
-      <TextSkeleton size="e1" className="w-16 self-start" />
+    <VStack gap={16} accessibilityState={{ busy: true }}>
+      <VStack gap={4} align="center">
+        <TextSkeleton size="b3" className="w-40" />
+        <TextSkeleton size="t2" className="w-56" />
+      </VStack>
 
-      <HStack gap={12} className="items-center">
-        <Skeleton className="size-10 rounded-xl" />
+      <PremiumScene feature={feature ?? DEFAULT_PITCH_FEATURE} />
 
-        <VStack gap={2} className="flex-1">
-          <TextSkeleton size="b3" className="w-40" />
-          <TextSkeleton size="b4" className="w-52" />
-        </VStack>
-      </HStack>
+      <VStack align="center">
+        <TextSkeleton size="b2" className="w-48" />
+      </VStack>
     </VStack>
   );
 }
-PaywallBlockedFeature.Loading = PaywallBlockedFeatureLoading;
+Paywall.Loading = PaywallLoading;
 
-// `.Loading`을 단 부속은 함수 선언이어야 TS가 그 속성을 안다
-Paywall.BlockedFeature = PaywallBlockedFeature;
+function PaywallError({ reset }: QueryErrorFallbackProps) {
+  return <QueryErrorFallback placement="inline" reset={reset} />;
+}
+Paywall.Error = PaywallError;
 
 function PaywallRenewalNotice() {
   const { t } = useTranslation('subscription');
@@ -147,115 +160,88 @@ function PaywallTerms() {
 }
 Paywall.Terms = PaywallTerms;
 
-function BlockedFeatureCard({
-  feature,
-  className,
-}: { feature: EntitlementFeature } & Pick<ComponentProps<typeof VStack>, 'className'>) {
+interface PitchReasonProps {
+  feature: EntitlementFeature;
+  reason: PaywallPitch['reason'];
+}
+
+function PitchReason({ feature, reason }: PitchReasonProps) {
   const { t } = useTranslation('subscription');
-  const formatBenefit = useFormatBenefit();
-  const { title, description } = formatBenefit(feature);
+  const formatAmount = useFormatPlanAmount();
 
   return (
-    <VStack
-      gap={12}
-      className={cn('rounded-2xl bg-main/10 p-4', className)}
-      testID="paywall-blocked-feature"
+    <Text
+      size="b3"
+      weight="bold"
+      color="accent"
+      align="center"
+      textBreakStrategy="highQuality"
+      testID={reason == null ? undefined : 'paywall-blocked-feature'}
     >
-      <Chip size="sm" variant="soft" className="self-start bg-white dark:bg-gray-2">
-        <Chip.Label>{t(BLOCKED_LABEL_KEYS[feature])}</Chip.Label>
-      </Chip>
-
-      <HStack gap={12} className="items-center">
-        <PremiumFeatureIcon feature={feature} size="medium" />
-
-        <VStack gap={2} className="flex-1">
-          <Text size="b3" weight="bold">
-            {title}
-          </Text>
-          <Text size="b4" color="muted">
-            {description}
-          </Text>
-        </VStack>
-      </HStack>
-    </VStack>
+      {match(reason)
+        .with(P.nullish, () => t('paywall.title'))
+        .with({ type: 'blocked' }, () => t(getGateTitleKey(feature)))
+        .with({ type: 'perUseLimit' }, ({ minutes }) =>
+          t('paywall.perUseLimit', { amount: formatAmount(minutes) }),
+        )
+        .exhaustive()}
+    </Text>
   );
 }
 
-function useBlockedFeature() {
-  const [{ feature }] = useSubscriptionParams();
-
-  return feature == null || hasBenefitSlide(BENEFIT_SLIDES, feature) ? null : feature;
-}
-
-/** 기능 하나의 혜택 제목·설명. 무료·프리미엄 숫자 모두 서버 스냅샷(내 한도·요금제 값)에서 온다 */
-function useFormatBenefit() {
+function PitchQuota({ quota }: { quota: PaywallPitch['quota'] }) {
   const { t } = useTranslation('subscription');
   const formatAmount = useFormatPlanAmount();
-  const { data: entitlements } = useSuspenseQuery(useGetEntitlementsQueryOptions());
-  const { free, premium } = getPlanBenefitAmounts(entitlements);
+  const formatPlanValue = useFormatPlanValue();
 
-  return (feature: EntitlementFeature) =>
-    match(feature)
-      .with('AI_PARSE', () => ({
-        title: t('benefits.aiParsing.title'),
-        description: t('benefits.aiParsing.description', {
-          free: formatAmount(free.aiParse),
-          premium: formatAmount(premium.aiParse),
-        }),
-      }))
-      .with('VOICE_NOTE', () => ({
-        title: t('benefits.voiceNote.title', {
+  return (
+    <Text size="b2" weight="bold" align="center" className="tabular-nums">
+      {match(quota)
+        .with({ type: 'premiumOnly' }, () => t('paywall.premiumOnly'))
+        .with({ type: 'upgrade' }, ({ free, premium }) =>
+          t('paywall.benefitQuota', {
+            free: formatPlanValue(free),
+            premium: formatPlanValue(premium),
+          }),
+        )
+        .with({ type: 'perUse' }, ({ freeMinutes, premiumMinutes }) =>
+          t('paywall.benefitQuota', {
+            free: t('upsell.amount.minutes', { amount: formatAmount(freeMinutes) }),
+            premium: t('upsell.amount.minutes', { amount: formatAmount(premiumMinutes) }),
+          }),
+        )
+        .exhaustive()}
+    </Text>
+  );
+}
+
+/** 기능 하나의 혜택 제목. 숫자는 서버의 프리미엄 요금제 값이다 */
+function useFormatBenefitTitle() {
+  const { t } = useTranslation('subscription');
+  const formatAmount = useFormatPlanAmount();
+
+  return (entitlements: EntitlementSnapshot, feature: EntitlementFeature) => {
+    const premium = getPremiumBenefitAmounts(entitlements);
+
+    return match(feature)
+      .with('AI_PARSE', () => t('benefits.aiParsing.title'))
+      .with('VOICE_NOTE', () =>
+        t('benefits.voiceNote.title', {
           premium: formatAmount(premium.voiceNote),
           premiumMinutes: formatAmount(premium.voiceNoteMinutes),
         }),
-        description: t('benefits.voiceNote.description', {
-          free: formatAmount(free.voiceNote),
-          freeMinutes: formatAmount(free.voiceNoteMinutes),
-          premium: formatAmount(premium.voiceNote),
-          premiumMinutes: formatAmount(premium.voiceNoteMinutes),
-        }),
-      }))
-      .with('NUDGE', () => ({
-        title: t('benefits.nudge.title'),
-        description: t('benefits.nudge.description', { free: formatAmount(free.nudge) }),
-      }))
-      .with('CHEER', () => ({
-        title: t('benefits.cheer.title'),
-        description: t('benefits.cheer.description', { free: formatAmount(free.cheer) }),
-      }))
-      .with('FRIEND', () => ({
-        title: t('benefits.friends.title'),
-        description: t('benefits.friends.description', { free: formatAmount(free.friend) }),
-      }))
-      .with('TODO_CATEGORY', () => ({
-        title: t('benefits.categories.title', { premium: formatAmount(premium.category) }),
-        description: t('benefits.categories.description', {
-          free: formatAmount(free.category),
-          premium: formatAmount(premium.category),
-        }),
-      }))
-      .with('AI_REPORT', () => ({
-        title: t('benefits.aiReport.title'),
-        description: t('benefits.aiReport.description'),
-      }))
-      .with('AI_SUGGESTION', () => ({
-        title: t('benefits.aiRepeat.title'),
-        description: t('benefits.aiRepeat.description'),
-      }))
-      .with('CUSTOM_REMINDER_TIME', () => ({
-        title: t('benefits.reminder.title'),
-        description: t('benefits.reminder.description'),
-      }))
-      .with('APP_ICON', () => ({
-        title: t('benefits.appIcon.title'),
-        description: t('benefits.appIcon.description'),
-      }))
-      .with('CALENDAR_IMPORT', () => ({
-        title: t('benefits.calendarImport.title'),
-        description: t('benefits.calendarImport.description', {
-          free: formatAmount(free.calendarImportDays),
-          premium: formatAmount(premium.calendarImportDays),
-        }),
-      }))
+      )
+      .with('NUDGE', () => t('benefits.nudge.title'))
+      .with('CHEER', () => t('benefits.cheer.title'))
+      .with('FRIEND', () => t('benefits.friends.title'))
+      .with('TODO_CATEGORY', () =>
+        t('benefits.categories.title', { premium: formatAmount(premium.category) }),
+      )
+      .with('AI_REPORT', () => t('benefits.aiReport.title'))
+      .with('AI_SUGGESTION', () => t('benefits.aiRepeat.title'))
+      .with('CUSTOM_REMINDER_TIME', () => t('benefits.reminder.title'))
+      .with('APP_ICON', () => t('benefits.appIcon.title'))
+      .with('CALENDAR_IMPORT', () => t('benefits.calendarImport.title'))
       .exhaustive();
+  };
 }

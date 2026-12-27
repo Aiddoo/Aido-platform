@@ -1,12 +1,10 @@
 import type { PlanFlagFeatureKey } from '@aido/api/vocabulary';
-import { useTrack, useTrackView } from '@src/shared/analytics';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { Button, Result, type ResultProps } from '@src/shared/ui';
-import { type Href, useRouter } from 'expo-router';
+import type { Href } from 'expo-router';
 
 import type { EntitlementGateSurface } from '../constants/subscription.events';
-import { getPremiumGateAnalyticsFeature } from '../utils/subscription-analytics';
+import { useInlinePremiumGate } from '../hooks/use-inline-premium-gate';
 import { getGateTitleKey, getLockedDescriptionKey } from '../utils/upsell.view-model';
 
 interface PremiumRequiredProps extends Pick<ResultProps, 'placement'> {
@@ -24,26 +22,7 @@ export function PremiumRequired({
   onSubscribe,
 }: PremiumRequiredProps) {
   const { t } = useTranslation('subscription');
-  const { trackEvent } = useTrack();
-  const router = useRouter();
-  const gateParams = {
-    feature: getPremiumGateAnalyticsFeature(feature),
-    surface,
-    presentation: 'inline',
-  } as const;
-
-  useTrackView('premium_gate_shown', { key: gateParams.feature, params: gateParams });
-
-  // 결제 화면을 한 번 여는 누름은 지표도 한 번만 남긴다
-  const handlePress = useSingleTap(() => {
-    trackEvent('premium_gate_cta_tapped', gateParams);
-    const paywallHref = { pathname: '/paywall', params: { feature } } as const;
-    if (onSubscribe == null) {
-      router.push(paywallHref);
-      return;
-    }
-    onSubscribe(paywallHref);
-  });
+  const handlePress = useInlinePremiumGate(feature, { surface, onSubscribe });
 
   return (
     <Result

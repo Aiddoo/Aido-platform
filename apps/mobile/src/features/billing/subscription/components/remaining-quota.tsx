@@ -110,9 +110,8 @@ function QuotaRow({ feature, label }: QuotaRowProps) {
   if (snapshot == null || type === 'untracked') {
     return null;
   }
-  const used = EntitlementPolicy.findUsedCount(snapshot, feature);
-  const limit = EntitlementPolicy.findLimit(snapshot, feature);
-  if (used == null || limit == null) {
+  const usage = EntitlementPolicy.findUsage(snapshot, feature, now);
+  if (usage == null) {
     return null;
   }
 
@@ -135,8 +134,8 @@ function QuotaRow({ feature, label }: QuotaRowProps) {
         </Text>
       </HStack>
       <Meter
-        value={used}
-        maximum={limit}
+        value={usage.used}
+        maximum={usage.limit}
         size="md"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"

@@ -37,6 +37,12 @@ export type QuotaStatus =
   | { type: 'remaining'; count: number; period: QuotaPeriod }
   | { type: 'used-up'; period: QuotaPeriod };
 
+/** 쓴 만큼과 한도. 쓴 수는 한도를 넘지 않는다 */
+export interface QuotaUsage {
+  used: number;
+  limit: number;
+}
+
 export const FeatureQuotaPolicy = {
   /** 초기화 시각이 지난 값은 오래된 스냅샷이다. 그 사이 횟수가 다시 찼다 */
   hasResetPassed(quota: FeatureQuota, now: Instant): boolean {
@@ -73,5 +79,13 @@ export const FeatureQuotaPolicy = {
     return quota.remaining === 0
       ? { type: 'used-up', period: quota.period }
       : { type: 'remaining', count: quota.remaining, period: quota.period };
+  },
+
+  /** 세지 않는 기능·무제한이거나, 초기화가 지나 믿을 수 없는 사용량이면 null이다. 서버가 한도보다 많이 센 기록은 한도까지로 본다 */
+  findUsage(quota: FeatureQuota, now: Instant): QuotaUsage | null {
+    if (quota.used == null || quota.limit == null || this.hasResetPassed(quota, now)) {
+      return null;
+    }
+    return { used: Math.min(quota.used, quota.limit), limit: quota.limit };
   },
 };

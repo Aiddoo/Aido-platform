@@ -12,38 +12,24 @@ function toMinutes(seconds: number | null): number | null {
   return seconds == null ? null : seconds / SECONDS_PER_MINUTE;
 }
 
+/** 한 번에 쓸 수 있는 길이(분). 길이 제한이 없는 기능은 null이다 */
+export function getPerUseMinutes(snapshot: EntitlementSnapshot, feature: EntitlementFeature) {
+  return {
+    free: toMinutes(EntitlementPolicy.findPlanMaxSeconds(snapshot, feature, 'free')),
+    premium: toMinutes(EntitlementPolicy.findPlanMaxSeconds(snapshot, feature, 'premium')),
+  } as const;
+}
+
+/** 혜택 이름에 넣는 프리미엄 숫자 */
 export function getPremiumBenefitAmounts(snapshot: EntitlementSnapshot) {
   return {
-    aiParse: EntitlementPolicy.findPlanLimit(snapshot, 'AI_PARSE', 'premium'),
     voiceNote: EntitlementPolicy.findPlanLimit(snapshot, 'VOICE_NOTE', 'premium'),
-    voiceNoteMinutes: toMinutes(
-      EntitlementPolicy.findPlanMaxSeconds(snapshot, 'VOICE_NOTE', 'premium'),
-    ),
+    voiceNoteMinutes: getPerUseMinutes(snapshot, 'VOICE_NOTE').premium,
     category: EntitlementPolicy.findPlanLimit(snapshot, 'TODO_CATEGORY', 'premium'),
-    calendarImportDays: EntitlementPolicy.findPlanLimit(snapshot, 'CALENDAR_IMPORT', 'premium'),
   } as const;
 }
 
-/** 무료 쪽은 초대로 늘어난 자리까지 포함한 내 한도다 */
-export function getPlanBenefitAmounts(snapshot: EntitlementSnapshot) {
-  return {
-    free: {
-      aiParse: EntitlementPolicy.findFreeLimit(snapshot, 'AI_PARSE'),
-      voiceNote: EntitlementPolicy.findFreeLimit(snapshot, 'VOICE_NOTE'),
-      voiceNoteMinutes: toMinutes(
-        EntitlementPolicy.findPlanMaxSeconds(snapshot, 'VOICE_NOTE', 'free'),
-      ),
-      nudge: EntitlementPolicy.findFreeLimit(snapshot, 'NUDGE'),
-      cheer: EntitlementPolicy.findFreeLimit(snapshot, 'CHEER'),
-      friend: EntitlementPolicy.findFreeLimit(snapshot, 'FRIEND'),
-      category: EntitlementPolicy.findFreeLimit(snapshot, 'TODO_CATEGORY'),
-      calendarImportDays: EntitlementPolicy.findFreeLimit(snapshot, 'CALENDAR_IMPORT'),
-    },
-    premium: getPremiumBenefitAmounts(snapshot),
-  } as const;
-}
-
-type BenefitQuotaLabel =
+export type BenefitQuotaLabel =
   | { type: 'premiumOnly' }
   | { type: 'upgrade'; free: PlanValue; premium: PlanValue };
 

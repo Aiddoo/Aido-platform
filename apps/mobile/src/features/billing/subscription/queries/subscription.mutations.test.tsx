@@ -153,7 +153,7 @@ describe('결제 성공', () => {
     ],
   ] as const)(
     '%s 시작 화면이 알리므로 토스트 없이 보상이 이어지는지만 돌려준다',
-    async (_case, previousMe, serverMe, plan, hadRewardOnly) => {
+    async (_case, previousMe, serverMe, plan, isUpgradeFromReward) => {
       // Given
       const { purchase, getResult } = await renderPurchase({ previousMe, serverMe });
 
@@ -161,7 +161,7 @@ describe('결제 성공', () => {
       await purchase(plan);
 
       // Then
-      await waitFor(() => expect(getResult()).toEqual({ isReflected: true, hadRewardOnly }));
+      await waitFor(() => expect(getResult()).toEqual({ isReflected: true, isUpgradeFromReward }));
       expect(screen.queryByText(SYNC_PENDING_TOAST)).toBeNull();
     },
   );
@@ -180,7 +180,9 @@ describe('결제 성공', () => {
     expect(
       await screen.findAllByText(SYNC_PENDING_TOAST, {}, { timeout: LONGER_THAN_STORE_SYNC_MS }),
     ).not.toHaveLength(0);
-    await waitFor(() => expect(getResult()).toEqual({ isReflected: false, hadRewardOnly: false }));
+    await waitFor(() =>
+      expect(getResult()).toEqual({ isReflected: false, isUpgradeFromReward: false }),
+    );
   });
 });
 

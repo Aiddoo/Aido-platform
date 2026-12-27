@@ -1,4 +1,4 @@
-import { splitRunsIntoLines, splitRunsIntoWords, splitWords } from './split-text-words';
+import { splitRunsIntoLines, splitRunsIntoWords } from './split-text-words';
 
 describe('splitRunsIntoWords', () => {
   it('빈칸마다 단어로 나눈다', () => {
@@ -39,16 +39,6 @@ describe('splitRunsIntoWords', () => {
 
     // Then
     expect(words).toEqual([]);
-  });
-});
-
-describe('splitWords', () => {
-  it('앞뒤 빈칸을 버린다', () => {
-    // When
-    const words = splitWords(' Hello  world ');
-
-    // Then
-    expect(words).toEqual(['Hello', 'world']);
   });
 });
 

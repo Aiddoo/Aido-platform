@@ -128,6 +128,38 @@ describe('MyPageMenuPane', () => {
     );
   });
 
+  it.each([
+    { tier: 'FREE', isShown: true },
+    { tier: 'PREMIUM', isShown: false },
+  ] as const)(
+    '$tier 회원의 메뉴에 프리미엄 보기가 보이는가: $isShown',
+    async ({ tier, isShown }) => {
+      // Given
+      const responses: Record<string, unknown> = {
+        'v1/auth/me': createCurrentUserDto({ isPremium: tier === 'PREMIUM' }),
+        'v1/entitlements': createEntitlementSnapshotDto({ tier }),
+      };
+      const httpClient = createHttpClientStub();
+      httpClient.get.mockImplementation((path) =>
+        path in responses
+          ? Promise.resolve(ok(responses[path]))
+          : new Promise<never>(() => undefined),
+      );
+
+      // When
+      await renderMenu(createTestDi({ ports: { httpClient } }));
+      await waitFor(() =>
+        expect(httpClient.get).toHaveBeenCalledWith('v1/entitlements', expect.anything()),
+      );
+      await act(() => jest.advanceTimersByTimeAsync(0));
+
+      // Then
+      expect(screen.queryAllByRole('button', { name: '프리미엄 보기' })).toHaveLength(
+        isShown ? 1 : 0,
+      );
+    },
+  );
+
   describe('캘린더 일정 가져오기 줄의 진행 중 조회', () => {
     it('메뉴를 처음 그리면 한 번 묻는다', async () => {
       // Given

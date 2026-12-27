@@ -10,7 +10,7 @@ export default function SubscriptionScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t('titles.subscription') }} />
-      <Box className="flex-1 bg-white">
+      <Box className="flex-1 bg-background">
         <QueryErrorBoundary fallback={SubscriptionCheckout.Error}>
           <Suspense fallback={<SubscriptionCheckout.Loading />}>
             <SubscriptionCheckout />
