@@ -140,6 +140,7 @@ export class InMemoryTodoOccurrenceWriter extends TodoOccurrenceWriterPort {
       startDate: date,
       scheduledLocalTime: move.scheduledLocalTime,
       scheduledTime: move.scheduledTime,
+      isAllDay: move.scheduledTime === null,
     });
   }
 

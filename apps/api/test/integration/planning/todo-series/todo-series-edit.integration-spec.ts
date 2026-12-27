@@ -481,6 +481,41 @@ describe("반복 할 일 범위 수정·삭제 (실제 PostgreSQL)", () => {
       expect(rows.filter((row) => row.id === pivot?.id)).toHaveLength(1);
     });
 
+    it.each([
+      {
+        name: "종일로 고친 회차는 규칙의 시각을 받아 종일이 아니다",
+        seriesTime: "09:00",
+        occurrenceTime: null,
+        isAllDay: false,
+      },
+      {
+        name: "시각을 준 회차는 종일 규칙을 따라 종일이 된다",
+        seriesTime: null,
+        occurrenceTime: "09:00",
+        isAllDay: true,
+      },
+    ])(
+      "기준 회차를 첫 날짜로 옮길 때 따로 $name",
+      async ({ seriesTime, occurrenceTime, isAllDay }) => {
+        // Given
+        const { todos } = await start(DAILY_NEVER, seriesTime);
+        const pivotId = todos[1]?.id ?? 0;
+        await context.module.get(UpdateTodoUseCase).execute({
+          id: pivotId,
+          userId,
+          timezone: "America/New_York",
+          scope: "THIS_ONLY",
+          data: { scheduledTime: occurrenceTime, isAllDay: occurrenceTime == null },
+        });
+        // When
+        await following({ id: pivotId, repeat: WEEKLY_MON });
+        // Then
+        const moved = await client.query.todo.findFirst({ where: { id: pivotId } });
+        expect(dateOf(moved?.occurrenceDate)).toBe("2026-11-09");
+        expect(moved).toMatchObject({ scheduledLocalTime: seriesTime, isAllDay });
+      },
+    );
+
     it("첫 회차에서 바꾸면 나누지 않고 그 규칙을 고친다", async () => {
       // Given
       const { seriesId, todos } = await start();
