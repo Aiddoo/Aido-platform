@@ -9,6 +9,7 @@ import {
   TodoViewCacheInvalidatorPort,
 } from "#api/modules/planning/todos/planning-todos.public";
 import { MutualFriendReaderPort } from "#api/modules/social/friendships/social-friendships.public";
+import { NudgeAvailabilityReaderPort } from "#api/modules/social/nudges/social-nudges-queries.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
@@ -66,6 +67,7 @@ export const ENGAGEMENT_TODO_COMMENTS_PROVIDERS = [
     accessReader: TodoCommentAccessReaderPort,
     engagementCounter: TodoEngagementCounterPort,
     mutualFriendReader: MutualFriendReaderPort,
+    nudgeAvailabilityReader: NudgeAvailabilityReaderPort,
     clock: ClockPort,
   }),
   provideUseCase(ListTodoCommentThreadsUseCase, {

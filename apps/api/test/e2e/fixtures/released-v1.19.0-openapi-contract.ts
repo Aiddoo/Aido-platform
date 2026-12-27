@@ -6,6 +6,10 @@
 export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
   releasedClientVersion: "1.19.0",
   sourceCommit: "a1cacbf6f6f73e6e56c0b340b9d32eb938ba28d2",
+  /** 2.0.0: 할 일 상세 응답의 todo에 선택 칸 nudgeAvailability만 추가(친구가 볼 때만 준다). 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/social/nudge-availability.e2e-spec.ts가 값을 증명한다. */
+  preTodoDetailsNudgeAvailabilitySchemasFingerprint: {
+    TodoDetailsResponseDto: "60802d217a04cabf910604a748642ea281c12e792f1c5c931bd446aad302f30b",
+  },
   /** 2.0.0: 리포트 응답(AiReportResponseDto·AiReportListResponseDto·ReportStatusResponseDto)의 categoryBreakdown[]에 선택 칸 icon(nullable)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/ai-assistance/ai-reports.e2e-spec.ts가 값을 증명한다. */
   preReportCategoryIconSchemasFingerprint: {
     AiReportListResponseDto: "f995d794d67237147720d0a021a0344cec4b81d9e8becaeeecfa7eba83be2792",
@@ -240,7 +244,7 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     TodoCommentRepliesResponseDto: "301304e0fbc9cfaae7b9b6885a9abfba00d7b05b691bc9d0d8110c792d2ed7ab",
     TodoCommentThreadsResponseDto: "4b1b8622ce9236ca1e361be8e0a348177eff4e4bb64bf582883d33b957b6dd26",
     TodoConversationResponseDto: "7aeb67e452ee6878b8438deb39c1b116e6636d3adac35822809645992b87ef34",
-    TodoDetailsResponseDto: "60802d217a04cabf910604a748642ea281c12e792f1c5c931bd446aad302f30b",
+    TodoDetailsResponseDto: "7c95387542f15ada18bd4e9de3b76f3b3eca7d2ea122aaf666215dfb996f81c5",
     TodoImportDto: "b24cd457f843ea474e0e7cd5d1ebd8cdf97c361f53e2e9608715f11072c2b57d",
     TodoImportResponseDto: "57e3ef91140f1fcf361d4a708b1fe802be846826a530b1226d710aecf970a952",
     TodoListResponseDto: "a0d8bf3dc6739b072ce758c39472e399eda3b5646201532b863a459c5696c383",

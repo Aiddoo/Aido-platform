@@ -24722,7 +24722,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "type": "object",
         },
         "todo": {
-          "description": "댓글 화면에 표시할 할 일. priority·reminderMinutes는 주인에게만 준다",
+          "description": "댓글 화면에 표시할 할 일. priority·reminderMinutes는 주인에게만, nudgeAvailability는 친구에게만 준다",
           "example": {
             "category": {
               "color": "#FFB3B3",
@@ -24925,6 +24925,33 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
                 "type": "object",
               },
               "type": "array",
+            },
+            "nudgeAvailability": {
+              "description": "친구가 볼 때만 주는 콕 상태. permissions.canNudge가 false면 UNAVAILABLE이고, true면 내가 보낸 콕의 쿨다운으로 AVAILABLE·SENT를 가른다. 하루 횟수는 담지 않는다",
+              "properties": {
+                "availableAt": {
+                  "description": "다시 보낼 수 있는 시각 (ISO 8601 UTC, SENT일 때만 값이 있고 나머지는 null)",
+                  "format": "date-time",
+                  "nullable": true,
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "type": "string",
+                },
+                "state": {
+                  "default": "UNAVAILABLE",
+                  "description": "콕 상태 (AVAILABLE: 지금 보낼 수 있음, SENT: 내가 보냈고 아직 다시 보낼 수 없음, UNAVAILABLE: 보낼 대상이 아님. 앱이 모르는 값은 UNAVAILABLE로 읽는다)",
+                  "enum": [
+                    "AVAILABLE",
+                    "SENT",
+                    "UNAVAILABLE",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "state",
+                "availableAt",
+              ],
+              "type": "object",
             },
             "priority": {
               "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
@@ -72965,7 +72992,7 @@ TODO_0831: 댓글을 찾을 수 없습니다.",
   },
   "/v1/todos/{todoId}/details": {
     "get": {
-      "description": "댓글 화면에 필요한 할 일, 주인, 내 권한과 조회수를 돌려줍니다. 할 일 주인이 아닌 사용자가 열면 조회수를 올립니다. permissions.canThank는 콕 감사 보내기(PUT /v1/nudges/todos/{todoId}/thanks)가 받아 주는 할 일(내 할 일·완료·공개)일 때만 true입니다.",
+      "description": "댓글 화면에 필요한 할 일, 주인, 내 권한과 조회수를 돌려줍니다. 할 일 주인이 아닌 사용자가 열면 조회수를 올립니다. permissions.canThank는 콕 감사 보내기(PUT /v1/nudges/todos/{todoId}/thanks)가 받아 주는 할 일(내 할 일·완료·공개)일 때만 true입니다. todo.nudgeAvailability는 친구가 볼 때만 있고 친구의 할 일 목록 줄과 같은 콕 상태입니다.",
       "operationId": "getTodoDetails",
       "parameters": [
         {

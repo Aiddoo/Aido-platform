@@ -16,6 +16,7 @@ import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
 import { RecordingMutationLock } from "#test/doubles/platform/recording-mutation-lock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { InMemoryNudgeAvailabilityReader } from "#test/doubles/social/in-memory-nudge-availability.reader";
 import { StubMutualFriendReader } from "#test/doubles/social/stub-mutual-friend-reader";
 
 import {
@@ -71,6 +72,7 @@ export function createTodoCommentsFixture() {
     likeReader: reader,
     engagementCounter,
     mutualFriendReader,
+    nudgeAvailabilityReader: new InMemoryNudgeAvailabilityReader(),
     notification: new RecordingTodoCommentNotification(),
     blockReader: new StubTodoCommentBlockReader(),
     cursorCodec: new StubTodoCommentCursorCodec(),
