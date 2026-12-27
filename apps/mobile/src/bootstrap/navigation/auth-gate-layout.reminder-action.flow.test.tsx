@@ -5,7 +5,10 @@ import { createAuthSessionStoreStub } from '@src/features/identity/auth/__tests_
 import { createPreferenceDto } from '@src/features/identity/preference/__tests__/preference.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { createMarkReadResponseDto } from '@src/features/notification/__tests__/notification.fixtures';
-import { TODO_REMINDER_DETAILS_WAIT_MS } from '@src/features/notification/constants/notification.constants';
+import {
+  TODO_REMINDER_DETAILS_WAIT_MS,
+  TODO_REMINDER_RECONNECT_WAIT_MS,
+} from '@src/features/notification/constants/notification.constants';
 import {
   createTodoApiError,
   createTodoDetails,
@@ -231,6 +234,33 @@ describe('리마인드 알림 버튼', () => {
     );
   });
 
+  it('앞에 온 직후 잠깐 오프라인으로 보여도 곧 연결되면 연결 안내 없이 완료한다', async () => {
+    // Given
+    const { gateway, httpClient, analytics } = await setup({
+      complete: async () =>
+        ok({
+          message: '할 일이 완료되었습니다.',
+          todo: createTodoDto({ id: TODO_ID, title: '저녁 운동', completed: true }),
+        }),
+    });
+    onlineManager.setOnline(false);
+
+    // When
+    await act(async () => gateway.emitResponse(createReminderResponse('complete')));
+    await act(() => jest.advanceTimersByTimeAsync(TODO_REMINDER_RECONNECT_WAIT_MS / 2));
+    await act(async () => onlineManager.setOnline(true));
+
+    // Then
+    await waitFor(() =>
+      expect(analytics.trackEvent).toHaveBeenCalledWith('todo_reminder_action_tapped', {
+        action: 'complete',
+        outcome: 'succeeded',
+      }),
+    );
+    expect(httpClient.patch.mock.calls.filter(([url]) => url === COMPLETE_PATH)).toHaveLength(1);
+    expect(screen.queryByText('인터넷 연결을 확인해주세요')).not.toBeOnTheScreen();
+  });
+
   it('완료를 누른 때 오프라인이면 멈추지 않고 실패로 끝내 다시 연결돼도 완료를 보내지 않는다', async () => {
     // Given
     const { route, gateway, httpClient, analytics } = await setup({
@@ -248,6 +278,7 @@ describe('리마인드 알림 버튼', () => {
     // When
     await act(async () => gateway.emitResponse(createReminderResponse('complete')));
     await waitFor(() => expect(route.getPathname()).toBe(`/todo/${TODO_ID}`));
+    await act(() => jest.advanceTimersByTimeAsync(TODO_REMINDER_RECONNECT_WAIT_MS));
     await waitFor(() =>
       expect(analytics.trackEvent).toHaveBeenCalledWith('todo_reminder_action_tapped', {
         action: 'complete',
@@ -463,6 +494,7 @@ describe('리마인드 알림 [완료]를 오프라인에서 누름', () => {
     // When
     await act(async () => gateway.emitResponse(createReminderResponse('complete')));
     await waitFor(() => expect(route.getPathname()).toBe(`/todo/${TODO_ID}`));
+    await act(() => jest.advanceTimersByTimeAsync(TODO_REMINDER_RECONNECT_WAIT_MS));
     expect(await screen.findAllByText('인터넷 연결을 확인해주세요')).not.toHaveLength(0);
     await act(async () => onlineManager.setOnline(true));
     await act(() => jest.advanceTimersByTimeAsync(MINUTE_MS));

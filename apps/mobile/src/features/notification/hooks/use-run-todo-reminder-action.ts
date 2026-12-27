@@ -23,7 +23,10 @@ import { noop, TimeoutError as WaitTimeoutError, withTimeout } from 'es-toolkit'
 import { match } from 'ts-pattern';
 
 import { NOTIFICATION_LOG_EVENT } from '../constants/notification-log-events';
-import { TODO_REMINDER_DETAILS_WAIT_MS } from '../constants/notification.constants';
+import {
+  TODO_REMINDER_DETAILS_WAIT_MS,
+  TODO_REMINDER_RECONNECT_WAIT_MS,
+} from '../constants/notification.constants';
 import { getTodoReminderActionFailure } from '../domains/notification.error';
 import type {
   TodoReminderActionOutcome,
@@ -57,8 +60,8 @@ export function useRunTodoReminderAction(): (request: TodoReminderActionRequest)
     isSameSession: () => boolean,
   ): Promise<TodoReminderActionResult> => {
     // 화면이 먼저 연 같은 상세 조회가 오프라인에 멈춰 있으면 networkMode로도 풀리지 않고 그 조회에 합류해
-    // 연결되는 순간 완료가 나간다. 오프라인이면 기다리지 않고, 오프라인을 늦게 아는 콜드 스타트는 제한 시간에 끝낸다
-    if (!onlineManager.isOnline()) {
+    // 연결되는 순간 완료가 나간다. 오프라인이면 짧게만 기다리고, 오프라인을 늦게 아는 콜드 스타트는 제한 시간에 끝낸다
+    if (!(await waitUntilOnline(TODO_REMINDER_RECONNECT_WAIT_MS))) {
       return { outcome: 'failed', notice: 'network' };
     }
     // 다른 기기에서 끝냈을 수 있어 캐시가 아닌 서버 값으로 정한다. 방금 연 할 일 화면과 같은 조회라 요청은 하나다
@@ -178,6 +181,26 @@ function useCompleteRemindedTodoMutationOptions() {
                 (errorFeedback.isHandledByFeature?.(error) ?? false),
             },
     },
+  });
+}
+
+async function waitUntilOnline(timeoutMs: number): Promise<boolean> {
+  if (onlineManager.isOnline()) {
+    return true;
+  }
+
+  return new Promise((resolve) => {
+    const finish = (isOnline: boolean) => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve(isOnline);
+    };
+    const unsubscribe = onlineManager.subscribe((isOnline) => {
+      if (isOnline) {
+        finish(true);
+      }
+    });
+    const timer = setTimeout(() => finish(false), timeoutMs);
   });
 }
 
