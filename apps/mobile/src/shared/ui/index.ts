@@ -132,6 +132,7 @@ export { Image } from './image/image';
 export { InfiniteList, InfiniteListFooter } from './infinite-list/infinite-list';
 export { useFetchNextPage } from './infinite-list/use-fetch-next-page';
 export { InlineAlert } from './inline-alert/inline-alert';
+export { FocusedFieldGroup } from './input/focused-field-group';
 export { Input } from './input/input';
 export { LiftedRow } from './lifted-row/lifted-row';
 export { ListRow, type ListRowProps } from './list-row/list-row';
