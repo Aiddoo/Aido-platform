@@ -12,6 +12,7 @@ import { VoiceYarn } from '@src/features/voice/components/voice-note-recorder/vo
 import { ANIMATION } from '@src/shared/constants/animation';
 import { useIsAnimationActive } from '@src/shared/hooks/use-is-animation-active';
 import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion-enabled';
+import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, HStack, Mascot, Text, ThreadLine, VStack, WordWrapText } from '@src/shared/ui';
 import { noop } from 'es-toolkit';
@@ -38,38 +39,77 @@ const DEMO_FRAME_MS = 700;
 const SPOKEN_CASES = ['split', 'subTodos', 'repeat'] as const;
 const SPOKEN_CASE_MS = [5_600, 5_600, 5_600] as const;
 
+/** 말풍선과 고양이 위에 할 일이 다 들어가지 않는 무대 높이(작은 iPhone, 접은 Duo) */
+const SHORT_STAGE_HEIGHT = 340;
+
 /** 말 한마디가 날짜, 중요도, 카테고리, 하위 할 일, 반복까지 채운 할 일이 된다. 세 가지 말을 번갈아 보인다 */
 export function QuickVoiceDemo() {
-  const { t } = useTranslation('whatsNew');
+  const [size, handleLayout] = useLayoutSize();
   const caseIndex = useDemoLoop({ sceneMs: SPOKEN_CASE_MS, stillScene: 0 });
   const spokenCase = SPOKEN_CASES[caseIndex] ?? SPOKEN_CASES[0];
 
   return (
     <WhatsNewStep.Stage accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <VStack flex={1} gap={14} className="pb-3" pointerEvents="none">
-        {/* 작은 화면에서는 목록이 먼저 잘리고 말풍선과 고양이가 남는다 */}
-        <Box flex={1} className="overflow-hidden">
-          {match(spokenCase)
-            .with('split', () => <SplitCase key="split" />)
-            .with('subTodos', () => <SubTodosCase key="subTodos" />)
-            .with('repeat', () => <RepeatCase key="repeat" />)
-            .exhaustive()}
-        </Box>
-        <QuickVoiceBubble key={spokenCase}>
-          <HeardWords.Lines>{t(`v2_0_0.demo.voice.${spokenCase}.spoken`)}</HeardWords.Lines>
-        </QuickVoiceBubble>
-        <Box className="self-end">
-          <QuickVoiceButton action="finish" onPress={noop} onLongPress={noop} />
-        </Box>
-      </VStack>
+      <Box flex={1} pointerEvents="none" onLayout={handleLayout}>
+        {size != null && (
+          <SpokenScene
+            key={spokenCase}
+            spokenCase={spokenCase}
+            isShort={size.height < SHORT_STAGE_HEIGHT}
+          />
+        )}
+      </Box>
     </WhatsNewStep.Stage>
   );
 }
 
-/** 두 가지를 한꺼번에 말해도 카테고리가 갈리고 급한 일에는 깃발이 선다 */
-function SplitCase() {
+interface SpokenSceneProps {
+  spokenCase: (typeof SPOKEN_CASES)[number];
+  /** 할 일이 나오면 말풍선 대신 한 말만 위에 남겨 할 일이 잘리지 않게 한다 */
+  isShort: boolean;
+}
+
+function SpokenScene({ spokenCase, isShort }: SpokenSceneProps) {
   const { t } = useTranslation('whatsNew');
   const frame = useDemoScript({ frameCount: 3, frameMs: DEMO_FRAME_MS });
+  const spoken = t(`v2_0_0.demo.voice.${spokenCase}.spoken`);
+  const todos = match(spokenCase)
+    .with('split', () => <SplitCase frame={frame} />)
+    .with('subTodos', () => <SubTodosCase frame={frame} />)
+    .with('repeat', () => <RepeatCase frame={frame} />)
+    .exhaustive();
+
+  if (isShort && frame >= 2) {
+    return (
+      <VStack flex={1} gap={10} justify="center">
+        <Text size="b4" color="muted">
+          {spoken}
+        </Text>
+        {todos}
+      </VStack>
+    );
+  }
+  return (
+    <VStack flex={1} gap={10} justify="end">
+      {!isShort && <Box flex={1}>{todos}</Box>}
+      <QuickVoiceBubble>
+        <HeardWords.Lines>{spoken}</HeardWords.Lines>
+      </QuickVoiceBubble>
+      <Box className="self-end">
+        <QuickVoiceButton action="finish" onPress={noop} onLongPress={noop} />
+      </Box>
+    </VStack>
+  );
+}
+
+/** 대본의 지금 장면. 2부터 할 일이 나온다 */
+interface SpokenCaseProps {
+  frame: number;
+}
+
+/** 두 가지를 한꺼번에 말해도 카테고리가 갈리고 급한 일에는 깃발이 선다 */
+function SplitCase({ frame }: SpokenCaseProps) {
+  const { t } = useTranslation('whatsNew');
 
   return (
     <VStack gap={6}>
@@ -102,14 +142,9 @@ function SplitCase() {
 }
 
 /** 챙길 것을 늘어놓으면 할 일 하나 아래에 실로 매달린다 */
-function SubTodosCase() {
+function SubTodosCase({ frame }: SpokenCaseProps) {
   const { t } = useTranslation('whatsNew');
-  const frame = useDemoScript({ frameCount: 3, frameMs: DEMO_FRAME_MS });
-  const items = [
-    t('v2_0_0.demo.voice.subTodos.first'),
-    t('v2_0_0.demo.voice.subTodos.second'),
-    t('v2_0_0.demo.voice.subTodos.third'),
-  ];
+  const items = [t('v2_0_0.demo.voice.subTodos.first'), t('v2_0_0.demo.voice.subTodos.second')];
 
   return (
     <WhatsNewStep.Reveal isVisible={frame >= 2}>
@@ -161,9 +196,8 @@ const DEMO_REPEAT = {
   end: { type: 'NEVER' },
 } satisfies TodoRepeat;
 
-function RepeatCase() {
+function RepeatCase({ frame }: SpokenCaseProps) {
   const { t } = useTranslation('whatsNew');
-  const frame = useDemoScript({ frameCount: 2, frameMs: DEMO_FRAME_MS });
 
   return (
     <WhatsNewStep.Reveal isVisible={frame >= 2}>

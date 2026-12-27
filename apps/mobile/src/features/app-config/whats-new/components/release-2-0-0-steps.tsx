@@ -470,19 +470,20 @@ function ChangeList() {
   const iconSize = fontScaledSize(CHANGE_ICON_SIZE);
 
   return (
-    <Grid columns={2} gap={20} className="rounded-3xl bg-accent-soft p-5">
+    <Grid columns={2} gap={16} className="rounded-3xl bg-accent-soft p-4">
       {CHANGES.map(({ key, Icon }) => (
         <Grid.Item key={key}>
-          <VStack gap={2} accessible>
+          <HStack gap={10} align="start" accessible>
             <Icon width={iconSize} height={iconSize} colorClassName="text-foreground" />
-            <Spacing size={4} />
-            <Text size="b3" weight="bold">
-              {t(`v2_0_0.changes.${key}.title`)}
-            </Text>
-            <WordWrapText size="b4" color="muted">
-              {t(`v2_0_0.changes.${key}.description`)}
-            </WordWrapText>
-          </VStack>
+            <VStack flex={1} gap={2}>
+              <Text size="b3" weight="bold">
+                {t(`v2_0_0.changes.${key}.title`)}
+              </Text>
+              <WordWrapText size="b4" color="muted">
+                {t(`v2_0_0.changes.${key}.description`)}
+              </WordWrapText>
+            </VStack>
+          </HStack>
         </Grid.Item>
       ))}
     </Grid>

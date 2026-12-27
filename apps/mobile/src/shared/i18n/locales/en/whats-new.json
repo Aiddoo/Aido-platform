@@ -129,7 +129,7 @@
     },
     "finish": {
       "title": "New in every corner",
-      "description": "Take a look around. You can open this again from What's new in Me.",
+      "description": "Take a look around. It's always in Me, under What's new.",
       "memoNote": "The Memos tab is gone. Your memos are safe, and you can export them as text from Me.",
       "action": "Talk to the cat",
       "card": "Try saying your next to-do.",
@@ -188,13 +188,12 @@
           "workTodo": "Write the report"
         },
         "subTodos": {
-          "spoken": "Pack for camping on Saturday: tent, lantern, sleeping bag",
+          "spoken": "Pack for camping on Saturday, tent and lantern",
           "category": "Hobby",
           "todo": "Pack for camping",
           "date": "Saturday",
           "first": "Tent",
-          "second": "Lantern",
-          "third": "Sleeping bag"
+          "second": "Lantern"
         },
         "repeat": {
           "spoken": "Run at seven in the morning, Monday, Wednesday and Friday",

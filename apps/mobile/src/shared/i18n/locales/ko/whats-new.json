@@ -129,7 +129,7 @@
     },
     "finish": {
       "title": "구석구석 새로워졌어요",
-      "description": "천천히 둘러보세요. 이 소개는 마이의 ‘새로운 기능’에서 다시 볼 수 있어요.",
+      "description": "천천히 둘러보세요. 마이의 ‘새로운 기능’에서 다시 볼 수 있어요.",
       "memoNote": "메모 탭은 없어졌어요. 쓰던 메모는 그대로 있고, 마이에서 글로 내보낼 수 있어요.",
       "action": "고양이에게 말하기",
       "card": "지금 바로 말해보세요.",
@@ -138,7 +138,7 @@
     "changes": {
       "repeat": {
         "title": "반복",
-        "description": "자주 쓰는 반복은 바로 골라요"
+        "description": "자주 쓰는 건 바로 골라요"
       },
       "category": {
         "title": "카테고리",
@@ -154,7 +154,7 @@
       },
       "friend": {
         "title": "친구",
-        "description": "오늘 얼마나 남았는지 보여요"
+        "description": "오늘 남은 할 일이 보여요"
       },
       "comment": {
         "title": "댓글",
@@ -188,13 +188,12 @@
           "workTodo": "보고서 쓰기"
         },
         "subTodos": {
-          "spoken": "토요일 캠핑 준비, 텐트랑 랜턴이랑 침낭 챙기기",
+          "spoken": "토요일 캠핑 준비, 텐트랑 랜턴 챙기기",
           "category": "취미",
           "todo": "캠핑 준비",
           "date": "토요일",
           "first": "텐트 챙기기",
-          "second": "랜턴 챙기기",
-          "third": "침낭 챙기기"
+          "second": "랜턴 챙기기"
         },
         "repeat": {
           "spoken": "월수금 아침 일곱 시에 달리기",
