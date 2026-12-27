@@ -130,6 +130,7 @@ GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=false TMPD
 - [Expo SDK 59 베타](https://expo.dev/changelog/sdk-59-beta)는 iOS의 기존 CocoaPods와 정적 프레임워크 설정을 유지한다. SDK 변경은 새 네이티브 빌드로 배포한다. iOS 자동 여백을 쓰는 목록, Android 통화 중 음성 메모 재생, 두 플랫폼의 알림 버튼·위젯 진입·로그인·결제를 기기에서 확인한다.
 - **precompiled 모듈**: `expo-build-properties`의 `ios.usePrecompiledModules`를 `false`로 두고 Expo 모듈을 함께 소스 빌드한다([Expo 공식 설정](https://docs.expo.dev/guides/prebuilt-expo-modules/)). 켜면 `Pods/Headers/Private`가 헤더 경로에 들어가 `@lodev09/react-native-true-sheet`가 RNScreens의 비공개 `RNSDismissibleModalProtocol.h`를 찾는다. 그러면 시트의 `isDismissible`이 늘 `NO`가 되어 시트가 떠 있을 때 위젯·알림 주소로 여는 시트 화면이 열리지 않는다. 다시 켤 때는 시뮬레이터 Release 앱에서 할 일 더 보기 시트를 연 채 `todo/new` 주소를 열어 작성 창이 뜨는지 보고, 스토어 업로드 전에 아래 `check:ipa-linkage`로 빠진 Swift 심볼이 없는지 확인한다.
 - **Firebase 초기화**: `withFirebaseInitialization` plugin이 RNFirebase가 인식하지 못하는 SceneDelegate 기반 AppDelegate에 네이티브 Firebase 초기화를 더한다. RNFirebase plugin 바로 뒤에 등록하며 새 template을 인식하지 못하면 prebuild를 실패시킨다. 생성된 launch method에서 Firebase가 React Native factory보다 먼저 한 번만 설정되는지 확인한다.
+- **iOS 시작 화면 그림**: `withIosSplashBundleImages` plugin이 `SplashScreenLogo` 그림의 두 배율을 앱 번들 맨 위에도 둔다. 1.19.0에서 업데이트한 첫 실행은 이것이 없으면 0.4~0.7초 동안 그림 없이 바탕색만 보인다(시뮬레이터, 새 설치는 정상). 그림이 없으면 prebuild를 실패시킨다. 스플래시 그림이나 Expo를 바꾸면 스토어의 앞 버전 위에 새 빌드를 얹은 첫 실행과 새 설치를 두 번씩 찍어 앞 1초에 그림이 보이는지, 옛 그림이 남지 않는지 확인한다.
 - **Sentry 버전**: Expo 권장(`~8.28.1`)보다 높은 8.41을 쓴다. 8.33부터 Expo Router 58 이상을 공개 API로 읽어 패치가 필요 없다. `package.json`의 `expo.install.exclude`에 넣어 두었고, Expo 권장이 8.33을 넘으면 뺀다.
 
 ### 네이티브 검증
@@ -190,11 +191,10 @@ Play Console은 AAB에서 Android 15(API 35)가 지원 중단한 시스템 바 �
 
 ## 스크립트
 
-| 명령                                                                     | 설명                                                                            |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `pnpm dev` · `dev:android` · `dev:ios`                                   | Metro(Android는 `adb reverse` 포함)                                             |
-| `pnpm check`(루트)                                                       | 형식·이름·lint·경계·안 쓰는 코드·타입([가드레일](./architecture/guardrails.md)) |
-| `pnpm check:ipa-linkage` · `check:native-icons` · `check:revenuecat-env` | 빌드 산출물·자산·RevenueCat 환경 검사                                           |
-| `pnpm test:node`                                                         | 설정·스크립트 테스트(node:test, [testing](./testing.md#파일-위치와-이름))       |
+| 명령                                                                     | 설명                                                                      |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `pnpm dev` · `dev:android` · `dev:ios`                                   | Metro(Android는 `adb reverse` 포함)                                       |
+| `pnpm check:ipa-linkage` · `check:native-icons` · `check:revenuecat-env` | 빌드 산출물·자산·RevenueCat 환경 검사                                     |
+| `pnpm test:node`                                                         | 설정·스크립트 테스트(node:test, [testing](./testing.md#파일-위치와-이름)) |
 
 참고: [EAS Build](https://docs.expo.dev/build/introduction/) · [EAS Submit](https://docs.expo.dev/submit/introduction/) · [App Store Connect](https://appstoreconnect.apple.com/) · [Play Console](https://play.google.com/console)
