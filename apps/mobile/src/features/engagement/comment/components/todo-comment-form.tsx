@@ -26,7 +26,7 @@ import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { CloseButton } from 'heroui-native';
-import { type ComponentProps, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useFieldArray, useFormState, useWatch } from 'react-hook-form';
 import { ScrollView } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
@@ -73,13 +73,8 @@ import { TodoCommentAuthorAvatar } from './todo-comment-author-avatar';
 const SEND_ICON_SIZE = 18;
 const CLOSE_ICON_SIZE = 16;
 
-type TodoCommentFormProps = Omit<
-  ComponentProps<typeof ScrollView>,
-  'children' | 'keyboardShouldPersistTaps' | 'nestedScrollEnabled'
->;
-
 /** 모드(새 댓글·답글·수정)와 입력값은 화면이 소유한 폼에 있고, 이 컴포넌트는 필요한 필드만 구독한다 */
-export function TodoCommentForm({ style, ...scrollViewProps }: TodoCommentFormProps) {
+export function TodoCommentForm() {
   const [todoId] = useTodoId();
   const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
   const { height: viewportHeight } = useAppWindow();
@@ -132,26 +127,29 @@ export function TodoCommentForm({ style, ...scrollViewProps }: TodoCommentFormPr
   );
 
   return (
-    <ScrollView
-      {...scrollViewProps}
-      style={[{ maxHeight: getCommentFormMaxHeight(viewportHeight) }, style]}
-      keyboardShouldPersistTaps="always"
-      nestedScrollEnabled
-      showsVerticalScrollIndicator={fields.length > 2}
-    >
+    <>
       <TodoCommentDraftAutosave
         userId={user.id}
         mode={mode}
         restoreItems={replace}
         key={createTodoCommentDraftKey({ userId: user.id, todoId, mode }).id}
       />
-      <VStack className="rounded-3xl bg-surface">
+      <VStack
+        className="rounded-3xl bg-surface"
+        style={{ maxHeight: getCommentFormMaxHeight(viewportHeight) }}
+      >
         <ReplyTarget />
-        <HStack gap={10} align="end" className="min-w-0 py-1.5 ps-3 pe-1.5">
+        <HStack gap={10} align="end" className="min-w-0 shrink py-1.5 ps-3 pe-1.5">
           <Box className="self-start pt-2">
             <TodoCommentAuthorAvatar author={user} size="sm" />
           </Box>
-          <VStack flex={1} className="min-w-0">
+          {/* 글만 스크롤해 긴 글에서도 보내기 버튼이 보인다 */}
+          <ScrollView
+            className="min-w-0 flex-1 self-stretch"
+            keyboardShouldPersistTaps="always"
+            nestedScrollEnabled
+            showsVerticalScrollIndicator={fields.length > 2}
+          >
             {fields.map((field, index) => (
               <HStack key={field.id} gap={4} align="start" className="min-w-0">
                 <Box flex={1} className="min-w-0">
@@ -183,11 +181,11 @@ export function TodoCommentForm({ style, ...scrollViewProps }: TodoCommentFormPr
                 }}
               />
             )}
-          </VStack>
+          </ScrollView>
           <SubmitButton />
         </HStack>
       </VStack>
-    </ScrollView>
+    </>
   );
 }
 
@@ -422,7 +420,7 @@ function CommentField({
             .with({ type: 'reply' }, () => t('input.replyPlaceholder'))
             .otherwise(() => t('input.placeholder'))}
           accessibilityLabel={t('form.inputLabel', { index: index + 1, count: fieldCount })}
-          // 쓴 만큼 커지고, 화면의 40%를 넘으면 작성 칸 전체가 스크롤한다
+          // 쓴 만큼 커지고, 작성 바가 화면의 40%를 넘으면 글만 스크롤한다
           className="min-h-11 justify-center py-2"
         />
       )}
