@@ -23,7 +23,7 @@ import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import AchievementsScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/achievements/index';
+import AchievementsScreen from '../../../../../app/(app)/(tabs)/(me,todos)/achievements/index';
 
 // 서울 2027-01-04 월요일 09:30. 주간 리마인더가 2026년 53주를 남기고 알림을 보낸 뒤다
 setupFakeTimersPerTest({ now: new Date('2027-01-04T00:30:00.000Z'), doNotFake: ['nextTick'] });

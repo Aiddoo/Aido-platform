@@ -5,18 +5,18 @@
 ## Server API
 
 ```ts
-// features/notes/memo/apis/memo.api.ts
-export class MemoApi {
+// features/planning/category/apis/todo-category.api.ts
+export class TodoCategoryApi {
   readonly #httpClient: HttpClient;
   constructor(httpClient: HttpClient) {
     this.#httpClient = httpClient;
   }
-  getMemo = async (memoId: number, signal?: AbortSignal) =>
+  getCategories = async (signal?: AbortSignal) =>
     parseApiResponse(
-      await this.#httpClient.get(`v1/memos/${memoId}`, { signal }),
-      memoDetailResponseSchema,
-      ({ memo }) => toMemo(memo),
-      '[MemoApi] Invalid getMemo response',
+      await this.#httpClient.get('v1/todo-categories', { signal }),
+      todoCategoryListResponseSchema,
+      (dto) => ({ categories: toTodoCategoryWithCounts(dto.items) }),
+      '[TodoCategoryApi] Invalid getCategories response',
     );
 }
 ```
@@ -109,7 +109,7 @@ export const NOTIFICATION_QUERY_KEYS = {
 - OS에 묻는 값(권한, 위치, 캘린더 목록) 쿼리는 `['device', …]` 루트에 둔다(`['device', 'push-permission']`·`calendar-permission`·`location`·`calendar-collections`). 기능 무효화에 휩쓸려 OS를 다시 묻지 않는다. 앱 아이콘은 기능 루트 `['app-icon']`이다([권한](../permissions.md)).
 - 키를 컴포넌트에서 만들거나 하드코딩하지 않는다. 키 자리에 기대는 구조 분해(`const [, , params] = queryKey`)를 쓰지 않는다.
 - 조회 옵션은 `useGet{X}QueryOptions`·`useGet{X}InfiniteQueryOptions` 훅이고 `queryFn`은 `unwrap(await api.getX(…, signal))`이다. 화면은 `useSuspenseQuery(useGetXQueryOptions(…))`를 직접 부른다. 서로 독립인 조회는 `useSuspenseQueries`나 블록별 경계로 나눠 워터폴을 만들지 않는다.
-- **워터폴은 `usePrefetchQuery`로 막는다.** 안쪽 경계가 멈춘 뒤에야 시작될 조회는 경계 바깥 컴포넌트에서 같은 옵션으로 `usePrefetchQuery`를 불러 함께 시작한다(`memo-list.tsx`의 내 정보, 날씨 `ForecastCards`의 할 일 점은 `usePrefetchForecastCompletions`). 캐시가 이미 있으면 아무것도 하지 않고 기다리지도 않는다. 이유를 주석 한 줄로 남긴다([Prefetching](https://tanstack.com/query/v5/docs/framework/react/guides/prefetching)).
+- **워터폴은 `usePrefetchQuery`로 막는다.** 안쪽 경계가 멈춘 뒤에야 시작될 조회는 경계 바깥 컴포넌트에서 같은 옵션으로 `usePrefetchQuery`를 불러 함께 시작한다(날씨 `ForecastCards`의 할 일 점, `usePrefetchForecastCompletions`). 캐시가 이미 있으면 아무것도 하지 않고 기다리지도 않는다. 이유를 주석 한 줄로 남긴다([Prefetching](https://tanstack.com/query/v5/docs/framework/react/guides/prefetching)).
 - 폴링 간격·`staleTime`·재시도 지연은 `queries/{entity}.queries.ts`(세션은 `services/{name}.session.ts`)의 지역 표다. 모델은 의미 값만 준다. 폴링 쿼리는 `subscribed: isFocused`로 가려진 화면에서 멈추고 다시 보이면 낡은 값을 바로 받는다. 가져오기 진행 폴링은 예외다. 끝났음을 받아야 할 일 목록을 다시 맞추므로 다른 탭에 가려져도 돈다.
 - `maxPages`는 앞뒤 커서(`getPreviousPageParam`)가 있는 목록에만 둔다. 앞 쪽을 버리면 다시 받기가 남은 첫 쪽의 커서부터 시작해 위쪽을 되찾을 길이 없다. 서버 커서가 앞으로만 가는 목록(영속하는 친구 목록 포함)은 두지 않는다. `useQueries`의 `combine`은 배열·plain 객체를 돌려준다(`Map`은 구조 공유가 안 돼 매번 다시 그린다).
 
@@ -124,7 +124,7 @@ export const NOTIFICATION_QUERY_KEYS = {
    | `remove{X}`                             | 캐시 값에서 항목을 빼거나 그 조회를 버린다                         | `removeTodoFromList`, `removeTodoPage`             |
    | `invalidate{X}`                         | 낡음 표시, 보이는 조회는 다시 받는다                               | `invalidateTodos`                                  |
    | `settle{X}`                             | 겹친 쓰기의 응답을 마무리한다(응답 쓰기 또는 낡음 표시·다시 받기)  | `settleTodoWrite`, `settlePreferenceWrite`         |
-   | `refresh{Feature}`                      | 당겨서 새로고침. 활성 조회만 기다려 다시 받는다                    | `refreshMemos`                                     |
+   | `refresh{Feature}`                      | 당겨서 새로고침. 활성 조회만 기다려 다시 받는다                    | `refreshWeather`                                   |
    | `refetch{X}`                            | 낡음 표시 없이 그 조회만 지금 다시 받는다                          | `refetchMe`                                        |
    | `cancel{X}`·`ensure{X}`·`fetchFresh{X}` | 받기 멈추기, 없을 때만 받기, 늘 서버 값 받기(`queryClient.query`)  | `ensurePreference`                                 |
    | `getCached{X}`·`findCached{X}`          | 읽기만 한다                                                        | `getCachedMe`                                      |
@@ -175,10 +175,10 @@ export function useUpdateTodoCategoryMutationOptions() {
 1. `mutationKey: {FEATURE}_MUTATION_KEYS.writes()`로 같은 캐시를 쓰는 변경을 한 묶음으로 센다. `scope`는 서버에 닿는 순서가 중요한 연타(댓글 하트)에만 둔다.
 2. `onMutate`: 덮어쓸 키만 `cancelQueries`(단건은 `exact: true`) → 바꿀 엔티티·칸만 읽어 둔다 → `setQueryData(key, (old) => old && withX(old, …))`. updater는 `-cache.ts`의 순수 함수다.
 3. `onError`: 읽어 둔 값으로 같은 updater를 지금 캐시에 다시 적용한다. 스냅숏으로 통째로 덮으면 함께 진행 중인 변경이 지워진다.
-4. `onSuccess`: 응답이 확정한 칸은 `isLastMutation`일 때만 쓴다. 응답이 오는 순서는 서버가 처리한 순서와 다를 수 있어, 앞서 끝난 변경은 낡음만 표시하고(`refetchType: 'none'`) 마지막 변경이 겹쳤으면(시작할 때 다른 변경이 있었거나 낡음 표시가 남음) 다시 받는다. 조회 하나를 고치는 쓰기는 `shared/query/settle-overlapping-write.ts`의 `settleOverlappingWrite`(설정·프로필·동의), 목록 항목을 고치는 쓰기는 기능 helper다(`settleTodoCategoryChange`·`settleMemoWrite`). 만들기는 임시 id를 서버 행으로 바꾼다. 지운 엔티티의 상세는 `removeQueries({ type: 'inactive' })`로 버린다. 보고 있는 상세는 버리면 다시 받다 경계로 내려가므로 화면을 떠날 때까지 둔다.
+4. `onSuccess`: 응답이 확정한 칸은 `isLastMutation`일 때만 쓴다. 응답이 오는 순서는 서버가 처리한 순서와 다를 수 있어, 앞서 끝난 변경은 낡음만 표시하고(`refetchType: 'none'`) 마지막 변경이 겹쳤으면(시작할 때 다른 변경이 있었거나 낡음 표시가 남음) 다시 받는다. 조회 하나를 고치는 쓰기는 `shared/query/settle-overlapping-write.ts`의 `settleOverlappingWrite`(설정·프로필·동의), 목록 항목을 고치는 쓰기는 기능 helper다(`settleTodoCategoryChange`). 만들기는 임시 id를 서버 행으로 바꾼다. 지운 엔티티의 상세는 `removeQueries({ type: 'inactive' })`로 버린다. 보고 있는 상세는 버리면 다시 받다 경계로 내려가므로 화면을 떠날 때까지 둔다.
 5. `onSettled`: 실패했거나 응답이 바뀐 값을 다 담지 못하면 마지막 변경일 때만 다시 받는다. 응답이 필요한 정리(`settleTodoEdit`)도 여기서 `data`로 한다.
 
-- 할 일 목록은 `features/planning/todo/queries/todo-cache.ts`의 `beginTodoWrite`·`updateCachedTodo`·`settleTodoWrite`로만 고친다. 쓰기 묶음(`TODO_MUTATION_KEYS.listWrites()`) 밖에서 여러 할 일을 만들거나 옮긴 쓰기(음성·메모 변환·제안 수락·날씨 옮기기)는 `settleTodoBatchWrite`로 맞춰, 진행 중인 체크가 있으면 낡음만 표시하고 그 체크의 마지막 쓰기가 다시 받는다. 날짜는 할 일의 시작일이 아니라 보고 있는 목록의 날짜다. 임시 id는 음수(`createOptimisticId`)이고 `isOptimistic*` Policy로 막는다. 임시 행의 버튼·끌기는 끄고 route는 양수 id만 받는다.
+- 할 일 목록은 `features/planning/todo/queries/todo-cache.ts`의 `beginTodoWrite`·`updateCachedTodo`·`settleTodoWrite`로만 고친다. 쓰기 묶음(`TODO_MUTATION_KEYS.listWrites()`) 밖에서 여러 할 일을 만들거나 옮긴 쓰기(음성·제안 수락·날씨 옮기기)는 `settleTodoBatchWrite`로 맞춰, 진행 중인 체크가 있으면 낡음만 표시하고 그 체크의 마지막 쓰기가 다시 받는다. 날짜는 할 일의 시작일이 아니라 보고 있는 목록의 날짜다. 임시 id는 음수(`createOptimisticId`)이고 `isOptimistic*` Policy로 막는다. 임시 행의 버튼·끌기는 끄고 route는 양수 id만 받는다.
 - **할 일 삭제는 mutation이 아니라 `TodoDeletionSession`이 늦게 보낸다.** 할 일 동작 시트의 `useDeleteTodo()`가 화면에서 바로 빼고, 되돌리기 토스트와 같은 시간(`useActionToastDurationMs`)이 지나면 보낸다. 이어서 지우면 한 묶음이고 시간을 다시 잰다. 앱이 뒤로 가거나 로그아웃하면 바로 보내고, 세션 세대가 바뀌었으면 보내지 않는다. 꺼져서 못 보내면 할 일이 남는 쪽을 고른다.
 - 내 할 일을 읽는 `queryFn`은 `todoDeletionSession.read(요청, 빼는 Policy)`로 감싼다. 빠뜨리면 기다리는 동안 다시 받은 응답에서 지운 할 일이 돌아온다. 안내·추적은 앱에 하나인 `TodoDeletionFeedback`이 세션 이벤트로 한다.
 

@@ -18,7 +18,7 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import InvitedFriendsScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/friends/invite/invitees';
+import InvitedFriendsScreen from '../../../../../app/(app)/(tabs)/(me,todos)/friends/invite/invitees';
 import { createInviteDto, createInvitedFriendDto } from './invite.fixtures';
 
 /** 내 친구 목록(`createFriendsListDto`의 첫 친구)에 있는 사람. 발자국을 기다리면 콕 찌를 수 있다 */

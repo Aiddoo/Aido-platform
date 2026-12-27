@@ -101,14 +101,6 @@ const localeContentSchema = z.object({
       items: z.array(z.object({ title: z.string(), done: z.boolean() })).optional(),
     }),
   ),
-  memos: z.array(
-    z.object({
-      content: z.string(),
-      pinned: z.boolean(),
-      free: z.boolean(),
-      ai: z.boolean().optional(),
-    }),
-  ),
   aiPrompts: z.array(z.string()),
   friends: z.array(
     z.object({
@@ -1170,22 +1162,6 @@ async function seedSocial(context: Context, state: SeedState, owner: Owner): Pro
   }
 }
 
-async function seedMemos(context: Context, state: SeedState, owner: Owner): Promise<void> {
-  const memos = state.content.memos.filter((memo) => owner.role === 'premium' || memo.free);
-  for (const [index, memo] of memos.entries()) {
-    const createdAt = utc(new Date(context.now.getTime() - (index * 2 + 1) * DAY_MS));
-    const id = await insertReturningId(
-      context.db,
-      `INSERT INTO "Memo" ("userId", "content", "isPinned", "sortOrder", "createdAt", "updatedAt")
-       VALUES ($1, $2, $3, $4, $5, $5)`,
-      [owner.id, memo.content, memo.pinned, index, createdAt],
-    );
-    if (memo.ai === true) {
-      context.env.set(envKey(state.locale, owner.role, 'MEMO_ID'), String(id));
-    }
-  }
-}
-
 async function ensureInvite(context: Context, owner: Owner): Promise<{ id: string; code: string }> {
   // 초대 코드는 실제 API(GET /v1/invites/me)로 만든다. 기능 플래그가 꺼져 있으면 로컬 DB에 같은 모양으로 넣는다
   const token = await login(context.target, owner.email, owner.password);
@@ -1401,7 +1377,7 @@ async function seedLocale(context: Context, locale: Locale, content: LocaleConte
     context.env.set(envKey(locale, owner.role, 'NAME'), owner.name);
   }
 
-  log(`[${locale}] 친구·카테고리·할 일·메모를 채웁니다.`);
+  log(`[${locale}] 친구·카테고리·할 일을 채웁니다.`);
   for (const [index, friend] of content.friends.entries()) {
     const id =
       friend.account === 'grant'
@@ -1451,8 +1427,6 @@ async function seedLocale(context: Context, locale: Locale, content: LocaleConte
      VALUES ($1, $2, $3, 'PENDING', $4, $4)`,
     [cuidLike(), state.strangerId, premium.id, utc(new Date(context.now.getTime() - 50 * 60_000))],
   );
-  await seedMemos(context, state, premium);
-  await seedMemos(context, state, free);
   for (const owner of [premium, free]) {
     await context.db.query(
       `INSERT INTO "UserLocation" ("id", "userId", "latitude", "longitude", "gridX", "gridY", "updatedAt")

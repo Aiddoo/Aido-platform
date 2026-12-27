@@ -11,7 +11,7 @@ import {
 import { renderScreen } from '@src/testing/render';
 import { screen, userEvent, waitFor } from '@testing-library/react-native';
 
-import PushSettingsScreen from '../../../../app/(app)/(tabs)/(me,memos,todos)/settings/notifications/push';
+import PushSettingsScreen from '../../../../app/(app)/(tabs)/(me,todos)/settings/notifications/push';
 import { createPushDeviceResponseDto } from './notification.fixtures';
 
 const PREFERENCE_PATH = 'v1/auth/preference';

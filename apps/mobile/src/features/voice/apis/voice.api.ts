@@ -96,12 +96,10 @@ export class VoiceApi {
   applyActionPlan = async (
     {
       source,
-      sourceMemoId,
       actions,
       fallbackCategoryId,
     }: {
       source: VoicePlanSource;
-      sourceMemoId: number | null;
       actions: readonly PlannedAction[];
       fallbackCategoryId: number;
     },
@@ -110,7 +108,7 @@ export class VoiceApi {
     parseApiResponse(
       await this.#httpClient.post(
         'v1/action-plans/apply',
-        toApplyActionPlanRequest({ source, actions, fallbackCategoryId, sourceMemoId }),
+        toApplyActionPlanRequest({ source, actions, fallbackCategoryId }),
         { headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey } },
       ),
       applyActionPlanResponseSchema,

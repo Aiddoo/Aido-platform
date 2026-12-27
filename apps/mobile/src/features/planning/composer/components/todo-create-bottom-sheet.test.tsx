@@ -57,7 +57,7 @@ async function renderCreateSheet(
   const speechRecognizer = createSpeechRecognizerStub();
   const errorReporter = createErrorReporterStub();
 
-  const sheet = <TodoCreateBottomSheet onMemoChanged={jest.fn()} />;
+  const sheet = <TodoCreateBottomSheet />;
   // `todo/new` route처럼 시트를 시트 route 모달 안에 그린다. 모달은 크기를 받은 뒤 시트를 그린다
   const ui = isSheetRoute ? (
     <View testID="sheet-route">

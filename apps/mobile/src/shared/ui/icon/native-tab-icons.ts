@@ -1,5 +1,3 @@
-import memoSelected from '@assets/tab-icons/memo-selected.png';
-import memo from '@assets/tab-icons/memo.png';
 import mypageSelected from '@assets/tab-icons/mypage-selected.png';
 import mypage from '@assets/tab-icons/mypage.png';
 import todoSelected from '@assets/tab-icons/todo-selected.png';
@@ -10,6 +8,5 @@ type NativeTabStateIconSource = Extract<NonNullable<SrcIcon['src']>, { selected:
 
 export const NATIVE_TAB_ICON_SOURCES = {
   todo: { default: todo, selected: todoSelected },
-  memo: { default: memo, selected: memoSelected },
   mypage: { default: mypage, selected: mypageSelected },
-} as const satisfies Record<'todo' | 'memo' | 'mypage', NativeTabStateIconSource>;
+} as const satisfies Record<'todo' | 'mypage', NativeTabStateIconSource>;

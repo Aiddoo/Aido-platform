@@ -24,7 +24,7 @@ import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import ReportsScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/reports/index';
+import ReportsScreen from '../../../../../app/(app)/(tabs)/(me,todos)/reports/index';
 import { createReportListDto, createReportStatusDto } from './report.fixtures';
 import {
   createReportHttpClient,

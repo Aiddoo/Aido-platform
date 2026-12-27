@@ -111,7 +111,7 @@ export function setTodoComposerChipFields(
   setValue('scheduledTime', next.scheduledTime, options);
   setValue('isAllDay', next.isAllDay, options);
   setValue('repeat', next.repeat, options);
-  // 메모 옮기기 폼은 두 칸을 비운 채 시작한다. 서버도 빈 칸을 이 값으로 읽는다
+  // 폼은 두 칸을 비워 둘 수 있다. 서버도 빈 칸을 이 값으로 읽는다
   setValue('priority', next.priority ?? 'NONE', options);
   setValue('reminderMinutes', next.reminderMinutes ?? null, options);
   setValue('visibility', next.visibility, options);

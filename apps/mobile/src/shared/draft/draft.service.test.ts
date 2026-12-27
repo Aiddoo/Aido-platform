@@ -47,6 +47,52 @@ describe('DraftService', () => {
     expect(other).toEqual({ status: 'empty' });
   });
 
+  it('대상을 몰라도 한 사용자의 한 범위에 남은 초안을 나중에 쓴 것부터 모두 읽는다', () => {
+    // Given
+    let now = NOW;
+    const { service } = createDraftService(() => now);
+    const save = (ownerId: string, scope: string, target: number, content: string) => {
+      now += 1_000;
+      service.save(createDraftKey({ ownerId, scope, target: [target], schema: contentSchema }), {
+        content,
+      });
+    };
+    save('user-1', 'memo', 1, '먼저 쓴 글');
+    save('user-1', 'memo', 2, '나중에 쓴 글');
+    save('user-1', 'memo-plan', 1, '다른 범위');
+    save('user-2', 'memo', 1, '다른 사용자');
+
+    // When
+    const drafts = service.restoreAll({
+      ownerId: 'user-1',
+      scope: 'memo',
+      schema: contentSchema,
+    });
+
+    // Then
+    expect(drafts).toEqual([{ content: '나중에 쓴 글' }, { content: '먼저 쓴 글' }]);
+  });
+
+  it('범위의 초안을 읽을 때 기한이 지났거나 모양이 다른 초안은 뺀다', () => {
+    // Given
+    let now = NOW;
+    const { service, storage } = createDraftService(() => now);
+    service.save(createMemoDraftKey('user-1', 1), { content: '지난 글' });
+    now = NOW + 7 * DAY_MS;
+    service.save(createMemoDraftKey('user-1', 2), { content: '남은 글' });
+    storage.set('aido_draft_v1:user-1:memo:3', '{"value":{},"savedAt":1,"sourceUpdatedAt":null}');
+
+    // When
+    const drafts = service.restoreAll({
+      ownerId: 'user-1',
+      scope: 'memo',
+      schema: contentSchema,
+    });
+
+    // Then
+    expect(drafts).toEqual([{ content: '남은 글' }]);
+  });
+
   it('서버 수정 시각을 함께 저장해 이후 원본이 바뀌면 초안을 버리게 한다', () => {
     // Given
     const { service } = createDraftService();

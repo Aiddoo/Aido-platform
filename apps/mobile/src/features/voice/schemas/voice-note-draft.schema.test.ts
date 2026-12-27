@@ -22,7 +22,6 @@ describe('voiceNoteDraftSchema', () => {
   const plan = voicePlanSchema.parse({
     planId: 'draft-1',
     source: 'voice-note',
-    sourceMemoId: null,
     omittedTodoCount: 0,
     actions: [
       {
@@ -87,7 +86,6 @@ describe('voiceNoteDraftSchema', () => {
     const plan = voicePlanSchema.parse({
       planId: 'draft-1',
       source: 'voice-note',
-      sourceMemoId: null,
       omittedTodoCount: 1,
       actions: [createPlannedTodo('todo-1', '운동'), createPlannedTodo('todo-2', '장보기')],
     });

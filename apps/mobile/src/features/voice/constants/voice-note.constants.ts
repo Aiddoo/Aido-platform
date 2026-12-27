@@ -1,8 +1,5 @@
 import { SECOND_MS } from '@src/shared/constants/time-units';
 
-/** 메모 탭에 바로 보이는 최근 말로 메모 수. 넘치면 전체 목록으로 보내 아래 메모가 밀리지 않게 한다 */
-export const VOICE_NOTE_PREVIEW_COUNT = 3;
-
 export const VOICE_NOTE_DRAFT_SAVE_DEBOUNCE_MS = 800;
 
 /** 말이 끊이지 않아도 이 시간마다는 쓴다. 앱이 꺼져도 이만큼만 잃는다 */

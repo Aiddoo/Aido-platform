@@ -23,7 +23,7 @@ const CLOSE_ICON_SIZE = 16;
 const CLOSE_HIT_SLOP = 14;
 const TITLE_ICON_SIZE = 18;
 /** `Popover.Content`의 기본 간격과 같다 */
-export const HINT_OFFSET = 9;
+const HINT_OFFSET = 9;
 // 지나가게 둔 말풍선은 닫기만 누름을 받는다. 테마 배경 층은 빈 뷰지만 말풍선 전체를 덮어 누름을 먹으므로 뺀다
 const PASS_THROUGH_CONTENT_PROPS = {
   pointerEvents: 'box-none',

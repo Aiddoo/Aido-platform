@@ -8,6 +8,8 @@ interface FakeFile {
 export interface LocalFileSystemFake extends LocalFileSystem {
   addFile(directory: readonly string[], name: string, file?: Partial<FakeFile>): string;
   hasFile(directory: readonly string[], name: string): boolean;
+  /** 캐시 폴더에 쓴 글. 없으면 null이다 */
+  findCacheText(name: string): string | null;
   /** 다음 moveFile 호출을 이 오류로 실패시킨다 */
   failNextMove(error: Error): void;
   /** 다음 ensureDirectory 호출을 이 오류로 실패시킨다 */
@@ -15,6 +17,7 @@ export interface LocalFileSystemFake extends LocalFileSystem {
 }
 
 const ROOT = 'file:///documents/';
+const CACHE_ROOT = 'file:///cache/';
 function toKey(directory: readonly string[]) {
   return directory.join('/');
 }
@@ -26,6 +29,7 @@ function toUri(directory: readonly string[], name: string) {
 /** 메모리 안 파일 시스템. 폴더는 파일이 생기거나 ensureDirectory를 부르면 생긴다 */
 export function createLocalFileSystemFake(): LocalFileSystemFake {
   const directories = new Map<string, Map<string, FakeFile>>();
+  const cacheTexts = new Map<string, string>();
   let pendingMoveError: Error | undefined;
   let pendingEnsureError: Error | undefined;
 
@@ -47,6 +51,7 @@ export function createLocalFileSystemFake(): LocalFileSystemFake {
       return toUri(directory, name);
     },
     hasFile: (directory, name) => directories.get(toKey(directory))?.has(name) ?? false,
+    findCacheText: (name) => cacheTexts.get(name) ?? null,
     failNextMove: (error) => {
       pendingMoveError = error;
     },
@@ -100,6 +105,13 @@ export function createLocalFileSystemFake(): LocalFileSystemFake {
     removeFileAt: (uri) => {
       const { directory, name } = readUriName(uri);
       directories.get(toKey(directory))?.delete(name);
+    },
+    writeCacheTextFile: async (name, text) => {
+      cacheTexts.set(name, text);
+      return `${CACHE_ROOT}${name}`;
+    },
+    removeCacheFile: (name) => {
+      cacheTexts.delete(name);
     },
     removeDirectory: (directory) => {
       const prefix = toKey(directory);

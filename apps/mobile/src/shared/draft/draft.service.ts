@@ -1,14 +1,23 @@
 import { type Instant, toEpochMs } from '@src/shared/date/instant';
+import { compact, orderBy } from 'es-toolkit';
+import type { z } from 'zod';
 
 import {
   DraftEntryPolicy,
   type DraftKey,
   type DraftRestoreResult,
+  isDraftInScope,
   isDraftOwnedBy,
 } from './draft.model';
 import type { DraftRepository } from './draft.repository';
 
 type ReadSignOutEpoch = () => number;
+
+interface DraftScope<TValue> {
+  ownerId: string;
+  scope: string;
+  schema: z.ZodType<TValue>;
+}
 
 interface DraftSourceOptions {
   /** 편집 대상의 서버 수정 시각(epoch ms) */
@@ -39,6 +48,26 @@ export class DraftService {
       schema: draftKey.schema,
       nowMs: this.#nowMs(),
       sourceUpdatedAtMs: sourceUpdatedAt ?? null,
+    });
+  };
+
+  /** 어떤 대상의 초안이 남았는지 모를 때 그 범위의 초안을 모두 읽는다. 가장 나중에 쓴 것이 앞이다 */
+  restoreAll = <TValue>({ ownerId, scope, schema }: DraftScope<TValue>): TValue[] => {
+    const nowMs = this.#nowMs();
+    const entries = compact(
+      this.#repository
+        .findAllIds()
+        .filter((id) => isDraftInScope({ draftKeyId: id, ownerId, scope }))
+        .map((id) => this.#repository.find(id)),
+    );
+
+    return orderBy(entries, ['savedAt'], ['desc']).flatMap((entry) => {
+      const result = DraftEntryPolicy.resolveRestore(entry, {
+        schema,
+        nowMs,
+        sourceUpdatedAtMs: null,
+      });
+      return result.status === 'restored' ? [result.value] : [];
     });
   };
 

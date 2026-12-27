@@ -24,13 +24,6 @@ onFlowStart:
 - runFlow:
     file: subflows/open.yaml
     env:
-      ROUTE: memo
-- waitForAnimationToEnd:
-    timeout: 5000
-- takeScreenshot: 91_빈_메모
-- runFlow:
-    file: subflows/open.yaml
-    env:
       ROUTE: friends
 - extendedWaitUntil:
     visible:

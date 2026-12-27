@@ -47,7 +47,7 @@ import { useSpeechEvent } from './use-speech-event';
 import { type VoiceCaptureControls, useVoiceCaptureSession } from './use-voice-capture-session';
 import { useVoiceCaptureTelemetry } from './use-voice-capture-telemetry';
 
-type VoiceNoteEntry = Extract<VoiceCaptureEntry, 'memo_tab' | 'quick_voice_upgrade'>;
+type VoiceNoteEntry = Extract<VoiceCaptureEntry, 'quick_voice_upgrade'>;
 
 /** 초안을 바로 쓸지(`now`), 잦은 변화를 모아 쓸지(`later`) */
 type PersistTiming = 'later' | 'now';
@@ -57,7 +57,7 @@ interface UseVoiceNoteRecordingOptions {
   accountId: string;
   locale: SpeechLocale;
   seedDraftId?: string;
-  entry?: VoiceNoteEntry;
+  entry: VoiceNoteEntry;
   /** 서버 한도의 한 번 최대 길이(초). null이면 끝이 없다 */
   maxSeconds: number | null;
   onLimitReached: () => void;
@@ -96,7 +96,7 @@ export function useVoiceNoteRecording({
   accountId,
   locale,
   seedDraftId,
-  entry = 'memo_tab',
+  entry,
   maxSeconds,
   onLimitReached,
   onFinished,

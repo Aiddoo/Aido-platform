@@ -1,7 +1,6 @@
 import { useSubscriptionParams } from '@src/features/billing/subscription/hooks/use-subscription-params';
 import { useTodoCommentSort } from '@src/features/engagement/comment/hooks/use-todo-comment-params';
 import { useReportType } from '@src/features/insights/report/hooks/use-report-params';
-import { useSelectedMemoId } from '@src/features/notes/memo/hooks/use-memo-params';
 import { useNotificationCategory } from '@src/features/notification/hooks/use-notification-params';
 import { notificationDirectionViewSchema } from '@src/features/notification/schemas/notification-params.schema';
 import { categorySettingsViewSchema } from '@src/features/planning/category/schemas/category-settings-params.schema';
@@ -92,20 +91,6 @@ describe('공개 URL 계약', () => {
 
     // When
     await route.run(([_todoId, setSelectedTodoId]) => setSelectedTodoId(todoId));
-
-    // Then
-    expect(route.url()).toBe(expected);
-  });
-
-  it.each([
-    ['고르기', '/memo', 5, '/memo?memoId=5'],
-    ['닫기', '/memo?memoId=5', undefined, '/memo'],
-  ])('폴드 메모 칸: %s', async (_name, url, memoId, expected) => {
-    // Given
-    const route = await renderRouteHook(() => useSelectedMemoId(), { url });
-
-    // When
-    await route.run(([_memoId, setSelectedMemoId]) => setSelectedMemoId(memoId));
 
     // Then
     expect(route.url()).toBe(expected);

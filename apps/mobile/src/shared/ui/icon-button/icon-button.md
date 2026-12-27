@@ -6,12 +6,12 @@
 ## 사용법
 
 ```tsx
-import { IconButton, PinIcon } from '@src/shared/ui';
+import { IconButton, TrashIcon } from '@src/shared/ui';
 
 <IconButton
-  accessibilityLabel={t('detail.pin')}
-  icon={<PinIcon width={20} height={20} colorClassName="text-foreground" />}
-  onPress={onPin}
+  accessibilityLabel={t('actions.delete')}
+  icon={<TrashIcon width={20} height={20} colorClassName="text-foreground" />}
+  onPress={onDelete}
 />;
 ```
 

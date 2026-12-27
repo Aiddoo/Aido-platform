@@ -82,7 +82,6 @@ interface TodoCreateFormProps {
   onClose: () => void;
   /** 닫기 애니메이션 없이 바로 다른 화면으로 떠날 때(구독 화면 이동) */
   onExit: () => void;
-  onMemoChanged: () => void;
 }
 
 export function TodoCreateForm({
@@ -94,7 +93,6 @@ export function TodoCreateForm({
   onOpenChange,
   onClose,
   onExit,
-  onMemoChanged,
 }: TodoCreateFormProps) {
   const { t } = useTranslation('todo');
   const reportUnexpectedError = useReportUnexpectedError('todo');
@@ -405,7 +403,6 @@ export function TodoCreateForm({
                     plan={plan}
                     isCharged={isCharged}
                     fallbackCategoryId={categoryId}
-                    onMemoChanged={onMemoChanged}
                     onApplied={finish}
                     onRestart={() => {
                       voiceControls.restart().catch(reportUnexpectedError);

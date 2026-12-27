@@ -26,6 +26,8 @@ interface SessionCleanupServicePorts {
   heldTodoDeletions: { dispose(): void };
   /** 위층 기능이라 조립하는 곳이 넘긴다 */
   voiceNotes: { removeAll(): void };
+  /** 공유하려고 글로 풀어 쓴 메모 파일. 위층 기능이라 조립하는 곳이 넘긴다 */
+  memoExport: { removeExportedFile(): void };
   /** 위층 기능이라 조립하는 곳이 넘긴다 */
   deviceTimezone: { clear(): void };
   /** 계정 구분이 없는 키라 지우지 않으면 다음 계정이 앞사람의 초대를 받는다. 위층 기능이라 조립하는 곳이 넘긴다 */
@@ -47,6 +49,7 @@ export class SessionCleanupService {
   readonly #drafts: SessionCleanupServicePorts['drafts'];
   readonly #heldTodoDeletions: SessionCleanupServicePorts['heldTodoDeletions'];
   readonly #voiceNotes: SessionCleanupServicePorts['voiceNotes'];
+  readonly #memoExport: SessionCleanupServicePorts['memoExport'];
   readonly #deviceTimezone: SessionCleanupServicePorts['deviceTimezone'];
   readonly #pendingRedemption: SessionCleanupServicePorts['pendingRedemption'];
   readonly #userDeviceData: SessionCleanupServicePorts['userDeviceData'];
@@ -66,6 +69,7 @@ export class SessionCleanupService {
     drafts,
     heldTodoDeletions,
     voiceNotes,
+    memoExport,
     deviceTimezone,
     pendingRedemption,
     userDeviceData,
@@ -79,6 +83,7 @@ export class SessionCleanupService {
     this.#drafts = drafts;
     this.#heldTodoDeletions = heldTodoDeletions;
     this.#voiceNotes = voiceNotes;
+    this.#memoExport = memoExport;
     this.#deviceTimezone = deviceTimezone;
     this.#pendingRedemption = pendingRedemption;
     this.#userDeviceData = userDeviceData;
@@ -95,6 +100,7 @@ export class SessionCleanupService {
     this.afterSessionEnded();
     this.#run('drafts', () => this.#drafts.removeAll());
     this.#run('voice-notes', () => this.#voiceNotes.removeAll());
+    this.#run('memo-export', () => this.#memoExport.removeExportedFile());
     this.#run('device-timezone', () => this.#deviceTimezone.clear());
     this.#run('pending-redemption', () => this.#pendingRedemption.clear());
     this.#dismissDeliveredNotifications();

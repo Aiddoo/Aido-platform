@@ -3,7 +3,10 @@ import type { EnumerableSyncStorage, SyncStorage } from '@src/core/ports/sync-st
 import { COACHMARK_KEY_PREFIX } from '../schemas/coachmark-storage.schema';
 
 /** 더는 쓰지 않아 지우는 안내. 이미 본 사람에게 다시 뜰 일이 없어진 뒤에만 올린다 */
-const RETIRED_COACHMARK_KINDS: ReadonlySet<string> = new Set(['ai-consent-notice']);
+const RETIRED_COACHMARK_KINDS: ReadonlySet<string> = new Set([
+  'ai-consent-notice',
+  'voice-note-start',
+]);
 
 export interface CoachmarkRepository {
   removeRetiredKeys(): void;

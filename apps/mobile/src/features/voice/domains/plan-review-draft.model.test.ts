@@ -50,10 +50,9 @@ describe('createDraftVoicePlan', () => {
       ],
       1,
     );
-    const identity: Pick<VoicePlan, 'planId' | 'source' | 'sourceMemoId'> = {
+    const identity: Pick<VoicePlan, 'planId' | 'source'> = {
       planId: voicePlanIdSchema.parse('plan-9'),
       source: 'voice-note',
-      sourceMemoId: 31,
     };
 
     // When

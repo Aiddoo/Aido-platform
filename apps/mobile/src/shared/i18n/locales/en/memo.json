@@ -1,61 +1,16 @@
 {
-  "titles": {
-    "create": "New memo",
-    "aiReview": "Turn memo into to-dos"
+  "export": {
+    "noticeTitle": "The Memos tab is gone",
+    "noticeDescription": "Your memos are safe. Export them as text to use in another app, now or anytime from Me.",
+    "action": "Export memos",
+    "dismissLabel": "Close the memo export notice",
+    "empty": "There are no memos to export",
+    "failed": "Couldn't export your memos"
   },
-  "tab": {
-    "title": "Memos"
-  },
-  "list": {
-    "scrollToTop": "Scroll to top",
-    "scrollProgress": "Scroll position",
-    "savedTitle": "Saved memos",
-    "emptyTitle": "No memos yet",
-    "emptyDescription": "Jot down rough ideas here\nand turn them into to-dos later",
-    "loadFailed": "Couldn't load your memos",
-    "loadMore": "Load more memos",
-    "nextPageFailed": "Couldn’t load more memos",
-    "open": "Open memo",
-    "emptyCreate": "Write a memo"
-  },
-  "create": {
-    "placeholder": "Write down your ideas freely"
-  },
-  "length": {
-    "counter": "{{length}} / {{max}}",
-    "label": "{{length}} of {{max}} characters used",
-    "exceeded": "Memos can be up to {{max}} characters. Shorten it to save"
-  },
-  "detail": {
-    "unavailableTitle": "This memo isn't available right now",
-    "unavailableDescription": "It may have been deleted",
-    "emptyTitle": "No memo selected",
-    "selectPrompt": "Select a memo to see it here",
-    "pin": "Pin memo",
-    "unpin": "Unpin memo",
-    "aiParse": "Split into to-dos with AI",
-    "convertToTodo": "Convert to to-do",
-    "more": "More",
-    "aiParsing": "Turning into to-dos",
-    "deleteConfirmTitle": "Delete this memo?",
-    "deleteConfirmDescription": "This can't be undone."
-  },
-  "toasts": {
-    "convertedOne": "Converted your memo to a to-do",
-    "deleted": "Memo deleted",
-    "limitReached": "You can keep up to {{max}} memos",
-    "limitReachedDescription": "Delete memos you no longer need to add new ones",
-    "draftOutdated": "This memo was changed elsewhere, so your unsaved changes were discarded",
-    "unavailable": "This memo no longer exists",
-    "saveFailed": "Couldn't save the memo",
-    "pinFailed": "Couldn't change the pin",
-    "deleteFailed": "Couldn't delete the memo",
-    "convertFailed": "Couldn't turn the memo into a to-do",
-    "parseFailed": "Couldn't split the memo into to-dos"
-  },
-  "aiReview": {
-    "draftLost": "We couldn't load the split to-dos. Please split the memo again",
-    "noCategory": "Couldn't find a category",
-    "loadFailed": "Couldn't load the split to-dos"
+  "document": {
+    "title": "Aido memos",
+    "exportedAt": "Exported on {{date}}",
+    "pinned": "Pinned",
+    "unsaved": "Unsaved memo"
   }
 }

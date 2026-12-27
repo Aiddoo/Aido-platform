@@ -35,7 +35,7 @@ function RootLayout() {
   return <Stack screenOptions={{ headerShown: false, animation: 'none' }} />;
 }
 
-// 앱과 같은 모양의 트리: 탭 위 Stack, 탭마다 Stack, 세 탭이 함께 쓰는 화면(app/(app)/(tabs)), 루트 Stack의 초대 카드
+// 앱과 같은 모양의 트리: 탭 위 Stack, 탭마다 Stack, 두 탭이 함께 쓰는 화면(app/(app)/(tabs)), 루트 Stack의 초대 카드
 async function renderApp(url: string) {
   const routes = {
     _layout: RootLayout,
@@ -45,20 +45,17 @@ async function renderApp(url: string) {
       default: () => (
         <Tabs screenOptions={{ headerShown: false, lazy: false }}>
           <Tabs.Screen name="(todos)" />
-          <Tabs.Screen name="(memos)" />
           <Tabs.Screen name="(me)" />
         </Tabs>
       ),
       unstable_settings: { anchor: '(todos)' },
     },
     '(app)/(tabs)/(todos)/_layout': createTabStackLayout('feed/index'),
-    '(app)/(tabs)/(memos)/_layout': createTabStackLayout('memo/index'),
     '(app)/(tabs)/(me)/_layout': createTabStackLayout('mypage/index'),
     '(app)/(tabs)/(todos)/feed/index': createScreen('feed'),
-    '(app)/(tabs)/(memos)/memo/index': createScreen('memo'),
     '(app)/(tabs)/(me)/mypage/index': createScreen('mypage'),
-    '(app)/(tabs)/(me,memos,todos)/friends/index': createScreen('friends'),
-    '(app)/(tabs)/(me,memos,todos)/settings/theme': createScreen('theme'),
+    '(app)/(tabs)/(me,todos)/friends/index': createScreen('friends'),
+    '(app)/(tabs)/(me,todos)/settings/theme': createScreen('theme'),
     '(app)/notifications/index': createScreen('notifications'),
     '(app)/todo/[todoId]/index': createScreen('todo'),
     'invite/[inviteCode]': createScreen('invite-card'),
@@ -109,26 +106,26 @@ describe('openEntryHref', () => {
 
   it('탭 위 화면(알림함)에서 함께 쓰는 화면을 열면 탭 위 화면을 닫고 아래 보던 탭에 연다', async () => {
     // Given
-    const app = await renderApp('/memo');
+    const app = await renderApp('/feed');
     await act(() => router.push('/notifications'));
 
     // When
     await act(() => openEntryHref('/friends?view=receiver'));
 
     // Then
-    expect(app.getSegments()).toEqual(['(app)', '(tabs)', '(memos)', 'friends']);
+    expect(app.getSegments()).toEqual(['(app)', '(tabs)', '(todos)', 'friends']);
     expect(app.appStack()).toEqual(['(tabs)']);
 
     // When
     await act(() => router.back());
 
     // Then
-    expect(app.getPathname()).toBe('/memo');
+    expect(app.getPathname()).toBe('/feed');
   });
 
   it('보던 탭에 없는 화면(다른 탭의 첫 화면)은 그 화면의 탭으로 바꿔 연다', async () => {
     // Given
-    const app = await renderApp('/memo');
+    const app = await renderApp('/mypage');
     await act(() => router.push('/notifications'));
 
     // When
@@ -234,21 +231,21 @@ describe('openEntryHref', () => {
 describe('dismissToTab', () => {
   it('켜 둔 앱 위 루트 화면(초대 카드)을 닫고 함께 쓰는 화면을 아래 보던 탭에 연다', async () => {
     // Given
-    const app = await renderApp('/memo');
+    const app = await renderApp('/feed');
     await act(() => router.push('/invite/K7M2QX'));
 
     // When
     await act(() => dismissToTab('/friends', { withAnchor: true }));
 
     // Then
-    expect(app.getSegments()).toEqual(['(app)', '(tabs)', '(memos)', 'friends']);
+    expect(app.getSegments()).toEqual(['(app)', '(tabs)', '(todos)', 'friends']);
     expect(app.rootStack()).toEqual(['(app)']);
 
     // When
     await act(() => router.back());
 
     // Then
-    expect(app.getPathname()).toBe('/memo');
+    expect(app.getPathname()).toBe('/feed');
   });
 
   it('탭 묶음이 없으면(카드로 연 앱) 함께 쓰는 화면을 마이 탭에 열고 내 정보 메뉴를 아래에 깐다', async () => {

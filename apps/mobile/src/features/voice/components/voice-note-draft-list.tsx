@@ -14,7 +14,6 @@ import {
   MicIcon,
   Result,
   Text,
-  TextButton,
   TextSkeleton,
   VStack,
   type QueryErrorFallbackProps,
@@ -26,54 +25,14 @@ import { Link, useRouter } from 'expo-router';
 import { Chip, PressableFeedback, Skeleton, Surface } from 'heroui-native';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { VOICE_NOTE_PREVIEW_COUNT } from '../constants/voice-note.constants';
 import { VoiceNotePolicy, type VoiceNote } from '../domains/voice-note.model';
 import { useVoiceNotes } from '../hooks/use-voice-notes';
 import { formatMediaTime } from '../utils/media-time.view-model';
 
-interface VoiceNoteDraftListProps {
-  /** 미리 보일 개수. 넘으면 전체 보기로 전용 화면을 연다 */
-  limit: number;
-}
+const LOADING_ROW_COUNT = 3;
 
-export function VoiceNoteDraftList({ limit }: VoiceNoteDraftListProps) {
-  const { t } = useTranslation('voiceNote');
-  const accountId = useSuspenseMyAccountId();
-  const [notes] = useVoiceNotes(accountId);
-  const router = useRouter();
-  const push = useSingleTap(router.push);
-
-  if (notes.length === 0) {
-    return null;
-  }
-
-  return (
-    <VStack gap={8}>
-      <HStack align="center" justify="between" gap={8}>
-        <Text size="b4" weight="semibold" color="muted">
-          {t('drafts.title')}
-        </Text>
-        {notes.length > limit && (
-          <TextButton
-            size="sm"
-            variant="arrow"
-            hitSlop={12}
-            onPress={() => push('/voice-notes')}
-            testID="voice-note-draft-all"
-          >
-            {t('drafts.viewAll', { amount: notes.length })}
-          </TextButton>
-        )}
-      </HStack>
-      {notes.slice(0, limit).map((note) => (
-        <VoiceNoteDraftList.Item key={note.draftId} note={note} />
-      ))}
-    </VStack>
-  );
-}
-
-/** 전용 화면의 전체 목록. 30일 동안 쌓이면 많아질 수 있어 가상화한다 */
-function VoiceNoteDraftListAll() {
+/** 30일 동안 쌓이면 많아질 수 있어 가상화한다 */
+export function VoiceNoteDraftList() {
   const { t } = useTranslation('voiceNote');
   const accountId = useSuspenseMyAccountId();
   const [notes] = useVoiceNotes(accountId);
@@ -93,7 +52,6 @@ function VoiceNoteDraftListAll() {
     />
   );
 }
-VoiceNoteDraftList.All = VoiceNoteDraftListAll;
 
 function VoiceNoteDraftListItem({ note }: { note: VoiceNote }) {
   const { t } = useTranslation('voiceNote');
@@ -171,7 +129,7 @@ function VoiceNoteDraftListLoading() {
       contentInsetAdjustmentBehavior="automatic"
       scrollEnabled={false}
     >
-      {range(VOICE_NOTE_PREVIEW_COUNT).map((index) => (
+      {range(LOADING_ROW_COUNT).map((index) => (
         <Box key={index} className="pb-2">
           <Surface className="flex-row items-center gap-3 px-3 py-3">
             <Skeleton className="size-10 rounded-full" />

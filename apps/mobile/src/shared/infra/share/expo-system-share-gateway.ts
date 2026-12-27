@@ -13,7 +13,13 @@ export const expoSystemShareGateway: SystemShareGateway = {
     // "공유 시트를 열었다"까지만 뜻하고, 실제로 보냈는지는 iOS 값만 믿을 수 있다
     return result.action === Share.sharedAction;
   },
-  isImageShareAvailable: () => Sharing.isAvailableAsync(),
+  isFileShareAvailable: () => Sharing.isAvailableAsync(),
   shareImage: (fileUri) =>
     Sharing.shareAsync(fileUri, { mimeType: 'image/png', UTI: 'public.png' }),
+  shareTextFile: (fileUri, { dialogTitle }) =>
+    Sharing.shareAsync(fileUri, {
+      mimeType: 'text/plain',
+      UTI: 'public.plain-text',
+      dialogTitle,
+    }),
 };

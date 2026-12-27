@@ -30,7 +30,7 @@ import { toAnalyticsSource, summarizePlanForAnalytics } from '../utils/voice-ana
 import { VOICE_MUTATION_KEYS } from './voice-mutation-keys';
 
 /** 응답을 놓친 뒤 다시 보냈는데 앞선 요청이 아직 처리 중이면 안내만 하고 끝내지 않고 결과가 나올 때까지 기다린다 */
-export const planInProgressRetryOptions = {
+const planInProgressRetryOptions = {
   retry: (failureCount: number, error: unknown) =>
     isPlanInProgressError(error) && failureCount < PLAN_IN_PROGRESS_RETRY.maxCount,
   retryDelay: PLAN_IN_PROGRESS_RETRY.delayMs,
@@ -38,7 +38,6 @@ export const planInProgressRetryOptions = {
 
 export interface ApplyActionPlanVariables {
   source: VoicePlanSource;
-  sourceMemoId: number | null;
   actions: readonly PlannedAction[];
   fallbackCategoryId: number;
   skippedCount: number;
@@ -48,14 +47,11 @@ export interface ApplyActionPlanVariables {
 interface ApplyActionPlanMutationOptionsInput {
   /** 저장이 끝났다. `mutate` 콜백과 달리 화면이 내려간 뒤에 응답이 와도 불린다 */
   onSaved?: (saved: { todoCount: number }) => void;
-  /** 메모가 생기거나 원본 메모가 사라졌다. 메모 목록을 다시 읽는 일은 메모를 아는 쪽이 맡는다 */
-  onMemoChanged: () => void;
 }
 
-/** 차감 없이 저장하고 같은 키면 서버가 저장한 결과를 준다. 메모 계획은 성공 때 서버가 원본 메모를 지운다 */
+/** 차감 없이 저장하고 같은 키면 서버가 저장한 결과를 준다 */
 export function useApplyActionPlanMutationOptions({
   onSaved,
-  onMemoChanged,
 }: ApplyActionPlanMutationOptionsInput) {
   const haptics = useHaptics();
   const voiceApi = useVoiceApi();
@@ -70,24 +66,17 @@ export function useApplyActionPlanMutationOptions({
     networkMode: 'always',
     mutationFn: async ({
       source,
-      sourceMemoId,
       actions,
       fallbackCategoryId,
       idempotencyKey,
     }: ApplyActionPlanVariables) =>
       unwrap(
-        await voiceApi.applyActionPlan(
-          { source, sourceMemoId, actions, fallbackCategoryId },
-          idempotencyKey,
-        ),
+        await voiceApi.applyActionPlan({ source, actions, fallbackCategoryId }, idempotencyKey),
       ),
-    onSuccess: ({ todoCount, hasMemo }, { source, sourceMemoId, skippedCount }) => {
+    onSuccess: ({ todoCount, hasMemo }, { source, skippedCount }) => {
       onSaved?.({ todoCount });
       haptics.notify('success');
       emitTodoCreated();
-      if (hasMemo || sourceMemoId != null) {
-        onMemoChanged();
-      }
       toast.success(
         match({ hasTodos: todoCount > 0, hasMemo })
           .with({ hasTodos: true, hasMemo: true }, () =>
@@ -102,20 +91,9 @@ export function useApplyActionPlanMutationOptions({
         memo_count: hasMemo ? 1 : 0,
         skipped_count: skippedCount,
       });
-      // 대시보드를 voice_plan_applied로 옮길 때까지 함께 보낸다
-      if (sourceMemoId != null) {
-        trackEvent('memo_converted_to_todos', {
-          memo_id: sourceMemoId,
-          todo_count: todoCount,
-          source: 'ai',
-        });
-      }
       const accountId = getCachedMe(queryClient)?.id;
       if (accountId != null) {
         trackAttributedFeatureSuccess({ accountId, feature: 'todo_creation' });
-        if (source === 'memo') {
-          trackAttributedFeatureSuccess({ accountId, feature: 'memo_ai' });
-        }
         if (source === 'quick-voice') {
           trackAttributedFeatureSuccess({ accountId, feature: 'voice_quick' });
         }
@@ -123,9 +101,6 @@ export function useApplyActionPlanMutationOptions({
     },
     onError: (error) => {
       const cause = getVoicePlanFailure(error);
-      if (cause === 'source-memo-missing') {
-        onMemoChanged();
-      }
       showMutationError(error, {
         feature: 'voice',
         title: t(`voicePlan:failure.${cause}.title`),

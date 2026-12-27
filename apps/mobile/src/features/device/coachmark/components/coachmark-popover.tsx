@@ -44,7 +44,7 @@ interface CoachmarkPopoverProps
     Omit<ComponentProps<typeof Popover>, 'isOpen' | 'onOpenChange' | 'children'>,
     Pick<
       HintPopoverContentProps,
-      'Icon' | 'placement' | 'align' | 'avoidCollisions' | 'isPassThrough' | 'offset'
+      'Icon' | 'placement' | 'align' | 'avoidCollisions' | 'isPassThrough'
     > {
   kind: CoachmarkKind;
   title?: string;
@@ -82,7 +82,6 @@ export function CoachmarkPopover({
   align,
   avoidCollisions,
   isPassThrough,
-  offset,
   children,
   ...popoverProps
 }: CoachmarkPopoverProps) {
@@ -163,7 +162,6 @@ export function CoachmarkPopover({
         align={align}
         avoidCollisions={avoidCollisions}
         isPassThrough={isPassThrough}
-        offset={offset}
       />
     </Popover>
   );

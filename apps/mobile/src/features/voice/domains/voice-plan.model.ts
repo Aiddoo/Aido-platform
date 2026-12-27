@@ -11,14 +11,12 @@ import {
 export const voicePlanIdSchema = z.string().min(1).brand<'VoicePlanId'>();
 
 // 기기에 저장된 음성 노트 초안이 이 표기를 쓰므로 서버 값(ACTION_PLAN_SOURCES)으로 바꾸지 않고 mapper가 한 번 옮긴다
-export const voicePlanSourceSchema = z.enum(['quick-voice', 'quick-text', 'voice-note', 'memo']);
+export const voicePlanSourceSchema = z.enum(['quick-voice', 'quick-text', 'voice-note']);
 export type VoicePlanSource = z.infer<typeof voicePlanSourceSchema>;
 
 export const voicePlanSchema = z.object({
   planId: voicePlanIdSchema,
   source: voicePlanSourceSchema,
-  // 저장에 성공하면 서버가 이 원본 메모를 지운다
-  sourceMemoId: z.int().positive().nullable(),
   actions: z
     .array(plannedActionSchema)
     .max(ACTION_PLAN_LIMITS.MAX_TODOS + ACTION_PLAN_LIMITS.MAX_MEMOS),

@@ -3,7 +3,6 @@ import { useOrientationLock } from '@src/bootstrap/hooks/use-orientation-lock';
 import { useSyncUserIdentity } from '@src/bootstrap/hooks/use-sync-user-identity';
 import { useWidgetAppEntry } from '@src/bootstrap/hooks/use-widget-app-entry';
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
-import type { selectedMemoParamsSchema } from '@src/features/notes/memo/schemas/memo-params.schema';
 import { NOTIFICATION_ENTRY_HOLD_MAX_MS } from '@src/features/notification/constants/notification.constants';
 import { useAppEntrySegmentSync } from '@src/features/notification/hooks/use-app-entry-segment-sync';
 import { usePushNotificationEntry } from '@src/features/notification/hooks/use-push-notification-entry';
@@ -36,11 +35,6 @@ const PANE_DETAIL_SCREENS = [
     listScreen: '/feed',
     param: 'todoId' satisfies keyof z.output<typeof feedParamsSchema>,
     detailScreen: '/todo/[todoId]',
-  },
-  {
-    listScreen: '/memo',
-    param: 'memoId' satisfies keyof z.output<typeof selectedMemoParamsSchema>,
-    detailScreen: '/memo/[memoId]',
   },
 ] as const satisfies readonly PaneDetailScreen[];
 

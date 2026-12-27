@@ -6,7 +6,7 @@ import { useMyPagePaneLayout } from '../hooks/use-my-page-pane-layout';
 export function MyPagePaneLayout({ children }: { children: ReactNode }) {
   const { scrollRef, handleScrollEnd, handleSizeChange, handleScrollBeginDrag } =
     useMyPagePaneLayout();
-  // 불투명 네이티브 헤더 아래에서 시작하므로 위 inset을 다시 주지 않는다(메모 탭과 같은 시작 위치)
+  // 불투명 네이티브 헤더 아래에서 시작하므로 위 inset을 다시 주지 않는다
   return (
     <Box flex={1} className="bg-white">
       <SafeAreaScrollView

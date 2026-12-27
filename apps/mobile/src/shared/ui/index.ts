@@ -44,11 +44,7 @@ export { FormStepLayout } from './form-step-layout/form-step-layout';
 export { Grid } from './grid/grid';
 export { GridItem } from './grid/grid-item';
 export { HStack } from './h-stack/h-stack';
-export {
-  HINT_OFFSET,
-  HintPopoverContent,
-  type HintPopoverContentProps,
-} from './hint-popover/hint-popover';
+export { HintPopoverContent, type HintPopoverContentProps } from './hint-popover/hint-popover';
 export { IconButton, type IconButtonProps } from './icon-button/icon-button';
 export { IconCircle } from './icon-circle/icon-circle';
 export {
@@ -138,8 +134,6 @@ export {
   PauseIcon,
   PawIcon,
   PersonFilledIcon,
-  PinFilledIcon,
-  PinIcon,
   PlayIcon,
   PlusIcon,
   RefreshIcon,

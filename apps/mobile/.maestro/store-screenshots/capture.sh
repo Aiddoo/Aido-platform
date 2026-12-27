@@ -312,7 +312,7 @@ run_matrix() {
           export MAESTRO_SHOT_GRANT_PASSWORD="$(env_value "SCREENS_${upper}_GRANT_PASSWORD")"
           export MAESTRO_SHOT_NEWBIE_EMAIL="$(env_value "SCREENS_${upper}_NEWBIE_EMAIL")"
           export MAESTRO_SHOT_NEWBIE_PASSWORD="$(env_value "SCREENS_${upper}_NEWBIE_PASSWORD")"
-          for key in TODO_ID CHECKLIST_TODO_ID RECURRING_TODO_ID RECURRING_DATE MEMO_ID NUDGE_ID FRIEND_ID; do
+          for key in TODO_ID CHECKLIST_TODO_ID RECURRING_TODO_ID RECURRING_DATE NUDGE_ID FRIEND_ID; do
             export "MAESTRO_SHOT_$key=$(env_value "SCREENS_${upper}_${role_upper}_$key")"
           done
           export MAESTRO_SHOT_WEEKLY_REPORT_ID="$(env_value "SCREENS_${upper}_WEEKLY_REPORT_ID")"
@@ -424,7 +424,6 @@ git_sha="$(git -C "$HERE" rev-parse --short HEAD)"
       "월간 리포트 $(env_value "SCREENS_${locale}_MONTHLY_REPORT_SOURCE" || true)," \
       "반복 제안 $(env_value "SCREENS_${locale}_SUGGESTIONS_SOURCE" || true) (ai=실제 생성, fallback-*=대체)"
   done
-  echo "- 메모 AI 분석 결과(23)는 캡처 중 실제 parse-memo 호출로 만든다."
 } >"$OUT_ROOT/README.md"
 
 log "완료: $OUT_ROOT (실패한 실행 $failures개)"

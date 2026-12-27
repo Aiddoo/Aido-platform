@@ -249,6 +249,7 @@ describe('FeedScreen', () => {
           'v1/notifications/inbox/unread-count': 1,
           'v1/invites/availability': 1,
           'v1/follows/friends': 1,
+          'v1/memos': 1,
           'v1/todo-categories': 1,
           'v1/todos': 1,
           'v1/todos/summary': 1,

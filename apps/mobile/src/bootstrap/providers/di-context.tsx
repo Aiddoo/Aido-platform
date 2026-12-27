@@ -38,6 +38,7 @@ import type { MyPagePaneLayoutStore } from '@src/features/identity/user/stores/m
 import type { AchievementApi } from '@src/features/insights/achievement/apis/achievement.api';
 import type { ReportApi } from '@src/features/insights/report/apis/report.api';
 import type { MemoApi } from '@src/features/notes/memo/apis/memo.api';
+import type { MemoExportService } from '@src/features/notes/memo/services/memo-export.service';
 import type { NotificationApi } from '@src/features/notification/apis/notification.api';
 import type { NotificationBadgeService } from '@src/features/notification/services/notification-badge.service';
 import type { PushRegistrationService } from '@src/features/notification/services/push-registration.service';
@@ -159,6 +160,7 @@ export interface DIContainer extends SharedDependencies {
   todoImportUploadSession: TodoImportUploadSession;
 
   memoApi: MemoApi;
+  memoExportService: MemoExportService;
 
   weatherApi: WeatherApi;
   weatherLocationService: WeatherLocationService;
@@ -403,6 +405,9 @@ export function useTodoImportUploadSession() {
 
 export function useMemoApi() {
   return useDI().memoApi;
+}
+export function useMemoExportService() {
+  return useDI().memoExportService;
 }
 
 export function useWeatherApi() {

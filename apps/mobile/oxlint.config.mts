@@ -529,7 +529,7 @@ export default defineConfig({
               'BottomSheetTextArea',
               'PaneArea',
               'MeasuredPaneArea',
-              // *Row로 바꾸거나 지울 이름. MenuActionItem은 C05·D05·D09가 쓰는 곳을 옮기고, 셋 다 D16까지 지운다
+              // *Row로 바꾸거나 지울 이름. MenuActionItem은 D05·D09가 쓰는 곳을 옮기고, 셋 다 D16까지 지운다
               'MenuActionItem',
               'GridItem',
               'OverlayItem',
@@ -837,7 +837,6 @@ export default defineConfig({
           {
             // GA 대시보드가 보는 기존 이름. 바꿀 때는 별칭 기간을 두고 여기서 지운다
             frozenNames: [
-              'ai_parse_used',
               'ai_suggestion_acted',
               'auth_login',
               'auth_logout',
@@ -860,8 +859,6 @@ export default defineConfig({
               'friend_request_sent',
               'invite_link_shared',
               'invite_redeemed',
-              'memo_converted_to_todo',
-              'memo_converted_to_todos',
               'nudge_replied',
               'nudge_sent',
               'nudge_thanks_sent',

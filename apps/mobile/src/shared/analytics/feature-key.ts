@@ -1,5 +1,4 @@
 export const FEATURE_KEYS = [
-  'memo_ai',
   'friend_search',
   'todo_reorder',
   'category_reorder',

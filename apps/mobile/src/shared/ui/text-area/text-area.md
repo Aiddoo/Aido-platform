@@ -21,21 +21,21 @@
 
 ## Props
 
-| Prop                       | 타입                                                | 기본값     | 설명                                                                            |
-| -------------------------- | --------------------------------------------------- | ---------- | ------------------------------------------------------------------------------- |
-| `value`                    | `string`                                            | -          | 입력값(필수)                                                                    |
-| `onChange`                 | `(value: string) => void`                           | -          | 글자가 바뀌면 부른다(필수)                                                      |
-| `variant`                  | `'filled' \| 'plain' \| 'bare' \| 'title' \| 'row'` | `'filled'` | 칸의 모양. 글자 크기도 정한다                                                   |
-| `label`                    | `string`                                            | -          | 칸 위의 이름. 읽기 도구도 이 이름으로 읽는다                                    |
-| `isDisabled`               | `boolean`                                           | `false`    | 쓸 수 없는 칸. 투명도 0.5                                                       |
-| `isInvalid`                | `boolean`                                           | `false`    | 이름과 `filled`의 테두리를 빨강으로 바꾼다                                      |
-| `errorMessage`             | `string`                                            | -          | 칸 아래 오류 문장. 나올 때 읽기 도구가 한 번 읽는다                             |
-| `counter`                  | `ReactNode`                                         | -          | 오류 문장 줄 오른쪽(글자 수). 칸에 함께 있어야 키보드가 올라올 때 같이 보인다   |
-| `shouldPreserveErrorSpace` | `boolean`                                           | `true`     | 오류가 없어도 오류 문장 줄을 비워 둔다                                          |
-| `highlights`               | `{ start, end }[]`                                  | `[]`       | 형광펜처럼 바탕을 칠할 글의 자리. `title`에서 쓴다                              |
-| `shouldGrowWithContent`    | `boolean`                                           | `false`    | 내용과 상자의 세로 여백에 맞춰 자란다. `className`의 min·max 높이 안에서 멈춘다 |
-| `className`                | `string`                                            | -          | 상자에 더하는 클래스                                                            |
-| `...TextInputProps`        | -                                                   | -          | `TextInput` 기본 props. `multiline`과 `textAlignVertical`은 안에서 정한다       |
+| Prop                       | 타입                                      | 기본값     | 설명                                                                            |
+| -------------------------- | ----------------------------------------- | ---------- | ------------------------------------------------------------------------------- |
+| `value`                    | `string`                                  | -          | 입력값(필수)                                                                    |
+| `onChange`                 | `(value: string) => void`                 | -          | 글자가 바뀌면 부른다(필수)                                                      |
+| `variant`                  | `'filled' \| 'plain' \| 'title' \| 'row'` | `'filled'` | 칸의 모양. 글자 크기도 정한다                                                   |
+| `label`                    | `string`                                  | -          | 칸 위의 이름. 읽기 도구도 이 이름으로 읽는다                                    |
+| `isDisabled`               | `boolean`                                 | `false`    | 쓸 수 없는 칸. 투명도 0.5                                                       |
+| `isInvalid`                | `boolean`                                 | `false`    | 이름과 `filled`의 테두리를 빨강으로 바꾼다                                      |
+| `errorMessage`             | `string`                                  | -          | 칸 아래 오류 문장. 나올 때 읽기 도구가 한 번 읽는다                             |
+| `counter`                  | `ReactNode`                               | -          | 오류 문장 줄 오른쪽(글자 수). 칸에 함께 있어야 키보드가 올라올 때 같이 보인다   |
+| `shouldPreserveErrorSpace` | `boolean`                                 | `true`     | 오류가 없어도 오류 문장 줄을 비워 둔다                                          |
+| `highlights`               | `{ start, end }[]`                        | `[]`       | 형광펜처럼 바탕을 칠할 글의 자리. `title`에서 쓴다                              |
+| `shouldGrowWithContent`    | `boolean`                                 | `false`    | 내용과 상자의 세로 여백에 맞춰 자란다. `className`의 min·max 높이 안에서 멈춘다 |
+| `className`                | `string`                                  | -          | 상자에 더하는 클래스                                                            |
+| `...TextInputProps`        | -                                         | -          | `TextInput` 기본 props. `multiline`과 `textAlignVertical`은 안에서 정한다       |
 
 ## variant
 
@@ -43,7 +43,6 @@
 | -------- | ---------------------------------- | ---- | --------------------- |
 | `filled` | `Input`과 같은 상자. 최소 높이 120 | `b2` | 문의, 신고, 콕 찌르기 |
 | `plain`  | 상자 없음. 최소 높이 56            | `b3` | 댓글                  |
-| `bare`   | 상자 없이 남은 높이를 채운다       | `b2` | 메모                  |
 | `title`  | 글자만. 네이티브가 내용만큼 늘린다 | `t3` | 할 일 제목            |
 | `row`    | 글자만. 체크 상자 옆 한 줄         | `b3` | 하위 할 일            |
 
@@ -59,4 +58,4 @@
 
 ## 글자 크기
 
-글자는 앱 글자 크기 설정을 따르고 OS 글꼴 배율은 끕니다(`allowFontScaling={false}`). `filled`와 `bare`는 크기만(`text-(length:--text-b2)`), `plain`·`title`·`row`는 옆 글자와 줄을 맞추려고 줄 높이까지(`text-b3`) 줍니다. 형광펜은 같은 클래스로 글을 다시 재므로 글자 모양은 `textAreaTextVariants` 한 곳에서만 바꿉니다.
+글자는 앱 글자 크기 설정을 따르고 OS 글꼴 배율은 끕니다(`allowFontScaling={false}`). `filled`는 크기만(`text-(length:--text-b2)`), `plain`·`title`·`row`는 옆 글자와 줄을 맞추려고 줄 높이까지(`text-b3`) 줍니다. 형광펜은 같은 클래스로 글을 다시 재므로 글자 모양은 `textAreaTextVariants` 한 곳에서만 바꿉니다.

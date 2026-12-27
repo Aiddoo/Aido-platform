@@ -49,12 +49,7 @@
     "offline": "인터넷에 연결되면 다시 정리할 수 있어요.",
     "kept": "들은 내용은 그대로 남아 있어요."
   },
-  "start": {
-    "label": "말로 메모하기",
-    "shortLabel": "말로 메모"
-  },
   "coach": {
-    "noteStart": "회의나 강의를 들려주면 요약하고 할 일을 찾아드려요",
     "keyPoint": {
       "title": "시간을 누르면 그때부터 들려요",
       "description": "깃발은 녹음할 때 중요 표시한 순간이에요."
@@ -94,7 +89,7 @@
     "failedDescription": "들은 내용은 모두 남아 있어요.\n이어서 녹음하거나 여기까지 정리할 수 있어요.",
     "failedEmptyDescription": "아직 들은 내용은 없어요.\n이어서 녹음하거나 닫아주세요.",
     "leaveTitle": "녹음을 끝낼까요?",
-    "leaveDescription": "들은 내용은 메모 탭에 남겨둬요.",
+    "leaveDescription": "들은 내용은 이 기기에 남겨둬요.",
     "leaveConfirm": "끝내기",
     "leaveCancel": "계속 녹음",
     "finishEmptyTitle": "아직 들은 내용이 없어요",
@@ -145,13 +140,11 @@
     "deleteDescription": "요약과 들은 내용, 녹음 파일을 기기에서 삭제해요. 되돌릴 수 없어요.",
     "notFound": "지금은 볼 수 없는 메모예요",
     "notFoundDescription": "메모가 삭제됐을 수 있어요",
-    "goToMemos": "메모로 가기",
     "goToTodos": "할 일 보러 가기"
   },
   "drafts": {
     "title": "말로 남긴 메모",
     "notDigested": "정리 전",
-    "viewAll": "전체 보기 {{amount}}개",
     "empty": "말로 남긴 메모가 없어요",
     "open": "열기",
     "loadFailed": "말로 남긴 메모를 불러오지 못했어요"

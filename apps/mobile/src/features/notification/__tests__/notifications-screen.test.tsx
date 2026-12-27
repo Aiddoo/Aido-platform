@@ -15,7 +15,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import NotificationsScreen from '../../../../app/(app)/(tabs)/(me,memos,todos)/notifications/index';
+import NotificationsScreen from '../../../../app/(app)/(tabs)/(me,todos)/notifications/index';
 import {
   createMarkReadResponseDto,
   createNotificationInboxResponseDto,

@@ -58,12 +58,11 @@ const LOADING_SUMMARY_LINE_COUNT = 3;
 const KEY_POINT_HINT_HEIGHT = 116;
 
 interface VoiceNoteResultProps {
-  onMemoChanged: () => void;
   /** 할 일 카드 칸. 좁은 화면은 할 일 탭에, 넓은 화면은 오른쪽 칸에 둔다. 조회 경계는 화면이 감싸 넘긴다 */
   planTodos: ReactNode;
 }
 
-export function VoiceNoteResult({ onMemoChanged, planTodos }: VoiceNoteResultProps) {
+export function VoiceNoteResult({ planTodos }: VoiceNoteResultProps) {
   const [tab, setTab] = useView('tab', voiceNoteTabSchema);
   const accountId = useSuspenseMyAccountId();
   const note = useCurrentVoiceNote(accountId);
@@ -76,7 +75,7 @@ export function VoiceNoteResult({ onMemoChanged, planTodos }: VoiceNoteResultPro
   return (
     <VStack flex={1} gap={12}>
       <Stack.Screen options={{ title: '' }} />
-      <VoiceNoteToolbar onMemoChanged={onMemoChanged} />
+      <VoiceNoteToolbar />
       <VoiceNoteResult.Title />
       <VoiceNotePlayerBar
         player={player}

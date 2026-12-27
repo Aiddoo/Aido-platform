@@ -36,7 +36,6 @@ import { Pressable, Text } from 'react-native';
 import { match } from 'ts-pattern';
 
 import { unstable_settings as myPageTabSettings } from '../../../app/(app)/(tabs)/(me)/_layout';
-import { unstable_settings as memoTabSettings } from '../../../app/(app)/(tabs)/(memos)/_layout';
 import { unstable_settings as feedTabSettings } from '../../../app/(app)/(tabs)/(todos)/_layout';
 import { unstable_settings as tabsSettings } from '../../../app/(app)/(tabs)/_layout';
 import { unstable_settings as appSettings } from '../../../app/(app)/_layout';
@@ -71,7 +70,7 @@ const SECOND_TODO_RESPONSE: PushNotificationResponse = {
 
 const READ_OK = ok(createMarkReadResponseDto());
 
-/** 세 탭이 함께 쓰는 화면 중 알림이 여는 것 */
+/** 두 탭이 함께 쓰는 화면 중 알림이 여는 것 */
 const SHARED_TAB_SCREENS = [
   'friends/index',
   'friends/invite/index',
@@ -90,7 +89,7 @@ const PAGINATION = {
   size: 30,
 };
 
-type TabGroup = '(todos)' | '(memos)' | '(me)';
+type TabGroup = '(todos)' | '(me)';
 
 /** 알림을 연 뒤의 자리 */
 interface Landing {
@@ -110,7 +109,7 @@ function aboveTabs(pathname: string): { cold: Landing; warm: Landing } {
   return { cold: landing, warm: landing };
 }
 
-/** 세 탭이 함께 쓰는 화면. 콜드는 마이 탭에 열려 아래에 내 정보 메뉴가 깔리고, 웜은 보던 탭(할 일) 위에 쌓인다 */
+/** 두 탭이 함께 쓰는 화면. 콜드는 마이 탭에 열려 아래에 내 정보 메뉴가 깔리고, 웜은 보던 탭(할 일) 위에 쌓인다 */
 function sharedScreen(pathname: string): { cold: Landing; warm: Landing } {
   return {
     cold: { pathname, tab: '(me)', back: '/mypage' },
@@ -124,8 +123,6 @@ const FEED_TAB_ROOT = { cold: FEED_ROOT, warm: FEED_ROOT };
 const WARM_STARTS = [
   ['/feed', '(todos)', null],
   ['/feed', '(todos)', '/todo/new'],
-  ['/memo', '(memos)', null],
-  ['/memo', '(memos)', '/todo/new'],
   ['/mypage', '(me)', null],
   ['/mypage', '(me)', '/todo/new'],
 ] as const;
@@ -317,7 +314,7 @@ async function setup({
     seeds: { authSessionStore },
   });
 
-  // 앱과 같은 탭 모양: 탭 위 Stack, 탭마다 Stack과 anchor, 세 탭이 함께 쓰는 화면(app/(app)/(tabs))
+  // 앱과 같은 탭 모양: 탭 위 Stack, 탭마다 Stack과 anchor, 두 탭이 함께 쓰는 화면(app/(app)/(tabs))
   const routes = {
     _layout: AuthGateLayout,
     index: RootIndex,
@@ -331,23 +328,17 @@ async function setup({
       default: () => (
         <Tabs backBehavior="initialRoute" screenOptions={{ headerShown: false, lazy: false }}>
           <Tabs.Screen name="(todos)" />
-          <Tabs.Screen name="(memos)" />
           <Tabs.Screen name="(me)" />
         </Tabs>
       ),
       unstable_settings: tabsSettings,
     },
     '(app)/(tabs)/(todos)/_layout': createStackLayoutRoute(feedTabSettings),
-    '(app)/(tabs)/(memos)/_layout': createStackLayoutRoute(memoTabSettings),
     '(app)/(tabs)/(me)/_layout': createStackLayoutRoute(myPageTabSettings),
     '(app)/(tabs)/(todos)/feed/index': FeedScreen,
-    '(app)/(tabs)/(memos)/memo/index': createScreen('memo'),
     '(app)/(tabs)/(me)/mypage/index': createScreen('mypage'),
     ...Object.fromEntries(
-      SHARED_TAB_SCREENS.map((name) => [
-        `(app)/(tabs)/(me,memos,todos)/${name}`,
-        createScreen(name),
-      ]),
+      SHARED_TAB_SCREENS.map((name) => [`(app)/(tabs)/(me,todos)/${name}`, createScreen(name)]),
     ),
     '(app)/nudges/[nudgeId]': createScreen('nudge'),
     '(app)/suggestions/index': createScreen('suggestions'),

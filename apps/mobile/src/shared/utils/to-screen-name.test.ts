@@ -19,7 +19,7 @@ describe('toScreenName', () => {
   it.each([
     [['(app)', '(tabs)', 'feed'], '/feed'],
     [['(auth)', 'login'], '/login'],
-    [['(app)', 'memo', '[memoId]', 'index'], '/memo/[memoId]'],
+    [['(app)', 'todo', '[todoId]', 'index'], '/todo/[todoId]'],
     [['(app)', 'settings', 'notifications', 'index'], '/settings/notifications'],
   ] as const)('그룹과 index는 URL처럼 빼서 %p를 %p로 만든다', (segments, expected) => {
     // When

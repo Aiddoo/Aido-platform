@@ -43,13 +43,12 @@ export function createPlanReviewDraft(plan: VoicePlan): PlanReviewDraft {
 
 /** 기기에 남긴 초안의 카드로 저장에 쓸 계획을 다시 만든다. 어느 화면의 계획인지는 부르는 쪽이 안다 */
 export function createDraftVoicePlan(
-  { planId, source, sourceMemoId }: Pick<VoicePlan, 'planId' | 'source' | 'sourceMemoId'>,
+  { planId, source }: Pick<VoicePlan, 'planId' | 'source'>,
   draft: PlanReviewDraft,
 ): VoicePlan {
   return {
     planId,
     source,
-    sourceMemoId,
     actions: PlanReviewDraftPolicy.getPlannedActions(draft.form.actions),
     omittedTodoCount: draft.omittedTodoCount,
   };

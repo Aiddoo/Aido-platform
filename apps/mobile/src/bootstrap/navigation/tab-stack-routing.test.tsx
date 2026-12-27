@@ -16,7 +16,6 @@ import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { Pressable, Text } from 'react-native';
 
 import * as MyPageTabLayout from '../../../app/(app)/(tabs)/(me)/_layout';
-import * as MemoTabLayout from '../../../app/(app)/(tabs)/(memos)/_layout';
 import * as FeedTabLayout from '../../../app/(app)/(tabs)/(todos)/_layout';
 import { unstable_settings as tabsSettings } from '../../../app/(app)/(tabs)/_layout';
 import * as NativeIntent from '../../../app/+native-intent';
@@ -36,7 +35,7 @@ Object.assign(jest.requireMock<Record<string, unknown>>('expo-linking'), {
   },
 });
 
-const SHARED_TAB_DIRECTORY = join(__dirname, '../../../app/(app)/(tabs)/(me,memos,todos)');
+const SHARED_TAB_DIRECTORY = join(__dirname, '../../../app/(app)/(tabs)/(me,todos)');
 
 /** 탭마다 함께 쓰는 화면 파일. 화면을 더해도 이 테스트를 고치지 않게 폴더에서 읽는다 */
 const SHARED_ROUTES = findRouteFiles(SHARED_TAB_DIRECTORY)
@@ -51,8 +50,16 @@ const SHARED_ROUTES = findRouteFiles(SHARED_TAB_DIRECTORY)
 /** 1.15.1까지 공개한 탭 첫 화면 경로와 그 탭. 푸시·위젯·링크·기기에 남은 href가 쓰는 외부 계약이라 줄을 지우거나 바꾸지 않는다 */
 const PUBLIC_TAB_ROOT_PATHS = [
   ['/feed?date=today', 'feed', '(todos)'],
-  ['/memo', 'memo', '(memos)'],
   ['/mypage', 'mypage/index', '(me)'],
+] as const;
+
+/** 1.19.x까지 열리던 메모 주소와 이제 여는 화면. 이미 나간 링크라 줄을 지우지 않는다 */
+const RETIRED_MEMO_PATHS = [
+  ['memo', '/feed', 'feed'],
+  ['memo/create', '/feed', 'feed'],
+  ['memo/12', '/feed', 'feed'],
+  ['memo/12/ai-review', '/feed', 'feed'],
+  ['memo?startVoiceNote=1', '/voice-notes/record', 'voice-note-record'],
 ] as const;
 
 /**
@@ -113,15 +120,6 @@ function countTabBundles(routes: readonly StateRoute[]): number {
   );
 }
 
-function MemoScreen() {
-  return (
-    <>
-      <Text testID="memo">memo</Text>
-      <QueryErrorActions.Inquiry />
-    </>
-  );
-}
-
 function PaywallScreen() {
   const openSubscriptionInquiry = useOpenSubscriptionInquiry();
 
@@ -149,7 +147,6 @@ function PaywallScreen() {
  */
 const INQUIRY_SHEETS = [
   ['/todo/new', '/feed', '(todos)', '/feed'],
-  ['/todo/new', '/memo', '(memos)', '/memo'],
   ['/todo/1/edit', '/feed', '(todos)', '/feed'],
   ['/todo/1/actions', '/feed', '(todos)', '/feed'],
   ['/todo/1/actions', '/todo/1', '(todos)', '/feed'],
@@ -172,8 +169,6 @@ const INQUIRY_SHEETS = [
 const WARM_STARTS = [
   ['/feed', '(todos)', null],
   ['/feed', '(todos)', '/todo/new'],
-  ['/memo', '(memos)', null],
-  ['/memo', '(memos)', '/todo/new'],
   ['/mypage', '(me)', null],
   ['/mypage', '(me)', '/todo/new'],
 ] as const;
@@ -232,9 +227,12 @@ function FeedScreen() {
   const openMyInvite = useOpenMyInvite();
 
   return (
-    <Pressable accessibilityRole="button" onPress={() => openMyInvite('friend_strip_empty')}>
-      <Text testID="feed">초대하기</Text>
-    </Pressable>
+    <>
+      <Pressable accessibilityRole="button" onPress={() => openMyInvite('friend_strip_empty')}>
+        <Text testID="feed">초대하기</Text>
+      </Pressable>
+      <QueryErrorActions.Inquiry />
+    </>
   );
 }
 
@@ -261,7 +259,7 @@ function toPathname(url: string) {
 
 async function renderApp(initialUrl: string) {
   const sharedScreens = Object.fromEntries(
-    SHARED_ROUTES.map((name) => [`(app)/(tabs)/(me,memos,todos)/${name}`, createScreen(name)]),
+    SHARED_ROUTES.map((name) => [`(app)/(tabs)/(me,todos)/${name}`, createScreen(name)]),
   );
   const routes = {
     '+native-intent': NativeIntent,
@@ -275,23 +273,21 @@ async function renderApp(initialUrl: string) {
       default: () => (
         <Tabs backBehavior="initialRoute" screenOptions={{ headerShown: false, lazy: false }}>
           <Tabs.Screen name="(todos)" options={{ tabBarButtonTestID: 'tab-feed' }} />
-          <Tabs.Screen name="(memos)" options={{ tabBarButtonTestID: 'tab-memo' }} />
           <Tabs.Screen name="(me)" options={{ tabBarButtonTestID: 'tab-mypage' }} />
         </Tabs>
       ),
       unstable_settings: tabsSettings,
     },
     '(app)/(tabs)/(todos)/_layout': FeedTabLayout,
-    '(app)/(tabs)/(memos)/_layout': MemoTabLayout,
     '(app)/(tabs)/(me)/_layout': MyPageTabLayout,
     '(app)/(tabs)/(todos)/feed/index': FeedScreen,
-    '(app)/(tabs)/(memos)/memo/index': MemoScreen,
     '(app)/(tabs)/(me)/mypage/index': createScreen('mypage/index'),
     '(app)/(tabs)/(todos)/search/index': createScreen('search'),
     ...sharedScreens,
     '(app)/todo/[todoId]/index': createScreen('todo'),
     '(app)/nudges/[nudgeId]': createScreen('nudge'),
     '(app)/whats-new/index': createScreen('whats-new'),
+    '(app)/voice-notes/record': createScreen('voice-note-record'),
     '(app)/paywall': PaywallScreen,
     '(app)/todo/new': InquirySheet,
     '(app)/todo/[todoId]/edit': InquirySheet,
@@ -371,44 +367,21 @@ describe('탭 Stack 라우팅', () => {
       expect(route.getPathname()).toBe('/feed');
     });
 
-    it('메모 탭에서 연 탭 화면은 메모 탭에 쌓이고 뒤로 가면 메모다', async () => {
-      // Given
-      const route = await renderApp('/memo');
-
-      // When
-      await act(() => router.push('/settings/subscription'));
-
-      // Then
-      expect(route.getSegments()).toEqual([
-        '(app)',
-        '(tabs)',
-        '(memos)',
-        'settings',
-        'subscription',
-      ]);
-
-      // When
-      await act(() => router.back());
-
-      // Then
-      expect(route.getPathname()).toBe('/memo');
-    });
-
     it('탭 안 오류 문의는 그 탭에 쌓고 뒤로 가면 보던 화면이다', async () => {
       // Given
-      const route = await renderApp('/memo');
+      const route = await renderApp('/feed');
 
       // When
       await act(async () => fireEvent.press(screen.getByTestId('query-error-inquiry')));
 
       // Then
-      expect(route.getSegments()).toEqual(['(app)', '(tabs)', '(memos)', 'settings', 'inquiry']);
+      expect(route.getSegments()).toEqual(['(app)', '(tabs)', '(todos)', 'settings', 'inquiry']);
 
       // When
       await act(() => router.back());
 
       // Then
-      expect(route.getPathname()).toBe('/memo');
+      expect(route.getPathname()).toBe('/feed');
     });
 
     it('마이 탭에서 연 화면은 마이 탭에 쌓이고 뒤로 가면 내 정보 메뉴다', async () => {
@@ -519,6 +492,30 @@ describe('탭 Stack 라우팅', () => {
       },
     );
 
+    it.each(RETIRED_MEMO_PATHS)(
+      '없어진 메모 주소 %s는 %s를 열고 뒤로 가도 할 일 화면이다',
+      async (url, pathname, routeName) => {
+        // When
+        const route = await renderApp(
+          NativeIntent.redirectSystemPath({ path: `${ENV.SCHEME}://${url}`, initial: true }),
+        );
+
+        // Then
+        expect(route.getPathname()).toBe(pathname);
+        expect(screen.getByTestId(routeName)).toBeTruthy();
+
+        // When
+        await act(async () => {
+          if (router.canGoBack()) {
+            router.back();
+          }
+        });
+
+        // Then
+        expect(route.getPathname()).toBe('/feed');
+      },
+    );
+
     it.each(PUBLIC_SHARED_TAB_PATHS)(
       '%s는 URL 그대로 마이 탭에 열리고 뒤로 가면 내 정보 메뉴다',
       async (url, routeName) => {
@@ -579,6 +576,23 @@ describe('탭 Stack 라우팅', () => {
       expect(route.getSegments()).toEqual(['(app)', '(tabs)', '(todos)', 'friends', 'search']);
     });
 
+    it.each(RETIRED_MEMO_PATHS)(
+      '없어진 메모 주소 %s는 마이 탭 시트 위에서 열어도 %s를 열고 탭 묶음을 두 겹 쌓지 않는다',
+      async (url, pathname, routeName) => {
+        // Given
+        const route = await renderApp('/mypage');
+        await act(() => router.push('/todo/new'));
+
+        // When
+        await act(async () => emitSystemUrl(`${ENV.SCHEME}://${url}`));
+
+        // Then
+        expect(route.getPathname()).toBe(pathname);
+        expect(screen.getByTestId(routeName)).toBeTruthy();
+        expect(countTabBundles(route.getRouterState()?.routes ?? [])).toBe(1);
+      },
+    );
+
     it.each(WARM_CASES)(
       '%s 탭(%s, 시트 %s)에서 %s로 연 함께 쓰는 화면은 그 탭에 열리고 뒤로 가면 탭 첫 화면이다',
       async (startUrl, tabGroup, sheetUrl, _entryName, enter, pathname) => {
@@ -606,30 +620,30 @@ describe('탭 Stack 라우팅', () => {
     );
 
     it.each(SHARED_ROUTES)(
-      '함께 쓰는 화면 파일(%s)은 메모 탭 시트 위에서 링크로 열어도 메모 탭에 열린다',
+      '함께 쓰는 화면 파일(%s)은 할 일 탭 시트 위에서 링크로 열어도 할 일 탭에 열린다',
       async (routeName) => {
         // Given
-        const route = await renderApp('/memo');
+        const route = await renderApp('/feed');
         await act(() => router.push('/todo/new'));
 
         // When
         await act(async () => emitSystemUrl(`${ENV.SCHEME}:/${toSampleUrl(routeName)}`));
 
         // Then
-        expect(route.getSegments()[2]).toBe('(memos)');
+        expect(route.getSegments()[2]).toBe('(todos)');
         expect(screen.getByTestId(routeName)).toBeTruthy();
 
         // When
         await act(() => router.back());
 
         // Then
-        expect(route.getPathname()).toBe('/memo');
+        expect(route.getPathname()).toBe('/feed');
       },
     );
 
     it('한 탭에만 있는 화면(위젯의 피드)은 시트 위에서 열어도 그 화면의 탭으로 바뀐다', async () => {
       // Given
-      const route = await renderApp('/memo');
+      const route = await renderApp('/mypage');
       await act(() => router.push('/todo/new'));
 
       // When
@@ -643,7 +657,7 @@ describe('탭 Stack 라우팅', () => {
 
     it('탭 위 화면(새 기능 소개)은 이름이 함께 쓰는 화면과 겹쳐도 탭 위에 연다', async () => {
       // Given
-      const route = await renderApp('/memo');
+      const route = await renderApp('/feed');
       await act(() => router.push('/todo/new'));
 
       // When
@@ -681,17 +695,6 @@ describe('탭 Stack 라우팅', () => {
       expect(route.getPathname()).toBe('/feed');
     });
 
-    it('메모 탭 종으로 연 알림함은 메모 탭에 쌓인다', async () => {
-      // Given
-      const route = await renderApp('/memo');
-
-      // When
-      await act(() => router.navigate('/notifications'));
-
-      // Then
-      expect(route.getSegments()).toEqual(['(app)', '(tabs)', '(memos)', 'notifications']);
-    });
-
     it('알림함 행이 연 할 일 상세는 탭 위에 열리고 뒤로 가면 알림함이다', async () => {
       // Given
       const route = await renderApp('/feed');
@@ -713,66 +716,66 @@ describe('탭 Stack 라우팅', () => {
 
     it('콕 상세(탭 위)에서 알림함으로 돌아가면 콕 상세를 닫고 아래 보던 탭의 알림함을 연다', async () => {
       // Given
-      const route = await renderApp('/memo');
+      const route = await renderApp('/feed');
       await act(() => router.push({ pathname: '/nudges/[nudgeId]', params: { nudgeId: 7 } }));
 
       // When
       await act(() => dismissToTab('/notifications'));
 
       // Then
-      expect(route.getSegments()).toEqual(['(app)', '(tabs)', '(memos)', 'notifications']);
+      expect(route.getSegments()).toEqual(['(app)', '(tabs)', '(todos)', 'notifications']);
       expect(countTabBundles(route.getRouterState()?.routes ?? [])).toBe(1);
 
       // When
       await act(() => router.back());
 
       // Then
-      expect(route.getPathname()).toBe('/memo');
+      expect(route.getPathname()).toBe('/feed');
     });
   });
 
   describe('탭 위 화면은 탭을 새로 쌓지 않고 아래 탭 묶음으로 돌아간다', () => {
     it('결제 모달에서 리포트로 떠나면 모달을 닫고 아래 보던 탭에 연다', async () => {
       // Given
-      const route = await renderApp('/memo');
+      const route = await renderApp('/feed');
       await act(() => router.push('/paywall'));
 
       // When
       await act(() => dismissToTab('/reports'));
 
       // Then
-      expect(route.getSegments()).toEqual(['(app)', '(tabs)', '(memos)', 'reports']);
+      expect(route.getSegments()).toEqual(['(app)', '(tabs)', '(todos)', 'reports']);
       expect(countTabBundles(route.getRouterState()?.routes ?? [])).toBe(1);
 
       // When
       await act(() => router.back());
 
       // Then
-      expect(route.getPathname()).toBe('/memo');
+      expect(route.getPathname()).toBe('/feed');
     });
 
     it('결제 모달에서 연 결제 문의는 모달을 닫고 아래 보던 탭에서 연다', async () => {
       // Given
-      const route = await renderApp('/memo');
+      const route = await renderApp('/feed');
       await act(() => router.push('/paywall'));
 
       // When
       await act(async () => fireEvent.press(screen.getByRole('button', { name: '결제 문의' })));
 
       // Then
-      expect(route.getSegments()).toEqual(['(app)', '(tabs)', '(memos)', 'settings', 'inquiry']);
+      expect(route.getSegments()).toEqual(['(app)', '(tabs)', '(todos)', 'settings', 'inquiry']);
       expect(countTabBundles(route.getRouterState()?.routes ?? [])).toBe(1);
 
       // When
       await act(() => router.back());
 
       // Then
-      expect(route.getPathname()).toBe('/memo');
+      expect(route.getPathname()).toBe('/feed');
     });
 
     it('결제 모달의 오류 문의도 탭 묶음을 두 겹 쌓지 않는다', async () => {
       // Given
-      const route = await renderApp('/memo');
+      const route = await renderApp('/feed');
       await act(() => router.push('/paywall'));
 
       // When

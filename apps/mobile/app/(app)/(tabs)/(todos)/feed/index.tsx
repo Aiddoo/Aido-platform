@@ -10,6 +10,7 @@ import { TodoCommentPane } from '@src/features/engagement/comment/components/tod
 import { TodoCommentTitleBar } from '@src/features/engagement/comment/components/todo-comment-title-bar';
 import { TodoDetailSummary } from '@src/features/engagement/comment/components/todo-detail-summary';
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
+import { MemoExportNotice } from '@src/features/notes/memo/components/memo-export-notice';
 import { NotificationBellToolbar } from '@src/features/notification/components/notification-bell-toolbar';
 import { PushPermissionNotice } from '@src/features/notification/components/push-permission-notice';
 import { useIsPushReminderOff } from '@src/features/notification/hooks/use-is-push-reminder-off';
@@ -258,6 +259,8 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowSuggestionHint }:
         </Box>
 
         <Spacing size={20} />
+
+        <MemoExportNotice className="mx-4 mb-3" />
 
         {/* 할 일이 없는 계정만 보는 안내라 로딩·실패 때 자리를 잡지 않는다 */}
         <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>

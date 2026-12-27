@@ -31,7 +31,6 @@ beforeEach(() => {
 
 interface ProbeProps {
   seedDraftId?: string;
-  entry?: 'memo_tab' | 'quick_voice_upgrade';
   maxSeconds: number | null;
   onLimitReached: () => void;
   onFinished: (draftId: string) => void;
@@ -42,6 +41,7 @@ function RecordingProbe(props: ProbeProps) {
   const [recording, recorder] = useVoiceNoteRecording({
     accountId: ACCOUNT_ID,
     locale: 'ko-KR',
+    entry: 'quick_voice_upgrade',
     ...props,
   });
 
@@ -369,7 +369,6 @@ describe('useVoiceNoteRecording', () => {
     await renderScreen(
       <RecordingProbe
         seedDraftId="seed-1"
-        entry="quick_voice_upgrade"
         maxSeconds={null}
         onLimitReached={jest.fn()}
         onFinished={jest.fn()}

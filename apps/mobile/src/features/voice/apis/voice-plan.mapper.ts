@@ -73,7 +73,6 @@ export function toVoicePlan(
   return voicePlanSchema.parse({
     planId,
     source,
-    sourceMemoId: null,
     actions: known,
     omittedTodoCount,
   });
@@ -130,25 +129,21 @@ const APPLY_SOURCE = {
   'quick-voice': 'QUICK_VOICE',
   'quick-text': 'QUICK_TEXT',
   'voice-note': 'VOICE_NOTE',
-  memo: 'MEMO',
 } as const satisfies Record<VoicePlanSource, ApplyActionPlanRequest['source']>;
 
 interface ApplyActionPlanInput {
   source: VoicePlanSource;
   actions: readonly PlannedAction[];
   fallbackCategoryId: number;
-  sourceMemoId: number | null;
 }
 
 export function toApplyActionPlanRequest({
   source,
   actions,
   fallbackCategoryId,
-  sourceMemoId,
 }: ApplyActionPlanInput): ApplyActionPlanRequest {
   return {
     source: APPLY_SOURCE[source],
-    ...(sourceMemoId != null && { sourceMemoId }),
     actions: actions.map((action) => toApplyAction(action, fallbackCategoryId)),
   };
 }

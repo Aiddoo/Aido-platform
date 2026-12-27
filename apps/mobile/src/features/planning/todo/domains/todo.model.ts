@@ -69,7 +69,7 @@ export const todoEditableFieldsSchema = todoScheduleSchema.omit({ repeat: true }
 /** 고친 칸만 담는다. 없는 칸은 서버가 그대로 두고 null은 비운다 */
 export type TodoFieldChanges = Partial<z.infer<typeof todoEditableFieldsSchema>>;
 
-// 메모·캘린더 일정처럼 긴 글에서 한 줄 제목을 만든다. 서버 제목 한도까지 담고 글자를 반으로 자르지 않는다
+// 캘린더 일정처럼 긴 글에서 한 줄 제목을 만든다. 서버 제목 한도까지 담고 글자를 반으로 자르지 않는다
 export function createTodoTitle(text: string): string {
   return truncateGraphemes(createSingleLineTitle(text), TODO_LIMITS.TITLE_MAX_LENGTH);
 }

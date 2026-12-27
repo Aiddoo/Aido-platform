@@ -15,7 +15,7 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 
-import InquiryScreen from '../../../../../app/(app)/(tabs)/(me,memos,todos)/settings/inquiry';
+import InquiryScreen from '../../../../../app/(app)/(tabs)/(me,todos)/settings/inquiry';
 import { createInquiryApiError, createInquiryResponseDto } from './inquiry.fixtures';
 
 const CONTENT = '앱에서 할 일 추가 시 오류가 발생합니다.';

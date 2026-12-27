@@ -10,8 +10,6 @@ import { createPreference } from '@src/features/identity/preference/__tests__/pr
 import { PREFERENCE_QUERY_KEYS } from '@src/features/identity/preference/queries/preference-query-keys';
 import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
-import { createMemo } from '@src/features/notes/memo/__tests__/memo.fixtures';
-import { MEMO_QUERY_KEYS } from '@src/features/notes/memo/queries/memo-query-keys';
 import { createTodoCategoryWithCount } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { TODO_CATEGORY_QUERY_KEYS } from '@src/features/planning/category/queries/todo-category-query-keys';
 import { createTodoDto } from '@src/features/planning/todo/__tests__/todo.fixtures';
@@ -53,7 +51,6 @@ const planDraftWithTodo = createPlanReviewDraft(
   voicePlanSchema.parse({
     planId: DRAFT_ID,
     source: 'voice-note',
-    sourceMemoId: null,
     omittedTodoCount: 0,
     actions: [
       {
@@ -77,7 +74,6 @@ const emptyPlanDraft = createPlanReviewDraft(
   voicePlanSchema.parse({
     planId: DRAFT_ID,
     source: 'voice-note',
-    sourceMemoId: null,
     omittedTodoCount: 0,
     actions: [],
   }),
@@ -158,7 +154,6 @@ const planDraftWithThreeTodos = createPlanReviewDraft(
   voicePlanSchema.parse({
     planId: DRAFT_ID,
     source: 'voice-note',
-    sourceMemoId: null,
     omittedTodoCount: 0,
     actions: [
       createPlanTodoAction({ actionId: 'todo-1', title: '운동' }),
@@ -281,38 +276,6 @@ describe('VoiceNoteRoute', () => {
       // Then
       expect(await screen.findByRole('button', { name: '메모로 저장했어요' })).toBeDisabled();
       expect(httpClient.post.mock.calls[0]?.[0]).toBe('v1/action-plans/apply');
-    });
-
-    it('메모로 저장하면 메모 목록과 개수 한도를 다시 읽는다', async () => {
-      // Given
-      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      const { httpClient, queryClient } = await renderVoiceNote({
-        digest: createVoiceNoteDigest({ keyPoints: [] }),
-        planDraft: emptyPlanDraft,
-      });
-      queryClient.setQueryData(MEMO_QUERY_KEYS.list(), {
-        pages: [{ items: [], nextCursor: null }],
-        pageParams: [undefined],
-      });
-      queryClient.setQueryData(MEMO_QUERY_KEYS.resourceLimit(), {
-        currentCount: 0,
-        maxPerUser: 100,
-      });
-      httpClient.post.mockResolvedValue(
-        ok({
-          todos: [],
-          memo: { ...createMemo(), userId: 'clz7x5p8k0001qz0z8z8z8z8z', sortOrder: 0 },
-        }),
-      );
-
-      // When
-      await user.press(await screen.findByRole('button', { name: '메모로 저장' }));
-
-      // Then
-      await waitFor(() =>
-        expect(queryClient.getQueryState(MEMO_QUERY_KEYS.list())?.isInvalidated).toBe(true),
-      );
-      expect(queryClient.getQueryState(MEMO_QUERY_KEYS.resourceLimit())?.isInvalidated).toBe(true);
     });
 
     it('메모로 저장에 실패하면 저장한 것으로 바뀌지 않고 같은 키로 다시 저장할 수 있다', async () => {
