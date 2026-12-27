@@ -284,7 +284,7 @@ function PlanReviewTodoItem({
   const reminderLabel = formatReminder(todo);
 
   const handlePress = () =>
-    openKeyboardSheet(({ isOpen, onOpenChange }) => (
+    openKeyboardSheet(({ isOpen, onOpenChange, close }) => (
       // 안쪽 조회는 칩마다 자기 경계가 받아 여기는 렌더 오류만 닿는다. 루트 overlay라 앱 경계까지 올리지 않는다
       <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
         <PlanTodoEditBottomSheet
@@ -294,7 +294,7 @@ function PlanReviewTodoItem({
           onOpenChange={onOpenChange}
           onConfirm={(edited) => {
             onChange(edited);
-            onOpenChange(false);
+            close();
           }}
         />
       </QueryErrorBoundary>

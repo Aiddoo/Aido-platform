@@ -16,12 +16,13 @@ export function useOpenTodoNudge() {
     if (gate.promptIfBlocked()) {
       return;
     }
-    openKeyboardSheet(({ isOpen, onOpenChange }) => (
+    openKeyboardSheet(({ isOpen, onOpenChange, close }) => (
       <NudgeBottomSheet
         receiver={receiver}
         todo={todo}
         isOpen={isOpen}
         onOpenChange={onOpenChange}
+        onSent={close}
       />
     ));
   };

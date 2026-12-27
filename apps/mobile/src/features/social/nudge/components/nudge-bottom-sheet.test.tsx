@@ -1,6 +1,7 @@
 import '@src/shared/i18n/init';
 import { ErrorCode } from '@aido/api/errors';
-import { fail } from '@src/core/errors/result';
+import type { ApiError } from '@src/core/errors/api-error';
+import { fail, ok, type Result } from '@src/core/errors/result';
 import {
   createEntitlementSnapshot,
   createLimitApiError,
@@ -17,37 +18,61 @@ import {
   createTestQueryClient,
 } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { createSendNudgeResponseDto } from '../__tests__/todo-nudge.fixtures';
 import { NudgeBottomSheet } from './nudge-bottom-sheet';
 
+async function renderNudgeSheet({ response }: { response: Result<unknown, ApiError> }) {
+  const httpClient = createHttpClientStub();
+  httpClient.post.mockResolvedValue(response);
+  const haptics = createHapticsGatewayStub();
+  const errorReporter = createErrorReporterStub();
+  const queryClient = createTestQueryClient({
+    defaultOptions: { queries: { staleTime: Infinity } },
+  });
+  queryClient.setQueryData(ENTITLEMENT_QUERY_KEYS.snapshot(), createEntitlementSnapshot());
+  queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser({ id: 'account-1' }));
+  const onOpenChange = jest.fn();
+  const onSent = jest.fn();
+  await renderScreen(
+    <NudgeBottomSheet
+      receiver={{ id: 'friend-1', displayName: '민지' }}
+      todo={{ id: 1, title: '운동' }}
+      isOpen
+      onOpenChange={onOpenChange}
+      onSent={onSent}
+    />,
+    {
+      di: createTestDi({ ports: { httpClient, haptics, errorReporter, queryClient } }),
+      withOverlay: true,
+      withLocalDate: true,
+    },
+  );
+  return { haptics, errorReporter, onOpenChange, onSent };
+}
+
 describe('NudgeBottomSheet', () => {
+  it('보내면 부른 쪽에 알려 시트를 내리게 하고, 떠 있는 시트를 지우라고 하지 않는다', async () => {
+    // Given
+    const { onOpenChange, onSent } = await renderNudgeSheet({
+      response: ok(createSendNudgeResponseDto()),
+    });
+
+    // When
+    await fireEvent.press(await screen.findByText('응원 보내기'));
+
+    // Then
+    await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it('콕 한도에 막히면 한도 시트와 햅틱 한 번만 보이고 전역 토스트를 더하지 않으며 시트를 닫지 않는다', async () => {
     // Given
     const limitError = createLimitApiError(ErrorCode.NUDGE_1101);
-    const httpClient = createHttpClientStub();
-    httpClient.post.mockResolvedValue(fail(limitError));
-    const haptics = createHapticsGatewayStub();
-    const errorReporter = createErrorReporterStub();
-    const queryClient = createTestQueryClient({
-      defaultOptions: { queries: { staleTime: Infinity } },
+    const { haptics, errorReporter, onOpenChange, onSent } = await renderNudgeSheet({
+      response: fail(limitError),
     });
-    queryClient.setQueryData(ENTITLEMENT_QUERY_KEYS.snapshot(), createEntitlementSnapshot());
-    queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser({ id: 'account-1' }));
-    const onOpenChange = jest.fn();
-    await renderScreen(
-      <NudgeBottomSheet
-        receiver={{ id: 'friend-1', displayName: '민지' }}
-        todo={{ id: 1, title: '운동' }}
-        isOpen
-        onOpenChange={onOpenChange}
-      />,
-      {
-        di: createTestDi({ ports: { httpClient, haptics, errorReporter, queryClient } }),
-        withOverlay: true,
-        withLocalDate: true,
-      },
-    );
 
     // When
     await fireEvent.press(await screen.findByText('응원 보내기'));
@@ -60,5 +85,6 @@ describe('NudgeBottomSheet', () => {
     expect(haptics.notify).toHaveBeenCalledWith('error');
     expect(errorReporter.captureException).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(onSent).not.toHaveBeenCalled();
   });
 });
