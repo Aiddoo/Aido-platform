@@ -9,9 +9,9 @@ import type { HttpClient } from '@src/core/ports/http-client';
 import { parseApiResponse } from '@src/shared/errors/parse-api-response';
 
 import type { TodoCategoryDeletionPlan } from '../domains/todo-category-deletion.model';
-import type { TodoCategoryFormValues } from '../schemas/todo-category-form.schema';
 import type {
   TodoCategoryChange,
+  TodoCategoryCreation,
   TodoCategoryReorder,
 } from '../schemas/todo-category-request.schema';
 import { deleteTodoCategoryEnvelopeSchema } from '../schemas/todo-category-response.schema';
@@ -38,7 +38,7 @@ export class TodoCategoryApi {
       '[TodoCategoryApi] Invalid getCategories response',
     );
 
-  createCategory = async (input: TodoCategoryFormValues) =>
+  createCategory = async (input: TodoCategoryCreation) =>
     parseApiResponse(
       await this.#httpClient.post('v1/todo-categories', input),
       createTodoCategoryResponseSchema,

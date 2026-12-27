@@ -2,6 +2,8 @@ import type { TodoCategoryIcon } from '@aido/api/vocabulary';
 
 /** 그림을 그리는 좌표계의 한 변 */
 export const CATEGORY_ICON_VIEW_SIZE = 24;
+/** 100×100 물결 도장 안에서 그림이 놓이는 자리와 한 변 */
+export const CATEGORY_ICON_IN_SCALLOP = { offset: 19, size: 62 } as const;
 
 /** ink는 그림 색, hole은 파낸 자리라 바탕(카테고리) 색이다 */
 type CategoryIconTone = 'ink' | 'hole';
@@ -12,7 +14,7 @@ export interface CategoryIconPath {
   stroke?: CategoryIconTone;
   strokeWidth?: number;
   /** 바탕 끝까지 가로지르는 선만 끝을 자른다. 나머지 선 끝은 둥글다 */
-  strokeLinecap?: 'butt';
+  strokeLinecap?: 'butt' | 'round';
 }
 
 export const CATEGORY_ICON_PATHS = {

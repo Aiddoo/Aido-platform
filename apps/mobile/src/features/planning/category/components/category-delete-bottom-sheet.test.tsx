@@ -139,6 +139,21 @@ describe('CategoryDeleteBottomSheet', () => {
     expect(await screen.findAllByText('카테고리를 삭제했어요')).not.toHaveLength(0);
   });
 
+  it('마지막 카테고리는 까닭을 알리고 지울 수 없다', async () => {
+    // Given
+    const { httpClient } = await renderDeleteSheet({
+      categories: [WORKOUT],
+      previews: [ok(createTodoCategoryDeletionPreviewDto({ isLastCategory: true }))],
+    });
+
+    // When
+    await fireEvent.press(await screen.findByTestId('category-delete-confirm'));
+
+    // Then
+    expect(screen.getByText('카테고리는 1개 이상 있어야 해요.')).toBeOnTheScreen();
+    expect(httpClient.delete).not.toHaveBeenCalled();
+  });
+
   it('미리보기 뒤 다른 기기에서 할 일이 생겨 거절되면 다시 받아 옮길지 함께 지울지 고르게 한다', async () => {
     // Given
     await renderDeleteSheet({

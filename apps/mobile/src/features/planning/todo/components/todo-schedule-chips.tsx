@@ -3,7 +3,6 @@ import {
   selectTimeFormat,
   useGetPreferenceQueryOptions,
 } from '@src/features/identity/preference/queries/preference.queries';
-import { CategoryPickForm } from '@src/features/planning/category/components/category-pick-form';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { ANIMATION } from '@src/shared/constants/animation';
@@ -59,6 +58,7 @@ import type { TodoFormValues } from '../schemas/todo-form.schema';
 import { formatTodoPeriod } from '../utils/todo-period.view-model';
 import { TODO_PRIORITY_STYLE } from '../utils/todo-priority.view-model';
 import { formatRepeatSummary } from '../utils/todo-repeat-summary.view-model';
+import { TodoCategoryPicker } from './todo-category-picker';
 import { TodoDatePicker } from './todo-date-picker';
 import {
   getTodoMoreRows,
@@ -567,13 +567,9 @@ function CategoryChip<TValue extends TodoScheduleChipsValue>({
   const handlePress = async () => {
     const categoryId = await openSheet<number>(
       (close) => (
-        <QueryErrorBoundary fallback={CategoryPickForm.Error}>
-          <Suspense fallback={<CategoryPickForm.Loading />}>
-            <CategoryPickForm
-              defaultValue={value.categoryId}
-              onSubmit={close}
-              submitLabel={t('add.submit')}
-            />
+        <QueryErrorBoundary fallback={TodoCategoryPicker.Error}>
+          <Suspense fallback={<TodoCategoryPicker.Loading />}>
+            <TodoCategoryPicker value={value.categoryId} onChange={close} />
           </Suspense>
         </QueryErrorBoundary>
       ),

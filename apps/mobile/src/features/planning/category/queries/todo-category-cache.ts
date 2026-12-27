@@ -51,7 +51,11 @@ export function settleTodoCategoryChange(
     startedWithOthers,
     writeResponse: () =>
       setTodoCategoriesInCache(queryClient, (result) =>
-        TodoCategoriesPolicy.withCategoryChanged(result, saved.id, pick(saved, ['name', 'color'])),
+        TodoCategoriesPolicy.withCategoryChanged(
+          result,
+          saved.id,
+          pick(saved, ['name', 'color', 'icon']),
+        ),
       ),
   });
 }

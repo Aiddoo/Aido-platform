@@ -269,7 +269,27 @@
     "nameLabel": "카테고리 이름",
     "namePlaceholder": "카테고리 이름을 입력해주세요",
     "select": "카테고리 선택",
-    "add": "추가하기"
+    "add": "추가하기",
+    "changeOwnColor": "직접 고른 색 바꾸기",
+    "pickOwnColor": "색 직접 고르기",
+    "hue": "색",
+    "tone": "진하기",
+    "useThisColor": "이 색으로",
+    "delete": "카테고리 삭제",
+    "icon": {
+      "bone": "생선뼈",
+      "cat": "고양이",
+      "paw": "발바닥",
+      "yarn": "실뭉치",
+      "bell": "방울",
+      "bowl": "밥그릇",
+      "can": "통조림",
+      "milk": "우유",
+      "box": "상자",
+      "mouse": "쥐돌이",
+      "wand": "낚싯대",
+      "comb": "빗"
+    }
   },
   "categoryDelete": {
     "title": "‘{{name}}’ 카테고리를 삭제할까요?",

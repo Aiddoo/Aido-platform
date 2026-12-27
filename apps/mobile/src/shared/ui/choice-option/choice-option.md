@@ -7,7 +7,7 @@
 ```tsx
 <RadioGroup value={todoHandling} onValueChange={handleTodoHandlingChange} isDisabled={isPending}>
   <ChoiceOption value="move" title={t('move.title')} description={t('move.description')}>
-    <MoveTargetRow {...moveTargetProps} />
+    <MoveTargetInput {...moveTargetProps} />
   </ChoiceOption>
   <ChoiceOption
     tone="danger"

@@ -172,6 +172,7 @@ export type { ResultProps } from './result/result.types';
 export { RouteBottomSheet } from './route-bottom-sheet/route-bottom-sheet';
 export { SafeAreaScrollView } from './safe-area-scroll-view/safe-area-scroll-view';
 export { ScallopedContainer } from './scalloped-container/scalloped-container';
+export { getScallopedPath, SCALLOP_VIEW_SIZE } from './scalloped-shape/get-scalloped-path';
 export { ScallopedShape } from './scalloped-shape/scalloped-shape';
 export { ScreenSearchInput } from './screen-search-input/screen-search-input';
 export { ScrollFade } from './scroll-fade/scroll-fade';

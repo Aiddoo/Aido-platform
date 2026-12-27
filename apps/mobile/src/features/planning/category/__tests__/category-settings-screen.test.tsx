@@ -1,6 +1,6 @@
 import '@src/shared/i18n/init';
 import { PLAN_CATALOG } from '@aido/api/vocabulary';
-import { ok } from '@src/core/errors/result';
+import { fail, ok } from '@src/core/errors/result';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
@@ -18,13 +18,17 @@ import { router } from 'expo-router';
 
 import TodoCategorySettingsScreen from '../../../../../app/(app)/(tabs)/(me,todos)/settings/category-settings';
 import {
-  createTodoCategoryDeletionPreviewDto,
+  createTodoCategoryApiError,
+  createTodoCategoryDto,
   createTodoCategoryListDto,
 } from './todo-category.fixtures';
 
 const FREE_CATEGORY_LIMIT = PLAN_CATALOG.TODO_CATEGORY.free;
 
-async function renderCategorySettings({ usedCategories = 2 }: { usedCategories?: number } = {}) {
+async function renderCategorySettings({
+  usedCategories = 2,
+  params = {},
+}: { usedCategories?: number; params?: Record<string, string> } = {}) {
   const httpClient = createHttpClientStub();
   httpClient.get.mockImplementation(
     respondByPath({
@@ -36,7 +40,7 @@ async function renderCategorySettings({ usedCategories = 2 }: { usedCategories?:
     }),
   );
   const analytics = createAnalyticsStub();
-  createRouteParamsFake();
+  createRouteParamsFake(params);
   const { di } = await renderScreen(<TodoCategorySettingsScreen />, {
     di: createTestDi({ ports: { httpClient, analytics } }),
     withLocalDate: true,
@@ -84,17 +88,13 @@ describe('TodoCategorySettingsScreen', () => {
     });
   });
 
-  describe('편집 목록', () => {
-    it('카테고리의 수정을 누르면 그 카테고리의 편집으로 간다', async () => {
+  describe('목록', () => {
+    it('줄을 누르면 그 카테고리의 수정으로 간다', async () => {
       // Given
       await renderCategorySettings();
-      const [, workEditButton] = screen.getAllByRole('button', { name: '수정' });
-      if (workEditButton == null) {
-        throw new Error('두 번째 카테고리의 수정 단추가 없습니다');
-      }
 
       // When
-      await fireEvent.press(workEditButton);
+      await fireEvent.press(screen.getByRole('button', { name: '업무' }));
 
       // Then
       expect(router.push).toHaveBeenCalledWith({
@@ -103,45 +103,52 @@ describe('TodoCategorySettingsScreen', () => {
       });
     });
 
-    it('카테고리의 삭제를 누르면 지울 때 남는 할 일을 미리 받으며 삭제 확인으로 간다', async () => {
-      // Given
-      const { httpClient } = await renderCategorySettings();
-      httpClient.get.mockImplementation(
-        respondByPath({
-          'v1/todo-categories/2/deletion-preview': ok(
-            createTodoCategoryDeletionPreviewDto({ categoryId: 2 }),
-          ),
-        }),
-      );
-
+    it('순서 바꾸기 주소로 열어도 같은 목록이다', async () => {
       // When
-      await fireEvent.press(screen.getByTestId('category-delete-2'));
+      await renderCategorySettings({ params: { view: 'reorder' } });
+      await fireEvent.press(screen.getByRole('button', { name: '업무' }));
 
       // Then
-      expect(router.push).toHaveBeenCalledWith({
-        pathname: '/todo-categories/[categoryId]/delete',
-        params: { categoryId: 2 },
+      expect(screen.queryByRole('tab')).toBeNull();
+      expect(router.push).toHaveBeenCalledTimes(1);
+    });
+
+    it('스크린리더로 한 칸 내리면 바뀐 자리로 순서를 저장한다', async () => {
+      // Given
+      const { httpClient } = await renderCategorySettings();
+      httpClient.patch.mockResolvedValue(ok({ message: 'ok', category: createTodoCategoryDto() }));
+
+      // When
+      await fireEvent(screen.getByRole('button', { name: '기본' }), 'accessibilityAction', {
+        nativeEvent: { actionName: 'moveDown' },
       });
+
+      // Then
       await waitFor(() =>
-        expect(httpClient.get).toHaveBeenCalledWith('v1/todo-categories/2/deletion-preview', {
-          signal: expect.any(AbortSignal),
+        expect(httpClient.patch).toHaveBeenCalledWith('v1/todo-categories/1/reorder', {
+          targetCategoryId: 2,
+          position: 'after',
         }),
       );
     });
-  });
 
-  it('순서 바꾸기 탭을 누르면 수정·삭제 없이 옮길 목록을 보인다', async () => {
-    // Given
-    await renderCategorySettings();
-    expect(screen.getAllByRole('button', { name: '수정' })).toHaveLength(2);
+    it('순서 저장이 실패하면 원래 순서로 돌아간다', async () => {
+      // Given
+      const { httpClient } = await renderCategorySettings();
+      httpClient.patch.mockResolvedValue(fail(createTodoCategoryApiError()));
 
-    // When
-    await fireEvent.press(screen.getByText('순서 바꾸기'));
+      // When
+      await fireEvent(screen.getByRole('button', { name: '기본' }), 'accessibilityAction', {
+        nativeEvent: { actionName: 'moveDown' },
+      });
 
-    // Then
-    expect(router.setParams).toHaveBeenCalledWith({ view: 'reorder' });
-    await waitFor(() => expect(screen.queryByRole('button', { name: '수정' })).toBeNull());
-    expect(screen.getByText('업무')).toBeOnTheScreen();
-    expect(screen.queryByTestId('category-delete-2')).toBeNull();
+      // Then
+      await waitFor(() => expect(httpClient.patch).toHaveBeenCalledTimes(1));
+      await waitFor(() =>
+        expect(
+          screen.getAllByTestId(/^category-row-/u).map((row) => row.props.accessibilityLabel),
+        ).toEqual(['기본', '업무']),
+      );
+    });
   });
 });

@@ -18,7 +18,7 @@ import { renderScreen } from '@src/testing/render';
 import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 
 import TodoCategoryCreateSheetScreen from '../../../../../app/(app)/todo-categories/new';
-import { CATEGORY_COLORS } from '../constants/todo-category.constants';
+import { CATEGORY_COLOR_OPTIONS } from '../constants/todo-category.constants';
 import { TODO_CATEGORY_QUERY_KEYS } from '../queries/todo-category-query-keys';
 import {
   createTodoCategoryApiError,
@@ -27,6 +27,9 @@ import {
 } from './todo-category.fixtures';
 
 const NAME_PLACEHOLDER = '카테고리 이름을 입력해주세요';
+const DUPLICATE_NAME_MESSAGE = '같은 이름의 카테고리가 이미 있어요';
+/** 토스트가 서버 문구를 그대로 띄우는지 가려내려고 칸 문구와 다르게 둔다 */
+const SERVER_MESSAGE = '같은 이름의 카테고리가 있어요';
 
 async function renderCreateRoute() {
   const httpClient = createHttpClientStub();
@@ -56,13 +59,13 @@ async function renderCreateRoute() {
 describe('TodoCategoryCreateSheetScreen', () => {
   setupFakeTimersPerTest();
 
-  it('이름을 적고 색을 고른 뒤 확인하면 그 이름과 색으로 한 번 만들고 한 번 남긴다', async () => {
+  it('이름을 적고 색을 고른 뒤 확인하면 그 이름과 색, 이름에 어울리는 그림으로 한 번 만들고 한 번 남긴다', async () => {
     // Given
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const { httpClient, analytics } = await renderCreateRoute();
     await user.type(await screen.findByPlaceholderText(NAME_PLACEHOLDER), '운동');
     await user.press(
-      screen.getByRole('radio', { name: `색상 3/${String(CATEGORY_COLORS.length)}` }),
+      screen.getByRole('radio', { name: `색상 3/${String(CATEGORY_COLOR_OPTIONS.length)}` }),
     );
 
     // When
@@ -73,7 +76,8 @@ describe('TodoCategoryCreateSheetScreen', () => {
     await act(() => jest.advanceTimersByTimeAsync(1_000));
     expect(httpClient.post).toHaveBeenCalledWith('v1/todo-categories', {
       name: '운동',
-      color: CATEGORY_COLORS[2],
+      color: CATEGORY_COLOR_OPTIONS[2],
+      icon: 'paw',
     });
     expect(getTrackedEvents(analytics, 'category_created')).toHaveLength(1);
   });
@@ -94,7 +98,38 @@ describe('TodoCategoryCreateSheetScreen', () => {
     expect(httpClient.post).not.toHaveBeenCalled();
   });
 
-  it('같은 이름이 있어 거절되면 안내하고 시트와 적은 이름이 남아 고쳐 다시 보낼 수 있다', async () => {
+  it('그림을 고른 뒤에는 이름을 바꿔도 고른 그림으로 만든다', async () => {
+    // Given
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const { httpClient } = await renderCreateRoute();
+    const input = await screen.findByPlaceholderText(NAME_PLACEHOLDER);
+    await user.type(input, '운동');
+    expect(screen.getByRole('radio', { name: '발바닥' })).toBeChecked();
+
+    // When
+    await user.press(screen.getByRole('radio', { name: '우유' }));
+    await user.clear(input);
+    await user.type(input, '장보기');
+    await user.press(screen.getByRole('button', { name: '추가하기' }));
+
+    // Then
+    await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+    expect(httpClient.post.mock.calls[0]?.[1]).toMatchObject({ name: '장보기', icon: 'milk' });
+  });
+
+  it('이미 있는 이름을 적으면 보내기 전에 알린다', async () => {
+    // Given
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await renderCreateRoute();
+
+    // When
+    await user.type(await screen.findByPlaceholderText(NAME_PLACEHOLDER), '할 일');
+
+    // Then
+    expect(screen.getByText(DUPLICATE_NAME_MESSAGE)).toBeOnTheScreen();
+  });
+
+  it('다른 기기에서 만든 같은 이름이라 거절되면 이름 칸에만 알리고, 고치면 다시 보낼 수 있다', async () => {
     // Given
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const { httpClient } = await renderCreateRoute();
@@ -102,28 +137,35 @@ describe('TodoCategoryCreateSheetScreen', () => {
       fail(
         createTodoCategoryApiError({
           code: ErrorCode.TODO_CATEGORY_0853,
-          message: '같은 이름의 카테고리가 있어요',
+          message: SERVER_MESSAGE,
           status: 409,
         }),
       ),
     );
     const input = await screen.findByPlaceholderText(NAME_PLACEHOLDER);
-    await user.type(input, '할 일');
+    await user.type(input, '여행');
 
     // When
     await user.press(screen.getByRole('button', { name: '추가하기' }));
 
     // Then
-    expect(await screen.findAllByText('같은 이름의 카테고리가 있어요')).not.toHaveLength(0);
-    expect(screen.getByPlaceholderText(NAME_PLACEHOLDER)).toHaveDisplayValue('할 일');
+    expect(await screen.findByText(DUPLICATE_NAME_MESSAGE)).toBeOnTheScreen();
+    expect(screen.queryByText(SERVER_MESSAGE)).toBeNull();
+    expect(input).toHaveDisplayValue('여행');
 
     // When
     await act(() => jest.advanceTimersByTimeAsync(1_000));
-    await user.type(screen.getByPlaceholderText(NAME_PLACEHOLDER), '2');
+    await user.type(input, '2');
+
+    // Then
+    expect(screen.queryByText(DUPLICATE_NAME_MESSAGE)).toBeNull();
+    expect(screen.getByRole('button', { name: '추가하기' })).toBeEnabled();
+
+    // When
     await user.press(screen.getByRole('button', { name: '추가하기' }));
 
     // Then
     await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(2));
-    expect(httpClient.post.mock.calls[1]?.[1]).toMatchObject({ name: '할 일2' });
+    expect(httpClient.post.mock.calls[1]?.[1]).toMatchObject({ name: '여행2' });
   });
 });

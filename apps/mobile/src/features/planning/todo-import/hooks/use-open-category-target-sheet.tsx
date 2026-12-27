@@ -175,7 +175,8 @@ function CategoryTargetSheet({
     : EntitlementPolicy.findLimit(snapshot, 'TODO_CATEGORY');
   const form = useForm({
     resolver: zodResolver(todoCategoryFormSchema),
-    defaultValues: pick(newCategory, ['name', 'color']),
+    // 가져온 할 일의 새 카테고리는 그림을 묻지 않는다. 이름에 어울리는 그림이 보인다
+    defaultValues: { ...pick(newCategory, ['name', 'color']), icon: null },
     mode: 'onChange',
   });
 
@@ -186,8 +187,8 @@ function CategoryTargetSheet({
   // 이름을 바꿔 이미 있는 카테고리와 같아지면 새로 만들지 않고 그 카테고리에 넣는다
   const confirmNewCategory = () => {
     form
-      .handleSubmit((values) => {
-        const created = { kind: 'NEW_CATEGORY', ...values } as const;
+      .handleSubmit(({ name, color }) => {
+        const created = { kind: 'NEW_CATEGORY', name, color } as const;
         const sameNameCategory = TodoImportTargetPolicy.findSameNameCategory(created, categories);
         choose(
           sameNameCategory == null
@@ -258,7 +259,7 @@ function CategoryTargetSheet({
                 control={form.control}
                 name="color"
                 render={({ field }) => (
-                  <CategoryColorInput value={field.value} onValueChange={field.onChange} />
+                  <CategoryColorInput value={field.value} onChange={field.onChange} />
                 )}
               />
             </VStack>

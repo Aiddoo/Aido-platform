@@ -65,9 +65,37 @@ export const TodoCategoryPolicy = {
     return minBy(categories, (category) => category.sortOrder) ?? null;
   },
 
-  // 바뀐 값이 없으면 요청을 보내지 않는다
-  hasChanges(category: TodoCategory, values: Pick<TodoCategory, 'name' | 'color'>): boolean {
-    return category.name !== values.name || category.color !== values.color;
+  // 서버처럼 앞뒤 공백만 빼고 비교해 대소문자가 다르면 다른 이름이다. 고치는 카테고리 자신과 저장 중인 임시 행은 겹치지 않는다
+  isNameTaken(
+    categories: readonly TodoCategory[],
+    name: string,
+    editingCategoryId: number | null,
+  ): boolean {
+    const comparableName = name.trim();
+    return categories.some(
+      (category) =>
+        category.id !== editingCategoryId &&
+        !this.isOptimisticCategory(category) &&
+        category.name.trim() === comparableName,
+    );
+  },
+
+  // 아직 쓰지 않은 첫 색. 모두 썼으면 처음 색부터 다시 쓴다
+  getNewCategoryColor(
+    categories: readonly TodoCategory[],
+    palette: readonly [string, ...string[]],
+  ): string {
+    const usedColors = new Set(categories.map(({ color }) => color.toUpperCase()));
+    return palette.find((color) => !usedColors.has(color.toUpperCase())) ?? palette[0];
+  },
+
+  // 바뀐 값이 없으면 요청을 보내지 않는다. 그림의 null은 고르지 않았다는 뜻이라 바뀐 값이 아니다
+  hasChanges(
+    category: TodoCategory,
+    values: Pick<TodoCategory, 'name' | 'color' | 'icon'>,
+  ): boolean {
+    const hasNewIcon = values.icon != null && category.icon !== values.icon;
+    return category.name !== values.name || category.color !== values.color || hasNewIcon;
   },
 
   // 임시 행은 행 버튼·옮길 곳·순서 바꾸기에서 뺀다

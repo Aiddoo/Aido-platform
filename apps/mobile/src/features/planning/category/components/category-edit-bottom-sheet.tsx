@@ -10,21 +10,31 @@ import {
   QueryErrorBoundary,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
+  TextButton,
   useSheetRoute,
   VStack,
 } from '@src/shared/ui';
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { noop } from 'es-toolkit';
+import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { type ComponentProps, Suspense, useEffect } from 'react';
-import { Controller, FormState, useForm } from 'react-hook-form';
+import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 
-import { toTodoCategoryFormValues } from '../apis/todo-category.mapper';
+import { toTodoCategoryChange, toTodoCategoryFormValues } from '../apis/todo-category.mapper';
+import { getSuggestedCategoryIcon } from '../domains/category-icon.model';
+import {
+  DUPLICATE_NAME_FIELD_ERROR,
+  findCategoryNameFieldError,
+} from '../domains/todo-category.error';
 import { type TodoCategory, TodoCategoryPolicy } from '../domains/todo-category.model';
 import { useTodoCategoryId } from '../hooks/use-todo-category-params';
+import { prefetchDeletionPreview } from '../queries/todo-category-cache';
 import { useUpdateTodoCategoryMutationOptions } from '../queries/todo-category.mutations';
-import { useGetTodoCategoriesQueryOptions } from '../queries/todo-category.queries';
+import {
+  useGetTodoCategoriesQueryOptions,
+  useGetTodoCategoryDeletionPreviewQueryOptions,
+} from '../queries/todo-category.queries';
 import { todoCategoryFormSchema } from '../schemas/todo-category-form.schema';
 import { CategoryColorInput } from './category-color-input';
+import { CategoryIconInput } from './category-icon-input';
 import { CategoryNameInput, getCategoryNameErrorMessage } from './category-name-input';
 
 type CategoryEditBottomSheetProps = Omit<
@@ -53,7 +63,8 @@ function CategoryEditBottomSheetForm(props: CategoryEditBottomSheetProps) {
 
   useEffect(() => {
     if (category == null) {
-      sheet.close();
+      // 띄운 시트가 없어 닫힘 애니메이션을 기다리면 투명한 route가 화면을 막는다
+      sheet.exit();
     }
   }, [category, sheet]);
 
@@ -61,15 +72,7 @@ function CategoryEditBottomSheetForm(props: CategoryEditBottomSheetProps) {
     return null;
   }
 
-  return (
-    <CategoryEditForm
-      {...props}
-      category={category}
-      isOpen={sheet.isOpen}
-      onOpenChange={sheet.onOpenChange}
-      onClose={() => sheet.close()}
-    />
-  );
+  return <CategoryEditForm {...props} category={category} />;
 }
 CategoryEditBottomSheet.Form = CategoryEditBottomSheetForm;
 
@@ -88,16 +91,18 @@ function CategoryEditBottomSheetError({ reset }: QueryErrorFallbackProps) {
 }
 CategoryEditBottomSheet.Error = CategoryEditBottomSheetError;
 
-interface CategoryEditFormProps extends Omit<
-  ComponentProps<typeof KeyboardBottomSheet>,
-  'children'
-> {
+interface CategoryEditFormProps extends CategoryEditBottomSheetProps {
   category: TodoCategory;
-  onClose: () => void;
 }
 
-function CategoryEditForm({ category, onClose, ...props }: CategoryEditFormProps) {
-  const { t } = useTranslation('common');
+function CategoryEditForm({ category, ...props }: CategoryEditFormProps) {
+  const { t } = useTranslation(['todo', 'common']);
+  const sheet = useSheetRoute('/settings/category-settings');
+  const queryClient = useQueryClient();
+  const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
+  const deletionPreviewOptions = useGetTodoCategoryDeletionPreviewQueryOptions({
+    categoryId: category.id,
+  });
   const updateCategory = useMutation(useUpdateTodoCategoryMutationOptions());
 
   // 다시 받은 카테고리로 비교 기준을 맞춘다. 고치지 않은 칸은 새 값을 보이고 고치던 칸은 남는다
@@ -108,64 +113,130 @@ function CategoryEditForm({ category, onClose, ...props }: CategoryEditFormProps
     mode: 'onChange',
   });
 
-  // 실패는 호출부가 받는다. 토스트는 mutation이 한 번 알리고 시트와 입력값은 그대로 둔다
+  // 실패는 호출부가 받는다. 시트와 입력값은 그대로 둔다
   const submitCategory = form.handleSubmit(async (values) => {
     if (!TodoCategoryPolicy.hasChanges(category, values)) {
-      onClose();
+      sheet.close();
 
       return;
     }
 
-    await updateCategory.mutateAsync({ id: category.id, input: values }, { onSuccess: onClose });
+    await updateCategory.mutateAsync(
+      { id: category.id, input: toTodoCategoryChange(values) },
+      { onSuccess: () => sheet.close() },
+    );
   });
+  const handleSubmitError = (error: unknown) => {
+    const fieldError = findCategoryNameFieldError(error);
+    if (fieldError != null) {
+      form.setError('name', fieldError, { shouldFocus: true });
+    }
+  };
   const handleSavePress = useSingleTap(() => {
-    // 실패 안내는 mutation의 meta.errorFeedback이 맡는다
-    submitCategory().catch(noop);
+    submitCategory().catch(handleSubmitError);
+  });
+  // 삭제 시트가 미리보기를 기다리지 않게 이 시트가 내려가는 동안 받는다
+  const handleDeletePress = useSingleTap(() => {
+    prefetchDeletionPreview(queryClient, deletionPreviewOptions);
+    sheet.close({
+      type: 'replace',
+      href: {
+        pathname: '/todo-categories/[categoryId]/delete',
+        params: { categoryId: category.id },
+      },
+    });
   });
 
   return (
     <KeyboardBottomSheet
       {...props}
+      isOpen={sheet.isOpen}
+      onOpenChange={sheet.onOpenChange}
       onOpenStart={() => form.setFocus('name')}
       footer={
         <FormState
           control={form.control}
           render={({ isValid, isSubmitting }) => (
             <Button
+              testID="category-edit-submit"
               isDisabled={!isValid}
               onPress={() => handleSavePress()}
               isLoading={isSubmitting}
             >
-              {t('actions.save')}
+              {t('common:actions.save')}
             </Button>
           )}
         />
       }
     >
-      <VStack gap={20}>
-        <Controller
-          control={form.control}
-          name="name"
-          render={({ field, fieldState }) => (
-            <CategoryNameInput
-              ref={field.ref}
-              value={field.value}
-              onChange={field.onChange}
-              isInvalid={fieldState.error != null}
-              errorMessage={getCategoryNameErrorMessage(fieldState.error)}
-              onSubmitEditing={() => handleSavePress()}
-            />
-          )}
-        />
+      <Watch
+        control={form.control}
+        compute={(values) => ({
+          icon: values.icon ?? getSuggestedCategoryIcon(values.name),
+          color: values.color,
+        })}
+        render={(preview) => (
+          <VStack gap={20}>
+            <Controller
+              control={form.control}
+              name="name"
+              render={({ field, fieldState }) => {
+                const isNameTaken = TodoCategoryPolicy.isNameTaken(
+                  categoriesResult.categories,
+                  field.value,
+                  category.id,
+                );
+                const error =
+                  fieldState.error ?? (isNameTaken ? DUPLICATE_NAME_FIELD_ERROR : undefined);
 
-        <Controller
-          control={form.control}
-          name="color"
-          render={({ field }) => (
-            <CategoryColorInput value={field.value} onValueChange={field.onChange} />
-          )}
-        />
-      </VStack>
+                return (
+                  <CategoryNameInput
+                    ref={field.ref}
+                    preview={preview}
+                    value={field.value}
+                    onChange={field.onChange}
+                    isInvalid={error != null}
+                    errorMessage={getCategoryNameErrorMessage(error)}
+                    onSubmitEditing={() => handleSavePress()}
+                  />
+                );
+              }}
+            />
+
+            <Controller
+              control={form.control}
+              name="icon"
+              render={({ field }) => (
+                <CategoryIconInput
+                  value={preview.icon}
+                  onChange={field.onChange}
+                  color={preview.color}
+                />
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="color"
+              render={({ field }) => (
+                <CategoryColorInput
+                  value={field.value}
+                  onChange={field.onChange}
+                  icon={preview.icon}
+                />
+              )}
+            />
+
+            <TextButton
+              testID="category-edit-delete"
+              className="self-center"
+              onPress={() => handleDeletePress()}
+            >
+              {t('category.delete')}
+            </TextButton>
+          </VStack>
+        )}
+      />
     </KeyboardBottomSheet>
   );
 }

@@ -5,9 +5,14 @@ name: 카테고리 설정에서 할 일이 든 카테고리의 삭제 시트를 
 - openLink: ${output.config.appScheme}://settings/category-settings
 - scrollUntilVisible:
     element:
-      id: ${output.ids.category.deleteButton(CATEGORY_ID)}
+      id: ${output.ids.category.row(CATEGORY_ID)}
 - tapOn:
-    id: ${output.ids.category.deleteButton(CATEGORY_ID)}
+    id: ${output.ids.category.row(CATEGORY_ID)}
+- scrollUntilVisible:
+    element:
+      id: ${output.ids.category.editDelete}
+- tapOn:
+    id: ${output.ids.category.editDelete}
 - extendedWaitUntil:
     visible:
       id: ${output.ids.category.deleteSheet}

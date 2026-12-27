@@ -59,8 +59,6 @@
   },
   "categorySettings": {
     "listLabel": "My categories",
-    "editTab": "Edit categories",
-    "reorderTab": "Reorder",
     "add": "Add category",
     "todoCount_one": "{{count}} to-do",
     "todoCount_other": "{{count}} to-dos"

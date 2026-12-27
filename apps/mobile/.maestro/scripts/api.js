@@ -124,6 +124,8 @@ function signIn(role) {
     findDefaultCategory: () =>
       categories().find((category) => !category.name.startsWith(E2E_PREFIX)) || null,
     hasCategory: (categoryId) => categories().some((category) => category.id === categoryId),
+    hasCategoryIcon: (categoryId, icon) =>
+      categories().some((category) => category.id === categoryId && category.icon === icon),
 
     createTodo: (categoryId, title, startDate = dateKeyFromToday(0)) =>
       call('POST', '/v1/todos', token, {
