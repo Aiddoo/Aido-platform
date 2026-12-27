@@ -90,7 +90,7 @@ function AchievementYearBarStep({ accessibilityLabel, Icon, targetYear, onSelect
         <Icon
           width={fontScaledSize(ARROW_SIZE)}
           height={fontScaledSize(ARROW_SIZE)}
-          colorClassName={cn(hasTargetYear && 'text-gray-6', !hasTargetYear && 'text-gray-3')}
+          colorClassName={cn(hasTargetYear && 'text-muted', !hasTargetYear && 'text-outline')}
         />
       }
       isDisabled={!hasTargetYear}

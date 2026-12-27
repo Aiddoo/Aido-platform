@@ -1,6 +1,9 @@
 import { AchievementSummary } from '@src/features/insights/achievement/components/achievement-summary';
 import { AchievementYearBar } from '@src/features/insights/achievement/components/achievement-year-bar';
+import { CatBadgeCelebration } from '@src/features/insights/achievement/components/cat-badge-celebration';
+import { CatBadgeList } from '@src/features/insights/achievement/components/cat-badge-list';
 import { WeeklyAchievementList } from '@src/features/insights/achievement/components/weekly-achievement-list';
+import { WeeklyBadgeProgress } from '@src/features/insights/achievement/components/weekly-badge-progress';
 import { useSelectedAchievementYear } from '@src/features/insights/achievement/hooks/use-achievement-params';
 import {
   useGetAchievementYearsQueryOptions,
@@ -41,7 +44,14 @@ export default function AchievementsScreen() {
     <>
       <Stack.Screen options={{ title: t('titles.index') }} />
 
-      <StyledSafeAreaView className="flex-1 bg-white" edges={['left', 'right']}>
+      <StyledSafeAreaView className="flex-1 bg-background" edges={['left', 'right']}>
+        {/* 고양이 배지를 받지 못하면 목록 안의 고양이 배지 자리가 다시 시도를 보인다 */}
+        <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
+          <Suspense fallback={null}>
+            <CatBadgeCelebration />
+          </Suspense>
+        </QueryErrorBoundary>
+
         <QueryErrorBoundary
           resetKeys={[selectedYear, currentYear]}
           fallback={AchievementsScreen.Error}
@@ -67,6 +77,22 @@ function AchievementOverview() {
   return (
     <>
       <Spacing size={16} />
+
+      <QueryErrorBoundary fallback={WeeklyBadgeProgress.Error}>
+        <Suspense fallback={<WeeklyBadgeProgress.Loading />}>
+          <WeeklyBadgeProgress />
+        </Suspense>
+      </QueryErrorBoundary>
+
+      <Spacing size={12} />
+
+      <QueryErrorBoundary fallback={CatBadgeList.Error}>
+        <Suspense fallback={<CatBadgeList.Loading />}>
+          <CatBadgeList />
+        </Suspense>
+      </QueryErrorBoundary>
+
+      <Spacing size={24} />
 
       {/* 연도를 받지 못하면 배지·기록 경계가 다시 시도를 보이므로 막대는 자리를 비운다 */}
       <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>

@@ -3,6 +3,7 @@ import { unwrap } from '@src/core/errors/result';
 import { emitTodoCreated } from '@src/core/events/todo-created';
 import { isLimitedFeatureError } from '@src/features/billing/subscription/domains/entitlement.error';
 import { getCachedMe } from '@src/features/identity/user/queries/user-cache';
+import { findTodoSeriesFailure } from '@src/features/planning/todo/domains/todo-series.error';
 import { settleTodoBatchWrite } from '@src/features/planning/todo/queries/todo-cache';
 import { useTrack } from '@src/shared/analytics';
 import { formatDaysOfWeek } from '@src/shared/date/format/date-labels';
@@ -77,7 +78,9 @@ export function useActOnSuggestionMutationOptions() {
       errorFeedback: {
         feature: 'ai',
         fallbackKey: 'ai:suggestions.toasts.actFailed',
-        isHandledByFeature: isLimitedFeatureError,
+        // 반복이 꽉 찬 까닭은 정리하러 가는 길과 함께 수락 시트에 남는다
+        isHandledByFeature: (error) =>
+          isLimitedFeatureError(error) || findTodoSeriesFailure(error) === 'limit',
       },
     },
   });

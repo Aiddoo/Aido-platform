@@ -3,7 +3,6 @@ import { unwrap } from '@src/core/errors/result';
 import { emitTodoCompletionChanged } from '@src/core/events/todo-completion-changed';
 import { emitTodoCreated } from '@src/core/events/todo-created';
 import { getCachedMe } from '@src/features/identity/user/queries/user-cache';
-import { invalidateWeeklyAchievements } from '@src/features/insights/achievement/queries/achievement-cache';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import {
   changeCachedCategoryTodoCount,
@@ -11,7 +10,7 @@ import {
   invalidateTodoCategories,
 } from '@src/features/planning/category/queries/todo-category-cache';
 import { useTrack } from '@src/shared/analytics';
-import { getIsoWeekYear, type DateKey } from '@src/shared/date/date-key';
+import type { DateKey } from '@src/shared/date/date-key';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { t } from '@src/shared/i18n';
@@ -47,6 +46,7 @@ import {
   getCachedTodoListByDate,
   getTodoOverviewFilters,
   getTodoDetailsFilter,
+  invalidatePastCompletionQueries,
   invalidateTodoDependentQueries,
   invalidateTodos,
   type OptimisticTodo,
@@ -133,7 +133,7 @@ export function useToggleTodoMutationOptions() {
     onSettled: (_data, error, { todoId, body, date }, context) => {
       // 주간 달성(목록·상세)은 서버가 주간 알림 때 저장한 값이라 할 일을 바꿔도 바로 다시 계산되지 않는다. 지우기·일정 옮기기도 다시 받지 않는다
       if (date < todayKey) {
-        invalidateWeeklyAchievements(queryClient, { year: getIsoWeekYear(date) });
+        invalidatePastCompletionQueries(queryClient, { date });
       }
       invalidateTodoDependentQueries(queryClient);
       settleTodoWrite(queryClient, {

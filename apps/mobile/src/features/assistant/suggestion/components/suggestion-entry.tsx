@@ -31,7 +31,7 @@ export function SuggestionEntry() {
 
   if (!canUseSuggestions) {
     return (
-      <SuggestionRow
+      <EntryRow
         label={t('feed.suggestionFree')}
         isPremiumOnly
         onPress={() => push('/suggestions')}
@@ -41,7 +41,7 @@ export function SuggestionEntry() {
 
   // 제안만 늦게 오면 "불러오는 중" 대신 제안을 기다린다는 문구를 보인다
   return (
-    <Suspense fallback={<SuggestionRow label={t('feed.suggestionsLoading')} />}>
+    <Suspense fallback={<EntryRow label={t('feed.suggestionsLoading')} />}>
       <SuggestionEntry.Contents />
     </Suspense>
   );
@@ -73,18 +73,14 @@ function SuggestionEntryContents() {
     .exhaustive();
 
   return (
-    <SuggestionRow
-      label={label}
-      hasSuggestions={0 < entry.count}
-      onPress={() => push('/suggestions')}
-    />
+    <EntryRow label={label} hasSuggestions={0 < entry.count} onPress={() => push('/suggestions')} />
   );
 }
 SuggestionEntry.Contents = SuggestionEntryContents;
 
 function SuggestionEntryLoading() {
   const { t } = useTranslation('todo');
-  return <SuggestionRow label={t('feed.loading')} />;
+  return <EntryRow label={t('feed.loading')} />;
 }
 SuggestionEntry.Loading = SuggestionEntryLoading;
 
@@ -96,18 +92,18 @@ function SuggestionEntryError({ error, reset }: QueryErrorFallbackProps) {
   // 한도 스냅샷이 늦어 프리미엄으로 보였지만 서버는 거절했다. 다시 시도 대신 결제 화면으로 보낸다
   if (isSuggestionsPremiumRequiredError(error)) {
     return (
-      <SuggestionRow
+      <EntryRow
         label={t('ai:suggestions.toasts.premiumOnly')}
         onPress={() => push({ pathname: '/paywall', params: { feature: 'AI_SUGGESTION' } })}
       />
     );
   }
 
-  return <SuggestionRow label={t('todo:feed.suggestionsRetry')} onPress={reset} />;
+  return <EntryRow label={t('todo:feed.suggestionsRetry')} onPress={reset} />;
 }
 SuggestionEntry.Error = SuggestionEntryError;
 
-interface SuggestionRowProps {
+interface EntryRowProps {
   label: string;
   /** 볼 제안이 있다. 있을 때만 글자가 짙다 */
   hasSuggestions?: boolean;
@@ -116,12 +112,12 @@ interface SuggestionRowProps {
   onPress?: () => void;
 }
 
-function SuggestionRow({
+function EntryRow({
   label,
   hasSuggestions = false,
   isPremiumOnly = false,
   onPress,
-}: SuggestionRowProps) {
+}: EntryRowProps) {
   const { t } = useTranslation('subscription');
   const fontScaledSize = useFontScaledSize();
 

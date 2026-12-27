@@ -129,11 +129,26 @@ describe('ReportDetailRoute', () => {
     expect(router.dismissTo).toHaveBeenCalledWith('/reports');
   });
 
-  it('무료 요금제면 리포트 대신 프리미엄을 안내하고, 프리미엄 보기로 리포트 결제 화면을 한 번 연다', async () => {
-    // Given
-    const { analytics } = await renderReportDetail({
+  it('무료 요금제여도 서버가 주는 첫 리포트는 열린다', async () => {
+    // When
+    await renderReportDetail({
       reportId: String(WEEKLY_REPORT.id),
       httpClient: createReportHttpClient({ tier: 'FREE' }),
+    });
+
+    // Then
+    expect(await screen.findByText('모두 끝낸 날')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '프리미엄 보기' })).not.toBeOnTheScreen();
+  });
+
+  it('무료 요금제에서 첫 리포트가 아니면 프리미엄을 안내하고, 프리미엄 보기로 리포트 결제 화면을 한 번 연다', async () => {
+    // Given
+    const { analytics } = await renderReportDetail({
+      reportId: '99',
+      httpClient: createReportHttpClient({
+        tier: 'FREE',
+        get: { 'v1/ai/reports/99': fail(createApiError(ErrorCode.AI_1308)) },
+      }),
     });
     const viewPremium = await screen.findByRole('button', { name: '프리미엄 보기' });
 

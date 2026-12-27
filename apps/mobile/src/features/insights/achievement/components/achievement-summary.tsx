@@ -1,9 +1,9 @@
+import emptyBadgeImage from '@assets/images/weekly-badge/weekly-badge-empty.webp';
 import type { ViewCaptureHandle } from '@src/core/ports/view-capture-gateway';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useTrack, useTrackView } from '@src/shared/analytics';
 import { formatDateKeyRange, formatIsoWeekLabel } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
@@ -11,13 +11,11 @@ import { CapturableView } from '@src/shared/infra/view-capture/capturable-view';
 import {
   Box,
   Button,
-  DashedDivider,
   H4,
   HStack,
   Image,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
-  ShareIcon,
   Spacing,
   Text,
   TextSkeleton,
@@ -31,7 +29,7 @@ import {
 } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { useRouter, useIsFocused } from 'expo-router';
-import { PressableFeedback, Skeleton } from 'heroui-native';
+import { Separator, Skeleton } from 'heroui-native';
 import { useRef } from 'react';
 
 import type { WeeklyAchievementPage } from '../domains/weekly-achievement-page.model';
@@ -46,7 +44,7 @@ import {
   useGetAchievementYearsQueryOptions,
   useGetWeeklyAchievementsInfiniteQueryOptions,
 } from '../queries/achievement.queries';
-import { getBadgeNameKey } from '../utils/badge-label.view-model';
+import { getBadgeNameKey } from '../utils/weekly-badge.view-model';
 import { BadgeIcon } from './badge-icon';
 import { Certificate } from './certificate';
 
@@ -61,7 +59,6 @@ export function AchievementSummary() {
   const { data: weeklyAchievements } = useSuspenseInfiniteQuery(
     useGetWeeklyAchievementsInfiniteQueryOptions({ year }),
   );
-  const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
   const isFocused = useIsFocused();
   const latest = weeklyAchievements.items[0];
   const latestBadgeType = latest == null ? null : WeeklyAchievementPolicy.getBadgeType(latest);
@@ -87,30 +84,23 @@ export function AchievementSummary() {
   }
 
   return (
-    <AchievementSummary.Contents
+    <AchievementSummary.Latest
       latest={latest}
       badgeType={latestBadgeType}
       summary={weeklyAchievements.summary}
-      userName={user.name}
     />
   );
 }
 
-interface AchievementSummaryContentsProps {
+interface AchievementSummaryLatestProps {
   latest: WeeklyAchievement;
   badgeType: BadgeType;
   summary: WeeklyAchievementPage['summary'];
-  userName: string;
 }
 
 /** 기록이 있는 해의 최근 주 상장과 공유. 빈 상태를 지나 받은 값만 그린다 */
-function AchievementSummaryContents({
-  latest,
-  badgeType,
-  summary,
-  userName,
-}: AchievementSummaryContentsProps) {
-  const fontScaledSize = useFontScaledSize();
+function AchievementSummaryLatest({ latest, badgeType, summary }: AchievementSummaryLatestProps) {
+  const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
   const { t } = useTranslation('achievement');
   const { trackEvent } = useTrack();
   const dateFormatContext = useDateFormatContext();
@@ -146,9 +136,9 @@ function AchievementSummaryContents({
             <Text size="e1" color="muted">
               {t('card.nameLabel')}
             </Text>
-            <Box className="border-b border-gray-3 px-8 pb-1">
+            <Box className="border-b border-separator px-8 pb-1">
               <H4 align="center" textBreakStrategy="highQuality">
-                {userName}
+                {user.name}
               </H4>
             </Box>
           </VStack>
@@ -178,7 +168,7 @@ function AchievementSummaryContents({
 
           <Spacing size={20} />
 
-          <DashedDivider />
+          <Separator />
 
           <Spacing size={14} />
 
@@ -202,24 +192,11 @@ function AchievementSummaryContents({
 
       <Spacing size={8} />
 
-      <PressableFeedback
-        onPress={shareCapture}
-        isDisabled={isSharing}
-        className="flex-row items-center gap-1.5 self-end py-1"
-      >
-        <Text size="b3" color="muted">
-          {t('card.share')}
-        </Text>
-        <ShareIcon
-          width={fontScaledSize(16)}
-          height={fontScaledSize(16)}
-          colorClassName="text-gray-6"
-        />
-      </PressableFeedback>
+      <Certificate.ShareButton isDisabled={isSharing} onPress={shareCapture} />
     </Box>
   );
 }
-AchievementSummary.Contents = AchievementSummaryContents;
+AchievementSummary.Latest = AchievementSummaryLatest;
 
 function AchievementSummaryEmpty() {
   const { t } = useTranslation('achievement');
@@ -240,11 +217,7 @@ function AchievementSummaryEmpty() {
       <Spacing size={16} />
 
       <VStack align="center">
-        <Image
-          source={require('@assets/images/badge_empty.webp')}
-          style={{ width: 80, height: 80 }}
-          contentFit="contain"
-        />
+        <Image source={emptyBadgeImage} style={{ width: 88, height: 88 }} contentFit="contain" />
       </VStack>
 
       <Spacing size={16} />
@@ -255,7 +228,7 @@ function AchievementSummaryEmpty() {
 
       <Spacing size={20} />
 
-      <DashedDivider />
+      <Separator />
 
       <Spacing size={14} />
 
@@ -294,12 +267,12 @@ function AchievementSummaryLoading() {
 
         <Spacing size={20} />
 
-        <DashedDivider />
+        <Separator />
 
         <Spacing size={14} />
 
         <HStack align="center" gap={12}>
-          <Skeleton className="size-20 rounded-full" />
+          <Skeleton className="size-22 rounded-full" />
           {range(LOADING_STAT_COUNT).map((index) => (
             <VStack key={index} align="center" gap={1} className="flex-1">
               <TextSkeleton size="e1" className="w-10" />
@@ -311,9 +284,7 @@ function AchievementSummaryLoading() {
 
       <Spacing size={8} />
 
-      <Box className="self-end py-1">
-        <TextSkeleton size="b3" className="w-16" />
-      </Box>
+      <Certificate.ShareButton.Loading />
     </Box>
   );
 }

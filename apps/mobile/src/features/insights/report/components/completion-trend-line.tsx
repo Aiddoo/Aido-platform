@@ -50,6 +50,7 @@ import {
   type TrendPoint,
   type TrendView,
 } from '../utils/completion-trend.geometry';
+import type { ReportChartProps } from './report-chart.types';
 
 // 차트와 .Loading이 같은 비율을 써야 받은 뒤 자리가 움직이지 않는다
 const COMPLETION_TREND_ASPECT_RATIO = 3;
@@ -71,36 +72,24 @@ const GUIDE_DASH_LENGTHS_PT = [3, 4];
 const VALUE_LABEL_GAP = 6;
 const PLOT_START_PERCENT = (COMPLETION_TREND_VIEW.insetLeft / COMPLETION_TREND_VIEW.width) * 100;
 
-interface CompletionTrendLineProps {
-  /** 오래된 주부터 주마다의 완료율(0~100) */
-  values: readonly number[];
-  /** 주마다의 라벨. 처음·끝은 x축에 쓰고 고른 주는 스크린 리더가 읽는다 */
-  labels: readonly string[];
-  /** 고르지 않으면 가장 최근 주를 강조한다 */
-  selectedIndex: number | null;
-  onSelectedIndexChange: (index: number) => void;
-  accessibilityLabel: string;
-  className?: string;
-  testID?: string;
-}
-
+/** 오래된 주부터 주마다의 완료율(0~100). 고르지 않으면 가장 최근 주를 강조한다 */
 export function CompletionTrendLine({
   values,
   labels,
   selectedIndex,
   onSelectedIndexChange,
   accessibilityLabel,
-  className,
-  testID,
-}: CompletionTrendLineProps) {
+  accessibilityValue,
+  ...props
+}: ReportChartProps<number>) {
   const { t } = useTranslation('ai');
   const haptics = useHaptics();
   const { locale } = useDateFormatContext();
   const isAnimationActive = useIsAnimationActive();
-  const lineColor = useResolvedColor('text-main');
-  const areaColor = useResolvedColor('text-main/10');
-  const haloColor = useResolvedColor('text-main/20');
-  const guideColor = useResolvedColor('text-gray-4');
+  const lineColor = useResolvedColor('text-accent');
+  const areaColor = useResolvedColor('text-accent/10');
+  const haloColor = useResolvedColor('text-accent/20');
+  const guideColor = useResolvedColor('text-track');
   const width = useSharedValue(0);
   const reveal = useSharedValue(isAnimationActive ? 0 : 1);
   const touchedIndex = useSharedValue<number | null>(null);
@@ -216,19 +205,21 @@ export function CompletionTrendLine({
   };
 
   return (
-    <VStack gap={CHART_LABEL_GAP_PT} className={className} testID={testID}>
+    <VStack gap={CHART_LABEL_GAP_PT} {...props}>
       <GestureDetector gesture={gesture}>
         <AspectRatio
           ratio={COMPLETION_TREND_ASPECT_RATIO}
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={accessibilityLabel}
-          accessibilityValue={{
-            text: t('report.latest.trendWeek', {
-              week: labels[highlightedIndex] ?? '',
-              rate: highlightedRate,
-            }),
-          }}
+          accessibilityValue={
+            accessibilityValue ?? {
+              text: t('report.latest.trendWeek', {
+                week: labels[highlightedIndex] ?? '',
+                rate: highlightedRate,
+              }),
+            }
+          }
           accessibilityActions={ACCESSIBILITY_ACTIONS}
           onAccessibilityAction={handleAccessibilityAction}
           onLayout={handleLayout}
@@ -296,7 +287,7 @@ function CompletionTrendLineLoading({ className }: { className?: string }) {
   return (
     <VStack gap={CHART_LABEL_GAP_PT} className={className}>
       <AspectRatio ratio={COMPLETION_TREND_ASPECT_RATIO}>
-        <Skeleton className="flex-1 rounded-xl" />
+        <Skeleton className="flex-1 rounded-field" />
       </AspectRatio>
       <TextSkeleton size="e1" />
     </VStack>
@@ -309,7 +300,7 @@ function CompletionTrendLineEmpty({ message }: { message: string }) {
   return (
     <VStack gap={CHART_LABEL_GAP_PT}>
       <AspectRatio ratio={COMPLETION_TREND_ASPECT_RATIO}>
-        <Box className="flex-1 items-center justify-center rounded-xl bg-gray-1">
+        <Box className="flex-1 items-center justify-center rounded-field bg-default">
           <Text size="b4" color="muted">
             {message}
           </Text>

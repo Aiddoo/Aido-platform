@@ -15,6 +15,7 @@ import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.tes
 import { ServerError } from '@src/shared/errors';
 import {
   createAnalyticsStub,
+  createApiError,
   createHapticsGatewayStub,
   createRouteParamsFake,
   createTestDi,
@@ -62,7 +63,7 @@ async function renderCategorySheet({
 }
 
 describe('SuggestionCategorySheetRoute', () => {
-  it('고른 카테고리로 한 번 수락해 반복 할 일을 만들고, 목록과 할 일 카테고리를 다시 받는다', async () => {
+  it('카테고리를 누르면 끝나는 날 없는 반복으로 한 번 수락하고, 목록과 할 일 카테고리를 다시 받는다', async () => {
     // Given
     let list = createSuggestionListDto({ suggestions: [STRETCHING] });
     const httpClient = createSuggestionHttpClient({ list: () => list });
@@ -74,16 +75,13 @@ describe('SuggestionCategorySheetRoute', () => {
       httpClient,
       params: { suggestionId: '1', source: 'report_preview' },
     });
-    const submit = await screen.findByTestId('category-select-submit');
+    const work = await screen.findByRole('radio', { name: '업무' });
     const categoryRequestsBefore = countGetRequests(httpClient)['v1/todo-categories'];
 
     // When
     await act(async () => {
-      await fireEvent.press(screen.getByRole('radio', { name: '업무' }));
-    });
-    await act(async () => {
-      await fireEvent.press(submit);
-      await fireEvent.press(submit);
+      await fireEvent.press(work);
+      await fireEvent.press(work);
     });
 
     // Then
@@ -93,6 +91,7 @@ describe('SuggestionCategorySheetRoute', () => {
     expect(httpClient.patch).toHaveBeenCalledWith(SUGGESTION_PATH, {
       action: 'accept',
       categoryId: 2,
+      repeatEnd: 'NEVER',
     });
     expect(countWriteRequests(httpClient, 'patch', SUGGESTION_PATH)).toBe(1);
     expect(await screen.findAllByText('매주 월·수 반복으로 만들었어요')).not.toHaveLength(0);
@@ -112,23 +111,46 @@ describe('SuggestionCategorySheetRoute', () => {
     });
     httpClient.patch.mockRejectedValue(new ServerError(500));
     const { queryClient } = await renderCategorySheet({ httpClient });
-    const submit = await screen.findByTestId('category-select-submit');
+    const suggested = await screen.findByTestId('category-select-option-1');
 
     // When
     await act(async () => {
-      await fireEvent.press(submit);
+      await fireEvent.press(suggested);
     });
 
     // Then
-    await waitFor(() => expect(submit).toBeEnabled());
+    await waitFor(() => expect(httpClient.patch).toHaveBeenCalledTimes(1));
     expect(httpClient.patch).toHaveBeenCalledWith(SUGGESTION_PATH, {
       action: 'accept',
       categoryId: 1,
+      repeatEnd: 'NEVER',
     });
     expect(
       queryClient.getQueryData(SUGGESTION_QUERY_KEYS.list())?.suggestions.map(({ id }) => id),
     ).toEqual([1]);
-    expect(screen.getByTestId('category-select-submit')).toBeOnTheScreen();
+    expect(screen.getByTestId('category-select-option-1')).toBeEnabled();
+  });
+
+  it('반복이 꽉 차 거절되면 까닭과 정리하러 가는 길을 시트에 보이고 제안을 남긴다', async () => {
+    // Given
+    const httpClient = createSuggestionHttpClient({
+      list: createSuggestionListDto({ suggestions: [STRETCHING] }),
+    });
+    httpClient.patch.mockResolvedValue(
+      fail(createApiError(ErrorCode.TODO_0842, { details: { limit: 30, activeCount: 30 } })),
+    );
+    const { queryClient } = await renderCategorySheet({ httpClient });
+
+    // When
+    const suggested = await screen.findByTestId('category-select-option-1');
+    await act(async () => fireEvent.press(suggested));
+
+    // Then
+    expect(await screen.findByText('반복 할 일은 최대 30개까지 만들 수 있어요')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '반복 정리하러 가기' })).toBeOnTheScreen();
+    expect(
+      queryClient.getQueryData(SUGGESTION_QUERY_KEYS.list())?.suggestions.map(({ id }) => id),
+    ).toEqual([1]);
   });
 
   describe('요금제로 거절되면', () => {
@@ -142,11 +164,11 @@ describe('SuggestionCategorySheetRoute', () => {
       );
       const haptics = createHapticsGatewayStub();
       await renderCategorySheet({ httpClient, haptics });
-      const submit = await screen.findByTestId('category-select-submit');
+      const suggested = await screen.findByTestId('category-select-option-1');
 
       // When
       await act(async () => {
-        await fireEvent.press(submit);
+        await fireEvent.press(suggested);
       });
 
       // Then
@@ -164,9 +186,9 @@ describe('SuggestionCategorySheetRoute', () => {
       httpClient.patch.mockReturnValue(response.promise);
       const haptics = createHapticsGatewayStub();
       const { unmount } = await renderCategorySheet({ httpClient, haptics });
-      const submit = await screen.findByTestId('category-select-submit');
+      const suggested = await screen.findByTestId('category-select-option-1');
       await act(async () => {
-        await fireEvent.press(submit);
+        await fireEvent.press(suggested);
       });
 
       // When
@@ -211,7 +233,7 @@ describe('SuggestionCategorySheetRoute', () => {
 
     // Then
     expect(await screen.findByRole('button', { name: '프리미엄 보기' })).toBeOnTheScreen();
-    expect(screen.queryByTestId('category-select-submit')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('category-select-option-1')).not.toBeOnTheScreen();
     expect(getTrackedEvents(analytics, 'premium_gate_shown')).toEqual([
       { feature: 'ai_suggestion', surface: 'suggestions', presentation: 'inline' },
     ]);
@@ -223,7 +245,7 @@ describe('SuggestionCategorySheetRoute', () => {
 
     // Then
     await waitFor(() => expect(countGetRequests(httpClient)['v1/ai/suggestions']).toBe(1));
-    expect(screen.queryByTestId('category-select-submit')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('category-select-option-1')).not.toBeOnTheScreen();
     expect(httpClient.patch).not.toHaveBeenCalled();
   });
 });

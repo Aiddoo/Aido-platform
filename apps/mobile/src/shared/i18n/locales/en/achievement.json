@@ -29,10 +29,73 @@
     "startNow": "Go to my to-dos",
     "emptyRecordTitle": "Collect badges to build your history",
     "periodWithCompletedRatio": "{{period}} · {{completed}}/{{total}} done",
-    "openCertificate": "View certificate"
+    "openCertificate": "View certificate",
+    "shareCertificate": "View and share certificate"
   },
   "yearBar": {
     "previousYear": "Previous year",
     "nextYear": "Next year"
+  },
+  "badgeMeanings": {
+    "perfect": "You finished every to-do that week",
+    "almost": "You finished over 90% of your to-dos that week",
+    "completed": "You kept at your to-dos that week"
+  },
+  "thisWeek": {
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "lastDay": "Last day today",
+    "remaining_one": "Finish {{count, number}} more for\n“{{name}}”",
+    "remaining_other": "Finish {{count, number}} more for\n“{{name}}”",
+    "allDone": "You finished every to-do\nthis week",
+    "allDoneDescription": "Keep it up and you'll get “{{name}}” on Monday",
+    "noTodos": "Add to-dos for this week",
+    "noTodosDescription": "Finish some and get a badge on Monday",
+    "ratio": "{{completed, number}}/{{total, number}}",
+    "loadFailed": "Couldn't load this week's progress"
+  },
+  "catBadges": {
+    "title": "Cat badges",
+    "defaultName": "Aido",
+    "ratio": "{{current, number}}/{{target, number}}",
+    "headerLabel_one": "Cat badges, you've met {{count}} of {{total}} cats",
+    "headerLabel_other": "Cat badges, you've met {{count}} of {{total}} cats",
+    "nearestLabel": "Next cat to meet, {{name}}, {{remaining}}",
+    "allMet_one": "You've met every cat",
+    "allMet_other": "You've met all {{count}} cats",
+    "metLabel": "{{name}}, {{goal}}, met on {{date}}",
+    "lockedLabel": "{{name}}, {{goal}}, {{remaining}}",
+    "metOn": "Met on {{date}}",
+    "metSoFar_one": "You've met {{count}} cat so far",
+    "metSoFar_other": "You've met {{count}} cats so far",
+    "startNow": "Go to my to-dos",
+    "loadFailed": "Couldn't load your cat badges",
+    "celebration": {
+      "title": "You met a new cat",
+      "titleMany_one": "You met {{count}} new cat",
+      "titleMany_other": "You met {{count}} new cats",
+      "confirm": "Add to collection"
+    },
+    "goal": {
+      "recordedWeeks_one": "Collect {{count, number}} weekly badge",
+      "recordedWeeks_other": "Collect {{count, number}} weekly badges",
+      "perfectWeeks_one": "Finish every to-do in {{count, number}} week",
+      "perfectWeeks_other": "Finish every to-do in {{count, number}} weeks",
+      "streakWeeks_one": "Get a badge {{count, number}} week in a row",
+      "streakWeeks_other": "Get a badge {{count, number}} weeks in a row",
+      "completedTodos_one": "Finish {{count, number}} to-do",
+      "completedTodos_other": "Finish {{count, number}} to-dos"
+    },
+    "remaining": {
+      "firstRecord": "Finish one to-do and meet on Monday",
+      "recordedWeeks_one": "{{count, number}} more weekly badge",
+      "recordedWeeks_other": "{{count, number}} more weekly badges",
+      "perfectWeeks_one": "{{count, number}} more perfect week",
+      "perfectWeeks_other": "{{count, number}} more perfect weeks",
+      "streakWeeks_one": "{{count, number}} more week in a row",
+      "streakWeeks_other": "{{count, number}} more weeks in a row",
+      "completedTodos_one": "{{count, number}} more to-do",
+      "completedTodos_other": "{{count, number}} more to-dos"
+    }
   }
 }

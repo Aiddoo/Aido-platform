@@ -34,13 +34,13 @@ function SampleReportScreen() {
     <>
       <Stack.Screen options={{ title: t('report.sample.title') }} />
 
-      <SafeAreaScrollView className="flex-1 bg-white" contentContainerClassName="grow">
+      <SafeAreaScrollView className="flex-1 bg-background" contentContainerClassName="grow">
         <ReadableContent className="grow px-4 pb-8">
           <Spacing size={16} />
 
           <InlineAlert
             image={
-              <Chip size="sm" variant="soft" color="warning" pointerEvents="none">
+              <Chip size="sm" variant="soft" color="accent" pointerEvents="none">
                 <Chip.Label>{t('report.sample.badge')}</Chip.Label>
               </Chip>
             }

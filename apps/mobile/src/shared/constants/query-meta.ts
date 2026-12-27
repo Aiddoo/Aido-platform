@@ -13,6 +13,8 @@ export type AppQueryMeta = {
   refreshOnPremiumChange?: boolean;
   /** 할 일이 바뀌면 보이는 값이 달라지는 조회(콕 상태 등). 할 일을 바꾼 뒤 다시 불러온다 */
   refreshOnTodoChange?: boolean;
+  /** 그 ISO 주 연도의 지난 날에 끝낸 할 일로 달라지는 조회(주간 기록). 지난 날의 체크를 바꾼 뒤 그 해의 조회만 다시 불러온다 */
+  refreshOnPastCompletionInYear?: number;
   /** 차단·해제에 따라 서버가 가리는 사람이 달라지는 조회(친구, 댓글, 콕). 차단을 바꾼 뒤 다시 불러온다 */
   refreshOnBlockChange?: boolean;
   /** 초대로 친구가 되면 달라지는 조회(친구, 요청, 검색). 초대를 수락했거나 초대 알림을 받은 뒤 다시 불러온다 */

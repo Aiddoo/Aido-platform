@@ -6,6 +6,7 @@ import { type ReportStatus, ReportStatusPolicy } from './report-status.model';
 const STATUS: ReportStatus = {
   nextWeeklyAt: toInstant('2026-11-22T21:00:00.000Z'),
   nextMonthlyAt: toInstant('2026-11-30T21:00:00.000Z'),
+  firstReport: { state: 'used' },
 };
 const SEOUL = 'Asia/Seoul';
 

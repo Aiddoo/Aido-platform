@@ -1,11 +1,8 @@
 import { useFeatureAccess } from '@src/features/billing/subscription/hooks/use-feature-access';
 import { AiConsentNotice } from '@src/features/identity/consent/components/ai-consent-notice';
 import { refreshWeeklyAchievements } from '@src/features/insights/achievement/queries/achievement-cache';
-import {
-  RecentCompletionTrend,
-  ReportList,
-  ThisWeekRecord,
-} from '@src/features/insights/report/components/report-list';
+import { FirstReport } from '@src/features/insights/report/components/first-report';
+import { ReportList, ThisWeekRecord } from '@src/features/insights/report/components/report-list';
 import { ReportStatusBanner } from '@src/features/insights/report/components/report-status-banner';
 import { useReportType } from '@src/features/insights/report/hooks/use-report-params';
 import { refreshReports } from '@src/features/insights/report/queries/report-cache';
@@ -20,7 +17,6 @@ import {
   QueryErrorBoundary,
   ReadableContent,
   SafeAreaScrollView,
-  ScallopedContainer,
   PillTabList,
   PillTabTrigger,
   Spacing,
@@ -49,7 +45,7 @@ export default function ReportsScreen() {
       <Stack.Screen options={{ title: t('titles.reports') }} />
 
       <SafeAreaScrollView
-        className="flex-1 bg-white"
+        className="flex-1 bg-background"
         refreshControl={
           <TintedRefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
         }
@@ -59,130 +55,106 @@ export default function ReportsScreen() {
 
           {match(featureAccess.status)
             .with('premium', () => (
-              <VStack gap={12}>
+              <>
                 <AiConsentNotice title={t('consent.notice.reports')} />
 
-                <ScallopedContainer>
-                  <Intro
-                    title={t('report.list.premiumTitle')}
-                    description={t('report.list.premiumDescription')}
-                  />
+                <Intro
+                  title={t('report.list.premiumTitle')}
+                  description={t('report.list.premiumDescription')}
+                />
 
-                  <Spacing size={16} />
+                <Spacing size={16} />
 
-                  <ReportTypeTabs />
+                <ReportTypeTabs />
 
-                  <Spacing size={8} />
+                <Spacing size={12} />
 
-                  <Box className="px-4">
-                    {/* 목록이 실패하면 상태 줄까지 오류 하나로 바꾸고, 상태 줄·추세만 실패하면 그 자리만 바꿔 목록은 남긴다 */}
-                    <QueryErrorBoundary fallback={ReportList.Error} resetKeys={[reportType]}>
-                      <Box className="items-center">
-                        <QueryErrorBoundary resetScope="parent" fallback={ReportStatusBanner.Error}>
-                          <Suspense fallback={<ReportStatusBanner.Loading />}>
-                            <ReportStatusBanner />
-                          </Suspense>
-                        </QueryErrorBoundary>
-                      </Box>
-
-                      <Spacing size={12} />
-
-                      <Suspense fallback={<ReportList.Loading />}>
-                        <ReportList
-                          trend={
-                            <QueryErrorBoundary fallback={RecentCompletionTrend.Error}>
-                              <Suspense fallback={<RecentCompletionTrend.Loading />}>
-                                <RecentCompletionTrend />
-                              </Suspense>
-                            </QueryErrorBoundary>
-                          }
-                          thisWeekRecord={
-                            <QueryErrorBoundary fallback={ThisWeekRecord.Error}>
-                              <Suspense fallback={<ThisWeekRecord.Loading />}>
-                                <ThisWeekRecord access="premium" />
-                              </Suspense>
-                            </QueryErrorBoundary>
-                          }
-                        />
+                {/* 목록이 실패하면 상태 줄까지 오류 하나로 바꾸고, 상태 줄·추세만 실패하면 그 자리만 바꿔 목록은 남긴다 */}
+                <QueryErrorBoundary fallback={ReportList.Error} resetKeys={[reportType]}>
+                  <Box className="items-center">
+                    <QueryErrorBoundary resetScope="parent" fallback={ReportStatusBanner.Error}>
+                      <Suspense fallback={<ReportStatusBanner.Loading />}>
+                        <ReportStatusBanner />
                       </Suspense>
                     </QueryErrorBoundary>
                   </Box>
 
-                  <Spacing size={16} />
-                </ScallopedContainer>
-              </VStack>
+                  <Spacing size={12} />
+
+                  <Suspense fallback={<ReportList.Loading />}>
+                    <ReportList />
+                  </Suspense>
+                </QueryErrorBoundary>
+              </>
             ))
             .with('free', () => (
-              <ScallopedContainer>
+              <>
                 <Intro
                   title={t('report.list.freeTitle')}
                   description={t('report.list.freeDescription')}
                 />
 
-                <Spacing size={28} />
-
-                <ReportTypeTabs />
-
-                <Spacing size={8} />
-
-                <Box className="px-4">
-                  <ReportList.Free
-                    thisWeekRecord={
-                      <QueryErrorBoundary fallback={ThisWeekRecord.Error}>
-                        <Suspense fallback={<ThisWeekRecord.Loading />}>
-                          <ThisWeekRecord access="free" />
-                        </Suspense>
-                      </QueryErrorBoundary>
-                    }
-                  />
-                </Box>
-
                 <Spacing size={16} />
-              </ScallopedContainer>
+
+                {/* 첫 리포트를 이미 썼으면 카드가 없고 간격도 남지 않는다 */}
+                <VStack gap={16}>
+                  <QueryErrorBoundary fallback={FirstReport.Error}>
+                    <Suspense fallback={<FirstReport.Loading />}>
+                      <FirstReport />
+                    </Suspense>
+                  </QueryErrorBoundary>
+
+                  <ReportTypeTabs />
+                </VStack>
+
+                <Spacing size={12} />
+
+                <QueryErrorBoundary fallback={ThisWeekRecord.Error}>
+                  <Suspense fallback={<ThisWeekRecord.Loading />}>
+                    <ThisWeekRecord access="free" />
+                  </Suspense>
+                </QueryErrorBoundary>
+
+                <Spacing size={20} />
+
+                <ReportList.Free />
+              </>
             ))
             // 프리미엄 사용자가 매번 보는 화면이라 권한을 기다리는 동안에도 같은 자리를 잡는다
             .with('loading', () => (
-              <ScallopedContainer>
+              <>
                 <Intro.Loading />
 
                 <Spacing size={16} />
 
                 <ReportTypeTabs />
 
-                <Spacing size={8} />
+                <Spacing size={12} />
 
-                <Box className="items-center px-4">
+                <Box className="items-center">
                   <ReportStatusBanner.Loading />
                 </Box>
 
                 <Spacing size={12} />
 
-                <Box className="px-4">
-                  <ReportList.Loading />
-                </Box>
-
-                <Spacing size={16} />
-              </ScallopedContainer>
+                <ReportList.Loading />
+              </>
             ))
             .with('error', () => (
-              <ScallopedContainer>
+              <>
                 <Intro.Error />
 
-                <Spacing size={28} />
+                <Spacing size={16} />
 
                 <ReportTypeTabs />
 
-                <Spacing size={8} />
+                <Spacing size={12} />
 
-                <Box className="px-4">
-                  <ReportList.Error
-                    error={featureAccess.error}
-                    reset={() => featureAccess.refetch()}
-                  />
-                </Box>
-
-                <Spacing size={16} />
-              </ScallopedContainer>
+                <ReportList.Error
+                  error={featureAccess.error}
+                  reset={() => featureAccess.refetch()}
+                />
+              </>
             ))
             .exhaustive()}
 
@@ -200,7 +172,7 @@ interface IntroProps {
 
 function Intro({ title, description }: IntroProps) {
   return (
-    <Box className="items-center px-5 pt-4">
+    <Box className="items-center px-5">
       <Mascot pose="seated" className="h-20" />
 
       <Spacing size={8} />
@@ -217,7 +189,7 @@ function Intro({ title, description }: IntroProps) {
 
 function IntroLoading() {
   return (
-    <Box className="items-center px-5 pt-4">
+    <Box className="items-center px-5">
       <Mascot pose="seated" className="h-20" />
 
       <Spacing size={8} />
@@ -232,7 +204,7 @@ Intro.Loading = IntroLoading;
 // 권한을 읽지 못하면 무료·프리미엄 문구 중 어느 쪽도 맞지 않아 고양이만 둔다
 function IntroError() {
   return (
-    <Box className="items-center px-5 pt-4">
+    <Box className="items-center px-5">
       <Mascot pose="seated" className="h-20" />
 
       <Spacing size={8} />

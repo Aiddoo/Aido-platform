@@ -8,7 +8,7 @@ import { cn } from '@src/shared/utils/cn';
 import { clamp } from 'es-toolkit';
 import { Skeleton } from 'heroui-native';
 import { useDeferredValue, useEffect } from 'react';
-import type { AccessibilityActionEvent, AccessibilityValue, LayoutChangeEvent } from 'react-native';
+import type { AccessibilityActionEvent, LayoutChangeEvent } from 'react-native';
 import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
 import {
   cancelAnimation,
@@ -25,6 +25,7 @@ import {
   CHART_TAP_MAX_DISTANCE_PT,
 } from '../constants/report-chart.constants';
 import { type BarShape, toBarIndex, toBarRects } from '../utils/bar-chart.geometry';
+import type { ReportChartProps } from './report-chart.types';
 
 const ACCESSIBILITY_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }];
 // 차트와 .Loading이 같은 비율을 써야 받은 뒤 자리가 움직이지 않는다
@@ -35,15 +36,10 @@ const DAILY_CHART_BAR = {
   minHeight: 4,
 } as const satisfies BarShape;
 
-interface DailyCompletionChartProps {
-  values: readonly { total: number; completed: number; isUpcoming?: boolean }[];
-  labels: readonly string[];
-  selectedIndex: number | null;
-  onSelectedIndexChange: (index: number) => void;
-  accessibilityLabel: string;
-  accessibilityValue?: AccessibilityValue;
-  className?: string;
-  testID?: string;
+interface DailyCompletionBar {
+  total: number;
+  completed: number;
+  isUpcoming?: boolean;
 }
 
 export function DailyCompletionChart({
@@ -53,19 +49,19 @@ export function DailyCompletionChart({
   onSelectedIndexChange,
   accessibilityLabel,
   accessibilityValue,
-  className,
-  testID,
-}: DailyCompletionChartProps) {
+  ...props
+}: ReportChartProps<DailyCompletionBar>) {
   const haptics = useHaptics();
   const isAnimationActive = useIsAnimationActive();
-  const trackColor = useResolvedColor('text-gray-3');
-  const upcomingTrackColor = useResolvedColor('text-gray-2');
-  const fillColor = useResolvedColor('text-main/40');
-  const selectedColor = useResolvedColor('text-main');
+  const trackColor = useResolvedColor('text-track');
+  const upcomingTrackColor = useResolvedColor('text-default');
+  const fillColor = useResolvedColor('text-accent/40');
+  const selectedColor = useResolvedColor('text-accent');
   const width = useSharedValue(0);
   const reveal = useSharedValue(isAnimationActive ? 0 : 1);
   const deferredValues = useDeferredValue(values);
   const barCount = deferredValues.length;
+  const selectedLabel = selectedIndex == null ? undefined : labels[selectedIndex];
 
   const bars = useDerivedValue(() => {
     const chartWidth = width.get();
@@ -152,14 +148,14 @@ export function DailyCompletionChart({
   };
 
   return (
-    <VStack gap={CHART_LABEL_GAP_PT} className={className} testID={testID}>
+    <VStack gap={CHART_LABEL_GAP_PT} {...props}>
       <GestureDetector gesture={tap}>
         <AspectRatio
           ratio={DAILY_CHART_ASPECT_RATIO}
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={accessibilityLabel}
-          accessibilityValue={accessibilityValue}
+          accessibilityValue={accessibilityValue ?? { text: selectedLabel }}
           accessibilityActions={ACCESSIBILITY_ACTIONS}
           onAccessibilityAction={handleAccessibilityAction}
           onLayout={handleLayout}
@@ -203,7 +199,7 @@ function DailyCompletionChartLoading({ className }: { className?: string }) {
   return (
     <VStack gap={CHART_LABEL_GAP_PT} className={className}>
       <AspectRatio ratio={DAILY_CHART_ASPECT_RATIO}>
-        <Skeleton className="flex-1 rounded-xl" />
+        <Skeleton className="flex-1 rounded-field" />
       </AspectRatio>
       <TextSkeleton size="e1" />
     </VStack>

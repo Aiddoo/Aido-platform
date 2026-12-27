@@ -3,7 +3,7 @@ import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { useTrack, useTrackView } from '@src/shared/analytics';
 import { HOURS_PER_DAY } from '@src/shared/constants/time-units';
-import { formatHourLabel, type TimeFormat } from '@src/shared/date/format/date-format';
+import { formatHourLabel } from '@src/shared/date/format/date-format';
 import { formatDateKeyRange } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
@@ -12,12 +12,10 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   AiFilledIcon,
   Box,
-  DashedDivider,
   HStack,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
-  ScallopedContainer,
   Text,
   TextSkeleton,
   VStack,
@@ -25,10 +23,10 @@ import {
   Button,
 } from '@src/shared/ui';
 import { formatPercent } from '@src/shared/utils/number-format';
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { usePrefetchQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { useRouter } from 'expo-router';
-import { Skeleton } from 'heroui-native';
+import { Skeleton, Surface } from 'heroui-native';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
 
@@ -56,10 +54,9 @@ export function ActivityReport() {
   const { trackEvent, trackAttributedFeatureSuccess } = useTrack();
   const [reportId] = useReportId();
 
-  // 시간대 차트 라벨이 시간 표기 설정을 읽으므로 리포트와 함께 받는다
-  const [{ data: report }, { data: preference }] = useSuspenseQueries({
-    queries: [useGetReportDetailQueryOptions({ reportId }), useGetPreferenceQueryOptions()],
-  });
+  // 시간대 카드가 읽는 시간 표기를 리포트를 받은 뒤에야 조회하지 않게 함께 건다
+  usePrefetchQuery(useGetPreferenceQueryOptions());
+  const { data: report } = useSuspenseQuery(useGetReportDetailQueryOptions({ reportId }));
   const accountId = useMyAccountId();
 
   useTrackView('ai_report_viewed', {
@@ -74,102 +71,94 @@ export function ActivityReport() {
     }
   };
 
-  return (
-    <ActivityReport.Receipt
-      report={report}
-      timeFormat={preference.timeFormat}
-      onFirstChartTap={handleFirstChartTap}
-    />
-  );
+  return <ActivityReport.Cards report={report} onFirstChartTap={handleFirstChartTap} />;
 }
 
-interface ActivityReportReceiptProps {
+interface ActivityReportCardsProps {
   report: AiReport;
-  timeFormat: TimeFormat;
   /** 차트마다 처음 누를 때 한 번 부른다. 예시 리포트는 넘기지 않아 지표를 남기지 않는다 */
   onFirstChartTap?: (chart: ReportChart) => void;
 }
 
-function ActivityReportReceipt({
-  report,
-  timeFormat,
-  onFirstChartTap,
-}: ActivityReportReceiptProps) {
+function ActivityReportCards({ report, onFirstChartTap }: ActivityReportCardsProps) {
   const { t } = useTranslation('ai');
 
-  const { peakHour } = report;
+  const { peakHour, stats } = report;
+  const [nextTip, ...otherTips] = report.aiTips;
 
   return (
-    <ScallopedContainer>
-      <Box className="px-5 pt-4 pb-2">
-        <ReportPeriodLabel report={report} />
-      </Box>
-      <VStack className="px-5 pb-4">
-        <Box className="py-4">
-          <VStack gap={16} testID="report-summary">
-            <CompletionRateHeadline report={report} />
+    <VStack gap={12}>
+      {nextTip != null && <ActivityReport.NextTip reportType={report.type} tip={nextTip} />}
 
-            <HStack gap={20}>
-              <Stat
-                label={t('report.card.completed')}
-                value={`${report.stats.completedTodos}/${report.stats.totalTodos}`}
-              />
-              {report.stats.perfectDays != null && (
-                <Stat
-                  label={t('report.card.perfectDays')}
-                  value={t('report.card.days', { count: report.stats.perfectDays })}
-                />
-              )}
-              <Stat
-                label={t('report.card.streak')}
-                value={t('report.card.days', { count: report.stats.streakDays })}
-              />
-            </HStack>
-          </VStack>
-        </Box>
-        {report.dailyCompletions != null && (
-          <>
-            <DashedDivider />
-            <Box className="py-4">
-              <ActivityReport.DailyCompletions
-                reportType={report.type}
-                dailyCompletions={report.dailyCompletions}
-                onFirstTap={() => onFirstChartTap?.('daily_completions')}
-              />
-            </Box>
-          </>
-        )}
-        {peakHour != null && (
-          <>
-            <DashedDivider />
-            <Box className="py-4">
-              <ActivityReport.CompletionHours
-                report={report}
-                peakHour={peakHour}
-                timeFormat={timeFormat}
-                onFirstTap={() => onFirstChartTap?.('completion_hours')}
-              />
-            </Box>
-          </>
-        )}
-        {report.categoryBreakdown.length > 0 && (
-          <>
-            <DashedDivider />
-            <Box className="py-4">
-              <CategoryBreakdown items={report.categoryBreakdown} />
-            </Box>
-          </>
-        )}
-        {(report.aiSummary.length > 0 || report.aiTips.length > 0) && (
-          <Box className="py-4">
-            <ActivityReport.Coach report={report} />
-          </Box>
-        )}
-      </VStack>
-    </ScallopedContainer>
+      <Surface className="gap-4" testID="report-summary">
+        <ReportPeriodLabel report={report} />
+        <CompletionRateHeadline report={report} />
+        <HStack gap={20} wrap="wrap">
+          <Stat
+            label={t('report.card.completed')}
+            value={`${stats.completedTodos}/${stats.totalTodos}`}
+          />
+          {stats.perfectDays != null && (
+            <Stat
+              label={t('report.card.perfectDays')}
+              value={t('report.card.days', { count: stats.perfectDays })}
+            />
+          )}
+          <Stat
+            label={t('report.card.streak')}
+            value={t('report.card.days', { count: stats.streakDays })}
+          />
+        </HStack>
+      </Surface>
+
+      {report.dailyCompletions != null && (
+        <ActivityReport.DailyCompletions
+          reportType={report.type}
+          dailyCompletions={report.dailyCompletions}
+          onFirstTap={() => onFirstChartTap?.('daily_completions')}
+        />
+      )}
+      {peakHour != null && (
+        <ActivityReport.CompletionHours
+          hourlyCounts={ReportPolicy.getHourlyCompletionCounts(report)}
+          peakHour={peakHour}
+          onFirstTap={() => onFirstChartTap?.('completion_hours')}
+        />
+      )}
+      {report.categoryBreakdown.length > 0 && (
+        <CategoryBreakdown items={report.categoryBreakdown} />
+      )}
+      {(report.aiSummary.length > 0 || otherTips.length > 0) && (
+        <ActivityReport.Coach
+          contentSource={report.aiContentSource}
+          summary={report.aiSummary}
+          tips={otherTips}
+        />
+      )}
+    </VStack>
   );
 }
-ActivityReport.Receipt = ActivityReportReceipt;
+ActivityReport.Cards = ActivityReportCards;
+
+/** 읽고 나서 할 일 하나. 리포트를 열면 가장 먼저 보인다 */
+function ActivityReportNextTip({ reportType, tip }: { reportType: ReportType; tip: string }) {
+  const { t } = useTranslation('ai');
+
+  return (
+    <Surface className="gap-1" testID="report-next-tip">
+      <Text size="b4" weight="semibold" color="accent" accessibilityRole="header">
+        {match(reportType)
+          .with('WEEKLY', () => t('report.detail.nextWeekTip'))
+          .with('MONTHLY', () => t('report.detail.nextMonthTip'))
+          .exhaustive()}
+      </Text>
+      <WordWrapText size="b1" weight="bold">
+        {tip}
+      </WordWrapText>
+    </Surface>
+  );
+}
+ActivityReport.NextTip = ActivityReportNextTip;
 
 interface DailyCompletionsProps {
   reportType: ReportType;
@@ -197,8 +186,8 @@ function ActivityReportDailyCompletions({
   };
 
   return (
-    <VStack gap={16}>
-      <Text size="b3" weight="semibold">
+    <Surface className="gap-4">
+      <Text size="b3" weight="semibold" accessibilityRole="header">
         {t('report.detail.dailyCompletions')}
       </Text>
       <VStack gap={8}>
@@ -213,40 +202,39 @@ function ActivityReportDailyCompletions({
         />
         <DailyValueLine>{valueLine}</DailyValueLine>
       </VStack>
-    </VStack>
+    </Surface>
   );
 }
 ActivityReport.DailyCompletions = ActivityReportDailyCompletions;
 
 interface CompletionHoursProps {
-  report: AiReport;
+  /** 0시부터 23시까지 시마다 끝낸 수 */
+  hourlyCounts: number[];
   peakHour: number;
-  timeFormat: TimeFormat;
   onFirstTap?: () => void;
 }
 
 function ActivityReportCompletionHours({
-  report,
+  hourlyCounts,
   peakHour,
-  timeFormat,
   onFirstTap,
 }: CompletionHoursProps) {
   const { t } = useTranslation('ai');
   const dateFormatContext = useDateFormatContext();
+  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
 
   const [selectedHour, setSelectedHour] = useState<number | null>(null);
 
-  const hourlyCounts = ReportPolicy.getHourlyCompletionCounts(report);
   const hourLabels = range(HOURS_PER_DAY).map((hour) =>
-    formatHourLabel(hour, timeFormat, dateFormatContext),
+    formatHourLabel(hour, preference.timeFormat, dateFormatContext),
   );
   const valueLine =
     selectedHour == null
       ? t('report.detail.peakHour', {
-          hour: formatHourLabel(peakHour, timeFormat, dateFormatContext),
+          hour: formatHourLabel(peakHour, preference.timeFormat, dateFormatContext),
         })
       : t('report.detail.hourCompletions', {
-          hour: formatHourLabel(selectedHour, timeFormat, dateFormatContext),
+          hour: formatHourLabel(selectedHour, preference.timeFormat, dateFormatContext),
           count: hourlyCounts[selectedHour] ?? 0,
         });
 
@@ -258,8 +246,8 @@ function ActivityReportCompletionHours({
   };
 
   return (
-    <VStack gap={16}>
-      <Text size="b3" weight="semibold">
+    <Surface className="gap-4">
+      <Text size="b3" weight="semibold" accessibilityRole="header">
         {t('report.detail.completionHours')}
       </Text>
       <VStack gap={8}>
@@ -276,21 +264,27 @@ function ActivityReportCompletionHours({
           {valueLine}
         </Text>
       </VStack>
-    </VStack>
+    </Surface>
   );
 }
 ActivityReport.CompletionHours = ActivityReportCompletionHours;
 
-function ActivityReportCoach({ report }: { report: AiReport }) {
+interface ActivityReportCoachProps {
+  contentSource: AiReport['aiContentSource'];
+  summary: string;
+  tips: string[];
+}
+
+function ActivityReportCoach({ contentSource, summary, tips }: ActivityReportCoachProps) {
   const { t } = useTranslation('ai');
   const fontScaledSize = useFontScaledSize();
 
   return (
-    <VStack gap={12} className="rounded-2xl bg-white p-4">
+    <Surface className="gap-3">
       {/* AI 없이 통계로 채운 글은 AI가 쓴 것처럼 보이지 않게 이름을 바꾼다 */}
-      {match(report.aiContentSource)
+      {match(contentSource)
         .with('TEMPLATE', () => (
-          <Text size="b3" weight="semibold">
+          <Text size="b3" weight="semibold" accessibilityRole="header">
             {t('report.coach.templateTitle')}
           </Text>
         ))
@@ -299,21 +293,21 @@ function ActivityReportCoach({ report }: { report: AiReport }) {
             <AiFilledIcon
               width={fontScaledSize(16)}
               height={fontScaledSize(16)}
-              colorClassName="text-main"
+              colorClassName="text-accent"
             />
-            <Text size="b3" weight="semibold">
+            <Text size="b3" weight="semibold" accessibilityRole="header">
               {t('report.coach.aiTitle')}
             </Text>
           </HStack>
         ))
         .exhaustive()}
       {/* 긴 한글 글이 Android에서 단어 중간에 끊기지 않게 단어 단위로 줄을 바꾼다 */}
-      {report.aiSummary.length > 0 && (
+      {summary.length > 0 && (
         <WordWrapText size="b4" color="muted">
-          {report.aiSummary}
+          {summary}
         </WordWrapText>
       )}
-      {report.aiTips.map((tip, index) => (
+      {tips.map((tip, index) => (
         <HStack key={`${index}-${tip}`} gap={8} className="items-start">
           <Text size="b4" weight="bold" color="accent">
             {index + 1}.
@@ -323,55 +317,46 @@ function ActivityReportCoach({ report }: { report: AiReport }) {
           </WordWrapText>
         </HStack>
       ))}
-    </VStack>
+    </Surface>
   );
 }
 ActivityReport.Coach = ActivityReportCoach;
 
 function ActivityReportLoading() {
   return (
-    <ScallopedContainer>
-      <Box className="px-5 pt-4 pb-2">
+    <VStack gap={12}>
+      <Surface className="gap-1">
+        <TextSkeleton size="b4" className="w-28" />
+        <TextSkeleton size="b1" className="w-64" />
+      </Surface>
+      <Surface className="gap-4">
         <HStack align="center" gap={8}>
           <Skeleton className="h-6 w-12 rounded-full" />
           <TextSkeleton size="b2" className="w-24" />
           <TextSkeleton size="b4" className="w-32" />
         </HStack>
-      </Box>
-      <VStack className="px-5 pb-4">
-        <Box className="py-4">
-          <VStack gap={16}>
-            <CompletionRateHeadline.Loading />
-
-            <HStack gap={20}>
-              {range(LOADING_STAT_COUNT).map((index) => (
-                <Stat.Loading key={index} />
-              ))}
-            </HStack>
-          </VStack>
-        </Box>
-        <DashedDivider />
-        <Box className="py-4">
-          <VStack gap={16}>
-            <TextSkeleton size="b3" className="w-32" />
-            <VStack gap={8}>
-              <DailyCompletionChart.Loading />
-              <TextSkeleton size="b4" className="w-48" />
-            </VStack>
-          </VStack>
-        </Box>
-        <DashedDivider />
-        <Box className="py-4">
-          <VStack gap={16}>
-            <TextSkeleton size="b3" className="w-28" />
-            <VStack gap={8}>
-              <CompletionHourChart.Loading />
-              <TextSkeleton size="b4" className="w-48" />
-            </VStack>
-          </VStack>
-        </Box>
-      </VStack>
-    </ScallopedContainer>
+        <CompletionRateHeadline.Loading />
+        <HStack gap={20}>
+          {range(LOADING_STAT_COUNT).map((index) => (
+            <Stat.Loading key={index} />
+          ))}
+        </HStack>
+      </Surface>
+      <Surface className="gap-4">
+        <TextSkeleton size="b3" className="w-32" />
+        <VStack gap={8}>
+          <DailyCompletionChart.Loading />
+          <TextSkeleton size="b4" className="w-48" />
+        </VStack>
+      </Surface>
+      <Surface className="gap-4">
+        <TextSkeleton size="b3" className="w-28" />
+        <VStack gap={8}>
+          <CompletionHourChart.Loading />
+          <TextSkeleton size="b4" className="w-48" />
+        </VStack>
+      </Surface>
+    </VStack>
   );
 }
 ActivityReport.Loading = ActivityReportLoading;
@@ -455,8 +440,8 @@ function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) 
   const { locale } = useDateFormatContext();
 
   return (
-    <VStack gap={16}>
-      <Text size="b3" weight="semibold">
+    <Surface className="gap-4">
+      <Text size="b3" weight="semibold" accessibilityRole="header">
         {t('report.detail.categoryBreakdown')}
       </Text>
       {items.map((item) => (
@@ -476,7 +461,7 @@ function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) 
               {item.completed}/{item.total} ({formatPercent(item.rate, locale)})
             </Text>
           </HStack>
-          <Box className="h-2 overflow-hidden rounded-full bg-gray-3">
+          <Box className="h-2 overflow-hidden rounded-full bg-track">
             <Box
               className="h-full rounded-full"
               style={{ width: `${item.rate}%`, backgroundColor: item.color }}
@@ -484,6 +469,6 @@ function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) 
           </Box>
         </VStack>
       ))}
-    </VStack>
+    </Surface>
   );
 }

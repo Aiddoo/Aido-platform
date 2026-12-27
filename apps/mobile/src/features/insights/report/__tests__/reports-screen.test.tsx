@@ -350,7 +350,7 @@ describe('ReportsScreen', () => {
   });
 
   describe('무료', () => {
-    it('리포트를 묻지 않고 이번 주 기록 아래 예시 리포트와 구독 버튼을 보인다', async () => {
+    it('리포트 목록을 묻지 않고 이번 주 기록 아래 예시 리포트와 구독 버튼을 보인다', async () => {
       // When
       const { httpClient, analytics } = await renderReports({
         httpClient: createReportHttpClient({ tier: 'FREE' }),
@@ -361,7 +361,7 @@ describe('ReportsScreen', () => {
       expect(await screen.findByRole('adjustable', { name: '이번 주 내 기록' })).toBeOnTheScreen();
       expect(screen.getAllByRole('button', { name: '자세히 보기' })).toHaveLength(4);
       expect(countGetRequests(httpClient)).not.toHaveProperty(['v1/ai/reports']);
-      expect(countGetRequests(httpClient)).not.toHaveProperty(['v1/ai/reports/status']);
+      expect(countGetRequests(httpClient)).toMatchObject({ 'v1/ai/reports/status': 1 });
       expect(getTrackedEvents(analytics, 'premium_gate_shown')).toEqual([
         { feature: 'ai_report', surface: 'report_list', presentation: 'inline' },
       ]);

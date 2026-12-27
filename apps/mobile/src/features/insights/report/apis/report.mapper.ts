@@ -50,5 +50,15 @@ export function toReportStatus(dto: ReportStatusDto): ReportStatus {
   return {
     nextWeeklyAt: toInstant(dto.nextWeeklyAt),
     nextMonthlyAt: toInstant(dto.nextMonthlyAt),
+    firstReport: toFirstReport(dto.firstReport),
   };
+}
+
+function toFirstReport({ state, reportId }: ReportStatusDto['firstReport']) {
+  if (state === 'AVAILABLE') {
+    return { state: 'available' } as const;
+  }
+  return reportId == null
+    ? ({ state: 'used' } as const)
+    : ({ state: 'created', reportId } as const);
 }

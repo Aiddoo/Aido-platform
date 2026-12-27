@@ -2,10 +2,14 @@ import { weeklyAchievementParamSchema } from '@aido/api/contracts/weekly-achieve
 import { routeIntegerStringSchema } from '@src/shared/schemas/route-params.schema';
 import { z } from 'zod';
 
+import { catBadgeSchema } from '../domains/cat-badge.model';
+
 export const achievementParamsSchema = z.object({
   year: routeIntegerStringSchema.pipe(weeklyAchievementParamSchema.shape.year),
   week: routeIntegerStringSchema.pipe(weeklyAchievementParamSchema.shape.week),
 });
+
+export const catBadgeParamsSchema = z.object({ catBadgeId: catBadgeSchema.shape.id });
 
 const ROUTE_YEAR_PATTERN = /^\d{4}$/;
 

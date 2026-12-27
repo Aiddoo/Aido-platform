@@ -8,6 +8,7 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   ArrowRightIcon,
+  Button,
   HStack,
   InfiniteList,
   ListRow,
@@ -16,6 +17,7 @@ import {
   Result,
   Text,
   TextSkeleton,
+  useOpenSheet,
   VStack,
 } from '@src/shared/ui';
 import { formatPercent } from '@src/shared/utils/number-format';
@@ -36,6 +38,7 @@ import {
   useGetWeeklyAchievementsInfiniteQueryOptions,
 } from '../queries/achievement.queries';
 import { BadgeIcon } from './badge-icon';
+import { WeeklyBadgeMeaning } from './weekly-badge-meaning';
 
 const LOADING_ROW_COUNT = 5;
 const LIST_BOTTOM_SPACE = 32;
@@ -87,8 +90,7 @@ export function WeeklyAchievementList({ header }: WeeklyAchievementListProps) {
 function WeeklyAchievementListItem({ achievement }: { achievement: WeeklyAchievement }) {
   const { t } = useTranslation('achievement');
   const router = useRouter();
-  // Link가 navigate로 열어 같은 인증서는 한 번만 쌓인다. 메뉴의 열기도 같은 동사여야 겹쳐 쌓이지 않는다
-  const navigate = useSingleTap(router.navigate);
+  const openSheet = useOpenSheet();
   const { trackEvent } = useTrack();
   const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
@@ -107,8 +109,33 @@ function WeeklyAchievementListItem({ achievement }: { achievement: WeeklyAchieve
       week: achievement.week,
     });
 
+  // 같은 상장이 겹쳐 쌓이지 않게 navigate로 연다
+  const openCertificate = useSingleTap(() => router.navigate(href));
+  const openMeaning = useSingleTap(async () => {
+    trackTap();
+    const answer = await openSheet<'certificate'>(
+      () => <WeeklyBadgeMeaning achievement={achievement} />,
+      {
+        footer: (close) => (
+          <Button onPress={() => close('certificate')}>{t('list.shareCertificate')}</Button>
+        ),
+      },
+    );
+    if (answer === 'certificate') {
+      openCertificate();
+    }
+  });
+
   return (
-    <Link href={href} asChild onPress={trackTap}>
+    // 길게 누르면 상장을 미리 보고, 누르면 목록을 떠나지 않게 시트로 뜻을 보인다
+    <Link
+      href={href}
+      asChild
+      onPress={(event) => {
+        event.preventDefault();
+        openMeaning();
+      }}
+    >
       <Link.Trigger>
         {/* Link가 넘기는 누름 props를 ListRow가 그대로 받아 행 전체가 눌린다 */}
         <ListRow
@@ -138,7 +165,7 @@ function WeeklyAchievementListItem({ achievement }: { achievement: WeeklyAchieve
               <ArrowRightIcon
                 width={fontScaledSize(16)}
                 height={fontScaledSize(16)}
-                colorClassName="text-gray-6"
+                colorClassName="text-muted"
               />
             </HStack>
           }
@@ -151,7 +178,7 @@ function WeeklyAchievementListItem({ achievement }: { achievement: WeeklyAchieve
           icon="rosette"
           onPress={() => {
             trackTap();
-            navigate(href);
+            openCertificate();
           }}
         >
           {t('list.openCertificate')}
@@ -169,7 +196,7 @@ function WeeklyAchievementListLoading({ header }: WeeklyAchievementListProps) {
       {range(LOADING_ROW_COUNT).map((index) => (
         <ListRow
           key={index}
-          left={<Skeleton className="size-10 rounded-full" />}
+          left={<Skeleton className="size-12 rounded-full" />}
           contents={<ListRow.Texts.Loading type="2RowTypeA" />}
           right={<TextSkeleton size="b3" className="w-12" />}
           verticalPadding="medium"

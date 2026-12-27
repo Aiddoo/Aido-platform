@@ -1,3 +1,4 @@
+import { catBadgeListResponseSchema } from '@aido/api/contracts/cat-badge/v1';
 import {
   weeklyAchievementDetailResponseSchema,
   weeklyAchievementListResponseSchema,
@@ -9,6 +10,7 @@ import { parseApiResponse } from '@src/shared/errors/parse-api-response';
 import type { GetAchievementsQuery } from '../schemas/achievement-list-request.schema';
 import {
   toAchievementYears,
+  toCatBadges,
   toWeeklyAchievement,
   toWeeklyAchievementPage,
 } from './achievement.mapper';
@@ -48,5 +50,13 @@ export class AchievementApi {
       weeklyAchievementDetailResponseSchema,
       toWeeklyAchievement,
       '[AchievementApi] Invalid getWeeklyAchievement response',
+    );
+
+  getCatBadges = async (signal?: AbortSignal) =>
+    parseApiResponse(
+      await this.#httpClient.get('v1/cat-badges', { signal }),
+      catBadgeListResponseSchema,
+      toCatBadges,
+      '[AchievementApi] Invalid getCatBadges response',
     );
 }
