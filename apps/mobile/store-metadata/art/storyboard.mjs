@@ -118,11 +118,7 @@ export const CAPTURE_DEVICES = {
 };
 
 // iOS 키보드가 열린 화면. Play 화면 카드에서는 키보드 위까지만 보여준다(render.mjs가 키보드 윗선을 찾는다).
-export const KEYBOARD_SCREENS = new Set([
-  '15_할일_추가_시트',
-  '16_AI_음성_입력_안내',
-  '17_반복_할일_편집',
-]);
+export const KEYBOARD_SCREENS = new Set(['15_할일_추가_시트', '17_반복_할일_편집']);
 
 const premium = (file, extra = {}) => ({ file, plan: '프리미엄', theme: '라이트', ...extra });
 
@@ -130,10 +126,10 @@ const premium = (file, extra = {}) => ({ file, plan: '프리미엄', theme: '라
 // play: Google Play에서 쓸 문구. Play 그래픽에는 보상 일수 같은 혜택·홍보 표현을 넣지 않는다(메타데이터 정책).
 export const SLOTS = {
   ai: {
-    title: 'AI 할 일',
-    capture: premium('16_AI_음성_입력_안내'),
-    ko: { tagline: '말하면 뚝딱, 투두는 바로', headline: 'AI로 말하면\n할 일이 바로 생성돼요' },
-    en: { tagline: 'Just say it', headline: 'Speak or type,\nand AI makes the to-do' },
+    title: '고양이에게 말하기',
+    capture: premium('19_고양이에게_말하기'),
+    ko: { tagline: '고양이를 누르고 말하면', headline: 'AI가 할 일로\n바로 정리해줘요' },
+    en: { tagline: 'Tap the cat and talk', headline: 'AI turns it into\nto-dos right away' },
   },
   invite: {
     title: '친구 초대(1.13.0)',
@@ -206,11 +202,14 @@ export const SLOTS = {
     ko: { tagline: '앱을 열지 않아도', headline: '오늘 할 일을\n홈 화면 위젯으로 봐요' },
     en: { tagline: 'Right on your Home Screen', headline: 'See today’s to-dos\nin a widget' },
   },
-  memo: {
-    title: '메모 → AI 할 일',
-    capture: premium('23_메모_AI_분석_결과'),
-    ko: { tagline: '메모 한 장이 할 일로', headline: '메모를 쓰면\nAI가 할 일로 정리해요' },
-    en: { tagline: 'From notes to to-dos', headline: 'Write a note and\nAI turns it into to-dos' },
+  year: {
+    title: '연간 달력',
+    capture: premium('24_연간_달력'),
+    ko: { tagline: '끝낸 일이 실타래로', headline: '한 해 동안 해낸 일을\n한 화면에서 봐요' },
+    en: {
+      tagline: 'Finished days wind into yarn',
+      headline: 'See a whole year\nof what you finished',
+    },
   },
   // ---- iPhone Duo / 큰 화면 ----
   'duo-hero': {
@@ -233,11 +232,11 @@ export const SLOTS = {
       headline: 'See your list and details\non one screen',
     },
   },
-  'large-memo': {
-    title: '메모 2단',
-    capture: premium('21_메모_상세'),
-    ko: { tagline: '메모도 나란히', headline: '메모 목록과 내용을\n같이 봐요' },
-    en: { tagline: 'Notes side by side', headline: 'Browse notes and\nread them at once' },
+  'large-year': {
+    title: '연간 달력(큰 화면)',
+    capture: premium('24_연간_달력'),
+    ko: { tagline: '열두 달을 한 화면에', headline: '한 해 기록을\n넓게 펼쳐 봐요' },
+    en: { tagline: 'Twelve months at once', headline: 'Spread out your year\non a bigger screen' },
   },
   'large-widgets': {
     title: '위젯(자정 갱신)',
@@ -310,7 +309,7 @@ export const SLOTS = {
   },
   'ai-short': {
     title: 'AI 입력(짧게)',
-    capture: premium('16_AI_음성_입력_안내'),
+    capture: premium('19_고양이에게_말하기'),
     ko: { tagline: '말하면 뚝딱, 투두는 바로', headline: '말하면\n할 일이 돼요' },
     en: { tagline: 'Just say it', headline: 'Say it, and\nit’s a to-do' },
   },
@@ -320,11 +319,11 @@ export const SLOTS = {
     ko: { tagline: '‘다음 주 금요일’도', headline: '말하면 날짜까지\n정확하게 맞춰요' },
     en: { tagline: '“Next Friday” works too', headline: 'AI gets the date\nright every time' },
   },
-  'ai-memo': {
-    title: 'AI 메모 → 할 일',
-    capture: premium('23_메모_AI_분석_결과'),
-    ko: { tagline: '메모 한 장이 할 일로', headline: '메모 한 장이\n할 일 여러 개로' },
-    en: { tagline: 'From notes to to-dos', headline: 'One note,\nmany to-dos' },
+  'ai-recording': {
+    title: 'AI 녹음 정리',
+    capture: premium('25_녹음_정리_결과'),
+    ko: { tagline: '길게 말해도 괜찮아요', headline: '회의를 녹음하면\nAI가 요약해줘요' },
+    en: { tagline: 'Talk as long as you need', headline: 'Record a meeting and\nAI sums it up' },
   },
   'ai-suggestions': {
     title: 'AI 반복 제안(짧게)',
@@ -346,27 +345,27 @@ const MAIN_IPHONE = [
   'invite',
   'friends',
   'widgets',
+  'year',
   'subtasks',
   'options',
   'suggestions',
   'report',
   'reminders',
-  'memo',
 ];
-// Play는 iOS 홈 화면 위젯 대신 메모 → AI 할 일을 넣는다.
+// Play는 iOS 홈 화면 위젯을 쓰지 않는다.
 const MAIN_PLAY = [
   'ai',
   'invite',
   'friends',
+  'year',
   'subtasks',
-  'memo',
   'suggestions',
   'report',
   'reminders',
 ];
 const CPP_INVITE = ['invite-card', 'invite-accept', 'paw-board', 'friends-feed', 'ai-short'];
 // Play 태블릿은 키보드가 없는 넓은 화면을 쓴다.
-const PLAY_TABLET = ['large-feed', 'invite', 'large-memo', 'report', 'friends'];
+const PLAY_TABLET = ['large-feed', 'invite', 'large-year', 'report', 'friends'];
 
 // 세트: 어디에 올리는 이미지 묶음인지. locales는 ko/en, folder는 업로드 폴더 안 위치.
 export const SETS = [
@@ -386,7 +385,7 @@ export const SETS = [
       'invite',
       'large-feed',
       'widgets',
-      'large-memo',
+      'large-year',
       'report',
       'suggestions',
       'large-settings',
@@ -409,13 +408,13 @@ export const SETS = [
     id: 'cpp-ai',
     label: 'CPP-2 AI',
     targets: ['iphone-6.3', 'iphone-6.9', 'ipad-13'],
-    slots: ['ai-short', 'ai-date', 'ai-memo', 'ai-suggestions', 'ai-report'],
+    slots: ['ai-short', 'ai-date', 'ai-recording', 'ai-suggestions', 'ai-report'],
   },
   {
     id: 'cpp-large',
     label: 'CPP-3 큰 화면',
     targets: ['ipad-13', 'iphone-duo'],
-    slots: ['large-feed', 'large-memo', 'large-widgets', 'large-settings'],
+    slots: ['large-feed', 'large-year', 'large-widgets', 'large-settings'],
   },
   {
     id: 'ppo-invite-first',
@@ -434,7 +433,7 @@ export const SETS = [
     id: 'custom-listing-invite',
     label: 'Play 맞춤 등록정보 invite(태블릿)',
     targets: ['play-tablet-7', 'play-tablet-10'],
-    slots: ['invite', 'large-feed', 'large-memo', 'report'],
+    slots: ['invite', 'large-feed', 'large-year', 'report'],
   },
   {
     id: 'experiment-invite-first',

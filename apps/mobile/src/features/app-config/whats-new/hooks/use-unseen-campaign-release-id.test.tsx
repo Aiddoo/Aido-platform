@@ -11,7 +11,7 @@ import {
 import { renderScreenHook } from '@src/testing/render';
 import { act, waitFor } from '@testing-library/react-native';
 
-import { RELEASE_1_19_0 } from '../constants/releases.constants';
+import { RELEASE_2_0_0 } from '../constants/releases.constants';
 import { useUnseenCampaignReleaseId } from './use-unseen-campaign-release-id';
 
 const USER_ID = 'user-1';
@@ -26,7 +26,7 @@ interface RenderOptions {
 }
 
 async function renderUnseenReleaseId({
-  campaignId = RELEASE_1_19_0.campaignId,
+  campaignId = RELEASE_2_0_0.campaignId,
   seenCampaignIds = [],
 }: RenderOptions = {}) {
   const queryClient = createTestQueryClient();
@@ -60,39 +60,39 @@ async function renderUnseenReleaseId({
 }
 
 describe('useUnseenCampaignReleaseId — 메뉴 점과 새 기능 표시가 가리키는 출시', () => {
-  it('서버가 1.19.0 캠페인을 켰고 아직 보지 않았으면 1.19.0을 가리킨다', async () => {
+  it('서버가 2.0.0 캠페인을 켰고 아직 보지 않았으면 2.0.0을 가리킨다', async () => {
     // When
     const { result } = await renderUnseenReleaseId();
 
     // Then
-    await waitFor(() => expect(result.current).toBe('1.19.0'));
+    await waitFor(() => expect(result.current).toBe('2.0.0'));
   });
 
-  it('지난 캠페인(1.18.0·1.17.0)만 본 계정에도 1.19.0을 가리킨다', async () => {
+  it('지난 캠페인(1.19.0·1.18.0)만 본 계정에도 2.0.0을 가리킨다', async () => {
     // When
     const { result } = await renderUnseenReleaseId({
-      seenCampaignIds: ['feature-discovery-1.18.0', 'feature-discovery-1.17.0'],
+      seenCampaignIds: ['feature-discovery-1.19.0', 'feature-discovery-1.18.0'],
     });
 
     // Then
-    await waitFor(() => expect(result.current).toBe('1.19.0'));
+    await waitFor(() => expect(result.current).toBe('2.0.0'));
   });
 
-  it('1.19.0 소개를 보면 가리키던 표시를 지운다', async () => {
+  it('2.0.0 소개를 보면 가리키던 표시를 지운다', async () => {
     // Given
     const { result, syncStorage } = await renderUnseenReleaseId();
-    await waitFor(() => expect(result.current).toBe('1.19.0'));
+    await waitFor(() => expect(result.current).toBe('2.0.0'));
 
     // When
     await act(async () =>
-      syncStorage.set(seenKey(RELEASE_1_19_0.campaignId), '2026-11-11T09:00:00.000Z'),
+      syncStorage.set(seenKey(RELEASE_2_0_0.campaignId), '2026-11-11T09:00:00.000Z'),
     );
 
     // Then
     expect(result.current).toBeNull();
   });
 
-  it.each(['feature-discovery-1.18.0', 'feature-discovery-1.17.0'])(
+  it.each(['feature-discovery-1.19.0', 'feature-discovery-1.18.0'])(
     '서버가 아직 지난 캠페인(%s)을 가리키면 아무 출시도 가리키지 않는다',
     async (campaignId) => {
       // When

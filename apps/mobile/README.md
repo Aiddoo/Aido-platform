@@ -1,6 +1,6 @@
 # @aido/mobile
 
-메모가 할 일이 되고, 친구와 함께 끝내는 투두. Expo SDK 59 베타 기반 React Native
+말이 할 일이 되고, 친구와 함께 끝내는 투두. Expo SDK 59 베타 기반 React Native
 모바일 앱입니다.
 
 ## 목차

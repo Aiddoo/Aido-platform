@@ -4,11 +4,26 @@ import { type ReleaseEntry, releaseEntryListSchema } from '../schemas/release-en
 import { RELEASE_ID } from './whats-new.constants';
 
 // 버전과 날짜는 패치 노트(aido.kr/ko/patch-notes)에서 그 기능이 나온 출시를 따른다
+export const RELEASE_2_0_0 = {
+  id: RELEASE_ID.v2_0_0,
+  version: '2.0.0',
+  // 공개일이 아직 없어 둔 날이다. 공개하는 날 패치 노트의 날짜로 바꾼다
+  releasedOn: dateKeySchema.parse('2026-12-31'),
+  campaignId: 'feature-discovery-2.0.0',
+  titleKey: 'v2_0_0.release.title',
+  descriptionKey: 'v2_0_0.release.description',
+  // 어느 탭에서 와도 오늘 피드 위에서 듣기를 시작해 만든 할 일이 뒤에 보인다
+  cta: {
+    href: { pathname: '/feed', params: { action: 'add-voice-todo' } },
+    feature: 'voice_quick',
+  },
+} satisfies ReleaseEntry;
+
 export const RELEASE_1_19_0 = {
   id: RELEASE_ID.v1_19_0,
   version: '1.19.0',
   releasedOn: dateKeySchema.parse('2026-12-23'),
-  campaignId: 'feature-discovery-1.19.0',
+  campaignId: null,
   titleKey: 'v1_19_0.release.title',
   descriptionKey: 'v1_19_0.release.description',
   cta: { href: { pathname: '/feed', params: { action: 'add-todo' } }, feature: 'todo_creation' },
@@ -61,6 +76,7 @@ export const RELEASE_1_15_0 = {
 
 /** 최신 출시가 앞이다 */
 export const RELEASES = releaseEntryListSchema.parse([
+  RELEASE_2_0_0,
   RELEASE_1_19_0,
   RELEASE_1_18_0,
   RELEASE_1_17_0,

@@ -137,7 +137,7 @@ export function Release1190Steps() {
       {step === 'finish' ? (
         <>
           <WhatsNewStep.FeatureCard
-            Icon={EditIcon}
+            icon={<WhatsNewStep.FeatureIcon Icon={EditIcon} />}
             title={t('whatsNew:v1_19_0.finish.action')}
             description={t('whatsNew:v1_19_0.finish.card')}
             onPress={() => {

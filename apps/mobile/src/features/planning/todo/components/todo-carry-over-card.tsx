@@ -26,8 +26,6 @@ interface TodoCarryOverCardProps {
 
 /** 어제 남은 할 일을 오늘로 가져오길 권한다. 그대로 두면 할 일은 어제에 남는다 */
 export function TodoCarryOverCard({ todos, onDismiss, className }: TodoCarryOverCardProps) {
-  const { t } = useTranslation('todo');
-  const fontScaledSize = useFontScaledSize();
   const todayKey = useTodayKey();
   const { trackEvent } = useTrack();
   const moveTodos = useMutation(useMoveCarryOverTodosMutationOptions());
@@ -54,44 +52,75 @@ export function TodoCarryOverCard({ todos, onDismiss, className }: TodoCarryOver
 
   return (
     <HeightReveal isOpen={0 < todos.length}>
-      <Surface
-        className={cn('flex-row flex-wrap items-center gap-1 py-2 pr-1 pl-4', className)}
-        testID="todo-carry-over"
-      >
-        <VStack flex={1} className="min-w-40" gap={2}>
-          <Text size="b2" weight="bold">
-            {t('carryOver.title', { count: shownTodos.length })}
-          </Text>
-          <Text size="b4" color="muted" numberOfLines={1}>
-            {shownTodos.map((todo) => todo.title).join(TITLE_SEPARATOR)}
-          </Text>
-        </VStack>
-        <HStack align="center" className="ml-auto">
-          <Button
-            size="sm"
-            variant="secondary"
-            accessibilityLabel={t('carryOver.moveLabel')}
-            isLoading={moveTodos.isPending}
-            onPress={moveToToday}
-            testID="todo-carry-over-move"
-          >
-            {t('carryOver.move')}
-          </Button>
-          <CloseButton
-            variant="ghost"
-            className="size-11"
-            aria-label={t('carryOver.dismiss')}
-            isDisabled={moveTodos.isPending}
-            onPress={dismiss}
-          >
-            <CloseIcon
-              width={fontScaledSize(CLOSE_ICON_SIZE)}
-              height={fontScaledSize(CLOSE_ICON_SIZE)}
-              colorClassName="text-muted"
-            />
-          </CloseButton>
-        </HStack>
-      </Surface>
+      <TodoCarryOverCard.Item
+        titles={shownTodos.map((todo) => todo.title)}
+        isMoving={moveTodos.isPending}
+        onMove={moveToToday}
+        onDismiss={dismiss}
+        className={className}
+      />
     </HeightReveal>
   );
 }
+
+interface TodoCarryOverCardItemProps {
+  titles: readonly string[];
+  isMoving?: boolean;
+  onMove: () => void;
+  onDismiss: () => void;
+  className?: string;
+}
+
+/** 저장과 지표를 모르고 받은 제목만 그린다. 새 기능 소개의 예시도 이것을 쓴다 */
+function TodoCarryOverCardItem({
+  titles,
+  isMoving = false,
+  onMove,
+  onDismiss,
+  className,
+}: TodoCarryOverCardItemProps) {
+  const { t } = useTranslation('todo');
+  const fontScaledSize = useFontScaledSize();
+
+  return (
+    <Surface
+      className={cn('flex-row flex-wrap items-center gap-1 py-2 pr-1 pl-4', className)}
+      testID="todo-carry-over"
+    >
+      <VStack flex={1} className="min-w-40" gap={2}>
+        <Text size="b2" weight="bold">
+          {t('carryOver.title', { count: titles.length })}
+        </Text>
+        <Text size="b4" color="muted" numberOfLines={1}>
+          {titles.join(TITLE_SEPARATOR)}
+        </Text>
+      </VStack>
+      <HStack align="center" className="ml-auto">
+        <Button
+          size="sm"
+          variant="secondary"
+          accessibilityLabel={t('carryOver.moveLabel')}
+          isLoading={isMoving}
+          onPress={onMove}
+          testID="todo-carry-over-move"
+        >
+          {t('carryOver.move')}
+        </Button>
+        <CloseButton
+          variant="ghost"
+          className="size-11"
+          aria-label={t('carryOver.dismiss')}
+          isDisabled={isMoving}
+          onPress={onDismiss}
+        >
+          <CloseIcon
+            width={fontScaledSize(CLOSE_ICON_SIZE)}
+            height={fontScaledSize(CLOSE_ICON_SIZE)}
+            colorClassName="text-muted"
+          />
+        </CloseButton>
+      </HStack>
+    </Surface>
+  );
+}
+TodoCarryOverCard.Item = TodoCarryOverCardItem;
