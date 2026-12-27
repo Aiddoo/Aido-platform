@@ -3,6 +3,7 @@ import {
   WEATHER_WET_HAZARDS,
   type WeatherRescheduleReason,
 } from '@aido/api/vocabulary';
+import { todoCategorySummarySchema } from '@src/features/planning/category/domains/todo-category.model';
 import { type Instant, hasInstantPassed, instantSchema, toEpochMs } from '@src/shared/date/instant';
 import { keyBy } from 'es-toolkit';
 import { match } from 'ts-pattern';
@@ -30,6 +31,7 @@ const subTodoProgressSchema = z
 const weatherBriefingTodoSchema = z.object({
   id: z.int(),
   title: z.string(),
+  category: todoCategorySummarySchema,
   // 보이는 시각(벽시계 HH:mm). 어디서든 그 시각이다
   localTime: z.string().nullable(),
   // 예보 칸을 찾는 순간. 서머타임으로 없는 시각이면 전환 뒤로 밀려 localTime과 다를 수 있다
@@ -43,6 +45,7 @@ export type WeatherBriefingTodo = z.infer<typeof weatherBriefingTodoSchema>;
 const weatherForecastTodoSchema = z.object({
   todoId: z.int(),
   title: z.string(),
+  category: todoCategorySummarySchema,
   localTime: z.string(),
   scheduledAt: instantSchema,
   // 브리핑에서 체크해도 줄이 사라지지 않도록 완료한 할 일도 남긴다. 옮기기 대상에서는 뺀다
@@ -113,7 +116,6 @@ const weatherBriefingSchema = z.discriminatedUnion('kind', [
     todos: z.array(weatherForecastTodoSchema),
     timing: wetTimingSchema,
     isSnow: z.boolean(),
-    isOvercast: z.boolean(),
   }),
   z.object({
     kind: z.literal('clear'),
@@ -165,6 +167,7 @@ export function createWeatherForecastTodos(
       {
         todoId: todo.id,
         title: todo.title,
+        category: todo.category,
         localTime,
         scheduledAt,
         completed: todo.completed,
@@ -209,8 +212,6 @@ export function createWeatherBriefing({
 }: WeatherBriefingSource): WeatherBriefing {
   const forecastTodos = createWeatherForecastTodos(todos, hourly, now);
   const affectedTodos = createWeatherAffectedTodos(reportBriefing, forecastTodos);
-  const hourNow = ForecastHourPolicy.findAt(hourly, now);
-  const isOvercast = hourNow != null && ForecastHourPolicy.isOvercast(hourNow);
 
   return match(headline)
     .returnType<WeatherBriefing>()
@@ -235,14 +236,12 @@ export function createWeatherBriefing({
       todos: forecastTodos,
       timing: { day: 'today', startsAt },
       isSnow,
-      isOvercast,
     }))
     .with({ kind: 'wetTomorrow' }, ({ dayPart, isSnow }) => ({
       kind: 'rainLater',
       todos: forecastTodos,
       timing: { day: 'tomorrow', dayPart },
       isSnow,
-      isOvercast,
     }))
     .with({ kind: 'clear' }, ({ window }) => ({
       kind: 'clear',

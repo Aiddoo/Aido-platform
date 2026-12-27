@@ -31,6 +31,7 @@ export function toNotification(dto: NotificationInboxItemDto): Notification {
     body: dto.body,
     isRead: dto.isRead,
     target: toNotificationTarget(dto.navigation),
+    sender: dto.sender == null ? null : { profileImage: dto.sender.profileImage },
     receivedCheer: toReceivedCheer(dto),
     createdAt: toInstant(dto.createdAt),
   };

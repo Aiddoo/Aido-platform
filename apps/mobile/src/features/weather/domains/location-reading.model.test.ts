@@ -76,7 +76,10 @@ describe('LocationReadingPolicy', () => {
       const previous = createUnavailableReading(0);
 
       // When
-      const revision = LocationReadingPolicy.getNextRevision(previous, SEOUL, SEOUL);
+      const revision = LocationReadingPolicy.getNextRevision(previous, {
+        registered: SEOUL,
+        reportLocation: SEOUL,
+      });
 
       // Then
       expect(revision).toBe(0);
@@ -87,7 +90,10 @@ describe('LocationReadingPolicy', () => {
       const previous = createUnavailableReading(0);
 
       // When
-      const revision = LocationReadingPolicy.getNextRevision(previous, BUSAN, SEOUL);
+      const revision = LocationReadingPolicy.getNextRevision(previous, {
+        registered: BUSAN,
+        reportLocation: SEOUL,
+      });
 
       // Then
       // 0 + 1 = 1
@@ -99,7 +105,10 @@ describe('LocationReadingPolicy', () => {
       const previous = createUnavailableReading(2);
 
       // When
-      const revision = LocationReadingPolicy.getNextRevision(previous, SEOUL, null);
+      const revision = LocationReadingPolicy.getNextRevision(previous, {
+        registered: SEOUL,
+        reportLocation: null,
+      });
 
       // Then
       // 2 + 1 = 3
@@ -108,7 +117,10 @@ describe('LocationReadingPolicy', () => {
 
     it('위치를 읽기 전이면 서버 저장 위치 리비전에서 올린다', () => {
       // When
-      const revision = LocationReadingPolicy.getNextRevision(undefined, BUSAN, SEOUL);
+      const revision = LocationReadingPolicy.getNextRevision(undefined, {
+        registered: BUSAN,
+        reportLocation: SEOUL,
+      });
 
       // Then
       // 서버 저장 위치 리비전 0 + 1

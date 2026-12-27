@@ -1,10 +1,6 @@
 import type { WeatherPrecipitationType } from '@aido/api/vocabulary';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
-import {
-  formatClockTime,
-  formatInstantHour,
-  type TimeFormat,
-} from '@src/shared/date/format/date-format';
+import { formatClockTime, formatInstantHour } from '@src/shared/date/format/date-format';
 import { getMinutesUntil, type Instant } from '@src/shared/date/instant';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion-enabled';
@@ -14,7 +10,7 @@ import { useTranslation } from '@src/shared/i18n';
 import { HStack, Text, VStack } from '@src/shared/ui';
 import { AspectRatio } from '@src/shared/ui';
 import { WeatherRainIcon } from '@src/shared/ui';
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { Separator } from 'heroui-native';
 import { useEffect } from 'react';
@@ -69,17 +65,11 @@ export function NextHourPrecipitation() {
   const { t } = useTranslation('weather');
   // select가 지금 시각으로 강수 구간을 고르므로 조회보다 먼저 읽는다
   const now = useMinuteNow();
-  const [{ data: weather }, { data: preference }] = useSuspenseQueries({
-    queries: [
-      { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.precipitation(now) },
-      useGetPreferenceQueryOptions(),
-    ],
+  const { data: weather } = useSuspenseQuery({
+    ...useGetWeatherReportQueryOptions(),
+    select: WeatherReportSelect.precipitation(now),
   });
-  const toMessage = useFormatPrecipitationMessage({
-    timezone: weather.timezone,
-    timeFormat: preference.timeFormat,
-    now,
-  });
+  const toMessage = useFormatPrecipitationMessage({ timezone: weather.timezone, now });
   const titleIconSize = Math.round(TITLE_ICON_SIZE * useFontScaleRatio());
 
   if (weather.isNowcastExpired) {
@@ -93,7 +83,6 @@ export function NextHourPrecipitation() {
       <NextHourPrecipitation.HourlyOutlook
         outlook={outlook}
         timezone={weather.timezone}
-        timeFormat={preference.timeFormat}
         now={now}
       />
     );
@@ -135,22 +124,22 @@ export function NextHourPrecipitation() {
 function NextHourPrecipitationHourlyOutlook({
   outlook,
   timezone,
-  timeFormat,
   now,
 }: {
   outlook: HourlyPrecipitationOutlook;
   timezone: string;
-  timeFormat: TimeFormat;
+  /** 부모가 조회에서 고를 때 쓴 시각. 1분 시계를 따로 구독하지 않고 같은 시각으로 글을 만든다 */
   now: Instant;
 }) {
   const { t } = useTranslation('weather');
+  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const dateFormat = useLocationDateFormat(timezone);
   const localTime = useFormatLocalTime(timezone, now);
   const iconSize = Math.round(HOURLY_OUTLOOK_ICON_SIZE * useFontScaleRatio());
   const { hour, isOngoing } = outlook;
   const isSnow = isFrozenPrecipitation(hour.precipitationType);
   const chance = hour.precipitationChance;
-  const time = localTime(formatInstantHour(hour.startsAt, timeFormat, dateFormat));
+  const time = localTime(formatInstantHour(hour.startsAt, preference.timeFormat, dateFormat));
   const title = match({ isOngoing, isSnow })
     .with({ isOngoing: true, isSnow: true }, () => t('nextHour.fallback.snowNow', { chance }))
     .with({ isOngoing: true, isSnow: false }, () => t('nextHour.fallback.rainNow', { chance }))
@@ -314,16 +303,10 @@ interface PrecipitationMessage {
 }
 
 /** 시각은 위치 시간대로 말하고, 위치 벽시계가 기기와 다르면 '현지'를 붙인다 */
-function useFormatPrecipitationMessage({
-  timezone,
-  timeFormat,
-  now,
-}: {
-  timezone: string;
-  timeFormat: TimeFormat;
-  now: Instant;
-}) {
+function useFormatPrecipitationMessage({ timezone, now }: { timezone: string; now: Instant }) {
   const { t } = useTranslation('weather');
+  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { timeFormat } = preference;
   const dateFormat = useLocationDateFormat(timezone);
   const localTime = useFormatLocalTime(timezone, now);
 

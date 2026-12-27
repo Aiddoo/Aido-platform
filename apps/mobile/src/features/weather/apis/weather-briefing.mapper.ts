@@ -14,6 +14,7 @@ export function toWeatherBriefingTodo(
   return {
     id: todo.id,
     title: todo.title,
+    category: todo.category,
     localTime,
     scheduledAt: localTime == null ? null : toZonedInstant({ date, time: localTime, timezone }),
     completed: todo.completed,

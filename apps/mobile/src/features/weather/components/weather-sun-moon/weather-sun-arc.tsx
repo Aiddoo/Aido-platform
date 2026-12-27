@@ -1,3 +1,4 @@
+import type { Instant } from '@src/shared/date/instant';
 import { useIsAnimationActive } from '@src/shared/hooks/use-is-animation-active';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { Box } from '@src/shared/ui';
@@ -6,8 +7,14 @@ import Animated, { css } from 'react-native-reanimated';
 import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { SUN_COLORS } from '../../constants/weather-colors.constants';
-import { SUN_ARC_HORIZON_Y, SUN_ARC_PATHS, SUN_ARC_VIEWBOX } from '../../utils/sun-arc.geometry';
-import type { DialPoint } from '../../utils/weather-dial.geometry';
+import type { ForecastDay } from '../../domains/forecast-day.model';
+import {
+  findSunArcPosition,
+  isSunBelowHorizon,
+  SUN_ARC_HORIZON_Y,
+  SUN_ARC_PATHS,
+  SUN_ARC_VIEWBOX,
+} from '../../utils/sun-arc.geometry';
 
 const SUN_DOT_SIZE = 14;
 const NIGHT_SUN_DOT_SIZE = 10;
@@ -29,15 +36,17 @@ const SUN_PULSE_STYLE = {
   animationIterationCount: 'infinite',
 } as const;
 
+interface WeatherSunArcProps {
+  /** 오늘의 일출·일몰. 하나라도 없으면 해를 그리지 않는다 */
+  day: Pick<ForecastDay, 'sunrise' | 'sunset'>;
+  now: Instant;
+}
+
 /** viewBox를 부모 폭에 맞춰 늘리고, 해 점은 늘어나도 둥글도록 퍼센트 자리에 따로 올린다. */
-export function WeatherSunArc({
-  position,
-  isNight,
-}: {
-  position: DialPoint | null;
-  /** 해가 지평선 아래면 점을 작고 흐리게 그리고 빛 퍼짐을 끈다. */
-  isNight: boolean;
-}) {
+export function WeatherSunArc({ day, now }: WeatherSunArcProps) {
+  const position = findSunArcPosition(day, now);
+  // 해가 지평선 아래면 점을 작고 흐리게 그리고 빛 퍼짐을 끈다
+  const isNight = isSunBelowHorizon(day, now);
   const dayGradientId = useId();
   const dotSize = isNight ? NIGHT_SUN_DOT_SIZE : SUN_DOT_SIZE;
   const dayColor = useResolvedColor('text-on-sky/85');

@@ -19,6 +19,7 @@ import type {
   QueryKey,
   QueryState,
 } from '@tanstack/react-query';
+import { hashKey } from '@tanstack/react-query';
 import { last, noop } from 'es-toolkit';
 import { isMatching, P } from 'ts-pattern';
 
@@ -34,7 +35,7 @@ import { type TodoDetails, TodoDetailsPolicy } from '../domains/todo-details.mod
 import { type TodoListResult, TodoListPolicy } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
 import { createTodoDateSpan, type TodoDateSpan } from '../domains/todo-schedule.model';
-import type { TodoSearchPage } from '../domains/todo-search.model';
+import type { TodoSearch, TodoSearchPage } from '../domains/todo-search.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import {
   todoDateQueryKeySchema,
@@ -239,6 +240,16 @@ function updateTodoInSearches(
       ? undefined
       : mapInfiniteItems(old, (todo: Todo) => (todo.id === todoId ? update(todo) : todo)),
   );
+}
+
+/** 지금 보는 검색 말고 받던 검색을 모두 멈춘다. 글자를 이어 치는 동안 지난 검색어의 요청이 쌓이지 않는다 */
+export function cancelOutdatedTodoSearches(queryClient: QueryClient, current: TodoSearch | null) {
+  const currentHash = current == null ? null : hashKey(TODO_QUERY_KEYS.search(current));
+
+  return queryClient.cancelQueries({
+    queryKey: TODO_QUERY_KEYS.searches(),
+    predicate: (query) => query.queryHash !== currentHash,
+  });
 }
 
 export function removeTodoFromSearches(queryClient: QueryClient, { todoId }: { todoId: number }) {

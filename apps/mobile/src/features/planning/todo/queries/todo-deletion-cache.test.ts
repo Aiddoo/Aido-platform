@@ -20,7 +20,7 @@ const DAY_3 = createDateKey('2026-03-10');
 const LIST_DAY_1 = TODO_QUERY_KEYS.listByDate({ date: DAY_1 });
 const LIST_DAY_2 = TODO_QUERY_KEYS.listByDate({ date: DAY_2 });
 const MONTH_KEY = TODO_QUERY_KEYS.completionsByMonth({ month: createDateKey('2026-03-01') });
-const SEARCH_KEY = TODO_QUERY_KEYS.search({ term: '짐' });
+const SEARCH_KEY = TODO_QUERY_KEYS.search({ term: '짐', sort: 'LATEST' });
 
 const FIRST_ITEM = createSubTodo({ id: 11 });
 const MIDDLE_ITEM = createSubTodo({ id: 12 });

@@ -132,7 +132,7 @@ heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법�
 
 ## 이름
 
-- 원본을 확장하면 원본 이름으로 끝난다. 파일은 `{역할}-{원본}.tsx`, 컴포넌트는 `{역할}{원본}`이다(`unread-notification-card.tsx` → `UnreadNotificationCard`). 원본 이름: `Surface`(파일은 `-card`), `Chip`, `Popover`, `Dialog`, `Alert`, `Tabs`, `Menu`, `Avatar`, `Skeleton`, `Separator`, `Button`, `BottomSheet`.
+- 원본을 확장하면 원본 이름으로 끝난다. 파일은 `{역할}-{원본}.tsx`, 컴포넌트는 `{역할}{원본}`이다(`weather-card.tsx` → `WeatherCard`). 원본 이름: `Surface`(파일은 `-card`), `Chip`, `Popover`, `Dialog`, `Alert`, `Tabs`, `Menu`, `Avatar`, `Skeleton`, `Separator`, `Button`, `BottomSheet`.
 - `*-card`는 heroui `Surface`를 쓴다(`aido/card-uses-heroui-card`). 목록 행은 `{역할}-row.tsx`, 동작만 주는 `PressableFeedback`은 `{역할}-button.tsx`다.
 - 값을 고르는 부품(`RadioGroup`, `InputOTP`)은 `{역할}-input.tsx`이고 `value`/`onValueChange`다. 피커는 `{대상}Picker`(`TodoDatePicker`)다.
 - 아이콘 prop은 둘이다. 크기·색을 부품이 정하면 `Icon: StyledIcon`(`<MenuActionItem Icon={TrashIcon} />`), 호출부가 그려 넘기면 `icon: ReactNode`(`<IconButton icon={<CloseIcon />} />`)다.

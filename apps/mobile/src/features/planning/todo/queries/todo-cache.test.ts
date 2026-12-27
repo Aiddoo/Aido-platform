@@ -94,8 +94,8 @@ describe('todo-cache', () => {
   });
 
   describe('검색 결과', () => {
-    const workoutKey = TODO_QUERY_KEYS.search({ term: '운동' });
-    const groceryKey = TODO_QUERY_KEYS.search({ term: '장보기' });
+    const workoutKey = TODO_QUERY_KEYS.search({ term: '운동', sort: 'LATEST' });
+    const groceryKey = TODO_QUERY_KEYS.search({ term: '장보기', sort: 'LATEST' });
     const workout = createParentTodo({ id: 1, title: '운동', startDate: DAY });
     const grocery = createParentTodo({ id: 2, title: '장보기', startDate: DAY });
 

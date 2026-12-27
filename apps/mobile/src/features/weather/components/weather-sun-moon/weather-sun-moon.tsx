@@ -18,11 +18,7 @@ import {
   useGetWeatherReportQueryOptions,
   WeatherReportSelect,
 } from '../../queries/weather.queries';
-import {
-  findSunArcPosition,
-  isSunBelowHorizon,
-  SUN_ARC_VIEWBOX,
-} from '../../utils/sun-arc.geometry';
+import { SUN_ARC_VIEWBOX } from '../../utils/sun-arc.geometry';
 import { WeatherCard } from '../weather-card';
 import { WeatherIcon } from '../weather-icon';
 import { WeatherMoonIcon } from './weather-moon-icon';
@@ -122,10 +118,7 @@ export function WeatherSunMoon() {
         )}
       </HStack>
       <Spacing size={8} />
-      <WeatherSunArc
-        position={findSunArcPosition(today, now)}
-        isNight={isSunBelowHorizon(today, now)}
-      />
+      <WeatherSunArc day={today} now={now} />
       {sunEvents.kind === 'regular' && (
         <HStack gap={4} className="mt-2">
           <WeatherSunMoon.Fact

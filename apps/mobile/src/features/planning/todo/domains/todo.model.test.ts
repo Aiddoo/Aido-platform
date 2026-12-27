@@ -493,6 +493,25 @@ describe('TodoPolicy', () => {
     });
   });
 
+  describe('withTimeMovedTo', () => {
+    it('날짜와 나머지 값은 두고 기기 시간대의 시각만 바꾼다', () => {
+      // Given
+      const todo = createParentTodo({
+        startDate: createDateKey('2026-11-02'),
+        endDate: createDateKey('2026-11-03'),
+        localTime: '16:30',
+        scheduledAt: toInstant('2026-11-02T07:30:00.000Z'),
+      });
+      const startsAt = toInstant('2026-11-02T10:00:00.000Z');
+
+      // When
+      const moved = TodoPolicy.withTimeMovedTo(todo, { startsAt, timezone: 'Asia/Seoul' });
+
+      // Then
+      expect(moved).toEqual({ ...todo, localTime: '19:00', scheduledAt: startsAt });
+    });
+  });
+
   describe('withDatesMovedTo', () => {
     it('날짜만 옮기고 시각과 나머지 값은 그대로 둔다', () => {
       // Given

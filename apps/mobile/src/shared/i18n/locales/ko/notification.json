@@ -49,8 +49,11 @@
   },
   "list": {
     "empty": "아직 알림이 없어요",
-    "unreadTitle": "읽지 않은 알림",
+    "goToTodos": "할 일로 가기",
+    "findFriends": "친구 찾기",
+    "unread": "읽지 않음",
     "unreadCount": "{{count}}건",
+    "unreadCountLabel": "읽지 않은 알림 {{count}}건",
     "markAllRead": "모두 읽음",
     "loadError": "알림을 불러오지 못했어요",
     "markAllReadFailed": "모두 읽음으로 바꾸지 못했어요. 잠시 뒤 다시 시도해주세요"

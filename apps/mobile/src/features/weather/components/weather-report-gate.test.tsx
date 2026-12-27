@@ -28,7 +28,7 @@ async function renderGate(response: Result<unknown, ApiError>) {
 
   await renderScreen(
     <QueryErrorBoundary fallback={() => <Text>리포트 오류</Text>}>
-      <WeatherReportGate fallback={() => <Text>위치 안내</Text>}>
+      <WeatherReportGate fallback={<Text>위치 안내</Text>}>
         <WeatherReportGate.Suspense fallback={<Text>불러오는 중</Text>}>
           <ReportBlock />
         </WeatherReportGate.Suspense>

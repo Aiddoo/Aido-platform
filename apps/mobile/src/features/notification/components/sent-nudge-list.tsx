@@ -19,7 +19,6 @@ import {
 } from '@src/shared/ui';
 import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
-import { Separator } from 'heroui-native';
 import { match } from 'ts-pattern';
 
 import { selectSentNudgeSections } from '../queries/notification.queries';
@@ -49,7 +48,7 @@ export function SentNudgeList() {
   });
   const queryClient = useQueryClient();
   const [isRefreshing, handleRefresh] = useRefresh(() => refreshNudges(queryClient));
-  // 알림 행과 같이 좁은 화면에서만 길게 눌러 미리본다
+  // 알림 행과 같이 좁은 화면에서만 길게 눌러 미리본다. 창 크기는 네이티브 구독이라 행마다 읽지 않는다
   const hasPreview = useWindowSizeClass() === 'compact';
 
   return (
@@ -79,7 +78,6 @@ export function SentNudgeList() {
           .exhaustive()
       }
       ListEmptyComponent={<SentNudgeList.Empty />}
-      ItemSeparatorComponent={() => <Separator className="mx-4" />}
       // 화면이 아래 safe area를 빼지 않아 iOS가 탭 막대·홈 인디케이터만큼 끝을 띄우고 행은 유리 밑으로 스크롤된다
       contentInsetAdjustmentBehavior="automatic"
       // 빈 안내만 칸을 채운다. 행이 있을 때도 채우면 짧은 목록이 iOS 자동 inset만큼 끌려 올라간 채 머문다
@@ -99,6 +97,7 @@ function SentNudgeListItem({
   const detailHref: Href = { pathname: '/nudges/[nudgeId]', params: { nudgeId: nudge.id } };
   const router = useRouter();
   const openDetail = useSingleTap(() => router.navigate(detailHref));
+  const receiverName = nudge.receiverName ?? nudge.receiverUserTag;
   const status = match(NudgeInteractionPolicy.getNudgeInteractionStatus(nudge))
     .with('UNAVAILABLE', () => t('interaction.unavailable'))
     .with('THANKED', () => t('interaction.thanked'))
@@ -114,9 +113,14 @@ function SentNudgeListItem({
   return (
     <NotificationListRow.Link href={hasPreview ? detailHref : null}>
       <NotificationListRow
-        label={nudge.receiverName ?? nudge.receiverUserTag}
+        left={
+          <NotificationListRow.Avatar
+            alt={receiverName}
+            profileImage={nudge.receiverProfileImage}
+          />
+        }
         title={nudge.todoTitle ?? t('interaction.unavailableTodo')}
-        body={status}
+        body={`${receiverName} · ${status}`}
         createdAt={nudge.createdAt}
         onPress={openDetail}
       />

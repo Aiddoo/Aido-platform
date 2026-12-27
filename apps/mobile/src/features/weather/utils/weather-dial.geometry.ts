@@ -76,7 +76,7 @@ interface CompassNeedle {
   tail: DialPoint;
 }
 
-export interface CompassDial extends DialTicks {
+interface CompassDial extends DialTicks {
   cardinals: { direction: CardinalDirection; position: DialPoint }[];
   needle: CompassNeedle | null;
 }
@@ -124,7 +124,7 @@ export function toCompassDial(windDirection: number | null): CompassDial {
   };
 }
 
-export interface PressureGauge extends DialTicks {
+interface PressureGauge extends DialTicks {
   needle: string;
   head: string;
 }

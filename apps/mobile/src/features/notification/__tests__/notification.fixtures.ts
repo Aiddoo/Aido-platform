@@ -104,6 +104,7 @@ export const createNotification = defineFixture(notificationSchema, {
   body: '새 기능이 나왔어요',
   isRead: false,
   target: { kind: 'NOTIFICATIONS' },
+  sender: null,
   receivedCheer: null,
   createdAt: '2026-07-14T00:00:00.000Z',
 });

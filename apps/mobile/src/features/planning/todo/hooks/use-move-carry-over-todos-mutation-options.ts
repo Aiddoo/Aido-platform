@@ -20,8 +20,9 @@ export function useMoveCarryOverTodosMutationOptions() {
 
   return mutationOptions({
     ...updateSchedulesOptions,
-    onSuccess: (moved, variables: UpdateTodoSchedulesVariables, onMutateResult, context) => {
-      updateSchedulesOptions.onSuccess?.(moved, variables, onMutateResult, context);
+    onSuccess: (result, variables: UpdateTodoSchedulesVariables, onMutateResult, context) => {
+      updateSchedulesOptions.onSuccess?.(result, variables, onMutateResult, context);
+      const { moved } = result;
       if (moved.length === 0) {
         toast.error(t('toast.scheduleUpdateFailed'));
         return;

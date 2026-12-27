@@ -1,89 +1,47 @@
 import { useTranslation } from '@src/shared/i18n';
-import {
-  Box,
-  Button,
-  H3,
-  Mascot,
-  ReadableContent,
-  Spacing,
-  StyledSafeAreaView,
-  Text,
-  VStack,
-} from '@src/shared/ui';
+import { Button, ReadableContent, Result, SafeAreaScrollView, Spacing } from '@src/shared/ui';
+import { HeaderHeightContext } from 'expo-router/react-navigation';
+import { use } from 'react';
+
+import type { WeatherLocationStatus } from '../domains/location-reading.model';
+
+type PromptStatus = Extract<WeatherLocationStatus['status'], 'needsPermission' | 'denied'>;
+
+const COPY_KEYS = {
+  needsPermission: {
+    title: 'locationPrompt.title',
+    description: 'locationPrompt.description',
+    action: 'locationPrompt.continue',
+  },
+  denied: {
+    title: 'locationPrompt.deniedTitle',
+    description: 'locationPrompt.deniedDescription',
+    action: 'locationPrompt.openSettings',
+  },
+} as const satisfies Record<PromptStatus, Record<'title' | 'description' | 'action', string>>;
 
 interface WeatherLocationPromptProps {
-  title: string;
-  description: string;
-  actionLabel: string;
-  onAction: () => void;
+  status: PromptStatus;
+  onPress: () => void;
 }
 
 /** 시스템 위치 창 앞 화면이라 창을 건너뛰는 버튼을 두지 않는다(App Store 5.1.1). 나가는 길은 헤더 뒤로 가기다 */
-export function WeatherLocationPrompt({
-  title,
-  description,
-  actionLabel,
-  onAction,
-}: WeatherLocationPromptProps) {
+export function WeatherLocationPrompt({ status, onPress }: WeatherLocationPromptProps) {
+  const { t } = useTranslation('weather');
+  // 날씨 화면의 헤더는 투명해 내용이 화면 맨 위에서 시작한다
+  const headerHeight = use(HeaderHeightContext) ?? 0;
+  const copy = COPY_KEYS[status];
+
   return (
-    <StyledSafeAreaView className="flex-1 bg-white">
-      <ReadableContent flex={1}>
-        <VStack flex={1} align="center" justify="center" className="px-6">
-          <Mascot pose="seated" className="h-28" />
-
-          <Spacing size={20} />
-
-          <H3 align="center" textBreakStrategy="highQuality">
-            {title}
-          </H3>
-
-          <Spacing size={8} />
-
-          <Text size="b3" color="muted" align="center">
-            {description}
-          </Text>
-        </VStack>
-
-        <Box className="px-4 pb-4">
-          <Button onPress={onAction}>{actionLabel}</Button>
-        </Box>
+    <SafeAreaScrollView className="flex-1 bg-background">
+      <ReadableContent>
+        <Spacing size={headerHeight} />
+        <Result
+          title={t(copy.title)}
+          description={t(copy.description)}
+          button={<Button onPress={onPress}>{t(copy.action)}</Button>}
+        />
       </ReadableContent>
-    </StyledSafeAreaView>
+    </SafeAreaScrollView>
   );
 }
-
-interface AskProps {
-  onContinue: () => void;
-}
-
-function WeatherLocationPromptAsk({ onContinue }: AskProps) {
-  const { t } = useTranslation('weather');
-
-  return (
-    <WeatherLocationPrompt
-      title={t('locationPrompt.title')}
-      description={t('locationPrompt.description')}
-      actionLabel={t('locationPrompt.continue')}
-      onAction={onContinue}
-    />
-  );
-}
-WeatherLocationPrompt.Ask = WeatherLocationPromptAsk;
-
-interface DeniedProps {
-  onOpenSettings: () => void;
-}
-
-function WeatherLocationPromptDenied({ onOpenSettings }: DeniedProps) {
-  const { t } = useTranslation('weather');
-
-  return (
-    <WeatherLocationPrompt
-      title={t('locationPrompt.deniedTitle')}
-      description={t('locationPrompt.deniedDescription')}
-      actionLabel={t('locationPrompt.openSettings')}
-      onAction={onOpenSettings}
-    />
-  );
-}
-WeatherLocationPrompt.Denied = WeatherLocationPromptDenied;

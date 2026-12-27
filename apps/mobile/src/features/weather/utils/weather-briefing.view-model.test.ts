@@ -39,7 +39,6 @@ const rainyReport = createWeatherReport({
 const DEPS: BriefingViewPorts = {
   now: NOW,
   formatClock: (date) => `clock:${date}`,
-  formatTodoTime: (localTime) => `todo:${localTime}`,
   formatHour: (date) => `hour:${date}`,
   formatTemperature: (celsius) => `${celsius}°`,
   formatChance: (percent) => `${percent}%`,
@@ -54,22 +53,23 @@ function viewFor(report: WeatherReport, todos: WeatherBriefingTodo[]) {
 }
 
 describe('getBriefingView', () => {
-  it('비와 겹치는 할 일 하나는 제목을 넣어 알리고, 서버가 추천한 마른 시각과 강수 확률을 행에 보인다', () => {
+  it('비와 겹치는 할 일에는 서버가 추천한 마른 시각과 강수 확률을 붙이고 옮기기를 권한다', () => {
     // When
     const view = viewFor(rainyReport, [createBriefingTodo()]);
 
     // Then
-    expect(view.headline).toEqual({ key: 'briefing.rainyOne', values: { title: '산책' } });
+    expect(view.headline).toEqual({ key: 'briefing.rainyOne' });
+    expect(view.body).toBeNull();
     expect(view.rows[0]).toMatchObject({
-      tone: 'warning',
-      chipCondition: 'RAIN',
-      chipLabel: '70%',
+      condition: 'RAIN',
+      value: '70%',
+      isWet: true,
       advice: { key: 'briefing.dryAt', values: { time: 'clock:2026-11-02T10:00:00.000Z' } },
     });
     expect(view.action).toMatchObject({ kind: 'reschedule', reason: 'rain', todoIds: [1] });
   });
 
-  it('눈 소식 본문의 할 일 시각은 예보 칸을 찾은 순간이 아니라 할 일의 벽시계로 쓴다', () => {
+  it('눈과 겹치면 옮기는 대신 일찍 나가라고 적고, 할 일의 시각은 예보 칸이 아니라 벽시계 그대로 둔다', () => {
     // Given
     // 서머타임 시작일처럼 없는 02:30이 전환 뒤 순간(16:30 칸)으로 밀린 할 일
     const snowyReport = createWeatherReport({
@@ -91,8 +91,11 @@ describe('getBriefingView', () => {
     const view = viewFor(snowyReport, [shiftedTodo]);
 
     // Then
-    expect(view.body).toEqual({ key: 'briefing.snowy.body', values: { time: 'todo:02:30' } });
-    expect(view.rows[0]?.todo.localTime).toBe('02:30');
+    expect(view.rows[0]).toMatchObject({
+      advice: { key: 'briefing.snowy.advice' },
+      isAdviceShown: true,
+      todo: { localTime: '02:30' },
+    });
     expect(view.action).toBeNull();
   });
 
@@ -105,7 +108,7 @@ describe('getBriefingView', () => {
     expect(view.action).toBeNull();
   });
 
-  it('오늘 비가 오기 전에 할 일은 그 시각의 기온과 함께 비 오기 전이라고 알린다', () => {
+  it('오늘 비가 오기 전에 할 일이 있으면 시작 시각만 알리고 줄마다 그 시각의 기온을 붙인다', () => {
     // Given
     const report = createWeatherReport({
       hourly: HOURLY,
@@ -116,16 +119,17 @@ describe('getBriefingView', () => {
     const view = viewFor(report, [createBriefingTodo()]);
 
     // Then
-    expect(view.body).toEqual({
-      key: 'briefing.rainLater.todayBody',
+    expect(view.headline).toEqual({
+      key: 'briefing.rainLater.todayRain',
       values: { time: 'hour:2026-11-02T09:00:00.000Z' },
     });
+    expect(view.body).toBeNull();
     expect(view.rows).toMatchObject([
-      { tone: 'calm', advice: { key: 'briefing.rainLater.beforeRain' }, chipLabel: '12.4°' },
+      { advice: { key: 'briefing.rainLater.beforeRain' }, value: '12.4°', isWet: false },
     ]);
   });
 
-  it('할 일이 없고 오늘 늦게 비가 오면 비 시작 시각만 알리고 할 일 제안은 하지 않는다', () => {
+  it('할 일이 없고 오늘 늦게 비가 오면 그 전에 나갈 일을 끝내라고 하고 할 일 제안은 하지 않는다', () => {
     // Given
     const report = createWeatherReport({
       hourly: HOURLY,
@@ -136,18 +140,19 @@ describe('getBriefingView', () => {
     const view = viewFor(report, []);
 
     // Then
-    expect(view.body).toEqual({
-      key: 'briefing.rainLater.todayBody',
+    expect(view.headline).toEqual({
+      key: 'briefing.rainLater.todayRain',
       values: { time: 'hour:2026-11-02T07:00:00.000Z' },
     });
+    expect(view.body).toEqual({ key: 'briefing.rainLater.todayBody' });
     expect(view.rows).toEqual([]);
     expect(view.action).toBeNull();
   });
 
   it.each([
-    { startsAt: '2026-11-02T06:26:00.000Z', isSnow: false, key: 'briefing.rainLater.nowBody' },
-    { startsAt: '2026-11-02T06:20:00.000Z', isSnow: false, key: 'briefing.rainLater.nowBody' },
-    { startsAt: '2026-11-02T06:20:00.000Z', isSnow: true, key: 'briefing.rainLater.nowSnowBody' },
+    { startsAt: '2026-11-02T06:26:00.000Z', isSnow: false, key: 'briefing.rainLater.nowRain' },
+    { startsAt: '2026-11-02T06:20:00.000Z', isSnow: false, key: 'briefing.rainLater.nowRain' },
+    { startsAt: '2026-11-02T06:20:00.000Z', isSnow: true, key: 'briefing.rainLater.nowSnow' },
   ])('$startsAt에 시작한 비·눈(눈 $isSnow)은 시작 시각 대신 $key로 알린다', (scenario) => {
     // Given
     const { startsAt, isSnow, key } = scenario;
@@ -160,6 +165,6 @@ describe('getBriefingView', () => {
     const view = viewFor(report, []);
 
     // Then
-    expect(view.body).toEqual({ key });
+    expect(view.headline).toEqual({ key });
   });
 });

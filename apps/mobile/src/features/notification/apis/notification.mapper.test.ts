@@ -46,9 +46,22 @@ describe('toNotification', () => {
       body: '홍길동님이 친구 요청을 보냈어요',
       isRead: false,
       target: { kind: 'FRIEND_REQUESTS' },
+      sender: null,
       receivedCheer: null,
       createdAt: '2026-03-08T10:00:00.000Z',
     });
+  });
+
+  it('보낸 친구에게서는 얼굴만 쓴다', () => {
+    // When
+    const notification = toNotification(
+      createInboxItemDto({
+        sender: { id: SENDER_ID, name: '지윤', profileImage: 'russian_blue', userTag: 'JIYOON01' },
+      }),
+    );
+
+    // Then
+    expect(notification.sender).toEqual({ profileImage: 'russian_blue' });
   });
 
   it('서버가 navigation을 싣지 못한 항목은 알림함으로 연다', () => {

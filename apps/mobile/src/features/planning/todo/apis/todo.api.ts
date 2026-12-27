@@ -20,7 +20,8 @@ import type { TodoListResult } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
 import type { TodoEditScope, TodoUpdateScope } from '../domains/todo-repeat.model';
 import type { TodoResourceLimit } from '../domains/todo-resource-limit.model';
-import type { TodoSearchPage } from '../domains/todo-search.model';
+import type { TodoScheduleMoveResult } from '../domains/todo-schedule.model';
+import type { TodoSearch, TodoSearchPage } from '../domains/todo-search.model';
 import type { TodoSeries } from '../domains/todo-series.model';
 import type { TodoSummary } from '../domains/todo-summary.model';
 import type { Todo, TodoFieldChanges } from '../domains/todo.model';
@@ -97,11 +98,11 @@ export class TodoApi {
   };
 
   searchTodos = async (
-    { term, cursor }: { term: string; cursor?: number },
+    { term, sort, cursor }: TodoSearch & { cursor?: number },
     signal?: AbortSignal,
   ): Promise<Result<TodoSearchPage, ApiError>> =>
     parseApiResponse(
-      await this.#httpClient.get('v1/todos/search', { signal, params: { q: term, cursor } }),
+      await this.#httpClient.get('v1/todos/search', { signal, params: { q: term, sort, cursor } }),
       searchTodosEnvelopeSchema,
       toTodoSearchPage,
       '[TodoApi] Invalid searchTodos response',
@@ -232,12 +233,14 @@ export class TodoApi {
     );
   };
 
-  /** 옮긴 할 일의 id를 준다. 그사이 지운 할 일은 빠지고 나머지는 그대로 옮긴다 */
-  updateTodoSchedules = async (input: TodoSchedulesChange): Promise<Result<number[], ApiError>> =>
+  /** 모두 한 번에 옮긴다. 일부만 옮겨졌으면 못 옮긴 할 일과 까닭을 함께 준다 */
+  updateTodoSchedules = async (
+    input: TodoSchedulesChange,
+  ): Promise<Result<TodoScheduleMoveResult, ApiError>> =>
     parseApiResponse(
       await this.#httpClient.patch('v1/todos/schedules', input),
       updateTodoSchedulesResponseSchema,
-      ({ movedTodoIds }) => movedTodoIds,
+      ({ movedTodoIds, skipped }) => ({ movedTodoIds, skipped }),
       '[TodoApi] Invalid updateTodoSchedules response',
     );
 

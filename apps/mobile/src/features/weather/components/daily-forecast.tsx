@@ -5,7 +5,6 @@ import {
   formatDateKeyLabel,
   formatHourLabel,
   type DateFormatContext,
-  type TimeFormat,
 } from '@src/shared/date/format/date-format';
 import { formatRangeLabel } from '@src/shared/date/format/date-labels';
 import { type Instant } from '@src/shared/date/instant';
@@ -15,7 +14,7 @@ import { useTranslation } from '@src/shared/i18n';
 import { Box, HStack, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { CalendarIcon } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { useQueries, useSuspenseQueries } from '@tanstack/react-query';
+import { useQueries, useSuspenseQuery } from '@tanstack/react-query';
 import { range, round, zip } from 'es-toolkit';
 import { Accordion, PressableFeedback } from 'heroui-native';
 import { memo, type PropsWithChildren, useMemo } from 'react';
@@ -66,39 +65,22 @@ const EXPAND_ENTERING = FadeInDown.duration(ANIMATION.durationMs.emphasis)
   .withInitialValues({ opacity: 0, translateY: 10 });
 const ROW_LAYOUT = LinearTransition.duration(250);
 
-interface RowFormat {
-  dateFormat: DateFormatContext;
-  timeFormat: TimeFormat;
-  /** 글자 배율에 맞춰 고정 폭 열을 늘린다. */
-  columnScale: number;
-}
-
 /** 할 일 조회가 실패해도 예보는 그대로 보이도록 할 일 점은 suspend하지 않고 점만 뺀다 */
 export function DailyForecast() {
   const { t } = useTranslation(['weather', 'common']);
   // select가 지금 시각으로 예보 위치의 오늘을 고르므로 조회보다 먼저 읽는다
   const now = useMinuteNow();
-  const [{ data: weather }, { data: preference }] = useSuspenseQueries({
-    queries: [
-      { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.daily(now) },
-      useGetPreferenceQueryOptions(),
-    ],
+  const { data: weather } = useSuspenseQuery({
+    ...useGetWeatherReportQueryOptions(),
+    select: WeatherReportSelect.daily(now),
   });
   const completions = useQueries(useGetForecastCompletionsQueriesOptions());
-  const fontScaleRatio = useFontScaleRatio();
-  const dateFormat = useLocationDateFormat(weather.timezone);
+  const { locale, timezone } = useLocationDateFormat(weather.timezone);
   const forecastTodayKey = weather.todayKey;
   const bars = toTemperatureBars(weather.daily);
   const nowPosition = toTemperaturePosition(weather.daily, weather.currentTemperature);
   // 컴파일러에 맡기면 목록과 한 덩이로 묶여 할 일 점만 바뀌어도 모든 `Item`이 다시 그려진다
-  const format = useMemo<RowFormat>(
-    () => ({
-      dateFormat: { locale: dateFormat.locale, timezone: dateFormat.timezone },
-      timeFormat: preference.timeFormat,
-      columnScale: fontScaleRatio,
-    }),
-    [dateFormat.locale, dateFormat.timezone, preference.timeFormat, fontScaleRatio],
-  );
+  const dateFormat = useMemo<DateFormatContext>(() => ({ locale, timezone }), [locale, timezone]);
 
   if (weather.daily.length === 0) {
     return <DailyForecast.Empty />;
@@ -121,10 +103,10 @@ export function DailyForecast() {
               label={
                 isToday
                   ? t('common:relativeDay.today')
-                  : formatDateKeyLabel(day.date, 'weekday', format.dateFormat)
+                  : formatDateKeyLabel(day.date, 'weekday', dateFormat)
               }
               hasTodo={todoCount != null && todoCount > 0}
-              format={format}
+              dateFormat={dateFormat}
             />
           );
         })}
@@ -173,7 +155,7 @@ interface DailyForecastItemProps {
   /** 오늘 행에만 있는 지금 기온 점의 위치(0~1) */
   nowPosition: number | null;
   hasTodo: boolean;
-  format: RowFormat;
+  dateFormat: DateFormatContext;
 }
 
 DailyForecast.Item = memo(function Item({
@@ -182,13 +164,17 @@ DailyForecast.Item = memo(function Item({
   label,
   nowPosition,
   hasTodo,
-  format,
+  dateFormat,
 }: DailyForecastItemProps) {
   const { t } = useTranslation('weather');
   const unit = useTemperatureUnit();
+  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { timeFormat } = preference;
   const high = getDisplayTemperature(day.temperatureMax, unit);
   const low = getDisplayTemperature(day.temperatureMin, unit);
-  const width = (column: keyof typeof COLUMN_WIDTH) => COLUMN_WIDTH[column] * format.columnScale;
+  // 글자 배율에 맞춰 고정 폭 열을 늘린다
+  const fontScaleRatio = useFontScaleRatio();
+  const width = (column: keyof typeof COLUMN_WIDTH) => COLUMN_WIDTH[column] * fontScaleRatio;
   const description = t('daily.item', {
     day: label,
     condition: t(getWeatherConditionLabelKey(day.condition)),
@@ -197,8 +183,8 @@ DailyForecast.Item = memo(function Item({
     chance: day.precipitationChance,
   });
   const degrees = (celsius: number) => formatTemperature(celsius, unit);
-  const clock = (date: Instant) => formatClockTime(date, format.timeFormat, format.dateFormat);
-  const hour = (value: number) => formatHourLabel(value, format.timeFormat, format.dateFormat);
+  const clock = (date: Instant) => formatClockTime(date, timeFormat, dateFormat);
+  const hour = (value: number) => formatHourLabel(value, timeFormat, dateFormat);
   const wind = day.windSpeedMax ?? day.windGustMax;
 
   return (
@@ -276,7 +262,7 @@ DailyForecast.Item = memo(function Item({
                 range: formatRangeLabel(
                   { start: hour(DAYTIME_HOURS.start), end: hour(DAYTIME_HOURS.end) },
                   'compact',
-                  format.dateFormat,
+                  dateFormat,
                 ),
               })}
               value={t('daily.dayPart', {
@@ -291,7 +277,7 @@ DailyForecast.Item = memo(function Item({
                 range: formatRangeLabel(
                   { start: hour(DAYTIME_HOURS.end), end: hour(DAYTIME_HOURS.start) },
                   'compact',
-                  format.dateFormat,
+                  dateFormat,
                 ),
               })}
               value={t('daily.nightPart', {

@@ -241,7 +241,6 @@ describe('WeatherBriefingPolicy', () => {
           todos: [],
           timing: { day: 'today', startsAt: toInstant(startsAt) },
           isSnow: false,
-          isOvercast: true,
         };
 
         // When
@@ -260,7 +259,6 @@ describe('WeatherBriefingPolicy', () => {
           todos: [],
           timing: { day: 'tomorrow', dayPart: 'morning' },
           isSnow: false,
-          isOvercast: false,
         },
         NOW,
       );

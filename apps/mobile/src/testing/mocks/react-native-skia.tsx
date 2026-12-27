@@ -201,6 +201,11 @@ export const StrokeJoin = { Miter: 0, Round: 1, Bevel: 2 };
 export const TileMode = { Clamp: 0, Repeat: 1, Mirror: 2, Decal: 3 };
 export const mixColors = () => new Float32Array([1, 1, 1, 1]);
 export const mix = (value: number, x: number, y: number) => x * (1 - value) + y * value;
+export const mixVector = (
+  value: number,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+) => vec(mix(value, from.x, to.x), mix(value, from.y, to.y));
 export const matchFont = () => ({
   measureText: (text: string) => ({ x: 0, y: 0, width: text.length, height: 1 }),
   getMetrics: () => ({ ascent: -1, descent: 0 }),
