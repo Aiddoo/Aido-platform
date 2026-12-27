@@ -23,7 +23,7 @@ import {
   createReceivedRequestsDto,
 } from '@src/features/social/friend/__tests__/friend.fixtures';
 import { invalidateAfterBlockChange } from '@src/features/social/moderation/queries/moderation-cache';
-import { MINUTE_MS } from '@src/shared/constants/time-units';
+import { DAY_MS, MINUTE_MS } from '@src/shared/constants/time-units';
 import type { DateKey } from '@src/shared/date/date-key';
 import { ServerError } from '@src/shared/errors/infra-error';
 import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-stored-value';
@@ -112,6 +112,8 @@ const CAMPAIGN_CONFIG = {
   launchedAt: '2026-11-01T00:00:00.000Z',
   autoOpen: true,
 };
+const SIGNED_UP_TODAY = TODAY_NOON.toISOString();
+const NO_TODO_OVERVIEW = { hasTodo: false, hasCompletedTodo: false, hasActiveRepeat: false };
 const ACTIVE_REPEAT_OVERVIEW = { hasTodo: true, hasCompletedTodo: true, hasActiveRepeat: true };
 
 const FRIEND_SERVER = {
@@ -1740,7 +1742,6 @@ describe('FeedScreen', () => {
   describe('캘린더 가져오기 안내', () => {
     const IMPORT_TITLE = '캘린더 일정을 할 일로 가져와보세요';
     const OVERVIEW_PATH = 'v1/todos/overview';
-    const NO_TODO_OVERVIEW = { hasTodo: false, hasCompletedTodo: false, hasActiveRepeat: false };
     const EMPTY_ACCOUNT_SERVER = {
       todosByDate: {},
       get: { [OVERVIEW_PATH]: ok(NO_TODO_OVERVIEW) },
@@ -2092,6 +2093,34 @@ describe('FeedScreen', () => {
       // Then
       await waitFor(() => expect(screen.queryByText('새로운 기능을 만나보세요')).toBeNull());
       expect(router.push).toHaveBeenCalledTimes(1);
+    });
+
+    it('가입한 날에는 소개를 열지 않고 다음 날이 되면 연다', async () => {
+      // Given
+      const jsonFetcher = createJsonFetcherStub();
+      jsonFetcher.get.mockResolvedValue(CAMPAIGN_CONFIG);
+      const { unmount, di } = await renderFeed({
+        ports: { jsonFetcher },
+        guard: 'closed',
+        server: { get: { 'v1/auth/me': ok(createCurrentUserDto({ createdAt: SIGNED_UP_TODAY })) } },
+      });
+      await screen.findByText('운동');
+      await waitFor(() => expect(jsonFetcher.get).toHaveBeenCalled());
+      await act(() => jest.advanceTimersByTimeAsync(POPOVER_WAIT.timeout));
+      expect(router.push).not.toHaveBeenCalled();
+      await unmount();
+
+      // When
+      jest.setSystemTime(TODAY_NOON.getTime() + DAY_MS);
+      await renderScreen(<FeedScreenInStack />, { withLocalDate: true, withOverlay: true, di });
+
+      // Then
+      await waitFor(() =>
+        expect(router.push).toHaveBeenCalledWith({
+          pathname: '/whats-new',
+          params: { releaseId: RELEASE_2_0_0.id, source: 'auto' },
+        }),
+      );
     });
 
     it('알림 화면을 열지 아직 정하지 못했으면 새 기능 소개를 열지 않는다', async () => {

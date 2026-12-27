@@ -57,6 +57,7 @@ async function renderHint({
 
   const hook = await renderScreenHook(useIsTitleScheduleHintShown, {
     initialProps,
+    withLocalDate: true,
     di: createTestDi({
       ports: { jsonFetcher, syncStorage, queryClient },
       seeds: {

@@ -41,6 +41,7 @@ async function renderAutoOpen({
   );
 
   const hook = await renderScreenHook(() => useWhatsNewAutoOpen({ isOnboardingSettled: true }), {
+    withLocalDate: true,
     di: createTestDi({
       ports: { jsonFetcher, syncStorage, queryClient },
       seeds: { authSessionStore: createAuthSessionStoreStub('authenticated') },

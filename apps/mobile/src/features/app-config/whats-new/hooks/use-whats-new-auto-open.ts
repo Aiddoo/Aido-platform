@@ -1,5 +1,9 @@
 import { useApplicationMetadata } from '@src/bootstrap/providers/di-context';
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
+import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
+import { toDateKey } from '@src/shared/date/zoned';
+import { useLocalDate } from '@src/shared/providers/local-date-provider';
+import { useQuery } from '@tanstack/react-query';
 
 import { WhatsNewPolicy } from '../domains/whats-new.model';
 import { shouldShowCoachmarks } from '../utils/whats-new-coachmarks.view-model';
@@ -14,14 +18,23 @@ interface WhatsNewAutoOpenInput {
 export function useWhatsNewAutoOpen({ isOnboardingSettled }: WhatsNewAutoOpenInput) {
   const isAuthenticated = useAuthStatus() === 'authenticated';
   const { config, isConfigLoading, release, identity, hasSeen } = useWhatsNewCampaign();
+  const { data: me } = useQuery({ ...useGetMeQueryOptions(), enabled: isAuthenticated });
+  const { currentLocalDateKey: today, currentTimezone } = useLocalDate();
   const applicationMetadata = useApplicationMetadata();
   const appVersion = applicationMetadata.getInstallation()?.currentVersion ?? null;
   const shouldAutoOpen =
     isAuthenticated &&
+    me != null &&
     identity != null &&
     release != null &&
     config != null &&
-    WhatsNewPolicy.isCampaignDue(release, { config, appVersion, hasSeen });
+    WhatsNewPolicy.isCampaignDue(release, {
+      config,
+      appVersion,
+      hasSeen,
+      signedUpDate: toDateKey(me.createdAt, currentTimezone),
+      today,
+    });
 
   return {
     identity,
