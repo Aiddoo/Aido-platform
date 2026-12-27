@@ -18,7 +18,7 @@ import type { ScrollView } from 'react-native';
 
 import { Box } from '../box/box';
 import { HStack } from '../h-stack/h-stack';
-import { type StyledIcon } from '../icon/create-styled-icon';
+import { type DuotoneIcon } from '../icon/create-styled-icon';
 import { ArrowRightIcon } from '../icon/icons';
 import { type QueryErrorFallbackProps } from '../query-error-boundary/query-error-boundary';
 import { QueryErrorFallback } from '../query-error-boundary/query-error-fallback';
@@ -68,6 +68,8 @@ function SettingsListGroupLabel({ label }: { label: string }) {
 
 const ARROW_ICON_SIZE = 18;
 
+type SettingsListGroupTone = 'default' | 'danger';
+
 interface SettingsListGroupItemBaseProps extends Omit<
   ComponentProps<typeof ListGroup.Item>,
   'children' | 'disabled'
@@ -75,14 +77,21 @@ interface SettingsListGroupItemBaseProps extends Omit<
   label: string;
   description?: string;
   icon?: ReactNode;
+  /** 지우거나 막는 행만 danger다 */
+  tone?: SettingsListGroupTone;
   isSelected?: boolean;
   isDisabled?: boolean;
 }
 
-/** `right`는 값과 화살표 자리를 통째로 바꿔 `value`와 함께 쓰지 않는다 */
+/** `right`는 값과 화살표 자리를 통째로 바꿔 `value`·`hasArrow`와 함께 쓰지 않는다 */
 type SettingsListGroupItemSuffixProps =
-  | { value?: ReactNode; right?: never }
-  | { value?: never; right: ReactNode };
+  | {
+      value?: ReactNode;
+      /** 누르면 다른 화면이나 시트로 가지 않고 바로 일하는 행은 끈다 */
+      hasArrow?: boolean;
+      right?: never;
+    }
+  | { value?: never; hasArrow?: never; right: ReactNode };
 
 type SettingsListGroupItemProps = SettingsListGroupItemBaseProps & SettingsListGroupItemSuffixProps;
 
@@ -92,6 +101,8 @@ function SettingsListGroupItem({
   icon,
   value,
   right,
+  hasArrow = true,
+  tone = 'default',
   isSelected = false,
   isDisabled = false,
   accessibilityState,
@@ -116,7 +127,7 @@ function SettingsListGroupItem({
     >
       {icon != null && <ListGroup.ItemPrefix>{icon}</ListGroup.ItemPrefix>}
       <ListGroup.ItemContent>
-        <Text size="b2" weight="semibold">
+        <Text size="b2" weight="semibold" color={tone}>
           {label}
         </Text>
         {description != null && (
@@ -130,7 +141,9 @@ function SettingsListGroupItem({
         {right ?? (
           <HStack align="center" gap={4} className="shrink">
             <Box className="shrink">{value}</Box>
-            <ArrowRightIcon width={arrowSize} height={arrowSize} colorClassName="text-muted" />
+            {hasArrow && (
+              <ArrowRightIcon width={arrowSize} height={arrowSize} colorClassName="text-muted" />
+            )}
           </HStack>
         )}
       </ListGroup.ItemSuffix>
@@ -139,11 +152,13 @@ function SettingsListGroupItem({
 }
 
 interface SettingsListGroupItemLoadingProps {
+  icon?: ReactNode;
   descriptionLines?: number;
   hasValue?: boolean;
 }
 
 function SettingsListGroupItemLoading({
+  icon,
   descriptionLines = 0,
   hasValue = false,
 }: SettingsListGroupItemLoadingProps) {
@@ -152,6 +167,7 @@ function SettingsListGroupItemLoading({
 
   return (
     <HStack align="center" gap={12} className="min-h-13.5 px-4 py-2">
+      {icon}
       <VStack flex={1}>
         <TextSkeleton size="b2" className="w-28" />
         {range(descriptionLines).map((line) => (
@@ -235,14 +251,25 @@ SettingsListGroupToggle.Loading = SettingsListGroupToggleLoading;
 
 const ITEM_ICON_SIZE = 24;
 
-function SettingsListGroupIcon({ Icon: Glyph }: { Icon: StyledIcon }) {
+interface SettingsListGroupIconProps {
+  Icon: DuotoneIcon;
+  tone?: SettingsListGroupTone;
+}
+
+function SettingsListGroupIcon({ Icon: Glyph, tone = 'default' }: SettingsListGroupIconProps) {
   const fontScaledSize = useFontScaledSize();
   const iconSize = fontScaledSize(ITEM_ICON_SIZE);
 
   return (
     <Box accessible={false} importantForAccessibility="no">
       {/* 선은 글자색이라야 다크의 진한 주황 면 위에서 안쪽 그림이 읽힌다 */}
-      <Glyph width={iconSize} height={iconSize} colorClassName="text-foreground" />
+      <Glyph
+        width={iconSize}
+        height={iconSize}
+        {...(tone === 'danger'
+          ? { colorClassName: 'text-danger-soft-foreground', faceColorClassName: 'text-danger/20' }
+          : { colorClassName: 'text-foreground' })}
+      />
     </Box>
   );
 }

@@ -17,14 +17,15 @@
 
 ## 상태와 소유자
 
-| 구분      | 무엇                                                 | 어디서                                                                                                        |
-| --------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 서버 상태 | 묶음 페이지, 묶음별 답글 페이지, 할 일 상세          | TanStack Query 무한 쿼리 2종 + 상세 쿼리                                                                      |
-| URL 상태  | 정렬 `sort`, 알림·링크로 연 위치 `comment`           | `todoCommentParamsSchema` 읽기 훅 `useTodoCommentParams`와 세터 `useTodoCommentSort`(`comment`를 함께 지운다) |
-| 작성기    | 모드(`new`·`reply`·`edit`)와 대상, 이어 쓰기 입력값  | `TodoCommentPane`의 세션이 가진 `useForm` 하나. 하위는 `useWatch`·`useFormState`                              |
-| 펼친 묶음 | 묶음별 펼침 여부                                     | `TodoCommentExpansionProvider`의 저장소. 묶음은 `useThreadExpansion(id)`로 자기 값만 구독한다                 |
-| 강조      | 알림·링크로 연 댓글 하나(1.6초)                      | `TodoCommentRevealProvider`의 저장소. 행은 `useIsTodoCommentHighlighted(id)`로 자기 것만 구독한다             |
-| 클라 계산 | 상대 시간, 좋아요 ±1, 더블탭 애니메이션, 키보드 위치 | `useMinuteNow`, `TodoCommentPolicy`, Reanimated shared value                                                  |
+| 구분          | 무엇                                                 | 어디서                                                                                                                |
+| ------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 서버 상태     | 묶음 페이지, 묶음별 답글 페이지, 할 일 상세          | TanStack Query 무한 쿼리 2종 + 상세 쿼리                                                                              |
+| URL 상태      | 정렬 `sort`, 알림·링크로 연 위치 `comment`           | `todoCommentParamsSchema` 읽기 훅 `useTodoCommentParams`와 세터 `useTodoCommentSort`(`comment`를 함께 지운다)         |
+| 작성기        | 모드(`new`·`reply`·`edit`)와 대상, 이어 쓰기 입력값  | `TodoCommentPane`의 세션이 가진 `useForm` 하나. 하위는 `useWatch`·`useFormState`                                      |
+| 펼친 묶음     | 묶음별 펼침 여부                                     | `TodoCommentExpansionProvider`의 저장소. 묶음은 `useThreadExpansion(id)`로 자기 값만 구독한다                         |
+| 강조          | 알림·링크로 연 댓글 하나(1.6초)                      | `TodoCommentRevealProvider`의 저장소. 그 글의 줄(`AnchoredCommentRow`)만 `useIsTodoCommentHighlighted(id)`로 구독한다 |
+| 날아가는 하트 | 화면에 하나                                          | `TodoCommentHeartFlightProvider`. 새로 두 번 누르면 앞 하트를 지운다                                                  |
+| 클라 계산     | 상대 시간, 좋아요 ±1, 더블탭 애니메이션, 키보드 위치 | `useMinuteNow`, `TodoCommentPolicy`, Reanimated shared value                                                          |
 
 전체 화면과 펼친 피드 칸은 같은 조각을 각자 route에 나열한다. 화면 URL은 `/todo/42?sort=LATEST&comment=cm_1`,
 pane은 `/feed?todoId=42&comment=cm_1`이다. 바꿀 때는 search만 바꾸고, 원시 `setParams` 대신 이름 있는 세터를 쓴다([params 튜플](./architecture/state-and-routing.md#params-튜플)).
@@ -70,24 +71,30 @@ pane은 `/feed?todoId=42&comment=cm_1`이다. 바꿀 때는 search만 바꾸고,
 ```tsx
 // components/todo-comment-pane.tsx. 상세 화면은 네이티브 헤더, 펼친 피드 칸은 직접 그린 제목 줄을 titleBar로 넘긴다.
 // 세션·볼 수 없음 가드·키보드 제스처·작성 바는 이 칸만 써서 같은 파일의 지역 컴포넌트다
-<TodoCommentSession onExit={onExit}>
+<TodoCommentSession>
   {titleBar}
 
-  <TodoAvailabilityGuard fallback={<TodoDetailSummary.Unavailable onClose={onClose} />}>
+  <TodoAvailabilityGuard fallback={<TodoDetailSummary.Unavailable />}>
     <TodoCommentKeyboardGesture>
       <QueryErrorBoundary resetKeys={[todoId]}>
         <Suspense fallback={<TodoCommentPane.Loading />}>
           <QueryErrorBoundary
             resetKeys={[todoId, sort, comment]}
             resetScope="parent"
-            fallback={TodoCommentThreadList.Error}
+            fallback={TodoCommentPane.CommentsError}
           >
-            <TodoCommentThreadList />
+            <TodoCommentThreadList
+              header={
+                <>{/* 할 일(TodoDetailSummary) → 구분선 → 댓글 수·정렬(TodoCommentToolbar) */}</>
+              }
+            />
           </QueryErrorBoundary>
 
           <TodoCommentComposerBar />
         </Suspense>
       </QueryErrorBoundary>
+
+      <TodoCommentHeartFlight />
     </TodoCommentKeyboardGesture>
   </TodoAvailabilityGuard>
 </TodoCommentSession>
@@ -95,22 +102,23 @@ pane은 `/feed?todoId=42&comment=cm_1`이다. 바꿀 때는 search만 바꾸고,
 
 - 본문·댓글·작성 바는 같은 상세 조회를 읽어 기다림 경계(`Suspense`)가 하나다. 경계 여럿이 함께 기다리다 한쪽만 다시 그려지면 React 19.3이 서로의 재시도를 번갈아 그려 응답 전까지 렌더가 끝나지 않는다(개발 번들에서 토큰 만료 뒤 상세를 열 때 재현). fallback(`TodoCommentPane.Loading`)에는 경계도 Suspense 조회도 두지 않고, 댓글 목록 오류만 안쪽 `QueryErrorBoundary`가 받아 작성 바는 남긴다. 목록 머리가 본문(상세)을 그려 안쪽 경계는 다시 시도 범위를 칸과 함께 쓰고(`resetScope="parent"`), 상세 오류는 안쪽 fallback의 머리가 다시 던져 칸 경계 한 곳이 받는다. 범위가 갈리면 칸 전체 오류의 다시 시도가 상세를 다시 받지 않는다.
 - 화면은 `todoId`를 props로 넘기지 않는다. 블록 컴포넌트가 `const [todoId] = useTodoId()`로 읽고, 가상 목록의 댓글·답글 행은 route 훅을 부르지 않고 댓글 모델의 `todoId`를 읽는다(Oxlint `aido/no-route-id-props`가 검사).
-- 스크롤은 `TodoCommentThreadList`의 `FlashList` 하나다. `renderScrollComponent`로 `KeyboardChatScrollView`(같은 파일의 지역 `KeyboardScrollView`)를 쓰고,
-  할 일 본문·댓글 수와 정렬(`TodoCommentThreadList.Header`·`.Toolbar`)·더블탭 안내·이전 댓글 보기는 `ListHeaderComponent`다. 묶음 행만 가상화하고 답글은 그 행 안에 그린다.
+- 스크롤은 `TodoCommentThreadList`의 `FlashList` 하나다. `renderScrollComponent`로 `TodoCommentScrollView`(`KeyboardChatScrollView`)를 쓰고 받기 전·실패 화면도 같은 스크롤이다.
+  할 일 본문·댓글 수와 정렬은 칸이 `header`로 넘기고, 목록이 그 아래에 더블탭 안내·이전 댓글 보기를 붙인다. 묶음 행만 가상화하고 답글은 그 행 안에 그린다.
 - 정렬을 바꾸면 새 정렬의 첫 페이지를 미리 받은 뒤 URL을 바꿔 목록이 fallback으로 빠지지 않는다. 미리 받지 못하면(서버 장애) 정렬은 바꾸고 목록 자리에 실패와 다시 시도를 보인다. 오프라인이면 미리 받기가 멈춰 연결될 때까지 정렬 버튼이 기다리고 보던 목록은 그대로다. 목록 `key`에는 정렬을 넣지 않는다(다시 마운트하면 FlashList가 다시 재는 동안 행이 빈다). FlashList가 보던 첫 행 자리를 지키려 옮긴 스크롤은 같은 커밋에서 맨 위로 되돌린다.
 - 할 일을 볼 수 없으면(`TodoAvailabilityGuard`, `TODO_0801`) 본문·댓글 대신 `TodoDetailSummary.Unavailable` 하나만 보인다.
-- `TodoDetailSummary`는 `Owner`(친구 할 일만) → `Task`(체크와 제목 t3) → 일정 줄(시간·반복·카테고리·날짜, 할 일 기능의 `TodoDetailSchedule`) → `SubTodos` → `Metrics`(조회수는 여기 한 곳) 순서다. 구분선은 카드와 댓글 사이 하나, 댓글 수와 정렬은 한 줄이다.
+- `TodoDetailSummary`는 친구 이름(친구 할 일만) → 도장과 제목 → 알약 줄(`TodoFacts`: 카테고리·날짜·시간·반복·우선순위·나만 보기) → 실에 매달린 하위 할 일 → 조회수와 콕 → 감사 줄 순서다. 카드로 감싸지 않는다. 조각마다 `queries/todo-details.queries.ts`의 `select`로 자기 몫만 읽어, 체크하거나 댓글 수가 바뀌어도 다른 조각은 다시 그려지지 않는다.
+- 알약은 내 할 일이면 눌러서 그 값을 바꾸는 시트를 열고(반복·우선순위는 수정 시트), 친구 할 일이면 보기만 한다.
 - 체크는 내 할 일(`permissions.canEdit`)만 기존 토글 mutation으로 눌리고 친구 할 일은 읽기 전용이다. 상세는 피드 날짜를 몰라 `todo-cache`의 `getOptimisticListDate`로 고칠 목록을 고른다.
 - 상세 응답에는 반복 규칙이 없다. 내 반복 할 일은 시작일 목록에서 규칙을 읽어 요약하고, 친구 할 일과 받기 전에는 "반복"만 보인다.
 
 ## 묶음과 답글
 
-- 묶음 행(`TodoCommentThreadList.Item`) = 댓글 행 + 답글(`TodoCommentThreadList.Replies`). 댓글과 답글은 같은 `TodoCommentItem`으로 그리고, 더 보기·숨기기·다시 보기와 "이전 댓글 보기"는 같은 `TodoCommentItem.More`다.
+- 묶음 행(목록 파일의 지역 `Thread`) = 댓글 행 + 답글(`Replies`). 댓글과 답글은 같은 `TodoCommentRow`로 그리고, 답글 더 보기·숨기기·다시 시도는 실 끝에 매달린 `MoreRepliesRow`다.
 - 접힘: 서버의 대표 답글 1개와 "답글 N개 더 보기"(대표 답글이 없으면 "답글 N개 보기").
 - 펼침: 답글 첫 페이지(10개)를 그 자리에 붙이고, 아래 줄은 `getReplyFooter`가 정한다.
   - 다음 페이지에 남은 답글이 있으면 "답글 N개 더 보기"(`viewMore`)
   - 사용자가 펼쳤고(`source: 'user'`) 2개 이상 불러왔으면 "답글 숨기기"(`hide`)
-  - 답글을 올려 앱이 펼쳤거나(`source: 'auto'`) 답글이 하나뿐이면 줄 없음(`none`). 이때 마지막 답글이 `isLast`라 선이 닫힌다.
+  - 답글을 올려 앱이 펼쳤거나(`source: 'auto'`) 답글이 하나뿐이면 줄 없음(`none`). 이때 마지막 답글의 `hasMore`가 false라 실이 그 줄에서 끝난다.
 - 펼침 상태는 화면의 `TodoCommentExpansionProvider`가 저장소(`Map<threadCommentId, ThreadExpansion>`)로 들고 묶음마다 자기 값만 구독해, 한 묶음을 펼쳐도 다른 묶음과 작성기는 다시 그려지지 않는다. 사용자가 누르면
   `source: 'user'`, 작성 바가 답글을 올리면 `expandThread(current, 'auto')`로 저장해 사용자가 직접 연
   묶음은 그대로 둔다. 알림으로 연 답글 묶음은 사용자가 고른 것이라 `user`로 시작한다.
@@ -118,33 +126,30 @@ pane은 `/feed?todoId=42&comment=cm_1`이다. 바꿀 때는 search만 바꾸고,
 - 개수는 `formatCompactCount`로 줄여 쓴다("답글 1.2천개 보기"). 좋아요는 `IconCountButton countDisplay="compact"`라
   숫자가 바뀌어도 옆 "답글 달기"가 움직이지 않는다.
 
-### 연결선 (`TodoCommentItem`의 지역 `TodoCommentRailRow`)
+### 답글을 잇는 실
 
-- 행이 연결선까지 그린다. 깊이는 `TodoCommentPolicy.isReply(comment)`로 정하고 부모는 `hasReplies`(댓글)·`isLast`(답글)만 넘긴다.
-- 기하는 글자 크기와 무관한 아바타 열(댓글 36, 답글 28)과 고정 여백에만 맞춘다. 텍스트 길이로 계산하지 않는다.
-- 댓글 행: 아바타 아래(top = 14 + 36 + 4)부터 행 bottom까지 세로선.
-- 답글·토글 행: 위에서 아바타 중심 높이까지 곡선, 마지막이 아니면 행 top~bottom 세로선. 마지막 행은 렌더 순서로 정한다.
-- 세로선은 absolute top/bottom이라 여러 줄 본문, xlarge 이름 줄, 묘비 행에서도 끊기지 않는다. `start`/`end`로 그려 RTL에서도 같은 쪽이다.
+- 줄마다 자기 조각만 그린다. 댓글은 공용 `ThreadLine.Trunk`, 답글과 더 보기 줄은 `ThreadLine.Branch`다. 깊이는 `TodoCommentPolicy.isReply(comment)`로 정하고 부모는 아래로 이어지는지(`hasMore`)만 넘긴다.
+- 자리는 `utils/todo-comment-row.geometry.ts` 한 곳이다. 글자 크기와 무관한 얼굴 크기(댓글 36, 답글 28)와 고정 여백에만 맞추고 재지 않는다. 실은 얼굴 안으로 1pt 들어가 끊긴 끝도 겹친 선도 보이지 않는다.
+- 내려가는 실은 줄의 위아래에 붙어 있어 여러 줄 본문, 큰 글자, 묘비 줄에서 높이가 바뀌면 함께 길어진다. 줄 사이에 `gap`을 두면 실이 끊기므로 여백은 줄 안에 둔다.
 
-### 행 (`TodoCommentItem`)
+### 줄 (`TodoCommentRow`)
 
-- 이름 줄 잘림 순서: 이름(4글자 이상이면 최소 4글자 폭은 남김) → `#태그`. 작성자 배지·시간·`⋯`는 줄지 않는다.
-  `xlarge`에서는 태그·시간을 둘째 줄로 내리고 `⋯`는 첫 줄 끝에 둔다. 시간은 `useMinuteNow` 기준이라 렌더 중 `new Date()`를 쓰지 않는다.
+- 이름 줄은 이름, `#태그`, 작성자 배지, 시간 순서이고 자리가 모자라면 다음 줄로 넘긴다. 폭을 재서 나누지 않아 첫 화면 뒤에 밀리지 않는다. `⋯`는 첫 줄 끝에 둔다. 시간은 `useMinuteNow` 기준이라 렌더 중 `new Date()`를 쓰지 않는다.
 - 본문: `@멘션`을 중첩 Text로 한 문단에 그린다. `replyTo.authorName`이 null이면(탈퇴·차단) 멘션 없이 본문만.
 - 묘비(`deleted`)·차단(`blockedAuthor`): 흐린 아바타 + 안내 문구. 좋아요·답글·`⋯` 없음.
-- `⋯`와 길게 누르기: 같은 heroui-native `Menu`에 `MenuActionItem`을 넣는다. 내 글은 수정·복사 / 삭제, 남의 글은 복사 / 신고·차단,
-  내 할 일의 남의 글은 삭제도 보인다. 삭제는 항상 `useConfirmBottomSheet`로 확인하고, 답글이 남는 댓글이면 묘비로 남는다고 안내한다.
-  복사는 공용 `useCopyToClipboard`(성공·실패 토스트와 실패 로그 키)를 쓴다. 길게 누르기 메뉴의 동작은 본문의 `accessibilityActions`에도 같은 이름으로 두어 스크린리더가 쓴다([Link](./architecture/state-and-routing.md#link)).
+- `⋯`와 길게 누르기: 같은 시트(`TodoCommentActionsBottomSheet`, `useOpenSheet`)를 연다. 내 글은 수정·복사 / 삭제, 남의 글은 복사·신고 / 차단,
+  내 할 일의 남의 글은 삭제도 보인다. 고른 일은 시트가 닫히기 시작한 뒤에 한다. 삭제는 항상 확인하고, 답글이 남는 댓글이면 묘비로 남는다고 안내한다.
+  할 수 있는 일은 `useTodoCommentActions` 한 곳이 정하고, 본문의 `accessibilityActions`도 같은 이름을 써 스크린리더가 같은 일을 한다([Link](./architecture/state-and-routing.md#link)).
 
 ### 더블탭 하트
 
-- RNGH v3 `useTapGesture({ numberOfTaps: 2 })`와 `useLongPressGesture`를 `useExclusiveGestures`로 묶는다(`useCommentBodyGesture`).
+- RNGH v3 `useTapGesture({ numberOfTaps: 2 })`와 `useLongPressGesture`를 `useExclusiveGestures`로 묶는다(`useCommentGesture`).
   한 번 탭은 아무 동작도 하지 않는다.
-- 애니메이션(`todo-comment-heart-burst.tsx` 상단 상수): 큰 하트 스프링 1.32 → 0.9 → 1 + 회전 −14°→6°→0°, 링 0.3→1.7,
-  45° 간격 작은 하트 8개, 버튼 하트 0.6→1.35→1, 740ms부터 위로 26px 사라짐. 모두 shared value로 UI 스레드에서 돌고
-  JS로는 좋아요 요청과 진동(`haptics.impact('light')`)만 넘긴다. 동작 줄이기면 큰 하트만 나타났다 사라진다.
+- 하트는 누른 자리에서 실로 그려져 하트 단추로 날아간다. 그림은 `TodoCommentHeartFlight` 한 장(Skia)이고 날지 않는 동안에는 캔버스가 없다. 시계 하나가 모든 움직임을 정하고(`utils/todo-comment-heart-flight.geometry.ts`) JS에는 끝났다는 신호만 온다.
+- 단추가 쓰는 칸 뒤에 있으면 그 자리에서 사라진다. 댓글이 지워지거나, 화면을 떠나거나, 앱이 뒤로 가면 바로 내린다.
+- 메모리가 적은 기기는 날리지 않고 단추만 튄다. 동작 줄이기는 단추 색만 바뀐다(`useEffectLevel`).
 - 이미 좋아요면 애니메이션만 나오고 요청은 보내지 않는다.
-- 안내 줄: 첫 묶음 위 "댓글을 두 번 탭하면 하트를 남길 수 있어요 🐾". 처음 더블탭하거나 닫으면 계정당 다시 보이지 않는다
+- 안내 줄: 첫 묶음 위 "댓글을 두 번 탭하면 하트를 남길 수 있어요". 처음 더블탭하거나 닫으면 계정당 다시 보이지 않는다
   (`useMyPendingCoachmark('comment-double-tap')`, 기록은 `coachmarkCompletedAtStoredValue`).
 
 ## 작성 바와 키보드
@@ -152,6 +157,8 @@ pane은 `/feed?todoId=42&comment=cm_1`이다. 바꿀 때는 search만 바꾸고,
 - 작성 바(`TodoCommentPane`의 지역 `TodoCommentComposerBar`)는 목록 아래 한 번 놓인다. `KeyboardStickyView`로 키보드를 따라가고, 아래 여백은
   `useKeyboardHandler` worklet의 진행률로 바뀌어 JS 리렌더 없이 60fps로 붙는다(`KeyboardAdaptiveButton`과 같은 방식).
 - 키보드가 열린 채 작성기가 커지면 그 차이만큼 `extraContentPadding`으로 목록 끝을 올린다.
+- 답글·수정이면 칸 위쪽에 누구에게 답하는지 한 줄과 닫기가 보인다. 보낼 글이 없으면 보내기가 옅다. 한 칸은 네 줄까지 커지고 그 뒤로는 안에서 스크롤한다.
+- 답글 달 댓글이 그사이 지워졌으면 쓴 글을 새 댓글로 남기고 알린다.
 - 답글 달기·수정: 폼을 `toReplyFormValues`·`toEditFormValues`로 reset하고 입력창에 focus한다. 키보드가 다 올라오면
   `TodoCommentRevealProvider`가 대상 행과 작성 바의 화면 위치를 재서 겹친 만큼만 목록을 올린다.
 - 새 댓글과 수정은 `networkMode: 'always'`다. 오프라인이면 멈추지 않고 실패해 입력값을 남기고 연결 뒤 몰래 보내지 않는다.
@@ -159,7 +166,7 @@ pane은 `/feed?todoId=42&comment=cm_1`이다. 바꿀 때는 search만 바꾸고,
   낙관적 행은 넣지 않는다. 같은 글을 다시 보내면 처음 멱등 키를 다시 쓴다.
 - 초안: 모드별 MMKV 초안(`todo-comment-draft.ts`). 수정 초안은 서버 수정 시각보다 오래되면 버린다.
 - 뒤로가기: 보내는 중이면 막고, 작성기(`reply`·`edit`)가 열려 있으면 키보드와 작성기를 함께 닫고, 아니면 native pop.
-  Header back과 Android 뒤로 가기(`useAndroidBackHandler`, 화면 포커스 동안만)가 같은 `useTodoCommentBack`을 쓴다.
+  Header back과 Android 뒤로 가기(`useAndroidBackHandler`, 화면 포커스 동안만)가 같은 `useTodoCommentBack`을 쓴다. 둘 다 제목 줄이 듣는다.
   iOS swipe는 결과가 native pop일 때만 켠다. pane은 더 닫을 게 없으면 선택을 푼다.
 
 ## Query, mutation, cache

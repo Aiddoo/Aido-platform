@@ -40,9 +40,9 @@ import { QueryErrorBoundary } from '@src/shared/ui';
     <QueryErrorBoundary
       resetKeys={[todoId, sort, comment]}
       resetScope="parent"
-      fallback={TodoCommentThreadList.Error}
+      fallback={TodoCommentPane.CommentsError}
     >
-      <TodoCommentThreadList />
+      <TodoCommentThreadList header={<TodoDetailSummary />} />
     </QueryErrorBoundary>
     <TodoCommentComposerBar />
   </Suspense>

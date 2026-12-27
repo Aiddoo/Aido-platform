@@ -114,14 +114,20 @@ import { ModalBottomSheet } from '@src/shared/ui';
 export default function TodoActionsSheetRoute() {
   return (
     <SheetRouteScreen>
-      <TodoActionsBottomSheet />
+      <TodoActionsBottomSheet>
+        {(sheet) => <TodoThanksSummary onClose={sheet.close} />}
+      </TodoActionsBottomSheet>
     </SheetRouteScreen>
   );
 }
 
 // 시트: 껍데기는 RouteBottomSheet 하나다(../route-bottom-sheet/route-bottom-sheet.md)
 <RouteBottomSheet fallbackHref="/feed" loading={<TodoActionsBottomSheet.Loading />}>
-  {(sheet) => <TodoActionsBottomSheet.ActionList onClose={sheet.close} />}
+  {(sheet) => (
+    <TodoActionsBottomSheet.ActionList onClose={sheet.close}>
+      {children(sheet)}
+    </TodoActionsBottomSheet.ActionList>
+  )}
 </RouteBottomSheet>;
 ```
 

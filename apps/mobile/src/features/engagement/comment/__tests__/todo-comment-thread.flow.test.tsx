@@ -13,6 +13,7 @@ import {
 import { layoutOpenMenu } from '@src/testing/layout';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { noop } from 'es-toolkit';
 import { router } from 'expo-router';
 
 import TodoDetailRoute from '../../../../../app/(app)/todo/[todoId]';
@@ -230,7 +231,12 @@ describe('TodoDetailRoute 댓글 묶음', () => {
 
       // When
       const { accessibilityActions } = body.props;
-      await fireEvent(body, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+      await act(async () => {
+        // 동작은 확인 시트의 답을 기다리는 동안 끝나지 않아 기다리지 않는다
+        fireEvent(body, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } }).catch(
+          noop,
+        );
+      });
 
       // Then
       expect(accessibilityActions).toEqual([
@@ -240,6 +246,7 @@ describe('TodoDetailRoute 댓글 묶음', () => {
         { name: 'block', label: '안드친구님 차단' },
       ]);
       expect(await screen.findByText('댓글을 삭제할까요?')).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: '취소' }));
     });
   });
 });

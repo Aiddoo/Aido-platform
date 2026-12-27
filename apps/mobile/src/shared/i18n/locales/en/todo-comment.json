@@ -58,7 +58,7 @@
     "othersDescription": "This comment is on your to-do, so you can delete it. It disappears for everyone and can't be undone."
   },
   "hint": {
-    "doubleTap": "Double-tap a comment to leave a heart 🐾",
+    "doubleTap": "Double-tap a comment to leave a heart",
     "dismiss": "Dismiss tip"
   },
   "toasts": {
@@ -70,6 +70,7 @@
     "copied": "Comment copied",
     "copyFailed": "Couldn't copy the comment",
     "alreadyDeleted": "This comment was already deleted",
+    "replyTargetDeleted": "The comment you were replying to was deleted. We kept what you wrote as a new comment",
     "throttled": "You're going a bit fast. Please try again in a moment",
     "anchorMissing": "That comment was deleted or is no longer available"
   }

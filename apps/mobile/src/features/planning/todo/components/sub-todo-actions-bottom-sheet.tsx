@@ -2,7 +2,10 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   EditDuoIcon,
   RouteBottomSheet,
+  SettingsListGroup,
   type SheetRouteExit,
+  Text,
+  TextSkeleton,
   TrashDuoIcon,
   VStack,
 } from '@src/shared/ui';
@@ -13,7 +16,6 @@ import type { ComponentProps } from 'react';
 import { useDeleteTodo } from '../hooks/use-delete-todo';
 import { useSuspenseSheetSubTodo } from '../hooks/use-suspense-sheet-todo';
 import { useTodoSheetDateKey } from '../hooks/use-todo-params';
-import { TodoActionRow } from './todo-action-row';
 
 type SubTodoActionsBottomSheetProps = Omit<
   ComponentProps<typeof RouteBottomSheet>,
@@ -53,28 +55,34 @@ function SubTodoActionsBottomSheetActionList({ onClose }: SubTodoActionListProps
   };
 
   return (
-    <VStack gap={8}>
-      <TodoActionRow
-        Icon={EditDuoIcon}
-        label={t('actions.edit')}
-        hasArrow
-        onPress={() =>
-          onClose({
-            type: 'replace',
-            href: {
-              pathname: '/todo/[todoId]/sub-todos/[subTodoId]/edit',
-              params: { todoId: todo.id, subTodoId: subTodo.id, date },
-            },
-          })
-        }
-      />
+    <VStack gap={12}>
+      <Text size="b1" weight="bold" numberOfLines={2}>
+        {subTodo.title}
+      </Text>
+      <SettingsListGroup className="-mx-4 bg-transparent py-0">
+        <SettingsListGroup.Item
+          icon={<SettingsListGroup.Icon Icon={EditDuoIcon} />}
+          label={t('actions.edit')}
+          onPress={() =>
+            onClose({
+              type: 'replace',
+              href: {
+                pathname: '/todo/[todoId]/sub-todos/[subTodoId]/edit',
+                params: { todoId: todo.id, subTodoId: subTodo.id, date },
+              },
+            })
+          }
+        />
 
-      <TodoActionRow
-        Icon={TrashDuoIcon}
-        label={t('actions.delete')}
-        isDanger
-        onPress={handleDelete}
-      />
+        <SettingsListGroup.Separator />
+        <SettingsListGroup.Item
+          icon={<SettingsListGroup.Icon Icon={TrashDuoIcon} tone="danger" />}
+          label={t('actions.delete')}
+          tone="danger"
+          hasArrow={false}
+          onPress={handleDelete}
+        />
+      </SettingsListGroup>
     </VStack>
   );
 }
@@ -82,10 +90,16 @@ SubTodoActionsBottomSheet.ActionList = SubTodoActionsBottomSheetActionList;
 
 function SubTodoActionsBottomSheetLoading() {
   return (
-    <VStack gap={8}>
-      {range(2).map((index) => (
-        <Skeleton key={index} className="h-14 w-full rounded-xl" />
-      ))}
+    <VStack gap={12}>
+      <TextSkeleton size="b1" className="w-40" />
+      <VStack className="-mx-4">
+        {range(2).map((index) => (
+          <SettingsListGroup.Item.Loading
+            key={index}
+            icon={<Skeleton className="size-6 rounded-full" />}
+          />
+        ))}
+      </VStack>
     </VStack>
   );
 }

@@ -7,25 +7,24 @@ import type { ScopeRequest } from '../hooks/use-select-todo-scope';
 import { TodoScopeSelect } from './todo-scope-select';
 
 interface TodoScopeStepProps extends PropsWithChildren {
-  step: {
-    scopeRequest: ScopeRequest | null;
-    settleScope: (scope: TodoEditScope | null) => void;
-  };
+  /** 물을 범위. null이면 자식을 보인다 */
+  request: ScopeRequest | null;
+  /** 고른 범위. 뒤로 가면 null */
+  onChange: (scope: TodoEditScope | null) => void;
 }
 
-export function TodoScopeStep({ step, children }: TodoScopeStepProps) {
-  const { scopeRequest, settleScope } = step;
-
+/** 범위를 묻는 동안 같은 시트에서 자식을 가린다. 자식은 남아 있어 쓰던 값이 지워지지 않는다 */
+export function TodoScopeStep({ request, onChange, children }: TodoScopeStepProps) {
   return (
     <>
-      <Box className={cn(scopeRequest != null && 'hidden')}>{children}</Box>
-      {scopeRequest != null && (
+      <Box className={cn(request != null && 'hidden')}>{children}</Box>
+      {request != null && (
         <TodoScopeSelect
-          action={scopeRequest.action}
-          date={scopeRequest.date}
-          scopes={scopeRequest.scopes}
-          onChange={settleScope}
-          onBack={() => settleScope(null)}
+          action={request.action}
+          date={request.date}
+          scopes={request.scopes}
+          onChange={onChange}
+          onBack={() => onChange(null)}
         />
       )}
     </>

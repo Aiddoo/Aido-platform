@@ -1,217 +1,380 @@
 import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
-import { CategoryHeaderPill } from '@src/features/planning/category/components/category-header-pill';
-import { TodoDetailSchedule } from '@src/features/planning/todo/components/todo-detail-schedule';
+import { TodoFacts } from '@src/features/planning/todo/components/todo-facts';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
+import { TodoStamp } from '@src/features/planning/todo/components/todo-stamp';
+import {
+  SUB_TODO_THREAD,
+  TODO_STAMP_GAP_PT,
+  TODO_STAMP_SIZE_PT,
+} from '@src/features/planning/todo/constants/todo-row.constants';
 import { SubTodoPolicy } from '@src/features/planning/todo/domains/sub-todo.model';
+import { useCloseTodoDetail } from '@src/features/planning/todo/hooks/use-close-todo-detail';
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
 import { useToggleTodoWithReviewMutationOptions } from '@src/features/planning/todo/hooks/use-toggle-todo-with-review-mutation-options';
 import { useToggleSubTodoMutationOptions } from '@src/features/planning/todo/queries/sub-todo.mutations';
-import { getOptimisticListDate } from '@src/features/planning/todo/queries/todo-cache';
+import {
+  createSelectSubTodos,
+  createSelectTitle,
+  selectFriendOwner,
+  selectNudgeTarget,
+  selectViewCount,
+} from '@src/features/planning/todo/queries/todo-details.queries';
 import { useGetTodoDetailsQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { ThanksSummaryRow } from '@src/features/social/nudge/components/thanks-summary-row';
 import { TodoNudgeButton } from '@src/features/social/nudge/components/todo-nudge-button';
+import { selectCanThank } from '@src/features/social/nudge/queries/todo-nudge.queries';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
+import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { useLanguage } from '@src/shared/providers/language-provider';
 import {
   Box,
+  Button,
   EyeIcon,
+  getTextMetrics,
   HStack,
+  Meter,
   QueryErrorBoundary,
   Result,
   Text,
   TextSkeleton,
+  ThreadLine,
   VStack,
-  Button,
 } from '@src/shared/ui';
+import { getInkColor } from '@src/shared/utils/ink-color';
 import { formatCompactCount } from '@src/shared/utils/number-format';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Skeleton } from 'heroui-native';
-import { type ReactNode, Suspense } from 'react';
+import { Suspense } from 'react';
+import Svg, { G, Path } from 'react-native-svg';
 
-/** 제목(t3) 한 줄 높이. 여러 줄 제목에서도 체크박스를 첫 줄 가운데에 맞춘다 */
-const TITLE_LINE_HEIGHT = 28;
-
+/** 할 일 상세의 본문. 조각마다 상세에서 자기 몫만 읽어 하나가 바뀌면 그 조각만 다시 그린다 */
 export function TodoDetailSummary() {
   return (
-    <VStack gap={12}>
-      <TodoDetailSummary.Owner />
-
-      <TodoDetailSummary.Task />
-
-      <VStack gap={10} className="ms-9">
-        <TodoDetailSchedule />
-
-        <TodoDetailSummary.SubTodos />
-
-        <TodoDetailSummary.Metrics />
-
-        <TodoDetailSummary.Thanks />
-      </VStack>
+    <VStack>
+      <FriendName />
+      <Title />
+      <TodoFacts />
+      <SubTodoChecklist />
+      <HStack gap={16} align="center" justify="between" className="min-h-11">
+        <ViewCount />
+        <NudgeButton />
+      </HStack>
+      <Thanks />
     </VStack>
   );
 }
 
-function TodoDetailSummaryOwner() {
-  const { t } = useTranslation('todo');
-  const [todoId] = useTodoId();
-  const { data: detail } = useSuspenseQuery(useGetTodoDetailsQueryOptions({ todoId }));
-  const ownerName = detail.owner.name ?? t('detail.unknownOwner');
+const TITLE_SIZE = 't3';
 
-  if (detail.permissions.canEdit) {
-    return null;
-  }
+/** 받아야 있는지 아는 것(친구 이름, 시간·반복, 하위 할 일)은 자리를 잡지 않는다 */
+function TodoDetailSummaryLoading() {
+  const { fontScale } = useFontScale();
+  const { lineHeight } = getTextMetrics(TITLE_SIZE, fontScale);
+  const stampSize = TODO_STAMP_SIZE_PT.md;
 
   return (
-    <HStack gap={6} align="center" testID="todo-detail-owner">
-      <UserAvatar alt={ownerName} className="size-5" profileImage={detail.owner.profileImage} />
-      <Text size="e1" color="muted" numberOfLines={1} className="shrink">
-        {ownerName}
+    <VStack testID="todo-detail-card-loading">
+      <HStack gap={TODO_STAMP_GAP_PT} align="start" className="pb-2">
+        <Box className="justify-center" style={{ height: lineHeight }}>
+          <Skeleton className="rounded-full" style={{ width: stampSize, height: stampSize }} />
+        </Box>
+        <TextSkeleton size={TITLE_SIZE} className="w-3/5" />
+      </HStack>
+      <TodoFacts.Loading />
+      <HStack gap={4} align="center" className="min-h-11">
+        <Skeleton className="size-4 rounded-full" />
+        <TextSkeleton size="b4" className="w-4" />
+      </HStack>
+    </VStack>
+  );
+}
+TodoDetailSummary.Loading = TodoDetailSummaryLoading;
+
+/** 할 일을 고르지 않은 넓은 화면의 오른쪽 칸 */
+function TodoDetailSummaryEmpty() {
+  const { t } = useTranslation('todo');
+
+  return (
+    <Box flex={1} className="bg-background">
+      <Result title={t('detail.selectPrompt')} />
+    </Box>
+  );
+}
+TodoDetailSummary.Empty = TodoDetailSummaryEmpty;
+
+/** 지워졌거나 더는 볼 수 없는 할 일(친구 끊김·차단 등). 알림·위젯이 예전 할 일을 열 때 보인다 */
+function TodoDetailSummaryUnavailable() {
+  const { t } = useTranslation(['todo', 'common']);
+  const close = useCloseTodoDetail();
+
+  return (
+    <Result
+      testID="todo-unavailable"
+      pose="disconnected"
+      title={t('todo:detail.unavailableTitle')}
+      description={t('todo:detail.unavailableDescription')}
+      button={<Button onPress={close}>{t('common:actions.goBack')}</Button>}
+    />
+  );
+}
+TodoDetailSummary.Unavailable = TodoDetailSummaryUnavailable;
+
+/** 친구의 할 일이면 누구 것인지 보인다 */
+function FriendName() {
+  const { t } = useTranslation('todo');
+  const [todoId] = useTodoId();
+  const { data: friend } = useSuspenseQuery({
+    ...useGetTodoDetailsQueryOptions({ todoId }),
+    select: selectFriendOwner,
+  });
+
+  if (friend == null) {
+    return null;
+  }
+  const name = friend.name ?? t('detail.unknownOwner');
+
+  return (
+    <HStack gap={8} align="center" className="pb-3" testID="todo-detail-owner">
+      <UserAvatar alt={name} className="size-7" profileImage={friend.profileImage} />
+      <Text size="b4" weight="semibold" color="muted" numberOfLines={1} className="shrink">
+        {name}
       </Text>
     </HStack>
   );
 }
-TodoDetailSummary.Owner = TodoDetailSummaryOwner;
 
-function TodoDetailSummaryTask() {
+function Title() {
   const [todoId] = useTodoId();
-  const { data: detail } = useSuspenseQuery(useGetTodoDetailsQueryOptions({ todoId }));
-  const toggleTodo = useMutation(useToggleTodoWithReviewMutationOptions());
   const todayKey = useTodayKey();
-  const fontScaledSize = useFontScaledSize();
-  const { todo } = detail;
+  const { fontScale } = useFontScale();
+  const { data: title } = useSuspenseQuery({
+    ...useGetTodoDetailsQueryOptions({ todoId }),
+    select: createSelectTitle(todayKey),
+  });
+  const toggleTodo = useMutation(useToggleTodoWithReviewMutationOptions());
+
+  const toggleCompleted = () =>
+    toggleTodo.mutate({ todoId, body: { completed: !title.isCompleted }, date: title.listDate });
 
   return (
-    <HStack gap={12} align="start">
-      <Box className="justify-center" style={{ height: fontScaledSize(TITLE_LINE_HEIGHT) }}>
+    <HStack gap={TODO_STAMP_GAP_PT} align="start" className="pb-2">
+      {/* 제목이 여러 줄이어도 도장은 첫 줄 가운데에 있다 */}
+      <Box
+        className="justify-center"
+        style={{ height: getTextMetrics(TITLE_SIZE, fontScale).lineHeight }}
+      >
         <TodoRow.Checkbox
           testID="todo-detail-checkbox"
-          color={todo.category.color}
-          accessibilityLabel={todo.title}
-          isSelected={todo.completed}
+          color={title.color}
+          priority={title.priority}
+          accessibilityLabel={title.text}
+          isSelected={title.isCompleted}
           isDisabled={toggleTodo.isPending}
-          onSelectedChange={
-            detail.permissions.canEdit
-              ? () =>
-                  toggleTodo.mutate({
-                    todoId,
-                    body: { completed: !todo.completed },
-                    date: getOptimisticListDate(todo, todayKey),
-                  })
-              : undefined
-          }
+          onSelectedChange={title.canEdit ? toggleCompleted : undefined}
         />
       </Box>
       <Text
-        size="t3"
+        size={TITLE_SIZE}
         weight="bold"
-        strikethrough={todo.completed}
-        color={todo.completed ? 'muted' : 'default'}
+        color={title.isCompleted ? 'muted' : 'default'}
         className="flex-1 shrink"
       >
-        {todo.title}
+        {title.text}
       </Text>
     </HStack>
   );
 }
-TodoDetailSummary.Task = TodoDetailSummaryTask;
 
-function TodoDetailSummarySubTodos() {
+/** 실뭉치에서 풀려 나온 실에 하위 할 일이 매달린다. 끝낸 줄까지 실이 카테고리 색으로 물든다 */
+function SubTodoChecklist() {
   const [todoId] = useTodoId();
-  const { data: detail } = useSuspenseQuery(useGetTodoDetailsQueryOptions({ todoId }));
-  const toggleSubTodo = useMutation(useToggleSubTodoMutationOptions());
   const todayKey = useTodayKey();
-  const { todo } = detail;
+  const { data: checklist } = useSuspenseQuery({
+    ...useGetTodoDetailsQueryOptions({ todoId }),
+    select: createSelectSubTodos(todayKey),
+  });
+  const toggleSubTodo = useMutation(useToggleSubTodoMutationOptions());
+  const { subTodos, color, listDate, canEdit } = checklist;
 
-  if (!SubTodoPolicy.hasSubTodos(todo.subTodos)) {
+  if (!SubTodoPolicy.hasSubTodos(subTodos)) {
     return null;
   }
-  const subTodoStats = SubTodoPolicy.getSubTodoStats(todo.subTodos);
+  const { completed, total } = SubTodoPolicy.getSubTodoStats(subTodos);
+  const lastDoneIndex = subTodos.findLastIndex((subTodo) => subTodo.completed);
 
   return (
-    <VStack gap={4}>
-      <TodoRow.Progress value={subTodoStats.completed} total={subTodoStats.total} />
-      <VStack>
-        {todo.subTodos.map((subTodo) => (
-          <TodoRow
-            key={subTodo.id}
-            size="sm"
-            left={
-              <TodoRow.Checkbox
-                testID={`todo-detail-sub-todo-checkbox-${subTodo.id}`}
-                size="sm"
-                color={todo.category.color}
-                accessibilityLabel={subTodo.title}
-                isSelected={subTodo.completed}
-                isDisabled={toggleSubTodo.isPending}
-                onSelectedChange={
-                  detail.permissions.canEdit && !SubTodoPolicy.isOptimisticSubTodo(subTodo)
-                    ? () =>
-                        toggleSubTodo.mutate({
-                          todoId,
-                          subTodoId: subTodo.id,
-                          isCompleted: !subTodo.completed,
-                          date: getOptimisticListDate(todo, todayKey),
-                        })
-                    : undefined
-                }
-              />
-            }
-            contents={
-              <TodoRow.Label size="sm" isCompleted={subTodo.completed}>
-                {subTodo.title}
-              </TodoRow.Label>
-            }
-          />
-        ))}
-      </VStack>
+    <VStack className="pt-2">
+      <Box className="pl-10">
+        <ThreadLine.Trunk
+          x={SUB_TODO_THREAD.x}
+          top={YARN_BALL.threadTopPt}
+          color={color}
+          isDone={completed > 0}
+        />
+        <YarnBall color={color} />
+        <HStack gap={10} align="center" style={{ height: YARN_BALL.rowHeightPt }}>
+          <Meter value={completed} maximum={total} size="md" className="flex-1" />
+          <Text size="b4" weight="semibold" color="muted" className="tabular-nums">
+            {completed}/{total}
+          </Text>
+        </HStack>
+      </Box>
+      {subTodos.map((subTodo, index) => {
+        const canToggle =
+          canEdit && !toggleSubTodo.isPending && !SubTodoPolicy.isOptimisticSubTodo(subTodo);
+
+        return (
+          <Box key={subTodo.id}>
+            <ThreadLine.Branch
+              x={SUB_TODO_THREAD.x}
+              toX={SUB_TODO_THREAD.toX}
+              y={SUB_TODO_THREAD.y}
+              color={color}
+              isDone={subTodo.completed}
+              hasMore={index < total - 1}
+              hasDoneBelow={index < lastDoneIndex}
+            />
+            <TodoRow
+              size="sm"
+              className="pl-10"
+              testID={`todo-detail-sub-todo-checkbox-${subTodo.id}`}
+              accessibilityRole="checkbox"
+              accessibilityLabel={subTodo.title}
+              accessibilityState={{ checked: subTodo.completed, disabled: !canToggle }}
+              left={<TodoStamp size="sm" isDone={subTodo.completed} color={color} />}
+              contents={
+                <TodoRow.Label size="sm" isCompleted={subTodo.completed}>
+                  {subTodo.title}
+                </TodoRow.Label>
+              }
+              onPress={
+                canToggle
+                  ? () =>
+                      toggleSubTodo.mutate({
+                        todoId,
+                        subTodoId: subTodo.id,
+                        isCompleted: !subTodo.completed,
+                        date: listDate,
+                      })
+                  : undefined
+              }
+            />
+          </Box>
+        );
+      })}
     </VStack>
   );
 }
-TodoDetailSummary.SubTodos = TodoDetailSummarySubTodos;
 
-function TodoDetailSummaryMetrics() {
-  const { t } = useTranslation('todo');
-  const fontScaledSize = useFontScaledSize();
-  const [todoId] = useTodoId();
-  const { data: detail } = useSuspenseQuery(useGetTodoDetailsQueryOptions({ todoId }));
+/** 실은 뭉치 아래 테두리보다 1pt 안에서 시작해 틈이 보이지 않는다 */
+const YARN_BALL = { sizePt: 22, rowHeightPt: 28, threadTopPt: 24, strokeWidth: 2.8 } as const;
+/** 40×40 칸에 그린 실 결. 가운데는 비운다 */
+const YARN_STRANDS = [
+  { d: 'M4 9Q20 1 36 9', opacity: 0.5 },
+  { d: 'M1 14.5Q20 5 39 14.5', opacity: 0.34 },
+  { d: 'M1 25.5Q20 35 39 25.5', opacity: 0.34 },
+  { d: 'M4 31Q20 39 36 31', opacity: 0.5 },
+] as const;
+
+function YarnBall({ color }: { color: string }) {
+  const { sizePt, rowHeightPt, strokeWidth } = YARN_BALL;
+  const strandColor = getInkColor(color);
 
   return (
-    <HStack gap={16} align="center" wrap="wrap">
-      <Metric
-        icon={
-          <EyeIcon
-            width={fontScaledSize(18)}
-            height={fontScaledSize(18)}
-            colorClassName="text-gray-5"
-          />
-        }
-        count={detail.metrics.viewCount}
-      />
-      {detail.permissions.canNudge && (
-        <TodoNudgeButton
-          receiver={{
-            id: detail.owner.id,
-            displayName: detail.owner.name ?? t('detail.unknownOwner'),
-          }}
-          todo={detail.todo}
-        />
-      )}
+    <Box
+      className="absolute overflow-hidden rounded-full"
+      style={{
+        width: sizePt,
+        height: sizePt,
+        left: SUB_TODO_THREAD.x - sizePt / 2,
+        top: (rowHeightPt - sizePt) / 2,
+        backgroundColor: color,
+      }}
+    >
+      <Svg width={sizePt} height={sizePt} viewBox="0 0 40 40">
+        <G rotation={-32} origin="20, 20">
+          {YARN_STRANDS.map(({ d, opacity }) => (
+            <Path
+              key={d}
+              d={d}
+              fill="none"
+              stroke={strandColor}
+              strokeWidth={strokeWidth}
+              strokeLinecap="round"
+              opacity={opacity}
+            />
+          ))}
+        </G>
+      </Svg>
+    </Box>
+  );
+}
+
+const VIEW_ICON_SIZE = 18;
+
+function ViewCount() {
+  const { t } = useTranslation('todo');
+  const { resolvedLanguage } = useLanguage();
+  const fontScaledSize = useFontScaledSize();
+  const [todoId] = useTodoId();
+  const { data: viewCount } = useSuspenseQuery({
+    ...useGetTodoDetailsQueryOptions({ todoId }),
+    select: selectViewCount,
+  });
+  const iconSize = fontScaledSize(VIEW_ICON_SIZE);
+
+  return (
+    <HStack
+      gap={4}
+      align="center"
+      accessible
+      accessibilityLabel={t('detail.viewCount', { count: viewCount })}
+    >
+      <EyeIcon width={iconSize} height={iconSize} colorClassName="text-muted" />
+      <Text size="b4" color="muted" className="tabular-nums">
+        {formatCompactCount(viewCount, resolvedLanguage)}
+      </Text>
     </HStack>
   );
 }
-TodoDetailSummary.Metrics = TodoDetailSummaryMetrics;
 
-function TodoDetailSummaryThanks() {
+function NudgeButton() {
+  const { t } = useTranslation('todo');
   const [todoId] = useTodoId();
-  const { data: detail } = useSuspenseQuery(useGetTodoDetailsQueryOptions({ todoId }));
+  const { data: nudge } = useSuspenseQuery({
+    ...useGetTodoDetailsQueryOptions({ todoId }),
+    select: selectNudgeTarget,
+  });
+
+  if (nudge == null) {
+    return null;
+  }
+
+  return (
+    <TodoNudgeButton
+      receiver={{
+        id: nudge.owner.id,
+        displayName: nudge.owner.name ?? t('detail.unknownOwner'),
+      }}
+      todo={{ id: todoId, title: nudge.todoTitle }}
+    />
+  );
+}
+
+function Thanks() {
+  const [todoId] = useTodoId();
+  const { data: canThank } = useSuspenseQuery({
+    ...useGetTodoDetailsQueryOptions({ todoId }),
+    select: selectCanThank,
+  });
   const router = useRouter();
   const push = useSingleTap(router.push);
 
-  if (!detail.permissions.canThank) {
+  if (!canThank) {
     return null;
   }
 
@@ -227,83 +390,3 @@ function TodoDetailSummaryThanks() {
     </QueryErrorBoundary>
   );
 }
-TodoDetailSummary.Thanks = TodoDetailSummaryThanks;
-
-/** 받아야 있는지 아는 줄(친구 할 일의 작성자, 시간·반복)은 자리를 잡지 않는다. 그 줄이 있는 할 일만 받은 뒤 한 줄 늘어난다 */
-function TodoDetailSummaryLoading() {
-  const fontScaledSize = useFontScaledSize();
-
-  return (
-    <VStack gap={12} testID="todo-detail-card-loading">
-      <HStack gap={12} align="start">
-        <Box className="justify-center" style={{ height: fontScaledSize(TITLE_LINE_HEIGHT) }}>
-          <Skeleton className="size-6 rounded-md" />
-        </Box>
-        <TextSkeleton size="t3" className="w-3/5" />
-      </HStack>
-
-      <VStack gap={10} className="ms-9">
-        <VStack gap={6}>
-          <HStack gap={8} align="center">
-            <CategoryHeaderPill.Loading className="self-start" />
-            <TextSkeleton size="e1" className="w-14" />
-          </HStack>
-        </VStack>
-
-        <Metric.Loading />
-      </VStack>
-    </VStack>
-  );
-}
-TodoDetailSummary.Loading = TodoDetailSummaryLoading;
-
-/** 할 일을 고르지 않은 넓은 화면의 오른쪽 칸 */
-function TodoDetailSummaryEmpty() {
-  const { t } = useTranslation('todo');
-
-  return (
-    <Box flex={1} className="bg-white">
-      <Result title={t('detail.selectPrompt')} />
-    </Box>
-  );
-}
-TodoDetailSummary.Empty = TodoDetailSummaryEmpty;
-
-/** 지워졌거나 더는 볼 수 없는 할 일(친구 끊김·차단 등). 알림·위젯이 예전 할 일을 열 때 보인다 */
-function TodoDetailSummaryUnavailable({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation(['todo', 'common']);
-
-  return (
-    <Result
-      testID="todo-unavailable"
-      pose="disconnected"
-      title={t('todo:detail.unavailableTitle')}
-      description={t('todo:detail.unavailableDescription')}
-      button={<Button onPress={onClose}>{t('common:actions.goBack')}</Button>}
-    />
-  );
-}
-TodoDetailSummary.Unavailable = TodoDetailSummaryUnavailable;
-
-function Metric({ icon, count }: { icon: ReactNode; count: number }) {
-  const { resolvedLanguage } = useLanguage();
-
-  return (
-    <HStack gap={4} align="center">
-      {icon}
-      <Text size="e1" color="muted">
-        {formatCompactCount(count, resolvedLanguage)}
-      </Text>
-    </HStack>
-  );
-}
-
-function MetricLoading() {
-  return (
-    <HStack gap={4} align="center">
-      <Skeleton className="size-4 rounded-full" />
-      <TextSkeleton size="e1" className="w-4" />
-    </HStack>
-  );
-}
-Metric.Loading = MetricLoading;

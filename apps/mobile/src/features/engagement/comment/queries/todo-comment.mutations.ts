@@ -113,10 +113,12 @@ export function useCreateTodoCommentChainMutationOptions({ todoId }: { todoId: n
     },
     onError: (error, { target }) => {
       if (isTodoCommentUnavailableError(error)) {
-        if (target != null) {
-          removeTodoCommentFromCaches(queryClient, { todoId, comment: target });
+        if (target == null) {
+          toast.warning(t('todoComment:toasts.alreadyDeleted'));
+          return;
         }
-        toast.warning(t('todoComment:toasts.alreadyDeleted'));
+        removeTodoCommentFromCaches(queryClient, { todoId, comment: target });
+        toast.warning(t('todoComment:toasts.replyTargetDeleted'));
         return;
       }
       if (isTodoCommentRateLimitedError(error)) {

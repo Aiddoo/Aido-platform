@@ -62,7 +62,7 @@ output.ids = {
       '-01',
   },
   // src/features/engagement/comment/components/todo-comment-form.tsx(작성 칸은 이어 쓰기 순서마다 index),
-  // src/features/engagement/comment/components/todo-comment-item.tsx(본문·좋아요)
+  // src/features/engagement/comment/components/todo-comment-row.tsx(본문), todo-comment-like-button.tsx(좋아요)
   comment: {
     input: (index) => 'todo-comment-input-' + index,
     submitButton: 'todo-comment-submit',

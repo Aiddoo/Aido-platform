@@ -53,7 +53,7 @@ export {
   ICON_COUNT_BUTTON_INK_INSET,
   IconCountButton,
 } from './icon-count-button/icon-count-button';
-export { type DuotoneIcon, type StyledIcon } from './icon/create-styled-icon';
+export { type StyledIcon } from './icon/create-styled-icon';
 export { createStyledIcon } from './icon/create-styled-icon';
 export {
   BellDuoIcon,

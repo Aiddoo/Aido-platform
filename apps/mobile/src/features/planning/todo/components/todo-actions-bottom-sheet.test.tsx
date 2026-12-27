@@ -22,7 +22,7 @@ async function renderMultiDayTodoActions() {
     .mocked(useLocalSearchParams)
     .mockReturnValue({ todoId: String(todo.id), date: todo.startDate });
   const onClose = jest.fn();
-  await renderScreen(<TodoActionsBottomSheet.ActionList summary={() => null} onClose={onClose} />, {
+  await renderScreen(<TodoActionsBottomSheet.ActionList onClose={onClose} />, {
     withLocalDate: true,
     withOverlay: true,
     di: createTestDi({ ports: { httpClient: createHttpClientStub(), queryClient } }),
@@ -77,14 +77,11 @@ describe('TodoActionsBottomSheet', () => {
       .mocked(useLocalSearchParams)
       .mockReturnValue({ todoId: String(todo.id), date: todo.startDate });
     const onClose = jest.fn();
-    await renderScreen(
-      <TodoActionsBottomSheet.ActionList summary={() => null} onClose={onClose} />,
-      {
-        withLocalDate: true,
-        withOverlay: true,
-        di: createTestDi({ ports: { httpClient: createHttpClientStub(), queryClient } }),
-      },
-    );
+    await renderScreen(<TodoActionsBottomSheet.ActionList onClose={onClose} />, {
+      withLocalDate: true,
+      withOverlay: true,
+      di: createTestDi({ ports: { httpClient: createHttpClientStub(), queryClient } }),
+    });
 
     // When
     await fireEvent.press(screen.getByTestId('todo-action-duplicate'));

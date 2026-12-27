@@ -136,7 +136,8 @@ describe('TodoEditSheetRoute', () => {
     // When
     await pressTwiceInSameFrame(submit);
     const scopeTitles = await screen.findAllByText('반복 할 일 수정');
-    await userEvent.press(screen.getByRole('button', { name: '이 할 일과 이후 할 일' }));
+    await userEvent.press(screen.getByTestId('todo-scope-this-and-following'));
+    await userEvent.press(screen.getByTestId('todo-scope-submit'));
     await act(() => jest.advanceTimersByTimeAsync(1_000));
 
     // Then
@@ -189,7 +190,8 @@ describe('TodoEditSheetRoute', () => {
 
     // When
     await save();
-    await userEvent.press(await screen.findByRole('button', { name: '이 할 일과 이후 할 일' }));
+    await userEvent.press(await screen.findByTestId('todo-scope-this-and-following'));
+    await userEvent.press(screen.getByTestId('todo-scope-submit'));
 
     // Then
     await waitFor(() => expect(getTrackedEvents(analytics, 'todo_series_edited')).toHaveLength(1));
@@ -228,7 +230,7 @@ describe('TodoEditSheetRoute', () => {
 
   it.each([
     { path: '취소하면 제목 칸으로 커서가 돌아온다', answer: '뒤로 가기', expected: PLACEHOLDER },
-    { path: '고르면 커서를 돌리지 않는다', answer: '이 할 일', expected: undefined },
+    { path: '고르면 커서를 돌리지 않는다', answer: '변경하기', expected: undefined },
   ])('반복 범위를 묻다 $path', async ({ answer, expected }) => {
     // Given
     await renderEditRoute(

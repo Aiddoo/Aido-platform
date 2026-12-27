@@ -5,26 +5,15 @@ import type { ComponentProps } from 'react';
 
 import type { TodoCommentAuthor } from '../domains/todo-comment.model';
 
-type TodoCommentAuthorAvatarSize = 'xs' | 'sm' | 'md';
-
-const AVATAR_SIZE = {
-  xs: { px: 20, className: 'size-5' },
-  sm: { px: 28, className: 'size-7' },
-  md: { px: 36, className: 'size-9' },
-} as const satisfies Record<TodoCommentAuthorAvatarSize, { px: number; className: string }>;
-
-export const TODO_COMMENT_AUTHOR_AVATAR_SIZE = {
-  xs: AVATAR_SIZE.xs.px,
-  sm: AVATAR_SIZE.sm.px,
-  md: AVATAR_SIZE.md.px,
-} as const;
+/** 실이 맞추는 `TODO_COMMENT_AVATAR_PT`와 같은 크기다. md는 댓글, sm은 답글이다 */
+const AVATAR_CLASS_NAME = { sm: 'size-7', md: 'size-9' } as const;
 
 interface TodoCommentAuthorAvatarProps extends Omit<
   ComponentProps<typeof UserAvatar>,
   'alt' | 'profileImage' | 'size'
 > {
   author: Pick<TodoCommentAuthor, 'name' | 'profileImage'> | null;
-  size: TodoCommentAuthorAvatarSize;
+  size: keyof typeof AVATAR_CLASS_NAME;
 }
 
 export function TodoCommentAuthorAvatar({
@@ -39,7 +28,7 @@ export function TodoCommentAuthorAvatar({
     <UserAvatar
       {...avatarProps}
       alt={author?.name ?? t('list.unknownUser')}
-      className={cn(AVATAR_SIZE[size].className, className)}
+      className={cn(AVATAR_CLASS_NAME[size], className)}
       profileImage={author?.profileImage ?? null}
     />
   );

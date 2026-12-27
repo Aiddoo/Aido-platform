@@ -226,6 +226,11 @@ export const TodoPolicy = {
     return isEqual(this.getScheduleValues(todo, timezone), this.getScheduleValues(moved, timezone));
   },
 
+  // 옮긴 카테고리에 그대로 있을 때만 되돌릴 수 있다. 일정과 같은 까닭이다
+  canRestoreCategory(todo: Todo, moved: Todo): boolean {
+    return todo.category.id === moved.category.id;
+  },
+
   // 새 시작일보다 앞선 끝 날짜는 지운다. 기간 길이를 지키는 findShiftedEndDate와 다르다
   getDatesMovedTo(todo: Todo, startDate: DateKey): Pick<Todo, 'startDate' | 'endDate'> {
     return {

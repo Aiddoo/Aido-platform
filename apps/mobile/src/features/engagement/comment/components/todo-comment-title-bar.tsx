@@ -1,15 +1,19 @@
-import { TodoDetailsPolicy } from '@src/features/planning/todo/domains/todo-details.model';
+import { useFeedSelectedTodoId } from '@src/features/planning/todo/hooks/use-feed-params';
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
-import { getOptimisticListDate } from '@src/features/planning/todo/queries/todo-cache';
+import {
+  createSelectOwnListDate,
+  selectReportTarget,
+} from '@src/features/planning/todo/queries/todo-details.queries';
 import { useGetTodoDetailsQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
+import { useAndroidBackHandler } from '@src/shared/hooks/use-android-back-handler';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  BlockIcon,
-  FlagIcon,
-  MenuActionItem,
+  BlockedDuoIcon,
+  ReportDuoIcon,
+  SettingsListGroup,
   STACK_MENU_ICON,
   HStack,
   IconButton,
@@ -17,22 +21,31 @@ import {
   STACK_BACK_ICON,
   STACK_MORE_ICON,
   Text,
+  useOpenSheet,
   useStackScreenOptions,
-  MenuContent,
 } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { Stack, useRouter } from 'expo-router';
-import { Menu } from 'heroui-native';
-import { useState } from 'react';
 
 import { useTodoCommentBack } from '../hooks/use-todo-comment-back';
 
-const ACTION_MENU_WIDTH = 180;
+const MORE_ICON_SIZE = 20;
 
-/** 펼친 피드의 상세 pane 제목 바. pane은 Stack 화면이 아니라 네이티브 헤더가 없고, 선택 해제는 목록 pane이 맡는다 */
+/** 펼친 피드의 오른쪽 칸 제목 줄. Stack 화면이 아니라 네이티브 헤더가 없다. Android 뒤로 가기는 화면을 닫지 않고 고른 할 일만 푼다 */
 export function TodoCommentTitleBar() {
   const { t } = useTranslation('todo');
+  const [, setSelectedTodoId] = useFeedSelectedTodoId();
+  const { interceptBack } = useTodoCommentBack();
+
+  useAndroidBackHandler({
+    onBack: () => {
+      if (!interceptBack()) {
+        setSelectedTodoId(undefined);
+      }
+      return true;
+    },
+  });
 
   return (
     <HStack align="center" gap={4} className="min-h-14 pr-1 pl-5">
@@ -41,7 +54,7 @@ export function TodoCommentTitleBar() {
       </Text>
 
       <TodoActionsButton />
-      <TodoModerationMenu />
+      <TodoModerationButton />
     </HStack>
   );
 }
@@ -49,9 +62,10 @@ export function TodoCommentTitleBar() {
 function TodoCommentTitleBarStackHeader() {
   const screenOptions = useStackScreenOptions();
   const { t } = useTranslation(['common', 'moderation', 'todo', 'todoComment']);
-  const [todoId] = useTodoId();
-  const moderation = useTodoModerationActions({ todoId });
+  const moderation = useTodoModerationActions();
   const { backAction, interceptBack } = useTodoCommentBack();
+  // 작성기를 닫지 않았으면 화면의 기본 뒤로 가기에 맡긴다
+  useAndroidBackHandler({ onBack: interceptBack });
 
   const router = useRouter();
   const handleBackPress = useSingleTap(() => {
@@ -106,7 +120,7 @@ function TodoCommentTitleBarStackHeader() {
 }
 TodoCommentTitleBar.StackHeader = TodoCommentTitleBarStackHeader;
 
-/** 내 할 일이면 기존 할 일 옵션 시트를 연다. 친구 할 일의 신고·차단은 TodoModerationMenu가 맡는다. */
+/** 내 할 일이면 기존 할 일 옵션 시트를 연다. 친구 할 일의 신고·차단은 TodoModerationButton이 맡는다. */
 function TodoActionsButton() {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
@@ -114,9 +128,12 @@ function TodoActionsButton() {
   const todayKey = useTodayKey();
   const router = useRouter();
   const push = useSingleTap(router.push);
-  const { data: detail } = useQuery(useGetTodoDetailsQueryOptions({ todoId }));
+  const { data: listDate } = useQuery({
+    ...useGetTodoDetailsQueryOptions({ todoId }),
+    select: createSelectOwnListDate(todayKey),
+  });
 
-  if (detail == null || !detail.permissions.canEdit) {
+  if (listDate == null) {
     return null;
   }
 
@@ -124,9 +141,9 @@ function TodoActionsButton() {
     <IconButton
       icon={
         <MoreIcon
-          width={fontScaledSize(20)}
-          height={fontScaledSize(20)}
-          colorClassName="text-gray-9"
+          width={fontScaledSize(MORE_ICON_SIZE)}
+          height={fontScaledSize(MORE_ICON_SIZE)}
+          colorClassName="text-foreground"
         />
       }
       className="size-11 rounded-full"
@@ -134,72 +151,96 @@ function TodoActionsButton() {
       onPress={() =>
         push({
           pathname: '/todo/[todoId]/actions',
-          params: { todoId, date: getOptimisticListDate(detail.todo, todayKey) },
+          params: { todoId, date: listDate },
         })
       }
     />
   );
 }
 
-function TodoModerationMenu() {
+type ModerationAction = 'report' | 'block';
+
+/** 친구 할 일의 신고·차단. 펼친 피드의 오른쪽 칸에는 네이티브 메뉴가 없어 시트로 연다 */
+function TodoModerationButton() {
   const { t } = useTranslation('moderation');
   const fontScaledSize = useFontScaledSize();
-  const [todoId] = useTodoId();
-  const moderation = useTodoModerationActions({ todoId });
-  const [isOpen, setIsOpen] = useState(false);
+  const moderation = useTodoModerationActions();
+  const openSheet = useOpenSheet();
 
   if (!moderation.isAvailable) {
     return null;
   }
 
+  const openModeration = async () => {
+    const action = await openSheet<ModerationAction>((close) => (
+      <ModerationBottomSheet onChange={close} />
+    ));
+    if (action != null) {
+      moderation[action]();
+    }
+  };
+
   return (
-    <Menu isOpen={isOpen} onOpenChange={setIsOpen}>
-      <Menu.Trigger asChild>
-        <IconButton
-          icon={
-            <MoreIcon
-              width={fontScaledSize(20)}
-              height={fontScaledSize(20)}
-              colorClassName="text-gray-9"
-            />
-          }
-          className="size-11 rounded-full"
-          accessibilityLabel={t('menu.more')}
-          accessibilityState={{ expanded: isOpen }}
+    <IconButton
+      icon={
+        <MoreIcon
+          width={fontScaledSize(MORE_ICON_SIZE)}
+          height={fontScaledSize(MORE_ICON_SIZE)}
+          colorClassName="text-foreground"
         />
-      </Menu.Trigger>
-      <MenuContent width={ACTION_MENU_WIDTH}>
-        <MenuActionItem Icon={FlagIcon} title={t('menu.report')} onPress={moderation.report} />
-        <MenuActionItem
-          Icon={BlockIcon}
-          title={t('block.action')}
-          variant="danger"
-          onPress={moderation.block}
-        />
-      </MenuContent>
-    </Menu>
+      }
+      className="size-11 rounded-full"
+      accessibilityLabel={t('menu.more')}
+      onPress={openModeration}
+    />
   );
 }
 
-/** 할 일 상세 캐시를 함께 읽어 주인 이름을 차단 확인 문구에 넣는다 */
-function useTodoModerationActions({ todoId }: { todoId: number }) {
+function ModerationBottomSheet({ onChange }: { onChange: (action: ModerationAction) => void }) {
   const { t } = useTranslation('moderation');
+
+  return (
+    <SettingsListGroup className="-mx-4 bg-transparent py-0">
+      <SettingsListGroup.Item
+        icon={<SettingsListGroup.Icon Icon={ReportDuoIcon} />}
+        label={t('menu.report')}
+        hasArrow={false}
+        onPress={() => onChange('report')}
+      />
+      <SettingsListGroup.Separator />
+      <SettingsListGroup.Item
+        icon={<SettingsListGroup.Icon Icon={BlockedDuoIcon} tone="danger" />}
+        label={t('block.action')}
+        tone="danger"
+        hasArrow={false}
+        onPress={() => onChange('block')}
+      />
+    </SettingsListGroup>
+  );
+}
+
+/** 주인 이름은 차단을 확인하는 문구에 쓴다 */
+function useTodoModerationActions() {
+  const { t } = useTranslation('moderation');
+  const [todoId] = useTodoId();
   const router = useRouter();
   const push = useSingleTap(router.push);
-  const { data: detail } = useQuery(useGetTodoDetailsQueryOptions({ todoId }));
+  const { data: owner } = useQuery({
+    ...useGetTodoDetailsQueryOptions({ todoId }),
+    select: selectReportTarget,
+  });
 
-  if (detail == null || !TodoDetailsPolicy.canReport(detail)) {
+  if (owner == null) {
     return { isAvailable: false, report: noop, block: noop } as const;
   }
 
-  const owner = { userId: detail.owner.id, displayName: detail.owner.name ?? t('fallbackName') };
   return {
     isAvailable: true,
     report: () => push({ pathname: '/todo/[todoId]/report', params: { todoId } }),
     block: () =>
       push({
         pathname: '/users/[userId]/block',
-        params: { userId: owner.userId, name: owner.displayName },
+        params: { userId: owner.id, name: owner.name ?? t('fallbackName') },
       }),
   } as const;
 }
