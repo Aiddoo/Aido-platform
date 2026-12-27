@@ -45,23 +45,15 @@ interface SubTodoTitlesInputProps {
   ref?: Ref<SubTodoTitlesInputHandle>;
   value: readonly string[];
   onChange: (titles: string[]) => void;
-  /** "더 보기"에서 골라 처음 보일 때 새 칸에 커서를 둔다. 초안·복제로 채워 열 때는 제목 칸이 먼저다 */
-  autoFocus: boolean;
   /** 첫 칸이 빈 채로 지우기를 눌렀다. 제목 칸으로 돌아간다 */
   onLeave: () => void;
 }
 
 /** 할 일을 만들면서 함께 쓰는 하위 할 일. 줄바꿈은 다음 칸으로, 빈 칸에서 지우기는 앞 칸으로 간다 */
-export function SubTodoTitlesInput({
-  ref,
-  value,
-  onChange,
-  autoFocus,
-  onLeave,
-}: SubTodoTitlesInputProps) {
+export function SubTodoTitlesInput({ ref, value, onChange, onLeave }: SubTodoTitlesInputProps) {
   const { t } = useTranslation('todo');
   const inputsRef = useRef(new Map<number, TextInputInstance>());
-  const pendingFocusIndexRef = useRef<number | null>(autoFocus ? value.length : null);
+  const pendingFocusIndexRef = useRef<number | null>(null);
   // 마지막 빈 칸에 쓰기 시작하면 그 칸이 그대로 하위 할 일이 된다. 칸을 새로 만들지 않아 커서와 키보드가 튀지 않는다
   const rows = hasSubTodoRoom(value.length) ? [...value, ''] : value;
 

@@ -477,6 +477,23 @@ describe('TodoCreateSheetScreen', () => {
   });
 
   describe('하위 할 일', () => {
+    it('더 보기에서 하위 할 일을 고르면 새 칸에 커서를 한 번만 둔다', async () => {
+      // Given
+      await renderCreateRoute();
+      // 창을 열 때 제목 칸에 두는 첫 커서는 세지 않는다
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      const focus = jest.spyOn(TextInput.prototype, 'focus');
+      focus.mockClear();
+
+      // When
+      await openMoreOption('하위 할 일');
+      await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+      // Then
+      const focusedTestIds = focus.mock.contexts.map((input) => input.props.testID);
+      expect(focusedTestIds).toEqual(['todo-add-sub-todo-input-1']);
+    });
+
     it('더 보기에서 하위 할 일을 골라 적으면 할 일과 함께 보내고, 여러 줄을 붙여 넣으면 줄마다 하나로 나눈다', async () => {
       // Given
       const { httpClient, analytics } = await renderCreateRoute();

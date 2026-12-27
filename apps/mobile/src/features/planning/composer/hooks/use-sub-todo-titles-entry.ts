@@ -38,7 +38,7 @@ export function useSubTodoTitlesEntry(focusTitle: () => void): SubTodoTitlesEntr
         return;
       }
       isFocusPendingRef.current = false;
-      // 방금 열린 칸은 다음 프레임에야 그려진다
+      // 커서는 시트가 키보드를 내린 뒤 여기서 한 번만 준다. 그 전에 주면 두 번째 focus가 무시돼 키보드가 내려간 채 남는다
       requestAnimationFrame(() => inputRef.current?.focusNewRow());
     },
   };

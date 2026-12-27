@@ -443,7 +443,6 @@ function PlanTodoEditBottomSheet({
           <SubTodoTitlesInput
             value={value}
             onChange={onChange}
-            autoFocus={false}
             onLeave={() => form.setFocus('todo.title')}
           />
         )}
