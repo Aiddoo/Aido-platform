@@ -2,7 +2,7 @@ import { AI_DATA_SHARING_DECISION } from '@aido/api/vocabulary';
 import { formatDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTranslation } from '@src/shared/i18n';
-import { HStack, SettingsListGroup, Text, TextButton, useConfirmDialog } from '@src/shared/ui';
+import { HStack, SettingsListGroup, Text, TextButton, useConfirmBottomSheet } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 import { match, P } from 'ts-pattern';
@@ -18,7 +18,7 @@ export function AiDataSharingSetting(props: SettingsSectionProps) {
   const { t } = useTranslation(['settings', 'common']);
   const { data: consent } = useSuspenseQuery(useGetConsentQueryOptions());
   const updateConsent = useMutation(useUpdateAiDataSharingConsentMutationOptions());
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const dateFormatContext = useDateFormatContext();
   const isAgreed = ConsentPolicy.hasAgreedToAiDataSharing(consent);
 
@@ -27,11 +27,11 @@ export function AiDataSharingSetting(props: SettingsSectionProps) {
       updateConsent.mutate({ agreed });
       return;
     }
-    await confirmDialog.openAsync({
+    await confirmBottomSheet.openAsync({
       title: t('settings:terms.aiDataSharing.withdrawTitle'),
       description: t('settings:terms.aiDataSharing.withdrawDescription'),
       confirmLabel: t('settings:terms.aiDataSharing.withdrawConfirm'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       cancelLabel: t('common:actions.cancel'),
       confirmTestID: 'ai-data-sharing-withdraw-confirm',
       onConfirm: () => updateConsent.mutateAsync({ agreed }),

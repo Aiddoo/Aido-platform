@@ -10,7 +10,7 @@ import { createLinkedAccountsDto } from '../__tests__/auth.fixtures';
 import { LinkedAccountList } from './linked-account-list';
 
 describe('LinkedAccountList', () => {
-  it('연결 해제가 실패하면 확인 다이얼로그를 남겨 다시 누르거나 취소할 수 있다', async () => {
+  it('연결 해제가 실패하면 확인 시트를 남겨 다시 누르거나 취소할 수 있다', async () => {
     // Given
     const httpClient = createHttpClientStub();
     httpClient.get.mockResolvedValue(ok(createLinkedAccountsDto()));
@@ -21,7 +21,7 @@ describe('LinkedAccountList', () => {
       </Suspense>,
       { di: createTestDi({ ports: { httpClient } }), withOverlay: true },
     );
-    // 누른 동작은 다이얼로그의 답을 기다리는 동안 끝나지 않는다
+    // 누른 동작은 확인 시트의 답을 기다리는 동안 끝나지 않는다
     const opening = fireEvent.press(await screen.findByRole('button', { name: '해제' }));
     await screen.findByText('Google 연결을 해제할까요?');
 

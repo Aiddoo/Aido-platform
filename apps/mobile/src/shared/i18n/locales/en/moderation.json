@@ -41,8 +41,7 @@
   "blockedUsers": {
     "totalCount": "{{count}} total",
     "subtitle": "#{{userTag}} · Blocked {{date}}",
-    "emptyTitle": "No blocked users",
-    "emptyDescription": "Blocked people can't see your to-dos or comments"
+    "emptyTitle": "No blocked users"
   },
   "menu": {
     "report": "Report",

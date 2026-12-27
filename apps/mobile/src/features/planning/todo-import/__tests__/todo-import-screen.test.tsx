@@ -86,7 +86,7 @@ async function pollNext() {
   await act(() => jest.advanceTimersByTimeAsync(NEXT_POLL_MS));
 }
 
-/** 확인 다이얼로그의 확인 단추는 화면의 단추와 이름이 같아 나중에 그려진 것을 누른다 */
+/** 확인 시트의 확인 단추는 화면의 단추와 이름이 같아 나중에 그려진 것을 누른다 */
 async function confirmInDialog(title: string, confirmLabel: string) {
   await screen.findByText(title);
   const buttons = screen.getAllByRole('button', { name: confirmLabel });
@@ -179,7 +179,7 @@ describe('TodoImportRoute', () => {
     });
     const { analytics } = await renderImport(server);
     await act(async () => {
-      // 누른 동작은 다이얼로그의 답을 기다리는 동안 끝나지 않아 기다리지 않는다
+      // 누른 동작은 확인 시트의 답을 기다리는 동안 끝나지 않아 기다리지 않는다
       fireEvent
         .press(await screen.findByRole('button', { name: '가져오기 멈추기' }))
         .catch(() => undefined);

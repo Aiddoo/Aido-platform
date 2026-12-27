@@ -300,7 +300,7 @@ function SubscriptionCheckoutLoading() {
   if (!isOnline) {
     return (
       <StyledSafeAreaView edges={['left', 'right', 'bottom']} className="flex-1">
-        <ReadableContent className="flex-1 px-6">
+        <ReadableContent className="flex-1">
           <SubscriptionResult.Offline target="receipt" />
         </ReadableContent>
       </StyledSafeAreaView>
@@ -359,7 +359,7 @@ SubscriptionCheckout.Loading = SubscriptionCheckoutLoading;
 function SubscriptionCheckoutError({ error, reset }: QueryErrorFallbackProps) {
   return (
     <StyledSafeAreaView edges={['left', 'right', 'bottom']} className="flex-1">
-      <ReadableContent className="flex-1 px-6">
+      <ReadableContent className="flex-1">
         <SubscriptionResult.Failure
           failure={getSubscriptionLoadFailure('receipt', error)}
           onRetry={reset}

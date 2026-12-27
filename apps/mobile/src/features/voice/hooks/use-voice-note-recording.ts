@@ -13,7 +13,7 @@ import { useIsUnmountedRef } from '@src/shared/hooks/use-is-unmounted-ref';
 import { t } from '@src/shared/i18n';
 import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-stored-value';
 import { useStoredValueStorage } from '@src/shared/storage/use-stored-value';
-import { useConfirmDialog } from '@src/shared/ui';
+import { useConfirmBottomSheet } from '@src/shared/ui';
 import { useAppToast } from '@src/shared/ui';
 import { noop } from 'es-toolkit';
 import {
@@ -497,7 +497,7 @@ function useOfferOnDeviceModel({ accountId, entry }: UseOfferOnDeviceModelOption
   const speechRecognizer = useSpeechRecognizer();
   // 계정 범위 저장소라 로그아웃 때 지워지고, 읽지 못하면 한 번 더 묻는다
   const storage = useStoredValueStorage(offlineModelDeclinedStoredValue);
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const toast = useAppToast();
   const telemetry = useVoiceCaptureTelemetry({ entry, mode: 'note' });
 
@@ -513,7 +513,7 @@ function useOfferOnDeviceModel({ accountId, entry }: UseOfferOnDeviceModelOption
     ) {
       return;
     }
-    const shouldDownload = await confirmDialog.openAsync({
+    const shouldDownload = await confirmBottomSheet.openAsync({
       title: t('voiceNote:offlineModel.title'),
       description: t('voiceNote:offlineModel.description'),
       confirmLabel: t('voiceNote:offlineModel.confirm'),

@@ -151,7 +151,7 @@ showMutationError(error, {
 보고 API는 `captureError` 한 길이고 입구는 `reportUnexpectedError`·`logger.error` 둘이다. 어느 입구를 언제 쓰는지와 한 번만 보내는 규칙은 [관측](./observability.md#오류-분류와-한-번만-보고)·[AppLogger](./observability.md#applogger)가 원본이다.
 
 - RN 브릿지·SDK는 `Error`가 아닌 값을 던지기도 한다. 보고에는 `toError`(원본은 `cause`), 로그 문맥에는 `getErrorMessage`를 쓴다. `new Error(String(error))`는 객체를 `[object Object]`로 만든다.
-- 삼키는 자리는 이유를 적는다. 확인 다이얼로그는 `onConfirm`(mutation)이 전역 피드백으로 이미 알려 실패를 삼키고 다이얼로그를 남긴다. 클립보드 실패(`ClipboardCopyError`)는 로그 키의 기능으로 보고한다.
+- 삼키는 자리는 이유를 적는다. 확인 시트는 `onConfirm`(mutation)이 전역 피드백으로 이미 알려 실패를 삼키고 시트를 남긴다. 클립보드 실패(`ClipboardCopyError`)는 로그 키의 기능으로 보고한다.
 
 ## 오프라인
 

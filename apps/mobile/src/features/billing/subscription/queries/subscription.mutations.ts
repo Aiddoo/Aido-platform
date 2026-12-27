@@ -111,7 +111,7 @@ export function usePurchaseMutationOptions() {
           });
         })
         .with('paymentPending', () => toast.toast(t('subscription:toast.paymentPending')))
-        // 돈이 빠져나갔을 수도 있어 문의할 길을 남기는 다이얼로그는 결제 버튼이 띄운다
+        // 돈이 빠져나갔을 수도 있어 문의할 길을 남기는 확인 시트는 결제 버튼이 띄운다
         .with('network', 'server', 'store', 'purchaseFailed', 'restoreFailed', (cause) => {
           haptics.notify('error');
           const reason = toPurchaseFailedReason(cause);

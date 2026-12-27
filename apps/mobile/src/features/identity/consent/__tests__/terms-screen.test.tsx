@@ -80,7 +80,7 @@ describe('TermsSettingsScreen', () => {
     );
     await renderTerms(httpClient);
     await act(async () => {
-      // 누른 동작은 다이얼로그의 답을 기다리는 동안 끝나지 않아 기다리지 않는다
+      // 누른 동작은 확인 시트의 답을 기다리는 동안 끝나지 않아 기다리지 않는다
       userEvent
         .press(await screen.findByRole('switch', { name: AI_DATA_SHARING_SWITCH }))
         .catch(() => undefined);

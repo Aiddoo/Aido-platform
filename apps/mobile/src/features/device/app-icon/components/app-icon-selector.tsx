@@ -12,7 +12,7 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   SettingsListGroup,
-  useConfirmDialog,
+  useConfirmBottomSheet,
 } from '@src/shared/ui';
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
@@ -35,7 +35,7 @@ export function AppIconSelector() {
   const { mutate: changeIcon, isPending: isChanging } = useMutation(
     useChangeAppIconMutationOptions(),
   );
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const gate = useEntitlementGate('APP_ICON', { surface: 'app_icon_settings' });
   const canUseAppIcon = EntitlementPolicy.canUseFeature(entitlements, 'APP_ICON');
 
@@ -47,7 +47,7 @@ export function AppIconSelector() {
 
     // Android는 아이콘을 바꾸면 앱이 다시 시작돼 먼저 묻는다
     if (process.env.EXPO_OS === 'android') {
-      const isConfirmed = await confirmDialog.openAsync({
+      const isConfirmed = await confirmBottomSheet.openAsync({
         title: t('restartDialog.title'),
         description: t('restartDialog.description'),
         confirmLabel: t('restartDialog.confirm'),
@@ -149,15 +149,6 @@ AppIconSelector.Loading = AppIconSelectorLoading;
 function AppIconSelectorError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('appIcon');
 
-  return (
-    <SettingsListGroup.Custom>
-      <QueryErrorFallback
-        className="py-4"
-        illustrationSize="block"
-        title={t('loadError')}
-        reset={reset}
-      />
-    </SettingsListGroup.Custom>
-  );
+  return <QueryErrorFallback placement="inline" title={t('loadError')} reset={reset} />;
 }
 AppIconSelector.Error = AppIconSelectorError;

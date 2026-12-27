@@ -1,4 +1,8 @@
 import '@src/shared/i18n/init';
+import {
+  delayTopSheetDismissal,
+  dismissTopSheetByUser,
+} from '@src/testing/mocks/react-native-true-sheet-reanimated';
 import { pressTwiceInSameFrame } from '@src/testing/press';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
@@ -6,7 +10,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { noop } from 'es-toolkit';
 import { Pressable, Text } from 'react-native';
 
-import { useConfirmDialog } from './use-confirm-dialog';
+import { useConfirmBottomSheet } from './use-confirm-bottom-sheet';
 
 function Harness({
   onConfirm,
@@ -15,13 +19,13 @@ function Harness({
   onConfirm: () => Promise<void>;
   onResult: (isConfirmed: boolean) => void;
 }) {
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
 
   return (
     <Pressable
       accessibilityRole="button"
       onPress={() => {
-        confirmDialog
+        confirmBottomSheet
           .openAsync({
             title: '삭제할까요?',
             confirmLabel: '삭제',
@@ -37,7 +41,7 @@ function Harness({
   );
 }
 
-async function openDialog(onConfirm: () => Promise<void>) {
+async function openSheet(onConfirm: () => Promise<void>) {
   const onResult = jest.fn();
   await renderScreen(<Harness onConfirm={onConfirm} onResult={onResult} />, { withOverlay: true });
   await fireEvent.press(screen.getByText('open'));
@@ -56,14 +60,14 @@ async function pressConfirm() {
   return { confirmPress };
 }
 
-describe('useConfirmDialog onConfirm', () => {
+describe('useConfirmBottomSheet onConfirm', () => {
   setupFakeTimersPerTest();
 
   it('실행하는 동안 열려 있고 취소할 수 없으며 끝나면 닫고 true를 돌려준다', async () => {
     // Given
     const deferred = Promise.withResolvers<void>();
     const onConfirm = jest.fn(() => deferred.promise);
-    const onResult = await openDialog(onConfirm);
+    const onResult = await openSheet(onConfirm);
 
     // When
     const { confirmPress } = await pressConfirm();
@@ -87,7 +91,7 @@ describe('useConfirmDialog onConfirm', () => {
     expect(screen.queryByText('삭제할까요?')).toBeNull();
   });
 
-  it('onConfirm이 던지면 다이얼로그를 남기고 다시 눌러 끝낼 수 있다', async () => {
+  it('onConfirm이 던지면 시트를 남기고 다시 눌러 끝낼 수 있다', async () => {
     // Given
     const failed = Promise.withResolvers<void>();
     const retried = Promise.withResolvers<void>();
@@ -95,7 +99,7 @@ describe('useConfirmDialog onConfirm', () => {
       .fn<Promise<void>, []>()
       .mockReturnValueOnce(failed.promise)
       .mockReturnValueOnce(retried.promise);
-    const onResult = await openDialog(onConfirm);
+    const onResult = await openSheet(onConfirm);
     const { confirmPress } = await pressConfirm();
 
     // When
@@ -129,7 +133,7 @@ describe('useConfirmDialog onConfirm', () => {
     // Given
     const deferred = Promise.withResolvers<void>();
     const onConfirm = jest.fn(() => deferred.promise);
-    const onResult = await openDialog(onConfirm);
+    const onResult = await openSheet(onConfirm);
     const confirm = screen.getByTestId('confirm');
 
     // When
@@ -142,5 +146,49 @@ describe('useConfirmDialog onConfirm', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onResult).toHaveBeenCalledTimes(1);
     expect(onResult).toHaveBeenCalledWith(true);
+  });
+
+  it('도는 동안에는 끌어 내려도 닫히지 않고, 돌지 않을 때 끌어 내리면 false를 돌려준다', async () => {
+    // Given
+    const failed = Promise.withResolvers<void>();
+    const onResult = await openSheet(jest.fn(() => failed.promise));
+    const { confirmPress } = await pressConfirm();
+
+    // When
+    await act(async () => dismissTopSheetByUser());
+
+    // Then
+    expect(screen.getByText('삭제할까요?')).toBeOnTheScreen();
+    expect(onResult).not.toHaveBeenCalled();
+
+    // When
+    await act(async () => {
+      failed.reject(new Error('삭제 실패'));
+      await confirmPress;
+    });
+    await act(async () => dismissTopSheetByUser());
+
+    // Then
+    expect(onResult).toHaveBeenCalledTimes(1);
+    expect(onResult).toHaveBeenCalledWith(false);
+    expect(screen.queryByText('삭제할까요?')).toBeNull();
+  });
+
+  it('취소한 뒤 내려가는 동안 확인을 눌러도 실행하지 않는다', async () => {
+    // Given
+    const onConfirm = jest.fn(async () => {});
+    const onResult = await openSheet(onConfirm);
+    const finishDismissal = delayTopSheetDismissal();
+
+    // When
+    await fireEvent.press(screen.getByText('취소'));
+    await fireEvent.press(screen.getByTestId('confirm'));
+    await act(async () => finishDismissal());
+
+    // Then
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onResult).toHaveBeenCalledTimes(1);
+    expect(onResult).toHaveBeenCalledWith(false);
+    expect(screen.queryByText('삭제할까요?')).toBeNull();
   });
 });

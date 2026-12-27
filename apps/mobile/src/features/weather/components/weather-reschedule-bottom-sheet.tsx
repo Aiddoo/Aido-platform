@@ -35,7 +35,6 @@ import {
   Text,
   TextButton,
   TextSkeleton,
-  TodoIllustration,
   useAppToast,
   VStack,
 } from '@src/shared/ui';
@@ -193,7 +192,7 @@ function RescheduleTodoList({ form, onEmpty }: RescheduleTodoListProps) {
   };
 
   if (affectedTodos.length === 0) {
-    return <Result icon={<TodoIllustration size="block" />} title={t('reschedule.todoNotFound')} />;
+    return <Result placement="inline" pose="disconnected" title={t('reschedule.todoNotFound')} />;
   }
   return (
     <VStack className="px-5 pb-2">

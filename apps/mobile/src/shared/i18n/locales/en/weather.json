@@ -295,7 +295,6 @@
   },
   "screen": {
     "loadFailed": "Couldn't load the weather",
-    "retryLater": "Please try again in a moment",
     "providerUnavailable": "Weather is temporarily unavailable",
     "timeout": "Taking longer than expected",
     "offline": "Check your internet connection",

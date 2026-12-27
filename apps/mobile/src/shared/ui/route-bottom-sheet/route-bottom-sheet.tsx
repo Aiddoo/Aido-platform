@@ -64,6 +64,7 @@ function RouteSheetBoundary({ sheet, loading, children }: RouteSheetBoundaryProp
     <QueryErrorBoundary
       fallback={({ reset }) => (
         <QueryErrorFallback
+          placement="inline"
           reset={reset}
           onInquiry={(href) => sheet.close({ type: 'dismiss-to', href })}
         />

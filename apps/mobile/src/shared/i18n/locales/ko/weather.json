@@ -291,7 +291,6 @@
   },
   "screen": {
     "loadFailed": "날씨를 불러오지 못했어요",
-    "retryLater": "잠시 뒤 다시 시도해주세요",
     "providerUnavailable": "지금은 날씨를 볼 수 없어요",
     "timeout": "응답이 늦어지고 있어요",
     "offline": "인터넷 연결을 확인해주세요",

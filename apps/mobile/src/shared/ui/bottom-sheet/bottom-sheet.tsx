@@ -1,8 +1,11 @@
+import { cn } from '@src/shared/utils/cn';
 import { BottomSheet as HeroBottomSheet } from 'heroui-native';
-import { type ComponentRef, type ReactNode, useRef } from 'react';
+import { type ComponentProps, type ComponentRef, type ReactNode, useRef } from 'react';
 import { ScrollView, type ScrollViewInstance, View } from 'react-native';
 
+import { WordWrapText } from '../word-wrap-text/word-wrap-text';
 import { SHARED_SHEET_STYLES } from './bottom-sheet.constants';
+import { BottomSheetDecoration } from './sheet-decoration';
 import { SheetFixedHeaderContext } from './sheet-header-layout';
 import { SheetScreenPositionProvider } from './sheet-screen-position';
 import { useSheetPresentation } from './use-sheet-presentation';
@@ -19,6 +22,8 @@ interface BottomSheetProps {
   footer?: ReactNode;
   /** 머리글을 고정하고 본문만 스크롤한다. 내용이 `SheetHeaderLayout`을 쓴다 */
   hasFixedHeader?: boolean;
+  /** 저장이 도는 동안처럼 답을 잃으면 안 될 때 끈다. 끌기·바깥 누름·뒤로 가기를 함께 막고 `isOpen`으로는 닫힌다 */
+  isDismissible?: boolean;
 }
 
 export function BottomSheet({
@@ -28,6 +33,7 @@ export function BottomSheet({
   children,
   footer,
   hasFixedHeader = false,
+  isDismissible = true,
 }: BottomSheetProps) {
   const scrollableRef = useRef<ScrollViewInstance>(null);
   const contentRef = useRef<ComponentRef<typeof View>>(null);
@@ -40,7 +46,13 @@ export function BottomSheet({
   const railInset = useSheetRailInset();
 
   return (
-    <HeroBottomSheet {...surface} {...presentation} ref={sheetRef} scrollableRef={scrollableRef}>
+    <HeroBottomSheet
+      {...surface}
+      {...presentation}
+      ref={sheetRef}
+      scrollableRef={scrollableRef}
+      dismissible={isDismissible}
+    >
       <HeroBottomSheet.Content
         ref={contentRef}
         style={SHARED_SHEET_STYLES.container}
@@ -78,3 +90,24 @@ export function BottomSheet({
     </HeroBottomSheet>
   );
 }
+
+/** 시트를 열면 화면 읽기가 이 글자를 시트 이름으로 읽는다. 연결은 heroui가 한다 */
+function BottomSheetTitle({ className, ...props }: ComponentProps<typeof HeroBottomSheet.Title>) {
+  return (
+    <HeroBottomSheet.Title
+      lineBreakStrategyIOS="hangul-word"
+      textBreakStrategy="highQuality"
+      {...props}
+      className={cn('text-center font-bold text-t3', className)}
+    />
+  );
+}
+BottomSheet.Title = BottomSheetTitle;
+
+// heroui Description은 Text 하나라 Android에서 한글이 단어 중간에 끊긴다
+function BottomSheetDescription(props: ComponentProps<typeof WordWrapText>) {
+  return <WordWrapText size="b3" color="muted" align="center" {...props} />;
+}
+BottomSheet.Description = BottomSheetDescription;
+
+BottomSheet.Decoration = BottomSheetDecoration;

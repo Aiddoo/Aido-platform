@@ -6,7 +6,7 @@ import type {
 } from '@src/core/ports/speech-recognizer';
 import { useTrack } from '@src/shared/analytics';
 import { t } from '@src/shared/i18n';
-import { useConfirmDialog } from '@src/shared/ui';
+import { useConfirmBottomSheet } from '@src/shared/ui';
 import { useAppToast } from '@src/shared/ui';
 import { getOsPermissionAccess } from '@src/shared/utils/get-os-permission-access';
 import { match } from 'ts-pattern';
@@ -40,7 +40,7 @@ export function useEnsureMicrophonePermission() {
   const speechRecognizer = useSpeechRecognizer();
   const { trackEvent } = useTrack();
   const toast = useAppToast();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const speechSettings = useOpenSpeechSettings();
 
   return async (mode: SpeechMode, locale: SpeechLocale) => {
@@ -66,14 +66,14 @@ export function useEnsureMicrophonePermission() {
       return false;
     }
     if (!speechSettings.canOpen) {
-      await confirmDialog.openAsync({
+      await confirmBottomSheet.openAsync({
         title: copy.title,
         description: copy.messageMac,
         confirmLabel: t('common:actions.confirm'),
       });
       return false;
     }
-    const shouldOpenSettings = await confirmDialog.openAsync({
+    const shouldOpenSettings = await confirmBottomSheet.openAsync({
       title: copy.title,
       description: copy.message,
       cancelLabel: t('common:actions.cancel'),

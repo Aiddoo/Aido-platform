@@ -86,7 +86,7 @@ const IMPORT_BANS = {
       'useToast',
     ],
     message:
-      'heroui-native의 부품 대신 그것을 감싼 @src/shared/ui의 부품을 씁니다(Dialog는 useConfirmDialog, Toast는 useAppToast, Alert는 InlineAlert).',
+      'heroui-native의 부품 대신 그것을 감싼 @src/shared/ui의 부품을 씁니다(Dialog는 useConfirmBottomSheet, Toast는 useAppToast, Alert는 InlineAlert).',
   },
   herouiReplaced: {
     regex: '^heroui-native$',
@@ -234,7 +234,7 @@ const PROPERTY_BANS = {
   alert: {
     object: 'Alert',
     property: 'alert',
-    message: 'Alert.alert 대신 useConfirmDialog를 씁니다.',
+    message: 'Alert.alert 대신 useConfirmBottomSheet를 씁니다.',
   },
   objectAssign: {
     object: 'Object',

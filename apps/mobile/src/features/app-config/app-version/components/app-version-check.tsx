@@ -2,7 +2,13 @@ import { useApplicationMetadata } from '@src/bootstrap/providers/di-context';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { ArrowRightIcon, HStack, SettingsListGroup, Text, useConfirmDialog } from '@src/shared/ui';
+import {
+  ArrowRightIcon,
+  HStack,
+  SettingsListGroup,
+  Text,
+  useConfirmBottomSheet,
+} from '@src/shared/ui';
 import { useAppToast } from '@src/shared/ui';
 import { onlineManager, useMutation, useQuery } from '@tanstack/react-query';
 import { Spinner } from 'heroui-native';
@@ -16,7 +22,7 @@ export function AppVersionCheck() {
   const { t } = useTranslation(['appVersion', 'common']);
   const applicationMetadata = useApplicationMetadata();
   const toast = useAppToast();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const spinnerColor = useResolvedColor('text-accent');
   const installation = applicationMetadata.getInstallation();
   const query = useQuery({ ...useGetAppVersionQueryOptions(), enabled: false });
@@ -47,7 +53,7 @@ export function AppVersionCheck() {
         openStoreListing.mutate({ source: 'settings' });
       })
       .with('up-to-date', () =>
-        confirmDialog.openAsync({
+        confirmBottomSheet.openAsync({
           title: t('latestTitle'),
           description: t('latestDescription'),
           confirmLabel: t('common:actions.confirm'),

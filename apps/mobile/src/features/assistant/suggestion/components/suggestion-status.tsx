@@ -21,7 +21,7 @@ import {
   Spacing,
   Text,
   TextSkeleton,
-  TodoIllustration,
+  Mascot,
   VStack,
 } from '@src/shared/ui';
 import { useIsFetching, useMutation, useSuspenseQuery } from '@tanstack/react-query';
@@ -320,9 +320,7 @@ SuggestionStatus.Loading = SuggestionStatusLoading;
 function SuggestionStatusError({ reset }: QueryErrorFallbackProps) {
   return (
     <ScallopedContainer>
-      <Box className="px-5 py-6">
-        <QueryErrorFallback reset={reset} />
-      </Box>
+      <QueryErrorFallback placement="inline" reset={reset} />
     </ScallopedContainer>
   );
 }
@@ -337,7 +335,7 @@ interface StatusLayoutProps {
 function StatusLayout({ title, description, children }: StatusLayoutProps) {
   return (
     <VStack align="center" className="px-5 pt-5 pb-5">
-      <TodoIllustration />
+      <Mascot pose="seated" className="h-20" />
       <Spacing size={8} />
       {title}
       <Spacing size={4} />

@@ -42,7 +42,7 @@ const STORE_LOCALE = {
   'google-play': { ko: 'ko-KR', en: 'en-US' },
 };
 const ASSETS = {
-  cat: pathToFileURL(join(MOBILE_ROOT, 'assets/images/ido_cat_hi.webp')).href,
+  cat: pathToFileURL(join(HERE, 'images/cat-hi.webp')).href,
   icon: pathToFileURL(join(MOBILE_ROOT, 'assets/images/icon.png')).href,
   friend: pathToFileURL(join(MOBILE_ROOT, 'assets/premium-app-icons/orange-tabby.png')).href,
   avatars: ['cat-orange-tabby.webp', 'cat-default.webp'].map(

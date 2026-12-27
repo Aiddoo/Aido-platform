@@ -670,15 +670,13 @@ describe('FeedScreen', () => {
           },
         },
       });
-      expect(await screen.findByText('콕 눌러 오늘의 시작을 응원해보세요')).toBeOnTheScreen();
+      expect(await screen.findByRole('button', { name: '콕 찌르기' })).toBeOnTheScreen();
 
       // When
       await fireEvent.press(screen.getByLabelText('2026년 11월 12일'));
 
       // Then
-      await waitFor(() =>
-        expect(screen.queryByText('콕 눌러 오늘의 시작을 응원해보세요')).toBeNull(),
-      );
+      await waitFor(() => expect(screen.queryByRole('button', { name: '콕 찌르기' })).toBeNull());
       expect(screen.getByText('친구가 아직 할 일을 만들지 않았어요')).toBeOnTheScreen();
     });
 

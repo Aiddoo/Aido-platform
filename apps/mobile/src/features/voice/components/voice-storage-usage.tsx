@@ -22,9 +22,8 @@ import {
   type QueryErrorFallbackProps,
   Button,
   IconButton,
-  MemoIllustration,
   TrashIcon,
-  useConfirmDialog,
+  useConfirmBottomSheet,
 } from '@src/shared/ui';
 import { formatFileSize } from '@src/shared/utils/number-format';
 import { useState } from 'react';
@@ -77,7 +76,6 @@ export function VoiceStorageUsage() {
           <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
             <ReadableContent className="px-4">
               <SettingsListGroup.Empty
-                icon={<MemoIllustration size="block" />}
                 title={t('voiceStorage.empty')}
                 description={t('voiceStorage.emptyDescription')}
                 testID="voice-storage-empty"
@@ -168,16 +166,16 @@ interface RemoveRecordingButtonProps {
 function RemoveRecordingButton({ draftId, onRemoved }: RemoveRecordingButtonProps) {
   const { t } = useTranslation(['settings', 'common']);
   const { trackEvent } = useTrack();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const storage = useVoiceNoteStorageService();
   const accountId = useSuspenseMyAccountId();
 
   const handleRemove = async () => {
-    const isConfirmed = await confirmDialog.openAsync({
+    const isConfirmed = await confirmBottomSheet.openAsync({
       title: draftId == null ? t('voiceStorage.removeAllTitle') : t('voiceStorage.removeOneTitle'),
       description: t('voiceStorage.removeDescription'),
       confirmLabel: t('common:actions.delete'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       cancelLabel: t('common:actions.cancel'),
     });
     if (!isConfirmed) {

@@ -4,23 +4,20 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
-  FriendIllustration,
   H3,
-  HStack,
   PawIcon,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
-  SearchIllustration,
   Spacing,
   Text,
   TextSkeleton,
   VStack,
+  Button,
 } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Skeleton } from 'heroui-native';
-import type { ComponentProps, ReactNode } from 'react';
 import { match } from 'ts-pattern';
 
 import type { InviteCode } from '../domains/invite-code.model';
@@ -94,8 +91,8 @@ function InvitePreviewEmpty() {
   const { t } = useTranslation('invite');
 
   return (
-    <InviteResult
-      icon={<SearchIllustration />}
+    <Result
+      pose="disconnected"
       title={t('result.notFound.title')}
       description={t('result.notFound.description')}
       testID="invite-result-not-found"
@@ -111,9 +108,9 @@ function EnterCodeButton() {
   const replace = useSingleTap(router.replace);
 
   return (
-    <Result.Button testID="invite-result-enter-code" onPress={() => replace('/invite')}>
+    <Button testID="invite-result-enter-code" onPress={() => replace('/invite')}>
       {t('result.enterCode')}
-    </Result.Button>
+    </Button>
   );
 }
 
@@ -122,8 +119,8 @@ function InvitePreviewError({ error, reset }: QueryErrorFallbackProps) {
   return match(getRedeemFailure(error))
     .with('not_found', () => <InvitePreview.Empty />)
     .with('rotated', () => (
-      <InviteResult
-        icon={<FriendIllustration />}
+      <Result
+        pose="disconnected"
         title={t('result.rotated.title')}
         description={t('result.rotated.description')}
         testID="invite-result-rotated"
@@ -131,45 +128,19 @@ function InvitePreviewError({ error, reset }: QueryErrorFallbackProps) {
       />
     ))
     .with('disabled', () => (
-      <InviteResult
-        icon={<FriendIllustration />}
+      <Result
+        pose="disconnected"
         title={t('result.disabled.title')}
         description={t('result.disabled.description')}
         testID="invite-result-disabled"
       />
     ))
     .otherwise(() => (
-      <InviteResultLayout>
-        <QueryErrorFallback
-          title={t('result.loadFailed.title')}
-          description={getUserFacingMessage(error)}
-          reset={reset}
-        />
-      </InviteResultLayout>
+      <QueryErrorFallback
+        title={t('result.loadFailed.title')}
+        description={getUserFacingMessage(error)}
+        reset={reset}
+      />
     ));
 }
 InvitePreview.Error = InvitePreviewError;
-
-interface InviteResultProps extends Pick<ComponentProps<typeof Result>, 'testID'> {
-  icon?: ReactNode;
-  title: string;
-  description: string;
-  button?: ReactNode;
-}
-
-function InviteResult({ icon, title, description, button, testID }: InviteResultProps) {
-  return (
-    <InviteResultLayout>
-      <Result icon={icon} title={title} description={description} button={button} testID={testID} />
-    </InviteResultLayout>
-  );
-}
-
-/** 초대 카드의 빈·실패 상태를 화면 가운데에 둔다 */
-function InviteResultLayout({ children }: { children: ReactNode }) {
-  return (
-    <HStack flex={1} justify="center" align="center" className="min-h-[420px]">
-      {children}
-    </HStack>
-  );
-}

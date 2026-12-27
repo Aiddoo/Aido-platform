@@ -121,7 +121,6 @@
     "chipWaiting": "{{count}}일 남음",
     "chipWaitingLabel": "{{count}}일만 더 하면 발자국이 찍혀요",
     "emptyTitle": "아직 초대한 친구가 없어요",
-    "emptyDescription": "초대 링크로 가입한 친구가 여기에 보여요",
     "tab": {
       "all": "전체",
       "waiting": "발자국 대기"

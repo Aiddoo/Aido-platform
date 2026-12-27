@@ -11,7 +11,7 @@ import { createInviteDto } from '../__tests__/invite.fixtures';
 import { MyInviteCode } from './my-invite-code';
 
 describe('MyInviteCode', () => {
-  it('새 링크 만들기가 실패하면 확인 다이얼로그를 남겨 다시 누르거나 취소할 수 있다', async () => {
+  it('새 링크 만들기가 실패하면 확인 시트를 남겨 다시 누르거나 취소할 수 있다', async () => {
     // Given
     const httpClient = createHttpClientStub();
     httpClient.get.mockImplementation(
@@ -27,7 +27,7 @@ describe('MyInviteCode', () => {
       </Suspense>,
       { di: createTestDi({ ports: { httpClient } }), withOverlay: true },
     );
-    // 누른 동작은 다이얼로그의 답을 기다리는 동안 끝나지 않는다
+    // 누른 동작은 확인 시트의 답을 기다리는 동안 끝나지 않는다
     const opening = fireEvent.press(await screen.findByRole('button', { name: '새 링크 만들기' }));
     await screen.findByText('새 링크를 만들까요?');
 

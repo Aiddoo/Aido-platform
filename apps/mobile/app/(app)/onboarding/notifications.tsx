@@ -3,7 +3,7 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
   H3,
-  NotificationIllustration,
+  Mascot,
   ReadableContent,
   Spacing,
   StyledSafeAreaView,
@@ -19,7 +19,7 @@ export default function NotificationOnboardingScreen() {
     <StyledSafeAreaView className="flex-1 bg-white" testID="push-onboarding-screen">
       <ReadableContent flex={1}>
         <VStack flex={1} align="center" justify="center" className="px-6">
-          <NotificationIllustration />
+          <Mascot pose="seated" className="h-28" />
 
           <Spacing size={20} />
 

@@ -79,6 +79,7 @@ function CategoryEditBottomSheetError({ reset }: QueryErrorFallbackProps) {
   return (
     <BottomSheet isOpen={sheet.isOpen} onOpenChange={sheet.onOpenChange}>
       <QueryErrorFallback
+        placement="inline"
         reset={reset}
         onInquiry={(href) => sheet.close({ type: 'dismiss-to', href })}
       />

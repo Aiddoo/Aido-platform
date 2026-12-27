@@ -24,8 +24,6 @@ import { useTodoImportId } from '../hooks/use-todo-import-params';
 import { useGetTodoImportQueryOptions } from '../queries/todo-import.queries';
 import { TodoImportUndoButton } from './todo-import-undo-button';
 
-const MASCOT_SIZE = 120;
-
 export function TodoImportResult() {
   const { t } = useTranslation(['todoImport', 'common']);
   const [importId] = useTodoImportId();
@@ -55,7 +53,7 @@ export function TodoImportResult() {
   return (
     <VStack gap={20}>
       <VStack align="center" gap={12}>
-        <Mascot name="catHi" size={MASCOT_SIZE} isCentered accessibilityElementsHidden />
+        <Mascot pose="seated" className="h-28" />
         <H3 align="center" textBreakStrategy="highQuality">
           {title}
         </H3>

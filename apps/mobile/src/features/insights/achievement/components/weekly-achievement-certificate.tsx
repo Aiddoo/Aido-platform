@@ -195,8 +195,7 @@ WeeklyAchievementCertificate.Loading = WeeklyAchievementCertificateLoading;
 function WeeklyAchievementCertificateError({ reset }: QueryErrorFallbackProps) {
   return (
     <Certificate>
-      <Spacing size={16} />
-      <QueryErrorFallback reset={reset} />
+      <QueryErrorFallback placement="inline" reset={reset} />
     </Certificate>
   );
 }

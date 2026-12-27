@@ -4,7 +4,7 @@ import {
 } from '@src/features/voice/domains/voice-capture.model';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useTranslation } from '@src/shared/i18n';
-import { useConfirmDialog } from '@src/shared/ui';
+import { useConfirmBottomSheet } from '@src/shared/ui';
 import { match, P } from 'ts-pattern';
 
 interface UseQuickVoiceDismissOptions {
@@ -29,12 +29,12 @@ export function useQuickVoiceDismiss({
   onDiscardPlan,
 }: UseQuickVoiceDismissOptions): QuickVoiceDismiss {
   const { t } = useTranslation(['voice', 'common']);
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const reportUnexpectedError = useReportUnexpectedError('todo');
 
   const confirmDiscardPlan = async () => {
     const isCharged = VoiceCapturePolicy.isChargedReview(state);
-    const shouldDiscard = await confirmDialog.openAsync({
+    const shouldDiscard = await confirmBottomSheet.openAsync({
       title: t('review.leaveTitle'),
       description: t(isCharged ? 'review.leaveDescriptionCharged' : 'review.leaveDescription'),
       confirmLabel: t('common:actions.close'),

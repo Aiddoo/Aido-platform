@@ -909,10 +909,10 @@ describe('TodoDetailRoute', () => {
       return { httpClient, removal, confirmPress: () => confirmPress };
     }
 
-    it('요청 중 행이 빠졌다가 실패하면 댓글을 되돌리고 확인 다이얼로그를 남긴다', async () => {
+    it('요청 중 행이 빠졌다가 실패하면 댓글을 되돌리고 확인 시트를 남긴다', async () => {
       // Given
       const { removal, confirmPress } = await confirmDeleteWhileRequestIsOpen();
-      // 기기처럼 응답보다 낙관적 갱신이 먼저 그려져 행이 빠져도 다이얼로그는 진행 중으로 남는다
+      // 기기처럼 응답보다 낙관적 갱신이 먼저 그려져 행이 빠져도 확인 시트는 진행 중으로 남는다
       expect(screen.queryByText('오늘도 화이팅!')).toBeNull();
       expect(screen.getByText('댓글을 삭제할까요?')).toBeOnTheScreen();
 
@@ -930,7 +930,7 @@ describe('TodoDetailRoute', () => {
       await fireEvent.press(screen.getByRole('button', { name: '취소' }));
     });
 
-    it('이미 지워진 댓글이면 지운 것과 같아 행을 뺀 채 다이얼로그를 닫는다', async () => {
+    it('이미 지워진 댓글이면 지운 것과 같아 행을 뺀 채 확인 시트를 닫는다', async () => {
       // Given
       const { removal, confirmPress } = await confirmDeleteWhileRequestIsOpen();
 

@@ -179,10 +179,10 @@ output.labels = {
     titleField: 'Title|제목',
   },
   // app/(app)/(tabs)/(me,memos,todos)/todo-import/index.tsx·[importId].tsx, src/shared/i18n/locales/*/todo-import.json.
-  // 단계·다음·가져오기·되돌리기 버튼은 ids.todoImport로 찾고, 여기는 상태마다 다른 글자와 확인 창(testID 없음)의 글자다
+  // 단계·다음·가져오기·되돌리기 버튼은 ids.todoImport로 찾고, 여기는 상태마다 다른 글자와 확인 시트(testID 없음)의 글자다
   todoImport: {
     completedTitle: '할 일 \\d+개를 가져왔어요|Imported \\d+ to-dos?',
-    // 되돌리기 확인 창의 확인 버튼(src/shared/ui/confirm-dialog/confirm-dialog.tsx)
+    // 되돌리기 확인 시트의 확인 버튼(src/shared/ui/confirm-bottom-sheet/confirm-bottom-sheet.tsx)
     undoButton: '되돌리기|Undo',
     undoConfirmTitle: '가져온 할 일을 되돌릴까요\\?|Undo this import\\?',
     cancelButton: '취소|Cancel',

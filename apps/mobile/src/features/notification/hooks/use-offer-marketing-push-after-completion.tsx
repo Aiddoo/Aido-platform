@@ -19,11 +19,10 @@ import { getErrorMessage } from '@src/shared/errors';
 import { useTranslation } from '@src/shared/i18n';
 import { readWithoutBlocking } from '@src/shared/query/read-without-blocking';
 import {
+  BottomSheet,
   Button,
   ButtonGroup,
-  H4,
   ModalBottomSheet,
-  NotificationIllustration,
   Text,
   useOverlay,
   VStack,
@@ -153,7 +152,7 @@ function useOpenMarketingPushOffer() {
 
   return async (accountId: string, { isCurrent }: { isCurrent: () => boolean }) => {
     trackEvent('marketing_push_prompt_shown', { source: 'completion_sheet' });
-    // 동의 기록 중에는 끌어 내림·뒤로 가기를 막아야 해 닫힘을 막을 자리가 없는 useOpenSheet 대신 overlay로 띄운다
+    // 동의 기록 중에는 끌어 내림·뒤로 가기를 막아야 한다. useOpenSheet는 열 때의 옵션이 굳어 overlay로 띄운다
     const choice = await overlay.openAsync<MarketingPushOfferChoice>(
       ({ isOpen, close, unmount }) => (
         <MarketingPushOptInBottomSheet
@@ -204,12 +203,9 @@ function MarketingPushOptInBottomSheet({
   return (
     <ModalBottomSheet
       {...sheetProps}
-      onOpenChange={(isOpen) => {
-        // 동의를 기록하는 동안 닫으면 결과를 알 수 없어 막는다
-        if (!agree.isPending) {
-          onOpenChange(isOpen);
-        }
-      }}
+      onOpenChange={onOpenChange}
+      // 동의를 기록하는 동안 닫으면 결과를 알 수 없어 막는다
+      isDismissible={!agree.isPending}
       footer={
         <ButtonGroup
           secondary={
@@ -237,15 +233,11 @@ function MarketingPushOptInBottomSheet({
         />
       }
     >
-      <VStack gap={12} align="center">
-        <NotificationIllustration size="block" />
-        <VStack gap={6} align="center">
-          <H4 align="center" textBreakStrategy="highQuality">
-            {t('marketingOptIn.title')}
-          </H4>
-          <Text size="b3" color="muted" align="center">
-            {t('marketingOptIn.description')}
-          </Text>
+      <VStack gap={12}>
+        <BottomSheet.Decoration />
+        <VStack gap={6}>
+          <BottomSheet.Title>{t('marketingOptIn.title')}</BottomSheet.Title>
+          <BottomSheet.Description>{t('marketingOptIn.description')}</BottomSheet.Description>
         </VStack>
         <Text size="e1" color="muted" align="center">
           {t('marketingOptIn.notice')}

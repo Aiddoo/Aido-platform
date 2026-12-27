@@ -9,12 +9,14 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Button,
-  FriendIllustration,
   InfiniteList,
   ListRow,
   SettingsListGroup,
+  QueryErrorFallback,
+  type QueryErrorFallbackProps,
+  Result,
   TextSkeleton,
-  useConfirmDialog,
+  useConfirmBottomSheet,
   VStack,
 } from '@src/shared/ui';
 import { useMutation, useSuspenseInfiniteQuery } from '@tanstack/react-query';
@@ -108,11 +110,11 @@ function BlockedUserListUnblockButton({
   displayName: string;
 }) {
   const { t } = useTranslation(['moderation', 'common']);
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const unblockUser = useMutation(useUnblockUserMutationOptions());
 
   const handleUnblock = async () => {
-    await confirmDialog.openAsync({
+    await confirmBottomSheet.openAsync({
       title: t('moderation:unblock.confirmTitle', { name: displayName }),
       description: t('moderation:unblock.confirmDescription'),
       confirmLabel: t('moderation:unblock.confirm'),
@@ -158,18 +160,14 @@ function BlockedUserListLoading() {
 }
 BlockedUserList.Loading = BlockedUserListLoading;
 
-BlockedUserList.Error = UserList.Error;
+function BlockedUserListError({ reset }: QueryErrorFallbackProps) {
+  return <QueryErrorFallback reset={reset} />;
+}
+BlockedUserList.Error = BlockedUserListError;
 
 function BlockedUserListEmpty() {
   const { t } = useTranslation('moderation');
 
-  return (
-    <UserList.Empty
-      icon={<FriendIllustration />}
-      title={t('blockedUsers.emptyTitle')}
-      description={t('blockedUsers.emptyDescription')}
-      testID="blocked-users-empty"
-    />
-  );
+  return <Result title={t('blockedUsers.emptyTitle')} testID="blocked-users-empty" />;
 }
 BlockedUserList.Empty = BlockedUserListEmpty;

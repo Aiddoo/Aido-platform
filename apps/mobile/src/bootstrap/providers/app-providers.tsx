@@ -9,6 +9,7 @@ import { NotificationProvider } from '@src/bootstrap/providers/notification-prov
 import { OnlineManagerProvider } from '@src/bootstrap/providers/online-manager-provider';
 import { PurchasesProvider } from '@src/bootstrap/providers/purchases-provider';
 import { QueryProvider } from '@src/bootstrap/providers/query-provider';
+import { SheetMascotProvider } from '@src/bootstrap/providers/sheet-mascot-provider';
 import { MutationErrorFeedback } from '@src/bootstrap/query/mutation-error-feedback';
 import { QueryErrorReport } from '@src/bootstrap/query/query-error-report';
 import { TodoDeletionFeedback } from '@src/features/planning/todo/components/todo-deletion-feedback';
@@ -129,13 +130,15 @@ export function AppProviders({ children, root }: AppProvidersProps) {
                               <ReservedRegionsProvider style={{ flex: 1 }}>
                                 {/* 이 경계가 그리면 내비게이터가 내려가 있어 문의는 화면 이동 대신 메일로 연다 */}
                                 <QueryErrorBoundary fallback={BootQueryErrorFallback}>
-                                  <RouteOverlayProvider>
-                                    <OfflineBanner />
-                                    {/* 배너가 상태 표시줄 inset을 차지하면 아래 화면은 남은 inset만 받는다 */}
-                                    <SafeAreaProvider style={{ flex: 1 }}>
-                                      {children}
-                                    </SafeAreaProvider>
-                                  </RouteOverlayProvider>
+                                  <SheetMascotProvider>
+                                    <RouteOverlayProvider>
+                                      <OfflineBanner />
+                                      {/* 배너가 상태 표시줄 inset을 차지하면 아래 화면은 남은 inset만 받는다 */}
+                                      <SafeAreaProvider style={{ flex: 1 }}>
+                                        {children}
+                                      </SafeAreaProvider>
+                                    </RouteOverlayProvider>
+                                  </SheetMascotProvider>
                                 </QueryErrorBoundary>
                               </ReservedRegionsProvider>
                             </NotificationProvider>

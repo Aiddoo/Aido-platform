@@ -9,12 +9,10 @@ import {
   IconButton,
   ListRow,
   Result,
-  SearchIllustration,
   Text,
   TextButton,
   VStack,
-  ScreenCenter,
-  useConfirmDialog,
+  useConfirmBottomSheet,
 } from '@src/shared/ui';
 import { ScrollView } from 'react-native';
 
@@ -44,13 +42,7 @@ export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
         {...TODO_SEARCH_SCROLL_PROPS}
         contentContainerStyle={TODO_SEARCH_EMPTY_CONTENT_STYLE}
       >
-        <ScreenCenter>
-          <Result
-            icon={<SearchIllustration />}
-            title={t('guide.title')}
-            description={t('guide.description')}
-          />
-        </ScreenCenter>
+        <Result placement="inline" title={t('guide.title')} description={t('guide.description')} />
       </ScrollView>
     );
   }
@@ -85,14 +77,14 @@ export function TodoRecentSearches({ onTermSelect }: TodoRecentSearchesProps) {
 
 function TodoRecentSearchesRemoveAll() {
   const { t } = useTranslation(['todoSearch', 'common']);
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const [_terms, { clearTerms }] = useTodoSearchHistory();
 
   const handleRemoveAll = async () => {
-    const isConfirmed = await confirmDialog.openAsync({
+    const isConfirmed = await confirmBottomSheet.openAsync({
       title: t('todoSearch:recent.removeAllTitle'),
       confirmLabel: t('common:actions.delete'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       cancelLabel: t('common:actions.cancel'),
     });
     if (isConfirmed) {

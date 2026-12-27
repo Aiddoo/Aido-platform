@@ -13,7 +13,7 @@ import {
   SettingsListGroup,
   Text,
   TextSkeleton,
-  useConfirmDialog,
+  useConfirmBottomSheet,
   VStack,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
@@ -126,13 +126,13 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
   const { mutateAsync: unlink, isPending: isUnlinking } = useMutation(
     useUnlinkAccountMutationOptions(),
   );
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
   const isLinked = LinkedAccountsPolicy.isProviderLinked(linkedAccounts, provider);
   const isPending = isLinking || isUnlinking;
   const isLastLoginMethod = LinkedAccountsPolicy.isLastLoginMethod(linkedAccounts, provider);
 
   const requestUnlink = async () => {
-    await confirmDialog.openAsync({
+    await confirmBottomSheet.openAsync({
       title: t('linkedAccounts.unlinkDialogTitle', {
         provider: t(getOAuthProviderLabelKey(provider)),
       }),

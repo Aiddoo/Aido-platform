@@ -4,13 +4,12 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   Button,
   CopyIcon,
-  FriendIllustration,
   HStack,
   Result,
   Text,
   TextButton,
   TextSkeleton,
-  useConfirmDialog,
+  useConfirmBottomSheet,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
@@ -34,10 +33,10 @@ export function MyInviteCode() {
   });
   const share = useMutation(useShareInviteMutationOptions());
   const rotate = useMutation(useRotateInviteCodeMutationOptions());
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
 
   const handleRotatePress = async () => {
-    await confirmDialog.openAsync({
+    await confirmBottomSheet.openAsync({
       title: t('myInvite.rotate.title'),
       description: t('myInvite.rotate.description'),
       cancelLabel: t('common:actions.cancel'),
@@ -128,7 +127,8 @@ function MyInviteCodeUnavailable() {
   return (
     <MyInviteCodeSurface className="min-h-[136px] justify-center">
       <Result
-        icon={<FriendIllustration size="block" />}
+        placement="inline"
+        pose="disconnected"
         title={t('myInvite.unavailable.title')}
         description={t('myInvite.unavailable.description')}
       />

@@ -6,7 +6,7 @@ const SCROLL_FADE_HEIGHT = 32;
 
 const SURFACE_BACKGROUND_CLASS_NAMES = {
   screen: 'bg-white',
-  sheet: 'bg-white dark:bg-gray-1',
+  sheet: 'bg-overlay',
 } as const;
 
 interface ScrollFadeProps extends Omit<

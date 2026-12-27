@@ -57,12 +57,7 @@ import { SettingsListGroup, SettingsScreenLayout } from '@src/shared/ui';
       <Row note={item} />
     </SettingsListGroup.Segment>
   )}
-  ListEmptyComponent={
-    <SettingsListGroup.Empty
-      icon={<MemoIllustration size="block" />}
-      title={t('voiceStorage.empty')}
-    />
-  }
+  ListEmptyComponent={<SettingsListGroup.Empty title={t('voiceStorage.empty')} />}
 />
 ```
 
@@ -162,7 +157,7 @@ import { SettingsListGroup, SettingsScreenLayout } from '@src/shared/ui';
 
 ### SettingsListGroup.Empty
 
-`Result` props와 같아요(`icon`, `title`, `description`, `testID`). 빈 목록을 점선 카드 안에 그려요.
+`Result` props와 같아요(`title`, `description`, `testID`). 빈 목록을 점선 카드 안에 그려요.
 
 ### SettingsListGroup.Value
 

@@ -1,6 +1,6 @@
 # AppToast
 
-HeroUI `Toast` 위에 Aido 스타일(글 길이만큼만 넓은 불투명 면, 선택적 버튼)을 입힌 토스트 본문입니다.
+HeroUI `Toast` 위에 Aido 스타일(글 길이만큼만 넓은 불투명 면, 선택적 버튼)을 입힌 토스트 본문입니다. 글자와 버튼은 `Toast.Title`(b2)·`.Description`(b4)·`.Action`에 그립니다.
 화면에서는 직접 쓰지 않고 `useAppToast()`로 띄웁니다.
 
 ## 사용법
@@ -27,9 +27,9 @@ toast.success(t('profile.tagCopied'), { description: t('profile.tagCopiedDescrip
 | `isMoved`     | `boolean`                                         | `false`     | 이미 보이다가 옮겨 온 토스트. 등장 움직임 없음 |
 | `toastProps`  | HeroUI `Toast` props                              | -           | HeroUI가 넘기는 값                             |
 
-`AppToast.Surface`는 HeroUI `Toast` 없이 같은 겉모습만 그립니다(`toastProps`·`isMoved` 대신 `onHide`). 띄우지 않고 보여 주기만 하는 새 기능 소개 장면이 씁니다.
+`AppToast.Surface`는 글자 없는 면입니다. HeroUI 글자 자리는 띄운 토스트 밖에서 오류를 던져, 띄우지 않고 보여 주기만 하는 새 기능 소개 장면은 이 면에 우리 `Text`를 얹습니다.
 
-성공은 아이콘 없이 글만 보입니다. 안 됐거나 사용자가 할 일이 남았을 때만 아이콘을 둡니다.
+성공은 아이콘 없이 글만 보입니다. 안 됐거나 사용자가 할 일이 남았을 때만 같은 느낌표 아이콘(`danger-soft-foreground`)을 둡니다.
 
 ## 표시 시간
 

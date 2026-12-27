@@ -34,7 +34,7 @@ function TodoReportBottomSheetError({ reset }: QueryErrorFallbackProps) {
     <BottomSheet isOpen={sheet.isOpen} onOpenChange={sheet.onOpenChange}>
       <QueryErrorFallback
         reset={reset}
-        illustrationSize="block"
+        placement="inline"
         onInquiry={(href) => sheet.close({ type: 'dismiss-to', href })}
       />
     </BottomSheet>

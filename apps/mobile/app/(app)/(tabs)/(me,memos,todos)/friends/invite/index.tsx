@@ -60,15 +60,10 @@ export default function MyInviteScreen() {
           <ReadableContent className="px-4 pt-2 pb-8">
             <VStack gap={20}>
               <Box className="min-h-[168px] overflow-hidden rounded-3xl bg-highlight px-5 pt-5.5 pb-5">
-                {/* 고양이를 먼저 그려 글자 아래에 깔고, 제목은 고양이가 보이는 폭(98pt)만큼 비켜 선다 */}
-                <Mascot
-                  name="catHi"
-                  size={136}
-                  contentFit="cover"
-                  className="absolute -right-[18px] -bottom-[30px]"
-                />
+                {/* 고양이를 먼저 그려 글자 아래에 깔고, 제목은 고양이 폭만큼 비켜 선다 */}
+                <Mascot pose="seated" className="absolute right-4 bottom-4 h-24" />
 
-                <Text size="t2" weight="bold" className="mr-24.5">
+                <Text size="t2" weight="bold" className="mr-25">
                   {t('myInvite.heroTitle')}
                 </Text>
               </Box>
@@ -160,9 +155,7 @@ function MyInviteScreenError({ error, reset }: QueryErrorFallbackProps) {
   }
 
   return (
-    <Box className="min-h-[320px] justify-center">
-      <QueryErrorFallback title={t('result.loadFailed.title')} reset={reset} />
-    </Box>
+    <QueryErrorFallback placement="inline" title={t('result.loadFailed.title')} reset={reset} />
   );
 }
 MyInviteScreen.Error = MyInviteScreenError;

@@ -1,7 +1,7 @@
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, QueryErrorFallback, Result, Text, TodoIllustration } from '@src/shared/ui';
+import { Box, QueryErrorFallback, Result, Text, Button } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
@@ -64,31 +64,27 @@ export function AddTodoRequestEntry() {
       </Box>
     ))
     .with('error', () => (
-      <Box className="px-4 py-2">
-        <QueryErrorFallback
-          title={t('widget:entry.loadError')}
-          illustrationSize="block"
-          reset={() => categories.refetch()}
-        />
-      </Box>
+      <QueryErrorFallback
+        placement="inline"
+        title={t('widget:entry.loadError')}
+        reset={() => categories.refetch()}
+      />
     ))
     .with('empty', () => (
-      <Box className="px-4 py-2">
-        <Result
-          icon={<TodoIllustration size="block" />}
-          title={t('widget:entry.emptyCategory')}
-          button={
-            <Result.Button
-              onPress={() => {
-                setAction(undefined);
-                router.navigate('/settings/category-settings');
-              }}
-            >
-              {t('widget:entry.manageCategories')}
-            </Result.Button>
-          }
-        />
-      </Box>
+      <Result
+        placement="inline"
+        title={t('widget:entry.emptyCategory')}
+        button={
+          <Button
+            onPress={() => {
+              setAction(undefined);
+              router.navigate('/settings/category-settings');
+            }}
+          >
+            {t('widget:entry.manageCategories')}
+          </Button>
+        }
+      />
     ))
     .with('idle', () => null)
     .exhaustive();

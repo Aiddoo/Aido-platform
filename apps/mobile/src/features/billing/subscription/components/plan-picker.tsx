@@ -143,6 +143,7 @@ PlanPicker.Loading = PlanPickerLoading;
 function PlanPickerError({ error, reset }: QueryErrorFallbackProps) {
   return (
     <SubscriptionResult.Failure
+      placement="inline"
       failure={getSubscriptionLoadFailure('plans', error)}
       onRetry={reset}
     />
@@ -268,6 +269,7 @@ function StoreUnavailableFailure({
 
   return (
     <SubscriptionResult.Failure
+      placement="inline"
       failure={getSubscriptionStoreUnavailableFailure(unavailable)}
       onRetry={onRetry}
     />

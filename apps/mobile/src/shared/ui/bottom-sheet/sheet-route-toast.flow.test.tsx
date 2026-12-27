@@ -11,7 +11,7 @@ import { router, useNavigation } from 'expo-router';
 import type { ReactElement } from 'react';
 import { Text, View } from 'react-native';
 
-import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
+import { ConfirmBottomSheet } from '../confirm-bottom-sheet/confirm-bottom-sheet';
 import { useOpenSheet } from '../overlay/use-open-sheet';
 import { useAppToast } from '../toast/use-app-toast';
 import { BottomSheet } from './bottom-sheet';
@@ -32,9 +32,11 @@ async function renderSheetRoute(route: ReactElement) {
 function createRouteSheet() {
   let toast: ReturnType<typeof useAppToast> | undefined;
   let openSheet: ReturnType<typeof useOpenSheet> | undefined;
+  let routeSheet: ReturnType<typeof useSheetRoute> | undefined;
 
   function RouteSheet() {
     const sheet = useSheetRoute('/feed');
+    routeSheet = sheet;
     toast = useAppToast();
     openSheet = useOpenSheet();
 
@@ -45,7 +47,12 @@ function createRouteSheet() {
     );
   }
 
-  return { RouteSheet, getToast: () => toast, getOpenSheet: () => openSheet };
+  return {
+    RouteSheet,
+    getToast: () => toast,
+    getOpenSheet: () => openSheet,
+    getSheet: () => routeSheet,
+  };
 }
 
 /** 링크가 시트 위에 화면을 쌓았다가 그 화면을 닫는 스택. focus만 바뀌고 시트 route는 마운트된 채 남는다 */
@@ -101,6 +108,26 @@ describe('시트 위에 다른 화면이 쌓일 때', () => {
     // Then
     expect(router.back).toHaveBeenCalledTimes(1);
   });
+
+  it('덮여 내려간 사이 기다리던 일이 끝나 닫기로 한 시트는 돌아와도 다시 열지 않고 떠난다', async () => {
+    // Given
+    const { returnToRoute } = coverRoute();
+    const { RouteSheet, getSheet } = createRouteSheet();
+    await renderSheetRoute(<RouteSheet />);
+    await act(async () => dismissTopSheetByUser());
+
+    // When
+    await act(async () => getSheet()?.close());
+
+    // Then
+    expect(router.back).not.toHaveBeenCalled();
+
+    // When
+    await act(async () => returnToRoute());
+
+    // Then
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('시트 route 토스트', () => {
@@ -142,15 +169,16 @@ describe('시트 route 토스트', () => {
     ).not.toHaveLength(0);
   });
 
-  it('route가 그린 확인 다이얼로그가 성공 토스트를 띄우고 떠나면 토스트를 route 안에 그리지 않고 루트에 띄운다', async () => {
+  it('route가 그린 확인 시트가 성공 토스트를 띄우고 떠나면 토스트를 route 안에 그리지 않고 루트에 띄운다', async () => {
     // Given
-    function BlockDialogRoute() {
-      const dialog = useSheetRoute('/feed');
+    function BlockSheetRoute() {
+      const sheet = useSheetRoute('/feed');
       const toast = useAppToast();
 
       return (
-        <ConfirmDialog
-          isOpen={dialog.isOpen}
+        <ConfirmBottomSheet
+          isOpen={sheet.isOpen}
+          onOpenChange={sheet.onOpenChange}
           title="차단할까요?"
           cancelLabel="취소"
           confirmLabel="차단하기"
@@ -158,11 +186,11 @@ describe('시트 route 토스트', () => {
           onConfirm={async () => {
             toast.success('차단했어요');
           }}
-          onFinish={() => dialog.exit()}
+          onFinish={() => sheet.close()}
         />
       );
     }
-    await renderSheetRoute(<BlockDialogRoute />);
+    await renderSheetRoute(<BlockSheetRoute />);
 
     // When
     await fireEvent.press(await screen.findByTestId('block-confirm'));

@@ -18,9 +18,7 @@ import {
   TextSkeleton,
   VStack,
   type QueryErrorFallbackProps,
-  useConfirmDialog,
-  ScreenCenter,
-  MemoIllustration,
+  useConfirmBottomSheet,
   QueryErrorFallback,
 } from '@src/shared/ui';
 import { range } from 'es-toolkit';
@@ -89,11 +87,7 @@ function VoiceNoteDraftListAll() {
           <VoiceNoteDraftList.Item note={item} />
         </Box>
       )}
-      ListEmptyComponent={
-        <ScreenCenter>
-          <Result icon={<MemoIllustration />} title={t('drafts.empty')} />
-        </ScreenCenter>
-      }
+      ListEmptyComponent={<Result title={t('drafts.empty')} />}
       contentContainerStyle={notes.length === 0 ? { flexGrow: 1 } : styles.allContent}
       contentInsetAdjustmentBehavior="automatic"
     />
@@ -196,11 +190,7 @@ VoiceNoteDraftList.Loading = VoiceNoteDraftListLoading;
 function VoiceNoteDraftListError({ reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation('voiceNote');
 
-  return (
-    <ScreenCenter>
-      <QueryErrorFallback title={t('drafts.loadFailed')} reset={reset} />
-    </ScreenCenter>
-  );
+  return <QueryErrorFallback title={t('drafts.loadFailed')} reset={reset} />;
 }
 VoiceNoteDraftList.Error = VoiceNoteDraftListError;
 
@@ -210,14 +200,14 @@ function useSuspenseDeleteVoiceNoteDraft(note: VoiceNote) {
   const { trackEvent } = useTrack();
   const accountId = useSuspenseMyAccountId();
   const storage = useVoiceNoteStorageService();
-  const confirmDialog = useConfirmDialog();
+  const confirmBottomSheet = useConfirmBottomSheet();
 
   return async () => {
-    const isConfirmed = await confirmDialog.openAsync({
+    const isConfirmed = await confirmBottomSheet.openAsync({
       title: t('result.deleteTitle'),
       description: t('result.deleteDescription'),
       confirmLabel: t('common:actions.delete'),
-      confirmColor: 'danger',
+      confirmVariant: 'danger',
       cancelLabel: t('common:actions.cancel'),
     });
     if (isConfirmed) {

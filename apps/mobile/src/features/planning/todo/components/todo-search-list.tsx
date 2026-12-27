@@ -14,9 +14,7 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
-  SearchIllustration,
   Text,
-  ScreenCenter,
 } from '@src/shared/ui';
 import { useMutation, useSuspenseInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { compact, noop, range } from 'es-toolkit';
@@ -233,9 +231,7 @@ function TodoSearchListError({ reset }: QueryErrorFallbackProps) {
       {...TODO_SEARCH_SCROLL_PROPS}
       contentContainerStyle={TODO_SEARCH_EMPTY_CONTENT_STYLE}
     >
-      <ScreenCenter>
-        <QueryErrorFallback title={t('loadError')} reset={reset} />
-      </ScreenCenter>
+      <QueryErrorFallback placement="inline" title={t('loadError')} reset={reset} />
     </ScrollView>
   );
 }
@@ -245,13 +241,11 @@ function TodoSearchListEmpty({ term }: { term: string }) {
   const { t } = useTranslation('todoSearch');
 
   return (
-    <ScreenCenter>
-      <Result
-        icon={<SearchIllustration />}
-        title={t('empty.title', { term })}
-        description={t('empty.description')}
-      />
-    </ScreenCenter>
+    <Result
+      placement="inline"
+      title={t('empty.title', { term })}
+      description={t('empty.description')}
+    />
   );
 }
 TodoSearchList.Empty = TodoSearchListEmpty;

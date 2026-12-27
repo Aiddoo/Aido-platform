@@ -11,7 +11,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { AccountActionButtons } from './account-action-buttons';
 
 describe('AccountActionButtons', () => {
-  it('소셜 계정 탈퇴가 실패하면 확인 다이얼로그를 남겨 다시 누르거나 취소할 수 있다', async () => {
+  it('소셜 계정 탈퇴가 실패하면 확인 시트를 남겨 다시 누르거나 취소할 수 있다', async () => {
     // Given
     const httpClient = createHttpClientStub();
     httpClient.delete.mockRejectedValue(new NetworkError());
@@ -26,7 +26,7 @@ describe('AccountActionButtons', () => {
       </MyPageMenuNavigationProvider>,
       { di, withOverlay: true },
     );
-    // 누른 동작은 다이얼로그의 답을 기다리는 동안 끝나지 않는다
+    // 누른 동작은 확인 시트의 답을 기다리는 동안 끝나지 않는다
     const opening = fireEvent.press(screen.getByRole('button', { name: '탈퇴하기' }));
     await screen.findByText('탈퇴할까요?');
 

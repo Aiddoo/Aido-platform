@@ -364,9 +364,7 @@ SettingsListGroup.Custom = SettingsListGroupCustom;
 function SettingsListGroupError({ reset }: QueryErrorFallbackProps) {
   return (
     <SettingsListGroup>
-      <SettingsListGroup.Custom>
-        <QueryErrorFallback className="py-4" illustrationSize="block" reset={reset} />
-      </SettingsListGroup.Custom>
+      <QueryErrorFallback placement="inline" reset={reset} />
     </SettingsListGroup>
   );
 }
@@ -374,8 +372,8 @@ SettingsListGroup.Error = SettingsListGroupError;
 
 function SettingsListGroupEmpty(props: ComponentProps<typeof Result>) {
   return (
-    <Box className="rounded-3xl border border-dashed border-separator bg-surface px-5 py-7">
-      <Result {...props} />
+    <Box className="rounded-3xl border border-dashed border-separator bg-surface">
+      <Result placement="inline" {...props} />
     </Box>
   );
 }

@@ -129,7 +129,7 @@ route 파일이 화면을 조립한다. 제목, 경계, 문구, `Spacing`, `matc
 | 키보드 내리기        | 화면·시트가 바뀌어도 키보드가 남지 않음 | `useDismissKeyboard()`(keyboard-controller, 실패는 로그). 시트가 열리고 닫힐 때는 시트 부품이 내린다                                                             |
 | 다음·완료 키, 입력값 | 다음 칸·제출, 맞는 키보드               | `returnKeyType`, `onSubmitEditing`, `setFocus`, `keyboardType`, `textContentType`                                                                                |
 | 검증·저장 실패       | 틀린 칸 포커스, 글자 유지               | `Controller`의 `field.ref`, `isPending`, 초안                                                                                                                    |
-| 뒤로 가기            | 작성 중 글자를 잃지 않음                | 초안 또는 확인 다이얼로그                                                                                                                                        |
+| 뒤로 가기            | 작성 중 글자를 잃지 않음                | 초안 또는 확인 시트                                                                                                                                              |
 | 큰 글꼴·작은 화면    | 주 버튼에 닿음, 짧은 라벨 한 줄         | 스크롤 틀, 고정 높이 컨트롤, `numberOfLines`                                                                                                                     |
 
 구조를 고치다 사용성이 나빠지면 구조를 양보한다.

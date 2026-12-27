@@ -34,7 +34,6 @@ const FRIEND_TODO_ID = 31;
 const FRIEND_TODOS_PATH = `v1/todos/friends/${FRIEND_ID}`;
 const FRIEND_COOLDOWN_PATH = `v1/nudges/remind/cooldown/${FRIEND_ID}`;
 const TODO_NUDGE_PLACEHOLDER = '(선택) 네 속도로 해도 괜찮아. 응원할게!';
-const REMIND_PROMPT = '콕 눌러 오늘의 시작을 응원해보세요';
 
 function createFriendServer({
   friendTodos,
@@ -114,11 +113,11 @@ describe('친구 피드의 콕', () => {
     // Given
     const httpClient = createFriendServer({ friendTodos: [] });
     await renderFriendFeed(httpClient);
-    expect(await screen.findByText(REMIND_PROMPT)).toBeOnTheScreen();
-    await waitFor(() => expect(screen.getByRole('button', { name: '콕 찌르기' })).toBeEnabled());
+    const button = await screen.findByRole('button', { name: '콕 찌르기' });
+    await waitFor(() => expect(button).toBeEnabled());
 
     // When
-    await fireEvent.press(screen.getByRole('button', { name: '콕 찌르기' }));
+    await fireEvent.press(button);
 
     // Then
     expect(router.push).toHaveBeenCalledTimes(1);

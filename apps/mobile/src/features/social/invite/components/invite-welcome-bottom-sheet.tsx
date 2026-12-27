@@ -122,7 +122,7 @@ function InviteWelcomeBottomSheetError({
   reset,
   onInquiry,
 }: QueryErrorFallbackProps & { onInquiry: (href: Href) => void }) {
-  return <QueryErrorFallback reset={reset} illustrationSize="block" onInquiry={onInquiry} />;
+  return <QueryErrorFallback reset={reset} placement="inline" onInquiry={onInquiry} />;
 }
 InviteWelcomeBottomSheet.Error = InviteWelcomeBottomSheetError;
 
@@ -311,7 +311,7 @@ function WelcomeCat() {
       <FishBone progress={progress} x={80} y={-26} rotate={30} />
       <FishBone progress={progress} x={-86} y={10} rotate={-70} />
       <FishBone progress={progress} x={84} y={14} rotate={60} />
-      <Mascot name="catHi" size={140} isCentered />
+      <Mascot pose="seated" className="h-32" />
     </Box>
   );
 }
