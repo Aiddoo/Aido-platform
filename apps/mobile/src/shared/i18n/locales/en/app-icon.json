@@ -15,9 +15,9 @@
     "changeProfileImage": "Change profile image",
     "label": "Home screen icon"
   },
-  "restartDialog": {
+  "changeDialog": {
     "title": "Change the app icon?",
-    "description": "Changing the icon will restart the app.",
+    "description": "You'll see the new icon after you leave the app.",
     "confirm": "Change"
   },
   "loadError": "Couldn't load app icons",

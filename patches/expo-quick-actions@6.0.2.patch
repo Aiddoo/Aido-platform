@@ -1,12 +1,494 @@
+diff --git a/android/src/main/java/expo/modules.quickactions/AppIconChoice.kt b/android/src/main/java/expo/modules.quickactions/AppIconChoice.kt
+new file mode 100644
+index 0000000..edff53d
+--- /dev/null
++++ b/android/src/main/java/expo/modules.quickactions/AppIconChoice.kt
+@@ -0,0 +1,39 @@
++package expo.modules.quickactions
++
++/**
++ * Picks the one launcher component to keep. Several can be enabled because older versions forgot
++ * the previous icon when the process died.
++ */
++internal fun resolveChosenComponent(
++  enabled: List<String>,
++  mainActivity: String,
++  savedChoice: String?,
++  taskComponents: Set<String>
++): String {
++  return when {
++    enabled.size == 1 -> enabled.single()
++    savedChoice != null && savedChoice in enabled -> savedChoice
++    // Older versions disabled MainActivity for every alternate icon, so an enabled one is the choice
++    mainActivity in enabled -> mainActivity
++    // Nothing recorded which alias came last. Keep the one the person opened the app with
++    else -> enabled.firstOrNull { it in taskComponents } ?: enabled.firstOrNull() ?: mainActivity
++  }
++}
++
++/**
++ * Android removes a running task when the component that started it, or its activity class, gets
++ * disabled. While the app is on screen those components have to stay.
++ */
++internal fun findComponentsToDisable(
++  enabled: List<String>,
++  chosen: String,
++  mainActivity: String,
++  taskComponents: Set<String>,
++  isOnScreen: Boolean
++): List<String> {
++  val others = enabled.filter { it != chosen }
++  if (!isOnScreen) {
++    return others
++  }
++  return others.filter { it != mainActivity && it !in taskComponents }
++}
+diff --git a/android/src/main/java/expo/modules.quickactions/AppIconCleanupListener.kt b/android/src/main/java/expo/modules.quickactions/AppIconCleanupListener.kt
+new file mode 100644
+index 0000000..50f4a1d
+--- /dev/null
++++ b/android/src/main/java/expo/modules.quickactions/AppIconCleanupListener.kt
+@@ -0,0 +1,79 @@
++package expo.modules.quickactions
++
++import android.app.Activity
++import android.app.ActivityManager
++import android.app.Application
++import android.os.Bundle
++import android.os.Handler
++import android.os.Looper
++import android.util.Log
++import expo.modules.core.interfaces.ApplicationLifecycleListener
++import java.util.concurrent.Executors
++
++private const val BACKGROUND_CHECK_DELAY_MS = 500L
++
++/** Leaves one launcher icon: what is safe when an activity opens, the rest once the app is left. */
++class AppIconCleanupListener : ApplicationLifecycleListener, Application.ActivityLifecycleCallbacks {
++  private val handler = Handler(Looper.getMainLooper())
++  private val executor = Executors.newSingleThreadExecutor()
++  private lateinit var application: Application
++
++  private val cleanUpIfLeft = Runnable {
++    runSafely {
++      if (isLeft()) {
++        AppIconComponents(application).disableOthers(isOnScreen = false)
++      }
++    }
++  }
++
++  override fun onCreate(application: Application) {
++    this.application = application
++    application.registerActivityLifecycleCallbacks(this)
++  }
++
++  override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
++    runSafely { AppIconComponents(application).disableOthers(isOnScreen = true) }
++  }
++
++  override fun onActivityStarted(activity: Activity) {
++    handler.removeCallbacks(cleanUpIfLeft)
++  }
++
++  override fun onActivityStopped(activity: Activity) {
++    handler.removeCallbacks(cleanUpIfLeft)
++    handler.postDelayed(cleanUpIfLeft, BACKGROUND_CHECK_DELAY_MS)
++  }
++
++  override fun onActivityResumed(activity: Activity) = Unit
++
++  override fun onActivityPaused(activity: Activity) = Unit
++
++  override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
++
++  override fun onActivityDestroyed(activity: Activity) = Unit
++
++  private fun runSafely(cleanUp: () -> Unit) {
++    executor.execute {
++      try {
++        cleanUp()
++      } catch (e: Exception) {
++        Log.e("ExpoAppIcon", "Error cleaning up launcher icons", e)
++      }
++    }
++  }
++
++  /**
++   * A cached process has nothing visible and no foreground service. A locked screen does not count
++   * as cached. Another app on top of our task (camera, file picker) means the person comes back.
++   */
++  private fun isLeft(): Boolean {
++    val process = ActivityManager.RunningAppProcessInfo()
++    ActivityManager.getMyMemoryState(process)
++    if (process.importance < ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED) {
++      return false
++    }
++    return application.getOwnTasks().all { task ->
++      task.topActivity.let { it == null || it.packageName == application.packageName }
++    }
++  }
++}
+diff --git a/android/src/main/java/expo/modules.quickactions/AppIconComponents.kt b/android/src/main/java/expo/modules.quickactions/AppIconComponents.kt
+new file mode 100644
+index 0000000..0ce1027
+--- /dev/null
++++ b/android/src/main/java/expo/modules.quickactions/AppIconComponents.kt
+@@ -0,0 +1,100 @@
++package expo.modules.quickactions
++
++import android.app.ActivityManager
++import android.content.ComponentName
++import android.content.Context
++import android.content.pm.ActivityInfo
++import android.content.pm.PackageManager
++
++private const val ICON_PREFIX = "expo_ic_"
++private const val PREFERENCES_NAME = "expo.modules.quickactions.appicon"
++private const val CHOSEN_COMPONENT_KEY = "chosenComponent"
++
++internal fun Context.getOwnTasks(): List<ActivityManager.RecentTaskInfo> {
++  val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
++  return activityManager.appTasks.mapNotNull { task ->
++    try {
++      task.taskInfo
++    } catch (e: IllegalArgumentException) {
++      // The task ended after it was listed
++      null
++    }
++  }
++}
++
++/** The launcher components declared in the manifest: MainActivity and its icon aliases. */
++internal class AppIconComponents(private val context: Context) {
++  companion object {
++    // setIcon runs on the JS thread and the cleanup on its own
++    private val lock = Any()
++  }
++
++  private val packageManager = context.packageManager
++  private val mainActivity = context.packageName + ".MainActivity"
++  private val preferences
++    get() = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
++
++  fun choose(iconName: String?) = synchronized(lock) {
++    val chosen = if (iconName == null) mainActivity else mainActivity + ICON_PREFIX + iconName
++    require(getDeclared().any { it.name == chosen }) { "$chosen is not declared in the manifest" }
++
++    // The old component goes later, so the choice has to outlive this process
++    preferences.edit().putString(CHOSEN_COMPONENT_KEY, chosen).commit()
++    setEnabled(chosen, true)
++    disableOthers(isOnScreen = true)
++  }
++
++  fun getChosenIconName(): String = synchronized(lock) {
++    val chosen = resolveChosen(getEnabled())
++    if (chosen == mainActivity) "Default" else chosen.removePrefix(mainActivity + ICON_PREFIX)
++  }
++
++  fun disableOthers(isOnScreen: Boolean) = synchronized(lock) {
++    val enabled = getEnabled()
++    if (enabled.size > 1) {
++      findComponentsToDisable(
++        enabled,
++        resolveChosen(enabled),
++        mainActivity,
++        getTaskComponents(),
++        isOnScreen
++      ).forEach { setEnabled(it, false) }
++    }
++  }
++
++  private fun resolveChosen(enabled: List<String>): String {
++    val savedChoice = preferences.getString(CHOSEN_COMPONENT_KEY, null)
++    return resolveChosenComponent(enabled, mainActivity, savedChoice, getTaskComponents())
++  }
++
++  private fun getDeclared(): List<ActivityInfo> {
++    val flags = PackageManager.GET_ACTIVITIES or PackageManager.MATCH_DISABLED_COMPONENTS
++    val activities = packageManager.getPackageInfo(context.packageName, flags).activities.orEmpty()
++    return activities.filter {
++      it.name == mainActivity || it.name.startsWith(mainActivity + ICON_PREFIX)
++    }
++  }
++
++  private fun getEnabled(): List<String> = getDeclared().filter {
++    when (packageManager.getComponentEnabledSetting(ComponentName(context.packageName, it.name))) {
++      PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
++      PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> it.enabled
++      else -> false
++    }
++  }.map { it.name }
++
++  private fun getTaskComponents(): Set<String> =
++    context.getOwnTasks().mapNotNull { it.baseIntent.component?.className }.toSet()
++
++  private fun setEnabled(component: String, isEnabled: Boolean) {
++    packageManager.setComponentEnabledSetting(
++      ComponentName(context.packageName, component),
++      if (isEnabled) {
++        PackageManager.COMPONENT_ENABLED_STATE_ENABLED
++      } else {
++        PackageManager.COMPONENT_ENABLED_STATE_DISABLED
++      },
++      PackageManager.DONT_KILL_APP
++    )
++  }
++}
+diff --git a/android/src/main/java/expo/modules.quickactions/AppIconPackage.kt b/android/src/main/java/expo/modules.quickactions/AppIconPackage.kt
+index 3f2faca..eb78f17 100644
+--- a/android/src/main/java/expo/modules.quickactions/AppIconPackage.kt
++++ b/android/src/main/java/expo/modules.quickactions/AppIconPackage.kt
+@@ -1,11 +1,11 @@
+ package expo.modules.quickactions
+ 
+ import android.content.Context
++import expo.modules.core.interfaces.ApplicationLifecycleListener
+ import expo.modules.core.interfaces.Package
+-import expo.modules.core.interfaces.ReactActivityLifecycleListener
+ 
+ class AppIconPackage : Package {
+-    override fun createReactActivityLifecycleListeners(activityContext: Context): List<ReactActivityLifecycleListener> {
+-        return listOf(ExpoAppIconReactActivityLifecycleListener())
++    override fun createApplicationLifecycleListeners(context: Context): List<ApplicationLifecycleListener> {
++        return listOf(AppIconCleanupListener())
+     }
+ }
 diff --git a/android/src/main/java/expo/modules.quickactions/ExpoAppIconModule.kt b/android/src/main/java/expo/modules.quickactions/ExpoAppIconModule.kt
+index 4db980e..2f2c245 100644
 --- a/android/src/main/java/expo/modules.quickactions/ExpoAppIconModule.kt
 +++ b/android/src/main/java/expo/modules.quickactions/ExpoAppIconModule.kt
-@@ -21,7 +21,7 @@
+@@ -1,19 +1,11 @@
+ package expo.modules.quickactions
+ 
+-import android.content.ComponentName
+ import android.content.Context
+-import android.content.pm.PackageManager
+ import android.util.Log
+ import expo.modules.kotlin.modules.Module
+ import expo.modules.kotlin.modules.ModuleDefinition
+ 
+ class ExpoAppIconModule : Module() {
+-  companion object {
+-    private const val TAG = "ExpoAppIcon"
+-    private const val MAIN_ACTIVITY_ALIAS = ".MainActivity"
+-    private const val ICON_PREFIX = "expo_ic_"
+-  }
+-
+   override fun definition() = ModuleDefinition {
+     Name("ExpoAppIcon")
+ 
+@@ -21,73 +13,21 @@ class ExpoAppIconModule : Module() {
        "isSupported" to true
      )
  
 -    Function("setIcon") { iconName: String? ->
+-      val mainActivityAlias = context.packageName + MAIN_ACTIVITY_ALIAS
+-      val currentIcon = if (SharedObject.icon.isNotEmpty()) SharedObject.icon else mainActivityAlias
+-
 +    Function<Any?, String?>("setIcon") { iconName ->
-       val mainActivityAlias = context.packageName + MAIN_ACTIVITY_ALIAS
-       val currentIcon = if (SharedObject.icon.isNotEmpty()) SharedObject.icon else mainActivityAlias
+       try {
+-      if (iconName == null) {
+-        disableIcon(currentIcon)
+-        enableIcon(mainActivityAlias)
+-        SharedObject.icon = ""
+-        return@Function null
+-      } else {
+-        val newIcon = mainActivityAlias + ICON_PREFIX + iconName
+-        SharedObject.packageName = context.packageName
+-        SharedObject.pm = packageManager
+-
+-        enableIcon(newIcon)
+-        disableIcon(currentIcon)
+-        SharedObject.classesToKill.add(currentIcon)
+-        SharedObject.icon = newIcon
+-
+-        return@Function iconName
+-      }
++        AppIconComponents(context).choose(iconName)
++        iconName
+       } catch (e: Exception) {
+-      return@Function false
++        Log.e("ExpoAppIcon", "Error changing app icon", e)
++        false
+       }
+     }
  
+     AsyncFunction("getIcon") {
+-      val currentIcon = findEnabledAlias() ?: (context.packageName + MAIN_ACTIVITY_ALIAS)
+-      val iconSuffix = currentIcon.substringAfter(MAIN_ACTIVITY_ALIAS, "Default")
+-      return@AsyncFunction if (iconSuffix.isBlank()) "Default" else iconSuffix.removePrefix(ICON_PREFIX)
++      return@AsyncFunction AppIconComponents(context).getChosenIconName()
+     }
+   }
+ 
+   private val context: Context
+     get() = requireNotNull(appContext.reactContext) { "React Application Context is null" }
+-
+-  private val packageManager: PackageManager
+-    get() = requireNotNull(context.packageManager) { "Package Manager is null" }
+-
+-  private fun enableIcon(alias: String) {
+-    packageManager.setComponentEnabledSetting(
+-      ComponentName(context.packageName, alias),
+-      PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+-      PackageManager.DONT_KILL_APP
+-    )
+-  }
+-
+-  private fun disableIcon(alias: String) {
+-    packageManager.setComponentEnabledSetting(
+-      ComponentName(context.packageName, alias),
+-      PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+-      PackageManager.DONT_KILL_APP
+-    )
+-  }
+-
+-  private fun findEnabledAlias(): String? {
+-    return try {
+-      val activities = packageManager.getPackageInfo(context.packageName, PackageManager.GET_ACTIVITIES).activities
+-      activities?.firstOrNull {
+-        packageManager.getComponentEnabledSetting(
+-          ComponentName(context.packageName, it.name)
+-        ) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+-      }?.name
+-    } catch (e: Exception) {
+-      Log.e(TAG, "Error getting current icon", e)
+-      null
+-    }
+-  }
+ }
+diff --git a/android/src/main/java/expo/modules.quickactions/ExpoAppIconReactActivityLifecycleListener.kt b/android/src/main/java/expo/modules.quickactions/ExpoAppIconReactActivityLifecycleListener.kt
+deleted file mode 100644
+index 99c876c..0000000
+--- a/android/src/main/java/expo/modules.quickactions/ExpoAppIconReactActivityLifecycleListener.kt
++++ /dev/null
+@@ -1,129 +0,0 @@
+-package expo.modules.quickactions
+-
+-import android.app.Activity
+-import android.app.ActivityManager
+-import android.content.ComponentName
+-import android.content.Context
+-import android.content.pm.PackageManager
+-import android.os.Handler
+-import android.os.Looper
+-import android.util.Log
+-import expo.modules.core.interfaces.ReactActivityLifecycleListener
+-
+-object SharedObject {
+-    var packageName: String = ""
+-    var classesToKill = arrayListOf<String>()
+-    var icon: String = ""
+-    var pm: PackageManager? = null
+-}
+-
+-class ExpoAppIconReactActivityLifecycleListener : ReactActivityLifecycleListener {
+-
+-    companion object {
+-        private const val TAG = "ExpoAppIcon"
+-        private const val BACKGROUND_CHECK_DELAY = 500L
+-    }
+-
+-    private val handler = Handler(Looper.getMainLooper())
+-    private var isChangingIcon = false
+-    private var isPaused = false
+-
+-    override fun onPause(activity: Activity) {
+-        Log.d(TAG, "onPause triggered for ${activity.localClassName}")
+-        isPaused = true
+-
+-        handler.postDelayed({
+-            if (isPaused && isAppInBackground(activity)) {
+-                Log.d(TAG, "App is in the background; applying icon change")
+-                applyIconChange()
+-            } else {
+-                Log.d(TAG, "App did not transition to background; skipping icon change")
+-            }
+-        }, BACKGROUND_CHECK_DELAY)
+-    }
+-
+-    override fun onResume(activity: Activity) {
+-        Log.d(TAG, "onResume triggered for ${activity.localClassName}")
+-        isPaused = false
+-    }
+-
+-    private fun isAppInBackground(activity: Activity): Boolean {
+-        val manager = activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+-        val runningProcesses = manager.runningAppProcesses ?: return false
+-        val importanceLevel = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+-            ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED
+-        } else {
+-            ActivityManager.RunningAppProcessInfo.IMPORTANCE_BACKGROUND
+-        }
+-        return runningProcesses.any {
+-            it.processName == activity.packageName && it.importance >= importanceLevel
+-        }
+-    }
+-
+-    private fun applyIconChange() {
+-        if (isChangingIcon) {
+-            Log.d(TAG, "Icon change already in progress; skipping")
+-            return
+-        }
+-        isChangingIcon = true
+-
+-        val currentIcon = SharedObject.icon
+-        if (currentIcon.isEmpty()) {
+-            isChangingIcon = false
+-            return
+-        }
+-
+-        val pm = SharedObject.pm ?: run {
+-            Log.e(TAG, "PackageManager is null; cannot change icon.")
+-            isChangingIcon = false
+-            return
+-        }
+-        val newComponent = ComponentName(SharedObject.packageName, currentIcon)
+-        if (!doesComponentExist(newComponent, pm)) {
+-            Log.e(TAG, "Component not found in the manifest: $currentIcon. Skipping icon change.")
+-            isChangingIcon = false
+-            return
+-        }
+-
+-        SharedObject.classesToKill.forEach { componentName ->
+-            if (componentName != currentIcon) {
+-                try {
+-                    pm.setComponentEnabledSetting(
+-                        ComponentName(SharedObject.packageName, componentName),
+-                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+-                        PackageManager.DONT_KILL_APP
+-                    )
+-                } catch (e: Exception) {
+-                    Log.e(TAG, "Error disabling component: $componentName", e)
+-                }
+-            }
+-        }
+-        SharedObject.classesToKill.clear()
+-
+-        try {
+-            pm.setComponentEnabledSetting(
+-                newComponent,
+-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+-                PackageManager.DONT_KILL_APP
+-            )
+-            Log.d(TAG, "Successfully changed app icon to: $currentIcon")
+-        } catch (e: Exception) {
+-            Log.e(TAG, "Error enabling component: $currentIcon", e)
+-        } finally {
+-            isChangingIcon = false
+-        }
+-    }
+-
+-    private fun doesComponentExist(component: ComponentName, pm: PackageManager): Boolean {
+-        return try {
+-            val packageInfo = pm.getPackageInfo(
+-                SharedObject.packageName,
+-                PackageManager.GET_ACTIVITIES or PackageManager.GET_DISABLED_COMPONENTS
+-            )
+-            packageInfo.activities?.any { it.name == component.className } == true
+-        } catch (e: Exception) {
+-            Log.e(TAG, "Error checking component existence", e)
+-            false
+-        }
+-    }
+-}
