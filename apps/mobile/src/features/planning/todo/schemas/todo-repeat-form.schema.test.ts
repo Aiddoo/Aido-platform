@@ -1,53 +1,37 @@
-import { WEEKDAYS } from '@aido/api/vocabulary';
+import { DAYS_OF_WEEK } from '@aido/api/vocabulary';
 import { createDateKey } from '@src/testing/date-key';
 
 import {
+  createTodoRepeatFormValues,
   findTodoRepeatFormIssue,
-  isTodoRepeatFormPreset,
   todoRepeatFormSchema,
   toTodoRepeat,
   type TodoRepeatFormIssue,
   type TodoRepeatFormValues,
-  withTodoRepeatFormBiweeklyToggled,
-  withTodoRepeatFormCalendarDate,
-  withTodoRepeatFormDayToggled,
-  withTodoRepeatFormMonthlyToggled,
-  withTodoRepeatFormPreset,
 } from './todo-repeat-form.schema';
 
 const THURSDAY = createDateKey('2026-11-05');
+const NEVER = { type: 'NEVER' } as const;
 
 function createValues(overrides: Partial<TodoRepeatFormValues> = {}): TodoRepeatFormValues {
-  return {
-    startDate: THURSDAY,
-    weekdays: ['THU'],
-    interval: 1,
-    isMonthly: false,
-    monthDay: null,
-    endType: 'NEVER',
-    untilDate: null,
-    count: 10,
-    ...overrides,
-  };
+  return { ...createTodoRepeatFormValues(THURSDAY), ...overrides };
 }
 
+const until = (date: string) => ({ type: 'UNTIL', date: createDateKey(date) }) as const;
+
 describe('todoRepeatFormSchema', () => {
-  const CASES: [string, Partial<TodoRepeatFormValues>, TodoRepeatFormIssue, string][] = [
-    ['요일 없음', { weekdays: [] }, 'no-weekdays', 'weekdays'],
-    ['날짜 종료인데 종료일 없음', { endType: 'UNTIL' }, 'until-required', 'untilDate'],
+  const REJECTED: [string, Partial<TodoRepeatFormValues>, TodoRepeatFormIssue, string][] = [
+    ['매주인데 요일 없음', { weekdays: [] }, 'no-weekdays', 'weekdays'],
+    ['2주마다인데 요일 없음', { frequency: 'BIWEEKLY', weekdays: [] }, 'no-weekdays', 'weekdays'],
     [
-      '기간 안에 회차 없음',
-      {
-        weekdays: ['MON'],
-        endType: 'UNTIL',
-        untilDate: createDateKey('2026-11-06'),
-      },
+      '첫 회차 하루 전에 끝남',
+      { weekdays: ['MON'], end: until('2026-11-08') },
       'no-occurrence',
-      'untilDate',
+      'end',
     ],
   ];
 
-  it.each(CASES)('%s는 확인할 수 없다', (_title, overrides, issue, path) => {
+  it.each(REJECTED)('%s은 확인할 수 없다', (_title, overrides, issue, path) => {
     // Given
     const values = createValues(overrides);
 
@@ -56,36 +40,19 @@ describe('todoRepeatFormSchema', () => {
 
     // Then
     expect(findTodoRepeatFormIssue(values)).toBe(issue);
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe(issue);
-    expect(result.error?.issues[0]?.path).toEqual([path]);
+    expect(result.error?.issues).toMatchObject([{ message: issue, path: [path] }]);
   });
 
-  it('요일이 비어도 매월이면 확인할 수 있다', () => {
-    // Given
-    const values = createValues({ weekdays: [], isMonthly: true });
+  const ACCEPTED: [string, Partial<TodoRepeatFormValues>][] = [
+    ['처음 값', {}],
+    ['요일이 비어 있는 매월', { frequency: 'MONTHLY', weekdays: [] }],
+    ['요일이 비어 있는 매일', { frequency: 'DAILY', weekdays: [] }],
+    ['첫 회차 날에 끝남', { weekdays: ['MON'], end: until('2026-11-09') }],
+  ];
 
+  it.each(ACCEPTED)('%s은 확인할 수 있다', (_title, overrides) => {
     // When
-    const result = todoRepeatFormSchema.safeParse(values);
-
-    // Then
-    expect(result.success).toBe(true);
-    expect(toTodoRepeat(values)).toEqual({
-      frequency: 'MONTHLY',
-      monthDay: 5,
-      end: { type: 'NEVER' },
-    });
-  });
-
-  it('끝이 있어도 회차가 있으면 확인할 수 있다', () => {
-    // Given
-    const values = createValues({
-      endType: 'UNTIL',
-      untilDate: createDateKey('2026-11-12'),
-    });
-
-    // When
-    const result = todoRepeatFormSchema.safeParse(values);
+    const result = todoRepeatFormSchema.safeParse(createValues(overrides));
 
     // Then
     expect(result.success).toBe(true);
@@ -93,177 +60,40 @@ describe('todoRepeatFormSchema', () => {
 });
 
 describe('toTodoRepeat', () => {
-  it('말일에 시작한 매월 반복은 31일 규칙을 유지한다', () => {
-    // Given
-    const values = createValues({
-      startDate: createDateKey('2026-10-31'),
-      weekdays: [],
-      isMonthly: true,
-    });
+  it.each([
+    {
+      name: '처음 값은 시작일의 요일에 매주 끝없이',
+      overrides: {},
+      expected: { frequency: 'WEEKLY', interval: 1, weekdays: ['THU'], end: NEVER },
+    },
+    {
+      name: '누른 순서와 상관없이 요일은 월요일부터',
+      overrides: { weekdays: ['FRI', 'MON'] },
+      expected: { frequency: 'WEEKLY', interval: 1, weekdays: ['MON', 'FRI'], end: NEVER },
+    },
+    {
+      name: '매주 7요일은 매일',
+      overrides: { weekdays: [...DAYS_OF_WEEK] },
+      expected: { frequency: 'DAILY', end: NEVER },
+    },
+    {
+      name: '2주마다 7요일은 한 주를 쉬어 매일이 아니다',
+      overrides: { frequency: 'BIWEEKLY', weekdays: [...DAYS_OF_WEEK] },
+      expected: { frequency: 'WEEKLY', interval: 2, weekdays: [...DAYS_OF_WEEK], end: NEVER },
+    },
+    {
+      name: '매월은 시작일의 날짜에',
+      overrides: { frequency: 'MONTHLY' },
+      expected: { frequency: 'MONTHLY', monthDay: 5, end: NEVER },
+    },
+  ] satisfies { name: string; overrides: Partial<TodoRepeatFormValues>; expected: unknown }[])(
+    '$name',
+    ({ overrides, expected }) => {
+      // When
+      const repeat = toTodoRepeat(createValues(overrides));
 
-    // When
-    const repeat = toTodoRepeat(values);
-
-    // Then
-    expect(repeat).toMatchObject({ frequency: 'MONTHLY', monthDay: 31 });
-  });
-});
-
-const TODAY_KEY = createDateKey('2026-11-02');
-
-function createPickerValues(overrides: Partial<TodoRepeatFormValues> = {}): TodoRepeatFormValues {
-  return {
-    startDate: createDateKey('2026-11-02'),
-    weekdays: ['MON'],
-    interval: 1,
-    isMonthly: false,
-    monthDay: null,
-    endType: 'UNTIL',
-    untilDate: null,
-    count: 10,
-    ...overrides,
-  };
-}
-
-describe('isTodoRepeatFormPreset', () => {
-  it('격주나 매월이면 요일이 같아도 프리셋이 켜진 것으로 보지 않는다', () => {
-    // Given
-    const days = [...WEEKDAYS];
-
-    // When
-    const weekly = isTodoRepeatFormPreset(createPickerValues({ weekdays: days }), days);
-    const biweekly = isTodoRepeatFormPreset(
-      createPickerValues({ weekdays: days, interval: 2 }),
-      days,
-    );
-    const monthly = isTodoRepeatFormPreset(
-      createPickerValues({ weekdays: days, isMonthly: true }),
-      days,
-    );
-
-    // Then
-    expect(weekly).toBe(true);
-    expect(biweekly).toBe(false);
-    expect(monthly).toBe(false);
-  });
-
-  it('켜진 프리셋을 다시 누르면 요일을 비우고 꺼진 프리셋은 매주로 맞춘다', () => {
-    // Given
-    const days = [...WEEKDAYS];
-
-    // When
-    const cleared = withTodoRepeatFormPreset(createPickerValues({ weekdays: days }), days);
-    const applied = withTodoRepeatFormPreset(
-      createPickerValues({ interval: 2, isMonthly: true }),
-      days,
-    );
-
-    // Then
-    expect(cleared.weekdays).toEqual([]);
-    expect(applied).toMatchObject({ weekdays: days, interval: 1, isMonthly: false });
-  });
-
-  it('격주는 켜고 끌 수 있고 매월을 끈다. 매월을 켜면 매주로 돌아간다', () => {
-    // Given
-    const monthly = createPickerValues({ isMonthly: true });
-    const biweekly = createPickerValues({ interval: 2 });
-
-    // When
-    const fromMonthly = withTodoRepeatFormBiweeklyToggled(monthly);
-    const fromBiweekly = withTodoRepeatFormBiweeklyToggled(biweekly);
-    const toMonthly = withTodoRepeatFormMonthlyToggled(biweekly);
-
-    // Then
-    expect(fromMonthly).toMatchObject({ isMonthly: false, interval: 2 });
-    expect(fromBiweekly.interval).toBe(1);
-    expect(toMonthly).toMatchObject({ isMonthly: true, interval: 1 });
-  });
-
-  it('요일을 누르면 넣고 뺀다. 매월에서 누르면 그 요일 하나로 돌아간다', () => {
-    // Given
-    const weekly = createPickerValues({ weekdays: ['MON'] });
-    const monthly = createPickerValues({ weekdays: ['MON', 'TUE'], isMonthly: true });
-
-    // When
-    const added = withTodoRepeatFormDayToggled(weekly, 'WED');
-    const removed = withTodoRepeatFormDayToggled(weekly, 'MON');
-    const fromMonthly = withTodoRepeatFormDayToggled(monthly, 'WED');
-
-    // Then
-    expect(added.weekdays).toEqual(['MON', 'WED']);
-    expect(removed.weekdays).toEqual([]);
-    expect(fromMonthly).toMatchObject({ weekdays: ['WED'], isMonthly: false });
-  });
-});
-
-describe('withTodoRepeatFormCalendarDate', () => {
-  it('오늘 이전은 값을 바꾸지 않는다', () => {
-    // Given
-    const values = createPickerValues();
-
-    // When
-    const next = withTodoRepeatFormCalendarDate(values, {
-      dateKey: createDateKey('2026-11-01'),
-      todayKey: TODAY_KEY,
-    });
-
-    // Then
-    expect(next).toBe(values);
-  });
-
-  it('시작일 뒤를 누르면 그 날이 종료일이 된다', () => {
-    // Given
-    const values = createPickerValues({ endType: 'NEVER' });
-
-    // When
-    const next = withTodoRepeatFormCalendarDate(values, {
-      dateKey: createDateKey('2026-11-20'),
-      todayKey: TODAY_KEY,
-    });
-
-    // Then
-    expect(next).toMatchObject({
-      endType: 'UNTIL',
-      untilDate: createDateKey('2026-11-20'),
-    });
-  });
-
-  it('기간을 이미 골랐으면 누른 날부터 다시 시작한다', () => {
-    // Given
-    const values = createPickerValues({ untilDate: createDateKey('2026-11-20') });
-
-    // When
-    const next = withTodoRepeatFormCalendarDate(values, {
-      dateKey: createDateKey('2026-11-25'),
-      todayKey: TODAY_KEY,
-    });
-
-    // Then
-    expect(next).toMatchObject({
-      startDate: createDateKey('2026-11-25'),
-      untilDate: null,
-    });
-  });
-
-  it('시작일 앞을 누르면 시작일을 옮기고 시작일을 다시 누르면 그대로다', () => {
-    // Given
-    const values = createPickerValues({
-      startDate: createDateKey('2026-11-09'),
-      endType: 'NEVER',
-    });
-
-    // When
-    const moved = withTodoRepeatFormCalendarDate(values, {
-      dateKey: createDateKey('2026-11-03'),
-      todayKey: TODAY_KEY,
-    });
-    const same = withTodoRepeatFormCalendarDate(values, {
-      dateKey: createDateKey('2026-11-09'),
-      todayKey: TODAY_KEY,
-    });
-
-    // Then
-    expect(moved.startDate).toEqual(createDateKey('2026-11-03'));
-    expect(same).toBe(values);
-  });
+      // Then
+      expect(repeat).toEqual(expected);
+    },
+  );
 });

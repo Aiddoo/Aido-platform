@@ -23,6 +23,15 @@
     "SAT": "Sat",
     "SUN": "Sun"
   },
+  "dayOfWeekNames": {
+    "MON": "Monday",
+    "TUE": "Tuesday",
+    "WED": "Wednesday",
+    "THU": "Thursday",
+    "FRI": "Friday",
+    "SAT": "Saturday",
+    "SUN": "Sunday"
+  },
   "daysOfWeekSeparator": ", ",
   "calendar": {
     "goToToday": "Go to today",

@@ -16,6 +16,7 @@ export const createParentTodo = defineFixture(todoSchema, {
   title: '테스트 할일',
   startDate: '2026-03-08',
   endDate: null,
+  occurrenceDate: null,
   category: createTodoCategorySummary(),
   completed: false,
   localTime: null,

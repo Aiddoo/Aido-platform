@@ -36,6 +36,11 @@ export function getDayOfWeekLabel(day: DayOfWeek, language: string): string {
   return t(`common:daysOfWeek.${day}`, { lng: language });
 }
 
+/** 줄이지 않은 요일(ko "월요일", en "Monday") */
+export function getDayOfWeekName(day: DayOfWeek, language: string): string {
+  return t(`common:dayOfWeekNames.${day}`, { lng: language });
+}
+
 interface WeekHeaderLabelInput {
   /** 라벨의 달은 이 날의 달이다 */
   monthDateKey: DateKey;

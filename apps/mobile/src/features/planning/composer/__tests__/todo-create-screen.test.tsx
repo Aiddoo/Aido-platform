@@ -229,8 +229,6 @@ describe('TodoCreateSheetScreen', () => {
     // When
     await openMoreOption('반복');
     await press('매일');
-    await press('계속 반복');
-    await press('확인');
     await save();
 
     // Then
@@ -356,8 +354,6 @@ describe('TodoCreateSheetScreen', () => {
       await typeTitle('물 마시기');
       await openMoreOption('반복');
       await press('매일');
-      await press('계속 반복');
-      await press('확인');
 
       // When
       await save();
@@ -367,6 +363,25 @@ describe('TodoCreateSheetScreen', () => {
       // Then
       expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('물 마시기');
       expect(screen.getByRole('button', { name: /매일/ })).toBeOnTheScreen();
+    });
+
+    it('서버가 고른 반복을 받지 않으면 고른 값 그대로 반복 고르기를 다시 연다', async () => {
+      // Given
+      const { httpClient } = await renderCreateRoute();
+      httpClient.post.mockResolvedValue(
+        fail(createTodoApiError({ code: ErrorCode.TODO_0843, status: 400 })),
+      );
+      await typeTitle('물 마시기');
+      await openMoreOption('반복');
+      await press('매일');
+
+      // When
+      await save();
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
+
+      // Then
+      expect(await screen.findByRole('radio', { name: '매일' })).toBeChecked();
+      expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('물 마시기');
     });
   });
 

@@ -50,6 +50,24 @@ describe('toTodo', () => {
     expect(result.title).toBe(dto.title);
   });
 
+  it.each([
+    {
+      name: '옮긴 회차는 원래 날짜를 보관한다',
+      occurrenceDate: '2026-03-07',
+      expected: '2026-03-07',
+    },
+    { name: '이 칸이 없는 할 일은 비운다', occurrenceDate: undefined, expected: null },
+  ])('$name', ({ occurrenceDate, expected }) => {
+    // Given
+    const dto = createTodoDto({ startDate: '2026-03-08', occurrenceDate });
+
+    // When
+    const result = toTodo(dto);
+
+    // Then
+    expect(result.occurrenceDate).toBe(expected);
+  });
+
   it('칸이 비어 있는 시간 행은 순간만 보관한다', () => {
     // Given
     const instant = '2026-03-08T01:00:00.000Z';

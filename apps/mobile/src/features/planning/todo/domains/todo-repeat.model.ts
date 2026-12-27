@@ -31,7 +31,7 @@ import { match } from 'ts-pattern';
 import { z } from 'zod';
 
 /** 반복을 횟수로 끝낼 때의 범위. 서버 시리즈 한도와 같다 */
-export const todoRepeatCountSchema = z.int().min(1).max(TODO_SERIES_LIMITS.MAX_COUNT);
+const todoRepeatCountSchema = z.int().min(1).max(TODO_SERIES_LIMITS.MAX_COUNT);
 
 const todoEditScopeSchema = z.enum(TODO_EDIT_SCOPES);
 export type TodoEditScope = z.infer<typeof todoEditScopeSchema>;
@@ -40,7 +40,7 @@ const todoUpdateScopeSchema = z.enum(TODO_UPDATE_SCOPES);
 export type TodoUpdateScope = z.infer<typeof todoUpdateScopeSchema>;
 
 // 할 일·음성 계획 폼이 이 규칙을 그대로 쓰므로 폼 입력도 날짜 key다
-const todoRepeatEndSchema = z.discriminatedUnion('type', [
+export const todoRepeatEndSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('NEVER') }),
   z.object({ type: z.literal('UNTIL'), date: dateKeyFieldSchema }),
   z.object({
@@ -76,6 +76,44 @@ const TODO_REPEAT_KINDS = [
 ] as const;
 type TodoRepeatKind = (typeof TODO_REPEAT_KINDS)[number];
 
+/** 목록에서 바로 고르는 규칙. 요일 여럿, 격주, 끝나는 날은 직접 고른다 */
+const TODO_REPEAT_PRESETS = [
+  'DAILY',
+  'WEEKLY',
+  'WEEKDAYS',
+  'WEEKENDS',
+  'MONTHLY',
+] as const satisfies readonly TodoRepeatKind[];
+export type TodoRepeatPreset = (typeof TODO_REPEAT_PRESETS)[number];
+
+/** 매주와 매월은 시작일의 요일과 날짜를 따르고 모두 끝없이 반복한다 */
+export function createPresetRepeat(preset: TodoRepeatPreset, startDate: DateKey): TodoRepeat {
+  const end = { type: 'NEVER' } as const;
+  return match(preset)
+    .returnType<TodoRepeat>()
+    .with('DAILY', () => ({ frequency: 'DAILY', end }))
+    .with('WEEKLY', () => ({
+      frequency: 'WEEKLY',
+      interval: 1,
+      weekdays: [getDateKeyDayOfWeek(startDate)],
+      end,
+    }))
+    .with('WEEKDAYS', () => ({
+      frequency: 'WEEKLY',
+      interval: 1,
+      weekdays: [...WEEKDAYS],
+      end,
+    }))
+    .with('WEEKENDS', () => ({
+      frequency: 'WEEKLY',
+      interval: 1,
+      weekdays: [...WEEKEND_DAYS],
+      end,
+    }))
+    .with('MONTHLY', () => ({ frequency: 'MONTHLY', monthDay: getDayOfMonth(startDate), end }))
+    .exhaustive();
+}
+
 /** 매주 7요일은 매일과 같은 규칙이다. 격주 7요일은 한 주를 쉬어 매일이 아니다 */
 export function getWeeklyRepeatKind({
   interval,
@@ -107,7 +145,7 @@ function normalizeRepeat(repeat: TodoRepeat | null): TodoRepeat | null {
   if (repeat?.frequency !== 'WEEKLY') {
     return repeat;
   }
-  return getWeeklyRepeatKind(repeat) === 'DAILY'
+  return TodoRepeatPolicy.isEveryDay(repeat)
     ? { frequency: 'DAILY', end: repeat.end }
     : { ...repeat, weekdays: sortDaysOfWeek(repeat.weekdays) };
 }
@@ -208,6 +246,27 @@ function* walkOccurrenceDateKeys(
   }
 }
 
+/** 앞으로의 회차. 끝없이 반복하면 마지막 날과 횟수가 없다 */
+export interface RepeatPreview {
+  /** 앞에서부터 보일 만큼 */
+  dateKeys: DateKey[];
+  lastDateKey: DateKey | null;
+  count: number | null;
+}
+
+// 이 날까지 걸으면 셀 회차가 모두 나온다. 끝이 없으면 보일 만큼만 센다
+function getWalkLimitDateKey(repeat: TodoRepeat, startDate: DateKey, limit: number): DateKey {
+  return match(repeat.end)
+    .with({ type: 'NEVER' }, () =>
+      addDaysToDateKey(startDate, limit * TODO_REPEAT_OCCURRENCE_SEARCH_DAYS),
+    )
+    .with({ type: 'UNTIL' }, ({ date }) => date)
+    .with({ type: 'COUNT' }, ({ count }) =>
+      addDaysToDateKey(startDate, count * TODO_REPEAT_OCCURRENCE_SEARCH_DAYS),
+    )
+    .exhaustive();
+}
+
 export const TodoRepeatPolicy = {
   getRepeatKind(repeat: TodoRepeat): TodoRepeatKind {
     return match(repeat)
@@ -216,6 +275,22 @@ export const TodoRepeatPolicy = {
       .with({ frequency: 'MONTHLY' }, () => 'MONTHLY')
       .with({ frequency: 'WEEKLY' }, (weekly) => getWeeklyRepeatKind(weekly))
       .exhaustive();
+  },
+
+  isEveryDay(repeat: TodoRepeat): boolean {
+    return this.getRepeatKind(repeat) === 'DAILY';
+  },
+
+  // 목록에 있는 규칙이면 그 줄, 없으면 null. 끝이 있거나 요일이 여럿이면 목록으로 나타낼 수 없다
+  findRepeatPreset(repeat: TodoRepeat): TodoRepeatPreset | null {
+    if (repeat.end.type !== 'NEVER') {
+      return null;
+    }
+    const kind = this.getRepeatKind(repeat);
+    if (kind === 'WEEKLY' && repeat.frequency === 'WEEKLY' && repeat.weekdays.length > 1) {
+      return null;
+    }
+    return TODO_REPEAT_PRESETS.find((preset) => preset === kind) ?? null;
   },
 
   isRepeatMonthDayClamped(repeat: TodoRepeat): boolean {
@@ -229,10 +304,13 @@ export const TodoRepeatPolicy = {
     const adjusted = match(repeat)
       .returnType<TodoRepeat>()
       .with({ frequency: 'DAILY' }, (daily) => daily)
-      .with({ frequency: 'MONTHLY' }, (monthly) => ({
-        ...monthly,
-        monthDay: getDayOfMonth(nextStartDate),
-      }))
+      .with({ frequency: 'MONTHLY' }, (monthly) => {
+        // 31일 규칙의 2월 회차는 28일에 놓인다. 놓인 날과 견줘야 28일 회차를 옮길 때도 따라간다
+        const landedDay = Math.min(monthly.monthDay, getDaysInDateKeyMonth(previousStartDate));
+        return landedDay === getDayOfMonth(previousStartDate)
+          ? { ...monthly, monthDay: getDayOfMonth(nextStartDate) }
+          : monthly;
+      })
       .with({ frequency: 'WEEKLY' }, (weekly) =>
         hasSameDaysOfWeek(weekly.weekdays, [getDateKeyDayOfWeek(previousStartDate)])
           ? { ...weekly, weekdays: [getDateKeyDayOfWeek(nextStartDate)] }
@@ -250,15 +328,6 @@ export const TodoRepeatPolicy = {
     return isEqual(normalizeRepeat(repeat), normalizeRepeat(other));
   },
 
-  // from~to(포함) 안의 회차 날짜. 시작일 전이거나 종료 조건 뒤는 포함하지 않는다
-  getRepeatOccurrenceDateKeys(
-    repeat: TodoRepeat,
-    startDate: DateKey,
-    { from, to }: { from: DateKey; to: DateKey },
-  ): DateKey[] {
-    return [...walkOccurrenceDateKeys(repeat, startDate, to)].filter((date) => date >= from);
-  },
-
   // 시작일 이후 첫 회차(서버가 처음 만드는 할 일 날짜). 종료 조건 안에 회차가 없으면 null
   findFirstRepeatOccurrenceDateKey(repeat: TodoRepeat, startDate: DateKey): DateKey | null {
     const [first] = walkOccurrenceDateKeys(
@@ -269,17 +338,27 @@ export const TodoRepeatPolicy = {
     return first ?? null;
   },
 
-  findLastRepeatOccurrenceDateKey(repeat: TodoRepeat, startDate: DateKey): DateKey | null {
-    const limit = match(repeat.end)
-      .with({ type: 'NEVER' }, () => null)
-      .with({ type: 'UNTIL' }, ({ date }) => date)
-      .with({ type: 'COUNT' }, ({ count }) =>
-        addDaysToDateKey(startDate, count * TODO_REPEAT_OCCURRENCE_SEARCH_DAYS),
-      )
-      .exhaustive();
-    if (limit == null) {
-      return null;
+  // 앞으로 보일 날짜와 마지막 날, 횟수를 한 번 걸어 함께 센다
+  getPreview(repeat: TodoRepeat, startDate: DateKey, limit: number): RepeatPreview {
+    const isEndless = repeat.end.type === 'NEVER';
+    const dateKeys: DateKey[] = [];
+    let lastDateKey: DateKey | null = null;
+    let count = 0;
+    for (const dateKey of walkOccurrenceDateKeys(
+      repeat,
+      startDate,
+      getWalkLimitDateKey(repeat, startDate, limit),
+    )) {
+      if (dateKeys.length < limit) {
+        dateKeys.push(dateKey);
+      } else if (isEndless) {
+        break;
+      }
+      lastDateKey = dateKey;
+      count += 1;
     }
-    return [...walkOccurrenceDateKeys(repeat, startDate, limit)].at(-1) ?? null;
+    return isEndless
+      ? { dateKeys, lastDateKey: null, count: null }
+      : { dateKeys, lastDateKey, count };
   },
 };

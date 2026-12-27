@@ -46,7 +46,11 @@ import Animated, { FadeIn, LayoutAnimationConfig, LinearTransition } from 'react
 
 import type { TitleSchedule } from '../domains/title-schedule.model';
 import { isReminderTurnedOff } from '../domains/todo-reminder.model';
-import { type TodoSchedule, TodoSchedulePolicy } from '../domains/todo-schedule.model';
+import {
+  type TodoRepeatChoice,
+  type TodoSchedule,
+  TodoSchedulePolicy,
+} from '../domains/todo-schedule.model';
 import { getToggledVisibility, isPrivateVisibility } from '../domains/todo-visibility.model';
 import type { RejectedTodoField } from '../domains/todo.error';
 import { hasTodoPriority } from '../domains/todo.model';
@@ -67,6 +71,7 @@ import { TodoPriorityPicker } from './todo-priority-picker';
 import { TodoTimePicker, type TodoTimeValue } from './todo-time-picker';
 
 export type TodoScheduleChipsValue = TodoSchedule &
+  TodoRepeatChoice &
   Pick<TodoFormValues, 'visibility' | 'categoryId' | 'priority' | 'reminderMinutes'>;
 
 /** 칩 조각이 함께 받는 값. 칩은 자기 칸만 바꾼 값 전체를 돌려준다 */

@@ -71,7 +71,7 @@ interface TodoScopeSelectProps<TScope extends TodoEditScope> {
   action: TodoScopeAction;
   /** 범위를 정하는 할 일의 날짜(YYYY-MM-DD). 설명에 "n월 n일"로 보인다 */
   date: DateKey;
-  /** 보일 범위. 규칙 변경은 이후만, 규칙 없는 묶음의 삭제는 이후가 없다 */
+  /** 보일 범위. 규칙 없는 묶음의 삭제는 이후가 없다 */
   scopes: readonly TScope[];
   onChange: (scope: TScope) => void;
   onBack?: () => void;
