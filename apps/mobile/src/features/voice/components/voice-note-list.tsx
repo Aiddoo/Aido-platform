@@ -9,6 +9,7 @@ import { useTrack } from '@src/shared/analytics';
 import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
@@ -17,8 +18,7 @@ import {
   Box,
   Button,
   HStack,
-  MenuContent,
-  MoreIcon,
+  IconButton,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   ReadableContent,
@@ -27,24 +27,27 @@ import {
   Text,
   TextSkeleton,
   TrashIcon,
-  useConfirmBottomSheet,
   VStack,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { formatFileSize } from '@src/shared/utils/number-format';
 import { range } from 'es-toolkit';
 import { Link, useRouter } from 'expo-router';
-import { Menu, PressableFeedback } from 'heroui-native';
-import { type ComponentProps, type PropsWithChildren, useState } from 'react';
+import { PressableFeedback } from 'heroui-native';
+import type { PropsWithChildren } from 'react';
 import { ScrollView } from 'react-native';
 import { match } from 'ts-pattern';
 
 import { type VoiceNote, VoiceNotePolicy, type VoiceNoteStatus } from '../domains/voice-note.model';
+import { useConfirmSoundRemoval } from '../hooks/use-confirm-sound-removal';
 import { useDeleteVoiceNote } from '../hooks/use-delete-voice-note';
+import { useOpenVoiceNoteMenu } from '../hooks/use-open-voice-note-menu';
+import { useRemoveVoiceNoteSound } from '../hooks/use-remove-voice-note-sound';
 import { useStartVoiceNote } from '../hooks/use-start-voice-note';
 import { useVoiceNotes } from '../hooks/use-voice-notes';
 import { formatMediaTime } from '../utils/media-time.view-model';
 
+const ROW_ICON_SIZE = 20;
 const LOADING_ROW_COUNT = 3;
 
 /** 기기에 남은 녹음과 소리가 차지하는 크기. 고양이로 여는 목록과 마이의 "녹음"이 함께 쓴다 */
@@ -109,18 +112,32 @@ function VoiceNoteListItem({ note, soundBytes }: VoiceNoteListItemProps) {
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
   const deleteVoiceNote = useDeleteVoiceNote();
-  const removeSound = useRemoveSound(note);
+  const openMenu = useOpenVoiceNoteMenu();
+  const removeSound = useRemoveVoiceNoteSound();
+  const handleMenuPress = useSingleTap(() => openMenu(note));
+  const fontScaledSize = useFontScaledSize();
+  const menuIconSize = fontScaledSize(ROW_ICON_SIZE);
+  const router = useRouter();
+  const navigate = useNavigationTap(router.navigate);
+  const href = {
+    pathname: '/voice-notes/[draftId]',
+    params: { draftId: note.draftId },
+  } as const;
   const title = VoiceNotePolicy.findDigestTitle(note) ?? t('result.defaultTitle');
   const status = VoiceNotePolicy.getStatus(note);
   const hasSound = soundBytes > 0;
-  // 소리만 있는 녹음에서 소리를 지우면 남는 것이 없어 녹음 삭제만 둔다
-  const canRemoveSound = hasSound && VoiceNotePolicy.hasText(note);
+  const canRemoveSound = VoiceNotePolicy.canRemoveSound(note);
 
   return (
     <HStack align="center" className="pr-2">
       <Link
-        href={{ pathname: '/voice-notes/[draftId]', params: { draftId: note.draftId } }}
+        href={href}
         asChild
+        // 두 줄을 잇달아 눌러도 상세가 하나만 쌓이게 탭은 이동 가드를 거친다
+        onPress={(event) => {
+          event.preventDefault();
+          navigate(href);
+        }}
       >
         <Link.Trigger>
           <PressableFeedback
@@ -132,7 +149,7 @@ function VoiceNoteListItem({ note, soundBytes }: VoiceNoteListItemProps) {
             ]}
             onAccessibilityAction={({ nativeEvent: { actionName } }) => {
               if (actionName === 'removeSound') {
-                removeSound();
+                removeSound(note);
               } else if (actionName === 'delete') {
                 deleteVoiceNote(note);
               }
@@ -166,7 +183,7 @@ function VoiceNoteListItem({ note, soundBytes }: VoiceNoteListItemProps) {
         <Link.Preview />
         <Link.Menu>
           {canRemoveSound && (
-            <Link.MenuAction icon="speaker.slash" onPress={removeSound}>
+            <Link.MenuAction icon="speaker.slash" onPress={() => removeSound(note)}>
               {t('list.removeSound')}
             </Link.MenuAction>
           )}
@@ -175,21 +192,12 @@ function VoiceNoteListItem({ note, soundBytes }: VoiceNoteListItemProps) {
           </Link.MenuAction>
         </Link.Menu>
       </Link>
-      <MoreMenu label={t('list.menu', { title })}>
-        {canRemoveSound && (
-          <MoreMenu.Item
-            title={t('list.removeSound')}
-            onPress={removeSound}
-            testID="voice-storage-remove"
-          />
-        )}
-        <MoreMenu.Item
-          title={t('result.delete')}
-          variant="danger"
-          onPress={() => deleteVoiceNote(note)}
-          testID="voice-note-delete"
-        />
-      </MoreMenu>
+      <IconButton
+        accessibilityLabel={t('list.menu', { title })}
+        onPress={handleMenuPress}
+        testID="voice-note-menu"
+        icon={<TrashIcon width={menuIconSize} height={menuIconSize} colorClassName="text-muted" />}
+      />
     </HStack>
   );
 }
@@ -213,52 +221,6 @@ function StatusText({ status }: { status: VoiceNoteStatus }) {
     ))
     .exhaustive();
 }
-
-function MoreMenu({ label, children }: PropsWithChildren<{ label: string }>) {
-  const fontScaledSize = useFontScaledSize();
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <Menu isOpen={isOpen} onOpenChange={setIsOpen}>
-      <Menu.Trigger asChild>
-        <PressableFeedback
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          className="size-11 items-center justify-center rounded-full"
-          testID="voice-note-menu"
-        >
-          <MoreIcon
-            width={fontScaledSize(18)}
-            height={fontScaledSize(18)}
-            colorClassName="text-muted"
-          />
-        </PressableFeedback>
-      </Menu.Trigger>
-      <MenuContent width={200}>{children}</MenuContent>
-    </Menu>
-  );
-}
-
-interface MoreMenuItemProps extends Omit<ComponentProps<typeof Menu.Item>, 'children'> {
-  title: string;
-}
-
-/** 이 메뉴의 두 줄은 모두 지우는 일이라 그림이 같다. 위험한 줄만 빨갛다 */
-function MoreMenuItem({ title, variant, ...props }: MoreMenuItemProps) {
-  const fontScaledSize = useFontScaledSize();
-
-  return (
-    <Menu.Item variant={variant} {...props}>
-      <TrashIcon
-        width={fontScaledSize(18)}
-        height={fontScaledSize(18)}
-        colorClassName={cn(variant === 'danger' ? 'text-danger-soft-foreground' : 'text-accent')}
-      />
-      <Menu.ItemTitle lineBreakStrategyIOS="hangul-word">{title}</Menu.ItemTitle>
-    </Menu.Item>
-  );
-}
-MoreMenu.Item = MoreMenuItem;
 
 function StorageSummary({ totalBytes }: { totalBytes: number }) {
   const { t } = useTranslation('voiceNote');
@@ -330,36 +292,6 @@ function RemoveAllSoundsButton() {
       {t('list.removeAllSounds')}
     </Button>
   );
-}
-
-/** 글자와 요약은 남기고 소리만 지운다 */
-function useRemoveSound({ draftId }: Pick<VoiceNote, 'draftId'>): () => Promise<void> {
-  const { t } = useTranslation('voiceNote');
-  const { trackEvent } = useTrack();
-  const storage = useVoiceNoteStorageService();
-  const accountId = useSuspenseMyAccountId();
-  const confirmRemoval = useConfirmSoundRemoval();
-
-  return async () => {
-    if (await confirmRemoval(t('list.removeSoundTitle'))) {
-      storage.removeRecordings(accountId, draftId);
-      trackEvent('settings_changed', { setting: 'voice_storage', value: 'remove_one' });
-    }
-  };
-}
-
-function useConfirmSoundRemoval(): (title: string) => Promise<boolean> {
-  const { t } = useTranslation(['voiceNote', 'common']);
-  const confirmBottomSheet = useConfirmBottomSheet();
-
-  return (title) =>
-    confirmBottomSheet.openAsync({
-      title,
-      description: t('list.removeSoundDescription'),
-      confirmLabel: t('common:actions.delete'),
-      confirmVariant: 'danger',
-      cancelLabel: t('common:actions.cancel'),
-    });
 }
 
 /** 가상 목록은 머리·줄·꼬리를 따로 그려 저마다 옆 여백과 읽기 너비를 준다 */

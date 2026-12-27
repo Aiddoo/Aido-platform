@@ -12,7 +12,7 @@ import { toHHmm } from '@src/shared/date/zoned';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
@@ -194,7 +194,7 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
   const dateFormat = useDateFormatContext();
   const todayKey = useTodayKey();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const toggleTodo = useMutation(useToggleTodoWithReviewMutationOptions());
   // 가장 큰 글자에서는 제목 옆에 날씨 자리가 남지 않아 제목 아래에 둔다
   const isForecastBelow = useFontScale().fontScale === 'xlarge';
@@ -213,7 +213,16 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
         width={fontScaledSize(FORECAST_ICON_SIZE)}
         height={fontScaledSize(FORECAST_ICON_SIZE)}
       />
-      <Text size="b3" weight="bold" color={row.isWet ? 'info' : 'default'} className="tabular-nums">
+      <Text
+        size="b3"
+        weight="bold"
+        color={match(row.hazard)
+          .with('wet', () => 'info' as const)
+          .with('heat', () => 'danger' as const)
+          .with(null, () => 'default' as const)
+          .exhaustive()}
+        className="tabular-nums"
+      >
         {value}
       </Text>
     </HStack>
@@ -255,6 +264,7 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
             <TodoRow.Progress
               value={todo.subTodoProgress.completed}
               total={todo.subTodoProgress.total}
+              color={todo.category.color}
             />
           )}
           {isForecastBelow && forecast}
@@ -326,7 +336,7 @@ function SuggestTodoButton({ action }: { action: SuggestTodoAction }) {
   const todayKey = useTodayKey();
   const { timezone } = useDateFormatContext();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const { trackEvent } = useTrack();
 
   const openTodoCreate = () => {
@@ -347,7 +357,7 @@ function SuggestTodoButton({ action }: { action: SuggestTodoAction }) {
 function useOpenReschedule() {
   const { trackEvent } = useTrack();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
 
   return (action: RescheduleAction) => {
     trackEvent('weather_reschedule_opened', {

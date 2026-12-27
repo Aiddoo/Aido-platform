@@ -2,7 +2,7 @@ import { throttle } from 'es-toolkit';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 /** 손가락이 두 번 튀는 시간. 이 안에 들어온 반복 탭은 같은 한 번으로 본다. */
-const TAP_GUARD_MS = 600;
+export const TAP_GUARD_MS = 600;
 
 /** 연타로 같은 화면이 스택에 두 번 쌓이는 것을 막는다. 가드는 훅 인스턴스마다 따로 산다 */
 export function useSingleTap<TapArguments extends unknown[]>(

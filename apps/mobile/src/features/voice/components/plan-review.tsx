@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { CategoryHeaderPill } from '@src/features/planning/category/components/category-header-pill';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
+import { SubTodoTitlesInput } from '@src/features/planning/todo/components/sub-todo-titles-input';
 import { TodoComposerBar } from '@src/features/planning/todo/components/todo-composer-bar';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
 import {
@@ -11,6 +12,7 @@ import {
 } from '@src/features/planning/todo/components/todo-schedule-chips';
 import { TodoScheduleSummary } from '@src/features/planning/todo/components/todo-schedule-summary';
 import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
+import { createSubTodoTitles } from '@src/features/planning/todo/domains/sub-todo.model';
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
 import {
   getVisibility,
@@ -405,10 +407,15 @@ function PlanTodoEditBottomSheet({
   const { t } = useTranslation('voicePlan');
   const form = useForm({
     resolver: zodResolver(planTodoEditFormSchema),
-    defaultValues: { todo },
+    defaultValues: { todo, subTodoTitles: todo.items.map(({ title }) => title) },
     mode: 'onChange',
   });
-  const submitTodo = form.handleSubmit((values) => onConfirm(values.todo));
+  const submitTodo = form.handleSubmit((values) =>
+    onConfirm({
+      ...values.todo,
+      items: createSubTodoTitles(values.subTodoTitles).map((title) => ({ title })),
+    }),
+  );
 
   return (
     <KeyboardBottomSheet
@@ -452,13 +459,26 @@ function PlanTodoEditBottomSheet({
       <Controller
         control={form.control}
         name="todo.title"
-        render={({ field: { value, onChange } }) => (
+        render={({ field: { ref, value, onChange } }) => (
           <TodoTitleInput
+            ref={ref}
             accessibilityLabel={t('edit.titleLabel')}
             value={value}
             onChange={onChange}
             maxLength={ACTION_PLAN_LIMITS.ACTION_TITLE_MAX_LENGTH}
             onSubmitEditing={() => submitTodo()}
+          />
+        )}
+      />
+      <Controller
+        control={form.control}
+        name="subTodoTitles"
+        render={({ field: { value, onChange } }) => (
+          <SubTodoTitlesInput
+            value={value}
+            onChange={onChange}
+            autoFocus={false}
+            onLeave={() => form.setFocus('todo.title')}
           />
         )}
       />
@@ -473,7 +493,7 @@ interface PlanTodoScheduleChipsProps {
   fallbackCategoryId: number;
 }
 
-// 계획에는 우선순위와 하위 할 일이 없다
+// 계획에는 우선순위가 없고 하위 할 일은 제목 아래에 늘 보인다
 const PLAN_TODO_MORE_OPTIONS = ['time', 'repeat'] as const;
 
 /** 할 일 작성과 같은 일정 칩. 계획 카드는 종일을 시각 null로, 정하지 않은 공개 범위·카테고리를 null로 둔다 */

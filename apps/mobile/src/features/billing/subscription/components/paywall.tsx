@@ -198,6 +198,12 @@ function PitchQuota({ quota }: { quota: PaywallPitch['quota'] }) {
     <Text size="b2" weight="bold" align="center" className="tabular-nums">
       {match(quota)
         .with({ type: 'premiumOnly' }, () => t('paywall.premiumOnly'))
+        .with({ type: 'firstReport' }, () =>
+          t('paywall.benefitQuota', {
+            free: t('paywall.firstReportOnly'),
+            premium: t('paywall.everyReport'),
+          }),
+        )
         .with({ type: 'upgrade' }, ({ free, premium }) =>
           t('paywall.benefitQuota', {
             free: formatPlanValue(free),

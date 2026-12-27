@@ -123,6 +123,11 @@ export class VoiceNoteStorageService {
     });
   };
 
+  /** 지금 앱이 읽지 못하는 초안도 지울 때 함께 사라져 있는 것으로 센다 */
+  hasAny = (accountId: string): boolean =>
+    this.#drafts.findAll(accountId).length > 0 ||
+    this.#drafts.findUnreadableDraftIds(accountId).length > 0;
+
   removeAllExceptOwner = (accountId: string): void => {
     this.#drafts.removeAllExceptOwner(accountId);
     this.#recordings.removeAllExceptOwner(accountId);

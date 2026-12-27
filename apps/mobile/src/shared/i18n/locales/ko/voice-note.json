@@ -169,7 +169,9 @@
       "transcript": "전체 글"
     },
     "planLost": "할 일을 불러오지 못했어요",
+    "planLostDescription": "요약과 전체 글은 그대로 있어요",
     "noTodos": "할 일로 나눌 내용은 없었어요",
+    "writeTodo": "할 일 적으러 가기",
     "applied": "할 일을 추가했어요",
     "more": "더 보기",
     "delete": "이 녹음 삭제",
@@ -199,7 +201,7 @@
     "empty": "저장된 녹음이 없어요",
     "record": "길게 녹음하기",
     "retention": "소리는 {{count}}일이 지나면 자동으로 삭제돼요",
-    "menu": "{{title}} 더 보기",
+    "menu": "{{title}}, 삭제",
     "removeSound": "소리만 삭제",
     "removeSoundTitle": "소리만 삭제할까요?",
     "removeAllSounds": "소리 모두 삭제",

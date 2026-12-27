@@ -2,7 +2,7 @@ import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/
 import { useTrack } from '@src/shared/analytics';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -64,7 +64,7 @@ export function TodoSearchList({ term, sort }: TodoSearchListProps) {
   const [_terms, { addTerm }] = useTodoSearchHistory();
   const { trackEvent } = useTrack();
 
-  const openDetail = useSingleTap((todoId: number) => {
+  const openDetail = useNavigationTap((todoId: number) => {
     addTerm(loadedTerm);
     trackEvent('todo_search_result_tapped', { result_count: search.data.length });
     router.push({ pathname: '/todo/[todoId]', params: { todoId } });
@@ -106,7 +106,7 @@ function TodoSearchListItem({ todo, term, onOpenDetail }: TodoSearchListItemProp
   const todayKey = useTodayKey();
   const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
   const isHighlighted = useIsTodoHighlighted(todo.id);
@@ -251,7 +251,7 @@ function TodoSearchListEmpty({ term }: { term: string }) {
   const { t } = useTranslation('todoSearch');
   const todayKey = useTodayKey();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
 
   return (
     <Result

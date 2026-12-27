@@ -7,7 +7,7 @@ import { useMinimumFontScale } from '@src/shared/hooks/use-minimum-font-scale';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
-import { Box, Grid, GridItem, Text, TextSkeleton, VStack } from '@src/shared/ui';
+import { Box, Grid, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { formatDecimal } from '@src/shared/utils/number-format';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
@@ -164,7 +164,7 @@ export function WeatherDetailGrid() {
 
   return (
     <Grid columns={columns} gap={TILE_GRID_GAP}>
-      <GridItem>
+      <Grid.Item>
         <WeatherTextTile
           icon="thermo"
           title={t('details.feelsLike')}
@@ -174,8 +174,8 @@ export function WeatherDetailGrid() {
             difference: formatDegrees(feelsDifference),
           })}
         />
-      </GridItem>
-      <GridItem>
+      </Grid.Item>
+      <Grid.Item>
         <WeatherTextTile
           icon="uv"
           title={t('details.uv')}
@@ -194,8 +194,8 @@ export function WeatherDetailGrid() {
             <WeatherMeter colors={UV_METER_COLORS} position={toUvMeterPosition(current.uvIndex)} />
           </Box>
         </WeatherTextTile>
-      </GridItem>
-      <GridItem>
+      </Grid.Item>
+      <Grid.Item>
         <WeatherDialTile
           icon="wind"
           title={t('details.wind')}
@@ -228,9 +228,9 @@ export function WeatherDetailGrid() {
             />
           )}
         </WeatherDialTile>
-      </GridItem>
+      </Grid.Item>
       {nextDayPrecipitation != null && (
-        <GridItem>
+        <Grid.Item>
           <WeatherTextTile
             icon="drop"
             title={t('details.precipitation')}
@@ -244,9 +244,9 @@ export function WeatherDetailGrid() {
                 : t('details.dryNow')
             }
           />
-        </GridItem>
+        </Grid.Item>
       )}
-      <GridItem>
+      <Grid.Item>
         <WeatherTextTile
           icon="humidity"
           title={t('details.humidity')}
@@ -258,8 +258,8 @@ export function WeatherDetailGrid() {
             CurrentWeatherPolicy.isMuggy(current) ? t('details.muggy') : t('details.comfortable')
           }
         />
-      </GridItem>
-      <GridItem>
+      </Grid.Item>
+      <Grid.Item>
         <WeatherTextTile
           icon="eye"
           title={t('details.visibility')}
@@ -273,8 +273,8 @@ export function WeatherDetailGrid() {
               : t('details.visibilityFar')
           }
         />
-      </GridItem>
-      <GridItem>
+      </Grid.Item>
+      <Grid.Item>
         <WeatherDialTile
           icon="gauge"
           title={t('details.pressure')}
@@ -283,8 +283,8 @@ export function WeatherDetailGrid() {
         >
           {(size) => <WeatherPressureGauge size={size} pressure={current.pressure} />}
         </WeatherDialTile>
-      </GridItem>
-      <GridItem>
+      </Grid.Item>
+      <Grid.Item>
         <WeatherTextTile
           icon="cloud"
           title={t('details.cloudCover')}
@@ -294,7 +294,7 @@ export function WeatherDetailGrid() {
           )}
           note={t(cloudCoverNoteKey)}
         />
-      </GridItem>
+      </Grid.Item>
     </Grid>
   );
 }
@@ -305,9 +305,9 @@ function WeatherDetailGridLoading() {
   return (
     <Grid columns={columns} gap={TILE_GRID_GAP}>
       {range(LOADING_TILE_COUNT).map((index) => (
-        <GridItem key={index}>
+        <Grid.Item key={index}>
           <WeatherTile.Loading />
-        </GridItem>
+        </Grid.Item>
       ))}
     </Grid>
   );

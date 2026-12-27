@@ -1,7 +1,7 @@
 import { useTrack } from '@src/shared/analytics';
 import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { Text, VStack } from '@src/shared/ui';
@@ -28,7 +28,7 @@ export function ReleaseRow({ release, className, ...props }: ReleaseRowProps) {
   const todayKey = useTodayKey();
   const dateFormatContext = useDateFormatContext();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   // 새 기능 표시는 서버 캠페인이 가리키는 출시를 아직 보지 않았을 때만이다
   const isNew = useUnseenCampaignReleaseId() === release.id;
   const tourId = WhatsNewPolicy.findTourId(release);

@@ -5,7 +5,7 @@ import { useResolveClassNames } from 'uniwind';
 const SCROLL_FADE_HEIGHT = 32;
 
 const SURFACE_BACKGROUND_CLASS_NAMES = {
-  screen: 'bg-white',
+  screen: 'bg-background',
   sheet: 'bg-overlay',
 } as const;
 

@@ -7,8 +7,8 @@ import {
   getWeatherReportsFilters,
   refreshWeather,
 } from '@src/features/weather/queries/weather-cache';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { useAppTheme } from '@src/shared/providers/theme-provider';
 import {
@@ -36,7 +36,7 @@ export default function WeatherLayout() {
     buttonContainerColor: headerButtonContainerColor,
   });
   const router = useRouter();
-  const pushOnce = useSingleTap(router.push);
+  const pushOnce = useNavigationTap(router.push);
   const queryClient = useQueryClient();
   const isRefreshing = useIsFetching(getWeatherReportsFilters()) > 0;
   const skyTintColor = useResolvedColor('text-on-sky');

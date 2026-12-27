@@ -1,23 +1,24 @@
-import { USER_REPORT_LIMITS, type UserReportTargetType } from '@aido/api/vocabulary';
+import { USER_REPORT_LIMITS } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { resolveValidationMessage } from '@src/shared/i18n/validation-message';
 import {
-  TextArea,
+  BottomSheet,
   Button,
-  H4,
+  ChoiceOption,
   HStack,
   KeyboardBottomSheet,
-  SettingsListGroup,
   Text,
+  TextArea,
   useSheetRoute,
   VStack,
 } from '@src/shared/ui';
 import { useAppToast } from '@src/shared/ui';
 import { formatCount } from '@src/shared/utils/number-format';
 import { useMutation } from '@tanstack/react-query';
+import { compact } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { RadioGroup } from 'heroui-native';
 import type { ComponentProps } from 'react';
@@ -28,27 +29,22 @@ import type { UserReportTarget } from '../domains/user-report.model';
 import { useReportContentMutationOptions } from '../queries/moderation.mutations';
 import { userReportFormSchema } from '../schemas/user-report-form.schema';
 
-const TARGET_CAPTION_KEYS = {
-  PROFILE: 'report.caption.PROFILE',
-  TODO: 'report.caption.TODO',
-  COMMENT: 'report.caption.COMMENT',
-  NUDGE_MESSAGE: 'report.caption.NUDGE_MESSAGE',
-  CHEER_MESSAGE: 'report.caption.CHEER_MESSAGE',
-} as const satisfies Record<UserReportTargetType, string>;
-
 interface ReportReasonBottomSheetProps extends Omit<
   ComponentProps<typeof KeyboardBottomSheet>,
   'children' | 'isOpen' | 'onOpenChange'
 > {
   target: UserReportTarget;
-  /** 신고한 뒤 토스트의 차단 바로가기에서 확인 문구에 쓴다 */
+  /** 제목 아래와, 신고한 뒤 토스트의 차단 바로가기가 여는 확인 문구에 쓴다 */
   targetDisplayName: string;
+  /** 신고하는 글. 프로필처럼 사람만 신고하면 없다 */
+  targetContent?: string;
 }
 
 /** 대상은 route 값을 읽는 바깥 시트(`TodoReportBottomSheet` 등)가 정하고, 이 시트는 신고 폼과 mutation만 가진다 */
 export function ReportReasonBottomSheet({
   target,
   targetDisplayName,
+  targetContent,
   ...sheetProps
 }: ReportReasonBottomSheetProps) {
   const { t } = useTranslation('moderation');
@@ -118,41 +114,41 @@ export function ReportReasonBottomSheet({
       }
     >
       <VStack gap={16} className="pb-4" testID="report-reason-sheet">
-        <VStack gap={2}>
-          <Text size="b3" color="muted">
-            {t(TARGET_CAPTION_KEYS[target.targetType])}
+        <VStack gap={4}>
+          <BottomSheet.Title>{t('report.title')}</BottomSheet.Title>
+          <Text size="b3" color="muted" align="center" numberOfLines={2}>
+            {compact([targetDisplayName, targetContent]).join(' · ')}
           </Text>
-          <H4>{t('report.title')}</H4>
         </VStack>
 
         <Controller
           control={form.control}
           name="reason"
           render={({ field: { onChange, value } }) => (
-            <RadioGroup value={value} onValueChange={onChange} className="gap-0 overflow-hidden">
-              <SettingsListGroup.Radio
+            <RadioGroup value={value} onValueChange={onChange} className="gap-2">
+              <ChoiceOption
                 value="SPAM"
-                label={t('report.reason.SPAM')}
+                title={t('report.reason.SPAM')}
                 testID="report-reason-SPAM"
               />
-              <SettingsListGroup.Radio
+              <ChoiceOption
                 value="HARASSMENT"
-                label={t('report.reason.HARASSMENT')}
+                title={t('report.reason.HARASSMENT')}
                 testID="report-reason-HARASSMENT"
               />
-              <SettingsListGroup.Radio
+              <ChoiceOption
                 value="INAPPROPRIATE"
-                label={t('report.reason.INAPPROPRIATE')}
+                title={t('report.reason.INAPPROPRIATE')}
                 testID="report-reason-INAPPROPRIATE"
               />
-              <SettingsListGroup.Radio
+              <ChoiceOption
                 value="IMPERSONATION"
-                label={t('report.reason.IMPERSONATION')}
+                title={t('report.reason.IMPERSONATION')}
                 testID="report-reason-IMPERSONATION"
               />
-              <SettingsListGroup.Radio
+              <ChoiceOption
                 value="OTHER"
-                label={t('report.reason.OTHER')}
+                title={t('report.reason.OTHER')}
                 testID="report-reason-OTHER"
               />
             </RadioGroup>
@@ -186,7 +182,7 @@ export function ReportReasonBottomSheet({
           />
         </VStack>
 
-        <Text size="b4" color="muted">
+        <Text size="b4" color="muted" align="center">
           {t('report.notice')}
         </Text>
       </VStack>

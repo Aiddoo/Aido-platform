@@ -20,7 +20,7 @@ export function Avatar({ isSelected, className, children, ...props }: AvatarProp
       <HeroUIAvatar
         className={cn(
           isSelectable && 'border-2',
-          isSelectable && (isSelected ? 'border-main' : 'border-gray-3'),
+          isSelectable && (isSelected ? 'border-accent' : 'border-separator'),
           className,
         )}
         {...props}
@@ -56,8 +56,8 @@ Avatar.Image = AvatarImage;
 
 function SelectedBadge() {
   return (
-    <Box className="absolute -top-1 -right-1 z-10 h-6 w-6 items-center justify-center rounded-full bg-main">
-      <CheckmarkIcon width={14} height={14} colorClassName="text-white dark:text-gray-9" />
+    <Box className="absolute -top-1 -right-1 z-10 h-6 w-6 items-center justify-center rounded-full bg-accent">
+      <CheckmarkIcon width={14} height={14} colorClassName="text-accent-foreground" />
     </Box>
   );
 }

@@ -1,5 +1,5 @@
 import { useTrack } from '@src/shared/analytics';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { type Href, useRouter } from 'expo-router';
 
 import type { InviteEntrySource } from '../constants/invite.events';
@@ -8,7 +8,7 @@ import type { InviteEntrySource } from '../constants/invite.events';
 export function useOpenMyInvite() {
   const { trackEvent } = useTrack();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
 
   return (entry: InviteEntrySource, navigate: (href: Href) => void = push) => {
     trackEvent('invite_entry_tapped', { entry });

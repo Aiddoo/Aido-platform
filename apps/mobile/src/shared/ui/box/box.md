@@ -1,6 +1,6 @@
 # Box
 
-`View`에 `flex`와 `gap`을 더한 가장 작은 틀이다. `Flex`·`HStack`·`VStack`·`Grid`·`GridItem`·`ReadableContent`가 이 prop을 이어받는다.
+`View`에 `flex`와 `gap`을 더한 가장 작은 틀이다. `Flex`·`HStack`·`VStack`·`Grid`·`Grid.Item`·`ReadableContent`가 이 prop을 이어받는다.
 
 ## 사용법
 

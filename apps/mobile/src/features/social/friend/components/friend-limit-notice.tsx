@@ -1,7 +1,7 @@
 import { INVITE_QUALIFICATION } from '@aido/api/vocabulary';
 import type { InviteEntrySource } from '@src/features/social/invite/constants/invite.events';
 import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { Button, HStack, Text, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
@@ -19,7 +19,7 @@ interface FriendLimitNoticeProps extends Omit<ComponentProps<typeof VStack>, 'ch
 export function FriendLimitNotice({ inviteEntry, className, ...props }: FriendLimitNoticeProps) {
   const { t } = useTranslation(['friend', 'invite', 'subscription']);
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const { limit, isReached } = useFriendLimit();
   const openInvite = useInviteEntry(inviteEntry);
 

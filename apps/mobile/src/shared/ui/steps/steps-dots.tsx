@@ -47,9 +47,9 @@ function StepsDot({ dotIndex, index, passedColor, upcomingColor, isReducedMotion
 
 export function StepsDots({ index, count, style, ...props }: StepsDotsProps) {
   const isReducedMotion = useIsReduceMotionEnabled();
-  const passedColor = useBackgroundColor('bg-white dark:bg-gray-9');
-  const upcomingColor = useBackgroundColor('bg-gray-4');
-  const barColor = useBackgroundColor('bg-main');
+  const passedColor = useBackgroundColor('bg-accent-foreground');
+  const upcomingColor = useBackgroundColor('bg-track');
+  const barColor = useBackgroundColor('bg-accent');
 
   const barStyle = useAnimatedStyle(() => ({
     width: springTo(getBarWidth(index), isReducedMotion),

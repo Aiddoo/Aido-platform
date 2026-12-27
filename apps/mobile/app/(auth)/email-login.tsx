@@ -10,6 +10,7 @@ import { useCarriedLoginEmail } from '@src/features/identity/auth/hooks/use-carr
 import { useEmailLoginMutationOptions } from '@src/features/identity/auth/queries/auth.mutations';
 import { emailLoginFormSchema } from '@src/features/identity/auth/schemas/email-login-form.schema';
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { resolveValidationMessage } from '@src/shared/i18n/validation-message';
@@ -34,7 +35,7 @@ export default function EmailLoginScreen() {
   const { t } = useTranslation('auth');
   const router = useRouter();
   const navigation = useNavigation();
-  const pushOnce = useSingleTap(router.push);
+  const pushOnce = useNavigationTap(router.push);
   const [viewportSize, handleViewportLayout] = useLayoutSize();
   const emailLogin = useMutation(useEmailLoginMutationOptions());
   const form = useForm({

@@ -16,8 +16,6 @@ interface PickerDateCellProps {
   dayType: CalendarDayType;
   /** 고를 수 없는 날(반복 시작 전) */
   isDisabled?: boolean;
-  /** 기간 안이지만 반복하지 않는 날 */
-  isDimmed?: boolean;
   onPress: (dateKey: DateKey) => void;
 }
 
@@ -32,7 +30,6 @@ const MemoizedDateCell = memo(function DateCell({
   label,
   dayType,
   isDisabled = false,
-  isDimmed = false,
   onPress,
 }: PickerDateCellProps) {
   const isSelected = dayType === 'selected';
@@ -60,7 +57,7 @@ const MemoizedDateCell = memo(function DateCell({
           size="b1"
           weight={isSelected || isToday ? 'bold' : 'medium'}
           className="tabular-nums"
-          color={!isSelected && (isDisabled || isDimmed) ? 'muted' : DAY_TYPE_COLOR[dayType]}
+          color={!isSelected && isDisabled ? 'muted' : DAY_TYPE_COLOR[dayType]}
         >
           {dayNumber}
         </Text>

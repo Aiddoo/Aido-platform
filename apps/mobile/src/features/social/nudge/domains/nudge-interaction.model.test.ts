@@ -68,7 +68,13 @@ describe('NudgeInteractionPolicy', () => {
     });
 
     it.each([
-      ['사라진 콕은 unavailable', { ...nudge, isAvailable: false }, 'me', 'unavailable'],
+      ['받은 콕이 사라졌으면 unavailable', { ...nudge, isAvailable: false }, 'me', 'unavailable'],
+      [
+        '보낸 콕이 사라졌으면 sentUnavailable',
+        { ...nudge, isAvailable: false },
+        'sender',
+        'sentUnavailable',
+      ],
       ['받은 사람이 끝나지 않은 할 일에는 reply', nudge, 'me', 'reply'],
       ['보낸 사람은 답장 없이 status', nudge, 'sender', 'status'],
       [

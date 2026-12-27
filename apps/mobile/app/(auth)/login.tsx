@@ -2,8 +2,8 @@ import { AuthLinkRow } from '@src/features/identity/auth/components/auth-link-ro
 import { LoginHero } from '@src/features/identity/auth/components/login-hero';
 import { SocialLoginButtons } from '@src/features/identity/auth/components/social-login-buttons';
 import { getLegalUrl, type LegalDocument } from '@src/shared/constants/legal-urls';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useOpenInAppBrowser } from '@src/shared/hooks/use-open-in-app-browser';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { Trans, useTranslation } from '@src/shared/i18n';
 import { useLanguage } from '@src/shared/providers/language-provider';
 import { Spacing, Text, TextButton } from '@src/shared/ui';
@@ -13,7 +13,7 @@ import type { ReactNode } from 'react';
 
 export default function LoginScreen() {
   const router = useRouter();
-  const pushOnce = useSingleTap(router.push);
+  const pushOnce = useNavigationTap(router.push);
   const { t } = useTranslation(['auth', 'invite']);
 
   return (

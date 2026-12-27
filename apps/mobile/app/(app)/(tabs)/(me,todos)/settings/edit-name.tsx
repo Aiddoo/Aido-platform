@@ -15,6 +15,7 @@ import {
   QueryErrorBoundary,
   QueryErrorFallback,
   ReadableContent,
+  Text,
 } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
@@ -111,6 +112,11 @@ function EditName() {
               submitBehavior="submit"
               returnKeyType="done"
               isInvalid={error != null}
+              counter={
+                <Text size="b4" color="muted" className="tabular-nums">
+                  {value.length}/{USER_PROFILE_LIMITS.NAME_MAX_LENGTH}
+                </Text>
+              }
               errorMessage={match(error)
                 .with(P.nullish, () => undefined)
                 .with({ type: 'too_big' }, () =>

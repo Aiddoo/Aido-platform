@@ -1,11 +1,8 @@
-import type {
-  WeatherCondition,
-  WeatherPrecipitationType,
-  WeatherRescheduleReason,
-} from '@aido/api/vocabulary';
+import type { WeatherCondition, WeatherPrecipitationType } from '@aido/api/vocabulary';
 import { match } from 'ts-pattern';
 
 import type { CompassDirection } from '../domains/current-weather.model';
+import type { WeatherRescheduleHazard } from '../domains/weather-reschedule.model';
 
 const WEATHER_CONDITION_LABEL_KEYS = {
   CLEAR: 'condition.clear',
@@ -70,18 +67,22 @@ export function getCompassShortLabelKey(direction: CompassDirection) {
   return COMPASS_SHORT_LABEL_KEYS[direction];
 }
 
-/** 옮기기 시트의 이유별 문구. 후보 설명은 넣는 값이 달라 화면이 따로 고른다. */
+/** 옮기기 시트가 피하는 날씨별 문구. 후보 설명은 넣는 값이 달라 화면이 따로 고른다. */
 const RESCHEDULE_COPY_KEYS = {
   rain: {
     title: 'reschedule.title',
     noTime: 'reschedule.noDryTime',
   },
+  storm: {
+    title: 'reschedule.storm.title',
+    noTime: 'reschedule.storm.noSafeTime',
+  },
   heat: {
     title: 'reschedule.heat.title',
     noTime: 'reschedule.heat.noCoolTime',
   },
-} as const satisfies Record<WeatherRescheduleReason, Record<'title' | 'noTime', string>>;
+} as const satisfies Record<WeatherRescheduleHazard, Record<'title' | 'noTime', string>>;
 
-export function getRescheduleCopyKeys(reason: WeatherRescheduleReason) {
-  return RESCHEDULE_COPY_KEYS[reason];
+export function getRescheduleCopyKeys(hazard: WeatherRescheduleHazard) {
+  return RESCHEDULE_COPY_KEYS[hazard];
 }

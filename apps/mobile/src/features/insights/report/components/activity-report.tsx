@@ -22,7 +22,7 @@ import {
   WordWrapText,
   Button,
 } from '@src/shared/ui';
-import { formatPercent } from '@src/shared/utils/number-format';
+import { formatPercent, formatTodoCount } from '@src/shared/utils/number-format';
 import { usePrefetchQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { useRouter } from 'expo-router';
@@ -96,7 +96,7 @@ function ActivityReportCards({ report, onFirstChartTap }: ActivityReportCardsPro
         <HStack gap={20} wrap="wrap">
           <Stat
             label={t('report.card.completed')}
-            value={`${stats.completedTodos}/${stats.totalTodos}`}
+            value={`${formatTodoCount(stats.completedTodos)}/${formatTodoCount(stats.totalTodos)}`}
           />
           {stats.perfectDays != null && (
             <Stat
@@ -458,7 +458,8 @@ function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) 
               </Text>
             </HStack>
             <Text size="b4" color="muted" className="shrink-0 tabular-nums">
-              {item.completed}/{item.total} ({formatPercent(item.rate, locale)})
+              {formatTodoCount(item.completed)}/{formatTodoCount(item.total)} (
+              {formatPercent(item.rate, locale)})
             </Text>
           </HStack>
           <Box className="h-2 overflow-hidden rounded-full bg-track">

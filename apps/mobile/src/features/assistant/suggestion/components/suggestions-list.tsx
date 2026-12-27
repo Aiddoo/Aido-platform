@@ -2,6 +2,7 @@ import { AI_SUGGESTION_LIMITS } from '@aido/api/vocabulary';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { formatDayCountLabel } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { type QueryErrorFallbackProps, Text, VStack } from '@src/shared/ui';
@@ -29,8 +30,7 @@ export function SuggestionsList() {
     subscribed: isFocused,
   });
   const router = useRouter();
-  // 시트를 여는 이동은 줄과 상관없이 한 번만 쌓이게 목록이 가드 하나를 갖는다
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
 
   if (list.suggestions.length === 0) {
     return null;

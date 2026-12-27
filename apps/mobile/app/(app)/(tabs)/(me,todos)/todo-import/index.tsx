@@ -341,6 +341,7 @@ function TodoImportSetup() {
                 render={({ field }) => (
                   <SettingsListGroup.Toggle
                     label={t('options.includeTime')}
+                    description={t('options.includeTimeDescription')}
                     isSelected={field.value === 'TIME'}
                     onSelectedChange={(isSelected) =>
                       field.onChange(isSelected ? 'TIME' : 'DATE_ONLY')

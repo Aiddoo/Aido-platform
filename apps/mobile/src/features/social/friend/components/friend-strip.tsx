@@ -8,6 +8,7 @@ import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-ent
 import { useGetInviteAvailabilityQueryOptions } from '@src/features/social/invite/queries/invite.queries';
 import { useTrack } from '@src/shared/analytics';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
@@ -284,7 +285,7 @@ function FriendStripEmpty({ isHintDismissed, shouldShowHint = true }: FriendStri
   const { t } = useTranslation('friend');
   const { trackEvent } = useTrack();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const openInvite = useInviteEntry('friend_strip_empty');
   const isInviteAvailable = openInvite != null;
   const layoutKey = useAdaptivePaneLayoutKey();
@@ -341,7 +342,7 @@ function ListEnd({
 }) {
   const { t } = useTranslation(['friend', 'common']);
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
 
   if (isFetchNextPageError) {
     return (
@@ -375,7 +376,7 @@ function ReceivedRequestsCell() {
   const { t } = useTranslation('friend');
   const { width } = useFriendStripItemSize();
   const { data: requests } = useInfiniteQuery(useGetReceivedRequestsInfiniteQueryOptions());
-  const openFriendRequests = useSingleTap(useOpenFriendRequests());
+  const openFriendRequests = useNavigationTap(useOpenFriendRequests());
   const firstRequest = requests?.items[0];
 
   if (requests == null || firstRequest == null) {

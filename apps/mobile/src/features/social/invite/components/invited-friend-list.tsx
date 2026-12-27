@@ -5,8 +5,8 @@ import {
 } from '@src/features/identity/user/components/user-list';
 import { NudgeAvailabilityPolicy } from '@src/shared/domains/nudge-availability.model';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Button,
@@ -94,7 +94,7 @@ InvitedFriendList.Empty = InvitedFriendListEmpty;
 function InviteFriendsButton() {
   const { t } = useTranslation('invite');
   const router = useRouter();
-  const openInvite = useSingleTap(() => router.navigate('/friends/invite'));
+  const openInvite = useNavigationTap(() => router.navigate('/friends/invite'));
 
   return <Button onPress={openInvite}>{t('entry.inviteFriends')}</Button>;
 }

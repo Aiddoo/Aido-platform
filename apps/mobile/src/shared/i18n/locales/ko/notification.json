@@ -62,6 +62,7 @@
   },
   "sentNudges": {
     "empty": "아직 보낸 콕이 없어요",
+    "openFriends": "친구 목록 보기",
     "loadError": "보낸 콕을 불러오지 못했어요",
     "disabled": "콕 주고받기를 준비 중이에요"
   },

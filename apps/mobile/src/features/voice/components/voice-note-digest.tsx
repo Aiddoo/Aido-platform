@@ -6,14 +6,13 @@ import { SECONDS_PER_MINUTE } from '@src/shared/constants/time-units';
 import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { Button, ButtonGroup, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { formatCount } from '@src/shared/utils/number-format';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
-import { Separator } from 'heroui-native';
 import type { PropsWithChildren } from 'react';
 import { match } from 'ts-pattern';
 
@@ -23,6 +22,7 @@ import {
   VoiceNotePolicy,
 } from '../domains/voice-note.model';
 import { useCurrentVoiceNote } from '../hooks/use-current-voice-note';
+import { useCurrentVoiceNotePlayer } from '../hooks/use-current-voice-note-player';
 import { useVoiceNoteDigest } from '../hooks/use-voice-note-digest';
 import { useVoiceNoteMaxSeconds } from '../hooks/use-voice-note-max-seconds';
 import { useVoiceNoteDraftId } from '../hooks/use-voice-note-params';
@@ -30,9 +30,11 @@ import { getHeardDuration } from '../utils/heard-duration.view-model';
 import { SentenceCaptionList } from './sentence-caption-list';
 import { VoiceNoteLaterButton } from './voice-note-later-button';
 import { VoiceNotePremiumButton } from './voice-note-premium-button';
+import { VoiceNotePlayerBar } from './voice-note-result/voice-note-player-bar';
+import { VoiceNoteTitle } from './voice-note-title';
 import { VoiceNoteToolbar } from './voice-note-toolbar';
 
-/** 정리하기 전의 녹음. 얼마나 들었고 무엇이 줄어드는지 보고 고른다. 정리하다 멈췄으면 까닭이 제목 자리에 온다 */
+/** 정리하기 전의 녹음. 얼마나 들었고 무엇이 줄어드는지 듣고 고른다. 정리하다 멈췄으면 까닭이 제목 자리에 온다 */
 export function VoiceNoteDigest() {
   const { t } = useTranslation('voiceNote');
   const router = useRouter();
@@ -40,9 +42,10 @@ export function VoiceNoteDigest() {
   const [draftId] = useVoiceNoteDraftId();
   const note = useCurrentVoiceNote(accountId);
   const { digest, isUnsaved } = useVoiceNoteDigest({ accountId, draftId });
+  const { player, sound } = useCurrentVoiceNotePlayer(accountId);
   const choice = useDigestChoice(note, { isUnsaved });
-  const openRecordings = useSingleTap(() => router.navigate('/voice-notes'));
-  const continueRecording = useSingleTap(() =>
+  const openRecordings = useNavigationTap(() => router.navigate('/voice-notes'));
+  const continueRecording = useNavigationTap(() =>
     router.replace({ pathname: '/voice-notes/record', params: { draftId } }),
   );
 
@@ -52,14 +55,16 @@ export function VoiceNoteDigest() {
       <VoiceNoteToolbar />
       {match(choice)
         .with('free-up', () => <DigestFailure reason="storage-full" />)
-        .with('too-long', 'retry', () => (
+        .with('too-long', () => <DigestFailure reason="too-long" />)
+        .with('retry', () => (
           <DigestFailure reason={note.digestRequest?.failure ?? 'no-answer'}>
             {note.digestRequest?.isFreeOfCharge === true && t('digest.notCharged')}
           </DigestFailure>
         ))
         .with('continue', 'used-up', 'start', () => <HeardDuration durationMs={note.durationMs} />)
         .exhaustive()}
-      <Separator />
+      <VoiceNoteTitle.Meta align="center" />
+      <VoiceNotePlayerBar player={player} sound={sound} />
       <SentenceCaptionList sentences={note.sentences} className="min-h-24 flex-1" />
       {match(choice)
         .with('free-up', () => (
@@ -125,7 +130,7 @@ export function VoiceNoteDigest() {
   );
 }
 
-/** `free-up`은 키를 남길 자리가 없어 보내지 않았다. `continue`는 무료 길이에서 끝난 녹음을 두고 구독했다 */
+/** `too-long`은 보내기 전에도 고른다. `free-up`은 키를 남길 자리가 없어 보내지 않았다. `continue`는 무료 길이에서 끝난 녹음을 두고 구독했다 */
 type DigestChoice = 'free-up' | 'too-long' | 'retry' | 'continue' | 'used-up' | 'start';
 
 /** 이 녹음과 지금 구독으로 무엇을 고르게 할지 */
@@ -144,6 +149,9 @@ function useDigestChoice(note: VoiceNote, { isUnsaved }: { isUnsaved: boolean })
   }
   if (snapshot == null) {
     return 'start';
+  }
+  if (!hasFullAccess && VoiceNotePolicy.isTooLongToDigest(note, maxSeconds)) {
+    return 'too-long';
   }
   const canContinueRecording = VoiceNotePolicy.canContinuePastFreeLimit(note, {
     freeMaxSeconds: EntitlementPolicy.findPlanMaxSeconds(snapshot, 'VOICE_NOTE', 'free'),

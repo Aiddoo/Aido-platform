@@ -12,7 +12,7 @@ export function QuickVoiceBubble({ className, children, ...props }: ComponentPro
       <VStack
         gap={12}
         className={cn(
-          'rounded-3xl border border-separator bg-overlay px-4 py-4 shadow-[0px_6px_24px_rgba(0,0,0,0.12)] dark:shadow-[0px_6px_24px_rgba(0,0,0,0.5)]',
+          'rounded-3xl border border-separator bg-overlay px-4 py-4 shadow-floating',
           className,
         )}
         {...props}

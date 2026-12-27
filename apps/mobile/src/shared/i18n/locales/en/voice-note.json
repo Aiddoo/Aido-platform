@@ -169,7 +169,9 @@
       "transcript": "Transcript"
     },
     "planLost": "We couldn't load your to-dos",
+    "planLostDescription": "The summary and full text are still here",
     "noTodos": "There was nothing to turn into to-dos",
+    "writeTodo": "Write a to-do",
     "applied": "To-dos added",
     "more": "More",
     "delete": "Delete recording",
@@ -199,7 +201,7 @@
     "empty": "No recordings yet",
     "record": "Record something long",
     "retention": "Audio is deleted after {{count}} days",
-    "menu": "More for {{title}}",
+    "menu": "{{title}}, delete",
     "removeSound": "Delete audio only",
     "removeSoundTitle": "Delete only the audio?",
     "removeAllSounds": "Delete all audio",

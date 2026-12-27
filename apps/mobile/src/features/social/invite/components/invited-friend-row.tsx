@@ -6,7 +6,7 @@ import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
 import type { NudgeAvailabilityState } from '@src/shared/domains/nudge-availability.model';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, CheckIcon } from '@src/shared/ui';
@@ -105,7 +105,7 @@ function StampedMark() {
 /** 초대한 친구에게는 할 말을 적을 수 있게 콕 시트를 연다 */
 function NudgeButton({ friend, state }: { friend: InvitedFriend; state: NudgeAvailabilityState }) {
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const explainSentNudge = useExplainSentNudge();
   const name = friend.name ?? friend.userTag;
 

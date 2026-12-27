@@ -63,6 +63,7 @@
   },
   "sentNudges": {
     "empty": "No nudges sent yet",
+    "openFriends": "See friends",
     "loadError": "Couldn't load sent nudges",
     "disabled": "Nudge replies are on their way"
   },

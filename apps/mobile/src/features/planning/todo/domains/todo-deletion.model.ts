@@ -14,6 +14,13 @@ export type TodoDeletion = TodoDeletionTarget & {
   readonly removedTodos: readonly Todo[];
 };
 
+/** 방금 만든 할 일을 되돌릴 때 지울 것. 반복은 만든 회차가 모두 사라진다 */
+export function createUndoTarget(todo: Todo): TodoDeletionTarget {
+  return TodoPolicy.isRecurringTodo(todo)
+    ? { kind: 'todo', todo, scope: 'ALL' }
+    : { kind: 'todo', todo };
+}
+
 export const TodoDeletionPolicy = {
   // 서버가 함께 지우는 할 일인가. 이후 모두는 끝내지 않은 회차만 지운다. 규칙을 고쳐 나뉜 다른 구간은 묶음 id가 달라 서버만 안다
   isDeleted(deletion: TodoDeletionTarget, todo: Todo): boolean {

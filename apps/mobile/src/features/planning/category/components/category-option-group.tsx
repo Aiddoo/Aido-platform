@@ -1,12 +1,5 @@
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
-import {
-  Box,
-  findChipRevealScrollX,
-  Grid,
-  GridItem,
-  isShortWindow,
-  SheetChipRow,
-} from '@src/shared/ui';
+import { Box, findChipRevealScrollX, Grid, isShortWindow, SheetChipRow } from '@src/shared/ui';
 import { RadioGroup } from 'heroui-native';
 import {
   type ComponentProps,
@@ -119,9 +112,9 @@ export function CategoryOptionGroup<TValue extends string>({
     <RadioGroup {...radioGroupProps}>
       <Grid columns={COLUMN_COUNT} gap={OPTION_GAP_PT}>
         {options.map((option, index) => (
-          <GridItem key={option}>{children(option, index)}</GridItem>
+          <Grid.Item key={option}>{children(option, index)}</Grid.Item>
         ))}
-        {otherOption != null && <GridItem>{otherOption}</GridItem>}
+        {otherOption != null && <Grid.Item>{otherOption}</Grid.Item>}
       </Grid>
     </RadioGroup>
   );

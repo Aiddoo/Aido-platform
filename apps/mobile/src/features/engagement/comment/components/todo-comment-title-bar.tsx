@@ -7,6 +7,7 @@ import {
 import { useGetTodoDetailsQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { useAndroidBackHandler } from '@src/shared/hooks/use-android-back-handler';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
@@ -127,7 +128,7 @@ function TodoActionsButton() {
   const [todoId] = useTodoId();
   const todayKey = useTodayKey();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const { data: listDate } = useQuery({
     ...useGetTodoDetailsQueryOptions({ todoId }),
     select: createSelectOwnListDate(todayKey),
@@ -224,7 +225,7 @@ function useTodoModerationActions() {
   const { t } = useTranslation('moderation');
   const [todoId] = useTodoId();
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const { data: owner } = useQuery({
     ...useGetTodoDetailsQueryOptions({ todoId }),
     select: selectReportTarget,

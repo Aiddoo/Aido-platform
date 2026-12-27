@@ -2,7 +2,7 @@ import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.q
 import { useTranslation } from '@src/shared/i18n';
 import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-stored-value';
 import { useStoredValueStorage } from '@src/shared/storage/use-stored-value';
-import { BottomSheet, Button, Grid, GridItem, Text, useOpenSheet, VStack } from '@src/shared/ui';
+import { BottomSheet, Button, Grid, Text, useOpenSheet, VStack } from '@src/shared/ui';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useEffectEvent, useState } from 'react';
@@ -68,14 +68,14 @@ function CatBadgeCelebrationCats({ badges }: { badges: readonly CatBadge[] }) {
       </BottomSheet.Title>
       <Grid columns={Math.min(badges.length, GRID_COLUMN_COUNT)} gap={12}>
         {badges.map((badge) => (
-          <GridItem key={badge.id}>
+          <Grid.Item key={badge.id}>
             <VStack align="center" gap={4}>
               <EarnedBadgeImage source={getCatBadgeImage(badge)} size={96} />
               <Text size="b4" weight="semibold" align="center">
                 {t(getCatBadgeNameKey(badge))}
               </Text>
             </VStack>
-          </GridItem>
+          </Grid.Item>
         ))}
       </Grid>
     </VStack>

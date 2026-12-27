@@ -13,10 +13,12 @@ import { VOICE_LOG_EVENT } from '../constants/voice-log-events';
 import { VoiceNotePolicy } from '../domains/voice-note.model';
 import { useCurrentVoiceNote } from '../hooks/use-current-voice-note';
 import { useDeleteVoiceNote } from '../hooks/use-delete-voice-note';
+import { useRemoveVoiceNoteSound } from '../hooks/use-remove-voice-note-sound';
 
 const VOICE_NOTE_TOOLBAR_ICON = {
   share: process.env.EXPO_OS === 'ios' ? 'square.and.arrow.up' : ShareIcon,
   copy: process.env.EXPO_OS === 'ios' ? 'doc.on.doc' : undefined,
+  removeSound: process.env.EXPO_OS === 'ios' ? 'speaker.slash' : undefined,
   delete: process.env.EXPO_OS === 'ios' ? 'trash' : TrashIcon,
 } as const;
 
@@ -27,6 +29,7 @@ export function VoiceNoteToolbar() {
   const note = useCurrentVoiceNote(accountId);
   const digestText = VoiceNotePolicy.findDigestText(note);
   const exportDigest = useExportVoiceNoteDigest();
+  const removeSound = useRemoveVoiceNoteSound();
   const deleteVoiceNote = useDeleteVoiceNote();
   const closeScreen = useGoBack({ fallbackHref: '/feed' });
 
@@ -53,6 +56,14 @@ export function VoiceNoteToolbar() {
             onPress={() => exportDigest.copy(digestText)}
           >
             {t('result.copy')}
+          </Stack.Toolbar.MenuAction>
+        )}
+        {VoiceNotePolicy.canRemoveSound(note) && (
+          <Stack.Toolbar.MenuAction
+            icon={VOICE_NOTE_TOOLBAR_ICON.removeSound}
+            onPress={() => removeSound(note)}
+          >
+            {t('list.removeSound')}
           </Stack.Toolbar.MenuAction>
         )}
         <Stack.Toolbar.MenuAction

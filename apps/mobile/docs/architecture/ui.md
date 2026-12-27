@@ -18,6 +18,7 @@
   - 함께만 뜻이 있는 props는 유니온으로 묶는다. `InlineAlert`는 `onPress`를 넘기면 `pressLabel`이 필수다.
   - 넣는 자리(slot)가 셋을 넘으면 조각을 조합한다. 수를 줄이려고 객체 하나에 몰거나 context로 숨기지 않는다.
   - `asChild`·`data-slot` 같은 웹 전용 길과 지금 쓰지 않는 props를 두지 않는다.
+- **콜백은 대상 뒤에 동작을 적는다**(`onLinkPress`, `onYearChange`). 부품 전체를 누르는 것은 `onPress`다(`aido/prop-name`).
 - **닫는 이벤트의 이름은 셋이다.** 시트·팝오버 같은 그릇은 `isOpen`/`onOpenChange`, 그 내용이 그릇을 닫아 달라고 할 때는 `onClose`, 안내를 다시 보이지 않게 하는 것은 `onDismiss`다. 시트가 닫히기 시작하는 때를 쓰는 `onCloseStart`는 시트 부품만 쓴다([BottomSheet](../../src/shared/ui/bottom-sheet/bottom-sheet.md#props)).
 - **받지 않는 것.** 폼(`form`·`control`, [forms](./forms.md)), 단계(`stepper`), 내비게이션 객체, 화면 하나만 쓰는 boolean 모드. 컴포넌트를 prop으로 넘기는 것은 경계의 `fallback={VoiceNoteResult.Error}`와 크기·색을 부품이 정하는 `Icon`뿐이다. 다른 자리는 그린 것(`ReactNode`)이나 자식 함수로 받는다.
 - **원본을 확장하면 원본 Props를 지킨다.** `interface XProps extends Omit<ComponentProps<typeof X>, …>`로 적고 남은 Props는 `...props`로 원본에 넘긴다. 직접 구현하는 prop만 `Omit`하고 `className`·`style`·`testID`·접근성 prop·`hitSlop`은 남긴다. Props는 `interface`이고 더할 것 없는 별칭만 `type`이다. `ReturnType<typeof useX>`로 만들지 않는다.
@@ -60,7 +61,7 @@ export function CategorySummary() {
 
 ## 네임스페이스·지역 컴포넌트
 
-- 부모 없이 의미 없는 조각은 **무엇이든** 부모 파일 아래 `Parent.Part`로 둔다(`PlanSummary.Quota`, `DailyForecast.TemperatureBar`, `TodoCommentPane.CommentsError`). 부모를 지우면 함께 지워지고, 이름이 부모와의 결합을 알린다.
+- **묶는 기준은 하나다.** 부모 없이 의미 없는 조각은 **무엇이든** 부모 파일 아래 `Parent.Part`로 둔다(`PlanSummary.Quota`, `DailyForecast.TemperatureBar`, `TodoCommentPane.CommentsError`). 부모를 지우면 함께 지워지고, 이름이 부모와의 결합을 알린다. 혼자서도 뜻이 있으면 묶지 않고 따로 둔다.
 - 같은 뜻은 같은 조각 이름이다: `.Loading`·`.Error`·`.Empty`·`.Item`(행), `.Link`(행을 감싼 Link), `.Contents`(id를 좁혀 받는 조각). `Row`·`Cell`·`Entry`·`PaneLoading`·`ItemLink`와 객체 묶음 네임스페이스를 쓰지 않는다. 행마다 로딩은 `X.Item.Loading`이다.
 - 형태는 `function XPart() {}` 바로 뒤의 `X.Part = XPart;`다(`Object.assign` 금지). React Compiler는 대입식 오른쪽의 함수(`X.Part = function Part() {}`)를 건너뛰고 건너뛴 목록에도 남기지 않는다. `XPart`를 가져온 이름이 이미 쓰면 역할을 덧붙인다(`VoiceNoteDigestFailureCard`). 쓰지 않는 부속은 만들지 않는다.
 - **값이 올 때까지 꺼 두기만 하는 컨트롤은 기다리지 않고 읽는다.** 다음 버튼처럼 값이 없으면 꺼 둘 뿐인 컨트롤은 `useQuery`로 읽어 `data == null`이면 꺼 두고 경계·`.Loading`·`.Error`를 두지 않는다. 오류와 다시 시도는 같은 조회를 보여 주는 칸의 경계가 맡는다(캘린더 가져오기의 `CategoriesActionBar`).

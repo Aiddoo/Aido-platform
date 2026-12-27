@@ -9,7 +9,7 @@ export default function WhatsNewScreen() {
   const [{ releaseId }] = useWhatsNewParams();
 
   return (
-    <StyledSafeAreaView className="flex-1 bg-white" testID="whats-new-screen">
+    <StyledSafeAreaView className="flex-1 bg-background" testID="whats-new-screen">
       <ReadableContent flex={1} className="px-5 pb-4">
         {match(releaseId)
           .with(RELEASE_ID.v1_19_0, () => <Release1190Steps />)

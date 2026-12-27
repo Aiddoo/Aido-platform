@@ -246,7 +246,7 @@ function VoiceNoteResultTranscript({ player, canPlay }: VoiceNoteResultPlaybackP
       sentences={note.sentences}
       activeSentenceIndex={activeSentenceIndex}
       // 위치 이동 실패는 플레이어가 로그로 남긴다
-      onPressSentence={canPlay ? ({ startMs }) => player.playFrom(startMs).catch(noop) : undefined}
+      onSentencePress={canPlay ? ({ startMs }) => player.playFrom(startMs).catch(noop) : undefined}
       className="min-h-24 flex-1"
     />
   );

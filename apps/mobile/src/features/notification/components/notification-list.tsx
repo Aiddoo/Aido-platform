@@ -5,8 +5,8 @@ import { createCheerMessageReportTarget } from '@src/features/social/moderation/
 import { useTrack } from '@src/shared/analytics';
 import { DEFAULT_PAGE_SIZE } from '@src/shared/constants/page-size';
 import { getErrorMessage } from '@src/shared/errors';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useWindowSizeClass } from '@src/shared/hooks/use-window-size-class';
 import { useTranslation } from '@src/shared/i18n';
@@ -151,7 +151,7 @@ export function NotificationList() {
 function NotificationListItem({ notification, href, onOpen }: NotificationItemProps) {
   const { t } = useTranslation(['notification', 'moderation']);
   const reportCheer = useReportCheer(notification);
-  const handlePress = useSingleTap(() => onOpen(notification));
+  const handlePress = useNavigationTap(() => onOpen(notification));
 
   return (
     <NotificationListRow.Link href={href}>
@@ -248,7 +248,7 @@ function NotificationListEmpty() {
   const [category] = useNotificationCategory();
   const isPushOff = useIsPushReminderOff();
   const router = useRouter();
-  const navigate = useSingleTap(router.navigate);
+  const navigate = useNavigationTap(router.navigate);
   const { label, href } = match({ isPushOff, category })
     .returnType<{ label: string; href: Href }>()
     .with({ isPushOff: true }, () => ({
@@ -373,10 +373,10 @@ function useResolveInboxDestination() {
 }
 
 /** 받은 응원이면 그 메시지를 신고하는 화면을 연다. 응원이 아니면 행에 길게 누르기를 달지 않는다 */
-function useReportCheer({ receivedCheer }: Notification) {
+function useReportCheer({ receivedCheer, body }: Notification) {
   const { t } = useTranslation('moderation');
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
 
   if (receivedCheer == null) {
     return undefined;
@@ -391,6 +391,7 @@ function useReportCheer({ receivedCheer }: Notification) {
         name: receivedCheer.senderName ?? t('fallbackName'),
         targetType: target.targetType,
         targetId: target.targetId,
+        content: body,
       },
     });
   };

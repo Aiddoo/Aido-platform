@@ -125,6 +125,25 @@ describe('VoiceNoteListScreen', () => {
       });
     });
 
+    it('줄 끝의 버튼으로 연 시트에서 소리만 지우면 글자와 요약은 남는다', async () => {
+      // Given
+      const { di } = await renderDraftList([DIGESTED]);
+      await fireEvent.press(await screen.findByTestId('voice-note-menu'));
+
+      // When
+      await fireEvent.press(await screen.findByTestId('voice-storage-remove'));
+      await screen.findByText('소리만 삭제할까요?');
+      await fireEvent.press(screen.getByRole('button', { name: '삭제' }));
+
+      // Then
+      await waitFor(() =>
+        expect(
+          di.voiceNoteDraftRepository.find(ACCOUNT_ID, 'draft-digested')?.recordings,
+        ).toHaveLength(0),
+      );
+      expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, 'draft-digested')?.digest).not.toBeNull();
+    });
+
     it('삭제를 취소하면 아무것도 지우지 않는다', async () => {
       // Given
       const { di, analytics } = await renderDraftList([DIGESTED]);

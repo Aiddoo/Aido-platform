@@ -1,14 +1,4 @@
 import { TODO_ITEM_LIMITS } from '@aido/api/vocabulary';
-import { TodoStamp } from '@src/features/planning/todo/components/todo-stamp';
-import {
-  TODO_FIRST_LINE_HEIGHT_PT,
-  TODO_STAMP_GAP_PT,
-  TODO_STAMP_SIZE_PT,
-} from '@src/features/planning/todo/constants/todo-row.constants';
-import {
-  createSubTodoTitles,
-  hasSubTodoRoom,
-} from '@src/features/planning/todo/domains/sub-todo.model';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
@@ -30,6 +20,14 @@ import { dropRightWhile, isEqual } from 'es-toolkit';
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { TextInputInstance } from 'react-native';
 
+import {
+  TODO_FIRST_LINE_HEIGHT_PT,
+  TODO_STAMP_GAP_PT,
+  TODO_STAMP_SIZE_PT,
+} from '../constants/todo-row.constants';
+import { createSubTodoTitles, hasSubTodoRoom } from '../domains/sub-todo.model';
+import { TodoStamp } from './todo-stamp';
+
 const LINE_BREAK = /\r?\n/u;
 const PLUS_ICON_SIZE = 14;
 const REMOVE_ICON_SIZE = 16;
@@ -49,7 +47,7 @@ interface SubTodoTitlesInputProps {
   onChange: (titles: string[]) => void;
   /** "더 보기"에서 골라 처음 보일 때 새 칸에 커서를 둔다. 초안·복제로 채워 열 때는 제목 칸이 먼저다 */
   autoFocus: boolean;
-  /** 첫 칸이 빈 채로 지우기를 눌렀다. 작성 창은 제목 칸으로 돌아간다 */
+  /** 첫 칸이 빈 채로 지우기를 눌렀다. 제목 칸으로 돌아간다 */
   onLeave: () => void;
 }
 

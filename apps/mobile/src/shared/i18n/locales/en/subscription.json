@@ -32,7 +32,7 @@
       "title": "More AI to-dos"
     },
     "voiceNote": {
-      "title": "Voice notes: {{premium}} a month, {{premiumMinutes}} min each"
+      "title": "Recording summaries: {{premium}} a month, {{premiumMinutes}} min each"
     },
     "nudge": {
       "title": "Unlimited nudges"
@@ -86,6 +86,8 @@
     },
     "terms": "By purchasing, you agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.",
     "benefitQuota": "Free {{free}} → Premium {{premium}}",
+    "firstReportOnly": "1 report",
+    "everyReport": "Weekly and monthly",
     "premiumOnly": "Premium only",
     "perUseLimit": "Free recordings run up to {{amount}} min"
   },
@@ -209,12 +211,12 @@
   },
   "gate": {
     "aiParseTitle": "You've used all your AI to-dos this month",
-    "voiceNoteTitle": "You've used all your voice notes this month",
+    "voiceNoteTitle": "You've used all your recording summaries this month",
     "nudgeTitle": "You've used all your nudges today",
     "cheerTitle": "You've used all your cheers today",
     "friendTitle": "You can't add more friends",
     "categoryTitle": "You can't add more categories",
-    "aiReportTitle": "AI reports are a Premium feature",
+    "aiReportTitle": "Free includes your first report",
     "aiReportDescription": "Get weekly and monthly AI reports.",
     "aiSuggestionTitle": "AI suggestions are a Premium feature",
     "aiSuggestionDescription": "AI suggests the to-dos you keep repeating.",
@@ -278,7 +280,7 @@
         "term": "Finds what you do often and suggests it as a repeating to-do."
       },
       "voiceNote": {
-        "label": "AI voice note summaries",
+        "label": "AI recording summaries",
         "term": "Record and get a summary and the to-dos you mentioned. Audio files aren't sent to Aido's servers."
       },
       "friend": {
@@ -321,7 +323,7 @@
     "quickstart": {
       "title": "Try these first",
       "voiceNote": {
-        "title": "Record a voice note",
+        "title": "Make a long recording",
         "description": "Get a summary and to-dos, even from long recordings"
       },
       "aiReport": {

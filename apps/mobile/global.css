@@ -48,6 +48,11 @@
       --priority-medium: #7353b2;
       --priority-low: #146ca9;
       --apple-button: #000000;
+      /* 두 색 아이콘의 옅은 면. 다크는 바탕이 어두워 더 진하다 */
+      --accent-face: #ff603852;
+      /* 앱 아이콘 잠금 표시. 두 테마 모두 어두워야 노란 왕관이 보인다 */
+      --crown-badge: var(--foreground);
+      --floating-shadow: 0px 6px 24px #0000001f;
     }
 
     @variant dark {
@@ -84,6 +89,9 @@
       --priority-medium: #bc9cfb;
       --priority-low: #75bcf9;
       --apple-button: #ffffff;
+      --accent-face: #ff60388c;
+      --crown-badge: var(--default);
+      --floating-shadow: 0px 6px 24px #00000080;
     }
   }
 }
@@ -105,6 +113,9 @@
   --color-priority-medium: var(--priority-medium);
   --color-priority-low: var(--priority-low);
   --color-apple-button: var(--apple-button);
+  --color-accent-face: var(--accent-face);
+  --color-crown-badge: var(--crown-badge);
+  --shadow-floating: var(--floating-shadow);
   /* 하늘 장면은 테마와 무관하게 어두워 늘 흰색이다 */
   --color-on-sky: #ffffff;
   /* 공급자가 정한 바탕과 글자색이라 테마를 따르지 않는다 */
@@ -117,6 +128,9 @@
 @theme {
   --field-border-width: 1.5px;
   --radius-3xl: 20px;
+  /* heroui 부품(Chip·TagGroup·Slider·Menu) 안 모서리가 쓰는 이름. 우리 코드는 field와 3xl만 쓴다 */
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
 
   --font-normal: 'WantedSans-Regular';
   --font-medium: 'WantedSans-Medium';
@@ -226,57 +240,4 @@
     background-color: var(--color-accent);
     box-shadow: 0 0 #0000;
   }
-}
-
-/*
- * 2.0.0 동안만: 옛 이름이 새 값을 가리킨다. 화면 PR이 자기 폴더의 이름을 지우고 D16이 이 구역을 통째로 지운다.
- * 새 이름은 docs/design-tokens.md의 "옛 이름" 표에 있다. 새 코드에는 쓰지 않는다
- */
-@layer theme {
-  :root {
-    @variant light {
-      --legacy-white: #ffffff;
-      --legacy-error: var(--danger);
-      --legacy-error-light: #fbe4e2;
-      --border: var(--separator);
-      --secondary: oklch(0.882 0.14 87.6);
-      --success: oklch(0.65 0.18 155);
-      --warning: oklch(0.87 0.17 85);
-    }
-
-    @variant dark {
-      --legacy-white: var(--background);
-      --legacy-error: var(--danger-soft-foreground);
-      --legacy-error-light: #4a2320;
-      --border: var(--separator);
-      --secondary: oklch(0.882 0.14 87.6);
-      --success: oklch(0.65 0.18 155);
-      --warning: oklch(0.87 0.17 85);
-    }
-  }
-}
-
-@theme inline {
-  --color-white: var(--legacy-white);
-  --color-main: var(--accent);
-  --color-highlight: var(--accent-soft);
-  --color-error: var(--legacy-error);
-  --color-error-light: var(--legacy-error-light);
-  --color-secondary: var(--secondary);
-  --color-fish: #23a2ff;
-  --color-gray-1: var(--surface);
-  --color-gray-2: var(--default);
-  --color-gray-3: var(--separator);
-  --color-gray-4: var(--track);
-  --color-gray-5: var(--outline);
-  --color-gray-6: var(--muted);
-  --color-gray-7: var(--muted);
-  --color-gray-8: var(--muted);
-  --color-gray-9: var(--foreground);
-  --color-gray-10: var(--foreground);
-}
-
-@theme {
-  --radius-xl: 14px;
-  --radius-2xl: 20px;
 }

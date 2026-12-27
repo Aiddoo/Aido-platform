@@ -110,7 +110,8 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
   const [locale] = useRecognitionLanguage();
   const [{ draftId: seedDraftId, entry }] = useRouteParams(voiceNoteRecordParamsSchema);
   const maxSeconds = useVoiceNoteMaxSeconds();
-  const handleLimitReached = useHandleLimitReached();
+  const hasFullAccess = useHasFullAccess();
+  const trackLimitReached = useTrackLimitReached();
   const [deadEnd, setDeadEnd] = useState<RecordDeadEnd | null>(null);
 
   const router = useRouter();
@@ -121,7 +122,7 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
     seedDraftId,
     entry,
     maxSeconds,
-    onLimitReached: () => handleLimitReached(recorder.finish),
+    onLimitReached: trackLimitReached,
     onFinished: (draftId) =>
       router.replace({ pathname: '/voice-notes/[draftId]', params: { draftId } }),
     onEmpty: () => setDeadEnd('empty'),
@@ -265,17 +266,30 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
                 <VoiceNoteMarkControl markCount={recording.markCount} isDisabled />
               </RecordControls>
             ))
-            .with({ step: { type: 'limit' } }, ({ step: { hasHeard } }) => (
-              <RecordSlip
-                title={t('limit.title', { minutes: toMinutes(maxSeconds) })}
-                description={hasHeard ? t('limit.description') : undefined}
-              >
-                <ButtonGroup
-                  secondary={<EndButton variant="tertiary" hasHeard={hasHeard} {...endActions} />}
-                  primary={<VoiceNotePremiumButton />}
-                />
-              </RecordSlip>
-            ))
+            .with({ step: { type: 'limit' } }, ({ step: { hasHeard } }) =>
+              hasFullAccess ? (
+                <RecordSlip title={t('limit.premium', { minutes: toMinutes(maxSeconds) })}>
+                  {hasHeard ? (
+                    <ButtonGroup
+                      secondary={<VoiceNoteLaterButton />}
+                      primary={<EndButton hasHeard {...endActions} />}
+                    />
+                  ) : (
+                    <EndButton hasHeard={false} {...endActions} />
+                  )}
+                </RecordSlip>
+              ) : (
+                <RecordSlip
+                  title={t('limit.title', { minutes: toMinutes(maxSeconds) })}
+                  description={hasHeard ? t('limit.description') : undefined}
+                >
+                  <ButtonGroup
+                    secondary={<EndButton variant="tertiary" hasHeard={hasHeard} {...endActions} />}
+                    primary={<VoiceNotePremiumButton />}
+                  />
+                </RecordSlip>
+              ),
+            )
             .with({ step: { type: 'storage-full', isSaved: true } }, () => (
               <RecordSlip
                 title={t('record.unsavedTitle')}
@@ -773,18 +787,19 @@ function toLimitMs(maxSeconds: number | null) {
   return maxSeconds == null ? null : maxSeconds * SECOND_MS;
 }
 
-/** 한 번에 녹음할 수 있는 길이에 닿았다. 무료는 화면의 쪽지가 고르게 하고 프리미엄은 알리고 바로 끝낸다 */
-function useHandleLimitReached(): (finish: () => void) => void {
-  const { t } = useTranslation('voiceNote');
-  const toast = useAppToast();
-  const { trackEvent } = useTrack();
+function useHasFullAccess() {
   const { data: snapshot } = useQuery(useGetEntitlementsQueryOptions());
-  const maxSeconds = useVoiceNoteMaxSeconds();
 
-  return (finish) => {
-    if (snapshot != null && EntitlementPolicy.hasFullAccess(snapshot)) {
-      toast.warning(t('limit.premium', { minutes: toMinutes(maxSeconds) }));
-      finish();
+  return snapshot != null && EntitlementPolicy.hasFullAccess(snapshot);
+}
+
+/** 프리미엄은 넘어갈 요금제가 없어 한도 안내로 세지 않는다 */
+function useTrackLimitReached() {
+  const { trackEvent } = useTrack();
+  const hasFullAccess = useHasFullAccess();
+
+  return () => {
+    if (hasFullAccess) {
       return;
     }
     trackEvent('limit_reached_shown', {

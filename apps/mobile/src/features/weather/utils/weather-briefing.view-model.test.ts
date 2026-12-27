@@ -63,7 +63,7 @@ describe('getBriefingView', () => {
     expect(view.rows[0]).toMatchObject({
       condition: 'RAIN',
       value: '70%',
-      isWet: true,
+      hazard: 'wet',
       advice: { key: 'briefing.dryAt', values: { time: 'clock:2026-11-02T10:00:00.000Z' } },
     });
     expect(view.action).toMatchObject({ kind: 'reschedule', reason: 'rain', todoIds: [1] });
@@ -125,8 +125,26 @@ describe('getBriefingView', () => {
     });
     expect(view.body).toBeNull();
     expect(view.rows).toMatchObject([
-      { advice: { key: 'briefing.rainLater.beforeRain' }, value: '12.4°', isWet: false },
+      { advice: { key: 'briefing.rainLater.beforeRain' }, value: '12.4°', hazard: null },
     ]);
+  });
+
+  it('내일 눈이 오면 줄과 버튼, 제안할 할 일이 모두 눈을 말한다', () => {
+    // Given
+    const report = createWeatherReport({
+      hourly: HOURLY,
+      headline: { kind: 'wetTomorrow', dayPart: 'morning', isSnow: true },
+    });
+
+    // When
+    const view = viewFor(report, [createBriefingTodo()]);
+
+    // Then
+    expect(view.rows).toMatchObject([{ advice: { key: 'briefing.rainLater.beforeTomorrowSnow' } }]);
+    expect(view.action).toMatchObject({
+      label: { key: 'briefing.rainLater.snowAction' },
+      title: { key: 'briefing.rainLater.snowSuggestion' },
+    });
   });
 
   it('할 일이 없고 오늘 늦게 비가 오면 그 전에 나갈 일을 끝내라고 하고 할 일 제안은 하지 않는다', () => {

@@ -1,6 +1,6 @@
 import { getPremiumGateAnalyticsFeature } from '@src/features/billing/subscription/utils/subscription-analytics';
 import { useTrack } from '@src/shared/analytics';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { Button } from '@src/shared/ui';
 import { useRouter } from 'expo-router';
@@ -11,7 +11,7 @@ export function VoiceNotePremiumButton() {
   const router = useRouter();
   const { trackEvent } = useTrack();
 
-  const openPaywall = useSingleTap(() => {
+  const openPaywall = useNavigationTap(() => {
     trackEvent('limit_reached_cta_tapped', {
       feature: getPremiumGateAnalyticsFeature('VOICE_NOTE'),
       surface: 'voice_note',

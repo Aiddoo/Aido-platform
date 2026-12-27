@@ -311,6 +311,18 @@ describe('VoiceNoteRoute', () => {
       expect(screen.getByTestId('voice-note-premium')).toBeOnTheScreen();
     });
 
+    it('무료로 정리하기에 긴 녹음은 보내 보기 전에 알리고 구독 화면을 보인다', async () => {
+      // When
+      const { httpClient } = await renderVoiceNote({ durationMs: 600_000 });
+
+      // Then
+      expect(await screen.findByTestId('voice-note-digest-failure')).toHaveTextContent(
+        /무료로 정리하기에 길어요/,
+      );
+      expect(screen.getByTestId('voice-note-premium')).toBeOnTheScreen();
+      expect(httpClient.post).not.toHaveBeenCalled();
+    });
+
     it('이번 달 횟수를 다 썼으면 정리하기 대신 구독 화면을 보인다', async () => {
       // When
       await renderVoiceNote(
@@ -690,6 +702,47 @@ describe('VoiceNoteRoute', () => {
         memo_count: 0,
         skipped_count: 0,
       });
+    });
+
+    it('추가한 바로 뒤에 되돌리면 만든 할 일을 지우고 고르던 카드로 돌아간다', async () => {
+      // Given
+      const { httpClient, di } = await renderTodosTab();
+      httpClient.post.mockResolvedValue(
+        ok({ todos: [createTodoDto({ id: 1, title: '운동' })], memo: null }),
+      );
+      httpClient.delete.mockResolvedValue(ok({ message: '할 일이 삭제되었습니다.' }));
+      await fireEvent.press(screen.getByLabelText('회의 추가하기'));
+      await fireEvent.press(screen.getByTestId('plan-review-apply'));
+
+      // When
+      await fireEvent.press(await screen.findByRole('button', { name: '되돌리기' }));
+
+      // Then
+      expect(await screen.findByTestId('plan-review-apply')).toBeOnTheScreen();
+      expect(screen.getByLabelText('회의 추가하기')).not.toBeChecked();
+      expect(httpClient.delete).toHaveBeenCalledTimes(1);
+      expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID)).toMatchObject({
+        appliedAt: null,
+        appliedTodoCount: null,
+        planApplyRequest: null,
+      });
+    });
+
+    it('되돌리지 못하면 추가한 채로 두고 알린다', async () => {
+      // Given
+      const { httpClient } = await renderTodosTab();
+      httpClient.post.mockResolvedValue(
+        ok({ todos: [createTodoDto({ id: 1, title: '운동' })], memo: null }),
+      );
+      httpClient.delete.mockRejectedValue(new NetworkError());
+      await fireEvent.press(screen.getByTestId('plan-review-apply'));
+
+      // When
+      await fireEvent.press(await screen.findByRole('button', { name: '되돌리기' }));
+
+      // Then
+      expect(await screen.findByText('되돌리지 못했어요')).toBeOnTheScreen();
+      expect(screen.getByTestId('voice-note-applied')).toBeOnTheScreen();
     });
 
     it('체크를 끄고 제목을 고친 카드는 뺀 채 고친 제목으로 보내고 고른 상태는 초안에 남는다', async () => {

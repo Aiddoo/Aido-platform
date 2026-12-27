@@ -347,8 +347,12 @@
       "tomorrowSnowBody": "장보기나 세차는 오늘 해두는 게 좋아요",
       "beforeRain": "비 오기 전이에요",
       "beforeTomorrowRain": "내일 비 오기 전에",
+      "beforeSnow": "눈 오기 전이에요",
+      "beforeTomorrowSnow": "내일 눈 오기 전에",
       "suggestion": "빨래",
-      "action": "비 오기 전에 할 일 추가"
+      "action": "비 오기 전에 할 일 추가",
+      "snowSuggestion": "장보기",
+      "snowAction": "눈 오기 전에 할 일 추가"
     },
     "dayPart": {
       "dawn": "새벽",
@@ -387,6 +391,10 @@
       "title": "더 선선한 시간으로 옮기기",
       "option": "체감 {{temperature}}",
       "noCoolTime": "오늘은 더위를 피할 시간이 없어요"
+    },
+    "storm": {
+      "title": "낙뢰 피해서 시간 옮기기",
+      "noSafeTime": "오늘은 낙뢰를 피할 시간이 없어요"
     }
   },
   "airQualitySource": {

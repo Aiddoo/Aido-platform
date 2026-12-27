@@ -63,7 +63,10 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   }, [error]);
 
   return (
-    <View className="flex-1 items-center justify-center bg-white px-6" testID="root-error-fallback">
+    <View
+      className="flex-1 items-center justify-center bg-background px-6"
+      testID="root-error-fallback"
+    >
       <Mascot pose="disconnected" className="mb-4 h-28" />
       <Text
         allowFontScaling={false}
@@ -73,24 +76,29 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       >
         {t('errorBoundary.title')}
       </Text>
+      <Text
+        allowFontScaling={false}
+        className="mt-1 text-center text-b4 text-muted"
+        lineBreakStrategyIOS="hangul-word"
+        textBreakStrategy="highQuality"
+      >
+        {t('errorBoundary.description')}
+      </Text>
       <Pressable
         accessibilityRole="button"
-        className="mt-5 h-10 items-center justify-center rounded-xl bg-gray-9 px-4 dark:bg-gray-3"
+        className="mt-5 min-h-13.5 w-full max-w-60 items-center justify-center rounded-field bg-accent px-4 py-2"
         onPress={retry}
       >
-        <Text
-          allowFontScaling={false}
-          className="font-semibold text-b4 text-white dark:text-gray-9"
-        >
+        <Text allowFontScaling={false} className="font-bold text-b2 text-accent-foreground">
           {t('actions.retry')}
         </Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        className="mt-2 h-10 items-center justify-center rounded-xl bg-gray-9/5 px-4 dark:bg-gray-9/20"
+        className="mt-2 min-h-13.5 w-full max-w-60 items-center justify-center rounded-field bg-default px-4 py-2"
         onPress={restartApp}
       >
-        <Text allowFontScaling={false} className="font-semibold text-b4 text-gray-9">
+        <Text allowFontScaling={false} className="font-bold text-b2 text-foreground">
           {t('errorBoundary.restart')}
         </Text>
       </Pressable>
@@ -100,7 +108,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
         hitSlop={INQUIRY_HIT_SLOP}
         onPress={openSupportMail}
       >
-        <Text allowFontScaling={false} className="text-e1 text-gray-6">
+        <Text allowFontScaling={false} className="text-e1 text-muted">
           {t('errorBoundary.inquiry')}
         </Text>
       </Pressable>

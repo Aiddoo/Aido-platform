@@ -1,4 +1,4 @@
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { AppIconDuoIcon, KeyDuoIcon, NameDuoIcon, SettingsListGroup } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
@@ -12,7 +12,7 @@ type AccountSettingsListProps = Omit<ComponentProps<typeof SettingsListGroup>, '
 
 export function AccountSettingsList(props: AccountSettingsListProps) {
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const { t } = useTranslation('settings');
   const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
 

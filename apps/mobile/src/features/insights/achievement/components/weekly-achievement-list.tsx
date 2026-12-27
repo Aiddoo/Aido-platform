@@ -2,8 +2,8 @@ import { useTrack } from '@src/shared/analytics';
 import { formatDateKeyRange, formatIsoWeekLabel } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -110,8 +110,8 @@ function WeeklyAchievementListItem({ achievement }: { achievement: WeeklyAchieve
     });
 
   // 같은 상장이 겹쳐 쌓이지 않게 navigate로 연다
-  const openCertificate = useSingleTap(() => router.navigate(href));
-  const openMeaning = useSingleTap(async () => {
+  const openCertificate = useNavigationTap(() => router.navigate(href));
+  const openMeaning = useNavigationTap(async () => {
     trackTap();
     const answer = await openSheet<'certificate'>(
       () => <WeeklyBadgeMeaning achievement={achievement} />,
@@ -122,7 +122,7 @@ function WeeklyAchievementListItem({ achievement }: { achievement: WeeklyAchieve
       },
     );
     if (answer === 'certificate') {
-      openCertificate();
+      router.navigate(href);
     }
   });
 

@@ -1,6 +1,7 @@
+import { useInlinePremiumGate } from '@src/features/billing/subscription/hooks/use-inline-premium-gate';
 import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { type QueryErrorFallbackProps, RepeatIcon, Text } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
@@ -23,7 +24,7 @@ const ICON_SIZE = 18;
 export function SuggestionEntry() {
   const { t } = useTranslation('todo');
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const { data: canUseSuggestions } = useSuspenseQuery({
     ...useGetEntitlementsQueryOptions(),
     select: selectCanUseSuggestions,
@@ -50,7 +51,7 @@ export function SuggestionEntry() {
 function SuggestionEntryContents() {
   const { t } = useTranslation(['todo', 'ai']);
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   // 분석 중 polling이 다른 탭·화면에 가려진 동안 돌지 않게 구독을 끊는다
   const isFocused = useIsFocused();
   const { data: entry } = useSuspenseQuery({
@@ -86,22 +87,22 @@ SuggestionEntry.Loading = SuggestionEntryLoading;
 
 function SuggestionEntryError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['todo', 'ai']);
-  const router = useRouter();
-  const push = useSingleTap(router.push);
 
   // 한도 스냅샷이 늦어 프리미엄으로 보였지만 서버는 거절했다. 다시 시도 대신 결제 화면으로 보낸다
   if (isSuggestionsPremiumRequiredError(error)) {
-    return (
-      <EntryRow
-        label={t('ai:suggestions.toasts.premiumOnly')}
-        onPress={() => push({ pathname: '/paywall', params: { feature: 'AI_SUGGESTION' } })}
-      />
-    );
+    return <PremiumRequiredEntry />;
   }
 
   return <EntryRow label={t('todo:feed.suggestionsRetry')} onPress={reset} />;
 }
 SuggestionEntry.Error = SuggestionEntryError;
+
+function PremiumRequiredEntry() {
+  const { t } = useTranslation('ai');
+  const handleSubscribePress = useInlinePremiumGate('AI_SUGGESTION', { surface: 'suggestions' });
+
+  return <EntryRow label={t('suggestions.toasts.premiumOnly')} onPress={handleSubscribePress} />;
+}
 
 interface EntryRowProps {
   label: string;

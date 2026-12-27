@@ -4,7 +4,7 @@ import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { Trans, useTranslation } from '@src/shared/i18n';
 import { Box, HStack, Text } from '@src/shared/ui';
-import { formatCappedCount } from '@src/shared/utils/number-format';
+import { formatTodoCount } from '@src/shared/utils/number-format';
 import { clamp } from 'es-toolkit';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { ComponentProps } from 'react';
@@ -29,7 +29,6 @@ import {
 import { AnimatedCount } from './animated-count';
 import { TodoDaySummaryBackground } from './todo-day-summary-background';
 
-const MAX_SHOWN_COUNT = 999;
 /** 주황 위 흰 글자는 이보다 작으면 대비가 모자라, 글자 크기 설정이 작아도 줄이지 않는다 */
 const WORD_TYPE = { fontSize: 21, lineHeight: 28 };
 const COUNT_LINE_HEIGHT_RATIO = 1.15;
@@ -186,7 +185,7 @@ function FriendSentence({ summary, name, scale }: SentenceProps & { name: string
 
 /** 수와 말의 순서는 언어마다 달라 한 문장 안에서 조각마다 모양만 정한다 */
 function SentenceCount({ count, scale }: { count: number; scale: number }) {
-  const shownCount = formatCappedCount(count, MAX_SHOWN_COUNT);
+  const shownCount = formatTodoCount(count);
   const fontSize = getCountFontSize(shownCount) * scale;
 
   return (

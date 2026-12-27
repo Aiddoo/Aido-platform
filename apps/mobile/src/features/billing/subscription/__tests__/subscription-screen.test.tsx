@@ -1,12 +1,14 @@
 import { PurchasesGatewayError, type PurchaseOffering } from '@src/core/ports/purchases-gateway';
 import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-access.fixtures';
 import { i18n } from '@src/shared/i18n';
-import { getTrackedEvents } from '@src/testing/core';
+import { createPendingResponse, getTrackedEvents } from '@src/testing/core';
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import SubscriptionScreen from '../../../../../app/(app)/(tabs)/(me,todos)/settings/subscription';
+import { ENTITLEMENT_QUERY_KEYS } from '../queries/entitlement-query-keys';
+import { createEntitlementSnapshot } from './entitlement.fixtures';
 import {
   ADMIN,
   ANNUAL_WITH_FREE_TRIAL,
@@ -297,6 +299,34 @@ describe('SubscriptionScreen', () => {
       expect(analytics.trackEvent).toHaveBeenCalledWith('checkout_step_viewed', {
         step: 'welcome',
       });
+    });
+
+    it('결제가 끝나기 전에 구독자 화면으로 먼저 바뀌어도 시작 화면을 보여 준다', async () => {
+      // Given
+      const user = userEvent.setup();
+      const { purchases, queryClient } = await renderSubscriptionScreen(FREE, () =>
+        Promise.resolve(MONTHLY_AND_ANNUAL),
+      );
+      const purchase = createPendingResponse({
+        type: 'purchased' as const,
+        status: { activeEntitlements: [], managementUrl: null },
+      });
+      purchases.purchase.mockReturnValue(purchase.response);
+      await user.press(await screen.findByRole('button', { name: '연간으로 시작하기' }));
+
+      // When
+      // 서버가 결제를 먼저 반영해 결제 버튼이 있던 요금제 화면이 내려간다
+      await act(async () =>
+        queryClient.setQueryData(
+          ENTITLEMENT_QUERY_KEYS.snapshot(),
+          createEntitlementSnapshot({ tier: 'PREMIUM' }),
+        ),
+      );
+      await waitFor(() => expect(screen.queryByTestId('subscription-purchase')).toBeNull());
+      await act(async () => purchase.settle());
+
+      // Then
+      expect(await screen.findByTestId('subscription-welcome')).toBeTruthy();
     });
 
     it('체험 없이 월간으로 결제하면 체험 일정 없이 요금제만 보여 준다', async () => {

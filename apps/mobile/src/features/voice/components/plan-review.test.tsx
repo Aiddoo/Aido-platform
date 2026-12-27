@@ -190,6 +190,24 @@ describe('PlanReview', () => {
     expect(await screen.findByDisplayValue('장보기')).toBeTruthy();
   });
 
+  it('카드를 고칠 때 하위 할 일을 더하면 빈 줄을 뺀 채 카드에 담긴다', async () => {
+    // Given
+    const onValues = jest.fn();
+    await renderPlan({ ...PLAN, actions: [GROCERIES] }, onValues);
+    await fireEvent.press(await screen.findByRole('button', { name: /장보기/ }));
+
+    // When
+    await fireEvent.changeText(await screen.findByTestId('todo-add-sub-todo-input-1'), '우유');
+    await fireEvent.press(screen.getByTestId('plan-todo-edit-confirm'));
+
+    // Then
+    await waitFor(() =>
+      expect(onValues).toHaveBeenLastCalledWith({
+        actions: [expect.objectContaining({ title: '장보기', items: [{ title: '우유' }] })],
+      }),
+    );
+  });
+
   describe('같은 카테고리가 나뉘어 온 계획', () => {
     const SPLIT_PLAN: VoicePlan = {
       ...PLAN,

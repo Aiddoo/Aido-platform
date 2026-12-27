@@ -38,7 +38,7 @@ export function ThemeProvider({ children, syncStorage = deviceSyncStorage }: The
     Uniwind.setTheme(mode);
   }, [mode]);
 
-  const { backgroundColor } = useResolveClassNames('bg-white');
+  const { backgroundColor } = useResolveClassNames('bg-background');
   const baseTheme = resolvedTheme === 'dark' ? DarkTheme : DefaultTheme;
   const navigationTheme = {
     ...baseTheme,

@@ -121,7 +121,7 @@ export function AppToast({
 function AppToastSurface({ children }: PropsWithChildren) {
   return (
     // 버튼은 글과 한 줄에 들어가지 않으면 아래로 내려간다. heroui의 shadow-overlay는 흰 면 위에서 보이지 않아 그림자를 따로 준다
-    <Box className="min-h-11 flex-row flex-wrap items-center gap-x-3 rounded-3xl border border-separator bg-overlay px-4.5 py-1.5 shadow-[0px_6px_24px_rgba(0,0,0,0.12)] dark:shadow-[0px_6px_24px_rgba(0,0,0,0.5)]">
+    <Box className="min-h-11 flex-row flex-wrap items-center gap-x-3 rounded-3xl border border-separator bg-overlay px-4.5 py-1.5 shadow-floating">
       {children}
     </Box>
   );

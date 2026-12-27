@@ -17,6 +17,7 @@ export function Input({
   isInvalid = false,
   errorMessage,
   hasErrorMessage = true,
+  counter,
   right,
   className,
   onChange,
@@ -76,7 +77,7 @@ export function Input({
           {right != null && <Box className="ml-3">{right}</Box>}
         </Box>
       </Box>
-      {hasErrorMessage && <FieldMessage message={errorMessage} />}
+      {hasErrorMessage && <FieldMessage message={errorMessage} counter={counter} />}
     </Box>
   );
 }

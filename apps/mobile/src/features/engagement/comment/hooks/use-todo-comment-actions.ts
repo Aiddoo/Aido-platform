@@ -1,5 +1,5 @@
 import { useCopyToClipboard } from '@src/shared/hooks/use-copy-to-clipboard';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import type { NamedAccessibilityAction } from '@src/shared/utils/accessibility-actions';
 import { useRouter } from 'expo-router';
@@ -34,7 +34,7 @@ export function useTodoCommentActions(
 ): TodoCommentActions {
   const { t } = useTranslation(['todoComment', 'moderation', 'common']);
   const router = useRouter();
-  const push = useSingleTap(router.push);
+  const push = useNavigationTap(router.push);
   const copy = useCopyToClipboard();
   const confirmDelete = useConfirmTodoCommentDelete();
   const { reset } = useTodoCommentForm();

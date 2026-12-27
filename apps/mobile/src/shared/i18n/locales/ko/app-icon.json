@@ -12,6 +12,7 @@
   },
   "screen": {
     "unsupported": "이 기기에서는 앱 아이콘 변경을 지원하지 않아요",
+    "changeProfileImage": "프로필 이미지 변경",
     "label": "홈 화면 아이콘"
   },
   "restartDialog": {

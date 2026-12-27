@@ -3,16 +3,16 @@
 앱 아이콘은 한 벌이다. 24칸에 1.8px 둥근 선(`currentColor`)을 긋고, 필요한 그림에만 옅은 주황 면을 하나 깐다. 브랜드 로고(Apple·Google·카카오·네이버), 날씨 그림, 생선·발자국 같은 장식은 이 규칙을 따르지 않는다.
 
 ```tsx
-<EditIcon width={16} height={16} colorClassName="text-gray-7" />
-<ThemeDuoIcon width={24} height={24} colorClassName="text-gray-9" />
+<EditIcon width={16} height={16} colorClassName="text-muted" />
+<ThemeDuoIcon width={24} height={24} colorClassName="text-foreground" />
 ```
 
-| Props              | 의미                                                           |
-| ------------------ | -------------------------------------------------------------- |
-| width / height     | 원본 SvgProps 크기                                             |
-| colorClassName     | 선 색. Uniwind 의미 색상                                       |
-| faceColorClassName | `XDuoIcon`의 옅은 면 색. 기본 `text-main/32 dark:text-main/55` |
-| 기타               | react-native-svg 원본 SvgProps                                 |
+| Props              | 의미                                                                 |
+| ------------------ | -------------------------------------------------------------------- |
+| width / height     | 원본 SvgProps 크기                                                   |
+| colorClassName     | 선 색. Uniwind 의미 색상                                             |
+| faceColorClassName | `XDuoIcon`의 옅은 면 색. 기본 `text-accent-face`(다크에서 더 진하다) |
+| 기타               | react-native-svg 원본 SvgProps                                       |
 
 ## 만드는 함수
 
@@ -23,7 +23,7 @@
 | `createDuotoneIcon` | 선과 면을 두 색으로  | 설정 행·할 일 메뉴·안내의 `XDuoIcon`    |
 
 - 면이 든 SVG는 뿌리에 `fill="#FF6B43"`를 두고, 면 path에는 `fill`을 적지 않는다. 뿌리 `fill`을 물려받아야 두 함수가 면을 지우거나 토큰 색으로 바꾼다. 선은 `<g fill="none" stroke="currentColor">` 안에 둔다.
-- 같은 그림은 파일 하나를 함께 쓴다(`CategoryIcon`·`CategoryDuoIcon`은 `ic_duo_category.svg`).
+- 같은 그림은 파일 하나를 함께 쓴다(`CategoryIcon`·`CategoryDuoIcon`은 `ic_category.svg`).
 - 채운 그림은 상태가 바뀐 뜻일 때만 둔다(`HeartIcon` → `HeartFilledIcon`).
 - 새 아이콘은 16·20·24와 밝게·어둡게에서 읽히는지 그려 보고 넣는다.
 

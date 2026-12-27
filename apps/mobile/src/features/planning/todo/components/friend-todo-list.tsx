@@ -8,7 +8,7 @@ import {
 } from '@src/shared/domains/nudge-availability.model';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -67,7 +67,7 @@ interface FriendTodoListProps {
 export function FriendTodoList({ friend, onNudge, emptyAction, children }: FriendTodoListProps) {
   // 행마다 route 훅을 부르면 URL이 바뀔 때마다 행 수만큼 params를 다시 파싱한다. 목록이 한 번 읽어 넘긴다
   const [dateKey] = useFeedDateKey();
-  const openTodoDetail = useSingleTap(useOpenFeedTodoDetail());
+  const openTodoDetail = useNavigationTap(useOpenFeedTodoDetail());
   const paneSizeClass = usePaneSizeClass();
   const now = useMinuteNow();
   const [{ data: categoryGroups }, { data: preference }] = useSuspenseQueries({

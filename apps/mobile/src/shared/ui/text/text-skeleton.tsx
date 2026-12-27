@@ -23,7 +23,7 @@ export function TextSkeleton({ size = 'b3', className, color, ...props }: TextSk
     <Box className={cn('justify-center', className)} style={{ height: lineHeight }}>
       <Skeleton
         {...props}
-        className="rounded-lg"
+        className="rounded-field"
         style={color == null ? { height: fontSize } : { height: fontSize, backgroundColor: color }}
       />
     </Box>

@@ -20,7 +20,7 @@ function createPorts() {
       },
       persistedQueryCache: { clear: record('persistedQueryCache') },
       drafts: { removeAll: record('drafts') },
-      voiceNotes: { removeAll: record('voiceNotes') },
+      voiceNotes: { hasAny: () => false, removeAll: record('voiceNotes') },
       memoExport: { removeExportedFile: record('memoExport') },
       deviceTimezone: { clear: record('deviceTimezone') },
       pendingRedemption: { clear: record('pendingRedemption') },

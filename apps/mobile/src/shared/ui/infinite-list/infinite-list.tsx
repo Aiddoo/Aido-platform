@@ -101,11 +101,7 @@ export function InfiniteListFooter({
           className="min-h-11 justify-center px-4"
         >
           <HStack align="center" gap={6}>
-            <RefreshIcon
-              width={retryIconSize}
-              height={retryIconSize}
-              colorClassName="text-gray-6"
-            />
+            <RefreshIcon width={retryIconSize} height={retryIconSize} colorClassName="text-muted" />
             <Text size="b4" color="muted">
               {t('actions.retry')}
             </Text>

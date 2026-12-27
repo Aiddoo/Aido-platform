@@ -73,8 +73,8 @@ import { WeatherForecastBadge } from '@src/features/weather/components/weather-f
 import { refreshWeather } from '@src/features/weather/queries/weather-cache';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
+import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
-import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { KeyboardBottomGapProvider } from '@src/shared/providers/keyboard-bottom-gap-provider';
 import {
@@ -117,7 +117,7 @@ export default function FeedScreen() {
   const [selectedTodoId] = useFeedSelectedTodoId();
 
   const router = useRouter();
-  const pushOnce = useSingleTap(router.push);
+  const pushOnce = useNavigationTap(router.push);
   const { t } = useTranslation('todoSearch');
 
   const friendName = useFeedFriendName();

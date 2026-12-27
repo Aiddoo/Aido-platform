@@ -2,7 +2,7 @@ import { useVoiceRecordingRepository } from '@src/bootstrap/providers/di-context
 import { getNowInstant } from '@src/shared/date/clock';
 import { useOnScreenBlur } from '@src/shared/hooks/use-on-screen-blur';
 import { noop } from 'es-toolkit';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { type VoiceNoteSound, VoiceNotePolicy } from '../domains/voice-note.model';
 import { useCurrentVoiceNote } from './use-current-voice-note';
@@ -28,15 +28,22 @@ export function useCurrentVoiceNotePlayer(accountId: string): CurrentVoiceNotePl
   const player = useVoiceNotePlayer({ parts, durationMs: note.durationMs });
   useHoldRecordings(note.draftId);
 
-  useOnScreenBlur(() => {
-    if (player.getPlayback().isPlaying) {
-      // 화면을 떠나며 멈추는 일이라 실패해도 알릴 곳이 없다. 위치 이동 실패는 플레이어가 로그로 남긴다
-      player.togglePlay().catch(noop);
-    }
-  });
+  const sound = VoiceNotePolicy.getSound(note, { hasFile: parts.length > 0, now: openedAt });
 
-  return {
-    player,
-    sound: VoiceNotePolicy.getSound(note, { hasFile: parts.length > 0, now: openedAt }),
-  };
+  useOnScreenBlur(() => pause(player));
+  // 듣는 중에 소리를 지우면 재생 막대가 사라져 멈출 단추도 없다
+  useEffect(() => {
+    if (sound !== 'playable') {
+      pause(player);
+    }
+  }, [sound, player]);
+
+  return { player, sound };
+}
+
+function pause(player: VoiceNotePlayer) {
+  if (player.getPlayback().isPlaying) {
+    // 사람이 멈춘 것이 아니라 실패해도 알릴 곳이 없다. 위치 이동 실패는 플레이어가 로그로 남긴다
+    player.togglePlay().catch(noop);
+  }
 }

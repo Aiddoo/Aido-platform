@@ -1273,7 +1273,7 @@ describe('WeatherReportPolicy', () => {
       });
 
       // Then
-      expect(reschedule).toEqual({ reason: 'heat', todos: [] });
+      expect(reschedule).toEqual({ reason: 'heat', hazard: 'heat', todos: [] });
     });
   });
 });

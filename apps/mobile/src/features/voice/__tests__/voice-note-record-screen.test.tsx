@@ -306,6 +306,24 @@ describe('VoiceNoteRecordScreen', () => {
         expect(getTrackedEvents(analytics, 'limit_reached_shown')).toHaveLength(1);
         expect(screen.getByTestId('voice-note-summarize')).toBeTruthy();
       });
+
+      it('프리미엄이 한도를 다 쓰면 스스로 끝내지 않고 지금 정리할지 나중에 할지 고르게 한다', async () => {
+        // Given
+        const { speechRecognizer, analytics } = await renderRecordScreen(
+          createEntitlementSnapshot({ tier: 'PREMIUM' }),
+        );
+        await say(speechRecognizer, '첫 문장.');
+
+        // When
+        await act(async () => jest.advanceTimersByTime(1_801_000));
+
+        // Then
+        expect(await screen.findByText('한 번에 30분까지 녹음할 수 있어요')).toBeTruthy();
+        expect(screen.getByTestId('voice-note-later')).toBeTruthy();
+        expect(screen.getByTestId('voice-note-summarize')).toBeTruthy();
+        expect(router.replace).not.toHaveBeenCalled();
+        expect(getTrackedEvents(analytics, 'limit_reached_shown')).toEqual([]);
+      });
     });
 
     it('끝내면 초안을 저장하고 정리 화면으로 바꾼다', async () => {

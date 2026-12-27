@@ -1,6 +1,6 @@
 # MenuContent
 
-heroui `Menu`의 `Portal`·`Overlay`·`Content`를 한데 묶고 앱 메뉴 겉모양(`rounded-2xl border border-gray-2 bg-gray-1`)을 입힌 팝오버 메뉴 본문. 트리거는 `Menu`·`Menu.Trigger`를 그대로 쓴다.
+heroui `Menu`의 `Portal`·`Overlay`·`Content`를 한데 묶고 앱 메뉴 겉모양(`rounded-3xl border border-default bg-surface`)을 입힌 팝오버 메뉴 본문. 트리거는 `Menu`·`Menu.Trigger`를 그대로 쓴다.
 
 ## 사용법
 
