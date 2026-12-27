@@ -1,4 +1,5 @@
 import { useLogger } from '@src/bootstrap/providers/di-context';
+import { createEventChannel } from '@src/core/events/event-channel';
 import type { AppLogger } from '@src/core/ports/app-logger';
 import type {
   AudioPartPlaylist,
@@ -44,7 +45,7 @@ interface CreatePlayerInput extends UseVoiceNotePlayerOptions {
 }
 
 function createVoiceNotePlayer({ playlist, parts, durationMs, logger }: CreatePlayerInput) {
-  const listeners = new Set<() => void>();
+  const changed = createEventChannel('voice-note-player');
   const lastIndex = parts.length - 1;
   let status: AudioPartPlaylistStatus = playlist.currentStatus;
   let pendingStart: PendingStart | null = null;
@@ -111,9 +112,7 @@ function createVoiceNotePlayer({ playlist, parts, durationMs, logger }: CreatePl
 
   const notify = () => {
     ({ playback, memory } = toVoiceNotePlayback(status, parts, memory));
-    for (const listener of listeners) {
-      listener();
-    }
+    changed.emit();
   };
 
   const handleStatus = (next: AudioPartPlaylistStatus) => {
@@ -133,12 +132,7 @@ function createVoiceNotePlayer({ playlist, parts, durationMs, logger }: CreatePl
 
   return {
     attach: () => playlist.subscribe(handleStatus),
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: (listener: () => void) => changed.subscribe(listener),
     getPlayback: () => playback,
     togglePlay: async () => {
       if (status.isPlaying) {

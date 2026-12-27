@@ -1,0 +1,75 @@
+diff --git a/src/components/ReorderableListCore.tsx b/src/components/ReorderableListCore.tsx
+index 1ed661b30013aa0d1dc676de41c39271591b412f..48b208417d0ffa0d7080c2adff59f3365ea0e72b 100644
+--- a/src/components/ReorderableListCore.tsx
++++ b/src/components/ReorderableListCore.tsx
+@@ -28,6 +28,7 @@ import {
+ import Animated, {
+   AnimatedRef,
+   Easing,
++  ReduceMotion,
+   SharedValue,
+   measure,
+   runOnJS,
+@@ -783,7 +784,7 @@ const ReorderableListCore = <T,>(
+ 
+     const area = visibleSize * threshold;
+     const start = area + offsetStart;
+-    const end = visibleSize - area - offsetEnd;
++    const end = scrollViewSize.value - area - offsetEnd;
+ 
+     return {start, end};
+   }, [autoscrollThreshold, autoscrollThresholdOffset, scrollViewSize]);
+@@ -960,6 +961,8 @@ const ReorderableListCore = <T,>(
+       autoscrollTrigger.value = withDelay(
+         autoscrollDelay,
+         withTiming(autoscrollTrigger.value * -1, {duration: 0}),
++        // Reduced motion skips the delay, which makes autoscroll run away.
++        ReduceMotion.Never,
+       );
+     }
+   });
+@@ -968,7 +971,7 @@ const ReorderableListCore = <T,>(
+   useAnimatedReaction(
+     () => scrollViewScrollOffsetXY?.value,
+     value => {
+-      if (value) {
++      if (value != null) {
+         // Checking if the list is not scrollable instead of the scrolling state.
+         // Fixes a bug on iOS where the item is shifted, after autoscrolling and then
+         // moving away from the area.
+@@ -992,6 +995,8 @@ const ReorderableListCore = <T,>(
+           autoscrollTrigger.value = withDelay(
+             autoscrollDelay,
+             withTiming(autoscrollTrigger.value * -1, {duration: 0}),
++            // Reduced motion skips the delay, which makes autoscroll run away.
++            ReduceMotion.Never,
+           );
+         }
+       }
+@@ -1012,6 +1017,16 @@ const ReorderableListCore = <T,>(
+         // after scrolling the parent list it would offset the new dragged item in another nested list.
+         resetSharedValues();
+ 
++        // Content above the list may have changed its height without a layout event on the list.
++        if (scrollViewScrollOffsetXY) {
++          const measurement = measure(flatListRef);
++          if (measurement) {
++            flatListPageXY.value =
++              (horizontalProp.value ? measurement.pageX : measurement.pageY) +
++              scrollViewScrollOffsetXY.value;
++          }
++        }
++
+         if (shouldUpdateActiveItem) {
+           runOnJS(setActiveIndex)(index);
+         }
+@@ -1036,6 +1051,9 @@ const ReorderableListCore = <T,>(
+     [
+       dragEnabledProp,
+       resetSharedValues,
++      flatListRef,
++      flatListPageXY,
++      horizontalProp,
+       shouldUpdateActiveItem,
+       dragInitialScrollOffsetXY,
+       scrollViewScrollOffsetXY,

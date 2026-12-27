@@ -1,7 +1,10 @@
 import { ok } from '@src/core/errors/result';
 import { createPreference } from '@src/features/identity/preference/__tests__/preference.fixtures';
 import { PREFERENCE_QUERY_KEYS } from '@src/features/identity/preference/queries/preference-query-keys';
-import { createTodoCategoryWithCount } from '@src/features/planning/category/__tests__/todo-category.fixtures';
+import {
+  createTodoCategorySummary,
+  createTodoCategoryWithCount,
+} from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import '@src/shared/i18n/init';
 import { TODO_CATEGORY_QUERY_KEYS } from '@src/features/planning/category/queries/todo-category-query-keys';
 import {
@@ -9,16 +12,19 @@ import {
   createPendingResponse,
   createTestQueryClient,
   createTestDi,
+  deliverQueryNotifications,
 } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { cloneDeep, countBy, range, uniqBy } from 'es-toolkit';
 import { useLocalSearchParams } from 'expo-router';
 import { Suspense } from 'react';
 import { Text } from 'react-native';
 import { ScrollViewContainer } from 'react-native-reorderable-list';
 
 import { createParentTodo, createSubTodo } from '../__tests__/sub-todo.fixtures';
+import { createTodoDto } from '../__tests__/todo.fixtures';
 import type { Todo } from '../domains/todo.model';
 import { updateCachedTodo } from '../queries/todo-cache';
 import { TODO_QUERY_KEYS } from '../queries/todo-query-keys';
@@ -26,19 +32,36 @@ import { TodoList } from './todo-list';
 
 const DATE = createDateKey('2026-03-08');
 
-async function renderTodoList(todo: Todo) {
+/** 카테고리마다 줄 수만큼. 목록은 처음에 열 줄까지만 그려 40줄은 카테고리 넷으로 나눈다 */
+function createTodosInCategories(categoryCount: number, rowCount: number): Todo[] {
+  return range(categoryCount * rowCount).map((index) =>
+    createParentTodo({
+      id: index + 1,
+      title: `할 일 ${index + 1}`,
+      startDate: DATE,
+      category: createTodoCategorySummary({
+        id: Math.floor(index / rowCount) + 1,
+        name: `카테고리 ${Math.floor(index / rowCount) + 1}`,
+      }),
+    }),
+  );
+}
+
+async function renderTodoList(...todos: Todo[]) {
   const httpClient = createHttpClientStub();
   const queryClient = createTestQueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
   });
   jest.mocked(useLocalSearchParams).mockReturnValue({ date: DATE });
   queryClient.setQueryData(TODO_QUERY_KEYS.listByDate({ date: DATE }), {
-    todos: [todo],
+    todos,
     hasNext: false,
     nextCursor: null,
   });
   queryClient.setQueryData(TODO_CATEGORY_QUERY_KEYS.list(), {
-    categories: [createTodoCategoryWithCount({ ...todo.category, todoCount: 1 })],
+    categories: uniqBy(todos, ({ category }) => category.id).map(({ category }) =>
+      createTodoCategoryWithCount({ ...category, sortOrder: category.id, todoCount: 1 }),
+    ),
   });
   queryClient.setQueryData(
     PREFERENCE_QUERY_KEYS.current(),
@@ -135,6 +158,57 @@ describe('TodoList', () => {
         expect(screen.getByTestId('sub-todo-checkbox-5')).toBeChecked();
       });
       pending.settle();
+    });
+  });
+
+  // 화면 테스트는 렌더 횟수를 보지 않지만, 긴 목록에서 바뀐 줄만 그린다는 규칙은 이 사례만 지킨다
+  describe('다시 그리기', () => {
+    /** 줄이 그려질 때마다 부르는 조각을 엿본다. 처음 그린 횟수는 빼고 줄마다 센다 */
+    async function renderCountedRows() {
+      const drawRow = jest.spyOn(TodoList, 'Item');
+      const view = await renderTodoList(...createTodosInCategories(4, 10));
+      await act(deliverQueryNotifications);
+      const initialRowCount = uniqBy(drawRow.mock.calls, ([{ todo }]) => todo.id).length;
+      drawRow.mockClear();
+
+      return {
+        ...view,
+        initialRowCount,
+        countDraws: () => countBy(drawRow.mock.calls, ([{ todo }]) => todo.id),
+      };
+    }
+
+    it('40줄 가운데 하나를 체크하면 그 줄만 다시 그린다', async () => {
+      // Given
+      const { httpClient, initialRowCount, countDraws } = await renderCountedRows();
+      httpClient.patch.mockResolvedValue(
+        ok({ message: 'ok', todo: createTodoDto({ id: 13, completed: true }) }),
+      );
+
+      // When
+      await fireEvent.press(screen.getByTestId('todo-checkbox-13'));
+      await act(deliverQueryNotifications);
+
+      // Then
+      expect(initialRowCount).toBe(40);
+      expect(screen.getByTestId('todo-checkbox-13')).toBeChecked();
+      expect(Object.keys(countDraws())).toEqual(['13']);
+    });
+
+    it('같은 내용을 다시 받으면 어느 줄도 다시 그리지 않는다', async () => {
+      // Given
+      const { queryClient, countDraws } = await renderCountedRows();
+      const listKey = TODO_QUERY_KEYS.listByDate({ date: DATE });
+
+      // When
+      await act(async () => {
+        // `structuredClone`은 Jest 바깥의 객체를 만들어 조회 캐시가 같은 내용으로 알아보지 못한다
+        queryClient.setQueryData(listKey, cloneDeep(queryClient.getQueryData(listKey)));
+        await deliverQueryNotifications();
+      });
+
+      // Then
+      expect(countDraws()).toEqual({});
     });
   });
 });

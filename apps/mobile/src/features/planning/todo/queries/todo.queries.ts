@@ -8,7 +8,7 @@ import { addDaysToDateKey, type DateKey } from '@src/shared/date/date-key';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { t } from '@src/shared/i18n';
 import { queryOptions, usePrefetchQuery } from '@tanstack/react-query';
-import { keyBy, orderBy, take } from 'es-toolkit';
+import { keyBy, orderBy, take, uniqBy } from 'es-toolkit';
 
 import type { TodoApi } from '../apis/todo.api';
 import { UPCOMING_TODO_WINDOW_DAYS } from '../constants/todo.constants';
@@ -55,6 +55,37 @@ function withoutDeletedTodos(list: TodoListResult, deletions: readonly TodoDelet
   return TodoListPolicy.withoutDeletedTodos(list, deletions);
 }
 
+/** 하루를 이어 받는 쪽 수의 한도(2,000개). 커서가 끝나지 않아도 끝없이 묻지 않는다 */
+const TODO_DAY_MAX_PAGES = 10;
+
+type ReadTodoPage = (page: { cursor?: number; size: number }) => Promise<TodoListResult>;
+
+/** 하루를 끝까지 이어 받는다. 끝에 닿지 못하면 `hasNext`를 남겨 그날의 개수를 목록으로 세지 않게 한다 */
+async function readDayTodos(readPage: ReadTodoPage): Promise<TodoListResult> {
+  const todos: Todo[] = [];
+  // 쪽 사이에 순서가 바뀌면 같은 할 일이 두 쪽에 온다
+  const toDayTodos = (rest: Pick<TodoListResult, 'hasNext' | 'nextCursor'>): TodoListResult => ({
+    todos: uniqBy(todos, (todo) => todo.id),
+    ...rest,
+  });
+  let cursor: number | undefined;
+
+  for (let pageCount = 0; pageCount < TODO_DAY_MAX_PAGES; pageCount += 1) {
+    const page = await readPage({ cursor, size: PAGE_SIZE.MAX });
+    // 이어 받은 쪽이 비면 커서로 쓴 할 일이 그 사이 지워진 것이라 끝인지 알 수 없다
+    if (cursor != null && page.todos.length === 0) {
+      return toDayTodos({ hasNext: true, nextCursor: null });
+    }
+    todos.push(...page.todos);
+    if (!page.hasNext || page.nextCursor == null) {
+      return toDayTodos({ hasNext: false, nextCursor: null });
+    }
+    cursor = page.nextCursor;
+  }
+
+  return toDayTodos({ hasNext: true, nextCursor: cursor ?? null });
+}
+
 export function useGetTodosByDateQueryOptions({ date }: { date: DateKey }) {
   const { todoApi, todoDeletionSession } = useTodoReadPorts();
   const todayKey = useTodayKey();
@@ -63,9 +94,9 @@ export function useGetTodosByDateQueryOptions({ date }: { date: DateKey }) {
     queryKey: TODO_QUERY_KEYS.listByDate({ date }),
     queryFn: ({ signal }) =>
       todoDeletionSession.read(
-        async () =>
-          unwrap(
-            await todoApi.getTodos({ startDate: date, endDate: date, size: PAGE_SIZE.MAX }, signal),
+        () =>
+          readDayTodos(async (page) =>
+            unwrap(await todoApi.getTodos({ startDate: date, endDate: date, ...page }, signal)),
           ),
         withoutDeletedTodos,
       ),

@@ -76,9 +76,9 @@ import { ReportApi } from '@src/features/insights/report/apis/report.api';
 import { MemoApi } from '@src/features/notes/memo/apis/memo.api';
 import { NotificationApi } from '@src/features/notification/apis/notification.api';
 import { PushDeviceApi } from '@src/features/notification/apis/push-device.api';
-import { createMarketingPushPromptRepository } from '@src/features/notification/repositories/marketing-push-prompt.repository';
 import { createPushRegistrationRepository } from '@src/features/notification/repositories/push-registration.repository';
 import { deviceTimezoneStoredValue } from '@src/features/notification/schemas/device-timezone-storage.schema';
+import { marketingPushPromptStoredValue } from '@src/features/notification/schemas/marketing-push-prompt-storage.schema';
 import { pushNoticeDismissedAtStoredValue } from '@src/features/notification/schemas/push-notice-dismissed-at-storage.schema';
 import { pushPermissionDeferredAtStoredValue } from '@src/features/notification/schemas/push-permission-deferred-at-storage.schema';
 import { DeviceIdService } from '@src/features/notification/services/device-id.service';
@@ -235,7 +235,6 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
   const whatsNewRepository = createWhatsNewRepository(syncStorage);
   const coachmarkRepository = createCoachmarkRepository(syncStorage);
   const storeReviewRepository = createStoreReviewRepository(syncStorage);
-  const marketingPushPromptRepository = createMarketingPushPromptRepository(syncStorage);
 
   const pendingRedemptionService = new PendingRedemptionService(syncStorage, ports.installReferrer);
 
@@ -368,7 +367,10 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
             clear: (userId) =>
               removeStoredValue(syncStorage, pushNoticeDismissedAtStoredValue, userId),
           },
-          'marketing-push-prompt': marketingPushPromptRepository,
+          'marketing-push-prompt': {
+            clear: (userId) =>
+              removeStoredValue(syncStorage, marketingPushPromptStoredValue, userId),
+          },
           'upsell-dismissal': {
             clear: (userId) => removeStoredValue(syncStorage, upsellDismissalStoredValue, userId),
           },
@@ -495,7 +497,6 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
     pushNotificationEntryStore: createPushNotificationEntryStore(),
     pushOnboardingGuardStore: createPushOnboardingGuardStore(),
     pushRegistrationService,
-    marketingPushPromptRepository,
 
     inviteApi,
     inviteService: new InviteService({

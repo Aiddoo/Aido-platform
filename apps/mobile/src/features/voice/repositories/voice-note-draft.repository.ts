@@ -1,3 +1,4 @@
+import { createEventChannel } from '@src/core/events/event-channel';
 import type { AppLogger } from '@src/core/ports/app-logger';
 import type { EnumerableSyncStorage } from '@src/core/ports/sync-storage';
 import { getErrorMessage } from '@src/shared/errors/to-error';
@@ -53,18 +54,12 @@ export function createVoiceNoteDraftRepository({
   logger,
 }: Dependencies): VoiceNoteDraftRepository {
   const pendingSaves = new Map<string, PendingSave>();
-  const listeners = new Set<() => void>();
+  const changed = createEventChannel('voice-note-draft');
   let snapshot: { accountId: string; notes: readonly VoiceNote[] } | null = null;
-
-  const notifyListeners = () => {
-    for (const listener of listeners) {
-      listener();
-    }
-  };
 
   const invalidateSnapshot = () => {
     snapshot = null;
-    notifyListeners();
+    changed.emit();
   };
 
   /** 쓴 초안 한 건만 스냅샷에서 바꾼다. 녹음 중 저장마다 다른 초안까지 다시 해석하지 않는다 */
@@ -112,7 +107,7 @@ export function createVoiceNoteDraftRepository({
         JSON.stringify(voiceNoteDraftSchema.encode(note)),
       );
       replaceInSnapshot(accountId, note);
-      notifyListeners();
+      changed.emit();
     } catch (error) {
       logger.warn(VOICE_LOG_EVENT.DRAFT_SAVE_FAILED, { error: getErrorMessage(error) });
     }
@@ -139,12 +134,7 @@ export function createVoiceNoteDraftRepository({
       .filter(isNotNil);
 
   return {
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: (listener) => changed.subscribe(listener),
 
     getSnapshot: (accountId) => {
       if (snapshot?.accountId !== accountId) {

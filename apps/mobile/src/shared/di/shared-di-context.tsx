@@ -2,6 +2,7 @@ import type { Analytics } from '@src/core/ports/analytics';
 import type { AppLifecycleGateway } from '@src/core/ports/app-lifecycle-gateway';
 import type { AppLogger } from '@src/core/ports/app-logger';
 import type { ClipboardGateway } from '@src/core/ports/clipboard-gateway';
+import type { DeviceTraits } from '@src/core/ports/device-traits';
 import type { ErrorReporter } from '@src/core/ports/error-reporter';
 import type { ExternalLinkGateway } from '@src/core/ports/external-link-gateway';
 import type { HapticsGateway } from '@src/core/ports/haptics-gateway';
@@ -26,6 +27,7 @@ export interface SharedDependencies {
   systemShare: SystemShareGateway;
   clipboard: ClipboardGateway;
   appLifecycle: AppLifecycleGateway;
+  deviceTraits: DeviceTraits;
   /** 분 단위로 지금을 읽는 소비자들이 함께 쓰는 시계 */
   minuteClock: MinuteClockStore;
   /** 앱과 위젯이 함께 읽는 기기 저장소. 키별 구독과 키 목록을 준다 */
@@ -84,6 +86,10 @@ export function useSystemShare() {
 
 export function useAppLifecycle() {
   return useSharedDI().appLifecycle;
+}
+
+export function useDeviceTraits() {
+  return useSharedDI().deviceTraits;
 }
 
 export function useMinuteClock() {

@@ -221,6 +221,11 @@ export const TodoPolicy = {
     return !todo.completed && targetDateKey === todayKey;
   },
 
+  // 할 일만 끝내거나 푼다. 하위 할 일의 완료는 그대로다
+  withCompleted(todo: Todo, isCompleted: boolean): Todo {
+    return { ...todo, completed: isCompleted };
+  },
+
   withSubTodoCompleted(todo: Todo, subTodoId: number, completed: boolean): Todo {
     return withSubTodos(
       todo,

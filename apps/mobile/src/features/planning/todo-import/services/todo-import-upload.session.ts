@@ -1,6 +1,7 @@
 import { TODO_IMPORT_LIMITS } from '@aido/api/vocabulary';
 import type { ApiError } from '@src/core/errors/api-error';
 import { ok, type Result, unwrap } from '@src/core/errors/result';
+import { createEventChannel } from '@src/core/events/event-channel';
 import type { AppLogger } from '@src/core/ports/app-logger';
 import type { IdGenerator } from '@src/core/ports/id-generator';
 import type { SyncStorage } from '@src/core/ports/sync-storage';
@@ -161,7 +162,7 @@ export function fingerprintItems(chunks: readonly (readonly TodoImportItem[])[])
  */
 export class TodoImportUploadSession {
   readonly #ports: TodoImportUploadSessionPorts;
-  readonly #listeners = new Set<() => void>();
+  #changed = createEventChannel('todo-import-upload');
   #snapshot: TodoImportUploadSnapshot = IDLE_SNAPSHOT;
   #pending: Promise<void> = Promise.resolve();
   #generation = 0;
@@ -175,12 +176,7 @@ export class TodoImportUploadSession {
 
   getSnapshot = (): TodoImportUploadSnapshot => this.#snapshot;
 
-  subscribe = (listener: () => void): (() => void) => {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  };
+  subscribe = (listener: () => void): (() => void) => this.#changed.subscribe(listener);
 
   /**
    * 키를 먼저 저장하고 시작을 보낸다. 서버가 받으면 업로드를 이어서 돌리고 바로 돌려준다.
@@ -287,7 +283,7 @@ export class TodoImportUploadSession {
   /** 실행을 멈추고 구독을 푼다. 저장한 상태는 남아 다음 resume이 이어 간다 */
   dispose = (): void => {
     this.#stopRun();
-    this.#listeners.clear();
+    this.#changed = createEventChannel('todo-import-upload');
     this.#snapshot = IDLE_SNAPSHOT;
   };
 
@@ -704,8 +700,6 @@ export class TodoImportUploadSession {
 
   #emit = (snapshot: TodoImportUploadSnapshot) => {
     this.#snapshot = snapshot;
-    for (const listener of this.#listeners) {
-      listener();
-    }
+    this.#changed.emit();
   };
 }

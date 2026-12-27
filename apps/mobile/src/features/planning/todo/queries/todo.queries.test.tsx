@@ -1,3 +1,4 @@
+import { PAGE_SIZE } from '@aido/api/vocabulary';
 import { ok } from '@src/core/errors/result';
 import { FORECAST_DAYS } from '@src/features/weather/constants/weather.constants';
 import { MINUTE_MS } from '@src/shared/constants/time-units';
@@ -11,14 +12,21 @@ import {
 import { createHttpClientStub, createTestDi, createTestQueryClient } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
 import { renderScreenHook } from '@src/testing/render';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react-native';
 import { range } from 'es-toolkit';
 
-import { createDailyCompletionsDto } from '../__tests__/todo.fixtures';
+import {
+  createDailyCompletionsDto,
+  createTodoDto,
+  createTodoListResponseDto,
+} from '../__tests__/todo.fixtures';
 import type { DailyCompletionRange } from '../domains/daily-completion.model';
 import { useCalendarCompletions } from '../hooks/use-calendar-completions';
-import { useGetDailyCompletionsInRangeQueriesOptions } from './todo.queries';
+import {
+  useGetDailyCompletionsInRangeQueriesOptions,
+  useGetTodosByDateQueryOptions,
+} from './todo.queries';
 
 const COMPLETIONS_PATH = 'v1/daily-completions';
 
@@ -119,4 +127,96 @@ describe('useGetDailyCompletionsInRangeQueriesOptions', () => {
       expect(forecast.result.current).toEqual(expectedDays(forecastRange));
     },
   );
+});
+
+interface TodoPageStub {
+  ids: number[];
+  nextCursor: number | null;
+}
+
+/** 물을 때마다 다음 쪽을 주는 서버. 마지막 쪽 뒤로는 마지막 쪽을 되풀이한다 */
+async function readDay(pages: readonly TodoPageStub[]) {
+  const httpClient = createHttpClientStub();
+  const requested: unknown[] = [];
+  httpClient.get.mockImplementation(async (_url, options) => {
+    const page = pages[Math.min(requested.length, pages.length - 1)];
+    requested.push(options?.params?.cursor);
+    return ok(
+      createTodoListResponseDto({
+        items: page?.ids.map((id) => createTodoDto({ id })) ?? [],
+        pagination: {
+          hasNext: page?.nextCursor != null,
+          nextCursor: page?.nextCursor ?? null,
+          size: PAGE_SIZE.MAX,
+        },
+      }),
+    );
+  });
+  const { result } = await renderScreenHook(
+    () => useQuery(useGetTodosByDateQueryOptions({ date: createDateKey('2026-03-08') })),
+    { di: createTestDi({ ports: { httpClient } }), withLocalDate: true },
+  );
+  await waitFor(() => expect(result.current.data).toBeDefined());
+
+  return { list: result.current.data, requested };
+}
+
+describe('useGetTodosByDateQueryOptions', () => {
+  it('할 일이 200개를 넘는 날은 다음 쪽을 이어 받아 하루를 모두 보인다', async () => {
+    // Given
+    const firstPage = range(1, PAGE_SIZE.MAX + 1);
+    const secondPage = range(PAGE_SIZE.MAX + 1, PAGE_SIZE.MAX + 6);
+
+    // When
+    const { list, requested } = await readDay([
+      { ids: firstPage, nextCursor: 200 },
+      { ids: secondPage, nextCursor: null },
+    ]);
+
+    // Then
+    expect(list?.todos.map(({ id }) => id)).toEqual([...firstPage, ...secondPage]);
+    expect(list).toMatchObject({ hasNext: false, nextCursor: null });
+    expect(requested).toEqual([undefined, 200]);
+  });
+
+  it('쪽을 이어 받는 사이 순서가 바뀌어 두 쪽에 온 할 일은 한 번만 보인다', async () => {
+    // When
+    const { list } = await readDay([
+      { ids: [1, 2], nextCursor: 2 },
+      { ids: [2, 3], nextCursor: null },
+    ]);
+
+    // Then
+    expect(list?.todos.map(({ id }) => id)).toEqual([1, 2, 3]);
+  });
+
+  it('이어 받을 할 일이 그 사이 지워져 빈 쪽이 오면 덜 읽은 날로 남긴다', async () => {
+    // When
+    const { list } = await readDay([
+      { ids: [1, 2], nextCursor: 2 },
+      { ids: [], nextCursor: null },
+    ]);
+
+    // Then
+    expect(list?.todos.map(({ id }) => id)).toEqual([1, 2]);
+    expect(list).toMatchObject({ hasNext: true, nextCursor: null });
+  });
+
+  it('할 일이 없는 날은 다 읽은 날이다', async () => {
+    // When
+    const { list, requested } = await readDay([{ ids: [], nextCursor: null }]);
+
+    // Then
+    expect(list).toEqual({ todos: [], hasNext: false, nextCursor: null });
+    expect(requested).toHaveLength(1);
+  });
+
+  it('커서가 끝나지 않아도 열 쪽까지만 묻고 덜 읽은 날로 남긴다', async () => {
+    // When
+    const { list, requested } = await readDay([{ ids: [1], nextCursor: 1 }]);
+
+    // Then
+    expect(requested).toHaveLength(10);
+    expect(list).toMatchObject({ hasNext: true, nextCursor: 1 });
+  });
 });

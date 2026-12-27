@@ -6,6 +6,7 @@ import { getRandomBytes } from 'expo-crypto';
 import { createMMKV, deleteMMKV, existsMMKV } from 'react-native-mmkv';
 import { z } from 'zod';
 
+import { createMmkvSyncStorage } from './create-mmkv-sync-storage';
 import {
   createDraftEncryptionKey,
   DRAFT_ENCRYPTION_KEY_BYTE_LENGTH,
@@ -87,28 +88,15 @@ async function resolveEncryptionKey(secureStorage: KeyValueStorage) {
   return { key, isNew: true };
 }
 
-function openEncryptedMmkv(id: string, key: string) {
-  return toEncryptedSyncStorage(createMMKV({ id, encryptionKey: key, encryptionType: 'AES-256' }));
-}
+function openEncryptedMmkv(id: string, key: string): EncryptedSyncStorage {
+  const mmkv = createMMKV({ id, encryptionKey: key, encryptionType: 'AES-256' });
 
-function toEncryptedSyncStorage(mmkv: ReturnType<typeof createMMKV>): EncryptedSyncStorage {
   return {
-    get: (key) => mmkv.getString(key),
-    set: (key, value) => mmkv.set(key, value),
-    remove: (key) => mmkv.remove(key),
-    keys: () => mmkv.getAllKeys(),
+    ...createMmkvSyncStorage(() => mmkv),
     clear: () => {
       mmkv.clearAll();
       // 지운 계정 값이 파일의 빈 공간에 남지 않게 파일을 줄인다
       mmkv.trim();
-    },
-    subscribe: (key, listener) => {
-      const subscription = mmkv.addOnValueChangedListener((changedKey) => {
-        if (changedKey === key) {
-          listener();
-        }
-      });
-      return () => subscription.remove();
     },
   };
 }
