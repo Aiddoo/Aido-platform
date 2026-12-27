@@ -7,7 +7,7 @@ import { vi } from "vitest";
 
 import { TodoStatsReaderPort } from "#api/modules/ai-assistance/ai-reports/application/ports/todo-stats.reader.port";
 import type {
-  AggregatedReportData,
+  ReportAggregation,
   AggregateParams,
 } from "#api/modules/ai-assistance/ai-reports/domain/ai-reports.constants";
 import { assembleAggregatedData } from "#api/modules/ai-assistance/ai-reports/domain/report-aggregation.domain-service";
@@ -45,7 +45,7 @@ describe("ReportAggregator 통합 테스트 (실제 DB)", () => {
   let transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
   let uow: ClsUnitOfWork;
 
-  const aggregate = async (params: AggregateParams): Promise<AggregatedReportData> => {
+  const aggregate = async (params: AggregateParams): Promise<ReportAggregation> => {
     const inputs = await reader.fetchAggregationInputs(params);
     const result = assembleAggregatedData(inputs, params, "기타");
     const transactionInputs = await uow.run(() => reader.fetchAggregationInputs(params));
@@ -105,6 +105,7 @@ describe("ReportAggregator 통합 테스트 (실제 DB)", () => {
         userId: testUserId,
         name: "업무",
         color: "#FF0000",
+        icon: "paw",
         updatedAt: Temporal.Instant.fromEpochMilliseconds(Date.now()),
         sortOrder: 0,
       },
@@ -268,12 +269,14 @@ describe("ReportAggregator 통합 테스트 (실제 DB)", () => {
       expect(work?.total).toBe(2);
       expect(work?.completed).toBe(1);
       expect(work?.rate).toBe(50);
+      expect(work?.icon).toBe("paw");
 
       const personal = result.categoryBreakdown.find((c) => c.name === "개인");
       expect(personal).toBeDefined();
       expect(personal?.total).toBe(1);
       expect(personal?.completed).toBe(1);
       expect(personal?.rate).toBe(100);
+      expect(personal?.icon).toBeNull();
     });
 
     it("시간대별 패턴이 completedAt 기반으로 계산되어야 한다", async () => {

@@ -14,6 +14,7 @@ import { AiReport } from "../../domain/ai-report.aggregate.js";
 import {
   type DailyCompletionItem,
   REPORT_CONTENT_SOURCES,
+  type StoredCategoryBreakdownItem,
 } from "../../domain/ai-reports.constants.js";
 
 type AiReportRow = typeof aiReport.$inferSelect;
@@ -36,6 +37,14 @@ function parseArray<T>(schema: z.ZodType<T[]>, raw: unknown): T[] {
   return result.success ? result.data : [];
 }
 
+// 2.0.0 전 행의 항목에는 그림이 없어 그림 없는 카테고리로 읽는다
+function parseCategoryBreakdown(raw: unknown): StoredCategoryBreakdownItem[] {
+  return parseArray(z.array(categoryBreakdownItemSchema), raw).map((item) => ({
+    ...item,
+    icon: item.icon ?? null,
+  }));
+}
+
 // 1.16.0 전 행은 칸이 비어 있고, 모양이 다르면 차트를 숨기도록 날짜별 값 없음으로 읽는다
 function parseDailyCompletions(raw: unknown): DailyCompletionItem[] | null {
   const result = dailyCompletionsSchema.safeParse(raw);
@@ -55,7 +64,7 @@ export function toAiReport(row: AiReportRow): AiReport {
     year: row.year,
     period: row.period,
     stats: stats.success ? stats.data : { ...DEFAULT_STATS },
-    categoryBreakdown: parseArray(z.array(categoryBreakdownItemSchema), row.categoryBreakdown),
+    categoryBreakdown: parseCategoryBreakdown(row.categoryBreakdown),
     dayPatterns: parseArray(z.array(dayPatternItemSchema), row.dayPatterns),
     timePatterns: parseArray(z.array(timePatternItemSchema), row.timePatterns),
     aiSummary: row.aiSummary,

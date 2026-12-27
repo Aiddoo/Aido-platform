@@ -369,8 +369,11 @@ export const RELEASED_V1_OPENAPI_CONTRACT = {
 	/** 2.0.0: 친구 목록(FriendsListResponseDto)의 줄에 늘 보내는 remindNudgeAvailability(state·availableAt)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/social/nudge-availability.e2e-spec.ts가 값을 증명한다. */
 	preNudgeAvailabilitySchemasFingerprint:
 		"184b1e47485e4ac4b3568e8595c079338349a28f451fcf61687e5179c509357b",
-	schemasFingerprint:
+	/** 2.0.0: 리포트 응답(AiReportResponseDto·AiReportListResponseDto·ReportStatusResponseDto)의 categoryBreakdown[]에 선택 칸 icon(nullable)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/ai-assistance/ai-reports.e2e-spec.ts가 값을 증명한다. */
+	preReportCategoryIconSchemasFingerprint:
 		"c3477d61f87396cfa51df59f2dd6b3b39f5fa2847f417117a96733652c82c99a",
+	schemasFingerprint:
+		"38b7c233514dd5a13eca85774b13db3134684a32c66357f498795f3c4e76340e",
 	/** 1.13.0: GET /todos/summary에 선택 date 쿼리(오늘·내일)만 추가. 생략 시 기존 응답과 같아 구버전 앱은 영향이 없다. */
 	preTodoSummaryDatePathsFingerprint:
 		"d52736c33c48601fea6473ce56d311e6e49857b7571a532ee943bdc9e3900a1b",

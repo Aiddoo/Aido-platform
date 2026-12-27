@@ -6,6 +6,12 @@
 export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
   releasedClientVersion: "1.19.0",
   sourceCommit: "a1cacbf6f6f73e6e56c0b340b9d32eb938ba28d2",
+  /** 2.0.0: 리포트 응답(AiReportResponseDto·AiReportListResponseDto·ReportStatusResponseDto)의 categoryBreakdown[]에 선택 칸 icon(nullable)만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/ai-assistance/ai-reports.e2e-spec.ts가 값을 증명한다. */
+  preReportCategoryIconSchemasFingerprint: {
+    AiReportListResponseDto: "f995d794d67237147720d0a021a0344cec4b81d9e8becaeeecfa7eba83be2792",
+    AiReportResponseDto: "325bac521d44f986805513e1520a4cb0d47eb8d2c9f25acece0c330515d02ddf",
+    ReportStatusResponseDto: "95e6d7b026603a4e5f200ed05c93962a1e508a0bcef343afb0d0b3e2a27676f6",
+  },
   /** 2.0.0: TodoDetailsResponseDto의 todo에 선택 칸 priority·reminderMinutes만 추가하고 할 일 주인에게만 보낸다. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/engagement/todo-comments.e2e-spec.ts가 친구 응답에 두 키가 없음을 증명한다. */
   preTodoDetailsPreferencesSchemasFingerprint: {
     TodoDetailsResponseDto: "e0de0f5509658f9549bd7e1125de1341de232a4705cf6ae54acecfba1cbc9825",
@@ -70,8 +76,8 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
   schemaFingerprints: {
     AcceptFriendRequestResponseDto: "d3a0dbe8d624c4f9086eb5964307e18f4f6b04173712f97d57b2dc88db80ea1d",
     ActiveTodoImportResponseDto: "317f3e55264fa7c938b5e8f5d68f3f5287deb27ed20336a9c4097c19051824f7",
-    AiReportListResponseDto: "f995d794d67237147720d0a021a0344cec4b81d9e8becaeeecfa7eba83be2792",
-    AiReportResponseDto: "325bac521d44f986805513e1520a4cb0d47eb8d2c9f25acece0c330515d02ddf",
+    AiReportListResponseDto: "5cf19783468f91c7e092a89c9c8595ce600ceac494a9b943d293b8206deea4ac",
+    AiReportResponseDto: "efeb8d48ffb3c27e440f0749968ebf57e048a9952fc26502f7a56b56193a88e4",
     AiUsageResponseDto: "a357ec116b02a8b0a6218295eb6e921f3fedac877e375f5abdb16e094625143f",
     AppVersionDisabledResponseDto: "e369ae84b262d19f47a726ef7891f6acc4ca47937c26638f4768b223915b7036",
     AppVersionEnabledResponseDto: "0b52fe9db7a3c9cc971e461796cd4cc64678fe90a410caa2347e8b46f2361a20",
@@ -198,7 +204,7 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     ReplyToNudgeDto: "2c07738c97d43c4014654c370c50a553c83864cb71ee3a12197f8795f63e2fb8",
     ReportPushDeviceDto: "724ef93ed58cf74a223a44c25387a4ea4e3be1e6e0cf523c79d4535877c0bd7d",
     /** 2.0.0: 늘 보내는 firstReport(state·reportId)만 추가. 이전 값 41dba5aff33db5d9c91822a1f696a1d631efa76fe68d76125509d3a962eeb106 */
-    ReportStatusResponseDto: "95e6d7b026603a4e5f200ed05c93962a1e508a0bcef343afb0d0b3e2a27676f6",
+    ReportStatusResponseDto: "c5d2457fd382e903421b21d994078101afd387b4b74ca322afcd359da6ddf872",
     ResendVerificationDto: "09a114eaed54059d449a719a175af973a3ff98afae77165cf27a752534d44c30",
     ResetPasswordDto: "887284c0e1d4c9c5d74d719827e244fa9f6baa16deaa7ff4e11ca4fe4a31bbdb",
     ResolveUserReportDto: "af6da92def54d053a6e17b03921c6e5935c5fc740c538fa9b71ac55a4577f053",

@@ -8,7 +8,7 @@ import {
 } from "../../../vocabulary/todo-category.constants.js";
 
 // 나중에 더한 그림을 모르는 앱은 그림을 고르지 않은 카테고리로 읽는다
-const todoCategoryIconSchema = z
+export const todoCategoryIconSchema = z
   .enum(TODO_CATEGORY_ICONS)
   .nullable()
   .catch(null)

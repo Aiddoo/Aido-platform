@@ -15,7 +15,9 @@ function makeProps(overrides?: Partial<AiReportPrimitives>): AiReportPrimitives 
       prevCompletionRate: 70,
       streakDays: 3,
     },
-    categoryBreakdown: [{ name: "업무", color: "#FF0000", total: 5, completed: 4, rate: 80 }],
+    categoryBreakdown: [
+      { name: "업무", color: "#FF0000", icon: "paw", total: 5, completed: 4, rate: 80 },
+    ],
     dayPatterns: [{ day: "MON", total: 3, completed: 2, rate: 67 }],
     timePatterns: [{ hour: 10, count: 5 }],
     aiSummary: "좋은 한 주였어!",
@@ -57,7 +59,9 @@ describe("toAiReportResponse", () => {
       perfectDays: null,
     });
     expect(result.peakHour).toBe(10);
-    expect(result.categoryBreakdown).toHaveLength(1);
+    expect(result.categoryBreakdown).toEqual([
+      { name: "업무", color: "#FF0000", icon: "paw", total: 5, completed: 4, rate: 80 },
+    ]);
     expect(result.dayPatterns).toHaveLength(1);
     expect(result.timePatterns).toHaveLength(1);
     expect(result.aiSummary).toBe("좋은 한 주였어!");

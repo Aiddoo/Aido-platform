@@ -5,12 +5,12 @@ import { AggregateRoot } from "#api/shared/domain/model/aggregate-root";
 
 import { AiReportId } from "./ai-report-id.vo.js";
 import type {
-  CategoryBreakdownItem,
   DailyCompletionItem,
   DayPatternItem,
   ReportContentSource,
   ReportStats,
   ReportType,
+  StoredCategoryBreakdownItem,
   TimePatternItem,
 } from "./ai-reports.constants.js";
 
@@ -21,7 +21,7 @@ export interface AiReportPrimitives {
   readonly year: number;
   readonly period: number;
   readonly stats: ReportStats;
-  readonly categoryBreakdown: readonly CategoryBreakdownItem[];
+  readonly categoryBreakdown: readonly StoredCategoryBreakdownItem[];
   readonly dayPatterns: readonly DayPatternItem[];
   readonly timePatterns: readonly TimePatternItem[];
   readonly aiSummary: string;
