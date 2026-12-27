@@ -33,22 +33,37 @@ describe("다시 알림 문구 시점", () => {
 
   it.each([
     {
-      name: "할 일 시각 전에 보내면",
-      scheduledAt: SENT_AT.add({ minutes: 1 }),
-      timing: "before-start",
+      name: "10분 남았을 때 보내면",
+      scheduledAt: SENT_AT.add({ minutes: 10 }),
+      timing: { kind: "soon" },
     },
-    { name: "할 일 시각에 보내면", scheduledAt: SENT_AT, timing: "started" },
+    {
+      name: "20분 남았을 때 조금 늦게 보내면",
+      scheduledAt: SENT_AT.add({ minutes: 19, seconds: 58 }),
+      timing: { kind: "minutes-left", stage: "20min" },
+    },
+    {
+      name: "120분 남았을 때 보내면",
+      scheduledAt: SENT_AT.add({ minutes: 120 }),
+      timing: { kind: "minutes-left", stage: "120min" },
+    },
+    {
+      name: "할 일을 뒤로 옮겨 121분 남았을 때 보내면",
+      scheduledAt: SENT_AT.add({ minutes: 121 }),
+      timing: { kind: "unspecified" },
+    },
+    { name: "할 일 시각에 보내면", scheduledAt: SENT_AT, timing: { kind: "unspecified" } },
     {
       name: "할 일 시각 뒤에 보내면",
       scheduledAt: SENT_AT.subtract({ minutes: 1 }),
-      timing: "started",
+      timing: { kind: "unspecified" },
     },
-    { name: "시각 없는 할 일이면", scheduledAt: null, timing: "started" },
-  ])("$name $timing 문구다", ({ scheduledAt, timing }) => {
+    { name: "시각 없는 할 일이면", scheduledAt: null, timing: { kind: "unspecified" } },
+  ])("$name $timing.kind 문구다", ({ scheduledAt, timing }) => {
     // When
     const result = snoozedReminderTiming({ sentAt: SENT_AT, scheduledAt });
 
     // Then
-    expect(result).toBe(timing);
+    expect(result).toEqual(timing);
   });
 });
