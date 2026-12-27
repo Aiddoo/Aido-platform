@@ -17,6 +17,9 @@ import { voiceNoteDraftSchema } from '../schemas/voice-note-draft.schema';
 const KEY_PREFIX = 'aido_voice_note_draft_v1:';
 const KEY_SEPARATOR = ':';
 
+/** 앱을 꺼도 남으면 `saved`, 암호화 저장소를 열지 못한 실행이라 이번 실행 동안만 남으면 `memory-only`다 */
+export type DraftSaveResult = 'saved' | 'memory-only' | 'failed';
+
 export interface VoiceNoteDraftRepository {
   subscribe(listener: () => void): () => void;
   /** 내 초안 전체. 바뀌기 전까지 같은 배열을 돌려준다 */
@@ -24,8 +27,11 @@ export interface VoiceNoteDraftRepository {
   find(accountId: string, draftId: string): VoiceNote | null;
   /** 오래된 순서가 아니라 저장소 순서다. 정렬은 쓰는 쪽이 정한다 */
   findAll(accountId: string): VoiceNote[];
-  save(accountId: string, note: VoiceNote): void;
-  scheduleSave(accountId: string, note: VoiceNote): void;
+  /** 저장돼 있지만 지금 앱이 읽지 못하는 초안. 지우지 않고 두어 그 녹음 파일의 주인으로 센다 */
+  findUnreadableDraftIds(accountId: string): string[];
+  save(accountId: string, note: VoiceNote): DraftSaveResult;
+  /** 잦은 변화를 모아 쓴다. 쓰지 못하면 `onFailed`를 부른다 */
+  scheduleSave(accountId: string, note: VoiceNote, onFailed?: () => void): void;
   flush(accountId: string, draftId: string): void;
   remove(accountId: string, draftId: string): void;
   removeAllExceptOwner(accountId: string): void;
@@ -34,11 +40,14 @@ export interface VoiceNoteDraftRepository {
 
 interface Dependencies {
   storage: EnumerableSyncStorage;
+  /** 암호화 저장소를 열었는지. 열지 못한 실행의 쓰기는 앱을 끄면 사라진다 */
+  isStorageOpen: boolean;
   logger: Pick<AppLogger, 'warn'>;
 }
 
 interface PendingSave {
   note: VoiceNote;
+  onFailed: (() => void) | undefined;
   run: ReturnType<typeof debounce<() => void>>;
 }
 
@@ -51,8 +60,11 @@ function createVoiceNoteDraftKey(accountId: string, draftId: string) {
 
 export function createVoiceNoteDraftRepository({
   storage,
+  isStorageOpen,
   logger,
 }: Dependencies): VoiceNoteDraftRepository {
+  /** 읽지 못한다고 이미 알린 초안. 목록과 상세가 읽을 때마다 같은 경고를 되풀이하지 않는다. 지우면 함께 뺀다 */
+  const reportedUnreadableKeys = new Set<string>();
   const pendingSaves = new Map<string, PendingSave>();
   const changed = createEventChannel('voice-note-draft');
   let snapshot: { accountId: string; notes: readonly VoiceNote[] } | null = null;
@@ -76,6 +88,14 @@ export function createVoiceNoteDraftRepository({
     };
   };
 
+  const warnUnreadable = (key: string, reason: { reason: string; error?: string }) => {
+    if (!reportedUnreadableKeys.has(key)) {
+      reportedUnreadableKeys.add(key);
+      logger.warn(VOICE_LOG_EVENT.DRAFT_RESTORE_FAILED, reason);
+    }
+  };
+
+  /** 읽지 못한 초안도 지우지 않는다. 이 버전이 모르는 모양일 뿐 사용자의 말이 들어 있다 */
   const read = (key: string): VoiceNote | null => {
     const raw = storage.get(key);
     if (raw == null) {
@@ -87,20 +107,19 @@ export function createVoiceNoteDraftRepository({
       if (parsed.success) {
         return parsed.data;
       }
-      logger.warn(VOICE_LOG_EVENT.DRAFT_RESTORE_FAILED, { reason: 'schema-mismatch' });
+      warnUnreadable(key, { reason: 'schema-mismatch' });
     } catch (error) {
-      logger.warn(VOICE_LOG_EVENT.DRAFT_RESTORE_FAILED, {
-        reason: 'invalid-json',
-        error: getErrorMessage(error),
-      });
+      warnUnreadable(key, { reason: 'invalid-json', error: getErrorMessage(error) });
     }
-
-    // 읽을 수 없는 초안은 어디서도 복구하지 못한다. 목록과 상세가 읽을 때마다 같은 경고를 되풀이하지 않도록 이 자리에서 지운다
-    storage.remove(key);
     return null;
   };
 
-  const write = (accountId: string, note: VoiceNote) => {
+  const removeKey = (key: string) => {
+    storage.remove(key);
+    reportedUnreadableKeys.delete(key);
+  };
+
+  const write = (accountId: string, note: VoiceNote): DraftSaveResult => {
     try {
       storage.set(
         createVoiceNoteDraftKey(accountId, note.draftId),
@@ -108,8 +127,10 @@ export function createVoiceNoteDraftRepository({
       );
       replaceInSnapshot(accountId, note);
       changed.emit();
+      return isStorageOpen ? 'saved' : 'memory-only';
     } catch (error) {
       logger.warn(VOICE_LOG_EVENT.DRAFT_SAVE_FAILED, { error: getErrorMessage(error) });
+      return 'failed';
     }
   };
 
@@ -128,10 +149,10 @@ export function createVoiceNoteDraftRepository({
   const findKeys = (matches: (key: string) => boolean) =>
     storage.keys().filter((key) => key.startsWith(KEY_PREFIX) && matches(key));
 
-  const findAllOwned = (accountId: string) =>
-    findKeys((key) => key.startsWith(createOwnerPrefix(accountId)))
-      .map(read)
-      .filter(isNotNil);
+  const findOwnedKeys = (accountId: string) =>
+    findKeys((key) => key.startsWith(createOwnerPrefix(accountId)));
+
+  const findAllOwned = (accountId: string) => findOwnedKeys(accountId).map(read).filter(isNotNil);
 
   return {
     subscribe: (listener) => changed.subscribe(listener),
@@ -147,26 +168,35 @@ export function createVoiceNoteDraftRepository({
 
     findAll: findAllOwned,
 
+    findUnreadableDraftIds: (accountId) =>
+      findOwnedKeys(accountId)
+        .filter((key) => read(key) == null)
+        .map((key) => decodeURIComponent(key.slice(createOwnerPrefix(accountId).length))),
+
     save: (accountId, note) => {
       cancelPending(createVoiceNoteDraftKey(accountId, note.draftId));
-      write(accountId, note);
+      return write(accountId, note);
     },
 
-    scheduleSave: (accountId, note) => {
+    scheduleSave: (accountId, note, onFailed) => {
       const key = createVoiceNoteDraftKey(accountId, note.draftId);
       const pending = pendingSaves.get(key);
       if (pending != null) {
         pending.note = note;
+        pending.onFailed = onFailed;
         pending.run();
         return;
       }
 
       const created: PendingSave = {
         note,
+        onFailed,
         run: debounce(
           () => {
             pendingSaves.delete(key);
-            write(accountId, created.note);
+            if (write(accountId, created.note) === 'failed') {
+              created.onFailed?.();
+            }
           },
           VOICE_NOTE_DRAFT_SAVE_DEBOUNCE_MS,
           { maxWait: VOICE_NOTE_DRAFT_SAVE_MAX_WAIT_MS },
@@ -183,7 +213,7 @@ export function createVoiceNoteDraftRepository({
     remove: (accountId, draftId) => {
       const key = createVoiceNoteDraftKey(accountId, draftId);
       cancelPending(key);
-      storage.remove(key);
+      removeKey(key);
       invalidateSnapshot();
     },
 
@@ -192,7 +222,7 @@ export function createVoiceNoteDraftRepository({
       const isOtherOwner = (candidate: string) => !candidate.startsWith(ownerPrefix);
       cancelPendingWhere(isOtherOwner);
       for (const key of findKeys(isOtherOwner)) {
-        storage.remove(key);
+        removeKey(key);
       }
       invalidateSnapshot();
     },
@@ -200,7 +230,7 @@ export function createVoiceNoteDraftRepository({
     removeAll: () => {
       cancelPendingWhere(() => true);
       for (const key of findKeys(() => true)) {
-        storage.remove(key);
+        removeKey(key);
       }
       invalidateSnapshot();
     },

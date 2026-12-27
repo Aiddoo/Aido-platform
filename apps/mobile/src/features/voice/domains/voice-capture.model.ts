@@ -25,7 +25,14 @@ const voiceCaptureFailureReasonSchema = z.enum([
 ]);
 export type VoiceCaptureFailureReason = z.infer<typeof voiceCaptureFailureReasonSchema>;
 
-const voicePauseCauseSchema = z.enum(['app-background', 'interrupted', 'user', 'limit']);
+const voicePauseCauseSchema = z.enum([
+  'app-background',
+  'interrupted',
+  'user',
+  'limit',
+  // 기기에 자리가 없어 들은 글자를 저장하지 못했다
+  'storage-full',
+]);
 export type VoicePauseCause = z.infer<typeof voicePauseCauseSchema>;
 
 const captureBaseSchema = z.object({
@@ -177,7 +184,7 @@ export const VoiceCapturePolicy = {
   },
 
   // 열려 있던 세션이 정리(planning)를 거치지 않고 처음으로 돌아왔다. 글자를 넘긴 끝내기는 planning을 거치므로 들은 글자 없이 끝난 것이다
-  hasEndedEmpty(state: VoiceCaptureState, previous: VoiceCaptureState): boolean {
+  hasEndedEmpty(state: VoiceCaptureState, { previous }: { previous: VoiceCaptureState }): boolean {
     return state.status === 'idle' && previous.status !== 'idle' && previous.status !== 'planning';
   },
 
@@ -215,17 +222,21 @@ export const VoiceCapturePolicy = {
         }))
         .with(
           [{ status: P.union('listening', 'paused', 'finalizing') }, { type: 'result' }],
-          ([current, { result }]) => ({
-            ...current,
-            transcript: VoiceTranscriptPolicy.applyResult(current.transcript, result),
+          ([current, { result }]) => {
+            const transcript = VoiceTranscriptPolicy.applyResult(current.transcript, result);
+            return transcript === current.transcript ? current : { ...current, transcript };
+          },
+        )
+        // 여는 사이에 떠나도 멈춘다. 그대로 두면 떠난 뒤에 마이크가 열린다
+        .with(
+          [{ status: P.union('preparing', 'listening') }, { type: 'pause' }],
+          ([current, { cause, at }]) => ({
+            ...toFinishedSegment(current, at),
+            pauseCount: current.pauseCount + 1,
+            status: 'paused',
+            cause,
           }),
         )
-        .with([{ status: 'listening' }, { type: 'pause' }], ([current, { cause, at }]) => ({
-          ...toFinishedSegment(current, at),
-          pauseCount: current.pauseCount + 1,
-          status: 'paused',
-          cause,
-        }))
         .with(
           [{ status: P.union('preparing', 'listening') }, { type: 'finish' }],
           ([current, { at }]) => ({
@@ -360,7 +371,10 @@ export const VoiceCapturePolicy = {
     );
   },
 
-  shouldAutoFinish(state: VoiceCaptureState, silentMs: number, silenceLimitMs: number): boolean {
+  shouldAutoFinish(
+    state: VoiceCaptureState,
+    { silentMs, silenceLimitMs }: { silentMs: number; silenceLimitMs: number },
+  ): boolean {
     return this.canFinish(state) && silentMs >= silenceLimitMs;
   },
 
@@ -370,12 +384,15 @@ export const VoiceCapturePolicy = {
   },
 
   // 일시정지를 지나도 앞서 들은 시간을 뺀 만큼만 더 듣는다
-  getRemainingCaptureMs(state: VoiceCaptureState, maxSeconds: number, now: number): number {
+  getRemainingCaptureMs(
+    state: VoiceCaptureState,
+    { maxSeconds, now }: { maxSeconds: number; now: number },
+  ): number {
     return Math.max(0, maxSeconds * SECOND_MS - this.getElapsedMs(state, now));
   },
 
-  // 빠른 말하기의 한 번 길이를 다 썼다. 멈춘 원인과 무관하게 이어 들을 시간이 없어 말로 메모하기로 넘긴다
-  shouldOfferVoiceNote(state: VoiceCaptureState, maxSeconds: number): boolean {
+  // 한 번에 들을 수 있는 길이를 다 썼다. 멈춘 원인과 무관하게 이어 들을 시간이 없다
+  hasReachedCaptureLimit(state: VoiceCaptureState, maxSeconds: number): boolean {
     return state.status === 'paused' && state.elapsedMs >= maxSeconds * SECOND_MS;
   },
 };

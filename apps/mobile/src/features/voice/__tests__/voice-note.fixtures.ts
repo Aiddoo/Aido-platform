@@ -54,14 +54,79 @@ export function createSpokenVoiceNote({
   });
 }
 
+const UNDIGESTED_NOTE_ID = '5b7e0d1c-2f3a-4b8d-9c6e-1a2b3c4d5e6f';
+const MEMO_ONLY_NOTE_ID = 'c0d1e2f3-a4b5-4c6d-8e7f-0a1b2c3d4e5f';
 const PENDING_NOTE_ID = '3f2c9a4e-8b1d-4c6f-9e2a-5d7b1c0e4f68';
 const APPLIED_NOTE_ID = 'a8e1d2c3-4b5f-4a6e-8d7c-9f0b1e2d3c4a';
 
 /**
- * 1.15.1(origin/main 7531d9914)의 초안 스키마가 기기에 쓴 말로 메모 초안 원문.
+ * 출시된 앱이 기기에 쓴 말로 메모 초안 원문. 1.15.1(7531d9914)부터 1.19.0(b25f4064c)까지 모양이 같다.
  * 출시 앱이 남긴 계약이라 지금 모델에 맞춰 고치지 않는다. 모양을 바꾸면 이 원문을 읽는 이주를 더한다
  */
 export const RELEASED_VOICE_NOTE_DRAFTS = {
+  /** 정리를 보냈다가 앱이 꺼진 노트. 키가 남아 있어 다시 정리해도 두 번 차감되지 않는다 */
+  undigested: {
+    draftId: UNDIGESTED_NOTE_ID,
+    locale: 'ko-KR',
+    createdAt: '2026-12-02T08:00:00.000Z',
+    durationMs: 9_400,
+    sentences: [
+      {
+        text: '모레까지 견적서 보내기',
+        startMs: 0,
+        endMs: 3_100,
+        isBookmarked: false,
+        lowConfidenceWords: [],
+      },
+    ],
+    recordings: [{ fileName: `${UNDIGESTED_NOTE_ID}-0.wav`, startMs: 0 }],
+    digest: null,
+    digestRequest: { idempotencyKey: 'd4e5f6a7-digest' },
+    planDraft: null,
+    planApplyRequest: null,
+    appliedAt: null,
+    appliedTodoCount: null,
+    memoSaveRequest: null,
+    memoSavedAt: null,
+  },
+  /** 정리했더니 메모 카드만 나온 노트 */
+  memoOnly: {
+    draftId: MEMO_ONLY_NOTE_ID,
+    locale: 'ko-KR',
+    createdAt: '2026-12-03T21:15:00.000Z',
+    durationMs: 6_200,
+    sentences: [
+      {
+        text: '메모해 줘 와이파이 비밀번호는 공유기 뒷면',
+        startMs: 0,
+        endMs: 5_800,
+        isBookmarked: false,
+        lowConfidenceWords: [],
+      },
+    ],
+    recordings: [{ fileName: `${MEMO_ONLY_NOTE_ID}-0.wav`, startMs: 0 }],
+    digest: { title: '와이파이', summary: '비밀번호는 공유기 뒷면에 있어요.', keyPoints: [] },
+    digestRequest: null,
+    planDraft: {
+      omittedTodoCount: 0,
+      form: {
+        actions: [
+          {
+            type: 'create-memo',
+            actionId: 'action-1',
+            title: '와이파이',
+            content: '비밀번호는 공유기 뒷면',
+            isSelected: true,
+          },
+        ],
+      },
+    },
+    planApplyRequest: null,
+    appliedAt: null,
+    appliedTodoCount: null,
+    memoSaveRequest: null,
+    memoSavedAt: null,
+  },
   /** 카드를 고쳐 적용과 메모 저장을 보낸 채 앱이 꺼진 노트. 멈췄다 이어 들어 녹음이 두 조각이다 */
   pending: {
     draftId: PENDING_NOTE_ID,

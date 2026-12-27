@@ -14,10 +14,18 @@ import type { VoiceNoteStorageService } from './voice-note-storage.service';
 interface VoiceRecordingIntakeSessionPorts {
   accountId: string;
   draftId: string;
+  /** 이어 녹음하는 초안에 이미 있던 조각. 새 조각은 그 뒤 번호로 더한다 */
+  initialRecordings: readonly VoiceNoteRecording[];
   draftRepository: Pick<VoiceNoteDraftRepository, 'find' | 'save'>;
   recordingRepository: Pick<
     VoiceRecordingRepository,
-    'findSourceOwner' | 'releaseSource' | 'remove' | 'removeSource' | 'reserveSource' | 'save'
+    | 'findSourceOwner'
+    | 'getNextPartIndex'
+    | 'releaseSource'
+    | 'remove'
+    | 'removeSource'
+    | 'reserveSource'
+    | 'save'
   >;
   discard: VoiceNoteStorageService['discard'];
   /** 로그아웃·탈퇴하면 늦은 파일을 지운 계정 폴더·초안에 쓰지 않는다. 세션 만료는 같은 사람이 돌아오므로 받는다 */
@@ -36,8 +44,8 @@ export class VoiceRecordingIntakeSession {
   readonly #segmentStarts = new Map<string, number>();
   readonly #pendingSaves = new Set<Promise<void>>();
   readonly #startedEpoch: number;
-  #recordings: VoiceNoteRecording[] = [];
-  #partCount = 0;
+  #recordings: readonly VoiceNoteRecording[];
+  #nextPartIndex: number;
   #notifyArrived: (() => void) | null = null;
   #stopLateListening: (() => void) | null = null;
   /** 늦은 파일을 듣고 있는 인식기 구독 함수. 같은 인식기를 화면이 다시 들으면 이 듣기를 거둔다 */
@@ -50,6 +58,11 @@ export class VoiceRecordingIntakeSession {
   constructor(deps: VoiceRecordingIntakeSessionPorts) {
     this.#deps = deps;
     this.#startedEpoch = deps.signOutEpoch.current();
+    this.#recordings = deps.initialRecordings;
+    this.#nextPartIndex = deps.recordingRepository.getNextPartIndex(
+      deps.draftId,
+      deps.initialRecordings,
+    );
   }
 
   segmentStarted = (uri: string, startMs: number): void => {
@@ -99,6 +112,17 @@ export class VoiceRecordingIntakeSession {
       recordingRepository.remove(accountId, fileName);
     }
     discard(accountId, draftId);
+  };
+
+  /** 글자를 저장할 자리를 만들려고 마지막 소리 조각을 지운다. 글자가 소리보다 먼저다. 지울 조각이 없으면 false다 */
+  removeLastRecording = (): boolean => {
+    const last = this.#recordings.at(-1);
+    if (last == null) {
+      return false;
+    }
+    this.#deps.recordingRepository.remove(this.#deps.accountId, last.fileName);
+    this.#recordings = this.#recordings.slice(0, -1);
+    return true;
   };
 
   getRecordings = (): readonly VoiceNoteRecording[] => this.#recordings;
@@ -183,8 +207,8 @@ export class VoiceRecordingIntakeSession {
   #save = async (sourceUri: string, startMs: number): Promise<void> => {
     const { accountId, draftId, draftRepository, recordingRepository, onRecordingSaved } =
       this.#deps;
-    const partIndex = this.#partCount;
-    this.#partCount += 1;
+    const partIndex = this.#nextPartIndex;
+    this.#nextPartIndex += 1;
     const fileName = await recordingRepository.save({ accountId, draftId, partIndex, sourceUri });
     if (fileName == null) {
       return;

@@ -10,13 +10,14 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 
 import { createSpokenVoiceNote } from '../__tests__/voice-note.fixtures';
 import { VOICE_LOG_EVENT } from '../constants/voice-log-events';
+import type { VoiceNoteRecording } from '../domains/voice-note.model';
 import { VoiceRecordingIntakeSession } from './voice-recording-intake.session';
 
 const ACCOUNT_ID = 'user-1';
 const DRAFT_ID = 'draft-1';
 const DIRECTORY = ['voice-notes', ACCOUNT_ID];
 
-function createIntake() {
+function createIntake(initialRecordings: readonly VoiceNoteRecording[] = []) {
   const files = createLocalFileSystemFake();
   const di = createTestDi({ ports: createVoiceNoteStorageFake(files).ports });
   const onRecordingSaved = jest.fn();
@@ -24,6 +25,7 @@ function createIntake() {
   const intake = new VoiceRecordingIntakeSession({
     accountId: ACCOUNT_ID,
     draftId: DRAFT_ID,
+    initialRecordings,
     draftRepository: di.voiceNoteDraftRepository,
     recordingRepository: di.voiceRecordingRepository,
     discard: di.voiceNoteStorageService.discard,
@@ -45,6 +47,49 @@ describe('VoiceRecordingIntakeSession', () => {
 
     // Then
     await expect(settled).resolves.toBeUndefined();
+  });
+
+  it('이어 녹음하면 앞 조각을 덮지 않고 그 뒤 번호로 더해 순서대로 남긴다', async () => {
+    // Given
+    const { files, intake } = createIntake([
+      { fileName: 'draft-1-0.wav', startMs: 0 },
+      { fileName: 'draft-1-1.wav', startMs: 60_000 },
+    ]);
+    files.addFile(DIRECTORY, 'draft-1-0.wav', { sizeBytes: 100 });
+    files.addFile(DIRECTORY, 'draft-1-1.wav', { sizeBytes: 200 });
+    const uri = files.addFile(DIRECTORY, 'new.wav', { sizeBytes: 300 });
+    intake.segmentStarted(uri, 90_000);
+
+    // When
+    intake.receive(uri, 0);
+    await intake.waitUntilSettled();
+
+    // Then
+    expect(intake.getRecordings()).toEqual([
+      { fileName: 'draft-1-0.wav', startMs: 0 },
+      { fileName: 'draft-1-1.wav', startMs: 60_000 },
+      { fileName: 'draft-1-2.wav', startMs: 90_000 },
+    ]);
+    expect(files.listFiles(DIRECTORY).map(({ sizeBytes }) => sizeBytes)).toEqual([100, 200, 300]);
+  });
+
+  it('자리를 만들 때는 마지막 조각만 지우고, 지울 조각이 없으면 없다고 알린다', () => {
+    // Given
+    const { files, intake } = createIntake([
+      { fileName: 'draft-1-0.wav', startMs: 0 },
+      { fileName: 'draft-1-1.wav', startMs: 60_000 },
+    ]);
+    files.addFile(DIRECTORY, 'draft-1-0.wav');
+    files.addFile(DIRECTORY, 'draft-1-1.wav');
+
+    // When
+    const hasRemoved = intake.removeLastRecording();
+
+    // Then
+    expect(hasRemoved).toBe(true);
+    expect(intake.getRecordings()).toEqual([{ fileName: 'draft-1-0.wav', startMs: 0 }]);
+    expect(files.hasFile(DIRECTORY, 'draft-1-1.wav')).toBe(false);
+    expect(createIntake().intake.removeLastRecording()).toBe(false);
   });
 
   it('파일이 오지 않으면 3초만 기다린다', async () => {
@@ -340,6 +385,7 @@ describe('VoiceRecordingIntakeSession', () => {
         new VoiceRecordingIntakeSession({
           accountId: ACCOUNT_ID,
           draftId,
+          initialRecordings: [],
           draftRepository: di.voiceNoteDraftRepository,
           recordingRepository: di.voiceRecordingRepository,
           discard: di.voiceNoteStorageService.discard,
@@ -431,6 +477,7 @@ describe('VoiceRecordingIntakeSession', () => {
       new VoiceRecordingIntakeSession({
         accountId: ACCOUNT_ID,
         draftId,
+        initialRecordings: [],
         draftRepository: di.voiceNoteDraftRepository,
         recordingRepository: di.voiceRecordingRepository,
         discard: di.voiceNoteStorageService.discard,

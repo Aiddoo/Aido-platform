@@ -36,18 +36,19 @@ export function isSpokenText(text: string): boolean {
   return text.trim().length > 0;
 }
 
-function replaceInterimResult(transcript: VoiceTranscript, text: string): VoiceTranscript {
-  return { ...transcript, interim: text.trim() };
+// 글자가 그대로면 같은 객체다. 인식기는 같은 조각을 되풀이해 준다
+function withInterim(transcript: VoiceTranscript, interim: string): VoiceTranscript {
+  return transcript.interim === interim ? transcript : { ...transcript, interim };
 }
 
 export const VoiceTranscriptPolicy = {
   appendFinalResult(transcript: VoiceTranscript, text: string): VoiceTranscript {
     const sentence = text.trim();
     if (sentence.length === 0) {
-      return { ...transcript, interim: '' };
+      return withInterim(transcript, '');
     }
     if (transcript.sentences.at(-1) === sentence) {
-      return { ...transcript, interim: '' };
+      return withInterim(transcript, '');
     }
     return { sentences: [...transcript.sentences, sentence], interim: '' };
   },
@@ -55,7 +56,7 @@ export const VoiceTranscriptPolicy = {
   applyResult(transcript: VoiceTranscript, result: SpeechResult): VoiceTranscript {
     return result.isFinal
       ? this.appendFinalResult(transcript, result.transcript)
-      : replaceInterimResult(transcript, result.transcript);
+      : withInterim(transcript, result.transcript.trim());
   },
 
   getFinalText(transcript: VoiceTranscript): string {

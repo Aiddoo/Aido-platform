@@ -105,7 +105,15 @@ function VoiceNotePlanTodosContents({
       save: (request) => {
         const latest = drafts.find(accountId, draftId);
         if (latest != null) {
-          drafts.save(accountId, VoiceNotePolicy.withPlanApplyRequest(latest, request));
+          drafts.save(
+            accountId,
+            VoiceNotePolicy.withPlanApplyRequest(
+              latest,
+              request == null
+                ? null
+                : { idempotencyKey: request.idempotencyKey, fingerprint: request.fingerprint },
+            ),
+          );
         }
       },
     },

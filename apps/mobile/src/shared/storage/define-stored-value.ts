@@ -103,18 +103,20 @@ function decode<TValue, TScope>(
 }
 
 // 문자열 값은 원문 그대로, 그 밖의 값은 JSON으로 쓴다. 스키마의 변환은 되돌리지 않는다. null은 지운다
-function write<TValue>(storage: SyncStorage, key: string | null, value: TValue) {
+function write<TValue>(storage: SyncStorage, key: string | null, value: TValue): boolean {
   if (key == null) {
-    return;
+    return false;
   }
   try {
     if (value == null) {
       storage.remove(key);
-      return;
+    } else {
+      storage.set(key, typeof value === 'string' ? value : JSON.stringify(value));
     }
-    storage.set(key, typeof value === 'string' ? value : JSON.stringify(value));
+    return true;
   } catch {
-    // 쓰지 못하면 다음에 한 번 더 묻거나 보일 뿐이라 흐름을 막지 않는다
+    // 쓰지 못하면 다음에 한 번 더 묻거나 보일 뿐이라 흐름을 막지 않는다. 꼭 남아야 하는 값은 부른 쪽이 결과를 본다
+    return false;
   }
 }
 
@@ -128,13 +130,14 @@ export function readStoredValue<TValue, TScope>(
   return key == null ? definition.fallback : decode(definition, readRaw(storage, key));
 }
 
+/** 던지지 않는다. 범위가 없거나 쓰지 못하면 false다 */
 export function writeStoredValue<TValue, TScope>(
   storage: SyncStorage,
   definition: StoredValueDefinition<TValue, TScope>,
   value: NoInfer<TValue>,
   ...scope: StoredValueScope<TScope>
-): void {
-  write(storage, resolveKey(definition.key, scope), value);
+): boolean {
+  return write(storage, resolveKey(definition.key, scope), value);
 }
 
 /** 로그아웃·탈퇴 정리가 실패를 기록하도록 지우기 실패는 그대로 던진다 */
@@ -176,6 +179,8 @@ export function createStoredValueSource<TValue, TScope>(
       }
       return snapshot.value;
     },
-    setValue: (value: TValue) => write(storage, key, value),
+    setValue: (value: TValue): void => {
+      write(storage, key, value);
+    },
   };
 }

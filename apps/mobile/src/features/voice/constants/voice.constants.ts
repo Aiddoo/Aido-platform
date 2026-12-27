@@ -13,6 +13,9 @@ export const AUTO_FINISH_SILENCE_MS = 2_500;
 /** 서버가 아직 처리 중(AI_1314)이면 같은 키로 잠시 뒤 다시 묻는다. 차감은 한 번뿐이다 */
 export const PLAN_IN_PROGRESS_RETRY = { maxCount: 3, delayMs: 2 * SECOND_MS } as const;
 
+/** 듣는 동안 들은 말을 기기에 쓰는 간격. 앱이 갑자기 꺼져도 이만큼만 잃는다 */
+export const QUICK_VOICE_DRAFT_SAVE_INTERVAL_MS = SECOND_MS;
+
 export const VOICE_CLOCK_TICK_MS = SECOND_MS;
 
 export const LISTENING_PANEL_HEIGHT = { windowRatio: 0.56, min: 420 } as const;

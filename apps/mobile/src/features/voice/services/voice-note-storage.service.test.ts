@@ -27,10 +27,7 @@ function createService() {
   const logger = createAppLoggerStub();
   const files = createLocalFileSystemFake();
   const storage = createMemorySyncStorage();
-  const drafts = createVoiceNoteDraftRepository({
-    storage,
-    logger,
-  });
+  const drafts = createVoiceNoteDraftRepository({ storage, isStorageOpen: true, logger });
   const service = new VoiceNoteStorageService({
     drafts,
     recordings: createVoiceRecordingRepository(files, logger),
@@ -71,34 +68,92 @@ describe('VoiceNoteStorageService', () => {
     expect(drafts.find('user-1', 'draft-1')).toBeNull();
   });
 
-  it('30일이 지난 초안은 녹음과 함께 지우고 최근 초안은 남긴다', () => {
-    // Given
-    const { files, service, drafts } = createService();
-    files.addFile(OWNER_DIRECTORY, 'draft-1-0.wav', {
-      modifiedAtMs: Date.parse('2026-11-01T00:00:00.000Z'),
-    });
-    files.addFile(OWNER_DIRECTORY, 'draft-2-0.wav', {
-      modifiedAtMs: Date.parse('2026-12-01T00:00:00.000Z'),
-    });
-    drafts.save('user-1', createSpokenVoiceNote());
-    drafts.save(
-      'user-1',
-      createSpokenVoiceNote({
+  describe('기한이 지난 소리 지우기', () => {
+    const OLD_FILE = { modifiedAtMs: Date.parse('2026-11-01T00:00:00.000Z') };
+
+    it('30일이 지나면 소리만 지우고 글자와 요약, 보낸 요청의 키는 남긴다. 최근 녹음은 그대로다', () => {
+      // Given
+      const { files, service, drafts } = createService();
+      files.addFile(OWNER_DIRECTORY, 'draft-1-0.wav', OLD_FILE);
+      files.addFile(OWNER_DIRECTORY, 'draft-2-0.wav', {
+        modifiedAtMs: Date.parse('2026-12-01T00:00:00.000Z'),
+      });
+      const old = createSpokenVoiceNote({
+        digest: createVoiceNoteDigest(),
+        digestRequest: { idempotencyKey: 'key-1' },
+      });
+      const recent = createSpokenVoiceNote({
         draftId: 'draft-2',
         createdAt: toInstant('2026-12-01T00:00:00.000Z'),
-      }),
-    );
+      });
+      drafts.save('user-1', old);
+      drafts.save('user-1', recent);
 
-    // When
-    service.removeExpired('user-1');
+      // When
+      service.removeExpiredRecordings('user-1');
 
-    // Then
-    expect(drafts.findAll('user-1').map((note) => note.draftId)).toEqual(['draft-2']);
-    expect(files.hasFile(OWNER_DIRECTORY, 'draft-1-0.wav')).toBe(false);
-    expect(files.hasFile(OWNER_DIRECTORY, 'draft-2-0.wav')).toBe(true);
+      // Then
+      expect(drafts.find('user-1', 'draft-1')).toEqual({ ...old, recordings: [] });
+      expect(drafts.find('user-1', 'draft-2')).toEqual(recent);
+      expect(files.listFiles(OWNER_DIRECTORY).map(({ name }) => name)).toEqual(['draft-2-0.wav']);
+    });
+
+    it('글자 없이 소리만 있던 녹음은 통째로 지운다', () => {
+      // Given
+      const { files, service, drafts } = createService();
+      files.addFile(OWNER_DIRECTORY, 'draft-1-0.wav', OLD_FILE);
+      drafts.save('user-1', createSpokenVoiceNote({ sentences: [] }));
+
+      // When
+      service.removeExpiredRecordings('user-1');
+
+      // Then
+      expect(drafts.findAll('user-1')).toEqual([]);
+      expect(files.listFiles(OWNER_DIRECTORY)).toEqual([]);
+    });
+
+    it('듣고 있는 녹음은 건너뛰고 화면을 떠난 뒤에 지운다', () => {
+      // Given
+      const { files, service, drafts } = createService();
+      files.addFile(OWNER_DIRECTORY, 'draft-1-0.wav', OLD_FILE);
+      drafts.save('user-1', createSpokenVoiceNote());
+      const release = service.holdRecordings('draft-1');
+
+      // When
+      service.removeExpiredRecordings('user-1');
+
+      // Then
+      expect(files.hasFile(OWNER_DIRECTORY, 'draft-1-0.wav')).toBe(true);
+      expect(drafts.find('user-1', 'draft-1')?.recordings).toHaveLength(1);
+
+      // When
+      release();
+      service.removeExpiredRecordings('user-1');
+
+      // Then
+      expect(files.hasFile(OWNER_DIRECTORY, 'draft-1-0.wav')).toBe(false);
+      expect(drafts.find('user-1', 'draft-1')?.recordings).toEqual([]);
+    });
+
+    it('읽지 못한 초안과 그 소리는 한 시간이 지나도 지우지 않는다', () => {
+      // Given
+      const { files, service, storage } = createService();
+      const key = 'aido_voice_note_draft_v1:user-1:draft-1';
+      storage.set(key, '{"version":"다음 버전의 모양"}');
+      files.addFile(OWNER_DIRECTORY, 'draft-1-0.wav', {
+        modifiedAtMs: Date.parse('2026-12-04T00:00:00.000Z'),
+      });
+
+      // When
+      service.removeExpiredRecordings('user-1');
+
+      // Then
+      expect(files.hasFile(OWNER_DIRECTORY, 'draft-1-0.wav')).toBe(true);
+      expect(storage.get(key)).toBeDefined();
+    });
   });
 
-  it('1.15.1이 남긴 초안의 녹음은 오래돼도 고아로 보지 않고 어느 초안도 가리키지 않는 녹음만 지운다', () => {
+  it('1.15.1부터 1.19.0까지가 남긴 초안의 녹음은 오래돼도 고아로 보지 않고 어느 초안도 가리키지 않는 녹음만 지운다', () => {
     // Given
     const { files, service, drafts, storage } = createService();
     const releasedNotes = Object.values(RELEASED_VOICE_NOTE_DRAFTS);
@@ -112,7 +167,7 @@ describe('VoiceNoteStorageService', () => {
     files.addFile(OWNER_DIRECTORY, 'orphan-0.wav', { modifiedAtMs: recordedAtMs });
 
     // When
-    service.removeExpired('user-1');
+    service.removeExpiredRecordings('user-1');
 
     // Then
     expect(files.listFiles(OWNER_DIRECTORY).map(({ name }) => name)).toEqual(

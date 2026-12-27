@@ -23,6 +23,11 @@ export function isPlanInProgressError(error: unknown) {
   return isApiError(error) && error.hasCode(ErrorCode.AI_1314);
 }
 
+/** 서버가 저장 요청을 거절했다(4xx). 5xx와 끊김은 저장됐을 수 있어 답을 모르는 것으로 둔다 */
+export function isPlanApplyRefusedError(error: unknown) {
+  return isApiError(error);
+}
+
 /** AI 업체가 모두 응답하지 못했다(503). 5xx라 ApiError가 아니라 서버 코드를 실은 ServerError로 온다 */
 function isAiUnavailableServerError(error: unknown) {
   return error instanceof ServerError && error.serverCode === ErrorCode.AI_1301;

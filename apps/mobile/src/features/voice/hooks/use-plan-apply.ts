@@ -2,24 +2,28 @@ import { useIdGenerator } from '@src/bootstrap/providers/di-context';
 import { useMutation } from '@tanstack/react-query';
 import { useRef } from 'react';
 
-import { PlanRequestPolicy } from '../domains/plan-request.model';
+import { type PlanRequestKey, PlanRequestPolicy } from '../domains/plan-request.model';
 import {
   PlanReviewDraftPolicy,
   type SelectablePlannedAction,
 } from '../domains/plan-review-draft.model';
+import type { PlannedAction } from '../domains/planned-action.model';
 import { type VoicePlan, VoicePlanPolicy } from '../domains/voice-plan.model';
-import { isPlanKeyConflictError } from '../domains/voice.error';
+import { isPlanApplyRefusedError, isPlanKeyConflictError } from '../domains/voice.error';
 import { useApplyActionPlanMutationOptions } from '../queries/voice.mutations';
 import { sortPlanActionsByGroup } from '../utils/plan-action-group.view-model';
 
-interface PlanApplyRequest {
-  idempotencyKey: string;
-  fingerprint: string;
+/** 보내는 저장 요청. 앱이 꺼진 뒤에도 보낸 그대로 다시 보낼 수 있게 카드와 카테고리를 함께 든다 */
+interface SentPlanApplyRequest extends PlanRequestKey {
+  actions: readonly PlannedAction[];
+  fallbackCategoryId: number;
 }
 
-interface PlanApplyRequestStore {
-  find: () => PlanApplyRequest | null;
-  save: (request: PlanApplyRequest | null) => void;
+export interface PlanApplyRequestStore {
+  find: () => PlanRequestKey | null;
+  save: (request: SentPlanApplyRequest | null) => void;
+  /** 서버가 거절해 저장되지 않은 것이 분명하다 */
+  markRefused?: () => void;
 }
 
 interface UsePlanApplyOptions {
@@ -50,7 +54,7 @@ export function usePlanApply({
 }: UsePlanApplyOptions): PlanApply {
   const idGenerator = useIdGenerator();
   const applyMutation = useMutation(useApplyActionPlanMutationOptions({ onSaved }));
-  const memoryRequestRef = useRef<PlanApplyRequest | null>(null);
+  const memoryRequestRef = useRef<PlanRequestKey | null>(null);
 
   // 두 번 보내지 않게 막는 일은 부르는 쪽이 한다: 같은 프레임의 탭은 `useSingleTap`, 응답 대기와 성공 뒤는 버튼의 `isPending || isApplied`
   const apply = (actions: readonly SelectablePlannedAction[]) => {
@@ -62,21 +66,18 @@ export function usePlanApply({
       fallbackCategoryId,
     );
     const input = { source: plan.source, actions: selected, fallbackCategoryId };
-    const previous = requestStore == null ? memoryRequestRef.current : requestStore.find();
     // 같은 카드를 다시 보내면 처음 키를 다시 써 두 번 저장되지 않고, 고쳐서 보내면 새 키를 쓴다
-    const prepared = PlanRequestPolicy.preparePlanRequest({
-      previous: previous == null ? null : { ...previous, input },
+    const { idempotencyKey, fingerprint } = PlanRequestPolicy.preparePlanRequest({
+      // 기기에 쓰지 못했어도 이 화면이 떠 있는 동안은 보낸 키를 기억한다
+      previous: requestStore?.find() ?? memoryRequestRef.current,
       input,
       createIdempotencyKey: idGenerator.create,
     });
-    const rememberRequest = (request: PlanApplyRequest | null) => {
+    const rememberRequest = (request: SentPlanApplyRequest | null) => {
       memoryRequestRef.current = request;
       requestStore?.save(request);
     };
-    rememberRequest({
-      idempotencyKey: prepared.idempotencyKey,
-      fingerprint: prepared.fingerprint,
-    });
+    rememberRequest({ idempotencyKey, fingerprint, actions: selected, fallbackCategoryId });
 
     applyMutation.mutate(
       {
@@ -84,7 +85,7 @@ export function usePlanApply({
         actions: selected,
         fallbackCategoryId,
         skippedCount: actions.length - selected.length,
-        idempotencyKey: prepared.idempotencyKey,
+        idempotencyKey,
       },
       {
         onSuccess: () => {
@@ -95,6 +96,8 @@ export function usePlanApply({
         onError: (error) => {
           if (isPlanKeyConflictError(error)) {
             rememberRequest(null);
+          } else if (isPlanApplyRefusedError(error)) {
+            requestStore?.markRefused?.();
           }
         },
       },

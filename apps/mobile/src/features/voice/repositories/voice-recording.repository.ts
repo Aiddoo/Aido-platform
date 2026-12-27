@@ -8,13 +8,24 @@ import {
   VOICE_RECORDING_EXTENSION,
   VOICE_RECORDING_ROOT_DIRECTORY,
 } from '../constants/voice-note.constants';
-import { isRecordingFileExpired } from '../domains/voice-note.model';
+import {
+  isOrphanRecordingFileExpired,
+  isUnreadableNoteRecordingFileExpired,
+  type VoiceNoteRecording,
+} from '../domains/voice-note.model';
 
 interface SaveRecordingInput {
   accountId: string;
   draftId: string;
   partIndex: number;
   sourceUri: string;
+}
+
+interface RemoveExpiredRecordingsInput {
+  now: Instant;
+  referencedFileNames: ReadonlySet<string>;
+  /** 저장돼 있지만 읽지 못한 초안. 그 녹음 파일은 이름에 든 초안 id로 찾아 소리의 보관 기한까지 지킨다 */
+  unreadableDraftIds: readonly string[];
 }
 
 export interface VoiceRecordingRepository {
@@ -25,6 +36,8 @@ export interface VoiceRecordingRepository {
   releaseSource(sourceUri: string, draftId: string): void;
   /** 이 파일을 맡은 초안. 맡은 곳이 없으면 null이라 받은 쪽이 옮긴다 */
   findSourceOwner(sourceUri: string): string | null;
+  /** 이어 녹음할 때 앞 조각의 파일을 덮지 않을 번호. 옮기다 실패해 빠진 번호가 있어도 가장 큰 번호 뒤다 */
+  getNextPartIndex(draftId: string, recordings: readonly VoiceNoteRecording[]): number;
   /** 인식기가 쓴 파일을 초안 이름으로 옮기고 파일 이름을 돌려준다. 실패하면 null이다 */
   save(input: SaveRecordingInput): Promise<string | null>;
   findUri(accountId: string, fileName: string): string | null;
@@ -34,7 +47,8 @@ export interface VoiceRecordingRepository {
   /** 파일 이름별 크기(바이트) */
   getFileSizes(accountId: string): Record<string, number>;
   removeOwned(accountId: string): void;
-  removeExpired(accountId: string, now: Instant, referencedFileNames: ReadonlySet<string>): void;
+  /** 어느 초안도 가리키지 않는 파일 중 보관 기한이 지난 것만 지운다 */
+  removeExpired(accountId: string, input: RemoveExpiredRecordingsInput): void;
   removeAllExceptOwner(accountId: string): void;
   removeAll(): void;
 }
@@ -46,6 +60,10 @@ function createOwnerDirectory(accountId: string) {
 
 function getExtension(uri: string) {
   return /\.([a-z0-9]{1,5})$/i.exec(uri)?.[1]?.toLowerCase() ?? VOICE_RECORDING_EXTENSION;
+}
+
+function createFileNamePrefix(draftId: string) {
+  return `${encodeURIComponent(draftId)}-`;
 }
 
 export function createVoiceRecordingRepository(
@@ -106,6 +124,15 @@ export function createVoiceRecordingRepository(
 
     findSourceOwner: (sourceUri) => sourceOwners.get(sourceUri) ?? null,
 
+    getNextPartIndex: (draftId, recordings) => {
+      const prefix = createFileNamePrefix(draftId);
+      const partIndexes = recordings
+        .filter(({ fileName }) => fileName.startsWith(prefix))
+        .map(({ fileName }) => Number.parseInt(fileName.slice(prefix.length), 10))
+        .filter((partIndex) => Number.isInteger(partIndex));
+      return Math.max(-1, ...partIndexes) + 1;
+    },
+
     save: async ({ accountId, draftId, partIndex, sourceUri }) => {
       // 맡은 초안이 있는 파일은 다른 초안이 여기까지 오지 않는다. 시작 신호가 없어 아무도 맡지 못한 파일만 먼저 옮기기 시작한 쪽이 옮긴다
       if (movingSourceUris.has(sourceUri)) {
@@ -115,7 +142,7 @@ export function createVoiceRecordingRepository(
       }
       try {
         movingSourceUris.add(sourceUri);
-        const fileName = `${encodeURIComponent(draftId)}-${partIndex}.${getExtension(sourceUri)}`;
+        const fileName = `${createFileNamePrefix(draftId)}${partIndex}.${getExtension(sourceUri)}`;
         files.ensureDirectory(createOwnerDirectory(accountId));
         await files.moveFile(sourceUri, createOwnerDirectory(accountId), fileName);
         return fileName;
@@ -169,11 +196,15 @@ export function createVoiceRecordingRepository(
       }
     },
 
-    removeExpired: (accountId, now, referencedFileNames) => {
+    removeExpired: (accountId, { now, referencedFileNames, unreadableDraftIds }) => {
       const directory = createOwnerDirectory(accountId);
+      const unreadablePrefixes = unreadableDraftIds.map(createFileNamePrefix);
+      const isExpired = ({ name, modifiedAtMs }: LocalFileEntry) =>
+        unreadablePrefixes.some((prefix) => name.startsWith(prefix))
+          ? isUnreadableNoteRecordingFileExpired(modifiedAtMs, now)
+          : isOrphanRecordingFileExpired(modifiedAtMs, now);
       const expired = listSafely(directory).filter(
-        (file) =>
-          !referencedFileNames.has(file.name) && isRecordingFileExpired(file.modifiedAtMs, now),
+        (file) => !referencedFileNames.has(file.name) && isExpired(file),
       );
       for (const file of expired) {
         removeSafely(directory, file.name);

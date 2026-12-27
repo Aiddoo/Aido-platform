@@ -48,13 +48,10 @@ const STORED_NOTE = {
   memoSavedAt: null,
 };
 
-function createRepository() {
+function createRepository({ isStorageOpen = true }: { isStorageOpen?: boolean } = {}) {
   const storage = createMemorySyncStorage();
   const logger = createAppLoggerStub();
-  const repository = createVoiceNoteDraftRepository({
-    storage,
-    logger,
-  });
+  const repository = createVoiceNoteDraftRepository({ storage, isStorageOpen, logger });
 
   return { storage, logger, repository };
 }
@@ -155,35 +152,62 @@ describe('VoiceNoteDraftRepository', () => {
     expect(repository.find('user-1', note.draftId)).toBeNull();
   });
 
-  it('읽을 수 없는 초안은 복원 실패를 남기고 버린다', () => {
+  it.each([
+    { reason: 'invalid-json', raw: '{"draftId":' },
+    { reason: 'schema-mismatch', raw: JSON.stringify({ draftId: 'draft-1' }) },
+  ])('읽지 못하는 초안($reason)은 지우지 않고 두며 실패는 한 번만 남긴다', ({ reason, raw }) => {
     // Given
     const { storage, logger, repository } = createRepository();
-    storage.set('aido_voice_note_draft_v1:user-1:draft-1', '{"draftId":');
+    const key = 'aido_voice_note_draft_v1:user-1:draft-1';
+    storage.set(key, raw);
 
     // When
     const found = repository.find('user-1', 'draft-1');
+    const all = repository.findAll('user-1');
 
     // Then
     expect(found).toBeNull();
+    expect(all).toEqual([]);
+    expect(storage.get(key)).toBe(raw);
+    expect(repository.findUnreadableDraftIds('user-1')).toEqual(['draft-1']);
+    expect(logger.warn).toHaveBeenCalledTimes(1);
     expect(logger.warn).toHaveBeenCalledWith(
       VOICE_LOG_EVENT.DRAFT_RESTORE_FAILED,
-      expect.objectContaining({ reason: 'invalid-json' }),
+      expect.objectContaining({ reason }),
     );
-    expect(storage.get('aido_voice_note_draft_v1:user-1:draft-1')).toBeUndefined();
   });
 
-  it('형식이 맞지 않는 초안은 복원 실패를 남기고 버린다', () => {
-    // Given
-    const { storage, logger, repository } = createRepository();
-    storage.set('aido_voice_note_draft_v1:user-1:draft-1', JSON.stringify({ draftId: 'draft-1' }));
+  describe('저장한 결과', () => {
+    it.each([
+      { scenario: '암호화 저장소를 연 실행', isStorageOpen: true, expected: 'saved' },
+      { scenario: '열지 못한 실행', isStorageOpen: false, expected: 'memory-only' },
+    ])('$scenario이면 $expected다', ({ isStorageOpen, expected }) => {
+      // Given
+      const { repository } = createRepository({ isStorageOpen });
 
-    // When
-    const found = repository.find('user-1', 'draft-1');
+      // When
+      const result = repository.save('user-1', createSpokenVoiceNote());
 
-    // Then
-    expect(found).toBeNull();
-    expect(logger.warn).toHaveBeenCalledWith(VOICE_LOG_EVENT.DRAFT_RESTORE_FAILED, {
-      reason: 'schema-mismatch',
+      // Then
+      expect(result).toBe(expected);
+    });
+
+    it('저장 공간이 없으면 바로 쓰기는 failed를 돌려주고 모아 쓰기는 부른 쪽에 알린다', () => {
+      // Given
+      const { storage, repository } = createRepository();
+      storage.set.mockImplementation(() => {
+        throw new Error('disk full');
+      });
+      const onFailed = jest.fn();
+
+      // When
+      const result = repository.save('user-1', createSpokenVoiceNote());
+      repository.scheduleSave('user-1', createSpokenVoiceNote(), onFailed);
+      jest.advanceTimersByTime(VOICE_NOTE_DRAFT_SAVE_DEBOUNCE_MS);
+
+      // Then
+      expect(result).toBe('failed');
+      expect(onFailed).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -236,7 +260,7 @@ describe('VoiceNoteDraftRepository', () => {
   });
 
   it.each(Object.entries(RELEASED_VOICE_NOTE_DRAFTS))(
-    '1.15.1이 남긴 말로 메모 초안(%s)을 빠진 칸 없이 그대로 읽고 다시 써도 원문이 같다',
+    '1.15.1부터 1.19.0까지가 남긴 말로 메모 초안(%s)을 빠진 칸 없이 그대로 읽고 다시 써도 원문이 같다',
     (_name, released) => {
       // Given
       const { storage, repository } = createRepository();
@@ -257,10 +281,7 @@ describe('VoiceNoteDraftRepository', () => {
 
   it('바뀌기 전까지 같은 목록을 돌려주고 바뀌면 구독자에게 알린다', () => {
     // Given
-    const repository = createVoiceNoteDraftRepository({
-      storage: createMemorySyncStorage(),
-      logger: createAppLoggerStub(),
-    });
+    const { repository } = createRepository();
     const listener = jest.fn();
     repository.subscribe(listener);
     const before = repository.getSnapshot('user-1');

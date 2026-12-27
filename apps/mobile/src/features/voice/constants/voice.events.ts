@@ -34,7 +34,7 @@ declare module '@src/shared/analytics/event-map' {
     voice_capture_failed: { mode: VoiceCaptureMode; reason: VoiceCaptureFailureReason };
     voice_capture_resumed: {
       mode: VoiceCaptureMode;
-      cause: 'app_background' | 'interrupted' | 'user' | 'limit';
+      cause: 'app_background' | 'interrupted' | 'user' | 'limit' | 'storage_full';
     };
     /** 듣는 중에 인식 언어를 바꿨다. `voice_capture_started`의 `locale`은 시작할 때 값 그대로다 */
     voice_capture_locale_changed: {

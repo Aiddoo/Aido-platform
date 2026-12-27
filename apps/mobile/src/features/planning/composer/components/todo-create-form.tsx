@@ -20,6 +20,7 @@ import {
   QuickVoiceReview,
 } from '@src/features/voice/components/quick-voice-steps';
 import { SheetEdgeGlow } from '@src/features/voice/components/sheet-edge-glow';
+import { useResendQuickVoiceAdd } from '@src/features/voice/hooks/use-resend-quick-voice-add';
 import { useFormDraftAutosave } from '@src/shared/draft/use-form-draft-autosave';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useOnScreenBlur } from '@src/shared/hooks/use-on-screen-blur';
@@ -157,10 +158,12 @@ export function TodoCreateForm({
   };
 
   const [voice, voiceControls] = useAddTodoQuickVoice({
+    isRecoverable: draft.isResumable,
     getTitle: () => form.getValues('title'),
     onTitleChange: changeTitle,
     onExit,
   });
+  useResendQuickVoiceAdd();
   const startRequestedVoice = useEffectEvent(() => {
     voiceControls.start().catch(reportUnexpectedError);
   });
@@ -182,7 +185,10 @@ export function TodoCreateForm({
     state: voice.state,
     onCancelCapture: voiceControls.cancel,
     onCancelPlanning: voiceControls.cancelPlanning,
-    onDiscardPlan: onClose,
+    onDiscardPlan: () => {
+      voiceControls.discardHeard();
+      onClose();
+    },
   });
 
   useOnScreenBlur(voiceControls.interrupt);
@@ -197,6 +203,7 @@ export function TodoCreateForm({
 
   const finish = () => {
     discardDraft();
+    voiceControls.settle();
     onClose();
   };
 
@@ -271,9 +278,16 @@ export function TodoCreateForm({
     !pastedTodos.isCreated &&
     voice.state.status !== 'review';
 
+  // 말하고 고르는 동안에는 그 단계가 자기 버튼을 갖는다
+  const isComposing = voice.state.status === 'idle' || voice.state.status === 'failed';
+
   // 쓰던 글은 초안으로 남아 있다. 연 때와 달라진 것이 없으면 알리지 않는다
   const handleCloseStart = () => {
     const values = form.getValues();
+    // 들은 말까지 지우고 닫았다. 다음에 열 때 되살리지 않는다
+    if (isComposing && values.title.trim() === '') {
+      voiceControls.discardHeard();
+    }
     if (
       !draft.isResumable ||
       !isWriting ||
@@ -290,8 +304,6 @@ export function TodoCreateForm({
     });
   };
 
-  // 말하고 고르는 동안에는 그 단계가 자기 버튼을 갖는다
-  const isComposing = voice.state.status === 'idle' || voice.state.status === 'failed';
   const startVoice = () => {
     voiceControls.start().catch(reportUnexpectedError);
   };
@@ -403,6 +415,8 @@ export function TodoCreateForm({
                     plan={plan}
                     isCharged={isCharged}
                     fallbackCategoryId={categoryId}
+                    requestStore={voiceControls.applyRequestStore}
+                    onSaved={voiceControls.settle}
                     onApplied={finish}
                     onRestart={() => {
                       voiceControls.restart().catch(reportUnexpectedError);

@@ -1,9 +1,16 @@
 import { MEMO_LIMITS, SPEECH_LOCALES, VOICE_RECORDING_RETENTION_DAYS } from '@aido/api/vocabulary';
 import { DAY_MS, HOUR_MS } from '@src/shared/constants/time-units';
-import { type Instant, instantSchema, toEpochMs } from '@src/shared/date/instant';
+import {
+  fromEpochMs,
+  hasInstantPassed,
+  type Instant,
+  instantSchema,
+  toEpochMs,
+} from '@src/shared/date/instant';
 import { maxBy, orderBy, sumBy } from 'es-toolkit';
 import { z } from 'zod';
 
+import { type PlanRequestKey, planRequestKeySchema } from './plan-request.model';
 import {
   type PlanReviewDraft,
   PlanReviewDraftPolicy,
@@ -47,13 +54,6 @@ const voiceNoteDigestRequestSchema = z.object({
 });
 export type VoiceNoteDigestRequest = z.infer<typeof voiceNoteDigestRequestSchema>;
 
-// 카드를 고쳐서 보내면 새 키를 쓰도록 내용 지문을 함께 든다
-const voiceNotePlanApplyRequestSchema = z.object({
-  idempotencyKey: z.string().min(1),
-  fingerprint: z.string(),
-});
-export type VoiceNotePlanApplyRequest = z.infer<typeof voiceNotePlanApplyRequestSchema>;
-
 const voiceNoteMemoSaveRequestSchema = z.object({
   idempotencyKey: z.string().min(1),
 });
@@ -70,7 +70,7 @@ export const voiceNoteSchema = z.object({
   digest: voiceNoteDigestSchema.nullable(),
   digestRequest: voiceNoteDigestRequestSchema.nullable(),
   planDraft: planReviewDraftSchema.nullable(),
-  planApplyRequest: voiceNotePlanApplyRequestSchema.nullable(),
+  planApplyRequest: planRequestKeySchema.nullable(),
   appliedAt: instantSchema.nullable(),
   // 이 칸이 생기기 전에 저장한 초안은 null이다
   appliedTodoCount: z.int().nonnegative().nullable(),
@@ -114,16 +114,24 @@ type VoiceNotePlanStatus =
   | { status: 'lost' }
   | { status: 'reviewable'; planDraft: PlanReviewDraft };
 
-const RETENTION_MS = VOICE_RECORDING_RETENTION_DAYS * DAY_MS;
+const RECORDING_RETENTION_MS = VOICE_RECORDING_RETENTION_DAYS * DAY_MS;
 
 /** 글자 없이 실패한 채 앱을 끄면 남는 고아 녹음 파일의 보관 시간. 쓰는 중인 파일만 피하면 되어 짧다 */
 const VOICE_RECORDING_ORPHAN_RETENTION_MS = HOUR_MS;
 
 // 어느 초안도 가리키지 않는 녹음 파일의 보관 기한. 수정 시각을 모르면 기한이 지난 것으로 본다
-export function isRecordingFileExpired(modifiedAtMs: number | null, now: Instant): boolean {
+export function isOrphanRecordingFileExpired(modifiedAtMs: number | null, now: Instant): boolean {
   return (
     modifiedAtMs == null || toEpochMs(now) - modifiedAtMs >= VOICE_RECORDING_ORPHAN_RETENTION_MS
   );
+}
+
+// 읽지 못한 초안의 녹음 파일의 보관 기한. 만든 때를 몰라 수정 시각으로 재고, 그것도 모르면 지우지 않는다
+export function isUnreadableNoteRecordingFileExpired(
+  modifiedAtMs: number | null,
+  now: Instant,
+): boolean {
+  return modifiedAtMs != null && toEpochMs(now) - modifiedAtMs >= RECORDING_RETENTION_MS;
 }
 
 export const VoiceNotePolicy = {
@@ -171,10 +179,7 @@ export const VoiceNotePolicy = {
     };
   },
 
-  withPlanApplyRequest(
-    note: VoiceNote,
-    planApplyRequest: VoiceNotePlanApplyRequest | null,
-  ): VoiceNote {
+  withPlanApplyRequest(note: VoiceNote, planApplyRequest: PlanRequestKey | null): VoiceNote {
     return { ...note, planApplyRequest };
   },
 
@@ -317,7 +322,13 @@ export const VoiceNotePolicy = {
     };
   },
 
-  isExpired(note: VoiceNote, now: Instant): boolean {
-    return toEpochMs(now) - toEpochMs(note.createdAt) >= RETENTION_MS;
+  // 글자와 요약은 사람이 지울 때까지 남고 소리만 기한이 있다
+  getRecordingExpiresAt(note: VoiceNote): Instant {
+    return fromEpochMs(toEpochMs(note.createdAt) + RECORDING_RETENTION_MS);
+  },
+
+  // 소리가 남은 노트만이다. 소리가 없는 노트까지 고르면 앱을 켤 때마다 다시 저장한다
+  isRecordingExpired(note: VoiceNote, now: Instant): boolean {
+    return note.recordings.length > 0 && hasInstantPassed(this.getRecordingExpiresAt(note), now);
   },
 };

@@ -192,12 +192,53 @@ describe('VoiceRecordingRepository', () => {
     });
 
     // When
-    repository.removeExpired('user-1', NOW, new Set(['referenced-old.wav']));
+    repository.removeExpired('user-1', {
+      now: NOW,
+      referencedFileNames: new Set(['referenced-old.wav']),
+      unreadableDraftIds: [],
+    });
 
     // Then
     expect(files.hasFile(OWNER_DIRECTORY, 'orphan-old.wav')).toBe(false);
     expect(files.hasFile(OWNER_DIRECTORY, 'referenced-old.wav')).toBe(true);
     expect(files.hasFile(OWNER_DIRECTORY, 'orphan-new.wav')).toBe(true);
+  });
+
+  it('읽지 못한 초안의 녹음은 이름에 든 초안 id로 찾아 30일까지 지키고 다른 초안의 파일과 섞지 않는다', () => {
+    // Given
+    const { files, repository } = createRepository();
+    const dayMs = 24 * 60 * 60 * 1_000;
+    const addFileModifiedDaysAgo = (name: string, days: number) =>
+      files.addFile(OWNER_DIRECTORY, name, { modifiedAtMs: toEpochMs(NOW) - days * dayMs });
+    addFileModifiedDaysAgo('broken-0.wav', 29);
+    addFileModifiedDaysAgo('broken-1.wav', 30);
+    addFileModifiedDaysAgo('brokenother-0.wav', 29);
+
+    // When
+    repository.removeExpired('user-1', {
+      now: NOW,
+      referencedFileNames: new Set(),
+      unreadableDraftIds: ['broken'],
+    });
+
+    // Then
+    expect(files.listFiles(OWNER_DIRECTORY).map(({ name }) => name)).toEqual(['broken-0.wav']);
+  });
+
+  it.each([
+    { scenario: '조각이 없으면', fileNames: [], expected: 0 },
+    { scenario: '두 조각 뒤면', fileNames: ['draft-1-0.wav', 'draft-1-1.wav'], expected: 2 },
+    { scenario: '빠진 번호가 있어도', fileNames: ['draft-1-0.wav', 'draft-1-4.wav'], expected: 5 },
+  ])('$scenario 다음 조각의 번호는 $expected이다', ({ fileNames, expected }) => {
+    // Given
+    const { repository } = createRepository();
+    const recordings = fileNames.map((fileName) => ({ fileName, startMs: 0 }));
+
+    // When
+    const next = repository.getNextPartIndex('draft-1', recordings);
+
+    // Then
+    expect(next).toBe(expected);
   });
 
   it('다른 계정의 녹음 폴더만 지우고 현재 계정은 남긴다', () => {

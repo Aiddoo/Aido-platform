@@ -8,7 +8,12 @@ import {
   createVoiceNoteSentence,
 } from '../__tests__/voice-note.fixtures';
 import { createPlanReviewDraft } from './plan-review-draft.model';
-import { isRecordingFileExpired, VoiceNotePolicy, createVoiceNote } from './voice-note.model';
+import {
+  createVoiceNote,
+  isOrphanRecordingFileExpired,
+  isUnreadableNoteRecordingFileExpired,
+  VoiceNotePolicy,
+} from './voice-note.model';
 import { voicePlanSchema } from './voice-plan.model';
 
 const createPlanDraftWithActions = (actions: unknown[]) =>
@@ -43,7 +48,7 @@ const spokenSentences = [
   createVoiceNoteSentence({ text: '두번째', startMs: 5_000 }),
 ];
 
-describe('isRecordingFileExpired', () => {
+describe('isOrphanRecordingFileExpired', () => {
   const now = toInstant('2026-11-05T01:00:00.000Z');
 
   it.each([
@@ -60,7 +65,31 @@ describe('isRecordingFileExpired', () => {
     },
   ])('$scenario이면 만료인지: $expected', ({ modifiedAtMs, expected }) => {
     // When
-    const result = isRecordingFileExpired(modifiedAtMs, now);
+    const result = isOrphanRecordingFileExpired(modifiedAtMs, now);
+
+    // Then
+    expect(result).toBe(expected);
+  });
+});
+
+describe('isUnreadableNoteRecordingFileExpired', () => {
+  const now = toInstant('2026-12-01T00:00:00.000Z');
+
+  it.each([
+    { scenario: '수정 시각을 모르는 파일', modifiedAtMs: null, expected: false },
+    {
+      scenario: '수정한 지 30일이 되기 직전',
+      modifiedAtMs: Date.parse('2026-11-01T00:00:00.001Z'),
+      expected: false,
+    },
+    {
+      scenario: '수정한 지 30일이 되는 순간',
+      modifiedAtMs: Date.parse('2026-11-01T00:00:00.000Z'),
+      expected: true,
+    },
+  ])('$scenario이면 만료인지: $expected', ({ modifiedAtMs, expected }) => {
+    // When
+    const result = isUnreadableNoteRecordingFileExpired(modifiedAtMs, now);
 
     // Then
     expect(result).toBe(expected);
@@ -287,29 +316,40 @@ describe('VoiceNotePolicy', () => {
     });
   });
 
-  describe('isExpired', () => {
-    const note = createSpokenVoiceNote({ createdAt: toInstant('2026-11-01T00:00:00.000Z') });
+  describe('isRecordingExpired', () => {
+    const createdAt = toInstant('2026-11-01T00:00:00.000Z');
 
-    it('만든 지 30일이 되기 직전까지는 만료되지 않는다', () => {
+    it.each([
+      { scenario: '만든 지 30일이 되기 직전', now: '2026-11-30T23:59:59.999Z', expected: false },
+      { scenario: '만든 지 30일이 되는 순간', now: '2026-12-01T00:00:00.000Z', expected: true },
+      {
+        scenario: '시계를 되돌려 지금이 만든 때보다 이르면',
+        now: '2026-10-01T00:00:00.000Z',
+        expected: false,
+      },
+    ])('$scenario 소리가 만료됐는지: $expected', ({ now, expected }) => {
       // Given
-      const now = toInstant('2026-11-30T23:59:59.999Z');
+      const note = createSpokenVoiceNote({ createdAt });
 
       // When
-      const result = VoiceNotePolicy.isExpired(note, now);
+      const result = VoiceNotePolicy.isRecordingExpired(note, toInstant(now));
+
+      // Then
+      expect(result).toBe(expected);
+    });
+
+    it('소리를 이미 지운 노트는 아무리 오래돼도 다시 고르지 않는다', () => {
+      // Given
+      const note = createSpokenVoiceNote({ createdAt, recordings: [] });
+
+      // When
+      const result = VoiceNotePolicy.isRecordingExpired(
+        note,
+        toInstant('2027-11-01T00:00:00.000Z'),
+      );
 
       // Then
       expect(result).toBe(false);
-    });
-
-    it('만든 지 30일이 되는 순간 만료된다', () => {
-      // Given
-      const now = toInstant('2026-12-01T00:00:00.000Z');
-
-      // When
-      const result = VoiceNotePolicy.isExpired(note, now);
-
-      // Then
-      expect(result).toBe(true);
     });
   });
 
