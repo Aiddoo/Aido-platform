@@ -2,49 +2,39 @@ import { z } from 'zod';
 
 import { widgetSnapshotStatusSchema } from '../domains/widget-snapshot.model';
 
+export const widgetTodoPropsSchema = z.object({
+  id: z.int().positive().optional(),
+  title: z.string(),
+  completed: z.boolean(),
+  color: z.string(),
+  /** `color`로 채운 도장 위의 체크 색 */
+  checkColor: z.string().optional(),
+  timeLabel: z.string().optional(),
+  destination: z.string().optional(),
+});
+export type WidgetTodoProps = z.infer<typeof widgetTodoPropsSchema>;
+
+// iOS는 앱을 업데이트하고 첫 동기화까지 새 모양이 1.19.0이 남긴 props를 읽는다. 그때 없던 칸은 optional이다
 const widgetPropsSchema = z.object({
   state: widgetSnapshotStatusSchema,
-  maxRows: z.number(),
   totalTodos: z.number(),
   completedTodos: z.number(),
-  completionRate: z.number(),
   isComplete: z.boolean(),
-  currentStreak: z.number(),
-  topTodos: z.array(
-    z.object({
-      id: z.int().positive().optional(),
-      title: z.string(),
-      completed: z.boolean(),
-      color: z.string(),
-      destination: z.string().optional(),
-    }),
-  ),
-  weekDays: z
-    .array(
-      z.object({
-        date: z.string(),
-        weekdayLabel: z.string(),
-        dayLabel: z.string(),
-        isComplete: z.boolean(),
-        hasTodos: z.boolean(),
-        isToday: z.boolean(),
-        destination: z.string(),
-      }),
-    )
+  /** 남은 수를 크게 적고 앞뒤 말을 따로 둔다. label은 한 문장이다 */
+  remaining: z
+    .object({ lead: z.string(), count: z.string(), tail: z.string(), label: z.string() })
     .optional(),
-  weekTitle: z.string().optional(),
-  weekRangeLabel: z.string().optional(),
+  topTodos: z.array(widgetTodoPropsSchema),
   addTodoLabel: z.string().optional(),
-  openTodoLabel: z.string().optional(),
   openAppUrl: z.string().optional(),
   addTodoUrl: z.string().optional(),
   progressTitle: z.string(),
-  percentLabel: z.string(),
-  compactStreakLabel: z.string(),
   allDoneLabel: z.string(),
-  moreLabelTemplate: z.string(),
+  allDoneCta: z.string().optional(),
   stateTitle: z.string(),
   stateCta: z.string(),
+  /** iOS만 쓴다. 앱이 위젯 폴더에 옮겨 둔 고양이 그림이고, 옮기지 못했으면 그림 없이 그린다 */
+  catImageUri: z.string().optional(),
   // iOS 첫 동기화 전: stateTitle·stateCta가 위젯 번들 Localizable.strings의 영어 키다
   localizeStateCopy: z.boolean().optional(),
 });

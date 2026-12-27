@@ -165,7 +165,7 @@ describe('TodoApi', () => {
       // Then
       expect(httpClient.get).toHaveBeenCalledWith('v1/todos/summary', {
         signal: controller.signal,
-        params: { date: '2026-07-13' },
+        params: { date: '2026-07-13', sort: 'SCHEDULED_TIME' },
       });
       expect(result.ok && result.value.date).toBe('2026-07-13');
     });

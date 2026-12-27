@@ -32,7 +32,9 @@ const { strings: STRINGS, weekDays: WEEK_DAYS = [] } = createWidgetDaySnapshot({
 const COPY: WidgetDayCopy = {
   strings: STRINGS,
   week: { days: WEEK_DAYS, title: '7월 3주차', rangeLabel: '07.12 ~ 07.18' },
+  completions: [{ date: createDateKey('2026-07-12'), status: 'remaining' }],
 };
+const FORMAT = { locale: 'ko', timeFormat: 'TWELVE_HOUR' } as const;
 
 describe('toWidgetSnapshot', () => {
   it('요약을 data 상태 스냅샷으로 변환한다', () => {
@@ -41,7 +43,7 @@ describe('toWidgetSnapshot', () => {
 
     // When
     const document = toWidgetSnapshot(
-      [toWidgetDaySnapshot(summary, COPY, 'ko')],
+      [toWidgetDaySnapshot(summary, COPY, FORMAT)],
       toInstant('2026-07-12T09:00:00.000Z'),
     );
     const [snapshot] = document.days;
@@ -66,15 +68,25 @@ describe('toWidgetDaySnapshot', () => {
     [1, 'data'],
   ] as const)('할 일 %i개면 %s 상태다', (totalTodos, expected) => {
     // When
-    const { state } = toWidgetDaySnapshot(createWidgetSummary({ totalTodos }), COPY, 'ko');
+    const { state } = toWidgetDaySnapshot(createWidgetSummary({ totalTodos }), COPY, FORMAT);
 
     // Then
     expect(state).toBe(expected);
   });
 
+  it('시각과 시각 표기, 그 달의 완료 기록을 함께 담는다', () => {
+    // When
+    const day = toWidgetDaySnapshot(createWidgetSummary(), COPY, FORMAT);
+
+    // Then
+    expect(day.topTodos.map((todo) => todo.scheduledLocalTime)).toEqual([null, '15:00']);
+    expect(day.timeFormat).toBe('TWELVE_HOUR');
+    expect(day.completions).toEqual([{ date: '2026-07-12', status: 'remaining' }]);
+  });
+
   it('구운 문구 뒤에 주간 제목·범위를 붙이고 주간 달력을 담는다', () => {
     // When
-    const day = toWidgetDaySnapshot(createWidgetSummary(), COPY, 'ko');
+    const day = toWidgetDaySnapshot(createWidgetSummary(), COPY, FORMAT);
 
     // Then
     expect(day.weekDays).toBe(WEEK_DAYS);
@@ -99,5 +111,6 @@ describe('toLoggedOutWidgetDaySnapshot', () => {
     expect(snapshot.locale).toBe('en');
     expect(snapshot.strings.loggedOutTitle).toBe(STRINGS.loggedOutTitle);
     expect(snapshot.weekDays).toBeUndefined();
+    expect(snapshot.completions).toEqual([]);
   });
 });

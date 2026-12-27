@@ -10,16 +10,22 @@
     "Localizable.strings": {
       "오늘 할 일": "오늘 할 일",
       "오늘의 할 일과 체크 여부를 홈 화면에서 바로 확인해요": "오늘의 할 일과 체크 여부를 홈 화면에서 바로 확인해요",
-      "Sign in to get started": "로그인이 필요해요",
-      "Tap to sign in": "앱을 열어 시작하기"
+      "달력": "달력",
+      "할 일을 다 한 날을 달력에서 봐요": "할 일을 다 한 날을 달력에서 봐요",
+      "Hello": "반가워요",
+      "Sign in": "로그인하기"
     }
   },
   "android": {
-    "widget_aidotodaysummary_label": "오늘 진행률",
-    "widget_aidotodaysummary_description": "오늘 할 일 진행률과 연속 달성 기록을 한눈에 확인해요",
+    "widget_aidotodaysummary_label": "남은 할 일",
+    "widget_aidotodaysummary_description": "오늘 남은 할 일 수와 다음 할 일을 한눈에 봐요",
     "widget_aidotodaylist_label": "오늘 할 일",
-    "widget_aidotodaylist_description": "오늘의 할 일과 체크 여부를 홈 화면에서 바로 확인해요",
+    "widget_aidotodaylist_description": "오늘 남은 할 일을 홈 화면에서 봐요",
     "widget_aidotodaylarge_label": "오늘 할 일 크게",
-    "widget_aidotodaylarge_description": "한 주의 발자국과 오늘 할 일을 확인하고 바로 만들어요"
+    "widget_aidotodaylarge_description": "오늘 할 일을 시각 순서로 보고 바로 만들어요",
+    "widget_aidocalendar_label": "달력",
+    "widget_aidocalendar_description": "할 일을 다 한 날을 달력에서 봐요",
+    "widget_aidocalendarwide_label": "달력 넓게",
+    "widget_aidocalendarwide_description": "할 일을 다 한 날을 달력에서 봐요"
   }
 }

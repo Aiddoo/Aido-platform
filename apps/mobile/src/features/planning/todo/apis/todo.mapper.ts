@@ -125,6 +125,7 @@ export function toTodoSummary(dto: TodoSummaryResponse): TodoSummary {
       title: todo.title,
       completed: todo.completed,
       categoryColor: todo.categoryColor,
+      scheduledLocalTime: todo.scheduledLocalTime,
     })),
   };
 }

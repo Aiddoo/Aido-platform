@@ -28,7 +28,9 @@ type DateLabel =
   | 'yearMonth'
   | 'yearShortMonth'
   | 'month'
+  | 'longMonth'
   | 'weekday'
+  | 'weekdayInitial'
   | 'year';
 
 const DATE_OPTIONS: Record<DateLabel, Intl.DateTimeFormatOptions> = {
@@ -41,7 +43,9 @@ const DATE_OPTIONS: Record<DateLabel, Intl.DateTimeFormatOptions> = {
   yearMonth: { year: 'numeric', month: 'long' },
   yearShortMonth: { year: 'numeric', month: 'short' },
   month: { month: 'short' },
+  longMonth: { month: 'long' },
   weekday: { weekday: 'short' },
+  weekdayInitial: { weekday: 'narrow' },
   year: { year: 'numeric' },
 };
 

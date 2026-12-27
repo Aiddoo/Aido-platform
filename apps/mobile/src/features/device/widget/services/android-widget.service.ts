@@ -8,10 +8,10 @@ import {
 } from 'react-native-android-widget';
 
 import {
+  toInitialCalendarWidgetProps,
   toInitialWidgetProps,
-  toWidgetOpenAppUrl,
-  toWidgetProps,
-} from '../apis/widget-props.mapper';
+} from '../apis/widget-initial-props.mapper';
+import { toWidgetOpenAppUrl, toWidgetProps } from '../apis/widget-props.mapper';
 import { ANDROID_WIDGET_DEFINITIONS } from '../constants/widget.constants';
 import { WidgetSnapshotPolicy } from '../domains/widget-snapshot.model';
 import {
@@ -22,8 +22,10 @@ import {
   createWidgetNavigationRepository,
   type WidgetNavigationRepository,
 } from '../repositories/widget-navigation.repository';
+import type { CalendarWidgetProps } from '../schemas/calendar-widget-props-payload.schema';
 import type { WidgetProps } from '../schemas/widget-props-payload.schema';
 import type { StoredWidgetSnapshot } from '../schemas/widget-snapshot-storage.schema';
+import { getCalendarWidgetProps } from '../utils/calendar-widget.view-model';
 import { getInitialWidgetCopy } from '../utils/widget-initial-copy.view-model';
 import type { WidgetBridge } from './widget-sync.service';
 
@@ -39,6 +41,12 @@ interface AndroidWidgetPorts {
     widgetInfo: WidgetInfo,
     userId: string | null,
   ) => WidgetRepresentation;
+  /** `renderAndroidCalendarWidget` */
+  renderCalendarWidget: (
+    props: CalendarWidgetProps,
+    widgetInfo: WidgetInfo,
+    userId: string | null,
+  ) => WidgetRepresentation;
 }
 
 /** Android 위젯의 저장된 스냅숏 쓰기와 그리기. 앱 조립과 위젯만 깨어난 프로세스(HeadlessJS)가 같은 저장소로 만든다 */
@@ -49,6 +57,7 @@ export class AndroidWidgetService implements WidgetBridge {
   readonly #readDeviceLanguage: () => string | null;
   readonly #readAppScheme: () => string;
   readonly #renderWidget: AndroidWidgetPorts['renderWidget'];
+  readonly #renderCalendarWidget: AndroidWidgetPorts['renderCalendarWidget'];
 
   constructor(ports: AndroidWidgetPorts) {
     this.#snapshotRepository = createAndroidWidgetSnapshotRepository(ports.widgetStorage);
@@ -57,27 +66,19 @@ export class AndroidWidgetService implements WidgetBridge {
     this.#readDeviceLanguage = ports.readDeviceLanguage;
     this.#readAppScheme = ports.readAppScheme;
     this.#renderWidget = ports.renderWidget;
+    this.#renderCalendarWidget = ports.renderCalendarWidget;
   }
 
   renderStoredWidget = (widgetInfo: WidgetInfo): WidgetRepresentation => {
     const definition = ANDROID_WIDGET_DEFINITIONS.find(
       (widget) => widget.name === widgetInfo.widgetName,
     );
-    const snapshot = this.#snapshotRepository.findSnapshot();
     const userId = this.#snapshotRepository.findUserId();
-    const appScheme = this.#readAppScheme();
-    const props =
-      snapshot == null
-        ? {
-            // 첫 동기화 전에는 앱 언어 설정을 알 수 없으므로 기기 언어(ko, 그 밖은 en)를 따른다
-            ...toInitialWidgetProps(
-              getInitialWidgetCopy(toResolvedLanguage(this.#readDeviceLanguage())),
-            ),
-            openAppUrl: toWidgetOpenAppUrl(appScheme),
-          }
-        : this.#toStoredWidgetProps(snapshot, userId, appScheme);
+    const { todayProps, calendarProps } = this.#readProps(userId);
 
-    return this.#renderWidget({ ...props, maxRows: definition?.maxRows ?? 0 }, widgetInfo, userId);
+    return definition?.kind === 'calendar'
+      ? this.#renderCalendarWidget(calendarProps, widgetInfo, userId)
+      : this.#renderWidget(todayProps, widgetInfo, userId);
   };
 
   writeSnapshot = async (snapshot: StoredWidgetSnapshot, userId: string | null): Promise<void> => {
@@ -97,16 +98,27 @@ export class AndroidWidgetService implements WidgetBridge {
     );
   };
 
-  #toStoredWidgetProps = (
-    snapshot: StoredWidgetSnapshot,
-    userId: string | null,
-    appScheme: string,
-  ) => {
-    const { day, status } = WidgetSnapshotPolicy.getDayForOwner(
+  #readProps = (userId: string | null) => {
+    const snapshot = this.#snapshotRepository.findSnapshot();
+    const appScheme = this.#readAppScheme();
+    if (snapshot == null) {
+      // 첫 동기화 전에는 앱 언어 설정을 알 수 없으므로 기기 언어(ko, 그 밖은 en)를 따른다
+      const copy = getInitialWidgetCopy(toResolvedLanguage(this.#readDeviceLanguage()));
+      const openAppUrl = toWidgetOpenAppUrl(appScheme);
+      return {
+        todayProps: { ...toInitialWidgetProps(copy), openAppUrl },
+        calendarProps: { ...toInitialCalendarWidgetProps(copy), openAppUrl },
+      };
+    }
+
+    const selected = WidgetSnapshotPolicy.getDayForOwner(
       snapshot,
       this.#readLocalDateKey(),
       userId,
     );
-    return toWidgetProps(day, status, appScheme);
+    // 주인을 모르는 값은 누구의 기록인지 몰라 달력에도 다 한 날을 그리지 않는다
+    const day = userId == null ? { ...selected.day, completions: [] } : selected.day;
+    const todayProps = toWidgetProps(day, selected.status, appScheme);
+    return { todayProps, calendarProps: getCalendarWidgetProps(day, selected.status, todayProps) };
   };
 }

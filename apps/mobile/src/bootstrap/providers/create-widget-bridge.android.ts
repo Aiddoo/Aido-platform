@@ -1,4 +1,7 @@
-import { renderAndroidWidget } from '@src/features/device/widget/components/widgets.android';
+import {
+  renderAndroidCalendarWidget,
+  renderAndroidWidget,
+} from '@src/features/device/widget/components/widgets.android';
 import { AndroidWidgetService } from '@src/features/device/widget/services/android-widget.service';
 import type { WidgetBridge } from '@src/features/device/widget/services/widget-sync.service';
 import { getAppScheme } from '@src/shared/config/app-scheme';
@@ -14,5 +17,6 @@ export function createWidgetBridge(): WidgetBridge {
     readDeviceLanguage: getDeviceLanguage,
     readAppScheme: getAppScheme,
     renderWidget: renderAndroidWidget,
+    renderCalendarWidget: renderAndroidCalendarWidget,
   });
 }

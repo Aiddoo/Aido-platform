@@ -22,6 +22,7 @@ export function createWidgetSnapshotContext(
     locale: 'ko',
     now: toInstant('2026-07-12T09:00:00.000Z'),
     timezone: 'Asia/Seoul',
+    timeFormat: 'TWELVE_HOUR',
     ...overrides,
   };
 }
@@ -37,8 +38,20 @@ export function createWidgetSummary(
     isComplete: false,
     currentStreak: 12,
     topTodos: [
-      { id: 1, title: '운동하기', completed: true, categoryColor: '#B3E5C1' },
-      { id: 2, title: '회의 자료 준비', completed: false, categoryColor: '#FFB3B3' },
+      {
+        id: 1,
+        title: '운동하기',
+        completed: true,
+        categoryColor: '#B3E5C1',
+        scheduledLocalTime: null,
+      },
+      {
+        id: 2,
+        title: '회의 자료 준비',
+        completed: false,
+        categoryColor: '#FFB3B3',
+        scheduledLocalTime: '15:00',
+      },
     ],
     ...overrides,
   };

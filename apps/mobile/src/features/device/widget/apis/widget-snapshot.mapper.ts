@@ -1,7 +1,8 @@
-import type { SupportedLocale } from '@aido/api/vocabulary';
+import type { SupportedLocale, TimeFormat } from '@aido/api/vocabulary';
 import type { DateKey } from '@src/shared/date/date-key';
 import type { Instant } from '@src/shared/date/instant';
 
+import type { WidgetDayCompletion } from '../domains/widget-snapshot.model';
 import type {
   StoredWidgetDay,
   StoredWidgetSnapshot,
@@ -21,6 +22,7 @@ export interface WidgetSummaryInput {
     title: string;
     completed: boolean;
     categoryColor: string;
+    scheduledLocalTime: string | null;
   }[];
 }
 
@@ -38,12 +40,14 @@ export interface WidgetDayCopy {
     title: string;
     rangeLabel: string;
   };
+  /** 그날이 든 달의 완료 기록 */
+  completions: readonly WidgetDayCompletion[];
 }
 
 export function toWidgetDaySnapshot(
   summary: WidgetSummaryInput,
-  { strings, week }: WidgetDayCopy,
-  locale: SupportedLocale,
+  { strings, week, completions }: WidgetDayCopy,
+  { locale, timeFormat }: { locale: SupportedLocale; timeFormat: TimeFormat },
 ): StoredWidgetDay {
   return {
     state: summary.totalTodos > 0 ? 'data' : 'empty',
@@ -58,10 +62,13 @@ export function toWidgetDaySnapshot(
       title: todo.title,
       completed: todo.completed,
       categoryColor: todo.categoryColor,
+      scheduledLocalTime: todo.scheduledLocalTime,
     })),
     locale,
     weekDays: week.days,
     strings: { ...strings, weekTitle: week.title, weekRangeLabel: week.rangeLabel },
+    timeFormat,
+    completions: [...completions],
   };
 }
 
@@ -81,6 +88,7 @@ export function toLoggedOutWidgetDaySnapshot(
     topTodos: [],
     locale,
     strings,
+    completions: [],
   };
 }
 

@@ -1,13 +1,13 @@
 import { toInstant } from '@src/shared/date/instant';
 
 import { createWidgetSnapshot } from '../__tests__/widget-snapshot.fixtures';
-import { toWidgetTimelineEntries } from './widget-timeline.mapper';
+import { toWidgetTimelineSlots } from './widget-timeline.mapper';
 
-function summarize(entries: ReturnType<typeof toWidgetTimelineEntries>) {
-  return entries.map(({ date, props }) => [date.toISOString(), props.state, props.totalTodos]);
+function summarize(slots: ReturnType<typeof toWidgetTimelineSlots>) {
+  return slots.map(({ date, day, status }) => [date.toISOString(), status, day.totalTodos]);
 }
 
-describe('toWidgetTimelineEntries', () => {
+describe('toWidgetTimelineSlots', () => {
   it('자정 1초 전에 쓰면 지금 오늘, 다음 자정 내일, 그다음 자정 stale 순서로 예약한다', () => {
     // Given
     // 서울 2026-07-12 23:59:59
@@ -15,14 +15,13 @@ describe('toWidgetTimelineEntries', () => {
     const now = toInstant('2026-07-12T14:59:59.000Z');
 
     // When
-    const entries = toWidgetTimelineEntries(snapshot, {
+    const slots = toWidgetTimelineSlots(snapshot, {
       now,
       timezone: 'Asia/Seoul',
-      appScheme: 'aido',
     });
 
     // Then
-    expect(summarize(entries)).toEqual([
+    expect(summarize(slots)).toEqual([
       ['2026-07-12T14:59:59.000Z', 'data', 5],
       ['2026-07-12T15:00:00.000Z', 'empty', 0],
       ['2026-07-13T15:00:00.000Z', 'stale', 0],
@@ -36,14 +35,13 @@ describe('toWidgetTimelineEntries', () => {
     const now = toInstant('2026-07-12T15:00:00.000Z');
 
     // When
-    const entries = toWidgetTimelineEntries(snapshot, {
+    const slots = toWidgetTimelineSlots(snapshot, {
       now,
       timezone: 'Asia/Seoul',
-      appScheme: 'aido',
     });
 
     // Then
-    expect(summarize(entries)).toEqual([
+    expect(summarize(slots)).toEqual([
       ['2026-07-12T15:00:00.000Z', 'empty', 0],
       ['2026-07-13T15:00:00.000Z', 'stale', 0],
     ]);
@@ -55,14 +53,13 @@ describe('toWidgetTimelineEntries', () => {
     const now = toInstant('2026-07-12T09:00:00.000Z');
 
     // When
-    const entries = toWidgetTimelineEntries(snapshot, {
+    const slots = toWidgetTimelineSlots(snapshot, {
       now,
       timezone: 'Asia/Seoul',
-      appScheme: 'aido',
     });
 
     // Then
-    expect(summarize(entries)).toEqual([
+    expect(summarize(slots)).toEqual([
       ['2026-07-12T09:00:00.000Z', 'data', 5],
       ['2026-07-12T15:00:00.000Z', 'stale', 5],
     ]);
@@ -74,13 +71,12 @@ describe('toWidgetTimelineEntries', () => {
     const now = toInstant('2026-07-12T09:00:00.000Z');
 
     // When
-    const entries = toWidgetTimelineEntries(snapshot, {
+    const slots = toWidgetTimelineSlots(snapshot, {
       now,
       timezone: 'Asia/Seoul',
-      appScheme: 'aido',
     });
 
     // Then
-    expect(summarize(entries)).toEqual([['2026-07-12T09:00:00.000Z', 'loggedOut', 5]]);
+    expect(summarize(slots)).toEqual([['2026-07-12T09:00:00.000Z', 'loggedOut', 5]]);
   });
 });

@@ -5,7 +5,7 @@
 import { i18n } from '@src/shared/i18n';
 import { act } from '@testing-library/react-native';
 
-import { AIDO_WIDGETS } from '../components/widgets';
+import { AIDO_CALENDAR_WIDGETS, AIDO_WIDGETS } from '../components/widgets';
 import {
   ALL_DONE_TODAY_WITHOUT_TOMORROW,
   setupWidgetPayloadClock,
@@ -13,214 +13,66 @@ import {
 } from './widget-payload.test-utils';
 
 // 홈 화면 위젯이 받는 값은 출시 앱과 위젯 사이의 계약이다. 기대값을 고치면 이미 놓인 위젯의 모양이 바뀐다
-// iOS 위젯은 AidoTodayList 하나다
 function writtenTimelines() {
   return AIDO_WIDGETS.flatMap(({ widget }) => jest.mocked(widget.updateTimeline).mock.calls);
 }
 
-const KO_TODAY_WEEK = [
-  {
-    date: '2026-07-12',
-    weekdayLabel: '일',
-    dayLabel: '12',
-    isComplete: false,
-    hasTodos: true,
-    isToday: true,
-    destination: 'aido://feed?date=today',
-  },
-  {
-    date: '2026-07-13',
-    weekdayLabel: '월',
-    dayLabel: '13',
-    isComplete: false,
-    hasTodos: false,
-    isToday: false,
-    destination: 'aido://feed?date=2026-07-13',
-  },
-  {
-    date: '2026-07-14',
-    weekdayLabel: '화',
-    dayLabel: '14',
-    isComplete: false,
-    hasTodos: true,
-    isToday: false,
-    destination: 'aido://feed?date=2026-07-14',
-  },
-  {
-    date: '2026-07-15',
-    weekdayLabel: '수',
-    dayLabel: '15',
-    isComplete: false,
-    hasTodos: false,
-    isToday: false,
-    destination: 'aido://feed?date=2026-07-15',
-  },
-  {
-    date: '2026-07-16',
-    weekdayLabel: '목',
-    dayLabel: '16',
-    isComplete: false,
-    hasTodos: false,
-    isToday: false,
-    destination: 'aido://feed?date=2026-07-16',
-  },
-  {
-    date: '2026-07-17',
-    weekdayLabel: '금',
-    dayLabel: '17',
-    isComplete: false,
-    hasTodos: false,
-    isToday: false,
-    destination: 'aido://feed?date=2026-07-17',
-  },
-  {
-    date: '2026-07-18',
-    weekdayLabel: '토',
-    dayLabel: '18',
-    isComplete: false,
-    hasTodos: false,
-    isToday: false,
-    destination: 'aido://feed?date=2026-07-18',
-  },
-];
+function writtenCalendars() {
+  return AIDO_CALENDAR_WIDGETS.flatMap(({ widget }) =>
+    jest.mocked(widget.updateTimeline).mock.calls.flatMap(([entries]) => entries),
+  );
+}
 
-const KO_TOMORROW_WEEK = [
-  {
-    date: '2026-07-12',
-    weekdayLabel: '일',
-    dayLabel: '12',
-    isComplete: false,
-    hasTodos: false,
-    isToday: false,
-    destination: 'aido://feed?date=2026-07-12',
-  },
-  {
-    date: '2026-07-13',
-    weekdayLabel: '월',
-    dayLabel: '13',
-    isComplete: false,
-    hasTodos: false,
-    isToday: true,
-    destination: 'aido://feed?date=today',
-  },
-  ...KO_TODAY_WEEK.slice(2),
-];
-
-const KO_TOMORROW_PROPS = {
-  maxRows: 4,
-  totalTodos: 0,
-  completedTodos: 0,
-  completionRate: 0,
-  isComplete: false,
-  currentStreak: 3,
-  topTodos: [],
+const URLS = {
   openAppUrl: 'aido://feed?date=today',
   addTodoUrl: 'aido://feed?date=today&action=add-todo',
-  weekDays: KO_TOMORROW_WEEK,
-  weekTitle: '7월 3주차',
-  weekRangeLabel: '07.12 ~ 07.18',
+};
+
+const KO_LABELS = {
   addTodoLabel: '할 일 만들기',
-  openTodoLabel: '할 일을 누르면 앱에서 열려요',
   progressTitle: '오늘의 할 일',
-  percentLabel: '0%',
-  compactStreakLabel: '3일',
-  allDoneLabel: '모두 완료!',
-  moreLabelTemplate: '+{count}개 더',
+  allDoneLabel: '다 했어요',
+  allDoneCta: '내일 또 만나요',
+};
+
+const KO_TOMORROW_PROPS = {
+  totalTodos: 0,
+  completedTodos: 0,
+  isComplete: false,
+  remaining: { lead: '', count: '0', tail: '개 남았어요', label: '0개 남았어요' },
+  topTodos: [],
+  ...URLS,
+  ...KO_LABELS,
 };
 
 const EN_ALL_DONE_PROPS = {
-  maxRows: 4,
   totalTodos: 2,
   completedTodos: 2,
-  completionRate: 100,
   isComplete: true,
-  currentStreak: 1,
+  remaining: { lead: '', count: '0', tail: 'left', label: '0 left' },
   topTodos: [
     {
       id: 21,
       title: 'Morning run',
       completed: true,
       color: '#B3E5C1',
+      checkColor: '#1F1F1F',
       destination: 'aido://todo/21',
     },
-    { id: 22, title: 'Read', completed: true, color: '#FFB3B3', destination: 'aido://todo/22' },
-  ],
-  openAppUrl: 'aido://feed?date=today',
-  addTodoUrl: 'aido://feed?date=today&action=add-todo',
-  weekDays: [
     {
-      date: '2026-07-12',
-      weekdayLabel: 'Sun',
-      dayLabel: '12',
-      isComplete: true,
-      hasTodos: true,
-      isToday: true,
-      destination: 'aido://feed?date=today',
-    },
-    {
-      date: '2026-07-13',
-      weekdayLabel: 'Mon',
-      dayLabel: '13',
-      isComplete: false,
-      hasTodos: false,
-      isToday: false,
-      destination: 'aido://feed?date=2026-07-13',
-    },
-    {
-      date: '2026-07-14',
-      weekdayLabel: 'Tue',
-      dayLabel: '14',
-      isComplete: false,
-      hasTodos: true,
-      isToday: false,
-      destination: 'aido://feed?date=2026-07-14',
-    },
-    {
-      date: '2026-07-15',
-      weekdayLabel: 'Wed',
-      dayLabel: '15',
-      isComplete: false,
-      hasTodos: false,
-      isToday: false,
-      destination: 'aido://feed?date=2026-07-15',
-    },
-    {
-      date: '2026-07-16',
-      weekdayLabel: 'Thu',
-      dayLabel: '16',
-      isComplete: false,
-      hasTodos: false,
-      isToday: false,
-      destination: 'aido://feed?date=2026-07-16',
-    },
-    {
-      date: '2026-07-17',
-      weekdayLabel: 'Fri',
-      dayLabel: '17',
-      isComplete: false,
-      hasTodos: false,
-      isToday: false,
-      destination: 'aido://feed?date=2026-07-17',
-    },
-    {
-      date: '2026-07-18',
-      weekdayLabel: 'Sat',
-      dayLabel: '18',
-      isComplete: false,
-      hasTodos: false,
-      isToday: false,
-      destination: 'aido://feed?date=2026-07-18',
+      id: 22,
+      title: 'Read',
+      completed: true,
+      color: '#FFB3B3',
+      checkColor: '#1F1F1F',
+      destination: 'aido://todo/22',
     },
   ],
-  weekTitle: 'Week 3 of Jul',
-  weekRangeLabel: '07.12 – 07.18',
+  ...URLS,
   addTodoLabel: 'Add to-do',
-  openTodoLabel: 'Tap a to-do to open it',
   progressTitle: "Today's to-dos",
-  percentLabel: '100%',
-  compactStreakLabel: '1d',
-  allDoneLabel: 'All done!',
-  moreLabelTemplate: '+{count} more',
+  allDoneLabel: 'All done',
+  allDoneCta: 'See you tomorrow',
 };
 
 describe('iOS 위젯 timeline에 넘기는 props', () => {
@@ -242,25 +94,18 @@ describe('iOS 위젯 timeline에 넘기는 props', () => {
             date: new Date('2026-07-12T09:00:00.000Z'),
             props: {
               state: 'data',
-              maxRows: 4,
               totalTodos: 4,
               completedTodos: 2,
-              completionRate: 50,
               isComplete: false,
-              currentStreak: 3,
+              remaining: { lead: '', count: '2', tail: '개 남았어요', label: '2개 남았어요' },
               topTodos: [
-                {
-                  id: 11,
-                  title: '운동하기',
-                  completed: true,
-                  color: '#B3E5C1',
-                  destination: 'aido://todo/11',
-                },
                 {
                   id: 12,
                   title: '분기 보고서 초안을 정리하고 팀 공유 문서에 올린 뒤 피드백 받기',
                   completed: false,
                   color: '#ffb3b3',
+                  checkColor: '#1F1F1F',
+                  timeLabel: '15:00',
                   destination: 'aido://todo/12',
                 },
                 {
@@ -268,30 +113,30 @@ describe('iOS 위젯 timeline에 넘기는 props', () => {
                   title: '장보기',
                   completed: false,
                   color: '#FF6B43',
+                  checkColor: '#FFFFFF',
                   destination: 'aido://todo/13',
+                },
+                {
+                  id: 11,
+                  title: '운동하기',
+                  completed: true,
+                  color: '#B3E5C1',
+                  checkColor: '#1F1F1F',
+                  destination: 'aido://todo/11',
                 },
                 {
                   id: 14,
                   title: '물 마시기',
                   completed: true,
                   color: '#FF6B43',
+                  checkColor: '#FFFFFF',
                   destination: 'aido://todo/14',
                 },
               ],
-              openAppUrl: 'aido://feed?date=today',
-              addTodoUrl: 'aido://feed?date=today&action=add-todo',
-              weekDays: KO_TODAY_WEEK,
-              weekTitle: '7월 3주차',
-              weekRangeLabel: '07.12 ~ 07.18',
-              addTodoLabel: '할 일 만들기',
-              openTodoLabel: '할 일을 누르면 앱에서 열려요',
-              progressTitle: '오늘의 할 일',
-              percentLabel: '50%',
-              compactStreakLabel: '3일',
-              allDoneLabel: '모두 완료!',
-              moreLabelTemplate: '+{count}개 더',
-              stateTitle: '오늘은 아직 할 일이 없어요',
-              stateCta: '오늘의 첫 할 일 만들기',
+              ...URLS,
+              ...KO_LABELS,
+              stateTitle: '비어 있어요',
+              stateCta: '할 일 만들기',
             },
           },
           {
@@ -299,8 +144,8 @@ describe('iOS 위젯 timeline에 넘기는 props', () => {
             props: {
               state: 'empty',
               ...KO_TOMORROW_PROPS,
-              stateTitle: '오늘은 아직 할 일이 없어요',
-              stateCta: '오늘의 첫 할 일 만들기',
+              stateTitle: '비어 있어요',
+              stateCta: '할 일 만들기',
             },
           },
           {
@@ -308,8 +153,8 @@ describe('iOS 위젯 timeline에 넘기는 props', () => {
             props: {
               state: 'stale',
               ...KO_TOMORROW_PROPS,
-              stateTitle: '새로운 하루가 시작됐어요',
-              stateCta: '앱을 열어 확인하기',
+              stateTitle: '새 하루예요',
+              stateCta: '앱 열기',
             },
           },
         ],
@@ -333,8 +178,8 @@ describe('iOS 위젯 timeline에 넘기는 props', () => {
             props: {
               state: 'data',
               ...EN_ALL_DONE_PROPS,
-              stateTitle: 'No to-dos for today yet',
-              stateCta: 'Add your first to-do',
+              stateTitle: 'Nothing yet',
+              stateCta: 'Add a to-do',
             },
           },
           {
@@ -342,8 +187,8 @@ describe('iOS 위젯 timeline에 넘기는 props', () => {
             props: {
               state: 'stale',
               ...EN_ALL_DONE_PROPS,
-              stateTitle: 'A fresh day is here',
-              stateCta: 'Open Aido for today’s plans',
+              stateTitle: 'It’s a new day',
+              stateCta: 'Open Aido',
             },
           },
         ],
@@ -363,28 +208,39 @@ describe('iOS 위젯 timeline에 넘기는 props', () => {
             date: new Date('2026-07-12T09:00:00.000Z'),
             props: {
               state: 'loggedOut',
-              maxRows: 4,
-              totalTodos: 0,
-              completedTodos: 0,
-              completionRate: 0,
-              isComplete: false,
-              currentStreak: 0,
-              topTodos: [],
-              openAppUrl: 'aido://feed?date=today',
-              addTodoUrl: 'aido://feed?date=today&action=add-todo',
-              addTodoLabel: '할 일 만들기',
-              openTodoLabel: '할 일을 누르면 앱에서 열려요',
-              progressTitle: '오늘의 할 일',
-              percentLabel: '0%',
-              compactStreakLabel: '0일',
-              allDoneLabel: '모두 완료!',
-              moreLabelTemplate: '+{count}개 더',
-              stateTitle: '로그인이 필요해요',
-              stateCta: '앱을 열어 시작하기',
+              ...KO_TOMORROW_PROPS,
+              stateTitle: '반가워요',
+              stateCta: '로그인하기',
             },
           },
         ],
       ],
     ]);
+  });
+
+  it('달력 위젯도 같은 때에 넘기고 지난 값에서는 다 한 날 수와 오늘 표시를 뺀다', async () => {
+    // When
+    await syncWidget('authenticated');
+
+    // Then
+    const calendars = writtenCalendars();
+    expect(calendars.map(({ date, props }) => [date.toISOString(), props.state])).toEqual([
+      ['2026-07-12T09:00:00.000Z', 'data'],
+      ['2026-07-12T15:00:00.000Z', 'empty'],
+      ['2026-07-13T15:00:00.000Z', 'stale'],
+    ]);
+    expect(calendars.map(({ props }) => props.summary)).toEqual([
+      '2개 남았어요',
+      '오늘은 비었어요',
+      '새 하루예요',
+    ]);
+    expect(calendars.map(({ props }) => props.completeDays?.label)).toEqual([
+      '이번 달에 다 한 날 1일',
+      '이번 달에 다 한 날 1일',
+      undefined,
+    ]);
+    expect(
+      calendars.map(({ props }) => props.weeks.flat().find((day) => day.isToday)?.dayLabel),
+    ).toEqual(['12', '13', undefined]);
   });
 });

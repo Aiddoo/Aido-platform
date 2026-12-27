@@ -1,4 +1,7 @@
-import { renderAndroidWidget } from '@src/features/device/widget/components/widgets.android';
+import {
+  renderAndroidCalendarWidget,
+  renderAndroidWidget,
+} from '@src/features/device/widget/components/widgets.android';
 import { createWidgetNavigationRepository } from '@src/features/device/widget/repositories/widget-navigation.repository';
 import { AndroidWidgetTaskService } from '@src/features/device/widget/services/android-widget-task.service';
 import { AndroidWidgetService } from '@src/features/device/widget/services/android-widget.service';
@@ -21,6 +24,7 @@ export function registerWidgetTaskHandler(): void {
     readDeviceLanguage: getDeviceLanguage,
     readAppScheme: getAppScheme,
     renderWidget: renderAndroidWidget,
+    renderCalendarWidget: renderAndroidCalendarWidget,
   });
   const taskService = new AndroidWidgetTaskService({
     navigationRepository: createWidgetNavigationRepository(widgetStorage),

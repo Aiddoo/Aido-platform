@@ -4,7 +4,7 @@ import type { FALLBACK_LOCALE } from '@aido/api/vocabulary';
 import en from '../../../../shared/i18n/locales/en/widget.json';
 import ko from '../../../../shared/i18n/locales/ko/widget.json';
 import type { ResolvedLanguage } from '../../../../shared/preferences/language.preference';
-import type { InitialWidgetCopy } from '../apis/widget-props.mapper';
+import type { InitialWidgetCopy } from '../apis/widget-initial-props.mapper';
 
 const WIDGET_STRINGS = { ko, en } as const satisfies Record<ResolvedLanguage, typeof ko>;
 
@@ -14,7 +14,6 @@ export function getInitialWidgetCopy(locale: ResolvedLanguage): InitialWidgetCop
 
   return {
     addTodoLabel: strings.actions.addTodo,
-    openTodoLabel: strings.actions.openTodo,
     stateTitle: strings.state.loggedOutTitle,
     stateCta: strings.state.loggedOutCta,
   };

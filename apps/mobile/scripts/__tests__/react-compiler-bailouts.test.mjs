@@ -18,7 +18,6 @@ const KNOWN_BAILOUTS = [
   'src/shared/providers/language-provider.tsx',
   'src/shared/providers/local-date-provider.tsx',
   // 매개변수 기본값에 둔 멤버 접근
-  'src/features/device/widget/components/widgets.android.tsx',
   'src/shared/ui/bottom-sheet/use-sheet-route.ts',
 ];
 

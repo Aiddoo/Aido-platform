@@ -40,7 +40,15 @@ describe('Android 위젯 스냅샷 저장소', () => {
     const repository = createAndroidWidgetSnapshotRepository(storage);
     repository.save(
       createWidgetSnapshot({
-        topTodos: [{ id: 7, title: '앞 계정', completed: false, categoryColor: '#FFB3B3' }],
+        topTodos: [
+          {
+            id: 7,
+            title: '앞 계정',
+            completed: false,
+            categoryColor: '#FFB3B3',
+            scheduledLocalTime: null,
+          },
+        ],
       }),
       'previous-user',
     );
@@ -54,7 +62,15 @@ describe('Android 위젯 스냅샷 저장소', () => {
       },
     };
     const nextSnapshot = createWidgetSnapshot({
-      topTodos: [{ id: 8, title: '새 계정', completed: false, categoryColor: '#FFB3B3' }],
+      topTodos: [
+        {
+          id: 8,
+          title: '새 계정',
+          completed: false,
+          categoryColor: '#FFB3B3',
+          scheduledLocalTime: null,
+        },
+      ],
     });
 
     // When

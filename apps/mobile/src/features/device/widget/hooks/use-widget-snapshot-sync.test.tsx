@@ -1,5 +1,6 @@
 import type { ApiError } from '@src/core/errors/api-error';
 import { ok, type Result } from '@src/core/errors/result';
+import { createPreferenceDto } from '@src/features/identity/preference/__tests__/preference.fixtures';
 import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
 import { createDailyCompletionsDto } from '@src/features/planning/todo/__tests__/todo.fixtures';
@@ -62,6 +63,9 @@ async function renderSync({
   httpClient.get.mockImplementation(async (url, options) => {
     if (url === 'v1/todos/summary') {
       return getSummary(options?.params?.date);
+    }
+    if (url === 'v1/auth/preference') {
+      return ok(createPreferenceDto());
     }
     return ok(createDailyCompletionsDto());
   });
@@ -205,7 +209,13 @@ describe('useWidgetSnapshotSync', () => {
       // Then
       await waitFor(() => expect(widgetBridge.writeSnapshot).toHaveBeenCalledTimes(2));
       expect(widgetBridge.writeSnapshot.mock.lastCall?.[0].days[0].topTodos).toEqual([
-        { id: 1, title: '바꾼 할 일', completed: false, categoryColor: '#FFB3B3' },
+        {
+          id: 1,
+          title: '바꾼 할 일',
+          completed: false,
+          categoryColor: '#FFB3B3',
+          scheduledLocalTime: null,
+        },
       ]);
     });
 
