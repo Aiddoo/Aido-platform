@@ -1,7 +1,6 @@
-import { AppIconInput } from '@src/features/device/app-icon/components/app-icon-input';
 import { LinkedAccountCountValue } from '@src/features/identity/auth/components/linked-account-count-value';
 import { AccountSettingsList } from '@src/features/identity/user/components/account-settings-list';
-import { ProfileAvatarButton } from '@src/features/identity/user/components/profile-avatar-button';
+import { ProfileHeader } from '@src/features/identity/user/components/profile-header';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -23,19 +22,19 @@ export default function ProfileScreen() {
       <Stack.Screen options={{ title: t('titles.profile') }} />
 
       <SettingsScreenLayout>
-        <QueryErrorBoundary fallback={ProfileAvatarButton.Error}>
-          <Suspense fallback={<ProfileAvatarButton.Loading />}>
-            <ProfileAvatarButton iconInput={AppIconInput} />
+        <QueryErrorBoundary fallback={ProfileHeader.Error}>
+          <Suspense fallback={<ProfileHeader.Loading />}>
+            <ProfileHeader />
           </Suspense>
         </QueryErrorBoundary>
 
         <QueryErrorBoundary fallback={AccountSettingsList.Error}>
-          <Suspense fallback={<AccountSettingsList.Loading label={t('sections.account')} />}>
-            <AccountSettingsList label={t('sections.account')} />
+          <Suspense fallback={<AccountSettingsList.Loading />}>
+            <AccountSettingsList />
           </Suspense>
         </QueryErrorBoundary>
 
-        <SettingsListGroup label={t('sections.signIn')}>
+        <SettingsListGroup>
           <SettingsListGroup.Item
             icon={<SettingsListGroup.Icon Icon={LinkDuoIcon} />}
             label={t('titles.linkedAccounts')}

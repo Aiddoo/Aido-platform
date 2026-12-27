@@ -429,6 +429,18 @@ export default defineConfig({
         'app/(app)/weather/**',
         'app/(app)/(tabs)/(me,todos)/notifications/**',
         'app/(app)/(tabs)/(todos)/search/**',
+        'src/features/identity/user/**',
+        'src/features/device/app-icon/**',
+        'src/features/app-config/app-version/**',
+        'src/features/app-config/whats-new/components/{release-row,whats-new-menu-row}.tsx',
+        'src/features/identity/auth/components/account-action-buttons.tsx',
+        'src/features/notification/components/{push-delivery-settings,push-permission-settings,reminder-time-input,time-format-setting,weather-notification-settings}.tsx',
+        'src/features/billing/subscription/components/{access-tier-chip,plan-summary,remaining-quota}.tsx',
+        'src/bootstrap/navigation/{my-page-menu-pane,my-page-record-tiles,my-page-stack,notification-settings}.tsx',
+        'app/+not-found.tsx',
+        'app/(app)/(tabs)/(me,todos)/whats-new/releases.tsx',
+        'app/(app)/(tabs)/(me,todos)/settings/{app-icon,change-password,delete-account,edit-name,font-size,inquiry,language,linked-accounts,profile,profile-image,terms,theme}.tsx',
+        'app/(app)/(tabs)/(me,todos)/settings/notifications/**',
       ],
       rules: {
         'aido/no-legacy-token': 'error',
@@ -529,9 +541,6 @@ export default defineConfig({
             // *BottomSheet·*Row로 바꿀 이름. 그 화면을 고치는 PR이 자기 줄을 지우고 D16에서 빈 목록이 된다
             allowNames: [
               'TodoCommentItem', // D05
-              'ProfileAvatarButtonImageSheet', // D11
-              'MyPageMenuItem', // D11
-              'WhatsNewMenuItem', // D11
               'ImportDateSheet', // D15
               'CategoryTargetSheet', // D15
             ],

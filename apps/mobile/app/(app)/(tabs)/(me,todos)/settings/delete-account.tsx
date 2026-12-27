@@ -1,14 +1,16 @@
-import { ACCOUNT_DELETION } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PasswordInput } from '@src/features/identity/auth/components/password-input';
 import {
   findPasswordFieldError,
   PASSWORD_MISMATCH_FIELD_ERROR,
 } from '@src/features/identity/auth/domains/auth.error';
+import { useFormatLastRestorableDate } from '@src/features/identity/auth/hooks/use-format-last-restorable-date';
 import { useDeleteAccountMutationOptions } from '@src/features/identity/auth/queries/auth.mutations';
 import { deleteAccountFormSchema } from '@src/features/identity/auth/schemas/delete-account-form.schema';
 import { ANIMATION } from '@src/shared/constants/animation';
+import { getNowInstant } from '@src/shared/date/clock';
 import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
+import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { resolveValidationMessage } from '@src/shared/i18n/validation-message';
@@ -30,6 +32,8 @@ export default function DeleteAccountScreen() {
   const { t } = useTranslation(['auth', 'settings', 'common']);
   const dismissKeyboard = useDismissKeyboard();
   const confirmBottomSheet = useConfirmBottomSheet();
+  const formatLastRestorableDate = useFormatLastRestorableDate();
+  const now = useMinuteNow();
   const deleteAccount = useMutation(useDeleteAccountMutationOptions());
   const form = useForm({
     resolver: zodResolver(deleteAccountFormSchema),
@@ -41,7 +45,9 @@ export default function DeleteAccountScreen() {
     dismissKeyboard();
     await confirmBottomSheet.openAsync({
       title: t('deleteAccount.dialogTitle'),
-      description: t('deleteAccount.dialogMessage', { days: ACCOUNT_DELETION.GRACE_PERIOD_DAYS }),
+      description: t('deleteAccount.dialogMessage', {
+        date: formatLastRestorableDate(getNowInstant()),
+      }),
       cancelLabel: t('common:actions.cancel'),
       confirmLabel: t('deleteAccount.confirm'),
       confirmVariant: 'danger',
@@ -71,7 +77,7 @@ export default function DeleteAccountScreen() {
     <>
       <Stack.Screen options={{ title: t('settings:titles.deleteAccount') }} />
 
-      <Box className="flex-1 bg-white">
+      <Box className="flex-1 bg-background">
         <ReadableContent flex={1}>
           <Box className="flex-1">
             <FormStepLayout
@@ -128,11 +134,9 @@ export default function DeleteAccountScreen() {
                 <InlineAlert
                   status="danger"
                   title={t('deleteAccount.restoreNotice', {
-                    days: ACCOUNT_DELETION.GRACE_PERIOD_DAYS,
+                    date: formatLastRestorableDate(now),
                   })}
-                  description={t('deleteAccount.purgeNotice', {
-                    days: ACCOUNT_DELETION.GRACE_PERIOD_DAYS,
-                  })}
+                  description={t('deleteAccount.purgeNotice')}
                 />
               </Animated.View>
             </FormStepLayout>

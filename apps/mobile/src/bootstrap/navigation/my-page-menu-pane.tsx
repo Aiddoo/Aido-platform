@@ -1,11 +1,11 @@
 import { AppVersionCheck } from '@src/features/app-config/app-version/components/app-version-check';
-import { WhatsNewMenuItem } from '@src/features/app-config/whats-new/components/whats-new-menu-item';
+import { WhatsNewMenuRow } from '@src/features/app-config/whats-new/components/whats-new-menu-row';
 import { AccessTierChip } from '@src/features/billing/subscription/components/access-tier-chip';
 import { PlanSummary } from '@src/features/billing/subscription/components/plan-summary';
 import { PlanTypeValue } from '@src/features/billing/subscription/components/plan-type-value';
 import { AppIconValue } from '@src/features/device/app-icon/components/app-icon-value';
 import { AccountActionButtons } from '@src/features/identity/auth/components/account-action-buttons';
-import { MyPageMenuItem } from '@src/features/identity/user/components/my-page-menu-item';
+import { MyPageMenuRow } from '@src/features/identity/user/components/my-page-menu-row';
 import { MyPagePaneLayout } from '@src/features/identity/user/components/my-page-pane-layout';
 import { ProfileRow } from '@src/features/identity/user/components/profile-row';
 import { MyPageMenuNavigationProvider } from '@src/features/identity/user/hooks/use-my-page-menu-navigation';
@@ -26,7 +26,6 @@ import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { useLanguage } from '@src/shared/providers/language-provider';
 import { useAppTheme } from '@src/shared/providers/theme-provider';
 import {
-  BadgeDuoIcon,
   BellDuoIcon,
   BlockedDuoIcon,
   CalendarImportDuoIcon,
@@ -39,7 +38,6 @@ import {
   InquiryDuoIcon,
   LanguageDuoIcon,
   QueryErrorBoundary,
-  ReportDuoIcon,
   SettingsListGroup,
   Spacing,
   TermsDuoIcon,
@@ -49,6 +47,8 @@ import {
   VStack,
 } from '@src/shared/ui';
 import { Suspense } from 'react';
+
+import { MyPageRecordTiles } from './my-page-record-tiles';
 
 /** 좁은 화면은 마이 탭 첫 화면이, 넓은 화면은 마이 탭 화면마다 왼쪽 칸이 그린다 */
 export function MyPageMenuPane() {
@@ -77,6 +77,8 @@ export function MyPageMenuPane() {
             </Suspense>
           </QueryErrorBoundary>
 
+          <MyPageRecordTiles />
+
           <QueryErrorBoundary fallback={PlanSummary.Error}>
             <Suspense fallback={<PlanSummary.Loading />}>
               <PlanSummary />
@@ -93,31 +95,46 @@ export function MyPageMenuPane() {
           )}
 
           <SettingsListGroup label={t('mypage.sections.friends')}>
-            <MyPageMenuItem
-              Icon={FriendsDuoIcon}
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={FriendsDuoIcon} />}
               label={t('mypage.items.friends')}
               pathname="/friends"
               value={<FriendCountValue />}
             />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
-              Icon={BlockedDuoIcon}
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={BlockedDuoIcon} />}
               label={t('mypage.items.blockedUsers')}
               pathname="/settings/blocked-users"
             />
           </SettingsListGroup>
 
-          <SettingsListGroup label={t('mypage.sections.records')}>
-            <MyPageMenuItem
-              Icon={BadgeDuoIcon}
-              label={t('mypage.items.achievements')}
-              pathname="/achievements"
+          <SettingsListGroup label={t('mypage.sections.todos')}>
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={CategoryDuoIcon} />}
+              label={t('mypage.items.categories')}
+              pathname="/settings/category-settings"
             />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
-              Icon={ReportDuoIcon}
-              label={t('mypage.items.aiReports')}
-              pathname="/reports"
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={BellDuoIcon} />}
+              label={t('mypage.items.notifications')}
+              pathname="/settings/notifications"
+              value={<PushStatusValue />}
+            />
+            <SettingsListGroup.Separator />
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={CalendarImportDuoIcon} />}
+              label={t('todoImport:entry.menu')}
+              pathname="/todo-import"
+              value={<ActiveTodoImportValue />}
+              onPress={trackTodoImportEntryTap}
+            />
+            <SettingsListGroup.Separator />
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={VoiceDuoIcon} />}
+              label={t('settings:titles.voiceStorage')}
+              pathname="/settings/voice-storage"
             />
             {hasExportableMemo && (
               <>
@@ -127,66 +144,30 @@ export function MyPageMenuPane() {
             )}
           </SettingsListGroup>
 
-          <SettingsListGroup label={t('mypage.sections.settings')}>
-            <MyPageMenuItem
-              Icon={BellDuoIcon}
-              label={t('mypage.items.notifications')}
-              pathname="/settings/notifications"
-              value={<PushStatusValue />}
-            />
-            <SettingsListGroup.Separator />
-            <MyPageMenuItem
-              Icon={CategoryDuoIcon}
-              label={t('mypage.items.categories')}
-              pathname="/settings/category-settings"
-            />
-            <SettingsListGroup.Separator />
-            <MyPageMenuItem
-              Icon={CalendarImportDuoIcon}
-              label={t('todoImport:entry.menu')}
-              pathname="/todo-import"
-              value={<ActiveTodoImportValue />}
-              onPress={trackTodoImportEntryTap}
-            />
-            <SettingsListGroup.Separator />
-            <MyPageMenuItem
-              Icon={ThemeDuoIcon}
+          <SettingsListGroup label={t('mypage.sections.display')}>
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={ThemeDuoIcon} />}
               label={t('mypage.items.theme')}
               pathname="/settings/theme"
               value={<ThemeValue />}
             />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
-              Icon={FontSizeDuoIcon}
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={FontSizeDuoIcon} />}
               label={t('mypage.items.fontSize')}
               pathname="/settings/font-size"
               value={<FontScaleValue />}
             />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
-              Icon={LanguageDuoIcon}
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={LanguageDuoIcon} />}
               label={t('settings:titles.language')}
               pathname="/settings/language"
               value={<LanguageValue />}
             />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
-              Icon={VoiceDuoIcon}
-              label={t('settings:titles.voiceStorage')}
-              pathname="/settings/voice-storage"
-            />
-          </SettingsListGroup>
-
-          <SettingsListGroup label={t('mypage.sections.subscription')}>
-            <MyPageMenuItem
-              Icon={CrownDuoIcon}
-              label={t('mypage.items.subscription')}
-              pathname="/settings/subscription"
-              value={<PlanTypeValue />}
-            />
-            <SettingsListGroup.Separator />
-            <MyPageMenuItem
-              Icon={AppIconDuoIcon}
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={AppIconDuoIcon} />}
               label={t('mypage.items.appIcon')}
               pathname="/settings/app-icon"
               value={<AppIconValue />}
@@ -194,16 +175,23 @@ export function MyPageMenuPane() {
           </SettingsListGroup>
 
           <SettingsListGroup label={t('mypage.sections.support')}>
-            <WhatsNewMenuItem />
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={CrownDuoIcon} />}
+              label={t('mypage.items.subscription')}
+              pathname="/settings/subscription"
+              value={<PlanTypeValue />}
+            />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
-              Icon={InquiryDuoIcon}
+            <WhatsNewMenuRow />
+            <SettingsListGroup.Separator />
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={InquiryDuoIcon} />}
               label={t('mypage.items.inquiry')}
               pathname="/settings/inquiry"
             />
             <SettingsListGroup.Separator />
-            <MyPageMenuItem
-              Icon={TermsDuoIcon}
+            <MyPageMenuRow
+              icon={<SettingsListGroup.Icon Icon={TermsDuoIcon} />}
               label={t('mypage.items.terms')}
               pathname="/settings/terms"
             />

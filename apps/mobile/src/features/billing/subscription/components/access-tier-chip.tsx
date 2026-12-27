@@ -8,7 +8,7 @@ import { useGetEntitlementsQueryOptions } from '../queries/entitlement.queries';
 const ACCESS_TIER_CHIP_CONFIG = {
   ADMIN: {
     labelKey: 'tier.admin',
-    color: 'warning',
+    color: 'accent',
   },
   PREMIUM: {
     labelKey: 'tier.premium',

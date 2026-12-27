@@ -14,6 +14,7 @@ import {
 } from '@src/testing/core';
 import { pressTwiceInSameFrame } from '@src/testing/press';
 import { renderScreen } from '@src/testing/render';
+import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { KeyboardController } from 'react-native-keyboard-controller';
 
@@ -36,6 +37,7 @@ async function renderDeleteAccount(httpClient: ReturnType<typeof createHttpClien
       ports: { httpClient, tokenStore, analytics },
       seeds: { authSessionStore },
     }),
+    withLocalDate: true,
     withOverlay: true,
   });
   return { authSessionStore, tokenStore, analytics };
@@ -77,6 +79,18 @@ describe('DeleteAccountScreen', () => {
     // Then
     expect(await screen.findByRole('button', { name: DELETE_BUTTON })).toBeDisabled();
     expect(httpClient.delete).not.toHaveBeenCalled();
+  });
+
+  describe('되돌릴 수 있는 마지막 날짜', () => {
+    setupFakeTimersPerTest({ now: new Date('2026-12-26T01:00:00.000Z'), advanceTimers: true });
+
+    it('지금 탈퇴하면 언제까지 되돌릴 수 있는지 미리 보여 준다', async () => {
+      // When
+      await renderDeleteAccount(httpClient);
+
+      // Then
+      expect(await screen.findByText(/2027년 1월 25일까지/u)).toBeOnTheScreen();
+    });
   });
 
   it('확인 시트를 취소하면 탈퇴를 요청하지 않고 적은 비밀번호를 지킨다', async () => {

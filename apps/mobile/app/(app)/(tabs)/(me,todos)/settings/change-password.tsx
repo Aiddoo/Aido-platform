@@ -77,7 +77,7 @@ export default function ChangePasswordScreen() {
     <>
       <Stack.Screen options={{ title: t('titles.changePassword') }} />
 
-      <Box className="flex-1 bg-white">
+      <Box className="flex-1 bg-background">
         <ReadableContent flex={1}>
           <stepper.Render
             currentPassword={({ history }) => (

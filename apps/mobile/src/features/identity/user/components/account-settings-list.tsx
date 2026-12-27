@@ -1,6 +1,6 @@
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { KeyDuoIcon, NameDuoIcon, SettingsListGroup } from '@src/shared/ui';
+import { AppIconDuoIcon, KeyDuoIcon, NameDuoIcon, SettingsListGroup } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import type { ComponentProps } from 'react';
@@ -8,9 +8,9 @@ import type { ComponentProps } from 'react';
 import { UserPolicy } from '../domains/user.model';
 import { useGetMeQueryOptions } from '../queries/user.queries';
 
-type SettingsSectionProps = Omit<ComponentProps<typeof SettingsListGroup>, 'children'>;
+type AccountSettingsListProps = Omit<ComponentProps<typeof SettingsListGroup>, 'children'>;
 
-export function AccountSettingsList(props: SettingsSectionProps) {
+export function AccountSettingsList(props: AccountSettingsListProps) {
   const router = useRouter();
   const push = useSingleTap(router.push);
   const { t } = useTranslation('settings');
@@ -18,6 +18,12 @@ export function AccountSettingsList(props: SettingsSectionProps) {
 
   return (
     <SettingsListGroup {...props}>
+      <SettingsListGroup.Item
+        icon={<SettingsListGroup.Icon Icon={AppIconDuoIcon} />}
+        label={t('titles.profileImage')}
+        onPress={() => push('/settings/profile-image')}
+      />
+      <SettingsListGroup.Separator />
       <SettingsListGroup.Item
         icon={<SettingsListGroup.Icon Icon={NameDuoIcon} />}
         label={t('titles.editName')}
@@ -42,9 +48,11 @@ export function AccountSettingsList(props: SettingsSectionProps) {
   );
 }
 
-function AccountSettingsListLoading(props: SettingsSectionProps) {
+function AccountSettingsListLoading(props: AccountSettingsListProps) {
   return (
     <SettingsListGroup {...props}>
+      <SettingsListGroup.Item.Loading />
+      <SettingsListGroup.Separator />
       <SettingsListGroup.Item.Loading hasValue />
     </SettingsListGroup>
   );

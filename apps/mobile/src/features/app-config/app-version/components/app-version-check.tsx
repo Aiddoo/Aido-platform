@@ -12,13 +12,16 @@ import {
 import { useAppToast } from '@src/shared/ui';
 import { onlineManager, useMutation, useQuery } from '@tanstack/react-query';
 import { Spinner } from 'heroui-native';
+import type { ComponentProps } from 'react';
 import { match } from 'ts-pattern';
 
 import { AppVersionPolicy } from '../domains/app-version.model';
 import { useOpenStoreListingMutationOptions } from '../queries/app-version.mutations';
 import { useGetAppVersionQueryOptions } from '../queries/app-version.queries';
 
-export function AppVersionCheck() {
+type AppVersionCheckProps = Omit<ComponentProps<typeof SettingsListGroup>, 'children'>;
+
+export function AppVersionCheck(props: AppVersionCheckProps) {
   const { t } = useTranslation(['appVersion', 'common']);
   const applicationMetadata = useApplicationMetadata();
   const toast = useAppToast();
@@ -67,7 +70,7 @@ export function AppVersionCheck() {
   }
 
   return (
-    <SettingsListGroup label={t('section')}>
+    <SettingsListGroup label={t('section')} {...props}>
       <SettingsListGroup.Item
         label={t('item')}
         accessibilityHint={t('itemHint')}
@@ -82,7 +85,7 @@ export function AppVersionCheck() {
             {query.isFetching ? (
               <Spinner size="sm" color={spinnerColor} />
             ) : (
-              <ArrowRightIcon colorClassName="text-gray-6" />
+              <ArrowRightIcon colorClassName="text-muted" />
             )}
           </HStack>
         }

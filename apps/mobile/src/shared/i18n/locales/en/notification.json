@@ -31,9 +31,7 @@
   "titles": {
     "notifications": "Notifications",
     "settings": "Notification settings",
-    "push": "Push notifications",
-    "weather": "Weather alerts",
-    "reminder": "Reminders"
+    "weather": "Weather alerts"
   },
   "categories": {
     "all": "All",
@@ -98,8 +96,7 @@
     "timeOutOfRange": "Choose a time between {{start}} and {{end}}",
     "sections": {
       "app": "App notifications",
-      "marketing": "Offers and events",
-      "times": "Notification times"
+      "marketing": "Offers and events"
     }
   },
   "permission": {
@@ -117,7 +114,8 @@
     },
     "deviceOff": {
       "title": "Device notifications are off",
-      "description": "Turn them on to get the notifications below on this device"
+      "description": "Turn them on to get the notifications below on this device",
+      "openSettings": "Open device settings"
     },
     "todoTime": {
       "off": "Notifications are off, so we can't remind you"

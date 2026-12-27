@@ -48,7 +48,7 @@ export function LinkedAccountList() {
       <ProviderRow
         provider="GOOGLE"
         icon={<GoogleIcon width={fontScaledSize(18)} height={fontScaledSize(18)} />}
-        iconClassName="bg-white border border-gray-2"
+        iconClassName="bg-background border border-separator"
       />
 
       {process.env.EXPO_OS === 'ios' && (

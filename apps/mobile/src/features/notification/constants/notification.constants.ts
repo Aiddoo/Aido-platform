@@ -18,16 +18,16 @@ export const NOTIFICATION_READ_BUDGET_MS = 800;
 
 export const SETTINGS_TIME_RANGE = {
   morning: {
-    minimumTime: { hour: MORNING_REMINDER_HOUR_RANGE.MIN, minute: 0 },
-    maximumTime: { hour: MORNING_REMINDER_HOUR_RANGE.MAX, minute: 59 },
+    minimum: { hour: MORNING_REMINDER_HOUR_RANGE.MIN, minute: 0 },
+    maximum: { hour: MORNING_REMINDER_HOUR_RANGE.MAX, minute: 59 },
   },
   evening: {
-    minimumTime: { hour: EVENING_REMINDER_HOUR_RANGE.MIN, minute: 0 },
-    maximumTime: { hour: EVENING_REMINDER_HOUR_RANGE.MAX, minute: 59 },
+    minimum: { hour: EVENING_REMINDER_HOUR_RANGE.MIN, minute: 0 },
+    maximum: { hour: EVENING_REMINDER_HOUR_RANGE.MAX, minute: 59 },
   },
   weather: {
-    minimumTime: { hour: WEATHER_HOUR_RANGE.MIN, minute: 0 },
-    maximumTime: { hour: WEATHER_HOUR_RANGE.MAX, minute: 59 },
+    minimum: { hour: WEATHER_HOUR_RANGE.MIN, minute: 0 },
+    maximum: { hour: WEATHER_HOUR_RANGE.MAX, minute: 59 },
   },
 } as const;
 

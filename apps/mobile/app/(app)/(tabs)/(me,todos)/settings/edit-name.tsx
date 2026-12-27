@@ -30,7 +30,7 @@ export default function EditNameScreen() {
     <>
       <Stack.Screen options={{ title: t('titles.editName') }} />
 
-      <Box className="flex-1 bg-white">
+      <Box className="flex-1 bg-background">
         <ReadableContent flex={1}>
           <QueryErrorBoundary fallback={EditName.Error}>
             {/* 내 정보는 마이페이지에서 이미 불러와 캐시에서 바로 읽혀 따로 보여 줄 로딩이 없다 */}

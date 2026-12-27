@@ -26,6 +26,9 @@ import { Stack, useNavigation } from 'expo-router';
 import { RadioGroup } from 'heroui-native';
 import { Controller, FormState, useForm } from 'react-hook-form';
 
+/** 한도에 가까워졌을 때만 글자 수를 보인다. 넘게 붙여 넣어도 자르지 않고 칸에 알린다 */
+const COUNTER_FROM_LENGTH = INQUIRY_CONTENT_LIMITS.MAX_LENGTH * 0.9;
+
 export default function InquiryScreen() {
   const { t } = useTranslation(['inquiry', 'settings']);
   const { locale } = useDateFormatContext();
@@ -59,7 +62,7 @@ export default function InquiryScreen() {
     <>
       <Stack.Screen options={{ title: t('settings:titles.inquiry') }} />
 
-      <Box className="flex-1 bg-white">
+      <Box className="flex-1 bg-background">
         <ReadableContent flex={1}>
           <FormStepLayout
             title={t('form.selectCategory')}
@@ -130,12 +133,13 @@ export default function InquiryScreen() {
                     byType: { too_big: 'inquiryContent.tooLong' },
                   })}
                   counter={
-                    <Text size="e1" color="muted">
-                      {formatCount(value.length, locale)}/
-                      {formatCount(INQUIRY_CONTENT_LIMITS.MAX_LENGTH, locale)}
-                    </Text>
+                    COUNTER_FROM_LENGTH <= value.length && (
+                      <Text size="e1" color={error == null ? 'muted' : 'danger'}>
+                        {formatCount(value.length, locale)}/
+                        {formatCount(INQUIRY_CONTENT_LIMITS.MAX_LENGTH, locale)}
+                      </Text>
+                    )
                   }
-                  maxLength={INQUIRY_CONTENT_LIMITS.MAX_LENGTH}
                   className="min-h-40"
                 />
               )}

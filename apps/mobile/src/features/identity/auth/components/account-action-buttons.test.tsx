@@ -24,7 +24,7 @@ describe('AccountActionButtons', () => {
       <MyPageMenuNavigationProvider>
         <AccountActionButtons />
       </MyPageMenuNavigationProvider>,
-      { di, withOverlay: true },
+      { di, withLocalDate: true, withOverlay: true },
     );
     // 누른 동작은 확인 시트의 답을 기다리는 동안 끝나지 않는다
     const opening = fireEvent.press(screen.getByRole('button', { name: '탈퇴하기' }));

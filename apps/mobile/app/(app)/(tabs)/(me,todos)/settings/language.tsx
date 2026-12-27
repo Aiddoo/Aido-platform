@@ -20,12 +20,11 @@ export default function LanguageSettingsScreen() {
       <Stack.Screen options={{ title: t('titles.language') }} />
 
       <SettingsScreenLayout>
-        <SettingsListGroup label={t('language.label')}>
+        <SettingsListGroup>
           <RadioGroup value={languageMode} onValueChange={changeLanguageMode} className="gap-0">
             <SettingsListGroup.Radio
               value="system"
               label={t('language.system')}
-              description={t('language.systemDescription')}
               icon={<SettingsListGroup.Icon Icon={DeviceDuoIcon} />}
               testID="language-option-system"
             />

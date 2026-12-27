@@ -1,7 +1,7 @@
-import { ACCOUNT_DELETION } from '@aido/api/vocabulary';
 import { UserPolicy } from '@src/features/identity/user/domains/user.model';
 import { useMyPageMenuNavigate } from '@src/features/identity/user/hooks/use-my-page-menu-navigation';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
+import { getNowInstant } from '@src/shared/date/clock';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
@@ -13,18 +13,23 @@ import {
 } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { Separator } from 'heroui-native';
+import type { ComponentProps } from 'react';
 
+import { useFormatLastRestorableDate } from '../hooks/use-format-last-restorable-date';
 import {
   useDeleteAccountMutationOptions,
   useLogoutMutationOptions,
 } from '../queries/auth.mutations';
 
-export function AccountActionButtons() {
+type AccountActionButtonsProps = Omit<ComponentProps<typeof HStack>, 'children'>;
+
+export function AccountActionButtons(props: AccountActionButtonsProps) {
   const navigate = useMyPageMenuNavigate();
   const { t } = useTranslation(['user', 'common']);
   const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
   const logout = useMutation(useLogoutMutationOptions());
   const deleteAccount = useMutation(useDeleteAccountMutationOptions());
+  const formatLastRestorableDate = useFormatLastRestorableDate();
   const confirmBottomSheet = useConfirmBottomSheet();
   const isPending = logout.isPending || deleteAccount.isPending;
 
@@ -47,7 +52,9 @@ export function AccountActionButtons() {
 
     await confirmBottomSheet.openAsync({
       title: t('withdraw.confirmTitle'),
-      description: t('withdraw.confirmDescription', { days: ACCOUNT_DELETION.GRACE_PERIOD_DAYS }),
+      description: t('withdraw.confirmDescription', {
+        date: formatLastRestorableDate(getNowInstant()),
+      }),
       cancelLabel: t('common:actions.cancel'),
       confirmLabel: t('withdraw.confirmAction'),
       confirmVariant: 'danger',
@@ -56,11 +63,11 @@ export function AccountActionButtons() {
   };
 
   return (
-    <HStack justify="center" align="center" gap={8}>
+    <HStack justify="center" align="center" gap={8} {...props}>
       <TextButton onPress={handleLogoutPress} isDisabled={isPending}>
         {t('logout.action')}
       </TextButton>
-      <Separator orientation="vertical" className="h-3 bg-gray-6" />
+      <Separator orientation="vertical" className="h-3 bg-outline" />
       <TextButton onPress={handleWithdrawPress} isDisabled={isPending}>
         {t('withdraw.action')}
       </TextButton>

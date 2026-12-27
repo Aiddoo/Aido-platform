@@ -14,10 +14,11 @@ import {
   SettingsListGroup,
   useConfirmBottomSheet,
 } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { RadioGroup, Skeleton } from 'heroui-native';
-import { Fragment } from 'react';
+import { type ComponentProps, Fragment } from 'react';
 
 import { type AppIconKey, AppIconPolicy } from '../domains/app-icon.model';
 import { useChangeAppIconMutationOptions } from '../queries/app-icon.mutations';
@@ -27,7 +28,12 @@ const THUMBNAIL_SIZE = 40;
 // 18pt 잠금 배지 안에 맞춘 크기라 아이콘 단계(12~)보다 작다
 const LOCK_BADGE_ICON_SIZE = 10;
 
-export function AppIconSelector() {
+type AppIconSelectorProps = Omit<
+  ComponentProps<typeof RadioGroup>,
+  'children' | 'value' | 'onValueChange' | 'isDisabled'
+>;
+
+export function AppIconSelector({ className, ...props }: AppIconSelectorProps) {
   const { t } = useTranslation(['appIcon', 'common']);
   const [{ data: currentIcon }, { data: entitlements }] = useSuspenseQueries({
     queries: [useGetCurrentAppIconQueryOptions(), useGetEntitlementsQueryOptions()],
@@ -75,7 +81,8 @@ export function AppIconSelector() {
       value={currentIcon}
       onValueChange={handleValueChange}
       isDisabled={isChanging}
-      className="gap-0"
+      className={cn('gap-0', className)}
+      {...props}
     >
       {APP_ICONS.map((icon, index) => (
         <Fragment key={icon.key}>
@@ -115,7 +122,7 @@ function AppIconThumbnail({ source, isLocked }: AppIconThumbnailProps) {
         style={{ width: size, height: size }}
       />
       {isLocked && (
-        <Box className="absolute -top-1 -right-1 size-[18px] items-center justify-center rounded-full border border-gray-1 bg-gray-8 dark:bg-gray-2">
+        <Box className="absolute -top-1 -right-1 size-[18px] items-center justify-center rounded-full border border-surface bg-foreground dark:bg-default">
           <CrownFilledIcon
             width={fontScaledSize(LOCK_BADGE_ICON_SIZE)}
             height={fontScaledSize(LOCK_BADGE_ICON_SIZE)}

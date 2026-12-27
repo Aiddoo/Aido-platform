@@ -2,6 +2,7 @@ import '@src/shared/i18n/init';
 import { ok } from '@src/core/errors/result';
 import type { HttpClient } from '@src/core/ports/http-client';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
+import { createConsentDto } from '@src/features/identity/consent/__tests__/consent.fixtures';
 import { createPreferenceDto } from '@src/features/identity/preference/__tests__/preference.fixtures';
 import { NetworkError } from '@src/shared/errors/infra-error';
 import {
@@ -63,6 +64,7 @@ async function renderReminderSettings({
   const httpClient = createHttpClientStub();
   httpClient.get.mockImplementation(
     respondByPath({
+      'v1/auth/consent': ok(createConsentDto()),
       'v1/entitlements': ok(createEntitlementSnapshotDto({ tier })),
       [PREFERENCE_PATH]: ok(createPreferenceDto()),
     }),
@@ -142,6 +144,7 @@ describe('ReminderSettingsScreen', () => {
     let preferenceRequestCount = 0;
     httpClient.get.mockImplementation(
       respondByPath({
+        'v1/auth/consent': ok(createConsentDto()),
         'v1/entitlements': ok(createEntitlementSnapshotDto({ tier: 'PREMIUM' })),
         [PREFERENCE_PATH]: async () => {
           preferenceRequestCount += 1;
