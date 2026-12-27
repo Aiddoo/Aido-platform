@@ -1,5 +1,6 @@
 import { createSessionQueryCache } from '@src/bootstrap/query/session-query-cache';
 import { createTodoDeletionQueryCache } from '@src/bootstrap/query/todo-deletion-query-cache';
+import { createTodoImportQueryCache } from '@src/bootstrap/query/todo-import-query-cache';
 import { createVoiceNoteDigestConsent } from '@src/bootstrap/query/voice-note-digest-consent';
 import type { Analytics } from '@src/core/ports/analytics';
 import type { AppIconGateway } from '@src/core/ports/app-icon-gateway';
@@ -519,6 +520,7 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
     todoImportUploadSession: new TodoImportUploadSession({
       todoImportApi,
       source: ports.todoImportSource,
+      queryCache: createTodoImportQueryCache(ports.queryClient),
       storage: draftStorage,
       signOutEpoch,
       idGenerator: ports.idGenerator,
