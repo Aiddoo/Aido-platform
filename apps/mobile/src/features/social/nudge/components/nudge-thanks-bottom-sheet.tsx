@@ -43,7 +43,7 @@ const LIST_MAX_HEIGHT_RATIO = 0.3;
 
 type NudgeThanksBottomSheetProps = Omit<
   ComponentProps<typeof ModalBottomSheet>,
-  'children' | 'isOpen' | 'onOpenChange' | 'onExit'
+  'children' | 'isOpen' | 'onOpenChange' | 'onCloseStart'
 >;
 
 export function NudgeThanksBottomSheet(props: NudgeThanksBottomSheetProps) {
@@ -57,8 +57,8 @@ export function NudgeThanksBottomSheet(props: NudgeThanksBottomSheetProps) {
     <ModalBottomSheet
       {...props}
       isOpen={sheet.isOpen}
-      onOpenChange={handleClose}
-      onExit={() => sheet.onOpenChange(false)}
+      onCloseStart={handleClose}
+      onOpenChange={sheet.onOpenChange}
     >
       <VStack gap={20} className="pb-4">
         <HStack align="center" gap={8}>

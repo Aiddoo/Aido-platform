@@ -6,12 +6,11 @@ import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context'
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { AiFilledIcon, Box, ListRow, type QueryErrorFallbackProps } from '@src/shared/ui';
+import { AiFilledIcon, ListRow, type QueryErrorFallbackProps } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter, useIsFocused } from 'expo-router';
 import { Chip, PressableFeedback } from 'heroui-native';
-import { type ComponentProps, type ComponentRef, type ReactNode, Suspense, useRef } from 'react';
-import type { View } from 'react-native';
+import { type ComponentProps, type ReactNode, Suspense } from 'react';
 import { match } from 'ts-pattern';
 
 import { isSuggestionsPremiumRequiredError } from '../domains/suggestion.error';
@@ -153,25 +152,22 @@ function AiUpdateCoachmark({
   children,
 }: AiUpdateCoachmarkProps) {
   const { t } = useTranslation('ai');
-  const targetRef = useRef<ComponentRef<typeof View>>(null);
 
   return (
-    <Box ref={targetRef}>
-      <CoachmarkPopover
-        kind="ai-feature-update"
-        title={t('updateHint.title')}
-        description={description}
-        Icon={AiFilledIcon}
-        placement="top"
-        align="center"
-        shouldAutoOpen={shouldShowHint}
-        dismissKey={dismissKey}
-        onScreenTargetRef={targetRef}
-        isPassThrough
-      >
-        {children}
-      </CoachmarkPopover>
-    </Box>
+    <CoachmarkPopover
+      kind="ai-feature-update"
+      title={t('updateHint.title')}
+      description={description}
+      Icon={AiFilledIcon}
+      placement="top"
+      align="center"
+      shouldAutoOpen={shouldShowHint}
+      dismissKey={dismissKey}
+      shouldWaitUntilOnScreen
+      isPassThrough
+    >
+      {children}
+    </CoachmarkPopover>
   );
 }
 

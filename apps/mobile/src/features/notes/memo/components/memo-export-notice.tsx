@@ -8,10 +8,7 @@ import { useExportMemos } from '../hooks/use-export-memos';
 import { useHasExportableMemo } from '../hooks/use-has-exportable-memo';
 import { memoExportNoticeStoredValue } from '../schemas/memo-export-notice-storage.schema';
 
-type MemoExportNoticeProps = Omit<
-  ComponentProps<typeof InlineAlert>,
-  'image' | 'title' | 'description' | 'action' | 'onClose' | 'closeLabel'
->;
+type MemoExportNoticeProps = Pick<ComponentProps<typeof InlineAlert>, 'className' | 'testID'>;
 
 /** 메모가 있던 사람에게 메모 탭이 없어진 것을 알린다. 닫으면 그 계정에서 다시 띄우지 않고 서버에 묻지도 않는다 */
 export function MemoExportNotice(props: MemoExportNoticeProps) {
@@ -35,8 +32,8 @@ export function MemoExportNotice(props: MemoExportNoticeProps) {
           {t('export.action')}
         </Button>
       }
-      onClose={() => setDismissed('dismissed')}
-      closeLabel={t('export.dismissLabel')}
+      onDismiss={() => setDismissed('dismissed')}
+      dismissLabel={t('export.dismissLabel')}
       {...props}
     />
   );

@@ -1,6 +1,6 @@
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
 import { range } from 'es-toolkit';
-import type { ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useResolveClassNames } from 'uniwind';
@@ -9,18 +9,16 @@ import { Box } from '../box/box';
 
 const SCALLOP_RADIUS = 8;
 
-export interface ScallopedContainerProps {
-  children: ReactNode;
-  testID?: string;
-}
+/** 간격은 물결과 카드 면을 떼어 놓고 `onLayout`은 물결 폭을 재는 데 써서 받지 않는다 */
+type ScallopedContainerProps = Omit<ComponentProps<typeof Box>, 'gap' | 'onLayout'>;
 
-export function ScallopedContainer({ children, testID }: ScallopedContainerProps) {
+export function ScallopedContainer({ children, ...props }: ScallopedContainerProps) {
   const [size, handleLayout] = useLayoutSize();
   const { backgroundColor: fill } = useResolveClassNames('bg-gray-1');
   const width = size?.width ?? 0;
 
   return (
-    <Box onLayout={handleLayout} testID={testID}>
+    <Box {...props} onLayout={handleLayout}>
       {/* 폭을 재기 전에도 물결 자리를 잡아 첫 프레임 뒤에 내용이 밀리지 않게 한다 */}
       <Box style={{ height: SCALLOP_RADIUS }}>
         {width > 0 && <ScallopEdge width={width} position="top" fill={fill} />}

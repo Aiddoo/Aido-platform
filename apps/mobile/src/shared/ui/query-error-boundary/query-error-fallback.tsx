@@ -44,9 +44,8 @@ interface QueryErrorFallbackInlineProps extends Pick<BoundaryFallbackProps, 'res
   className?: string;
   style?: StyleProp<ViewStyle>;
   messageProps?: Omit<TextProps, 'children'>;
-  /** 문의하기를 함께 보일 때. 시트 안에서는 `onInquiry`로 먼저 닫고 받은 href로 간다 */
+  /** 다시 시도 아래에 문의하기를 함께 보일지 */
   hasInquiry?: boolean;
-  onInquiry?: (href: Href) => void;
 }
 
 function QueryErrorFallbackInline({
@@ -54,7 +53,6 @@ function QueryErrorFallbackInline({
   messageProps,
   reset,
   hasInquiry = false,
-  onInquiry,
   className,
   style,
 }: QueryErrorFallbackInlineProps) {
@@ -71,7 +69,7 @@ function QueryErrorFallbackInline({
       {hasInquiry ? (
         <VStack align="center" gap={2}>
           <InlineRetryButton onPress={reset} />
-          <QueryErrorActions.Inquiry onPress={onInquiry} />
+          <QueryErrorActions.Inquiry />
         </VStack>
       ) : (
         <InlineRetryButton onPress={reset} />

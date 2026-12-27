@@ -15,10 +15,7 @@ const CLOSE_HIT_SLOP = getTouchTargetInset(CLOSE_BUTTON_SIZE);
 // 매개변수 기본값에 JSX를 바로 쓰면 React Compiler가 이 컴포넌트를 건너뛴다
 const DEFAULT_IMAGE = <Alert.Indicator />;
 
-export interface InlineAlertProps extends Omit<
-  ComponentProps<typeof Alert>,
-  'children' | 'status'
-> {
+interface InlineAlertBaseProps extends Omit<ComponentProps<typeof Alert>, 'children' | 'status'> {
   status?: Exclude<ComponentProps<typeof Alert>['status'], 'success' | 'warning'>;
   /** 강조 단어가 있으면 글자 조각을 넘긴다. 한 문장 안내는 비우고 description만 쓴다 */
   title?: ReactNode;
@@ -27,14 +24,18 @@ export interface InlineAlertProps extends Omit<
   image?: ReactNode;
   /** 설명 아래 행동. 버튼 같은 눌리는 요소 */
   action?: ReactNode;
-  /** 넘기면 닫기 버튼을 뺀 자리 전체가 눌린다 */
-  onPress?: () => void;
-  pressLabel?: string;
-  /** 넘기면 닫기 버튼을 그린다 */
-  onClose?: () => void;
+  /** 넘기면 닫기 버튼을 그린다. 이 안내를 다시 보이지 않게 하는 일은 부르는 쪽이 한다 */
+  onDismiss?: () => void;
   /** 닫기 버튼 스크린 리더 이름. 기본은 "닫기" */
-  closeLabel?: string;
+  dismissLabel?: string;
 }
+
+/** `onPress`를 넘기면 닫기 버튼을 뺀 자리 전체가 눌리므로 스크린 리더 이름도 함께 받는다 */
+type InlineAlertPressProps =
+  | { onPress: () => void; pressLabel: string }
+  | { onPress?: undefined; pressLabel?: undefined };
+
+type InlineAlertProps = InlineAlertBaseProps & InlineAlertPressProps;
 
 /** 특정 버튼을 가리키는 말풍선은 `CoachmarkPopover`가 맡고 그 밖의 인라인 안내는 이 부품으로 한다 */
 export function InlineAlert({
@@ -44,8 +45,8 @@ export function InlineAlert({
   action,
   onPress,
   pressLabel,
-  onClose,
-  closeLabel,
+  onDismiss,
+  dismissLabel,
   className,
   ...props
 }: InlineAlertProps) {
@@ -90,13 +91,13 @@ export function InlineAlert({
           {contents}
         </PressableFeedback>
       )}
-      {onClose != null && (
+      {onDismiss != null && (
         <CloseButton
           variant="ghost"
           className="size-5"
           hitSlop={CLOSE_HIT_SLOP}
-          aria-label={closeLabel ?? t('actions.close')}
-          onPress={onClose}
+          aria-label={dismissLabel ?? t('actions.close')}
+          onPress={onDismiss}
         >
           <CloseIcon
             width={fontScaledSize(CLOSE_ICON_SIZE)}

@@ -18,6 +18,8 @@ import { Steps } from '@src/shared/ui';
 />
 ```
 
+두 부품 모두 바깥 `View`의 props를 그대로 받습니다(`children` 제외). `Steps.Buttons`는 폭을 재는 `onLayout`을 받지 않습니다.
+
 ## 움직임
 
 - 점 뒤 막대는 현재 단계까지 `withSpring`으로 늘어납니다. 지난 점은 `bg-white dark:bg-gray-9`, 남은 점은 `bg-gray-4`로 `withTiming` 200ms 동안 바뀝니다.

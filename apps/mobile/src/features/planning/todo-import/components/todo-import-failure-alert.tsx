@@ -27,7 +27,7 @@ const FAILURE_LABEL_KEYS = {
 
 interface TodoImportFailureAlertProps extends Omit<
   ComponentProps<typeof InlineAlert>,
-  'status' | 'title' | 'description' | 'action'
+  'status' | 'title' | 'description' | 'action' | 'onPress' | 'pressLabel'
 > {
   /** 같은 화면에 이미 새로 가져오는 버튼이 있으면 false다. 한 곳으로 가는 버튼을 두 번 두지 않는다 */
   hasSetUpAgain?: boolean;

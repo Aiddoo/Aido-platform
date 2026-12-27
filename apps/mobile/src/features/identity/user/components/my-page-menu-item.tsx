@@ -9,7 +9,7 @@ import {
 
 type MyPageMenuItemProps = Omit<
   ComponentProps<typeof SettingsListGroup.Item>,
-  'className' | 'icon' | 'isSelected'
+  'className' | 'icon' | 'right' | 'isSelected'
 > & {
   pathname: MyPageMenuPathname;
   Icon: StyledIcon;

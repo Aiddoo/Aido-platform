@@ -155,9 +155,11 @@ export function Release1190Steps() {
         </>
       ) : (
         <>
-          <Box className="items-center">
-            <Steps.Dots index={position} count={RELEASE_1_19_0_STEPS.length} />
-          </Box>
+          <Steps.Dots
+            index={position}
+            count={RELEASE_1_19_0_STEPS.length}
+            className="self-center"
+          />
 
           <Spacing size={16} />
 

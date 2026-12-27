@@ -14,6 +14,4 @@ import { DashedDivider } from '@src/shared/ui';
 
 ## Props
 
-| Prop      | 타입     | 설명                                           |
-| --------- | -------- | ---------------------------------------------- |
-| className | `string` | 여백 등 배치만 조정한다. 선 스타일은 고정이다. |
+`Box`의 props를 그대로 받는다(`children` 제외). `className`으로는 여백 등 배치만 조정한다.

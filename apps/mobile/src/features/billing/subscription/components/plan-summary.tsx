@@ -290,8 +290,8 @@ function QuotaRowLayout({ label, hint, usage, meter, refill }: QuotaRowLayoutPro
       </HStack>
       <Meter
         value={meter.used}
-        max={meter.limit}
-        size="medium"
+        maximum={meter.limit}
+        size="md"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       />

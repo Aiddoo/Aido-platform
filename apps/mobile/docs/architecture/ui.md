@@ -9,12 +9,19 @@
 - **데이터는 쓰는 컴포넌트가 조회한다.** 화면이 조회해 내리면 경계를 블록 단위로 나눌 수 없다. 지역 부속에 좁힌 값을 넘기는 것은 괜찮다(`VoiceNoteDraftList.Item`의 `note`).
 - **화면 id는 route 튜플 훅에서 읽는다**(`const [todoId] = useTodoId()`). id·search param을 Props로 내리지 않는다. 예외는 목록 행의 id다(`aido/no-route-id-props`).
 - **바깥 여백을 모른다.** 루트에 margin·`self-*`·위치·safe area를 두지 않는다. 자기 모양(`rounded-3xl bg-surface`)과 안쪽 여백만 컴포넌트 몫이고, 바깥 간격은 화면의 `Spacing`이나 화면이 원본 `className`으로 넘긴 값이다(`<UnreadNotificationCard className="mx-4 my-2" />`).
-- **입력은 `value`/`onChange`다.** 값은 모델 값이다. 누르면 시트를 열어 고르게 하는 입력도 고른 값을 `onChange`로 준다. heroui 원본을 넓힌 부품만 원본 이름을 따른다: shared `Input`·`TextArea`는 `value`/`onChange`, `Checkbox`·`Switch`·`ControlField`는 `isSelected`/`onSelectedChange`, `RadioGroup`·`Tabs`는 `value`/`onValueChange`, 시트·다이얼로그는 `isOpen`/`onOpenChange`, 비활성은 `isDisabled`다. `disabled`·`selected`·`onToggle`을 새로 만들지 않는다.
+- **입력은 `value`/`onChange`다.** 값은 모델 값이다. 누르면 시트를 열어 고르게 하는 입력도 고른 값을 `onChange`로 준다. heroui 원본을 넓힌 부품만 원본 이름을 따른다: shared `Input`·`TextArea`는 `value`/`onChange`, `Checkbox`·`Switch`·`ControlField`는 `isSelected`/`onSelectedChange`, `RadioGroup`·`Tabs`는 `value`/`onValueChange`, 시트·다이얼로그는 `isOpen`/`onOpenChange`, 비활성은 `isDisabled`, 범위는 `minimum`/`maximum`이다. `disabled`·`selected`·`onToggle`을 새로 만들지 않는다.
 - **목록은 `filters`·`orderBy`·`limit`를 받는다.** 타입은 모델의 `Filter{X}`·`OrderBy{X}`이고 거르기·정렬은 쿼리 `select`가 한다([data](./data.md#흐름-mapper--캐시--select--view-model)). 거르기·정렬을 바꿀 곳이 생긴 목록만 연다(`CategoryPickForm`의 `filters`). 쓰는 화면이 하나인 목록은 인자 없이 자기 조회를 부른다(`CategoryList`, `SuggestionsList`).
 - **누름을 스스로 처리하는 부품도 받은 `onPress`를 이어 부른다.** `Popover.Trigger asChild`·`Link asChild`·코치마크가 자식에 `onPress`를 넣는다. 나머지 props를 펼친 뒤 `onPress`를 덮으면 그 누름이 조용히 사라지므로, `onPress`를 꺼내 자기 동작 뒤에 부른다(`aido/forward-on-press`).
-- **받지 않는 것.** 폼(`form`·`control`, [forms](./forms.md)), 단계(`stepper`), 내비게이션 객체, 화면 하나만 쓰는 boolean 모드. 자리는 같고 구현이 갈리면 `mode` 대신 컴포넌트를 prop으로 넘긴다(`fallback={VoiceNoteResult.Error}`).
+- **속을 열지 않고 이름과 props만으로 바르게 쓸 수 있어야 한다.** 쓰는 쪽 코드 두세 줄을 먼저 적고 그 모양이 되게 만든다.
+  - 부품이 스스로 알 수 있는 값은 받지 않는다. `CoachmarkPopover`는 대상의 ref를 받지 않고 `shouldWaitUntilOnScreen`이면 스스로 잰다.
+  - 다시 쓰는 부품은 값과 이벤트만 알고 route·쿼리·업무를 모른다. 기능 컴포넌트가 읽어서 넣는다.
+  - 함께만 뜻이 있는 props는 유니온으로 묶는다. `InlineAlert`는 `onPress`를 넘기면 `pressLabel`이 필수다.
+  - 넣는 자리(slot)가 셋을 넘으면 조각을 조합한다. 수를 줄이려고 객체 하나에 몰거나 context로 숨기지 않는다.
+  - `asChild`·`data-slot` 같은 웹 전용 길과 지금 쓰지 않는 props를 두지 않는다.
+- **닫는 이벤트의 이름은 셋이다.** 시트·팝오버 같은 그릇은 `isOpen`/`onOpenChange`, 그 내용이 그릇을 닫아 달라고 할 때는 `onClose`, 안내를 다시 보이지 않게 하는 것은 `onDismiss`다. 시트가 닫히는 때를 더 나누는 `onCloseStart`·`onDismissRequest`는 시트 부품만 쓴다([BottomSheet](../../src/shared/ui/bottom-sheet/bottom-sheet.md#props)).
+- **받지 않는 것.** 폼(`form`·`control`, [forms](./forms.md)), 단계(`stepper`), 내비게이션 객체, 화면 하나만 쓰는 boolean 모드. 컴포넌트를 prop으로 넘기는 것은 경계의 `fallback={VoiceNoteResult.Error}`와 크기·색을 부품이 정하는 `Icon`뿐이다. 다른 자리는 그린 것(`ReactNode`)이나 자식 함수로 받는다.
 - **원본을 확장하면 원본 Props를 지킨다.** `interface XProps extends Omit<ComponentProps<typeof X>, …>`로 적고 남은 Props는 `...props`로 원본에 넘긴다. 직접 구현하는 prop만 `Omit`하고 `className`·`style`·`testID`·접근성 prop·`hitSlop`은 남긴다. Props는 `interface`이고 더할 것 없는 별칭만 `type`이다. `ReturnType<typeof useX>`로 만들지 않는다.
-- 레이아웃 원시(`Box`·`HStack`·`VStack`·`Flex`)를 감쌀 때는 `ComponentProps<typeof Box>`를 펼치지 않고 쓰는 prop(`children`, `className`, 필요한 접근성 prop)만 적는다.
+- 레이아웃 원시(`Box`·`HStack`·`VStack`·`Flex`)를 감싼 `shared/ui` 부품도 가장 바깥 요소의 Props를 연다. 막아야 하면 까닭을 그 부품의 `.md`에 한 줄 적는다. 기능 컴포넌트는 펼치지 않고 쓰는 prop(`children`, `className`, 필요한 접근성 prop)만 적는다.
 - 래퍼는 자기 일(단위·포맷·도메인 문구·저장)이 있을 때만 만든다. 없으면 원본을 쓴다.
 
 ```tsx

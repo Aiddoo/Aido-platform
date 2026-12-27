@@ -84,8 +84,8 @@ function ReorderCoachmarkAlert({
         />
       }
       description={t(`reorderCoachmark.${kind}`)}
-      onClose={() => setIsVisible(false)}
-      closeLabel={t('reorderCoachmark.dismiss')}
+      onDismiss={() => setIsVisible(false)}
+      dismissLabel={t('reorderCoachmark.dismiss')}
     />
   );
 }

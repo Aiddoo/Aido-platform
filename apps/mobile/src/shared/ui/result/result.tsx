@@ -23,7 +23,8 @@ export function Result({
   offsetTop = 0,
   tone = 'neutral',
   className,
-  testID,
+  style,
+  ...props
 }: ResultProps) {
   const screenOffset = useScreenOffset(offsetTop);
   const isInline = placement === 'inline';
@@ -32,9 +33,9 @@ export function Result({
   return (
     <VStack
       align="center"
-      testID={testID}
+      {...props}
       className={cn('px-6 pb-5', isInline && 'pt-5', className)}
-      style={!isInline && { paddingTop: screenOffset }}
+      style={[!isInline && { paddingTop: screenOffset }, style]}
     >
       <Mascot pose={pose} className={cn('h-28', isInline && 'h-20')} />
       <Spacing size={16} />

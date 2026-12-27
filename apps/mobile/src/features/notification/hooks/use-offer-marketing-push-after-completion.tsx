@@ -159,13 +159,9 @@ function useOpenMarketingPushOffer() {
       ({ isOpen, close, unmount }) => (
         <MarketingPushOptInBottomSheet
           isOpen={isOpen}
-          onOpenChange={(open) => {
-            if (!open) {
-              close('dismiss');
-            }
-          }}
-          onExit={unmount}
+          onOpenChange={unmount}
           onAgree={() => close('agree')}
+          onDecline={() => close('dismiss')}
         />
       ),
       { dismissedValue: null },
@@ -190,18 +186,20 @@ function useOpenMarketingPushOffer() {
   };
 }
 
-interface MarketingPushOptInBottomSheetProps extends Omit<
+interface MarketingPushOptInBottomSheetProps extends Pick<
   ComponentProps<typeof ModalBottomSheet>,
-  'children' | 'footer'
+  'isOpen' | 'onOpenChange'
 > {
   /** 서버가 동의를 기록한 뒤 불린다 */
   onAgree: () => void;
+  /** "나중에"를 누르거나 답하지 않고 시트를 닫기 시작할 때 불린다 */
+  onDecline: () => void;
 }
 
 // 정보통신망법 opt-in이라 서버 동의 기록이 성공한 뒤에만 닫는다. 실패하면 토스트로 알리고 시트를 둔다
 function MarketingPushOptInBottomSheet({
   onAgree,
-  onOpenChange,
+  onDecline,
   ...sheetProps
 }: MarketingPushOptInBottomSheetProps) {
   const { t } = useTranslation('notification');
@@ -210,17 +208,13 @@ function MarketingPushOptInBottomSheet({
   return (
     <ModalBottomSheet
       {...sheetProps}
-      onOpenChange={onOpenChange}
+      onCloseStart={onDecline}
       // 동의를 기록하는 동안 닫으면 결과를 알 수 없어 막는다
       isDismissible={!agree.isPending}
       footer={
         <ButtonGroup
           secondary={
-            <Button
-              variant="tertiary"
-              isDisabled={agree.isPending}
-              onPress={() => onOpenChange(false)}
-            >
+            <Button variant="tertiary" isDisabled={agree.isPending} onPress={onDecline}>
               {t('marketingOptIn.later')}
             </Button>
           }

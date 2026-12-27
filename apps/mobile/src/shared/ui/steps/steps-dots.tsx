@@ -1,5 +1,6 @@
 import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion-enabled';
 import { range } from 'es-toolkit';
+import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   clamp,
@@ -16,7 +17,7 @@ const DOT_SPACING = 20;
 const BAR_PADDING = 20;
 const BAR_HEIGHT = DOT_SIZE + BAR_PADDING;
 
-interface StepsDotsProps {
+interface StepsDotsProps extends Omit<ComponentProps<typeof View>, 'children'> {
   index: number;
   count: number;
   /** 손가락을 따라 움직이는 장 위치(0부터, 소수). 주면 넘기는 동안 막대·점이 UI 스레드에서 바로 따라온다 */
@@ -73,7 +74,14 @@ function StepsDot({
   return <Animated.View style={[styles.dot, animatedStyle]} />;
 }
 
-export function StepsDots({ index, count, progress, tone = 'default' }: StepsDotsProps) {
+export function StepsDots({
+  index,
+  count,
+  progress,
+  tone = 'default',
+  style,
+  ...props
+}: StepsDotsProps) {
   const isReducedMotion = useIsReduceMotionEnabled();
   const toneClassNames = STEPS_DOTS_TONE_CLASS_NAMES[tone];
   const passedColor = useBackgroundColor(toneClassNames.passed);
@@ -91,7 +99,8 @@ export function StepsDots({ index, count, progress, tone = 'default' }: StepsDot
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={styles.row}
+      {...props}
+      style={[styles.row, style]}
     >
       <Animated.View style={[styles.bar, { backgroundColor: barColor }, barStyle]} />
       {range(count).map((dotIndex) => (

@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { useResolveClassNames } from 'uniwind';
 
@@ -21,14 +22,11 @@ const BARCODE = BARCODE_BAR_WIDTHS.reduce(
   { pathData: '', x: 0 },
 );
 const BARCODE_WIDTH = BARCODE.x - BAR_GAP;
+const BARCODE_HEIGHT = 32;
 
-interface BarcodeProps {
-  /** 막대 높이(pt) */
-  height?: number;
-  className?: string;
-}
+type BarcodeProps = Omit<ComponentProps<typeof HStack>, 'children'>;
 
-export function Barcode({ height = 32, className }: BarcodeProps) {
+export function Barcode(props: BarcodeProps) {
   const { backgroundColor: fill } = useResolveClassNames('bg-gray-7');
 
   return (
@@ -36,11 +34,11 @@ export function Barcode({ height = 32, className }: BarcodeProps) {
       justify="center"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      className={className}
+      {...props}
     >
       <Svg
         width={BARCODE_WIDTH}
-        height={height}
+        height={BARCODE_HEIGHT}
         viewBox={`0 0 ${BARCODE_WIDTH} 1`}
         preserveAspectRatio="none"
       >

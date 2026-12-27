@@ -102,8 +102,8 @@ export function TodoImportEntryNotice(props: TodoImportEntryNoticeProps) {
       description={t('entry.feedDescription')}
       onPress={handleOpenPress}
       pressLabel={t('entry.feedOpenLabel')}
-      onClose={dismiss}
-      closeLabel={t('entry.feedDismissLabel')}
+      onDismiss={dismiss}
+      dismissLabel={t('entry.feedDismissLabel')}
       {...props}
     />
   );

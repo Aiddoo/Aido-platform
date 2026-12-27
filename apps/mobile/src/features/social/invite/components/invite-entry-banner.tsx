@@ -51,8 +51,8 @@ export function InviteEntryBanner({
           {t('entry.inviteFriends')}
         </Button>
       }
-      onClose={() => setDismissedOn(todayKey)}
-      closeLabel={t('entry.allDoneDismiss')}
+      onDismiss={() => setDismissedOn(todayKey)}
+      dismissLabel={t('entry.allDoneDismiss')}
       {...props}
     />
   );

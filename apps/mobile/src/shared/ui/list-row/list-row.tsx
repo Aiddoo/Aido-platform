@@ -6,7 +6,6 @@ import type { ViewProps } from 'react-native';
 import type { VariantProps } from 'tailwind-variants';
 
 import { Box } from '../box/box';
-import { HStack } from '../h-stack/h-stack';
 import { ListRowTexts } from './list-row-texts';
 
 const listRowVariants = tv({
@@ -54,26 +53,36 @@ export function ListRow({
   className,
   ...props
 }: ListRowProps) {
-  const row = (
-    <HStack
-      align="center"
-      gap={12}
-      className={cn(listRowVariants({ verticalPadding, horizontalPadding, isDisabled }), className)}
-      {...props}
-    >
+  const rowClassName = cn(
+    'flex-row items-center gap-3',
+    listRowVariants({ verticalPadding, horizontalPadding, isDisabled }),
+    className,
+  );
+  const columns = (
+    <>
       {left && <Box className={cn(leftAlignment === 'top' && 'self-start')}>{left}</Box>}
       <Box className="flex-1">{contents}</Box>
       {right && <Box>{right}</Box>}
-    </HStack>
+    </>
   );
 
   if (onPress == null) {
-    return row;
+    return (
+      <Box className={rowClassName} {...props}>
+        {columns}
+      </Box>
+    );
   }
 
   return (
-    <PressableFeedback accessibilityRole="button" isDisabled={isDisabled} onPress={onPress}>
-      {row}
+    <PressableFeedback
+      accessibilityRole="button"
+      isDisabled={isDisabled}
+      onPress={onPress}
+      className={rowClassName}
+      {...props}
+    >
+      {columns}
     </PressableFeedback>
   );
 }

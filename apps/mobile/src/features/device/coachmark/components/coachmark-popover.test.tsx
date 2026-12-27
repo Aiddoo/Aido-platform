@@ -17,7 +17,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { noop } from 'es-toolkit';
 import { useIsFocused } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
-import { type ComponentRef, createRef, useEffect } from 'react';
+import { useEffect } from 'react';
 import { Keyboard, type KeyboardEvent, View } from 'react-native';
 
 import { createCoachmarkStorage } from '../__tests__/coachmark.fixtures';
@@ -405,20 +405,17 @@ describe('CoachmarkPopover', () => {
       const httpClient = createHttpClientStub();
       httpClient.get.mockResolvedValue(ok(createCurrentUserDto()));
       const analytics = createAnalyticsStub();
-      const targetRef = createRef<ComponentRef<typeof View>>();
 
       await renderScreen(
-        <View ref={targetRef}>
-          <CoachmarkPopover
-            kind="ai-feature-update"
-            title="안내 제목"
-            description="안내 설명"
-            onScreenTargetRef={targetRef}
-            isPassThrough
-          >
-            <PressableFeedback testID="target" />
-          </CoachmarkPopover>
-        </View>,
+        <CoachmarkPopover
+          kind="ai-feature-update"
+          title="안내 제목"
+          description="안내 설명"
+          shouldWaitUntilOnScreen
+          isPassThrough
+        >
+          <PressableFeedback testID="target" />
+        </CoachmarkPopover>,
         { di: createTestDi({ ports: { httpClient, analytics } }) },
       );
 

@@ -4,7 +4,7 @@ import { useState, type ComponentProps } from 'react';
 
 export interface PasswordInputProps extends Omit<
   ComponentProps<typeof Input>,
-  'secureTextEntry' | 'rightContent'
+  'secureTextEntry' | 'right'
 > {}
 
 export function PasswordInput(props: PasswordInputProps) {
@@ -16,7 +16,7 @@ export function PasswordInput(props: PasswordInputProps) {
       autoCapitalize="none"
       autoCorrect={false}
       secureTextEntry={isSecure}
-      rightContent={
+      right={
         <IconButton
           accessibilityLabel={t(isSecure ? 'forms.showPassword' : 'forms.hidePassword')}
           icon={

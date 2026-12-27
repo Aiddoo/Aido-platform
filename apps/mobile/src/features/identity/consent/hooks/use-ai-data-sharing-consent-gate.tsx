@@ -89,7 +89,7 @@ export function useAiDataSharingConsentGate({
       footer: (close) => (
         <AiConsentPrompt.Actions onAgree={() => close(true)} onLater={() => close(false)} />
       ),
-      dismissValue: false,
+      dismissedValue: false,
     }).then((answer) => {
       pendingAgreementRef.current = null;
       if (answer === false) {

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import type { ViewProps } from 'react-native';
 
-export interface ResultProps {
+import type { VStackProps } from '../v-stack/v-stack.types';
+
+export interface ResultProps extends Omit<VStackProps, 'children'> {
   title: string;
   /** 제목만으로 알 수 없는 사실이 있을 때만 준다 */
   description?: string;
@@ -15,6 +16,4 @@ export interface ResultProps {
   offsetTop?: number;
   /** 하늘처럼 늘 어두운 배경 위에서는 `onSky` */
   tone?: 'neutral' | 'onSky';
-  className?: string;
-  testID?: ViewProps['testID'];
 }

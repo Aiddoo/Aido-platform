@@ -3,10 +3,13 @@ import { useTranslation } from '@src/shared/i18n';
 import { InlineAlert, WhatsNewDuoIcon } from '@src/shared/ui';
 import type { ComponentProps } from 'react';
 
-type WhatsNewEntryNoticeProps = Omit<
+interface WhatsNewEntryNoticeProps extends Pick<
   ComponentProps<typeof InlineAlert>,
-  'image' | 'title' | 'description' | 'pressLabel' | 'closeLabel'
->;
+  'className' | 'testID'
+> {
+  onPress: () => void;
+  onDismiss: () => void;
+}
 
 export function WhatsNewEntryNotice(props: WhatsNewEntryNoticeProps) {
   const { t } = useTranslation('whatsNew');
@@ -24,7 +27,7 @@ export function WhatsNewEntryNotice(props: WhatsNewEntryNoticeProps) {
       title={t('entry.feedTitle')}
       description={t('entry.feedDescription')}
       pressLabel={t('entry.openLabel')}
-      closeLabel={t('entry.dismissLabel')}
+      dismissLabel={t('entry.dismissLabel')}
       {...props}
     />
   );
