@@ -203,7 +203,7 @@ interface UseIsCoachmarkSettledOptions {
   onScreenTargetRef?: RefObject<ComponentRef<typeof View> | null>;
 }
 
-// 다시 가려지거나 키보드가 움직이거나 `restartKey`가 바뀌면 시트·대상이 움직이므로 처음부터 기다린다
+// 다시 가려지거나 키보드가 움직이거나 창을 돌리고 접거나 `restartKey`가 바뀌면 시트·대상이 움직이므로 처음부터 기다린다
 function useIsCoachmarkSettled({
   isVisible,
   restartKey,
@@ -211,7 +211,7 @@ function useIsCoachmarkSettled({
 }: UseIsCoachmarkSettledOptions) {
   const [keyboardMoveCount, setKeyboardMoveCount] = useState(0);
   const [isSettled, setIsSettled] = useState(false);
-  const { height: windowHeight } = useAppWindow();
+  const { width: windowWidth, height: windowHeight } = useAppWindow();
   // 탭 화면의 아래 안전 영역에는 떠 있는 탭 막대가 들어 있어 막대에 가린 대상도 화면 밖으로 본다
   const safeAreaInsets = useSafeAreaInsets();
 
@@ -258,7 +258,7 @@ function useIsCoachmarkSettled({
       clearTimeout(timer);
       setIsSettled(false);
     };
-  }, [isVisible, keyboardMoveCount, restartKey]);
+  }, [isVisible, keyboardMoveCount, windowWidth, windowHeight, restartKey]);
 
   return isVisible && isSettled;
 }
