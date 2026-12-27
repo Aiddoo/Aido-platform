@@ -117,8 +117,9 @@ export function useVoiceNoteRecording({
   const intake = useRecordingIntake({
     accountId,
     baseNote,
+    // 소리는 앱이 뒤로 간 뒤에 온다. Android는 뒤에서 JS 타이머를 멈춰, 미루면 그대로 끈 앱에 소리 기록이 남지 않는다
     onRecordingSaved: () => {
-      persistRef.current('later');
+      persistRef.current('now');
     },
   });
   const isUnmountedRef = useIsUnmountedRef();

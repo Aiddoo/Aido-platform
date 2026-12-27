@@ -207,6 +207,7 @@ function SubTodoTitlesInputItem({
   const { fontScale } = useFontScale();
   const [isFocused, setIsFocused] = useState(false);
   const canRemove = !isNewRow && isFocused;
+  const lineInset = getFirstLineInset(ROW_HEIGHT_PT, getTextMetrics('b3', fontScale).lineHeight);
 
   return (
     <Box>
@@ -229,15 +230,7 @@ function SubTodoTitlesInputItem({
             <TodoStamp size="sm" isDone={false} />
           )}
         </Box>
-        <Box
-          flex={1}
-          style={{
-            paddingVertical: getFirstLineInset(
-              ROW_HEIGHT_PT,
-              getTextMetrics('b3', fontScale).lineHeight,
-            ),
-          }}
-        >
+        <Box flex={1}>
           <TextArea
             ref={ref}
             variant="row"
@@ -259,6 +252,8 @@ function SubTodoTitlesInputItem({
                 onEmptyBackspace();
               }
             }}
+            // 여백을 글 칸에 줘야 여백을 눌러도 키보드가 뜬다
+            style={{ paddingTop: lineInset, paddingBottom: lineInset }}
             testID={`todo-add-sub-todo-input-${position}`}
           />
         </Box>

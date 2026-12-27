@@ -253,6 +253,25 @@ describe('useVoiceNoteRecording', () => {
     expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, draftId)?.recordings).toHaveLength(1);
   });
 
+  it('멈춘 뒤 온 소리는 타이머를 기다리지 않고 초안에 적어, 뒤로 간 앱이 꺼져도 남는다', async () => {
+    // Given
+    const files = createLocalFileSystemFake();
+    const uri = files.addFile(RECORDING_DIRECTORY, 'recording_a.wav');
+    const { speechRecognizer, di } = await renderRecording({ files });
+    await start(speechRecognizer);
+    await act(async () => speechRecognizer.emit({ type: 'recording-started', uri }));
+    await say(speechRecognizer, '첫 문장.');
+    await userEvent.press(screen.getByRole('button', { name: 'pause' }));
+
+    // When
+    jest.clearAllTimers();
+    await act(async () => speechRecognizer.emit({ type: 'recording-saved', uri }));
+
+    // Then
+    const draftId = screen.getByTestId('draft-id').props.children;
+    expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, draftId)?.recordings).toHaveLength(1);
+  });
+
   it('끝낼 때 인식기가 final 대신 client로 답해도 듣던 글자까지 초안에 남겨 넘긴다', async () => {
     // Given
     const user = userEvent.setup();

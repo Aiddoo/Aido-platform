@@ -3,7 +3,7 @@ import type { TextInputInstance, TextInputProps } from 'react-native';
 
 import type { TextRange } from '../text-highlighter/text-highlighter.geometry';
 
-export type TextAreaVariant = 'filled' | 'plain' | 'title' | 'row';
+type TextAreaVariant = 'filled' | 'title' | 'row';
 
 export interface TextAreaProps extends Omit<
   TextInputProps,
@@ -23,6 +23,5 @@ export interface TextAreaProps extends Omit<
   shouldPreserveErrorSpace?: boolean;
   /** 형광펜처럼 바탕을 칠할 글의 자리. 앞에서부터 겹치지 않게 준다. 여백이 없는 `title`에서 쓴다 */
   highlights?: readonly TextRange[];
-  shouldGrowWithContent?: boolean;
   className?: string;
 }

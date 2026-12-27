@@ -83,35 +83,37 @@ export function TodoCommentPane({ titleBar }: TodoCommentPaneProps) {
       {titleBar}
 
       <TodoAvailabilityGuard fallback={<TodoDetailSummary.Unavailable />}>
-        <TodoCommentKeyboardGesture>
+        <Box flex={1} testID="todo-comment-threads">
           {/* 본문·댓글·작성 바를 기다리는 경계는 하나다. 여럿이 함께 기다리면 React 19가 서로의 재시도를 번갈아 그려 응답 전까지 렌더가 끝나지 않는다 */}
           <QueryErrorBoundary resetKeys={[todoId]} fallback={QueryErrorFallback}>
             <Suspense fallback={<TodoCommentPane.Loading />}>
-              {/* 목록 머리가 본문(상세)을 함께 그린다. 상세 오류는 이 경계의 fallback 머리가 다시 던져 칸 경계가 받고, 다시 시도 범위는 칸과 함께 쓴다 */}
-              <QueryErrorBoundary
-                resetKeys={[todoId, sort, comment]}
-                resetScope="parent"
-                fallback={TodoCommentPane.CommentsError}
-              >
-                <TodoCommentThreadList
-                  header={
-                    <>
-                      <Box className="px-4 py-4">
-                        <TodoDetailSummary />
-                      </Box>
-                      <Separator />
-                      <TodoCommentToolbar />
-                    </>
-                  }
-                />
-              </QueryErrorBoundary>
+              <TodoCommentKeyboardGesture>
+                {/* 목록 머리가 본문(상세)을 함께 그린다. 상세 오류는 이 경계의 fallback 머리가 다시 던져 칸 경계가 받고, 다시 시도 범위는 칸과 함께 쓴다 */}
+                <QueryErrorBoundary
+                  resetKeys={[todoId, sort, comment]}
+                  resetScope="parent"
+                  fallback={TodoCommentPane.CommentsError}
+                >
+                  <TodoCommentThreadList
+                    header={
+                      <>
+                        <Box className="px-4 py-4">
+                          <TodoDetailSummary />
+                        </Box>
+                        <Separator />
+                        <TodoCommentToolbar />
+                      </>
+                    }
+                  />
+                </QueryErrorBoundary>
+              </TodoCommentKeyboardGesture>
 
               <TodoCommentComposerBar />
             </Suspense>
           </QueryErrorBoundary>
 
           <TodoCommentHeartFlight />
-        </TodoCommentKeyboardGesture>
+        </Box>
       </TodoAvailabilityGuard>
     </TodoCommentSession>
   );
@@ -205,16 +207,14 @@ function TodoAvailabilityGuard({ fallback, children }: TodoAvailabilityGuardProp
   return children;
 }
 
-/** 목록과 작성 바를 함께 감싸 Android에서 키보드를 손가락으로 끌어 내리게 한다 */
+/** Android에서 목록을 끌어 키보드를 내린다. 작성 바까지 감싸면 긴 글을 스크롤할 때 키보드가 내려간다 */
 function TodoCommentKeyboardGesture({ children }: PropsWithChildren) {
   return (
     <KeyboardGestureArea
       style={styles.gestureArea}
       textInputNativeID={TODO_COMMENT_INPUT_NATIVE_ID}
     >
-      <Box flex={1} testID="todo-comment-threads">
-        {children}
-      </Box>
+      {children}
     </KeyboardGestureArea>
   );
 }

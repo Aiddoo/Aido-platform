@@ -23,7 +23,10 @@ import { noop, TimeoutError as WaitTimeoutError, withTimeout } from 'es-toolkit'
 import { match } from 'ts-pattern';
 
 import { NOTIFICATION_LOG_EVENT } from '../constants/notification-log-events';
-import { TODO_REMINDER_DETAILS_WAIT_MS } from '../constants/notification.constants';
+import {
+  TODO_REMINDER_DETAILS_WAIT_MS,
+  TODO_REMINDER_RECONNECT_WAIT_MS,
+} from '../constants/notification.constants';
 import { getTodoReminderActionFailure } from '../domains/notification.error';
 import type {
   TodoReminderActionOutcome,
@@ -57,9 +60,13 @@ export function useRunTodoReminderAction(): (request: TodoReminderActionRequest)
     isSameSession: () => boolean,
   ): Promise<TodoReminderActionResult> => {
     // 화면이 먼저 연 같은 상세 조회가 오프라인에 멈춰 있으면 networkMode로도 풀리지 않고 그 조회에 합류해
-    // 연결되는 순간 완료가 나간다. 오프라인이면 기다리지 않고, 오프라인을 늦게 아는 콜드 스타트는 제한 시간에 끝낸다
-    if (!onlineManager.isOnline()) {
+    // 연결되는 순간 완료가 나간다. 오프라인이면 짧게만 기다리고, 오프라인을 늦게 아는 콜드 스타트는 제한 시간에 끝낸다
+    if (!(await waitUntilOnline(TODO_REMINDER_RECONNECT_WAIT_MS))) {
       return { outcome: 'failed', notice: 'network' };
+    }
+    // 연결을 기다리는 사이 로그아웃했거나 계정이 바뀌었으면 다음 계정으로 상세도 받지 않는다
+    if (!isSameSession()) {
+      return { outcome: 'failed', notice: null };
     }
     // 다른 기기에서 끝냈을 수 있어 캐시가 아닌 서버 값으로 정한다. 방금 연 할 일 화면과 같은 조회라 요청은 하나다
     const details = await withTimeout(
@@ -77,7 +84,7 @@ export function useRunTodoReminderAction(): (request: TodoReminderActionRequest)
     if (typeof details === 'string') {
       return { outcome: 'failed', notice: details };
     }
-    // 상세를 기다리는 사이 로그아웃했거나 계정이 바뀌었으면 다음 계정으로 완료를 보내지 않는다. 결과는 부르는 쪽이 버린다
+    // 상세를 받는 사이 바뀌었어도 다음 계정으로 완료를 보내지 않는다. 결과는 부르는 쪽이 버린다
     if (!isSameSession()) {
       return { outcome: 'failed', notice: null };
     }
@@ -178,6 +185,26 @@ function useCompleteRemindedTodoMutationOptions() {
                 (errorFeedback.isHandledByFeature?.(error) ?? false),
             },
     },
+  });
+}
+
+async function waitUntilOnline(timeoutMs: number): Promise<boolean> {
+  if (onlineManager.isOnline()) {
+    return true;
+  }
+
+  return new Promise((resolve) => {
+    const finish = (isOnline: boolean) => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve(isOnline);
+    };
+    const unsubscribe = onlineManager.subscribe((isOnline) => {
+      if (isOnline) {
+        finish(true);
+      }
+    });
+    const timer = setTimeout(() => finish(false), timeoutMs);
   });
 }
 

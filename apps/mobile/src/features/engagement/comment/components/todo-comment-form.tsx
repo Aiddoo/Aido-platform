@@ -9,11 +9,14 @@ import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import { resolveValidationMessage } from '@src/shared/i18n/validation-message';
+import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import {
   Box,
   Button,
   CheckIcon,
   CloseIcon,
+  getFirstLineInset,
+  getTextMetrics,
   HStack,
   ArrowUpIcon,
   Text,
@@ -26,7 +29,7 @@ import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { CloseButton } from 'heroui-native';
-import { type ComponentProps, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useFieldArray, useFormState, useWatch } from 'react-hook-form';
 import { ScrollView } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
@@ -72,14 +75,11 @@ import { TodoCommentAuthorAvatar } from './todo-comment-author-avatar';
 
 const SEND_ICON_SIZE = 18;
 const CLOSE_ICON_SIZE = 16;
-
-type TodoCommentFormProps = Omit<
-  ComponentProps<typeof ScrollView>,
-  'children' | 'keyboardShouldPersistTaps' | 'nestedScrollEnabled'
->;
+/** 보내기 버튼과 같은 높이 */
+const FIELD_ROW_HEIGHT_PT = 44;
 
 /** 모드(새 댓글·답글·수정)와 입력값은 화면이 소유한 폼에 있고, 이 컴포넌트는 필요한 필드만 구독한다 */
-export function TodoCommentForm({ style, ...scrollViewProps }: TodoCommentFormProps) {
+export function TodoCommentForm() {
   const [todoId] = useTodoId();
   const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
   const { height: viewportHeight } = useAppWindow();
@@ -132,26 +132,29 @@ export function TodoCommentForm({ style, ...scrollViewProps }: TodoCommentFormPr
   );
 
   return (
-    <ScrollView
-      {...scrollViewProps}
-      style={[{ maxHeight: getCommentFormMaxHeight(viewportHeight) }, style]}
-      keyboardShouldPersistTaps="always"
-      nestedScrollEnabled
-      showsVerticalScrollIndicator={fields.length > 2}
-    >
+    <>
       <TodoCommentDraftAutosave
         userId={user.id}
         mode={mode}
         restoreItems={replace}
         key={createTodoCommentDraftKey({ userId: user.id, todoId, mode }).id}
       />
-      <VStack className="rounded-3xl bg-surface">
+      <VStack
+        className="rounded-3xl bg-surface"
+        style={{ maxHeight: getCommentFormMaxHeight(viewportHeight) }}
+      >
         <ReplyTarget />
-        <HStack gap={10} align="end" className="min-w-0 py-1.5 ps-3 pe-1.5">
+        <HStack gap={10} align="end" className="min-w-0 shrink py-1.5 ps-3 pe-1.5">
           <Box className="self-start pt-2">
             <TodoCommentAuthorAvatar author={user} size="sm" />
           </Box>
-          <VStack flex={1} className="min-w-0">
+          {/* 글만 스크롤해 긴 글에서도 보내기 버튼이 보인다 */}
+          <ScrollView
+            className="min-w-0 flex-1 self-stretch"
+            keyboardShouldPersistTaps="always"
+            nestedScrollEnabled
+            showsVerticalScrollIndicator={fields.length > 2}
+          >
             {fields.map((field, index) => (
               <HStack key={field.id} gap={4} align="start" className="min-w-0">
                 <Box flex={1} className="min-w-0">
@@ -183,11 +186,11 @@ export function TodoCommentForm({ style, ...scrollViewProps }: TodoCommentFormPr
                 }}
               />
             )}
-          </VStack>
+          </ScrollView>
           <SubmitButton />
         </HStack>
       </VStack>
-    </ScrollView>
+    </>
   );
 }
 
@@ -394,6 +397,11 @@ function CommentField({
   const { control } = useTodoCommentForm();
   const mode = useWatch({ control, name: 'mode' });
   const isSubmitting = useIsTodoCommentSubmitting();
+  const { fontScale } = useFontScale();
+  const lineInset = getFirstLineInset(
+    FIELD_ROW_HEIGHT_PT,
+    getTextMetrics('b3', fontScale).lineHeight,
+  );
 
   return (
     <Controller
@@ -410,21 +418,20 @@ function CommentField({
           onFocus={onFocus}
           isDisabled={isSubmitting}
           isInvalid={error != null}
-          variant="plain"
+          variant="row"
           shouldPreserveErrorSpace={false}
           errorMessage={resolveValidationMessage(error, {
             default: 'comment.required',
             byType: { too_big: 'comment.tooLong' },
           })}
-          shouldGrowWithContent
           placeholder={match({ isChain: index > 0, type: mode.type })
             .with({ isChain: true }, () => t('form.chainPlaceholder'))
             .with({ type: 'edit' }, () => t('input.editPlaceholder'))
             .with({ type: 'reply' }, () => t('input.replyPlaceholder'))
             .otherwise(() => t('input.placeholder'))}
           accessibilityLabel={t('form.inputLabel', { index: index + 1, count: fieldCount })}
-          // 네 줄까지 커지고 그 뒤로는 안에서 스크롤한다
-          className="max-h-28 min-h-11"
+          // 여백을 글 칸에 줘야 여백을 눌러도 키보드가 뜬다
+          style={{ paddingTop: lineInset, paddingBottom: lineInset }}
         />
       )}
     />
