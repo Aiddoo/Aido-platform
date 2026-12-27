@@ -4,6 +4,7 @@ import { datetimeSchema, nullableDatetimeSchema } from "../../../common/datetime
 import { entityIdSchema } from "../../../common/entity-id.js";
 import { USER_TAG_LENGTH } from "../../../vocabulary/follow.constants.js";
 import { TODO_COMMENT_LIMITS } from "../../../vocabulary/todo-comment.constants.js";
+import { todoPreferenceFields } from "../../todo/v1/todo.common.js";
 import { friendTodoSchema } from "../../todo/v1/todo.response.js";
 
 export const todoCommentAuthorSchema = z
@@ -238,7 +239,10 @@ export const todoConversationResponseSchema = z
 
 export const todoDetailsResponseSchema = z
   .object({
-    todo: friendTodoSchema.meta({ description: "댓글 화면에 표시할 할 일" }),
+    todo: friendTodoSchema.extend(todoPreferenceFields).meta({
+      description: "댓글 화면에 표시할 할 일. priority·reminderMinutes는 주인에게만 준다",
+      example: friendTodoSchema.meta()?.example,
+    }),
     owner: todoCommentAuthorSchema
       .omit({ isTodoOwner: true })
       .meta({ description: "할 일 작성자" }),

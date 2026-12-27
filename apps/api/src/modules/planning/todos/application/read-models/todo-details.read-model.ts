@@ -1,4 +1,4 @@
-import type { FriendTodoReadModel } from "./todo.read-model.js";
+import type { FriendTodoReadModel, TodoPreferencesReadModel } from "./todo.read-model.js";
 
 export interface TodoAccessReadModel {
   readonly ownerId: string;
@@ -8,5 +8,6 @@ export interface TodoAccessReadModel {
 
 export interface TodoDetailsReadModel {
   readonly todo: FriendTodoReadModel;
+  readonly preferences: TodoPreferencesReadModel;
   readonly viewCount: number;
 }

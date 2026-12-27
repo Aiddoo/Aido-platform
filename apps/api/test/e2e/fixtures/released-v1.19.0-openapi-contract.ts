@@ -6,6 +6,10 @@
 export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
   releasedClientVersion: "1.19.0",
   sourceCommit: "a1cacbf6f6f73e6e56c0b340b9d32eb938ba28d2",
+  /** 2.0.0: TodoDetailsResponseDto의 todo에 선택 칸 priority·reminderMinutes만 추가하고 할 일 주인에게만 보낸다. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/engagement/todo-comments.e2e-spec.ts가 친구 응답에 두 키가 없음을 증명한다. */
+  preTodoDetailsPreferencesSchemasFingerprint: {
+    TodoDetailsResponseDto: "e0de0f5509658f9549bd7e1125de1341de232a4705cf6ae54acecfba1cbc9825",
+  },
   /** 2.0.0: 일일 완료 조회 응답(DailyCompletionsRangeResponseDto)의 날짜마다 늘 보내는 categoryBreakdown(categoryId·color·totalTodos·completedTodos)만 추가. 기존 칸·필수 여부·categoryColors 값과 순서는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. test/e2e/platform/released-client-compatibility.e2e-spec.ts가 1.19.0 달력 요청으로 증명한다. */
   preCategoryBreakdownSchemasFingerprint: {
     DailyCompletionsRangeResponseDto: "de889cb01055b0f06c374e8e35d9b12e9770f17005f36cc64f77ea531a806dbf",
@@ -230,7 +234,7 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     TodoCommentRepliesResponseDto: "301304e0fbc9cfaae7b9b6885a9abfba00d7b05b691bc9d0d8110c792d2ed7ab",
     TodoCommentThreadsResponseDto: "4b1b8622ce9236ca1e361be8e0a348177eff4e4bb64bf582883d33b957b6dd26",
     TodoConversationResponseDto: "7aeb67e452ee6878b8438deb39c1b116e6636d3adac35822809645992b87ef34",
-    TodoDetailsResponseDto: "e0de0f5509658f9549bd7e1125de1341de232a4705cf6ae54acecfba1cbc9825",
+    TodoDetailsResponseDto: "60802d217a04cabf910604a748642ea281c12e792f1c5c931bd446aad302f30b",
     TodoImportDto: "b24cd457f843ea474e0e7cd5d1ebd8cdf97c361f53e2e9608715f11072c2b57d",
     TodoImportResponseDto: "57e3ef91140f1fcf361d4a708b1fe802be846826a530b1226d710aecf970a952",
     TodoListResponseDto: "a0d8bf3dc6739b072ce758c39472e399eda3b5646201532b863a459c5696c383",

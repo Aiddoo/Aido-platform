@@ -211,7 +211,7 @@ export function toTodoDetailsResponse(
   appVersion?: string,
 ): TodoDetailsResponse {
   return {
-    todo: toFriendTodoResponse(details.todo),
+    todo: { ...toFriendTodoResponse(details.todo), ...details.ownerPreferences },
     owner: {
       id: details.owner.id,
       name: details.owner.name,

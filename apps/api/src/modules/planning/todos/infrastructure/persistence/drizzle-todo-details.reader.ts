@@ -37,6 +37,12 @@ export class DrizzleTodoDetailsReader implements TodoDetailsReaderPort {
         items: { orderBy: { sortOrder: "asc", id: "asc" } },
       },
     });
-    return row == null ? null : { todo: toFriendTodoReadModel(row), viewCount: row.viewCount };
+    return row == null
+      ? null
+      : {
+          todo: toFriendTodoReadModel(row),
+          preferences: { priority: row.priority, reminderMinutes: row.reminderMinutes },
+          viewCount: row.viewCount,
+        };
   }
 }

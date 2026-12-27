@@ -601,6 +601,40 @@ describe("할 일 댓글 E2E", () => {
     expect(details.body.data.metrics.commentCount).toBe(4);
   });
 
+  it("우선순위와 알림은 주인의 상세에만 담고 친구에게는 키를 주지 않는다", async () => {
+    // Given
+    const owner = await testContext.helpers.createVerifiedUser(
+      "details-owner@example.com",
+      "Test1234!",
+    );
+    const friend = await testContext.helpers.createVerifiedUser(
+      "details-friend@example.com",
+      "Test1234!",
+    );
+    await testContext.helpers.createFriendship(owner, friend);
+    const todoId = await createTodo(owner.accessToken, "PUBLIC");
+    await request(testContext.app.getHttpServer())
+      .patch(`/v1/todos/${todoId}`)
+      .set("Authorization", `Bearer ${owner.accessToken}`)
+      .send({ priority: "HIGH", reminderMinutes: [10] })
+      .expect(200);
+
+    // When
+    const [ownerView, friendView] = await Promise.all(
+      [owner, friend].map(({ accessToken }) =>
+        request(testContext.app.getHttpServer())
+          .get(`/v1/todos/${todoId}/details`)
+          .set("Authorization", `Bearer ${accessToken}`)
+          .expect(200),
+      ),
+    );
+
+    // Then
+    expect(ownerView?.body.data.todo).toMatchObject({ priority: "HIGH", reminderMinutes: [10] });
+    expect(friendView?.body.data.todo).not.toHaveProperty("priority");
+    expect(friendView?.body.data.todo).not.toHaveProperty("reminderMinutes");
+  });
+
   it("작성자만 수정하고 할 일 주인은 남의 댓글도 지우며, 허용된 viewer의 좋아요 상태는 conversation에 반영한다", async () => {
     // Given
     const owner = await testContext.helpers.createVerifiedUser(

@@ -23,6 +23,7 @@ describe("GetTodoDetailsUseCase — 할 일 상세와 조회 수", () => {
     fixture = createTodoCommentsFixture();
     fixture.reader.details.set(TODO_ID, {
       todo: createTodoReadModelFixture({ id: TODO_ID, userId: TODO_COMMENT_FIXTURE_OWNER_ID }),
+      ownerPreferences: null,
       owner: { id: TODO_COMMENT_FIXTURE_OWNER_ID, name: "작성자", profileImage: null },
       viewCount: 3,
       commentCount: 2,
@@ -97,6 +98,7 @@ describe("GetTodoDetailsUseCase — 할 일 상세와 조회 수", () => {
         userId: TODO_COMMENT_FIXTURE_OWNER_ID,
         startDate: "2026-08-26",
       }),
+      ownerPreferences: null,
       owner: { id: TODO_COMMENT_FIXTURE_OWNER_ID, name: "작성자", profileImage: null },
       viewCount: 3,
       commentCount: 2,
@@ -142,6 +144,7 @@ describe("GetTodoDetailsUseCase — 할 일 상세와 조회 수", () => {
           userId: TODO_COMMENT_FIXTURE_OWNER_ID,
           ...todo,
         }),
+        ownerPreferences: null,
         owner: { id: TODO_COMMENT_FIXTURE_OWNER_ID, name: "작성자", profileImage: null },
         viewCount: 3,
         commentCount: 2,
@@ -183,6 +186,7 @@ describe("GetTodoDetailsUseCase — 할 일 상세와 조회 수", () => {
           userId: TODO_COMMENT_FIXTURE_OWNER_ID,
           ...todo,
         }),
+        ownerPreferences: null,
         owner: { id: TODO_COMMENT_FIXTURE_OWNER_ID, name: "작성자", profileImage: null },
         viewCount: 3,
         commentCount: 2,

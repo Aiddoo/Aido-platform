@@ -3,6 +3,7 @@ import type { TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { resolveScheduledInstant } from "../../shared/domain/todo-calendar.domain-service.js";
+import type { TodoReminderMinutes } from "../../shared/domain/todo-reminder-minutes.vo.js";
 import type { TodoTitle } from "../../shared/domain/todo-title.vo.js";
 
 /** 회차 한 행의 초안. id는 저장소 nextIds, sortOrder는 저장 직전 사용자 최대값 뒤로 붙인다. */
@@ -10,8 +11,8 @@ export interface TodoOccurrenceDraft {
   readonly userId: string;
   readonly categoryId: number;
   readonly title: string;
-  readonly priority?: TodoPriority;
-  readonly reminderMinutes?: number[] | null;
+  readonly priority: TodoPriority;
+  readonly reminderMinutes: number[] | null;
   readonly visibility: TodoVisibility;
   readonly startDate: Temporal.PlainDate;
   readonly endDate: null;
@@ -26,8 +27,8 @@ export interface OccurrenceSource {
   readonly userId: UserId;
   readonly categoryId: number;
   readonly title: TodoTitle;
-  readonly priority?: TodoPriority;
-  readonly reminderMinutes?: number[] | null;
+  readonly priority: TodoPriority;
+  readonly reminders: TodoReminderMinutes;
   readonly visibility: TodoVisibility;
   readonly scheduledLocalTime: string | null;
   readonly timezone: string;
@@ -44,7 +45,7 @@ export function draftOccurrence(
     categoryId,
     title: title.value,
     priority: source.priority,
-    reminderMinutes: source.reminderMinutes,
+    reminderMinutes: source.reminders.toPrimitives(),
     visibility,
     startDate: date,
     endDate: null,
