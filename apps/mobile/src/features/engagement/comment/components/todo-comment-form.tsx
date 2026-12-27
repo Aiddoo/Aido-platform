@@ -337,11 +337,11 @@ function TargetBanner({
   return (
     <HStack align="center" gap={8} className="min-w-0 px-2" testID="todo-comment-composer-target">
       <VStack flex={1} className="min-w-0">
-        <Text size="e1" shade={7} weight="medium" numberOfLines={1}>
+        <Text size="e1" color="muted" numberOfLines={1}>
           {label}
         </Text>
         {mode.type === 'reply' && mode.target.content != null && (
-          <Text size="e1" shade={6} numberOfLines={TARGET_CONTENT_MAX_LINES}>
+          <Text size="e1" color="muted" numberOfLines={TARGET_CONTENT_MAX_LINES}>
             {mode.target.content}
           </Text>
         )}

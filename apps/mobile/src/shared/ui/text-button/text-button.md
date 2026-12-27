@@ -78,7 +78,7 @@ import { TextButton } from '@src/shared/ui';
 
 ## 스타일
 
-- 텍스트 색상: `shade={6}` (회색 계열)
+- 텍스트 색상: `color="muted"`
 - 터치 피드백: heroui `LinkButton`의 크기 변화
 
 ## 사용 예시

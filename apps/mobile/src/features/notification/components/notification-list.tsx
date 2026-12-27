@@ -168,7 +168,7 @@ function NotificationListSectionHeader({ section }: { section: DateSectionKey })
 
   return (
     <Box className="bg-white px-4 py-2">
-      <Text size="b3" shade={5} weight="semibold">
+      <Text size="b3" color="muted" weight="semibold">
         {t(labelKeys[section])}
       </Text>
     </Box>

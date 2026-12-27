@@ -60,20 +60,20 @@ export function ReleaseRow({ release }: ReleaseRowProps) {
         {/* Chip도 Pressable이라 그대로 두면 칩 자리 탭을 가로채 줄이 눌리지 않는다 */}
         {isNew && (
           <Chip size="sm" className="self-start bg-highlight" pointerEvents="none">
-            <Text size="e1" weight="semibold" tone="brand">
+            <Text size="e1" weight="semibold" color="accent">
               {t('list.newBadge')}
             </Text>
           </Chip>
         )}
         <VStack gap={4}>
-          <Text size="b2" weight="semibold" lineBreakStrategyIOS="hangul-word">
+          <Text size="b2" weight="semibold">
             {title}
           </Text>
-          <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
+          <Text size="b4" color="muted">
             {t(release.descriptionKey)}
           </Text>
         </VStack>
-        <Text size="e1" shade={5}>
+        <Text size="e1" color="muted">
           {t('list.updatedOn', updatedOn)}
         </Text>
       </VStack>

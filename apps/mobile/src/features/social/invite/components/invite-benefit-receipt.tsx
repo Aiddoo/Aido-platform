@@ -45,17 +45,17 @@ function InviteBenefitReceiptReceipt({ inviteCode }: { inviteCode: InviteCode })
   return (
     <ScallopedContainer>
       <VStack gap={14} className="px-5 pt-3.5 pb-4.5">
-        <HStack className="gap-3" align="center">
+        <HStack gap={12} align="center">
           <FillTicketIcon width={40} height={40} />
 
           <VStack gap={2} className="flex-1">
-            <Text size="t3" weight="bold" tone="brand">
+            <Text size="t3" weight="bold" color="accent">
               {t('card.receipt.title', {
                 count: InviteRewardPolicy.getPremiumDays(INVITEE_REWARDS),
               })}
             </Text>
 
-            <Text size="b4" shade={7}>
+            <Text size="b4" color="muted">
               {t('card.receipt.description')}
             </Text>
           </VStack>
@@ -64,20 +64,12 @@ function InviteBenefitReceiptReceipt({ inviteCode }: { inviteCode: InviteCode })
         <DashedDivider />
 
         <VStack>
-          <ReceiptBenefitRow
-            shade={9}
-            title={t('card.receipt.benefitFriend', { name: inviterName })}
-          />
-          <ReceiptBenefitRow shade={9} title={t('card.receipt.benefitAi')} />
-          <ReceiptBenefitRow shade={9} title={t('card.receipt.benefitFriends')} />
+          <ReceiptBenefitRow title={t('card.receipt.benefitFriend', { name: inviterName })} />
+          <ReceiptBenefitRow title={t('card.receipt.benefitAi')} />
+          <ReceiptBenefitRow title={t('card.receipt.benefitFriends')} />
         </VStack>
 
-        <Text
-          size="b4"
-          shade={6}
-          lineBreakStrategyIOS="hangul-word"
-          textBreakStrategy="highQuality"
-        >
+        <Text size="b4" color="muted" textBreakStrategy="highQuality">
           {t('card.receipt.inviterReward', {
             name: inviterName,
             activeDays: INVITE_QUALIFICATION.MIN_ACTIVE_DAYS,
@@ -88,7 +80,7 @@ function InviteBenefitReceiptReceipt({ inviteCode }: { inviteCode: InviteCode })
         <DashedDivider />
 
         <HStack justify="between" align="center">
-          <Text size="b4" shade={7}>
+          <Text size="b4" color="muted">
             {t('card.receipt.codeLabel')}
           </Text>
           <Text size="b2" weight="bold" className="tracking-[3px] tabular-nums" selectable>
@@ -108,7 +100,7 @@ function InviteBenefitReceiptLoading() {
   return (
     <ScallopedContainer>
       <VStack gap={14} className="px-5 pt-3.5 pb-4.5" accessibilityState={{ busy: true }}>
-        <HStack className="gap-3" align="center">
+        <HStack gap={12} align="center">
           <Skeleton className="size-10 rounded-xl" />
 
           <VStack gap={2} className="flex-1">

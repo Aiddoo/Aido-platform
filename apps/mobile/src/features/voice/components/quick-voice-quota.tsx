@@ -57,7 +57,7 @@ export function QuickVoiceQuota() {
                 height={fontScaledSize(14)}
                 colorClassName="text-main"
               />
-              <Text size="e2" weight="medium" shade={6} numberOfLines={1} className="shrink">
+              <Text size="e2" color="muted" numberOfLines={1} className="shrink">
                 {t('info.label')}
               </Text>
               <InfoIcon
@@ -71,10 +71,10 @@ export function QuickVoiceQuota() {
         <HintPopoverContent Icon={AiFilledIcon} title={t('info.title')}>
           <VStack gap={8}>
             <VStack gap={4}>
-              <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
+              <Text size="b4" color="muted">
                 {t('info.description')}
               </Text>
-              <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
+              <Text size="b4" color="muted">
                 {t('info.examples')}
               </Text>
             </VStack>
@@ -82,20 +82,15 @@ export function QuickVoiceQuota() {
               <>
                 <Separator thickness={1} className="bg-border" />
                 <VStack gap={4}>
-                  <Text
-                    size="b4"
-                    shade={7}
-                    className="tabular-nums"
-                    lineBreakStrategyIOS="hangul-word"
-                  >
+                  <Text size="b4" color="muted" className="tabular-nums">
                     {t('info.remaining', { amount: formatCount(remaining, intlLocale) })}
                   </Text>
                   {refill != null && (
-                    <Text size="b4" shade={7} lineBreakStrategyIOS="hangul-word">
+                    <Text size="b4" color="muted">
                       {refill}
                     </Text>
                   )}
-                  <Text size="b4" shade={7} lineBreakStrategyIOS="hangul-word">
+                  <Text size="b4" color="muted">
                     {t('info.notCharged')}
                   </Text>
                 </VStack>

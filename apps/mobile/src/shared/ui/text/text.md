@@ -1,82 +1,78 @@
-# Text 컴포넌트
+# Text
 
-타이포그래피를 위한 기본 텍스트 컴포넌트입니다.
-
-## 기본 사용법
+앱의 글자는 모두 이 부품이다. 크기·굵기·색·정렬은 prop으로만 정하고 `className`에는 배치만 적는다(`aido/text-style-by-props`).
 
 ```tsx
-<Text>기본 텍스트</Text>
+<Text>본문</Text>
+<Text color="muted">설명</Text>
+<Text size="b2" weight="semibold">줄 이름</Text>
 ```
 
 ## Props
 
-| Prop            | 타입                                                                                         | 기본값      | 설명                                   |
-| --------------- | -------------------------------------------------------------------------------------------- | ----------- | -------------------------------------- |
-| `tone`          | `'neutral' \| 'brand' \| 'danger' \| 'warning' \| 'success' \| 'info' \| 'white' \| 'onSky'` | `'neutral'` | 시맨틱 색상                            |
-| `shade`         | `1 \| 2 \| 3 \| ... \| 10`                                                                   | -           | 회색 명도 (tone="neutral"일 때만 적용) |
-| `size`          | `'display' \| 'h1' \| 't1' \| 't2' \| 't3' \| 'b1' \| 'b2' \| 'b3' \| 'b4' \| 'e1' \| 'e2'`  | `'b3'`      | 텍스트 크기                            |
-| `weight`        | `'normal' \| 'medium' \| 'semibold' \| 'bold'`                                               | `'normal'`  | 폰트 굵기                              |
-| `align`         | `'left' \| 'center' \| 'right'`                                                              | `'left'`    | 텍스트 정렬                            |
-| `numberOfLines` | `number`                                                                                     | -           | 최대 줄 수 (React Native 원본 prop)    |
-| `strikethrough` | `boolean`                                                                                    | `false`     | 취소선                                 |
-| `underline`     | `boolean`                                                                                    | `false`     | 밑줄                                   |
-| `className`     | `string`                                                                                     | -           | 추가 Tailwind 클래스                   |
+React Native `Text`의 속성을 그대로 받는다. `allowFontScaling`만 뺐다. 크기는 앱의 글자 크기 설정이 정한다.
 
-## 크기 (size)
+| Prop            | 타입                                                                              | 기본값      | 설명                    |
+| --------------- | --------------------------------------------------------------------------------- | ----------- | ----------------------- |
+| `size`          | `TextSize`                                                                        | `'b3'`      | 아래 표                 |
+| `weight`        | `'normal' \| 'medium' \| 'semibold' \| 'bold'`                                    | `'medium'`  | 굵기                    |
+| `color`         | `'default' \| 'muted' \| 'accent' \| 'danger' \| 'info' \| 'onAccent' \| 'onSky'` | `'default'` | 아래 표                 |
+| `align`         | `'start' \| 'center' \| 'end'`                                                    | -           | 정렬                    |
+| `strikethrough` | `boolean`                                                                         | -           | 취소선                  |
+| `underline`     | `boolean`                                                                         | -           | 밑줄                    |
+| `className`     | `string`                                                                          | -           | 배치, `tabular-nums` 등 |
 
-| 사이즈    | 픽셀 | 용도                                         |
-| --------- | ---- | -------------------------------------------- |
-| `display` | 96px | 날씨 큰 온도. 글자 크기 설정과 무관하게 고정 |
-| `h1`      | 30px | 대제목                                       |
-| `t1`      | 28px | Title 1                                      |
-| `t2`      | 22px | Title 2                                      |
-| `t3`      | 20px | Title 3                                      |
-| `b1`      | 17px | Body 1                                       |
-| `b2`      | 16px | Body 2                                       |
-| `b3`      | 15px | Body 3 (기본값)                              |
-| `b4`      | 13px | Body 4                                       |
-| `e1`      | 12px | Extra 1 (캡션)                               |
-| `e2`      | 11px | Extra 2 (가장 작음)                          |
+## 크기
 
-## 색상 시스템 (tone + shade)
+값의 원본은 `text-metrics.ts`의 `TEXT_METRICS`와 `global.css`의 `--text-*`이고 둘이 같은지는 `global-css-contract` 테스트가 본다.
 
-### Tone (시맨틱 색상)
+| `size`    | 크기/줄 높이 | 쓰는 곳                                    |
+| --------- | ------------ | ------------------------------------------ |
+| `display` | 96/104       | 날씨의 큰 온도                             |
+| `h1`      | 32/42        | 큰 숫자(초대 코드, 리포트 비율)            |
+| `t2`      | 24/33        | 화면과 폼의 제목. `H3`을 쓴다              |
+| `t3`      | 20/28        | 시트·카드·빈 화면·상세의 제목. `H4`를 쓴다 |
+| `b1`      | 17/24        | 큰 버튼, 한 줄 입력칸                      |
+| `b2`      | 16/23        | 줄 이름(`weight="semibold"`), 토스트       |
+| `b3`      | 15/21        | 본문, 작은 버튼, 탭                        |
+| `b4`      | 14/20        | 설명, 입력칸 이름, 오류 문장               |
+| `e1`      | 13/18        | 칩, 시각, 친구 이름                        |
+| `e2`      | 12/17        | 달력과 차트의 작은 글                      |
+
+- 사용자가 고른 글자 크기는 `FontScaleProvider`가 `--text-*` 변수를 바꿔 우리 글자와 heroui 글자에 함께 건다. `display`와 `h1`은 바뀌지 않는다.
+- 줄 높이로 칸 높이를 재야 하면 `getTextMetrics(size, fontScale)`를 쓴다.
+- WantedSans에는 가나와 한자가 없어 일본어는 시스템 글꼴로 그려진다. 줄 높이는 같은 단계 값을 쓴다.
+- 한 화면에서만 쓰는 크기는 단계에 더하지 않고 그 기능 폴더에서 `text-[52px]`처럼 적는다.
+
+## 색
+
+| `color`    | 토큰                     | 쓰는 곳                               |
+| ---------- | ------------------------ | ------------------------------------- |
+| `default`  | `foreground`             | 본문, 줄 이름, 제목                   |
+| `muted`    | `muted`                  | 설명, 시각, 고르지 않은 것, 끝낸 일   |
+| `accent`   | `accent-soft-foreground` | 강조, 고른 것                         |
+| `danger`   | `danger-soft-foreground` | 오류, 주의, 지우기                    |
+| `info`     | `info`                   | 토요일                                |
+| `onAccent` | `accent-foreground`      | 주황 면 위                            |
+| `onSky`    | `on-sky`                 | 날씨 하늘 위. 옅게는 `text-on-sky/60` |
+
+대비는 [design-tokens.md](../../../../docs/design-tokens.md)에 있다.
+
+## 줄바꿈
+
+`lineBreakStrategyIOS="hangul-word"`가 기본이라 iOS에서는 한글이 단어 단위로 넘어간다. Android에는 같은 속성이 없어 긴 안내 글은 `WordWrapText`로 그린다.
+
+## 제목
+
+`H3`(`t2` bold)과 `H4`(`t3` bold)는 `accessibilityRole="header"`를 스스로 준다. `size`와 `weight`는 받지 않는다.
 
 ```tsx
-<Text tone="neutral">기본 텍스트</Text>
-<Text tone="brand">브랜드 색상</Text>
-<Text tone="danger">에러/위험</Text>
-<Text tone="warning">경고</Text>
-<Text tone="success">성공</Text>
-<Text tone="info">정보</Text>
-<Text tone="white">테마를 따르는 흰색(다크 테마에서는 어두워짐)</Text>
-<Text tone="onSky">날씨 하늘 위 고정 흰색(테마와 무관)</Text>
-```
-
-### Shade (회색 명도)
-
-`tone="neutral"`일 때만 적용됩니다. 1(가장 연함)부터 10(가장 진함)까지 사용할 수 있습니다.
-
-```tsx
-<Text tone="neutral" shade={10}>가장 진한 텍스트</Text>
-<Text tone="neutral" shade={8}>기본 텍스트</Text>
-<Text tone="neutral" shade={6}>보조 텍스트</Text>
-<Text tone="neutral" shade={4}>비활성 텍스트</Text>
-```
-
-**주의**: `tone`이 `neutral`이 아닌 경우 `shade`는 무시됩니다.
-
-```tsx
-// shade가 무시됨 - brand 색상만 적용
-<Text tone="brand" shade={8}>
-  브랜드 색상
-</Text>
+<H3 align="center">{t('welcome.title')}</H3>
 ```
 
 ## TextSkeleton
 
-같은 `size`의 `Text`가 현재 글꼴 배율에서 차지하는 줄 높이만큼 자리를 잡는 스켈레톤입니다. 높이는
-`useFontScale().resolveSize`로 바뀐 크기의 토큰(`text-b2` 등) 줄 높이를 읽어 정하므로 로딩이 끝나도 높이가 같습니다.
+같은 `size`의 `Text`가 지금 글자 크기 설정에서 차지하는 줄 높이만큼 자리를 잡는다. 불러온 뒤에도 높이가 같다.
 
 ```tsx
 <TextSkeleton size="b2" className="w-24" />
@@ -84,40 +80,6 @@
 
 | Prop        | 타입       | 기본값 | 설명                               |
 | ----------- | ---------- | ------ | ---------------------------------- |
-| `size`      | `TextSize` | `'b3'` | 자리를 맞출 Text 크기              |
+| `size`      | `TextSize` | `'b3'` | 자리를 맞출 `Text` 크기            |
 | `className` | `string`   | -      | 너비·flex 등 바깥 크기             |
 | `color`     | `string`   | -      | 배경이 특수한 화면의 스켈레톤 색상 |
-
-## Heading 컴포넌트
-
-`H1`, `H2`, `H3`, `H4`는 시맨틱 Heading 컴포넌트입니다. 자동으로 `accessibilityRole="header"`가 설정됩니다.
-
-```tsx
-<H1>대제목</H1>
-<H2>중제목</H2>
-<H3>소제목</H3>
-<H4>부제목</H4>
-```
-
-### emphasize
-
-브랜드 색상으로 강조합니다.
-
-```tsx
-<H1 emphasize>강조된 제목</H1>
-```
-
-### headline (H1 전용)
-
-상단에 작은 라벨을 추가합니다.
-
-```tsx
-<H1 headline="STEP 1">회원가입</H1>
-// 결과:
-// STEP 1  (작은 브랜드 색상 라벨)
-// 회원가입 (큰 제목)
-```
-
-## 조합
-
-`tone`·`size`·`weight`·`shade`를 함께 준다(`<Text tone="danger" size="b4">`). 줄 수 제한은 `numberOfLines`, 취소선은 `strikethrough`다.

@@ -1,18 +1,36 @@
 # UI 부품 카탈로그
 
-UI는 `shared/ui` → heroui-native → React Native 순서로 고른다. 같은 역할의 부품은 앱에 하나다. 컴포넌트를 짜는 법은 [ui](./ui.md), 색·글꼴은 [design](../design.md)을 본다. heroui 부품 이름·props는 `node .claude/skills/heroui-native/scripts/get_component_docs.mjs <Name>`로 확인한다.
+같은 역할의 부품은 앱에 하나다. 컴포넌트를 짜는 법은 [ui](./ui.md), 색·글꼴은 [design](../design.md)을 본다. heroui 부품 이름·props는 `node .claude/skills/heroui-native/scripts/get_component_docs.mjs <Name>`로 확인한다.
 
 ## 고르는 순서
 
-| 순서 | 어디서        | 언제                                                                                                       |
-| ---- | ------------- | ---------------------------------------------------------------------------------------------------------- |
-| 1    | `shared/ui`   | 같은 역할의 공용 부품이 있으면 원본 대신 이것을 쓴다                                                       |
-| 2    | heroui-native | 공용 부품이 없고 원본이 있을 때(`Chip`, `Popover`, `Menu`, `PressableFeedback`, `Skeleton`, `Separator` …) |
-| 3    | 새 래퍼       | 원본에 앱 고유 역할(단위·포맷·도메인 문구·토큰 조합)이 더해질 때만                                         |
-| 4    | React Native  | 위에 없을 때만(`ScrollView` 등)                                                                            |
+위에서부터 찾고, 있으면 거기서 멈춘다.
 
-- 글자와 레이아웃은 `shared/ui`가 먼저다. RN `Text`·`View`·`Pressable`을 직접 쓰지 않는다. 예외는 `shared/ui` 내부 구현과 native ref·Animated가 필요한 곳이다.
-- `shared/ui` 밖은 `@src/shared/ui`(입구 `shared/ui/index.ts`) 하나로 import한다. 부품 폴더에는 `index.ts`를 두지 않고(ls-lint), `shared/ui` 안의 부품끼리는 실제 파일을 import한다. 타입만 가져오는 `shared/hooks`·`shared/providers`도 입구를 쓴다. 예외는 입구에 내지 않는 테스트 전용 값(`OverlayStateContext`, `PaneAreaSize`)을 읽는 테스트와 `src/testing`이다.
+| 순서 | 어디서                    | 무엇                                                                                                                                      |
+| ---- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | 우리 글자와 레이아웃      | `Text`, `H3`, `H4`, `Box`, `HStack`, `VStack`, `Flex`, `Grid`, `Spacing`                                                                  |
+| 2    | 우리 공용 부품(shared/ui) | `Button`, `Result`, `BottomSheet`, `SettingsListGroup`, `ListRow` 같은 것. 아래 역할 표에 모두 있다                                       |
+| 3    | heroui-native 원본        | `shared/ui`에 같은 이름이 없는 것만. `Surface`, `Chip`, `Tabs`, `RadioGroup`, `TagGroup`, `Separator`, `Skeleton`, `PressableFeedback` 등 |
+| 4    | 기능 폴더의 부품          | 할 일·카테고리·친구처럼 업무 말이 들어가는 것. 위 셋을 조합해 만든다                                                                      |
+
+- React Native 원본은 `ScrollView`·`TextInput`·`Animated.*`처럼 위에 없는 것만 쓴다. `View`·`Text`·`Pressable`은 `shared/ui` 안과 `app/_layout.tsx`의 최상위 오류 화면에서만 쓴다.
+- 우리 부품과 이름이 같은 heroui 부품은 `shared/ui` 밖에서 import하지 못한다(`tooling/oxlint-plugin-aido/config/restrictions.mjs`의 `herouiWrapped`). 감싼 부품을 더하면 그 목록에도 넣는다.
+
+### heroui-native를 넓혀 쓰는 세 가지 방법
+
+heroui 부품을 새로 만들지 않는다. 아래에서 처음 맞는 방법을 쓴다.
+
+| 방법                                | 언제                                                                             | 예                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 토큰 값을 바꾼다                    | 색·모서리·글자 크기만 다를 때                                                    | `--accent`를 바꾸면 Checkbox·Radio·Tabs·Spinner가 함께 바뀐다          |
+| `global.css`의 부품 구역에서 고친다 | 감싼 부품이 없고 쓰는 자리가 모두 같게 바뀔 때                                   | `.chip__label`의 굵기, `.radio__indicator`의 테두리 색                 |
+| `shared/ui`에서 감싼다              | 속성이나 동작이 더 필요할 때. 원본 props 타입을 그대로 이어받고 더한 것만 적는다 | `Button`의 `isLoading`, `ViewTabs`의 값 검사, `SettingsListGroup`의 줄 |
+
+감싼 부품은 heroui가 쓰는 이름을 그대로 쓴다(`variant`, `size`, `isDisabled`, `isSelected`·`onSelectedChange`, `isOpen`·`onOpenChange`).
+
+### import
+
+- `shared/ui` 밖은 `@src/shared/ui`(입구 `shared/ui/index.ts`) 하나로 import한다. 부품 폴더에는 `index.ts`를 두지 않고(ls-lint), `shared/ui` 안의 부품끼리는 실제 파일을 import한다. 타입만 가져오는 `shared/hooks`·`shared/providers`도 입구를 쓴다. 예외는 입구에 내지 않는 테스트 전용 값(`OverlayStateContext`, `PaneAreaSize`)을 읽는 테스트와 `src/testing`, 입구를 거치면 순환이 되는 `text-metrics`(`FontScaleProvider`와 글꼴 훅)다.
 
 ## 역할별 부품
 
@@ -20,7 +38,7 @@ UI는 `shared/ui` → heroui-native → React Native 순서로 고른다. 같은
 
 | 역할                | 쓸 것                                                                                                                                                                                               | 판정                                                                                                                                                              |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 레이아웃·글자       | `Box`·`HStack`·`VStack`·`Flex`(방향이 값으로 바뀔 때만)·`Grid`·`Spacing`·`ReadableContent`·`AdaptivePane`·`SafeAreaScrollView`·`StyledSafeAreaView`, `Text`·`H1`~`H4`·`TextSkeleton`·`WordWrapText` | 유지. heroui Typography는 앱 11단계 크기 × 글꼴 5단계를 대신하지 못한다                                                                                           |
+| 레이아웃·글자       | `Box`·`HStack`·`VStack`·`Flex`(방향이 값으로 바뀔 때만)·`Grid`·`Spacing`·`ReadableContent`·`AdaptivePane`·`SafeAreaScrollView`·`StyledSafeAreaView`, `Text`·`H3`·`H4`·`TextSkeleton`·`WordWrapText` | 유지. heroui Typography는 앱 10단계 크기 × 글꼴 5단계를 대신하지 못한다                                                                                           |
 | 버튼·아이콘·닫기    | `Button`·`IconButton`·`TextButton`(heroui 확장), `IconCountButton`(아이콘 + 개수), `KeyboardAdaptiveButton`, heroui `CloseButton`                                                                   | 유지                                                                                                                                                              |
 | 누르는 영역         | `getTouchTargetInset`·`MIN_TOUCH_TARGET_PT`(`touch-target`)                                                                                                                                         | 44pt보다 작은 모양의 `hitSlop`을 숫자로 적지 않는다([ui](./ui.md#글꼴과-기기))                                                                                    |
 | 목록·설정 행        | `ListRow`, `SettingsListGroup`(`ListGroup` 확장, 빈 카드 `.Empty`), `InfiniteList`, `FlashList`를 직접 그리면 `TintedRefreshControl`                                                                | 유지. 빈 상태를 다시 그리지 않는다                                                                                                                                |
@@ -49,8 +67,8 @@ UI는 `shared/ui` → heroui-native → React Native 순서로 고른다. 같은
 
 ## 새 공용 부품의 인터페이스
 
-- **`SurfaceCard`**: `Omit<ComponentProps<typeof Surface>, 'variant'>` + `surface: 'screen' | 'sheet'`. `variant="transparent"`로 그려 `SurfaceContext`를 만들지 않고, `rounded-2xl bg-gray-1` 면이다.
-- **`LabelChip`**: heroui `Chip` + 자식 `Text` + soft 색 매핑. 글자 크기는 칩 크기를 따른다(`sm` → `e1`, `md`·`lg` → `b3`). soft 변형만 지원한다. 섹션 머리 알약(`secondary`, `b4`)과 누르는 제안 칩은 `LabelChip`이 아니다. 글자 색은 [design의 주황 두 가지](../design.md#주황-두-가지)를 따른다.
+- **`SurfaceCard`**: `Omit<ComponentProps<typeof Surface>, 'variant'>` + `surface: 'screen' | 'sheet'`. `variant="transparent"`로 그려 `SurfaceContext`를 만들지 않고, 카드 면(`surface`)이다.
+- **`LabelChip`**: heroui `Chip` + 자식 `Text` + soft 색 매핑. 글자 크기는 칩 크기를 따른다(`sm` → `e1`, `md`·`lg` → `b3`). soft 변형만 지원한다. 섹션 머리 알약(`secondary`, `b4`)과 누르는 제안 칩은 `LabelChip`이 아니다. 주황 글자는 [`accent-soft-foreground`](../design-tokens.md#색)다.
 - **`MenuContent`**: `Menu.Portal` + `Menu.Overlay` + 앱 겉모양을 한 번에 둔 `Menu.Content` 확장이다. 항목은 `MenuActionItem`(위험하면 `variant="danger"`), 고르는 메뉴는 `Menu.Item` + `Menu.ItemIndicator`다.
 - **`Checkbox`**: heroui `Checkbox` 확장. 앱 체크박스 겉모양이고 `isSelected`/`onSelectedChange`를 그대로 쓴다. features에서 heroui `Checkbox`를 직접 import하지 않는다.
 - **`ScrollFade`**: `surface: 'screen' | 'sheet'`. 화면·시트 스크롤의 잘리는 쪽을 흐리게 덮는다.
@@ -71,18 +89,18 @@ UI는 `shared/ui` → heroui-native → React Native 순서로 고른다. 같은
 | `Input`, `TextArea`       | `TextField`·`Input`·`TextArea`·`FieldError` | `FieldError`가 자리를 잡지 않아 오류가 뜨면 아래가 밀린다, heroui `TextArea`는 높이 고정이다. 시트 안 키보드는 네이티브 시트(1.1.1)가 맡아 시트 전용 입력이 없다 |
 | `PasswordInput`           | `InputGroup`                                | `InputGroup.Input`이 heroui `Input`이라 위 차이를 갖고, `Suffix`가 묶음 높이에 절대 위치라 라벨·오류 줄을 다시 만들어야 한다. `Input`과 함께 옮긴다              |
 | `HintPopoverContent`      | `Popover`의 `avoidCollisions`               | heroui는 위아래를 뒤집지 않고 위치만 자른다. `getHintPlacement`는 자리가 많은 쪽으로 뒤집고, 왼쪽 폭 계산(`getHintWidth`)도 heroui에 없다                        |
-| `AppToast`                | `Toast.Title`·`.Description`·`.Action`      | heroui 글자가 고정 크기라 앱 글꼴 5단계를 따르지 않는다                                                                                                          |
+| `AppToast`                | `Toast.Title`·`.Description`·`.Action`      | 글자를 따로 그리던 이유(앱 글꼴 5단계)는 `FontScaleProvider`가 heroui 글자까지 맡으면서 없어졌다. 토스트를 고칠 때 원본 자리로 옮긴다                            |
 | `ActionButton`, 누르는 칩 | heroui `Chip`                               | `Chip`은 `PressableFeedback`이 아니라 눌림 크기 변화가 사라진다                                                                                                  |
 | `ListRow`                 | `ListGroup.Item`                            | `ListGroup.Item`은 RN `Pressable`이라 눌림 효과(`PressableFeedback`)가 없고, `ListRow`는 `ListGroup` 밖(목록·시트·영수증)에서도 쓴다                             |
 | 요금제 선택 카드          | heroui `Card`                               | 고른 테두리(`border-2`)가 UI 스레드에서 전환되고 `SurfaceCard`와 역할·모서리가 달라 `AnimatedCard`로 둔다(`plan-picker`의 요금제 칸과 로딩)                      |
 
-- 입력의 초점·선택 색은 테마([design](../design.md#테마-토큰))로 맞출 수 있어 유지 이유가 아니다. `maxLength`가 있으면 글자 수를 자동으로 보인다.
+- 입력의 초점·선택 색은 테마([design-tokens](../design-tokens.md#색))로 맞출 수 있어 유지 이유가 아니다. `maxLength`가 있으면 글자 수를 자동으로 보인다.
 
 ## heroui 쓰는 법
 
 - 겹 구조를 지킨다(`Tabs.List` → `Tabs.Trigger`, `Menu.Portal` → `Menu.Content`). 다른 누름 부품에 맡길 때는 `asChild`를 쓰고 감싸는 `View`를 더하지 않는다.
 - variant는 뜻으로 고른다: `primary`는 맥락마다 주 동작 하나, `secondary` 대안, `tertiary`·`ghost` 낮은 강조, `danger` 파괴 동작. `className`은 배치와 위 표에 정한 덮어쓰기만 준다.
-- 글자 부품(`Chip.Label`, `Tabs.Label`, `Menu.ItemTitle`)에 날글자를 넘기지 않는다. 앱 `Text`를 자식으로 둔다. heroui 글자는 앱 글꼴 5단계를 따르지 않는다.
+- 글자 부품(`Chip.Label`, `Tabs.Label`, `Menu.ItemTitle`)에 날글자를 넘기지 않는다. 앱 `Text`를 자식으로 둔다(`aido/tabs-label-text`, `aido/menu-item-title-text`).
 
 ```tsx
 <Chip size="sm" variant="soft" color="accent">
@@ -92,7 +110,7 @@ UI는 `shared/ui` → heroui-native → React Native 순서로 고른다. 같은
 </Chip>
 ```
 
-- JS 색 문자열이 필요하면 heroui 토큰(`accent`, `muted`, `separator`)은 heroui `useThemeColor('accent')`, 앱 토큰(`main`, `gray-*`, `on-sky`)은 `useResolvedColor('text-main')`이다. 같은 일을 하는 기능 훅을 만들지 않는다.
+- JS 색 문자열이 필요하면 heroui 토큰(`accent`, `muted`, `separator`)은 heroui `useThemeColor('accent')`, 우리가 더한 토큰(`track`, `outline`, `on-sky`)은 `useResolvedColor('text-outline')`이다. 같은 일을 하는 기능 훅을 만들지 않는다.
 - **Portal.** `HeroUINativeProvider`가 기본 `PortalHost`를 그리지만 Query·DI provider 바깥이다. `Popover`·`Menu` 내용 안에서 조회·DI 훅을 부르지 않고 그 부품을 두는 컴포넌트에서 읽어 넘긴다. 시트·다이얼로그의 `*.Portal`은 `usePortalTarget()`을 펼쳐 `OverlayProvider`의 호스트에 그린다.
 - **Portal 안 상태.** 띄운 내용은 열 때의 클로저를 붙잡는다. 부모의 `isPending` 같은 반응형 값을 넘기면 열린 순간 값에 얼어붙는다. 진행 상태는 내용이 스스로 갖고(`mutateAsync`를 안에서 기다린다), 여는 쪽은 열 때 정해지는 값(대상, 초기값)만 넘긴다.
 - Uniwind는 구체성으로 클래스를 고른다. `disabled:`처럼 variant가 붙은 기본값은 같은 variant(`disabled:opacity-40`)로만 덮인다.

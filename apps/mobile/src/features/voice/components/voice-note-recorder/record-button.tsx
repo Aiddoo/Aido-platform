@@ -38,7 +38,7 @@ export function RecordButton({ label, children, ...buttonProps }: RecordButtonPr
       label={
         <Text
           size="e1"
-          shade={7}
+          color="muted"
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={RECORD_BUTTON_LABEL_MIN_SCALE}

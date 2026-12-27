@@ -322,7 +322,7 @@ function TodoListItem({ todo, updatedAt, date, isReminderOff, onOpenDetail }: To
                   height={fontScaledSize(14)}
                   colorClassName="text-gray-4"
                 />
-                <Text size="e1" shade={5}>
+                <Text size="e1" color="muted">
                   {t('subTodo.addItem')}
                 </Text>
               </HStack>

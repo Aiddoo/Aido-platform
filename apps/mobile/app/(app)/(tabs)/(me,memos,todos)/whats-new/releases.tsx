@@ -29,7 +29,7 @@ export default function WhatsNewReleasesScreen() {
 
       <StyledSafeAreaView edges={['left', 'right']} className="flex-1">
         <ScrollView contentInsetAdjustmentBehavior="automatic">
-          <ReadableContent px={16} pt={8} pb={24}>
+          <ReadableContent className="px-4 pt-2 pb-6">
             {/* 지금 쓸 수 있는 기능을 출시마다 한 줄씩 쌓는다. 최신이 위다 */}
             <VStack gap={10}>
               <ReleaseRow release={RELEASE_1_19_0} />

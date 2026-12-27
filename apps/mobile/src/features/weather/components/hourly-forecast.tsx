@@ -239,7 +239,7 @@ function HourlyForecastSummary({
     .exhaustive();
 
   return (
-    <Text size="b3" weight="medium" tone="onSky" className="mx-4 leading-[22px]">
+    <Text size="b3" color="onSky" className="mx-4 leading-[22px]">
       {sentence}
     </Text>
   );
@@ -290,7 +290,7 @@ function HourCell({
       <Text
         size="b3"
         weight={isNow ? 'semibold' : 'medium'}
-        tone="onSky"
+        color="onSky"
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={labelMinimumFontScale}
@@ -312,8 +312,7 @@ function HourCell({
       </CellIcon>
       <Text
         size="b1"
-        weight="medium"
-        tone="onSky"
+        color="onSky"
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={valueText.minimumFontScale}
@@ -349,8 +348,7 @@ function SunCell({
     >
       <Text
         size="b3"
-        weight="medium"
-        tone="onSky"
+        color="onSky"
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={labelMinimumFontScale}
@@ -363,8 +361,7 @@ function SunCell({
       </CellIcon>
       <Text
         size="b1"
-        weight="medium"
-        tone="onSky"
+        color="onSky"
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={valueText.minimumFontScale}

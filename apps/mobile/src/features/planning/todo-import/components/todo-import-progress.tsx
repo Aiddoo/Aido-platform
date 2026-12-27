@@ -182,8 +182,8 @@ function TodoImportProgressStage({ status, label }: StageProps) {
       contents={
         <Text
           size="b2"
-          weight={status === 'active' ? 'semibold' : 'normal'}
-          shade={status === 'pending' ? 5 : 8}
+          weight={status === 'active' ? 'semibold' : 'medium'}
+          color={status === 'pending' ? 'muted' : 'default'}
           className={cn(status === 'active' && 'tabular-nums')}
         >
           {label}

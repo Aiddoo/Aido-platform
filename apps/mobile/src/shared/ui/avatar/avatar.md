@@ -25,7 +25,7 @@ import { Avatar } from '@src/shared/ui';
 import { PressableFeedback } from 'heroui-native';
 
 <PressableFeedback onPress={handleSelect} className="rounded-2xl overflow-visible">
-  <VStack align="center" gap={8} py={8} className="overflow-visible">
+  <VStack align="center" gap={8} className="overflow-visible py-2">
     <Avatar isSelected={selected} className="w-20 h-20 rounded-2xl">
       <Avatar.Image source={icon.preview} />
     </Avatar>

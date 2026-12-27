@@ -77,7 +77,7 @@ import { Input } from '@src/shared/ui';
 
 ## 글자 크기
 
-입력 글자는 앱 글자 크기 설정을 따른다. OS 글꼴 배율은 `Text`처럼 끈다(`allowFontScaling={false}`). `Text`와 같은 표(`resolveSize`)를 타서 옆 글자와 같이 커지고, 글자 크기만 가진 `text-input-{토큰}` 유틸리티(`INPUT_FONT_SIZE_CLASSES`)를 골라 줄 간격은 그대로다. 호출부가 `style`을 넘기면 그 값이 먼저다.
+입력 글자는 앱 글자 크기 설정을 따른다. OS 글꼴 배율은 `Text`처럼 끈다(`allowFontScaling={false}`). `Text`와 같은 `--text-*` 변수를 읽어 옆 글자와 같이 커지고, 글자 크기만 가진 `text-input-{토큰}` 유틸리티(`INPUT_FONT_SIZE_CLASSES`)라 줄 간격은 그대로다. 호출부가 `style`을 넘기면 그 값이 먼저다.
 
 | 앱 설정  | `medium` (b3) | `large` (b2) |
 | -------- | ------------- | ------------ |

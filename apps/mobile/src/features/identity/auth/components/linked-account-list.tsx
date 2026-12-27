@@ -40,7 +40,7 @@ export function LinkedAccountList() {
       <ProviderRow
         provider="KAKAO"
         icon={<KakaoIcon width={fontScaledSize(18)} height={fontScaledSize(18)} />}
-        iconClassName="bg-yellow-300"
+        iconClassName="bg-kakao"
       />
 
       <SettingsListGroup.Separator />
@@ -64,7 +64,7 @@ export function LinkedAccountList() {
                 colorClassName="text-white dark:text-black"
               />
             }
-            iconClassName="bg-apple-button dark:bg-apple-button-dark"
+            iconClassName="bg-apple-button"
           />
         </>
       )}
@@ -80,7 +80,7 @@ export function LinkedAccountList() {
             colorClassName="text-white"
           />
         }
-        iconClassName="bg-success"
+        iconClassName="bg-naver"
       />
     </SettingsListGroup>
   );
@@ -150,9 +150,7 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
       left={<IconCircle tone="plain" icon={icon} className={cn('size-10', iconClassName)} />}
       contents={
         <VStack gap={2}>
-          <Text size="b3" weight="medium">
-            {t(getOAuthProviderLabelKey(provider))}
-          </Text>
+          <Text size="b3">{t(getOAuthProviderLabelKey(provider))}</Text>
           <Chip
             size="sm"
             variant="soft"
@@ -160,18 +158,12 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
             pointerEvents="none"
             className="mt-0.5 self-start"
           >
-            <Text
-              size="e2"
-              weight="medium"
-              className={cn(
-                isLinked ? 'text-accent-soft-foreground' : 'text-default-soft-foreground',
-              )}
-            >
+            <Text size="e2" color={isLinked ? 'accent' : 'default'}>
               {isLinked ? t('linkedAccounts.linked') : t('linkedAccounts.notLinked')}
             </Text>
           </Chip>
           {isLastLoginMethod && (
-            <Text size="e1" shade={6} lineBreakStrategyIOS="hangul-word">
+            <Text size="e1" color="muted">
               {t('linkedAccounts.lastLoginMethod')}
             </Text>
           )}
@@ -217,12 +209,12 @@ function ProviderRow({ provider, icon, iconClassName }: ProviderRowProps) {
 function ProviderRowLoading() {
   return (
     <HStack align="center" gap={12} className="px-4 py-4">
-      <Skeleton className="size-10 rounded-full dark:bg-gray-2" />
+      <Skeleton className="size-10 rounded-full" />
       <VStack flex={1} gap={2}>
         <TextSkeleton size="b3" className="w-16" />
         <TextSkeleton size="e2" className="w-12" />
       </VStack>
-      <Skeleton className="h-8 w-16 rounded-lg dark:bg-gray-2" />
+      <Skeleton className="h-8 w-16 rounded-lg" />
     </HStack>
   );
 }

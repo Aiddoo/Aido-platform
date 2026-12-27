@@ -59,11 +59,10 @@ export function TextArea({
     inputHeight?: number;
   }>({});
   const hasMeasuredVerticalChromeRef = useRef(false);
-  const { resolveSize } = useFontScale();
-  const resolvedTextSize = textSize == null ? undefined : resolveSize(textSize);
+  const { fontScale } = useFontScale();
   const textClassName = cn(
-    textAreaTextVariants({ variant, fontSize: resolveSize(TEXT_AREA_TEXT_SIZES[variant]) }),
-    resolvedTextSize == null ? undefined : TEXT_SIZE_CLASSES[resolvedTextSize],
+    textAreaTextVariants({ variant, fontSize: TEXT_AREA_TEXT_SIZES[variant] }),
+    textSize != null && TEXT_SIZE_CLASSES[textSize],
   );
   const growingContainerStyle =
     shouldGrowWithContent && contentHeight != null && verticalChromeHeight != null
@@ -92,7 +91,8 @@ export function TextArea({
   return (
     <Box
       ref={fieldRef}
-      className={cn('gap-2', variant === 'bare' && 'flex-1')}
+      gap={8}
+      className={cn(variant === 'bare' && 'flex-1')}
       onLayout={() => {
         // 내용에 맞춰 자라거나 오류 문구가 늘면 칸 전체를 다시 알린다
         if (isFocused) {
@@ -101,7 +101,7 @@ export function TextArea({
       }}
     >
       {label != null && label.length > 0 && (
-        <Text size="e1" weight="medium" className={textAreaLabelVariants({ isFocused, isInvalid })}>
+        <Text size="e1" className={textAreaLabelVariants({ isFocused, isInvalid })}>
           {label}
         </Text>
       )}
@@ -119,7 +119,7 @@ export function TextArea({
           {highlights.length > 0 && (
             <TextHighlighter
               // 글자 크기가 바뀌면 재어 둔 폭을 버린다
-              key={textClassName}
+              key={`${fontScale} ${textClassName}`}
               text={value}
               ranges={highlights}
               className={textClassName}
@@ -164,8 +164,8 @@ export function TextArea({
           />
         </Box>
         {(shouldPreserveErrorSpace || errorMessage != null || counter != null) && (
-          <HStack className="gap-2">
-            <Text size="e1" className={cn('flex-1 text-error', !errorMessage && 'opacity-0')}>
+          <HStack gap={8}>
+            <Text size="e1" color="danger" className={cn('flex-1', !errorMessage && 'opacity-0')}>
               {errorMessage ?? ' '}
             </Text>
             {counter}

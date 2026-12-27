@@ -245,18 +245,12 @@ function SuggestionStatusMessage({ title, description, children }: MessageProps)
   return (
     <StatusLayout
       title={
-        <H4 align="center" lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
+        <H4 align="center" textBreakStrategy="highQuality">
           {title}
         </H4>
       }
       description={
-        <Text
-          size="b4"
-          shade={6}
-          align="center"
-          lineBreakStrategyIOS="hangul-word"
-          textBreakStrategy="highQuality"
-        >
+        <Text size="b4" color="muted" align="center" textBreakStrategy="highQuality">
           {description}
         </Text>
       }

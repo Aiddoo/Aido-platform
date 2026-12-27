@@ -69,7 +69,7 @@ export default function NotificationsScreen() {
 
           {/* 콕 상호작용을 쓰는 사용자에게만 보이는 줄이라 응답 전에는 자리를 잡지 않는다. 자리를 잡으면 대부분의 사용자에게서 나타났다 사라진다 */}
           {isDirectionSelectable && (
-            <Box px={16} pt={12} pb={4}>
+            <Box className="px-4 pt-3 pb-1">
               <ViewTabs
                 schema={notificationDirectionViewSchema}
                 value={direction}

@@ -256,7 +256,7 @@ function TodoCommentComposerBar() {
             <TodoCommentForm />
           ) : (
             <Box className="items-center py-2">
-              <Text size="b4" shade={6}>
+              <Text size="b4" color="muted">
                 {t('input.commentingDisabled')}
               </Text>
             </Box>

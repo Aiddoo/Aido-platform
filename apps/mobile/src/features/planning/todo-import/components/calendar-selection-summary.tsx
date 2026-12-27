@@ -31,14 +31,14 @@ export function CalendarSelectionSummary({
 
   return (
     <VStack gap={2}>
-      <Text size="b4" shade={6} align="center" className="tabular-nums">
+      <Text size="b4" color="muted" align="center" className="tabular-nums">
         {t('calendars.selectedCount', {
           count: TodoImportCollectionPolicy.calculateItemCount(selected),
         })}
       </Text>
       {/* 더 고를 수 없어 막힌 캘린더 줄의 이유 */}
       {TodoImportCollectionPolicy.isAtCollectionLimit(selected) && (
-        <Text size="b4" shade={6} align="center">
+        <Text size="b4" color="muted" align="center">
           {t('calendars.collectionLimit', { limit: TODO_IMPORT_LIMITS.MAX_COLLECTIONS })}
         </Text>
       )}

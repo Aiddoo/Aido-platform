@@ -164,7 +164,7 @@ import { SettingsListGroup, SettingsScreenLayout } from '@src/shared/ui';
 
 ### SettingsListGroup.Value
 
-`.Item`의 `value`에 넣는 값 글자예요(현재 설정·개수·상태). `Text` props에서 `size`·`shade`를 뺀 것과 같아요(`b3`, `shade 7` 고정). 조회해야 아는 값은 값만 그리는 컴포넌트가 자기 경계로 읽어 이것을 돌려줘요(`FriendCountValue`).
+`.Item`의 `value`에 넣는 값 글자예요(현재 설정·개수·상태). `Text` props에서 `size`·`color`를 뺀 것과 같아요(`b3`, `muted` 고정). 조회해야 아는 값은 값만 그리는 컴포넌트가 자기 경계로 읽어 이것을 돌려줘요(`FriendCountValue`).
 
 ```tsx
 <SettingsListGroup.Item

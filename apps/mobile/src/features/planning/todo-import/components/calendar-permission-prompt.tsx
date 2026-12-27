@@ -58,10 +58,10 @@ function CalendarPermissionPromptDenied() {
   return (
     <Prompt>
       <VStack gap={4} align="center">
-        <Text size="b2" weight="semibold" shade={9} align="center">
+        <Text size="b2" weight="semibold" align="center">
           {t('permission.deniedTitle')}
         </Text>
-        <WordWrapText size="b3" shade={6} align="center">
+        <WordWrapText size="b3" color="muted" align="center">
           {appSettings.canOpen
             ? t('permission.deniedDescription')
             : t('permission.deniedDescriptionMac')}
@@ -109,11 +109,7 @@ function Fact({ children }: { children: string }) {
           />
         </HStack>
       }
-      contents={
-        <WordWrapText size="b3" shade={8}>
-          {children}
-        </WordWrapText>
-      }
+      contents={<WordWrapText size="b3">{children}</WordWrapText>}
     />
   );
 }

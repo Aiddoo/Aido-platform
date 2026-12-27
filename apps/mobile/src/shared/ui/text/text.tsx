@@ -1,38 +1,33 @@
-import { useFontScale } from '@src/shared/providers/font-scale-provider';
-import { cn } from '@src/shared/utils/cn';
 import { Text as RNText } from 'react-native';
 
 import type { TextProps } from './text.types';
-import { TEXT_SHADE_CLASSES, textVariants } from './text.variants';
+import { textVariants } from './text.variants';
 
+/** 크기는 앱의 글자 크기 설정이 정하고, 한글은 iOS에서도 단어 단위로 줄을 바꾼다 */
 export function Text({
-  tone,
-  shade,
-  weight,
   size,
+  weight,
+  color,
   align,
   strikethrough,
   underline,
   className,
-  children,
   ...props
 }: TextProps) {
-  const { resolveSize } = useFontScale();
-  const resolvedSize = resolveSize(size ?? 'b3');
-  const isNeutralTone = tone === 'neutral' || tone == null;
-  const shadeClass = isNeutralTone && shade ? TEXT_SHADE_CLASSES[shade] : '';
-
   return (
     <RNText
-      className={cn(
-        textVariants({ tone, size: resolvedSize, weight, align, strikethrough, underline }),
-        shadeClass,
-        className,
-      )}
+      lineBreakStrategyIOS="hangul-word"
       {...props}
       allowFontScaling={false}
-    >
-      {children}
-    </RNText>
+      className={textVariants({
+        size,
+        weight,
+        color,
+        align,
+        strikethrough,
+        underline,
+        className,
+      })}
+    />
   );
 }

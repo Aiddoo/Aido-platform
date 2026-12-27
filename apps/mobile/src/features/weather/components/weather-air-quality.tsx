@@ -50,7 +50,7 @@ export function WeatherAirQuality() {
       icon={<WeatherIcon.Card glyph="air" />}
       className="gap-0 px-4 pt-3.5 pb-4"
     >
-      <HStack className="mt-1.5 gap-4">
+      <HStack gap={16} className="mt-1.5">
         <WeatherAirQuality.Pollutant airQuality={airQuality} pollutant="pm10" />
         <WeatherAirQuality.Pollutant airQuality={airQuality} pollutant="pm25" />
       </HStack>
@@ -93,11 +93,11 @@ function WeatherAirQualityPollutant({
         {label}
       </Text>
       <Text
-        tone="onSky"
+        color="onSky"
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={gradeMinScale}
-        className="font-medium text-[24px] leading-[32px] tracking-[-0.6px]"
+        className="text-[24px] leading-[32px] tracking-[-0.6px]"
       >
         {gradeLabel}
       </Text>
@@ -120,7 +120,7 @@ function WeatherAirQualityLoading() {
   return (
     <WeatherCard className="gap-0 px-4 pt-3.5 pb-4">
       <TextSkeleton size="b4" className="w-16 opacity-40" />
-      <HStack className="mt-1.5 gap-4">
+      <HStack gap={16} className="mt-1.5">
         {range(POLLUTANT_COUNT).map((index) => (
           <VStack key={index} className="min-w-0 flex-1">
             <TextSkeleton size="b4" className="w-1/2 opacity-40" />

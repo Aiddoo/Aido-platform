@@ -98,7 +98,7 @@ function TodoMoreOptionsMenu({ options, onOptionSelect }: TodoMoreOptionsMenuPro
     <SheetHeaderLayout
       gap={16}
       header={
-        <Text size="b2" weight="semibold" tone="neutral" shade={8} className="text-center">
+        <Text size="b2" weight="semibold" align="center">
           {t('chip.more')}
         </Text>
       }

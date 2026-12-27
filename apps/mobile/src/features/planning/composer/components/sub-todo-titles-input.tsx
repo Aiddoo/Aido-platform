@@ -24,7 +24,7 @@ const LINE_BREAK = /\r?\n/u;
 const ROW_ICON_SIZE = 18;
 const REMOVE_ICON_SIZE = 16;
 /** `text-b3`의 줄 높이 */
-const TITLE_LINE_HEIGHT = 20;
+const TITLE_LINE_HEIGHT = 21;
 const REMOVE_HIT_SLOP = 12;
 
 export interface SubTodoTitlesInputHandle {
@@ -159,7 +159,7 @@ export function SubTodoTitlesInput({
         );
       })}
       {!hasSubTodoRoom(value.length) && (
-        <Text size="e1" shade={6}>
+        <Text size="e1" color="muted">
           {t('subTodo.limitReached', { limit: TODO_ITEM_LIMITS.MAX_PER_TODO })}
         </Text>
       )}

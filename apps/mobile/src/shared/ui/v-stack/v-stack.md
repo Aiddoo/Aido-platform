@@ -9,7 +9,7 @@
   <Text size="b2" weight="bold">
     {title}
   </Text>
-  <Text size="e1" shade={5}>
+  <Text size="e1" color="muted">
     {description}
   </Text>
 </VStack>
@@ -17,4 +17,4 @@
 
 ## Props
 
-`direction`을 뺀 [`Flex`](../flex/flex.md) Props(`wrap`·`justify`·`align` + [`Box`](../box/box.md) 여백)다.
+`direction`을 뺀 [`Flex`](../flex/flex.md) Props(`wrap`·`justify`·`align` + [`Box`](../box/box.md)의 `flex`·`gap`)다.

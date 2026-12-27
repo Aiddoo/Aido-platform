@@ -7,135 +7,112 @@
 
 @layer theme {
   :root {
+    --letter-tracking: -0.3px;
+    --display-tracking: -3px;
+
     /* Android는 음수 자간이면 잰 폭보다 줄바꿈 폭이 커져 마지막 글자가 다음 줄로 밀려 사라진다(QA #27: "계속"→"계") */
     @variant android {
-      --text-display--letter-spacing: 0px;
-      --text-h1--letter-spacing: 0px;
-      --text-t1--letter-spacing: 0px;
-      --text-t2--letter-spacing: 0px;
-      --text-t3--letter-spacing: 0px;
-      --text-b1--letter-spacing: 0px;
-      --text-b2--letter-spacing: 0px;
-      --text-b3--letter-spacing: 0px;
-      --text-b4--letter-spacing: 0px;
-      --text-e1--letter-spacing: 0px;
-      --text-e2--letter-spacing: 0px;
+      --letter-tracking: 0px;
+      --display-tracking: 0px;
     }
 
     @variant light {
-      --background: oklch(1 0 0);
-      --foreground: oklch(0.32 0 0);
-      --surface: oklch(0.98 0 0);
-      --muted: oklch(0.65 0 0);
-      --default: oklch(0.97 0 0);
-      --accent: oklch(0.65 0.2 30);
-      --danger: oklch(0.6 0.22 25);
-      --warning: oklch(0.87 0.17 85);
-      /* 흰·연회색 면 위 경고 글자. 4.5:1 이상 */
-      --warning-text: oklch(0.55 0.13 75);
-      --highlight: oklch(0.97 0.015 30);
-      --white: oklch(1 0 0);
+      --background: #ffffff;
+      --foreground: #1f1f1f;
+      --muted: #6b6965;
+      --surface: #f8f7f6;
+      --surface-secondary: var(--default);
+      --surface-shadow: 0 0 #0000;
+      --default: #f1efed;
+      --default-foreground: var(--foreground);
+      --fill: var(--default);
+      --segment-foreground: var(--foreground);
+      --accent: #ff6038;
+      --accent-foreground: #ffffff;
+      --accent-soft: #ffe1d6;
+      --accent-soft-foreground: #b8330f;
+      --danger: #d92b2b;
+      --danger-soft-foreground: #c92424;
+      --separator: #eeece9;
+      --field-background: #f8f7f6;
+      --field-foreground: var(--foreground);
+      --field-border: #eeece9;
 
-      /* heroui 기본은 푸른 회색(hue 286)이라 그려지는 것만 앱 회색으로 덮는다. 라이트 면 변수(overlay·field·segment)는 기본이 이미 --white다 */
-      --separator: var(--gray-5);
-      --border: var(--gray-4);
-
-      --gray-1: oklch(0.98 0 0);
-      --gray-2: oklch(0.97 0 0);
-      --gray-3: oklch(0.94 0 0);
-      --gray-4: oklch(0.9 0 0);
-      --gray-5: oklch(0.798 0 0);
-      --gray-6: oklch(0.699 0 0);
-      --gray-7: oklch(0.566 0 0);
-      --gray-8: oklch(0.493 0 0);
-      --gray-9: oklch(0.379 0 0);
-      --gray-10: oklch(0.248 0 0);
-
-      /* #FF6B43. 앱 아이콘·스플래시·위젯·기본 카테고리 색과 같은 값인지 brand-color-contract 테스트가 본다 */
-      --main: oklch(0.7058 0.1892 35.98);
-      --secondary: oklch(0.882 0.14 87.6);
-      --error: oklch(0.677 0.2106 25);
-      --error-light: oklch(0.95 0.05 25);
-      --success: oklch(0.65 0.18 155);
-      --info: oklch(0.68 0.17 250);
+      --track: #e7e4df;
+      --outline: #8d8781;
+      --thread: #dcd8d2;
+      --accent-hero: #fb5a31;
+      --info: #126bc0;
+      --priority-high: #bd2850;
+      --priority-medium: #7353b2;
+      --priority-low: #146ca9;
+      --apple-button: #000000;
     }
 
     @variant dark {
-      --background: oklch(0.182 0 0);
-      --foreground: oklch(0.97 0 0);
-      --surface: oklch(0.248 0 0);
-      --muted: oklch(0.78 0 0);
-      --default: oklch(0.32 0 0);
-      --accent: oklch(0.65 0.2 30);
-      --danger: oklch(0.6 0.22 25);
-      --warning: oklch(0.87 0.17 85);
-      --warning-text: oklch(0.87 0.17 85);
-      --highlight: oklch(0.22 0 0);
-      --white: oklch(0.182 0 0);
+      --background: #121212;
+      --foreground: #f7f7f6;
+      --muted: #adaaa6;
+      --surface: #242322;
+      --surface-secondary: var(--default);
+      --surface-shadow: 0 0 #0000;
+      --overlay: #242322;
+      --default: #302e2d;
+      --default-foreground: var(--foreground);
+      --fill: var(--default);
+      --segment: #55514e;
+      --segment-foreground: var(--foreground);
+      --accent: #ff6038;
+      --accent-foreground: #ffffff;
+      --accent-soft: #5b2d1e;
+      --accent-soft-foreground: #ff9474;
+      --danger: #d92b2b;
+      --danger-soft-foreground: #ff8177;
+      --separator: #3a3735;
+      --field-background: #2b2928;
+      --field-foreground: var(--foreground);
+      --field-border: #3a3735;
 
-      --separator: var(--gray-2);
-      --border: var(--gray-2);
-      --overlay: var(--gray-1);
-      --field-background: var(--gray-1);
-      --segment: var(--gray-2);
-
-      --gray-1: oklch(0.248 0 0);
-      --gray-2: oklch(0.379 0 0);
-      --gray-3: oklch(0.493 0 0);
-      --gray-4: oklch(0.566 0 0);
-      --gray-5: oklch(0.699 0 0);
-      --gray-6: oklch(0.798 0 0);
-      --gray-7: oklch(0.9 0 0);
-      --gray-8: oklch(0.94 0 0);
-      --gray-9: oklch(0.97 0 0);
-      --gray-10: oklch(0.98 0 0);
-
-      --main: oklch(0.7058 0.1892 35.98);
-      --secondary: oklch(0.882 0.14 87.6);
-      --error: oklch(0.677 0.2106 25);
-      --error-light: oklch(0.25 0.05 25);
-      --success: oklch(0.65 0.18 155);
-      --info: oklch(0.68 0.17 250);
+      --track: #3d3a38;
+      --outline: #99948e;
+      --thread: #4a4744;
+      --accent-hero: #d8451f;
+      --info: #6db8ff;
+      --priority-high: #ff84a5;
+      --priority-medium: #bc9cfb;
+      --priority-low: #75bcf9;
+      --apple-button: #ffffff;
     }
   }
 }
 
+/* heroui는 아래 셋을 accent·danger에서 섞어 만든다. 대비를 맞춘 값으로 바꾼다. heroui처럼 static이어야 useThemeColor가 읽는다 */
+@theme inline static {
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-danger-soft-foreground: var(--danger-soft-foreground);
+}
+
 @theme inline {
-  --color-foreground: var(--foreground);
-  --color-main: var(--main);
-  --color-secondary: var(--secondary);
-  --color-error: var(--error);
-  --color-error-light: var(--error-light);
-  --color-success: var(--success);
+  --color-track: var(--track);
+  --color-outline: var(--outline);
+  --color-thread: var(--thread);
+  --color-accent-hero: var(--accent-hero);
   --color-info: var(--info);
-  --color-warning: var(--warning);
-  --color-warning-text: var(--warning-text);
-  --color-white: var(--white);
-  --color-highlight: var(--highlight);
-  --color-gray-1: var(--gray-1);
-  --color-gray-2: var(--gray-2);
-  --color-gray-3: var(--gray-3);
-  --color-gray-4: var(--gray-4);
-  --color-gray-5: var(--gray-5);
-  --color-gray-6: var(--gray-6);
-  --color-gray-7: var(--gray-7);
-  --color-gray-8: var(--gray-8);
-  --color-gray-9: var(--gray-9);
-  --color-gray-10: var(--gray-10);
-
-  --color-fish: #23a2ff;
-
-  /* 날씨 하늘 장면 위 글자·면. 하늘은 테마와 무관하게 늘 어두운 색이라 다크 테마에서도 흰색으로 고정한다. */
+  --color-priority-high: var(--priority-high);
+  --color-priority-medium: var(--priority-medium);
+  --color-priority-low: var(--priority-low);
+  --color-apple-button: var(--apple-button);
+  /* 하늘 장면은 테마와 무관하게 어두워 늘 흰색이다 */
   --color-on-sky: #ffffff;
-
-  /* Social Login Brand Colors */
   --color-kakao: #fee500;
   --color-naver: #03c75a;
-  --color-apple-button: #000000;
-  --color-apple-button-dark: #ffffff;
 }
 
 @theme {
+  --field-border-width: 1.5px;
+  --radius-3xl: 20px;
+
   --font-normal: 'WantedSans-Regular';
   --font-medium: 'WantedSans-Medium';
   --font-semibold: 'WantedSans-SemiBold';
@@ -143,47 +120,150 @@
 
   --text-display: 96px;
   --text-display--line-height: 104px;
-  --text-display--letter-spacing: -3px;
-
-  --text-h1: 30px;
-  --text-h1--line-height: 40px;
-  --text-h1--letter-spacing: -0.3px;
-
-  --text-t1: 28px;
-  --text-t1--line-height: 34px;
-  --text-t1--letter-spacing: -0.3px;
-
-  --text-t2: 22px;
-  --text-t2--line-height: 30px;
-  --text-t2--letter-spacing: -0.3px;
-
+  --text-display--letter-spacing: var(--display-tracking);
+  --text-h1: 32px;
+  --text-h1--line-height: 42px;
+  --text-h1--letter-spacing: var(--letter-tracking);
+  --text-t2: 24px;
+  --text-t2--line-height: 33px;
+  --text-t2--letter-spacing: var(--letter-tracking);
   --text-t3: 20px;
   --text-t3--line-height: 28px;
-  --text-t3--letter-spacing: -0.3px;
-
+  --text-t3--letter-spacing: var(--letter-tracking);
   --text-b1: 17px;
   --text-b1--line-height: 24px;
-  --text-b1--letter-spacing: -0.3px;
-
+  --text-b1--letter-spacing: var(--letter-tracking);
   --text-b2: 16px;
   --text-b2--line-height: 23px;
-  --text-b2--letter-spacing: -0.3px;
-
+  --text-b2--letter-spacing: var(--letter-tracking);
   --text-b3: 15px;
-  --text-b3--line-height: 20px;
-  --text-b3--letter-spacing: -0.3px;
+  --text-b3--line-height: 21px;
+  --text-b3--letter-spacing: var(--letter-tracking);
+  --text-b4: 14px;
+  --text-b4--line-height: 20px;
+  --text-b4--letter-spacing: var(--letter-tracking);
+  --text-e1: 13px;
+  --text-e1--line-height: 18px;
+  --text-e1--letter-spacing: var(--letter-tracking);
+  --text-e2: 12px;
+  --text-e2--line-height: 17px;
+  --text-e2--letter-spacing: var(--letter-tracking);
 
-  --text-b4: 13px;
-  --text-b4--line-height: 19px;
-  --text-b4--letter-spacing: -0.3px;
+  /* heroui 부품 안 글자가 쓰는 이름. 우리 단계를 가리켜 글자 크기 설정까지 함께 따라간다 */
+  --text-xs: var(--text-e1);
+  --text-xs--line-height: var(--text-e1--line-height);
+  --text-sm: var(--text-b4);
+  --text-sm--line-height: var(--text-b4--line-height);
+  --text-base: var(--text-b2);
+  --text-base--line-height: var(--text-b2--line-height);
+  --text-lg: var(--text-b1);
+  --text-lg--line-height: var(--text-b1--line-height);
+}
 
-  --text-e1: 12px;
-  --text-e1--line-height: 17px;
-  --text-e1--letter-spacing: -0.3px;
+@layer base {
+  .hero-text {
+    @apply font-medium;
+    letter-spacing: var(--letter-tracking);
+  }
+}
 
-  --text-e2: 11px;
-  --text-e2--line-height: 16px;
-  --text-e2--letter-spacing: -0.3px;
+/* 감싼 부품이 없고 모든 자리가 같은 heroui 부품만 여기서 고친다. 클래스가 남아 있는지는 global-css-contract 테스트가 본다 */
+@layer components {
+  .skeleton__root {
+    background-color: var(--color-track);
+  }
+
+  .chip__label {
+    @apply font-bold;
+  }
+
+  .tabs__label {
+    font-size: var(--text-b3);
+    line-height: var(--text-b3--line-height);
+    @apply font-semibold;
+  }
+
+  .tag-group__tag-label {
+    @apply font-semibold;
+  }
+
+  .tag-group__tag-label--size-lg {
+    font-size: var(--text-b3);
+    line-height: var(--text-b3--line-height);
+  }
+
+  /* heroui는 지우는 메뉴 글자에 버튼 면 색을 써 다크 카드에서 3.24:1이 된다 */
+  .menu__item-title--variant-danger {
+    color: var(--color-danger-soft-foreground);
+  }
+
+  .radio__indicator--variant-primary {
+    border-color: var(--color-outline);
+    background-color: transparent;
+    box-shadow: 0 0 #0000;
+  }
+
+  .radio__indicator--is-selected {
+    border-color: var(--color-accent);
+  }
+
+  .radio__indicator-thumb {
+    background-color: var(--color-accent);
+    box-shadow: 0 0 #0000;
+  }
+}
+
+/*
+ * 2.0.0 동안만: 옛 이름이 새 값을 가리킨다. 화면 PR이 자기 폴더의 이름을 지우고 D16이 이 구역을 통째로 지운다.
+ * 새 이름은 docs/design-tokens.md의 "옛 이름" 표에 있다. 새 코드에는 쓰지 않는다
+ */
+@layer theme {
+  :root {
+    @variant light {
+      --legacy-white: #ffffff;
+      --legacy-error: var(--danger);
+      --legacy-error-light: #fbe4e2;
+      --border: var(--separator);
+      --secondary: oklch(0.882 0.14 87.6);
+      --success: oklch(0.65 0.18 155);
+      --warning: oklch(0.87 0.17 85);
+    }
+
+    @variant dark {
+      --legacy-white: var(--background);
+      --legacy-error: var(--danger-soft-foreground);
+      --legacy-error-light: #4a2320;
+      --border: var(--separator);
+      --secondary: oklch(0.882 0.14 87.6);
+      --success: oklch(0.65 0.18 155);
+      --warning: oklch(0.87 0.17 85);
+    }
+  }
+}
+
+@theme inline {
+  --color-white: var(--legacy-white);
+  --color-main: var(--accent);
+  --color-highlight: var(--accent-soft);
+  --color-error: var(--legacy-error);
+  --color-error-light: var(--legacy-error-light);
+  --color-secondary: var(--secondary);
+  --color-fish: #23a2ff;
+  --color-gray-1: var(--surface);
+  --color-gray-2: var(--default);
+  --color-gray-3: var(--separator);
+  --color-gray-4: var(--track);
+  --color-gray-5: var(--outline);
+  --color-gray-6: var(--muted);
+  --color-gray-7: var(--muted);
+  --color-gray-8: var(--muted);
+  --color-gray-9: var(--foreground);
+  --color-gray-10: var(--foreground);
+}
+
+@theme {
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
 }
 
 @utility text-input-display {
@@ -192,10 +272,6 @@
 
 @utility text-input-h1 {
   font-size: var(--text-h1);
-}
-
-@utility text-input-t1 {
-  font-size: var(--text-t1);
 }
 
 @utility text-input-t2 {

@@ -58,7 +58,7 @@ export function VoiceNoteStartButton({
             height={fontScaledSize(20)}
             colorClassName="text-gray-8"
           />
-          <Text size="b4" weight="semibold" shade={8} numberOfLines={1}>
+          <Text size="b4" weight="semibold" numberOfLines={1}>
             {t('start.shortLabel')}
           </Text>
         </HStack>

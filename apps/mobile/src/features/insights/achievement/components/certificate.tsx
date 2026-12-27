@@ -10,7 +10,7 @@ export function Certificate({ subtitle, children }: { subtitle?: ReactNode; chil
       <CertificateBorder>
         <Box className="px-5 pt-7 pb-5">
           <VStack align="center" gap={4}>
-            <Text size="e1" tone="brand" className="tracking-widest">
+            <Text size="e1" color="accent" className="tracking-widest">
               {t('card.eyebrow')}
             </Text>
             <H3 className="tracking-wider">{t('card.title')}</H3>
@@ -25,7 +25,7 @@ export function Certificate({ subtitle, children }: { subtitle?: ReactNode; chil
 
 function CertificateOrnament() {
   return (
-    <Text tone="brand" align="center">
+    <Text color="accent" align="center">
       {'── ✦ ──'}
     </Text>
   );

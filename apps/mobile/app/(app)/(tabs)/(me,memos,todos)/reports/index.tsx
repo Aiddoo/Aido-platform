@@ -207,10 +207,10 @@ function Intro({ title, description }: IntroProps) {
 
       <Spacing size={8} />
 
-      <H4 align="center" lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
+      <H4 align="center" textBreakStrategy="highQuality">
         {title}
       </H4>
-      <Text size="b4" shade={6} align="center">
+      <Text size="b4" color="muted" align="center">
         {description}
       </Text>
     </Box>

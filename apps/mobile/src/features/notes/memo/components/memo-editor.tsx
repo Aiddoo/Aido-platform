@@ -532,7 +532,7 @@ function MemoAiParsingBadge({
     >
       <HStack gap={8} align="center" className="rounded-full bg-gray-2 px-3 py-2">
         <Spinner size="sm" color="default" />
-        <Text size="e1" shade={8}>
+        <Text size="e1" color="muted">
           {t('detail.aiParsing')}
         </Text>
       </HStack>

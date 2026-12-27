@@ -105,7 +105,7 @@ function ImportDateSheet({ title, value, onChange, minimum, maximum }: ImportDat
 
   return (
     <VStack gap={16}>
-      <H4 accessibilityRole="header">{title}</H4>
+      <H4>{title}</H4>
       <DatePickerCalendar
         displayMonthKey={picker.displayMonthKey}
         weeks={picker.weeks}

@@ -60,13 +60,7 @@ export function DigestScanPreview({ paragraphs, className }: DigestScanPreviewPr
       onLayout={handleLayout}
     >
       {paragraphs.map((paragraph, index) => (
-        <Text
-          key={index}
-          size="b4"
-          shade={6}
-          lineBreakStrategyIOS="hangul-word"
-          className="mb-2 opacity-60"
-        >
+        <Text key={index} size="b4" color="muted" className="mb-2 opacity-60">
           {paragraph}
         </Text>
       ))}

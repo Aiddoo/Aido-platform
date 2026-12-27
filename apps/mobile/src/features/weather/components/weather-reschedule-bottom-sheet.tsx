@@ -138,7 +138,7 @@ export function WeatherRescheduleBottomSheet() {
 
 function WeatherRescheduleBottomSheetLoading() {
   return (
-    <VStack px={20} gap={12} pb={8}>
+    <VStack className="px-5 pb-2" gap={12}>
       <TextSkeleton size="t3" className="w-40" />
       <TextSkeleton size="b3" className="w-56" />
       {range(LOADING_TODO_COUNT).map((index) => (
@@ -197,12 +197,12 @@ function RescheduleTodoList({ form, onEmpty }: RescheduleTodoListProps) {
     return <Result icon={<TodoIllustration size="block" />} title={t('reschedule.todoNotFound')} />;
   }
   return (
-    <VStack px={20} pb={8}>
+    <VStack className="px-5 pb-2">
       <Text size="t3" weight="bold">
         {t(copy.title)}
       </Text>
       <Spacing size={4} />
-      <Text size="b3" shade={6}>
+      <Text size="b3" color="muted">
         {t(copy.description)}
       </Text>
       <Spacing size={16} />
@@ -226,7 +226,7 @@ function RescheduleTodoList({ form, onEmpty }: RescheduleTodoListProps) {
               onExclude={() => handleExclude(todo.todoId)}
             >
               {recommended == null ? (
-                <Text size="b3" shade={6}>
+                <Text size="b3" color="muted">
                   {t(copy.noTime)}
                 </Text>
               ) : (
@@ -276,7 +276,7 @@ function RescheduleTodoListItem({
         <Text size="b2" weight="semibold" className="shrink" numberOfLines={2}>
           {todo.title}
         </Text>
-        <Text size="b4" shade={6}>
+        <Text size="b4" color="muted">
           {formatHHmmTime(todo.localTime, timeFormat, dateFormat)}
         </Text>
       </HStack>

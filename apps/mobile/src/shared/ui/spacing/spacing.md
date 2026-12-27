@@ -1,51 +1,21 @@
 # Spacing
 
-컴포넌트 사이에 고정 세로 간격을 추가하는 유틸리티 컴포넌트입니다.
+형제 사이에 세로 간격 하나를 넣는다. 같은 간격이 이어지면 부모의 `gap`을 쓰고, 한 자리만 다를 때 쓴다. 가로 간격은 `HStack`의 `gap`이다.
 
 ## 사용법
 
 ```tsx
-import { Spacing } from '@src/shared/ui';
-
-<Spacing size={16} />;
+<VStack>
+  <H3>{title}</H3>
+  <Spacing size={24} />
+  <Text>{description}</Text>
+</VStack>
 ```
 
 ## Props
 
-| Prop   | 타입     | 기본값 | 설명           |
-| ------ | -------- | ------ | -------------- |
-| `size` | `number` | -      | 간격 높이 (px) |
+`ComponentProps<typeof View>`를 펼친다.
 
-## 예시
-
-```tsx
-<VStack>
-  <Text>첫 번째</Text>
-  <Spacing size={16} />
-  <Text>두 번째</Text>
-</VStack>
-```
-
-## 언제 사용하나요?
-
-- `gap`으로 해결되지 않는 **불규칙한 간격**이 필요할 때
-- 특정 요소 사이에만 **다른 간격**을 적용할 때
-- 조건부로 간격을 추가/제거할 때
-
-```tsx
-// gap으로 충분한 경우 - Spacing 불필요
-<VStack gap={16}>
-  <Item />
-  <Item />
-  <Item />
-</VStack>
-
-// 불규칙한 간격 - Spacing 사용
-<VStack>
-  <Title />
-  <Spacing size={24} />
-  <Description />
-  <Spacing size={16} />
-  <Button />
-</VStack>
-```
+| Prop   | 타입     | 설명                                                                                   |
+| ------ | -------- | -------------------------------------------------------------------------------------- |
+| `size` | `number` | 높이(px). [간격 규격](../../../../docs/design.md#간격) 안의 숫자(`aido/spacing-scale`) |

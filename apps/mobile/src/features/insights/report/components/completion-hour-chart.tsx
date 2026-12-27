@@ -208,7 +208,7 @@ export function CompletionHourChart({
         {/* 눈금마다 같은 수의 칸을 묶어 라벨이 그 시각 칸의 왼쪽 끝에 놓인다 */}
         {range(0, labels.length, tickStepHours).map((hour) => (
           <Box key={hour} flex={1}>
-            <Text size="e1" numberOfLines={1} className="text-gray-5 tabular-nums">
+            <Text size="e1" numberOfLines={1} color="muted" className="tabular-nums">
               {labels[hour]}
             </Text>
           </Box>
@@ -222,7 +222,7 @@ function CompletionHourChartLoading({ className }: { className?: string }) {
   return (
     <VStack gap={CHART_LABEL_GAP_PT} className={className}>
       <AspectRatio ratio={HOUR_CHART_ASPECT_RATIO}>
-        <Skeleton className="flex-1 rounded-xl dark:bg-gray-2" />
+        <Skeleton className="flex-1 rounded-xl" />
       </AspectRatio>
       <TextSkeleton size="e1" />
     </VStack>

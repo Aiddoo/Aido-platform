@@ -13,6 +13,7 @@ import {
   ScallopedContainer,
   Spacing,
   Text,
+  type TextColor,
   TextSkeleton,
   VStack,
 } from '@src/shared/ui';
@@ -65,28 +66,17 @@ export function SubscriptionReceipt() {
       )}
 
       <Box className="px-5 pt-5" testID={`subscription-receipt-${variant}`}>
-        <HStack className="items-center gap-4">
+        <HStack gap={16} className="items-center">
           <FillTicketIcon width={40} height={40} />
 
           {/* 도장 자리를 비워 두어 긴 제목이 도장 아래로 들어가지 않게 한다 */}
           <VStack gap={2} className={cn('flex-1', variant === 'reward' && 'pr-10')}>
             {/* 가장 큰 글자에서 "이/용 중"처럼 단어 중간에서 끊기지 않게 어절 단위로 줄바꿈한다 */}
-            <Text
-              size="t3"
-              weight="bold"
-              tone="brand"
-              lineBreakStrategyIOS="hangul-word"
-              textBreakStrategy="highQuality"
-            >
+            <Text size="t3" weight="bold" color="accent" textBreakStrategy="highQuality">
               {t(`receipt.${variant}.title`)}
             </Text>
 
-            <Text
-              size="b4"
-              shade={6}
-              lineBreakStrategyIOS="hangul-word"
-              textBreakStrategy="highQuality"
-            >
+            <Text size="b4" color="muted" textBreakStrategy="highQuality">
               {t(`receipt.${variant}.description`)}
             </Text>
           </VStack>
@@ -97,7 +87,7 @@ export function SubscriptionReceipt() {
         <ReceiptRows receipt={receipt} formatDate={formatReceiptDate} planPrices={planPrices} />
 
         {footnote != null && (
-          <Text size="e1" shade={6} lineBreakStrategyIOS="hangul-word" className="mt-2">
+          <Text size="e1" color="muted" className="mt-2">
             {match(footnote)
               .with({ type: 'returnsToFreePlan' }, ({ date }) =>
                 t('receipt.footnote.returnsToFreePlan', { date: formatReceiptDate(date) }),
@@ -123,31 +113,29 @@ export function SubscriptionReceipt() {
       <DashedDivider className="mx-5 my-5" />
 
       <Box className="px-5">
-        <Text size="b3" weight="semibold" shade={9} className="mb-3">
+        <Text size="b3" weight="semibold" className="mb-3">
           {t('subscriber.benefitsTitle')}
         </Text>
 
-        <VStack className="gap-0.5">
-          <ReceiptBenefitRow shade={8} title={t('benefits.aiParsing.title')} />
+        <VStack gap={2}>
+          <ReceiptBenefitRow title={t('benefits.aiParsing.title')} />
           <ReceiptBenefitRow
-            shade={8}
             title={t('benefits.voiceNote.title', {
               premium: formatAmount(premium.voiceNote),
               premiumMinutes: formatAmount(premium.voiceNoteMinutes),
             })}
           />
-          <ReceiptBenefitRow shade={8} title={t('benefits.nudge.title')} />
-          <ReceiptBenefitRow shade={8} title={t('benefits.reminder.title')} />
-          <ReceiptBenefitRow shade={8} title={t('benefits.appIcon.title')} />
-          <ReceiptBenefitRow shade={8} title={t('benefits.friends.title')} />
+          <ReceiptBenefitRow title={t('benefits.nudge.title')} />
+          <ReceiptBenefitRow title={t('benefits.reminder.title')} />
+          <ReceiptBenefitRow title={t('benefits.appIcon.title')} />
+          <ReceiptBenefitRow title={t('benefits.friends.title')} />
           <ReceiptBenefitRow
-            shade={8}
             title={t('benefits.categories.title', { premium: formatAmount(premium.category) })}
           />
-          <ReceiptBenefitRow shade={8} title={t('benefits.aiRepeat.title')} />
-          <ReceiptBenefitRow shade={8} title={t('benefits.aiReport.title')} />
-          <ReceiptBenefitRow shade={8} title={t('benefits.calendarImport.title')} />
-          <ReceiptBenefitRow shade={8} title={t('benefits.future')} />
+          <ReceiptBenefitRow title={t('benefits.aiRepeat.title')} />
+          <ReceiptBenefitRow title={t('benefits.aiReport.title')} />
+          <ReceiptBenefitRow title={t('benefits.calendarImport.title')} />
+          <ReceiptBenefitRow title={t('benefits.future')} />
         </VStack>
       </Box>
 
@@ -167,7 +155,7 @@ function SubscriptionReceiptLoading() {
     <ScallopedContainer>
       <Box className="px-5 pt-5">
         <HStack gap={16} className="items-center">
-          <Skeleton className="size-10 rounded-lg dark:bg-gray-2" />
+          <Skeleton className="size-10 rounded-lg" />
           <VStack gap={2} className="flex-1">
             <TextSkeleton size="t3" className="w-40" />
             <TextSkeleton size="b4" className="w-52" />
@@ -192,12 +180,12 @@ function SubscriptionReceiptLoading() {
 
       <Box className="px-5">
         <TextSkeleton size="b3" className="mb-3 w-32" />
-        <VStack className="gap-0.5">
+        <VStack gap={2}>
           {range(BENEFIT_ROW_COUNT).map((index) => (
             <ListRow
               key={index}
               verticalPadding="small"
-              left={<Skeleton className="size-5 rounded-full dark:bg-gray-2" />}
+              left={<Skeleton className="size-5 rounded-full" />}
               contents={<TextSkeleton size="b3" className="w-44" />}
             />
           ))}
@@ -274,7 +262,7 @@ function ReceiptRows({ receipt, formatDate, planPrices }: ReceiptRowsProps) {
               type="paymentCheckBy"
               label={t('receipt.rows.paymentCheckBy')}
               value={t('receipt.rows.until', { date: formatDate(date) })}
-              tone="brand"
+              valueColor="accent"
             />
           ))
           .with({ type: 'nextBillingDate' }, ({ date }) => (
@@ -299,7 +287,7 @@ function ReceiptRows({ receipt, formatDate, planPrices }: ReceiptRowsProps) {
               type="paymentUnconfirmed"
               label={t('receipt.rows.subscriptionStatus')}
               value={t('receipt.rows.paymentUnconfirmed')}
-              tone="brand"
+              valueColor="accent"
             />
           ))
           .with(
@@ -369,7 +357,7 @@ function ReceiptRows({ receipt, formatDate, planPrices }: ReceiptRowsProps) {
             .with('tomorrow', () => t('endingNotice.badgeTomorrow'))
             .with(null, () => t('receipt.rows.days', { count: details.daysLeft.days }))
             .exhaustive()}
-          tone={details.daysLeft.endingNotice == null ? 'default' : 'brand'}
+          valueColor={details.daysLeft.endingNotice == null ? 'default' : 'accent'}
         />
       </VStack>
     ))
@@ -379,34 +367,26 @@ function ReceiptRows({ receipt, formatDate, planPrices }: ReceiptRowsProps) {
 /** 체험 뒤 첫 결제 금액에 쓸 요금제. 서버가 모르면 체험을 두는 연간이다(스토어 설정) */
 const TRIAL_FALLBACK_PLAN_TYPE = 'annual' satisfies PlanType;
 
-type ReceiptValueTone = 'default' | 'brand' | 'muted';
-
 interface RowProps {
   /** 테스트와 기기 확인이 줄을 가리키는 이름 */
   type: string;
   label: string;
   value: string;
-  tone?: ReceiptValueTone;
+  valueColor?: TextColor;
 }
 
-function Row({ type, label, value, tone = 'default' }: RowProps) {
+function Row({ type, label, value, valueColor }: RowProps) {
   return (
     <ListRow
       verticalPadding="small"
       testID={`subscription-receipt-row-${type}`}
       contents={
-        <Text size="b4" shade={6}>
+        <Text size="b4" color="muted">
           {label}
         </Text>
       }
       right={
-        <Text
-          size="b4"
-          weight="semibold"
-          tone={tone === 'brand' ? 'brand' : 'neutral'}
-          shade={tone === 'muted' ? 6 : 8}
-          className="tabular-nums"
-        >
+        <Text size="b4" weight="semibold" color={valueColor} className="tabular-nums">
           {value}
         </Text>
       }
@@ -442,7 +422,7 @@ function RenewalPendingRow() {
       type="renewalPending"
       label={t('receipt.rows.nextBillingDate')}
       value={t('receipt.rows.renewalPending')}
-      tone="muted"
+      valueColor="muted"
     />
   );
 }
@@ -479,7 +459,7 @@ function AutoRenewalRow({ willRenew }: { willRenew: boolean }) {
       type="autoRenewal"
       label={t('receipt.rows.subscriptionStatus')}
       value={willRenew ? t('receipt.rows.autoRenewalOn') : t('receipt.rows.autoRenewalOff')}
-      tone={willRenew ? 'brand' : 'muted'}
+      valueColor={willRenew ? 'accent' : 'muted'}
     />
   );
 }

@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react';
 import type { TextInputInstance, TextInputProps } from 'react-native';
 
 import type { TextRange } from '../text-highlighter/text-highlighter.geometry';
-import type { TextSize } from '../text/text.types';
+import type { TextSize } from '../text/text-metrics';
 
 export type TextAreaVariant = 'filled' | 'line' | 'plain' | 'bare' | 'title' | 'row';
 

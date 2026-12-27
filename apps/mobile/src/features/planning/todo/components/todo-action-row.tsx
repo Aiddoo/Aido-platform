@@ -43,7 +43,7 @@ export function TodoActionRow({
           <ListRow.Texts
             type="1RowTypeA"
             top={label}
-            topProps={isDanger ? { size: 'b2', tone: 'danger' } : { size: 'b2' }}
+            topProps={{ color: isDanger ? 'danger' : 'default' }}
           />
         }
         right={

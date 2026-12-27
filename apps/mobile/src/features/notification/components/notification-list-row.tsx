@@ -48,15 +48,13 @@ export function NotificationListRow({
               <HStack justify="between" align="center">
                 <Text
                   size="b4"
-                  tone={isUnread ? 'brand' : 'neutral'}
-                  shade={isUnread ? undefined : 5}
-                  weight="medium"
+                  color={isUnread ? 'accent' : 'muted'}
                   numberOfLines={1}
                   className="shrink"
                 >
                   {label}
                 </Text>
-                <Text size="b4" shade={5}>
+                <Text size="b4" color="muted">
                   {formatRelativeTimeLabel(createdAt, now, dateFormatContext)}
                 </Text>
               </HStack>
@@ -66,7 +64,7 @@ export function NotificationListRow({
                 top={title}
                 topProps={{ weight: isUnread ? 'semibold' : 'medium' }}
                 bottom={body}
-                bottomProps={{ size: 'b3', shade: isUnread ? 6 : 5, numberOfLines: 2 }}
+                bottomProps={{ size: 'b3', numberOfLines: 2 }}
               />
             </VStack>
           }

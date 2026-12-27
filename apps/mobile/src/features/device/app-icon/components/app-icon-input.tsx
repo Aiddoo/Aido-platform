@@ -63,8 +63,8 @@ function AppIconInputItem({ icon, ...props }: AppIconInputItemProps) {
           </Avatar>
           <Text
             size="b4"
-            weight={isSelected ? 'semibold' : 'normal'}
-            shade={isSelected ? 9 : 6}
+            weight={isSelected ? 'semibold' : 'medium'}
+            color={isSelected ? 'default' : 'muted'}
             numberOfLines={1}
           >
             {label}

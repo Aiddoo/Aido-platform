@@ -70,7 +70,7 @@ export function AppVersionCheck() {
         isDisabled={query.isFetching}
         right={
           <HStack align="center" gap={8}>
-            <Text size="b3" shade={6} numberOfLines={1}>
+            <Text size="b3" color="muted" numberOfLines={1}>
               {installation.currentVersion}
             </Text>
             {query.isFetching ? (

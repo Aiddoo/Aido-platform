@@ -45,7 +45,7 @@ export function NudgeTodoButton() {
           <Text size="b3" weight="semibold" numberOfLines={3}>
             {nudge.todoTitle ?? t('interaction.unavailableTodo')}
           </Text>
-          <Text size="e1" shade={5}>
+          <Text size="e1" color="muted">
             {t(nudge.isTodoCompleted ? 'interaction.completed' : 'interaction.openTodo')}
           </Text>
         </VStack>
@@ -61,7 +61,7 @@ export function NudgeTodoButton() {
 
 function NudgeTodoButtonLoading() {
   return (
-    <HStack gap={12} align="center" p={16}>
+    <HStack gap={12} align="center" className="p-4">
       <Skeleton className="size-7 rounded-full" />
       <VStack flex={1} gap={4}>
         <TextSkeleton size="b3" className="w-3/4" />

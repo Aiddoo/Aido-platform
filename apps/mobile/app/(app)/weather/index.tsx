@@ -43,8 +43,6 @@ import { Suspense } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { match } from 'ts-pattern';
 
-const SCREEN_GUTTER = 16;
-const HERO_GUTTER = 24;
 const HERO_TOP = 6;
 const CARDS_TOP = 32;
 const CARD_GAP = 12;
@@ -78,13 +76,13 @@ export default function WeatherScreen() {
                   primary={
                     <WeatherScrollView>
                       <ReadableContent style={COLUMN_STYLE}>
-                        <Box px={SCREEN_GUTTER}>
+                        <Box className="px-4">
                           <WeatherLocationNotice />
                         </Box>
 
                         <Spacing size={HERO_TOP} />
 
-                        <Box px={HERO_GUTTER}>
+                        <Box className="px-6">
                           <WeatherReportGate.Suspense fallback={<WeatherHero.Loading />}>
                             <WeatherHero />
                           </WeatherReportGate.Suspense>
@@ -92,7 +90,7 @@ export default function WeatherScreen() {
 
                         <Spacing size={CARDS_TOP} />
 
-                        <VStack gap={CARD_GAP} px={SCREEN_GUTTER}>
+                        <VStack gap={CARD_GAP} className="px-4">
                           {/* 특보는 대부분 없어서 자리를 미리 잡으면 로딩 뒤 화면이 당겨진다. 자리를 두지 않는다. */}
                           <WeatherReportGate.Suspense fallback={null}>
                             <WeatherAlerts />
@@ -147,7 +145,7 @@ function ForecastCards() {
   usePrefetchForecastCompletions();
 
   return (
-    <VStack gap={CARD_GAP} px={SCREEN_GUTTER}>
+    <VStack gap={CARD_GAP} className="px-4">
       <WeatherReportGate.Suspense fallback={<DailyForecast.Loading />}>
         <DailyForecast />
       </WeatherReportGate.Suspense>

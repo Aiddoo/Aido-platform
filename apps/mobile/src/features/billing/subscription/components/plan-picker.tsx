@@ -197,7 +197,7 @@ function PlanOption({ plan, discountPercent }: PlanOptionProps) {
           <VStack gap={8}>
             <HStack className="items-center justify-between">
               <HStack gap={8} className="items-center">
-                <Text size="b3" weight="bold" className="text-gray-9">
+                <Text size="b3" weight="bold">
                   {label}
                 </Text>
                 {discountPercent != null && (
@@ -219,10 +219,10 @@ function PlanOption({ plan, discountPercent }: PlanOptionProps) {
             </HStack>
 
             <HStack className="items-baseline" gap={4}>
-              <Text size="t2" weight="bold" className="text-gray-9">
+              <Text size="t2" weight="bold">
                 {plan.priceString}
               </Text>
-              <Text size="b4" className="text-gray-5">
+              <Text size="b4" color="muted">
                 {periodLabel}
               </Text>
             </HStack>
@@ -231,7 +231,7 @@ function PlanOption({ plan, discountPercent }: PlanOptionProps) {
             <Text
               size="b4"
               weight="semibold"
-              tone="brand"
+              color="accent"
               className={cn(monthlyEquivalent == null && 'opacity-0')}
             >
               {monthlyEquivalent != null
@@ -260,7 +260,7 @@ function PlanChip({
       pointerEvents="none"
       {...props}
     >
-      <Text size="e2" weight="bold" className="text-main">
+      <Text size="e2" weight="bold" color="accent">
         {children}
       </Text>
     </Chip>

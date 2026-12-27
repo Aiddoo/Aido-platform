@@ -68,7 +68,7 @@ function WeatherForecastBadgeContents({
       hitSlop={4}
       className="min-h-11 min-w-16 justify-center"
     >
-      <HStack align="center" gap={6} px={4}>
+      <HStack align="center" gap={6} className="px-1">
         <WeatherIcon
           condition={current.condition}
           isDaylight={current.isDaylight}
@@ -77,7 +77,7 @@ function WeatherForecastBadgeContents({
           variant="mono"
           colorClassName="text-gray-6"
         />
-        <Text size="b4" weight="semibold" shade={8} className="tabular-nums">
+        <Text size="b4" weight="semibold" className="tabular-nums">
           {formatDegrees(temperature)}
         </Text>
       </HStack>
@@ -109,7 +109,7 @@ function WeatherForecastBadgeEmpty() {
       hitSlop={4}
       className="min-h-11 min-w-16 justify-center"
     >
-      <HStack align="center" gap={6} px={4}>
+      <HStack align="center" gap={6} className="px-1">
         <WeatherIcon
           condition="PARTLY_CLOUDY"
           isDaylight
@@ -118,7 +118,7 @@ function WeatherForecastBadgeEmpty() {
           variant="mono"
           colorClassName="text-gray-6"
         />
-        <Text size="b4" shade={6}>
+        <Text size="b4" color="muted">
           {t('badge.entry')}
         </Text>
       </HStack>

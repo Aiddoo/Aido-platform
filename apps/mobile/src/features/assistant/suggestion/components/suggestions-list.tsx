@@ -82,7 +82,7 @@ export function SuggestionsList() {
           />
         ))}
       </Box>
-      <Text size="e1" shade={5} align="center" className="px-5 pb-5">
+      <Text size="e1" color="muted" align="center" className="px-5 pb-5">
         {t('suggestions.expiryNotice', {
           period: formatDayCountLabel(
             AI_SUGGESTION_LIMITS.SUGGESTION_EXPIRY_DAYS,
@@ -122,7 +122,7 @@ function SuggestionsListItem({
           timeLabel={formatSuggestionTime(suggestion, timeFormat, dateFormatContext)}
         />
         {suggestion.evidence != null && (
-          <Text size="e1" shade={6}>
+          <Text size="e1" color="muted">
             {t('suggestions.item.evidence', {
               period: formatDayCountLabel(suggestion.evidence.periodDays, dateFormatContext),
               total: suggestion.evidence.recordedCount,

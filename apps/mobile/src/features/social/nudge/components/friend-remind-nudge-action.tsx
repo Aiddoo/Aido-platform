@@ -38,7 +38,7 @@ export function FriendRemindNudgeAction({ friend }: { friend: FriendUser }) {
       isDisabled={!canNudge}
     >
       <HStack gap={6} align="center">
-        <Text size="b4" weight="semibold" shade={canNudge ? undefined : 5}>
+        <Text size="b4" weight="semibold" color={canNudge ? 'default' : 'muted'}>
           {canNudge ? t('todo:friendTodo.nudge') : t('todo:friendTodo.alreadyNudged')}
         </Text>
         <PawIcon

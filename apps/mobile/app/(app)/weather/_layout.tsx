@@ -1,5 +1,6 @@
 import BellIcon from '@assets/toolbar-icons/bell.png';
 import RefreshIcon from '@assets/toolbar-icons/refresh.png';
+import { SKY_BACKDROP_COLOR } from '@src/features/weather/constants/weather-colors.constants';
 import { shouldFetchReport } from '@src/features/weather/domains/location-reading.model';
 import { useWeatherLocation } from '@src/features/weather/hooks/use-weather-location';
 import {
@@ -17,7 +18,6 @@ import {
 } from '@src/shared/ui';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { useRouter, Stack } from 'expo-router';
-import { useResolveClassNames } from 'uniwind';
 
 const ALERT_SETTINGS_ICON = process.env.EXPO_OS === 'ios' ? 'bell' : BellIcon;
 const REFRESH_ICON = process.env.EXPO_OS === 'ios' ? 'arrow.clockwise' : RefreshIcon;
@@ -42,7 +42,6 @@ export default function WeatherLayout() {
   const skyTintColor = useResolvedColor('text-on-sky');
   const surfaceTintColor = useResolvedColor('text-gray-9');
   const { resolvedTheme } = useAppTheme();
-  const { backgroundColor } = useResolveClassNames('bg-gray-10');
   const settingsHeaderOptions = useStackScreenOptions({ hasContentBackground: true });
 
   return (
@@ -53,7 +52,7 @@ export default function WeatherLayout() {
         headerTintColor: isSkyScene ? skyTintColor : surfaceTintColor,
         title: '',
         statusBarStyle: isSkyScene || resolvedTheme === 'dark' ? 'light' : 'dark',
-        contentStyle: { backgroundColor },
+        contentStyle: { backgroundColor: SKY_BACKDROP_COLOR },
       }}
     >
       <Stack.Screen name="index" options={{ scrollEdgeEffects: { top: 'soft' } }}>

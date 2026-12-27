@@ -61,7 +61,7 @@ export function FeatureMedia({
         .with('loading', () => (
           <Skeleton
             variant={isReducedMotion ? 'none' : 'shimmer'}
-            className="rounded-none dark:bg-gray-2"
+            className="rounded-none"
             style={StyleSheet.absoluteFill}
           />
         ))

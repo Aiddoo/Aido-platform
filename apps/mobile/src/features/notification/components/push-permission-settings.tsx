@@ -40,12 +40,7 @@ export function PushPermissionSettings() {
             label={t('permission.deviceOff.title')}
             description={t('permission.deviceOff.description')}
             value={
-              <Text
-                size="b3"
-                weight="semibold"
-                className="text-main"
-                testID="push-permission-status"
-              >
+              <Text size="b3" weight="semibold" color="accent" testID="push-permission-status">
                 {t('permission.turnOn')}
               </Text>
             }
@@ -58,12 +53,7 @@ export function PushPermissionSettings() {
             label={t('permission.deviceOff.title')}
             description={t('permission.deviceOff.description')}
             value={
-              <Text
-                size="b3"
-                weight="semibold"
-                className="text-main"
-                testID="push-permission-status"
-              >
+              <Text size="b3" weight="semibold" color="accent" testID="push-permission-status">
                 {t('permission.card.openSettings')}
               </Text>
             }

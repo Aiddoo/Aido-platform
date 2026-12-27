@@ -120,9 +120,9 @@ export function ReportReasonBottomSheet({
         />
       }
     >
-      <VStack gap={16} pb={16} testID="report-reason-sheet">
+      <VStack gap={16} className="pb-4" testID="report-reason-sheet">
         <VStack gap={2}>
-          <Text size="b3" shade={7}>
+          <Text size="b3" color="muted">
             {t(TARGET_CAPTION_KEYS[target.targetType])}
           </Text>
           <H4>{t('report.title')}</H4>
@@ -189,7 +189,7 @@ export function ReportReasonBottomSheet({
           />
         </VStack>
 
-        <Text size="e1" shade={7}>
+        <Text size="e1" color="muted">
           {t('report.notice')}
         </Text>
       </VStack>
@@ -202,7 +202,7 @@ function DetailLengthCounter({ length }: { length: number }) {
 
   return (
     <HStack justify="end">
-      <Text size="e1" weight="medium" shade={7} className="tabular-nums">
+      <Text size="e1" color="muted" className="tabular-nums">
         {formatCount(length, locale)}/{formatCount(USER_REPORT_LIMITS.MAX_DETAIL_LENGTH, locale)}
       </Text>
     </HStack>

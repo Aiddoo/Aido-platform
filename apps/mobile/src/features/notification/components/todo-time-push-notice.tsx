@@ -25,10 +25,10 @@ export function TodoTimePushNotice({ isTimed }: TodoTimePushNoticeProps) {
 
   return (
     <HStack gap={4} align="center" className="flex-wrap">
-      <Text size="e1" shade={6}>
+      <Text size="e1" color="muted">
         {t('permission.todoTime.off')}
       </Text>
-      <Text size="e1" shade={5}>
+      <Text size="e1" color="muted">
         ·
       </Text>
       <TextButton

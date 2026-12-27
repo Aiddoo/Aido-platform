@@ -17,12 +17,12 @@ export function CompletionRateHeadline({ report }: CompletionRateHeadlineProps) 
 
   return (
     <VStack gap={2}>
-      <Text size="b4" shade={6}>
+      <Text size="b4" color="muted">
         {t('report.card.completionRate')}
       </Text>
       {match(ReportPolicy.getCompletionTrend(report))
         .with({ kind: 'noActivity' }, () => (
-          <Text size="b2" weight="semibold" shade={7}>
+          <Text size="b2" weight="semibold" color="muted">
             {t('report.headline.noActivity')}
           </Text>
         ))
@@ -87,7 +87,7 @@ CompletionRateHeadline.Loading = CompletionRateHeadlineLoading;
 function RateRow({ rate, changeChip }: { rate: string; changeChip?: ReactNode }) {
   return (
     <HStack align="center" gap={8}>
-      <Text size="h1" weight="bold" shade={10} className="tabular-nums">
+      <Text size="h1" weight="bold" className="tabular-nums">
         {rate}
       </Text>
       {changeChip}

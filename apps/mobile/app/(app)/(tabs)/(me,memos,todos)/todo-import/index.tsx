@@ -324,7 +324,7 @@ function CalendarsStep({ form, progress, onNext }: CalendarsAndCategoriesStepPro
       progress={progress}
       footer={
         // 위 간격은 스크롤에 잘린 목록 끝과 요약 글을 떼어 놓는다
-        <VStack className="gap-2 pt-3">
+        <VStack gap={8} className="pt-3">
           {/* 버튼이 왜 꺼졌는지 목록 끝까지 내리지 않아도 버튼 바로 위에서 보인다 */}
           <StyledSafeAreaView edges={['left', 'right']} className="px-4">
             <CalendarSelectionSummary
@@ -350,7 +350,7 @@ function CalendarsStep({ form, progress, onNext }: CalendarsAndCategoriesStepPro
       {/* 지난 가져오기가 없으면 줄도 간격도 없다 */}
       <LastTodoImportRow className="mb-5" />
 
-      <WordWrapText size="b3" shade={6}>
+      <WordWrapText size="b3" color="muted">
         {t('calendars.description')}
       </WordWrapText>
 
@@ -449,7 +449,7 @@ function CategoriesStep({ form, progress, onNext }: CalendarsAndCategoriesStepPr
       title={t('categories.title')}
       progress={progress}
       footer={
-        <VStack className="gap-2 pt-3">
+        <VStack gap={8} className="pt-3">
           <StyledSafeAreaView edges={['left', 'right']} className="px-4">
             {/* 넣을 곳 카드·캘린더 줄이 같은 조회의 오류와 다시 시도를 보여 요약 자리는 비운다 */}
             <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
@@ -464,7 +464,7 @@ function CategoriesStep({ form, progress, onNext }: CalendarsAndCategoriesStepPr
         </VStack>
       }
     >
-      <WordWrapText size="b3" shade={6}>
+      <WordWrapText size="b3" color="muted">
         {t('categories.description')}
       </WordWrapText>
       {hasRejectedTargets && (
@@ -660,7 +660,7 @@ function OptionsStep({ form, progress, onStarted, onTargetsRejected }: OptionsSt
       footer={
         <VStack gap={8}>
           <StyledSafeAreaView edges={['left', 'right']} className="px-4">
-            <WordWrapText size="b4" shade={6} align="center">
+            <WordWrapText size="b4" color="muted" align="center">
               {t('options.disclosure')}
             </WordWrapText>
           </StyledSafeAreaView>
@@ -743,7 +743,7 @@ interface FieldTitleProps {
 
 function FieldTitle({ children }: FieldTitleProps) {
   return (
-    <Text size="b2" weight="semibold" shade={9} accessibilityRole="header">
+    <Text size="b2" weight="semibold" accessibilityRole="header">
       {children}
     </Text>
   );

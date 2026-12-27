@@ -198,7 +198,7 @@ function ActivityReportDailyCompletions({
 
   return (
     <VStack gap={16}>
-      <Text size="b3" weight="semibold" shade={9}>
+      <Text size="b3" weight="semibold">
         {t('report.detail.dailyCompletions')}
       </Text>
       <VStack gap={8}>
@@ -259,7 +259,7 @@ function ActivityReportCompletionHours({
 
   return (
     <VStack gap={16}>
-      <Text size="b3" weight="semibold" shade={9}>
+      <Text size="b3" weight="semibold">
         {t('report.detail.completionHours')}
       </Text>
       <VStack gap={8}>
@@ -272,7 +272,7 @@ function ActivityReportCompletionHours({
           accessibilityValue={{ text: valueLine }}
           testID="report-hour-chart"
         />
-        <Text size="b4" shade={7} className="tabular-nums">
+        <Text size="b4" color="muted" className="tabular-nums">
           {valueLine}
         </Text>
       </VStack>
@@ -290,7 +290,7 @@ function ActivityReportCoach({ report }: { report: AiReport }) {
       {/* AI 없이 통계로 채운 글은 AI가 쓴 것처럼 보이지 않게 이름을 바꾼다 */}
       {match(report.aiContentSource)
         .with('TEMPLATE', () => (
-          <Text size="b3" weight="semibold" shade={9}>
+          <Text size="b3" weight="semibold">
             {t('report.coach.templateTitle')}
           </Text>
         ))
@@ -301,7 +301,7 @@ function ActivityReportCoach({ report }: { report: AiReport }) {
               height={fontScaledSize(16)}
               colorClassName="text-main"
             />
-            <Text size="b3" weight="semibold" shade={9}>
+            <Text size="b3" weight="semibold">
               {t('report.coach.aiTitle')}
             </Text>
           </HStack>
@@ -309,16 +309,16 @@ function ActivityReportCoach({ report }: { report: AiReport }) {
         .exhaustive()}
       {/* 긴 한글 글이 Android에서 단어 중간에 끊기지 않게 단어 단위로 줄을 바꾼다 */}
       {report.aiSummary.length > 0 && (
-        <WordWrapText size="b4" shade={8}>
+        <WordWrapText size="b4" color="muted">
           {report.aiSummary}
         </WordWrapText>
       )}
       {report.aiTips.map((tip, index) => (
         <HStack key={`${index}-${tip}`} gap={8} className="items-start">
-          <Text size="b4" weight="bold" tone="brand">
+          <Text size="b4" weight="bold" color="accent">
             {index + 1}.
           </Text>
-          <WordWrapText size="b4" shade={7} className="flex-1">
+          <WordWrapText size="b4" color="muted" className="flex-1">
             {tip}
           </WordWrapText>
         </HStack>
@@ -411,11 +411,11 @@ function ReportPeriodLabel({ report }: { report: AiReport }) {
     <HStack align="center" gap={8} className="flex-wrap">
       <ReportTypeChip type={report.type} className="self-center" />
 
-      <Text size="b2" weight="semibold" shade={9}>
+      <Text size="b2" weight="semibold">
         {formatReportPeriodLabel(report, todayKey, dateFormatContext)}
       </Text>
 
-      <Text size="b4" shade={5}>
+      <Text size="b4" color="muted">
         {formatDateKeyRange(
           report.dateRange.startDate,
           report.dateRange.endDate,
@@ -430,10 +430,10 @@ function ReportPeriodLabel({ report }: { report: AiReport }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <VStack gap={2} align="center">
-      <Text size="e1" shade={6}>
+      <Text size="e1" color="muted">
         {label}
       </Text>
-      <Text size="b2" weight="bold" shade={9} className="tabular-nums">
+      <Text size="b2" weight="bold" className="tabular-nums">
         {value}
       </Text>
     </VStack>
@@ -456,7 +456,7 @@ function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) 
 
   return (
     <VStack gap={16}>
-      <Text size="b3" weight="semibold" shade={9}>
+      <Text size="b3" weight="semibold">
         {t('report.detail.categoryBreakdown')}
       </Text>
       {items.map((item) => (
@@ -468,11 +468,11 @@ function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) 
                 className="h-3 w-3 shrink-0 rounded-full"
                 style={{ backgroundColor: item.color }}
               />
-              <Text size="b4" shade={8} numberOfLines={1} className="shrink">
+              <Text size="b4" numberOfLines={1} className="shrink">
                 {item.name}
               </Text>
             </HStack>
-            <Text size="b4" shade={6} className="shrink-0 tabular-nums">
+            <Text size="b4" color="muted" className="shrink-0 tabular-nums">
               {item.completed}/{item.total} ({formatPercent(item.rate, locale)})
             </Text>
           </HStack>

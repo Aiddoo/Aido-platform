@@ -1,5 +1,8 @@
 // 하늘 장면 위 날씨 카드에서만 쓰는 시안 색. 흰 글자·선은 on-sky 토큰을 쓴다
 
+/** 하늘 장면이 그려지기 전과 가장자리에 비치는 바탕. 하늘은 테마와 무관하게 어두워 다크에서 밝아지는 토큰을 쓰지 않는다 */
+export const SKY_BACKDROP_COLOR = '#212121';
+
 /** 좋음·잔잔함 조언 글자가 함께 쓰는 연두 */
 const MINT_ADVICE_TEXT_CLASS = 'text-[#BDF5CF]';
 

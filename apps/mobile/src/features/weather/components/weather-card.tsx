@@ -79,7 +79,6 @@ export function WeatherCard({
             {icon}
             <Text
               size="b4"
-              weight="medium"
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={minimumFontScale}

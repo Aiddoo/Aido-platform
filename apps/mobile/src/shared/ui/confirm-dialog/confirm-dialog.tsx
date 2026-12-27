@@ -124,11 +124,11 @@ function ConfirmDialogDescription({ children }: { children: ReactNode }) {
   return (
     <Dialog.Description lineBreakStrategyIOS="hangul-word" textBreakStrategy="highQuality">
       {typeof children === 'string' ? (
-        <WordWrapText size="b3" shade={6}>
+        <WordWrapText size="b3" color="muted">
           {children}
         </WordWrapText>
       ) : (
-        <Text size="b3" shade={6}>
+        <Text size="b3" color="muted">
           {children}
         </Text>
       )}

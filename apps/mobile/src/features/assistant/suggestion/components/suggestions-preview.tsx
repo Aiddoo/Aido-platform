@@ -52,7 +52,7 @@ export function SuggestionsPreview({ className }: SuggestionsPreviewProps) {
   return (
     <VStack gap={8} className={className}>
       <HStack justify="between" align="center">
-        <Text size="b3" weight="semibold" shade={9}>
+        <Text size="b3" weight="semibold">
           {t('suggestions.preview.title')}
         </Text>
         <TextButton size="small" variant="arrow" onPress={() => push('/suggestions')}>

@@ -145,7 +145,7 @@ function DailyForecastHeader({ count }: { count: number }) {
           height={titleIconSize}
           colorClassName="text-on-sky/[0.62]"
         />
-        <Text size="b4" weight="medium" className="text-on-sky/[0.62]" numberOfLines={1}>
+        <Text size="b4" className="text-on-sky/[0.62]" numberOfLines={1}>
           {t('daily.title', { count })}
         </Text>
       </HStack>
@@ -157,7 +157,7 @@ function DailyForecastHeader({ count }: { count: number }) {
         importantForAccessibility="no-hide-descendants"
       >
         <Box className="size-1.5 rounded-full" style={{ backgroundColor: TODO_DOT_COLOR }} />
-        <Text size="e1" weight="medium" className="text-on-sky/[0.62]" numberOfLines={1}>
+        <Text size="e1" className="text-on-sky/[0.62]" numberOfLines={1}>
           {t('daily.todoDay')}
         </Text>
       </HStack>
@@ -218,7 +218,7 @@ DailyForecast.Item = memo(function Item({
         >
           {/* oxlint-disable-next-line aido/spacing-scale -- 요일 아이콘과 글자 사이. 규격 단계 사이 5px을 쓴다 */}
           <HStack align="center" gap={5} style={{ width: width('day') }}>
-            <Text size="b1" weight="medium" tone="onSky" numberOfLines={1} className="shrink">
+            <Text size="b1" color="onSky" numberOfLines={1} className="shrink">
               {label}
             </Text>
             {hasTodo && (
@@ -244,9 +244,9 @@ DailyForecast.Item = memo(function Item({
           </VStack>
           <Text
             size="b1"
-            weight="medium"
             numberOfLines={1}
-            className="text-right text-on-sky/50 tabular-nums"
+            align="end"
+            className="text-on-sky/50 tabular-nums"
             style={{ width: width('low') }}
           >
             {formatDegrees(low)}
@@ -254,10 +254,10 @@ DailyForecast.Item = memo(function Item({
           <DailyForecast.TemperatureBar day={day} bar={bar} nowPosition={nowPosition} />
           <Text
             size="b1"
-            weight="medium"
-            tone="onSky"
+            color="onSky"
             numberOfLines={1}
-            className="text-right tabular-nums"
+            align="end"
+            className="tabular-nums"
             style={{ width: width('high') }}
           >
             {formatDegrees(high)}
@@ -269,7 +269,7 @@ DailyForecast.Item = memo(function Item({
         animation={{ entering: { value: EXPAND_ENTERING } }}
         className="gap-2 px-0 pt-0.5 pb-3.5"
       >
-        <HStack className="gap-2">
+        <HStack gap={8}>
           {day.daytime != null && (
             <PartCard
               title={t('daily.daytime', {
@@ -376,7 +376,7 @@ function PartCard({ title, value }: { title: string; value: string }) {
       <Text size="e1" className="text-on-sky/60">
         {title}
       </Text>
-      <Text size="b3" weight="semibold" tone="onSky">
+      <Text size="b3" weight="semibold" color="onSky">
         {value}
       </Text>
     </VStack>

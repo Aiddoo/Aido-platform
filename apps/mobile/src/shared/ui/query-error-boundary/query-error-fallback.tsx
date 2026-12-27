@@ -70,7 +70,12 @@ function QueryErrorFallbackInline({
 }: QueryErrorFallbackInlineProps) {
   return (
     <HStack gap={8} align="center" className={className} style={style}>
-      <Text size="b4" shade={6} {...messageProps} className={cn('flex-1', messageProps?.className)}>
+      <Text
+        size="b4"
+        color="muted"
+        {...messageProps}
+        className={cn('flex-1', messageProps?.className)}
+      >
         {message}
       </Text>
       {hasInquiry ? (

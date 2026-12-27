@@ -421,18 +421,19 @@ function WeatherTextTile({
     >
       <VStack className="mt-1.5 flex-1">
         <Text
-          tone="onSky"
+          color="onSky"
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={valueMinScale}
-          className="font-normal text-[32px] leading-[38px] tracking-[-1px] tabular-nums"
+          weight="normal"
+          className="text-[32px] leading-[38px] tracking-[-1px] tabular-nums"
         >
           {value}
         </Text>
         <Text
           size="b1"
           weight="semibold"
-          tone="onSky"
+          color="onSky"
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={subMinScale}
@@ -488,7 +489,7 @@ function WeatherTileLoading({ minHeight }: Pick<WeatherTileProps, 'minHeight'>) 
     <WeatherCard density="tile">
       <VStack gap={8} style={{ minHeight }}>
         <TextSkeleton size="b4" className="w-16 opacity-40" />
-        <TextSkeleton size="t1" className="w-12 opacity-40" />
+        <TextSkeleton size="t2" className="w-12 opacity-40" />
       </VStack>
     </WeatherCard>
   );

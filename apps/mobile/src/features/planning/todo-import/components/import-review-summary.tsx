@@ -70,7 +70,7 @@ export function ImportReviewSummary({ plan, range, ...props }: ImportReviewSumma
       })}
       {...props}
     >
-      <WordWrapText size="b3" shade={6} className="tabular-nums">
+      <WordWrapText size="b3" color="muted" className="tabular-nums">
         {t('options.summary', {
           events: formatUnbreakableLabel(events),
           range: formatUnbreakableLabel(formatImportRange(range, todayKey, dateFormatContext)),

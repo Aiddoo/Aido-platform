@@ -82,7 +82,7 @@ function InviteShareButtons({ isDisabled, isCopied, onShare }: InviteShareButton
       >
         <HStack align="center" gap={8}>
           <KakaoIcon width={fontScaledSize(20)} height={fontScaledSize(20)} />
-          <Text size="b2" weight="bold" shade={9} className="dark:text-gray-1">
+          <Text size="b2" weight="bold" className="dark:text-gray-1">
             {t('share.kakao')}
           </Text>
         </HStack>
@@ -172,7 +172,7 @@ function InviteSecondaryShareButton({
     <Button variant="weak" color="dark" className={cn('h-[50px] bg-gray-2', className)} {...props}>
       <HStack align="center" gap={6}>
         {icon}
-        <Text size="b3" weight="semibold" shade={9}>
+        <Text size="b3" weight="semibold">
           {label}
         </Text>
       </HStack>

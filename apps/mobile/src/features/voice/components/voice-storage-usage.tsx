@@ -65,7 +65,7 @@ export function VoiceStorageUsage() {
                   >
                     {formatFileSize(usage.totalBytes, dateFormatContext.locale)}
                   </Text>
-                  <Text size="b4" shade={6} lineBreakStrategyIOS="hangul-word">
+                  <Text size="b4" color="muted">
                     {t('voiceStorage.description', { count: VOICE_RECORDING_RETENTION_DAYS })}
                   </Text>
                 </SettingsListGroup.Custom>
@@ -100,17 +100,17 @@ export function VoiceStorageUsage() {
                   testID="voice-storage-row"
                 >
                   <VStack flex={1} gap={2}>
-                    <Text size="b2" shade={8} numberOfLines={1}>
+                    <Text size="b2" numberOfLines={1}>
                       {VoiceNotePolicy.findDigestTitle(note) ?? tVoiceNote('result.defaultTitle')}
                     </Text>
-                    <Text size="b4" shade={6} numberOfLines={1} className="tabular-nums">
+                    <Text size="b4" color="muted" numberOfLines={1} className="tabular-nums">
                       {tVoiceNote('result.meta', {
                         date: formatYearAwareDateLabel(note.createdAt, todayKey, dateFormatContext),
                         duration: formatMediaTime(note.durationMs),
                       })}
                     </Text>
                   </VStack>
-                  <Text size="b4" shade={7} numberOfLines={1} className="tabular-nums">
+                  <Text size="b4" color="muted" numberOfLines={1} className="tabular-nums">
                     {formatFileSize(bytes, dateFormatContext.locale)}
                   </Text>
                   <RemoveRecordingButton draftId={note.draftId} onRemoved={refreshUsage} />

@@ -167,7 +167,7 @@ export function TodoTimePicker({
           </Tabs.List>
         </Tabs>
         {localIsAllDay ? (
-          <Text size="b3" shade={6} className="py-3 text-center">
+          <Text size="b3" color="muted" align="center" className="py-3">
             {t('picker.reminderInfoAllDay')}
           </Text>
         ) : (
@@ -186,7 +186,7 @@ export function TodoTimePicker({
                 onPress={handleAndroidTimePress}
                 className="min-h-12 items-center justify-center rounded-xl bg-gray-1 dark:bg-gray-2"
               >
-                <Text size="b1" tone="brand" weight="medium">
+                <Text size="b1" color="accent">
                   {scheduledLabel}
                 </Text>
               </PressableFeedback>
@@ -200,10 +200,8 @@ export function TodoTimePicker({
               <HStack gap={10} align="center">
                 <BellIcon width={18} height={18} colorClassName="text-gray-6" />
                 <HStack className="flex-1 flex-wrap justify-between" gap={6} align="center">
-                  <Text size="b2" weight="medium">
-                    {t('reminders.title')}
-                  </Text>
-                  <Text size="b3" shade={7}>
+                  <Text size="b2">{t('reminders.title')}</Text>
+                  <Text size="b3" color="muted">
                     {summary}
                   </Text>
                 </HStack>
@@ -212,7 +210,7 @@ export function TodoTimePicker({
             </PressableFeedback>
             <Text
               size="b4"
-              shade={6}
+              color="muted"
               className="px-2"
               aria-hidden={!hasPastReminder}
               style={{ opacity: hasPastReminder ? 1 : 0 }}
@@ -380,8 +378,7 @@ function ReminderSettings({
         <VStack gap={8}>
           <Text
             size="b3"
-            tone={isInvalid ? 'danger' : 'neutral'}
-            shade={6}
+            color={isInvalid ? 'danger' : 'muted'}
             className="px-2 tabular-nums"
             accessibilityLiveRegion="polite"
           >
@@ -410,19 +407,19 @@ function ReminderSettings({
                       <Text
                         size="b2"
                         weight="semibold"
-                        tone={active ? 'brand' : 'neutral'}
+                        color={active ? 'accent' : 'default'}
                         className="tabular-nums"
                       >
                         {label}
                       </Text>
-                      <Text size="b3" shade={6} className="tabular-nums">
+                      <Text size="b3" color="muted" className="tabular-nums">
                         {before}
                       </Text>
                       {editable && !active && (
                         <EditIcon width={14} height={14} colorClassName="text-gray-5" />
                       )}
                       {isPast && (
-                        <Text size="b4" shade={6}>
+                        <Text size="b4" color="muted">
                           {t('reminders.past')}
                         </Text>
                       )}
@@ -447,7 +444,7 @@ function ReminderSettings({
               >
                 <HStack align="center" gap={6}>
                   <PlusIcon width={16} height={16} colorClassName="text-main" />
-                  <Text size="b2" tone="brand" weight="medium">
+                  <Text size="b2" color="accent">
                     {t('reminders.add')}
                   </Text>
                 </HStack>
@@ -469,13 +466,13 @@ function ReminderSettings({
             </Box>
           )}
           {(editingIndex == null || !IS_IOS) && (
-            <HStack className="flex-wrap justify-between gap-2 px-2" align="center">
+            <HStack gap={8} className="flex-wrap justify-between px-2" align="center">
               {draft != null && (
                 <PressableFeedback
                   className="min-h-11 justify-center"
                   onPress={() => replaceReminders(null)}
                 >
-                  <Text size="b3" shade={7}>
+                  <Text size="b3" color="muted">
                     {t('reminders.reset')}
                   </Text>
                 </PressableFeedback>
@@ -485,7 +482,7 @@ function ReminderSettings({
                   className="min-h-11 justify-center"
                   onPress={() => replaceReminders([])}
                 >
-                  <Text size="b3" shade={7}>
+                  <Text size="b3" color="muted">
                     {t('reminders.clear')}
                   </Text>
                 </PressableFeedback>

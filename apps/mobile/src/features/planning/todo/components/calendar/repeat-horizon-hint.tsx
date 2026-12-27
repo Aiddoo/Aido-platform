@@ -10,8 +10,8 @@ import { useFeedDateKey } from '../../hooks/use-feed-params';
 import { selectHasActiveRepeat, useGetTodoOverviewQueryOptions } from '../../queries/todo.queries';
 import { RepeatHintLine } from '../repeat-hint-line';
 
-/** 안내 한 줄(가장 작은 글꼴 단계에서 b4가 바뀌는 e1의 줄 17). 가로는 글자 폭이라 넓히지 않는다 */
-const HINT_LINE_HEIGHT = 17;
+/** 안내 한 줄(가장 작은 글꼴 단계에서 b4가 바뀌는 e1의 줄 18). 가로는 글자 폭이라 넓히지 않는다 */
+const HINT_LINE_HEIGHT = 18;
 const HINT_HIT_SLOP = {
   top: getTouchTargetInset(HINT_LINE_HEIGHT),
   bottom: getTouchTargetInset(HINT_LINE_HEIGHT),

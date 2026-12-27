@@ -5,7 +5,7 @@ export function SubscriptionOfflineActionsNotice() {
   const { t } = useTranslation('subscription');
 
   return (
-    <Text size="e2" shade={5} align="center" lineBreakStrategyIOS="hangul-word">
+    <Text size="e2" color="muted" align="center">
       {t('offline.actionsDisabled')}
     </Text>
   );

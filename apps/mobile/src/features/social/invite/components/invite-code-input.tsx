@@ -177,13 +177,7 @@ export function InviteCodeInput({
               height={fontScaledSize(16)}
               colorClassName="text-error"
             />
-            <Text
-              size="b4"
-              weight="semibold"
-              tone="danger"
-              lineBreakStrategyIOS="hangul-word"
-              className="flex-1"
-            >
+            <Text size="b4" weight="semibold" color="danger" className="flex-1">
               {errorMessage}
             </Text>
           </HStack>

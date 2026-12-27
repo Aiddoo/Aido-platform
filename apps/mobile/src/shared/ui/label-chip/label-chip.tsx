@@ -34,7 +34,6 @@ export function LabelChip({ color, label, size = 'sm', labelProps, ...chipProps 
     <Chip size={size} variant="soft" color={color} {...chipProps}>
       <Text
         size={LABEL_SIZES[size]}
-        weight="medium"
         {...labelProps}
         className={cn(LABEL_COLOR_CLASS_NAMES[color], labelProps?.className)}
       >

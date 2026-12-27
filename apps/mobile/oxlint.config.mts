@@ -396,9 +396,21 @@ export default defineConfig({
       },
     },
     {
+      // app/_layout.tsx의 오류 화면은 Provider 밖이라 RN Text를 쓴다
       files: ['src/**/*.tsx', 'app/**/*.tsx'],
+      excludeFiles: ['app/_layout.tsx'],
       rules: {
-        'aido/spacing-props-with-classname': 'error',
+        'aido/text-style-by-props': 'error',
+      },
+    },
+    {
+      // 옛 토큰 이름을 다 지운 폴더. 화면 PR이 마지막 커밋에서 자기 폴더를 더하고 D16이 앱 전체로 넓힌다
+      files: [
+        'src/shared/ui/{box,flex,grid,h-stack,v-stack,spacing}/**',
+        'src/shared/ui/{readable-content,word-wrap-text}/**',
+      ],
+      rules: {
+        'aido/no-legacy-token': 'error',
       },
     },
     {
@@ -415,7 +427,7 @@ export default defineConfig({
           },
         ],
         'aido/no-arbitrary-spacing-class': 'error',
-        'aido/one-spacing-notation': ['error', { ignoreClassNameFrom: ['heroui-native'] }],
+        'aido/one-spacing-notation': 'error',
       },
     },
     {
@@ -433,10 +445,6 @@ export default defineConfig({
         'src/features/voice/constants/voice.constants.ts',
         'src/features/planning/category/constants/todo-category.constants.ts',
         'src/shared/infra/notification/expo-push-notification-gateway.ts',
-        // C01이 토큰으로 옮기고 이 세 줄을 지운다
-        'src/features/planning/todo/utils/todo-priority.view-model.ts',
-        'src/features/identity/auth/components/linked-account-list.tsx',
-        'src/shared/ui/text-highlighter/highlight-mark.tsx',
         ...TEST_FILES,
       ],
       rules: {

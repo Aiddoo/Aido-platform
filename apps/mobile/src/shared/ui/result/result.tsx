@@ -35,7 +35,6 @@ export function Result({
         align="center"
         weight="semibold"
         className={TONES[tone].title}
-        lineBreakStrategyIOS="hangul-word"
         textBreakStrategy="highQuality"
       >
         {title}
@@ -48,7 +47,6 @@ export function Result({
             size="b4"
             align="center"
             className={TONES[tone].description}
-            lineBreakStrategyIOS="hangul-word"
             textBreakStrategy="highQuality"
           >
             {description}
