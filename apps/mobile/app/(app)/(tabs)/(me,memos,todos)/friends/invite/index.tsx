@@ -25,7 +25,6 @@ import {
   ReadableContent,
   AUTOMATIC_SCROLL_EDGES,
   StyledSafeAreaView,
-  SurfaceCard,
   Text,
   TintedRefreshControl,
   VStack,
@@ -35,7 +34,7 @@ import {
 import { tv } from '@src/shared/utils/tv';
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
-import { Chip } from 'heroui-native';
+import { Chip, Surface } from 'heroui-native';
 import { Suspense, type ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 
@@ -189,10 +188,10 @@ const inviteCard = tv({
 /** 제목이 있으면 위아래를 조금 더 띄운다 */
 function InviteCard({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <SurfaceCard className={inviteCard({ hasTitle: title != null })}>
+    <Surface className={inviteCard({ hasTitle: title != null })}>
       {title != null && <H4>{title}</H4>}
       {children}
-    </SurfaceCard>
+    </Surface>
   );
 }
 

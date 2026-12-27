@@ -26,12 +26,12 @@ import {
   TextButton,
   useSheetRoute,
   VStack,
-  SurfaceCard,
   Mascot,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import type { Href } from 'expo-router';
+import { Surface } from 'heroui-native';
 import { type ComponentProps, Suspense, useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, {
@@ -255,7 +255,7 @@ function WelcomeNotificationPrompt({ className }: { className?: string }) {
   }
 
   return (
-    <SurfaceCard surface="sheet" className={cn('flex-row items-center gap-2 px-4 py-3', className)}>
+    <Surface variant="secondary" className={cn('flex-row items-center gap-2 px-4 py-3', className)}>
       <BellFilledIcon
         width={fontScaledSize(18)}
         height={fontScaledSize(18)}
@@ -276,7 +276,7 @@ function WelcomeNotificationPrompt({ className }: { className?: string }) {
           {t('welcome.notificationButton')}
         </TextButton>
       )}
-    </SurfaceCard>
+    </Surface>
   );
 }
 

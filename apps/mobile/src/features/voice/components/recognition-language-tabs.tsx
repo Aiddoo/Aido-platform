@@ -2,7 +2,6 @@ import { SPEECH_LOCALES } from '@aido/api/vocabulary';
 import type { SpeechLocale } from '@src/core/ports/speech-recognizer';
 import { useTranslation } from '@src/shared/i18n';
 import { APP_LOCALES } from '@src/shared/i18n/app-locales';
-import { SegmentTabTrigger } from '@src/shared/ui';
 import { Tabs } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
@@ -34,22 +33,12 @@ export function RecognitionLanguageTabs({
     >
       <Tabs.List>
         <Tabs.Indicator />
-        <SegmentTabTrigger
-          value={APP_LOCALES.ko.speechLocale}
-          testID="recognition-language-ko"
-          size="b2"
-          numberOfLines={1}
-        >
-          {t('language.ko')}
-        </SegmentTabTrigger>
-        <SegmentTabTrigger
-          value={APP_LOCALES.en.speechLocale}
-          testID="recognition-language-en"
-          size="b2"
-          numberOfLines={1}
-        >
-          {t('language.en')}
-        </SegmentTabTrigger>
+        <Tabs.Trigger value={APP_LOCALES.ko.speechLocale} testID="recognition-language-ko">
+          <Tabs.Label numberOfLines={1}>{t('language.ko')}</Tabs.Label>
+        </Tabs.Trigger>
+        <Tabs.Trigger value={APP_LOCALES.en.speechLocale} testID="recognition-language-en">
+          <Tabs.Label numberOfLines={1}>{t('language.en')}</Tabs.Label>
+        </Tabs.Trigger>
       </Tabs.List>
     </Tabs>
   );

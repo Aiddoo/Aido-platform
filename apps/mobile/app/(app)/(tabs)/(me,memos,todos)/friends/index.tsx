@@ -14,7 +14,8 @@ import { useOpenMyInvite } from '@src/features/social/invite/hooks/use-open-my-i
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
-  LineTabTrigger,
+  PillTabList,
+  PillTabTrigger,
   QueryErrorBoundary,
   StyledSafeAreaView,
   ViewTabs,
@@ -39,16 +40,13 @@ export default function FriendsScreen() {
         schema={friendListViewSchema}
         value={view}
         onValueChange={setView}
-        variant="secondary"
-        className="flex-1"
+        className="flex-1 pt-2"
       >
-        <Tabs.List className="w-full border-b border-gray-2">
-          <Tabs.Indicator className="h-[2px]" />
-
-          <LineTabTrigger value={FRIEND_LIST_VIEW.friends}>{t('tabs.friends')}</LineTabTrigger>
-          <LineTabTrigger value={FRIEND_LIST_VIEW.receiver}>{t('tabs.received')}</LineTabTrigger>
-          <LineTabTrigger value={FRIEND_LIST_VIEW.sender}>{t('tabs.sent')}</LineTabTrigger>
-        </Tabs.List>
+        <PillTabList>
+          <PillTabTrigger value={FRIEND_LIST_VIEW.friends}>{t('tabs.friends')}</PillTabTrigger>
+          <PillTabTrigger value={FRIEND_LIST_VIEW.receiver}>{t('tabs.received')}</PillTabTrigger>
+          <PillTabTrigger value={FRIEND_LIST_VIEW.sender}>{t('tabs.sent')}</PillTabTrigger>
+        </PillTabList>
 
         <Tabs.Content value={view} className="flex-1">
           <Box flex={1} className="px-4">

@@ -7,7 +7,6 @@ import {
   FriendIllustration,
   HStack,
   Result,
-  SurfaceCard,
   Text,
   TextButton,
   TextSkeleton,
@@ -15,7 +14,7 @@ import {
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useMutation, useSuspenseQueries } from '@tanstack/react-query';
-import { Skeleton } from 'heroui-native';
+import { Skeleton, Surface } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
 import { useCreateInviteShareContent } from '../hooks/use-create-invite-share-content';
@@ -138,8 +137,8 @@ function MyInviteCodeUnavailable() {
 }
 MyInviteCode.Unavailable = MyInviteCodeUnavailable;
 
-function MyInviteCodeSurface({ className, ...props }: ComponentProps<typeof SurfaceCard>) {
+function MyInviteCodeSurface({ className, ...props }: ComponentProps<typeof Surface>) {
   return (
-    <SurfaceCard className={cn('gap-2.5 border border-gray-2 px-4.5 py-4', className)} {...props} />
+    <Surface className={cn('gap-2.5 border border-gray-2 px-4.5 py-4', className)} {...props} />
   );
 }

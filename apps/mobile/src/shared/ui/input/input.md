@@ -1,108 +1,42 @@
 # Input
 
-사용자 입력을 받는 기본 Input 컴포넌트입니다.
+한 줄 입력 칸입니다. RN `TextInput`에 이름, 테두리, 오류 문장 줄을 더합니다. 카드로 한 번 더 싸지 않고 화면 바탕에 바로 둡니다.
 
 ## 사용법
 
 ```tsx
-import { Input } from '@src/shared/ui';
-
-// 기본
-<Input value={email} onChange={setEmail} placeholder="이메일을 입력하세요" />
-
-// 라벨 + 에러
 <Input
-  label="이메일"
-  placeholder="example@email.com"
-  isInvalid
-  errorMessage="이메일 형식이 올바르지 않습니다"
-/>
-
-// 좌우 콘텐츠
-<Input
-  label="비밀번호"
-  placeholder="비밀번호를 입력하세요"
-  leftContent={<LockIcon />}
-  rightContent={<EyeIcon />}
+  ref={ref}
+  label={t('auth:signUp.emailLabel')}
+  placeholder={t('auth:signUp.emailPlaceholder')}
+  value={value}
+  onChange={onChange}
+  isInvalid={error != null}
+  errorMessage={resolveValidationMessage(error, { default: 'email.invalid' })}
 />
 ```
 
 ## Props
 
-| Prop                 | 타입                      | 기본값     | 설명                           |
-| -------------------- | ------------------------- | ---------- | ------------------------------ |
-| `value`              | `string`                  | -          | 입력값 (필수)                  |
-| `onChange`           | `(value: string) => void` | -          | 값 변경 콜백 (필수)            |
-| `variant`            | `'filled' \| 'line'`      | `'filled'` | 입력 필드 스타일               |
-| `size`               | `'medium' \| 'large'`     | `'large'`  | 입력 필드 크기                 |
-| `label`              | `string`                  | -          | 라벨 텍스트                    |
-| `isDisabled`         | `boolean`                 | `false`    | 비활성화 상태                  |
-| `isInvalid`          | `boolean`                 | `false`    | 에러 상태                      |
-| `errorMessage`       | `string`                  | -          | 에러 메시지                    |
-| `renderErrorMessage` | `boolean`                 | `true`     | 에러 메시지 영역을 그릴지 여부 |
-| `leftContent`        | `ReactNode`               | -          | 왼쪽 아이콘/컴포넌트           |
-| `rightContent`       | `ReactNode`               | -          | 오른쪽 아이콘/컴포넌트         |
-| `className`          | `string`                  | -          | 컨테이너 추가 스타일           |
-| `...TextInputProps`  | -                         | -          | `TextInput` 기본 props         |
+| Prop                | 타입                      | 기본값  | 설명                                                                  |
+| ------------------- | ------------------------- | ------- | --------------------------------------------------------------------- |
+| `value`             | `string`                  | -       | 입력값(필수)                                                          |
+| `onChange`          | `(value: string) => void` | -       | 글자가 바뀌면 부른다(필수)                                            |
+| `label`             | `string`                  | -       | 칸 위의 이름. 읽기 도구도 이 이름으로 읽는다                          |
+| `isDisabled`        | `boolean`                 | `false` | 쓸 수 없는 칸. 투명도 0.5                                             |
+| `isInvalid`         | `boolean`                 | `false` | 테두리와 이름을 빨강으로 바꾼다                                       |
+| `errorMessage`      | `string`                  | -       | 칸 아래 오류 문장. 나올 때 읽기 도구가 한 번 읽는다                   |
+| `hasErrorMessage`   | `boolean`                 | `true`  | 오류 문장 줄을 둘지. 비밀번호 규칙처럼 다른 안내가 대신 알리면 끈다   |
+| `rightContent`      | `ReactNode`               | -       | 칸 안 오른쪽(비밀번호 보기 버튼)                                      |
+| `className`         | `string`                  | -       | 상자에 더하는 클래스                                                  |
+| `...TextInputProps` | -                         | -       | `keyboardType`, `autoComplete`, `submitBehavior` 등은 그대로 넘어간다 |
 
-## 스타일 (variant)
+## 모양
 
-### filled
-
-배경이 채워진 기본 스타일입니다.
-
-```tsx
-<Input variant="filled" />
-```
-
-### line
-
-하단 라인만 있는 스타일입니다.
-
-```tsx
-<Input variant="line" />
-```
-
-## 크기 (size)
-
-| Size     | 높이        | 패딩 |
-| -------- | ----------- | ---- |
-| `medium` | 48px (h-12) | px-4 |
-| `large`  | 56px (h-14) | px-4 |
-
-```tsx
-<Input size="medium" />
-<Input size="large" />
-```
+- 상자는 최소 높이 52, 모서리 `rounded-field`(14), 테두리 1.5다. 테두리는 평소 `field-border`, 적는 동안 `accent`, 오류면 `danger-soft-foreground`다. `TextArea`의 `filled`와 `fieldBoxVariants`를 함께 쓴다.
+- 오류 문장 줄은 비어 있어도 한 줄을 차지해 오류가 나와도 아래가 밀리지 않는다. 문장이 길거나 글자를 크게 해 두 줄이 되면 그만큼 늘고, 키보드 시트와 폼에 칸 높이를 다시 알린다.
+- 안내 글자 색은 `placeholderTextColorClassName`으로 준다. uniwind는 네이티브에서 `placeholder:` 클래스를 버린다.
 
 ## 글자 크기
 
-입력 글자는 앱 글자 크기 설정을 따른다. OS 글꼴 배율은 `Text`처럼 끈다(`allowFontScaling={false}`). `Text`와 같은 `--text-*` 변수를 읽어 옆 글자와 같이 커지고, 글자 크기만 가진 `text-input-{토큰}` 유틸리티(`INPUT_FONT_SIZE_CLASSES`)라 줄 간격은 그대로다. 호출부가 `style`을 넘기면 그 값이 먼저다.
-
-| 앱 설정  | `medium` (b3) | `large` (b2) |
-| -------- | ------------- | ------------ |
-| `xsmall` | 13            | 13           |
-| `small`  | 15            | 15           |
-| `medium` | 15            | 16           |
-| `large`  | 16            | 17           |
-| `xlarge` | 17            | 20           |
-
-고정 높이는 그대로 둔다. 테두리를 뺀 안쪽이 46·54이고 가장 큰 글자의 한 줄을 글자의 1.5배로 넉넉히 잡아도 26·30이라 20·24가 남는다.
-
-## 상태
-
-### 비활성화
-
-`isDisabled`가 `true`면 입력이 불가능하고 투명도가 적용됩니다.
-
-```tsx
-<Input isDisabled />
-```
-
-### 에러
-
-`isInvalid`와 `errorMessage`로 에러 상태를 표시합니다.
-
-```tsx
-<Input isInvalid errorMessage="오류 메시지" />
-```
+글자는 앱 글자 크기 설정의 `b1`(17)을 따르고 OS 글꼴 배율은 끈다(`allowFontScaling={false}`). `text-(length:--text-b1)`로 크기만 준다. 줄 높이까지 주면 iOS의 한 줄 칸에서 글자가 위아래로 치우친다. 높이는 `min-h`라 글자가 커지면 칸도 자란다.

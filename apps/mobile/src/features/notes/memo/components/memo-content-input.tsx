@@ -31,15 +31,14 @@ export function MemoContentInput({ ref, value, ...props }: MemoContentInputProps
   const length = notice.type === 'none' ? null : formatCount(notice.length, locale);
   const errorMessage = notice.type === 'over' ? t('length.exceeded', { max }) : undefined;
 
-  // 글자마다 읽으면 쓰기를 방해해 한도에 가까워진 때와 넘은 때만 한 번씩 읽는다
+  // 글자마다 읽으면 쓰기를 방해해 한도에 가까워진 때만 한 번 읽는다. 넘은 까닭은 칸이 오류 문장으로 읽는다
   const announceNotice = useEffectEvent(() => {
-    if (length == null) {
+    if (length == null || errorMessage != null) {
       return;
     }
-    AccessibilityInfo.announceForAccessibilityWithOptions(
-      errorMessage ?? t('length.label', { length, max }),
-      { queue: true },
-    );
+    AccessibilityInfo.announceForAccessibilityWithOptions(t('length.label', { length, max }), {
+      queue: true,
+    });
   });
   useEffect(() => {
     announceNotice();

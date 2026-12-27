@@ -10,7 +10,6 @@ import {
   HStack,
   QueryErrorActions,
   type QueryErrorFallbackProps,
-  SurfaceCard,
   Text,
   TextButton,
   TextSkeleton,
@@ -18,7 +17,7 @@ import {
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { PressableFeedback, Skeleton } from 'heroui-native';
+import { PressableFeedback, Skeleton, Surface } from 'heroui-native';
 import { type ComponentProps, Fragment } from 'react';
 import { match, P } from 'ts-pattern';
 
@@ -111,13 +110,13 @@ export function InviteRewardButton({ className, ...props }: InviteRewardButtonPr
 
 function InviteRewardButtonLoading({ className }: { className?: string }) {
   return (
-    <SurfaceCard className={cn('gap-3 p-4', className)} accessibilityState={{ busy: true }}>
+    <Surface className={cn('gap-3 p-4', className)} accessibilityState={{ busy: true }}>
       <VStack gap={2}>
         <TextSkeleton size="b2" className="w-40" />
         <TextSkeleton size="b4" className="w-32" />
       </VStack>
       <Skeleton className="h-11 rounded-full" />
-    </SurfaceCard>
+    </Surface>
   );
 }
 InviteRewardButton.Loading = InviteRewardButtonLoading;
@@ -127,7 +126,7 @@ function InviteRewardButtonError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['invite', 'common']);
 
   return (
-    <SurfaceCard className="gap-3 p-4">
+    <Surface className="gap-3 p-4">
       <VStack gap={2}>
         <Text size="b2" weight="bold">
           {t('invite:result.loadFailed.title')}
@@ -142,7 +141,7 @@ function InviteRewardButtonError({ error, reset }: QueryErrorFallbackProps) {
         </TextButton>
         <QueryErrorActions.Inquiry />
       </HStack>
-    </SurfaceCard>
+    </Surface>
   );
 }
 InviteRewardButton.Error = InviteRewardButtonError;

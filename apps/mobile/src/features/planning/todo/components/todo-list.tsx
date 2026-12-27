@@ -289,7 +289,7 @@ function TodoListItem({ todo, updatedAt, date, isReminderOff, onOpenDetail }: To
       isDisabled={isOptimistic}
     >
       {isExpanded && (
-        <VStack className="ml-8 border-l border-gray-2 pl-4" gap={0}>
+        <VStack className="ml-9 border-l border-gray-2 pl-4" gap={0}>
           <NestedReorderableList
             {...subTodoReorderableList}
             shouldUpdateActiveItem

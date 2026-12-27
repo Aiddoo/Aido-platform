@@ -8,48 +8,6 @@ import {
   unwrap,
 } from '../ast.mjs';
 
-function isJsxMemberName(name, object, property) {
-  return (
-    name.type === 'JSXMemberExpression' &&
-    name.object.type === 'JSXIdentifier' &&
-    name.object.name === object &&
-    name.property.name === property
-  );
-}
-
-function isMeaningfulChild(child) {
-  return (
-    child.type === 'JSXExpressionContainer' ||
-    child.type === 'JSXSpreadChild' ||
-    (child.type === 'JSXText' && child.value.trim() !== '')
-  );
-}
-
-function createRawTextRule(object, property, message) {
-  return {
-    meta: { type: 'problem' },
-    createOnce(context) {
-      return {
-        JSXElement(node) {
-          if (
-            isJsxMemberName(node.openingElement.name, object, property) &&
-            node.children.some(isMeaningfulChild)
-          ) {
-            context.report({ node, message });
-          }
-        },
-      };
-    },
-  };
-}
-
-// heroui 글자 부품의 날글자는 앱 글꼴과 글꼴 크기 설정을 따르지 않는다
-const tabsLabelText = createRawTextRule(
-  'Tabs',
-  'Label',
-  'Tabs.Label의 날글자는 앱 글꼴을 따르지 않습니다. SegmentTabTrigger, LineTabTrigger를 쓰거나 자식 <Text>로 넣으세요.',
-);
-
 function isStringNode(node) {
   return (
     (node.type === 'Literal' && typeof node.value === 'string') || node.type === 'TemplateLiteral'
@@ -205,30 +163,26 @@ const noRenderCall = {
   },
 };
 
-// 카드 면을 그리는 heroui-native 원본. SurfaceCard(shared/ui)는 Surface를 감싼다
-const CARD_COMPONENTS = new Set(['Card', 'Surface']);
-
-// 이름이 -card인 컴포넌트는 heroui-native Card나 Surface를 쓴다. 목록 행이면 -row, 다른 원본이면 그 원본 이름이다
+// 이름이 -card인 컴포넌트는 heroui-native Surface를 쓴다. 목록 행이면 -row, 다른 원본이면 그 원본 이름이다
 const cardUsesHerouiCard = {
   meta: { type: 'suggestion' },
   createOnce(context) {
     return {
       Program(program) {
-        const importsCard = program.body.some(
+        const importsSurface = program.body.some(
           (statement) =>
             statement.type === 'ImportDeclaration' &&
             statement.source.value === 'heroui-native' &&
             statement.specifiers.some(
               (specifier) =>
-                specifier.type === 'ImportSpecifier' &&
-                CARD_COMPONENTS.has(getImportedName(specifier)),
+                specifier.type === 'ImportSpecifier' && getImportedName(specifier) === 'Surface',
             ),
         );
-        if (!importsCard) {
+        if (!importsSurface) {
           context.report({
             node: program,
             message:
-              '이름이 -card인 컴포넌트는 heroui-native Card나 Surface를 써야 합니다. 목록 행이면 -row로, 다른 원본이면 그 원본 이름으로 바꾸세요.',
+              '이름이 -card인 컴포넌트는 heroui-native Surface를 써야 합니다. 목록 행이면 -row로, 다른 원본이면 그 원본 이름으로 바꾸세요.',
           });
         }
       },
@@ -560,7 +514,6 @@ export default {
   'forward-on-press': forwardOnPress,
   'error-boundary-fallback': errorBoundaryFallback,
   'props-interface': propsInterface,
-  'tabs-label-text': tabsLabelText,
   'no-classname-concat': noClassNameConcat,
   'shared-value-accessor': sharedValueAccessor,
   'no-render-call': noRenderCall,

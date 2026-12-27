@@ -13,7 +13,7 @@
   },
   "userTag": {
     "length": "Hashtags are {{count, number}} characters long",
-    "pattern": "Hashtags can only contain uppercase letters and numbers"
+    "pattern": "Use only uppercase letters and numbers"
   },
   "todoTitle": {
     "tooLong": "Use up to {{count, number}} characters for the title"

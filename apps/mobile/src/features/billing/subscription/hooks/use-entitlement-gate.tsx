@@ -17,7 +17,6 @@ import {
   Meter,
   QueryErrorBoundary,
   QueryErrorFallback,
-  SurfaceCard,
   Text,
   TextButton,
   useAppToast,
@@ -28,7 +27,7 @@ import { formatCount } from '@src/shared/utils/number-format';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { useRouter } from 'expo-router';
-import { Skeleton } from 'heroui-native';
+import { Skeleton, Surface } from 'heroui-native';
 import { type ComponentProps, Suspense } from 'react';
 import { match } from 'ts-pattern';
 
@@ -393,7 +392,7 @@ function Comparison({ feature }: { feature: PlanLimitFeatureKey | PlanHorizonFea
   const formatPlanValue = useFormatPlanValue();
 
   return (
-    <SurfaceCard className="flex-row items-center gap-3">
+    <Surface className="flex-row items-center gap-3">
       <VStack flex={1} gap={2} align="center">
         <Text size="e1" color="muted">
           {t('upsell.free')}
@@ -415,6 +414,6 @@ function Comparison({ feature }: { feature: PlanLimitFeatureKey | PlanHorizonFea
           {formatPlanValue(premium)}
         </Text>
       </VStack>
-    </SurfaceCard>
+    </Surface>
   );
 }

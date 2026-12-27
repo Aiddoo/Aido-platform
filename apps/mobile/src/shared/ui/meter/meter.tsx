@@ -6,14 +6,14 @@ import type { VariantProps } from 'tailwind-variants';
 import { Box } from '../box/box';
 
 const meter = tv({
-  slots: { track: 'overflow-hidden rounded-full', indicator: 'h-full rounded-full bg-main' },
+  slots: { track: 'overflow-hidden rounded-full', indicator: 'h-full rounded-full bg-accent' },
   variants: {
     size: {
       small: { track: 'h-1' },
       medium: { track: 'h-2' },
     },
     tone: {
-      surface: { track: 'bg-gray-2' },
+      surface: { track: 'bg-track' },
       onSky: { track: 'bg-on-sky/20' },
     },
   },

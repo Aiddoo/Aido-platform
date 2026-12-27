@@ -1,10 +1,9 @@
 import { useTranslation } from '@src/shared/i18n';
-import { cn } from '@src/shared/utils/cn';
 import { SearchField as HeroSearchField } from 'heroui-native';
 import { type ComponentProps, useRef } from 'react';
 
+import { FIELD_COLOR_PROPS } from '../input/field-color-props';
 import { type FocusedFieldNode, useReportFocusedField } from '../input/focused-field';
-import { INPUT_FONT_SIZE_CLASSES } from '../text/text.variants';
 
 interface SearchFieldProps extends Omit<
   ComponentProps<typeof HeroSearchField.Input>,
@@ -42,8 +41,11 @@ export function SearchField({
       <HeroSearchField.Group>
         <HeroSearchField.SearchIcon />
         <HeroSearchField.Input
+          // primary는 iOS 그림자와 Android elevation을 붙인다
           variant="secondary"
-          className={cn('text-gray-8', INPUT_FONT_SIZE_CLASSES.b3)}
+          // 초점 표시는 다른 칸처럼 테두리 색 하나다. heroui가 iOS에 두르는 바깥선은 지운다
+          className="bg-field font-medium text-(length:--text-b3) text-foreground focus:border-accent ios:focus:outline-transparent android:border-field-border"
+          {...FIELD_COLOR_PROPS}
           allowFontScaling={false}
           placeholder={placeholder}
           accessibilityLabel={placeholder}

@@ -15,60 +15,30 @@ const listRowVariants = tv({
       small: 'py-1',
       medium: 'py-2',
       large: 'py-4',
-      xlarge: 'py-5',
     },
     horizontalPadding: {
       none: '',
-      small: 'px-2',
       medium: 'px-4',
     },
-    border: {
-      none: '',
-      indented: 'border-b border-gray-3',
-    },
     isDisabled: {
-      true: 'opacity-40',
+      true: 'opacity-disabled',
     },
   },
 
   defaultVariants: {
     verticalPadding: 'medium',
     horizontalPadding: 'none',
-    border: 'none',
   },
 });
 
-const listRowSlotVariants = tv({
-  base: 'flex',
-  variants: {
-    alignment: {
-      top: 'items-start',
-      center: 'items-center',
-    },
-  },
-  defaultVariants: {
-    alignment: 'center',
-  },
-});
-
-type ListRowVariantProps = VariantProps<typeof listRowVariants>;
-
-/** @public */
-export type ListRowVerticalPadding = NonNullable<ListRowVariantProps['verticalPadding']>;
-/** @public */
-export type ListRowHorizontalPadding = NonNullable<ListRowVariantProps['horizontalPadding']>;
-/** @public */
-export type ListRowBorder = NonNullable<ListRowVariantProps['border']>;
-/** @public */
-export type ListRowAlignment = NonNullable<VariantProps<typeof listRowSlotVariants>['alignment']>;
-
-export interface ListRowProps extends Omit<ViewProps, 'children'>, ListRowVariantProps {
+export interface ListRowProps
+  extends Omit<ViewProps, 'children'>, VariantProps<typeof listRowVariants> {
   left?: ReactNode;
   contents: ReactNode;
   right?: ReactNode;
   onPress?: () => void;
-  leftAlignment?: ListRowAlignment;
-  rightAlignment?: ListRowAlignment;
+  /** 글이 여러 줄이 되는 줄에서 왼쪽을 첫 줄 높이에 둘 때 `top` */
+  leftAlignment?: 'top' | 'center';
   className?: string;
 }
 
@@ -78,9 +48,7 @@ export function ListRow({
   right,
   verticalPadding,
   horizontalPadding,
-  border,
-  leftAlignment,
-  rightAlignment,
+  leftAlignment = 'center',
   isDisabled,
   onPress,
   className,
@@ -90,15 +58,12 @@ export function ListRow({
     <HStack
       align="center"
       gap={12}
-      className={cn(
-        listRowVariants({ verticalPadding, horizontalPadding, border, isDisabled }),
-        className,
-      )}
+      className={cn(listRowVariants({ verticalPadding, horizontalPadding, isDisabled }), className)}
       {...props}
     >
-      {left && <Box className={listRowSlotVariants({ alignment: leftAlignment })}>{left}</Box>}
+      {left && <Box className={cn(leftAlignment === 'top' && 'self-start')}>{left}</Box>}
       <Box className="flex-1">{contents}</Box>
-      {right && <Box className={listRowSlotVariants({ alignment: rightAlignment })}>{right}</Box>}
+      {right && <Box>{right}</Box>}
     </HStack>
   );
 

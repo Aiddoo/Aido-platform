@@ -21,7 +21,8 @@ import {
   ReadableContent,
   SafeAreaScrollView,
   ScallopedContainer,
-  SegmentTabTrigger,
+  PillTabList,
+  PillTabTrigger,
   Spacing,
   Text,
   TextSkeleton,
@@ -31,7 +32,6 @@ import {
 } from '@src/shared/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
-import { Tabs } from 'heroui-native';
 import { Suspense } from 'react';
 import { match } from 'ts-pattern';
 
@@ -258,21 +258,11 @@ function ReportTypeTabs() {
   const [reportType, setReportType] = useReportType();
 
   return (
-    <Box className="px-4">
-      <ViewTabs
-        schema={reportListTypeSchema}
-        value={reportType}
-        onValueChange={setReportType}
-        variant="primary"
-      >
-        <Tabs.List>
-          <Tabs.Indicator />
-          <SegmentTabTrigger value="WEEKLY">{t(getReportTypeLabelKey('WEEKLY'))}</SegmentTabTrigger>
-          <SegmentTabTrigger value="MONTHLY">
-            {t(getReportTypeLabelKey('MONTHLY'))}
-          </SegmentTabTrigger>
-        </Tabs.List>
-      </ViewTabs>
-    </Box>
+    <ViewTabs schema={reportListTypeSchema} value={reportType} onValueChange={setReportType}>
+      <PillTabList>
+        <PillTabTrigger value="WEEKLY">{t(getReportTypeLabelKey('WEEKLY'))}</PillTabTrigger>
+        <PillTabTrigger value="MONTHLY">{t(getReportTypeLabelKey('MONTHLY'))}</PillTabTrigger>
+      </PillTabList>
+    </ViewTabs>
   );
 }

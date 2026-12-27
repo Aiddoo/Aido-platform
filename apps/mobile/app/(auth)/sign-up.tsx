@@ -450,7 +450,7 @@ function PasswordStep({ form, step, onNext, terms, onSubmit }: PasswordStepProps
                       submitBehavior="submit"
                       returnKeyType="next"
                       isInvalid={error != null}
-                      renderErrorMessage={false}
+                      hasErrorMessage={false}
                       onSubmitEditing={openNextStepOrTerms}
                     />
 

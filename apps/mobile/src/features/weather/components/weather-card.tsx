@@ -1,7 +1,7 @@
 import { useMinimumFontScale } from '@src/shared/hooks/use-minimum-font-scale';
 import { HStack, Text, VStack } from '@src/shared/ui';
 import { tv } from '@src/shared/utils/tv';
-import { Card, GlassView } from 'heroui-native';
+import { GlassView, Surface } from 'heroui-native';
 import type { ComponentProps, ReactNode } from 'react';
 import { useUniwind } from 'uniwind';
 
@@ -28,7 +28,7 @@ const weatherCard = tv({
 type WeatherCardTone = 'default' | 'alert';
 
 interface WeatherCardProps extends Omit<
-  ComponentProps<typeof Card>,
+  ComponentProps<typeof Surface>,
   'variant' | 'className' | 'children'
 > {
   title?: string;
@@ -64,7 +64,7 @@ export function WeatherCard({
   const styles = weatherCard({ density });
 
   return (
-    <Card
+    <Surface
       variant="transparent"
       className={styles.frame()}
       style={[{ borderColor: edge }, style]}
@@ -90,6 +90,6 @@ export function WeatherCard({
         )}
         {children}
       </VStack>
-    </Card>
+    </Surface>
   );
 }

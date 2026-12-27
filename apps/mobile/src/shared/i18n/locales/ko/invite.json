@@ -123,10 +123,8 @@
     "emptyTitle": "아직 초대한 친구가 없어요",
     "emptyDescription": "초대 링크로 가입한 친구가 여기에 보여요",
     "tab": {
-      "all": "전체 {{count}}",
-      "waiting": "발자국 대기 {{count}}",
-      "allLabel": "전체",
-      "waitingLabel": "발자국 대기"
+      "all": "전체",
+      "waiting": "발자국 대기"
     },
     "seeAll": "전체 보기 {{count}}명",
     "emptyWaitingTitle": "발자국을 기다리는 친구가 없어요",

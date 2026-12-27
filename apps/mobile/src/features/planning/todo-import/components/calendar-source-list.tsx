@@ -150,7 +150,7 @@ function CalendarSourceListItem({
       accessibilityRole="checkbox"
       accessibilityState={{ checked: isSelected === true, disabled: isDisabled }}
       accessibilityLabel={`${collection.title}, ${countLabel}`}
-      className={cn('min-h-12 px-4', className)}
+      className={cn('min-h-13.5 px-4', className)}
       {...props}
     >
       <ListRow
@@ -164,7 +164,7 @@ function CalendarSourceListItem({
           />
         }
         contents={
-          <Text size="b2" numberOfLines={2}>
+          <Text size="b2" weight="semibold" numberOfLines={2}>
             {collection.title}
           </Text>
         }
@@ -174,7 +174,8 @@ function CalendarSourceListItem({
               {countLabel}
             </Text>
             <ControlField.Indicator>
-              <Checkbox />
+              {/* 막히면 줄이 통째로 흐려져 칸이 한 번 더 흐려지지 않게 한다 */}
+              <Checkbox className="disabled:opacity-100" />
             </ControlField.Indicator>
           </HStack>
         }
@@ -188,10 +189,10 @@ function CalendarSourceListItemLoading() {
     <ListRow
       verticalPadding="medium"
       horizontalPadding="medium"
-      className="min-h-12"
+      className="min-h-13.5"
       left={<Skeleton className="size-2.5 rounded-full" />}
       contents={<TextSkeleton size="b2" className="w-28" />}
-      right={<Skeleton className="size-5 rounded-md" />}
+      right={<Skeleton className="size-6 rounded-lg" />}
     />
   );
 }
@@ -202,8 +203,8 @@ CalendarSourceList.Item = CalendarSourceListItem;
 function CalendarSourceListLoading() {
   return (
     <SettingsListGroup>
-      <Box className="px-4 pt-4 pb-1">
-        <TextSkeleton size="b2" className="w-24" />
+      <Box className="px-4 pt-2.5 pb-0.5">
+        <TextSkeleton size="b4" className="w-24" />
       </Box>
       <CalendarSourceList.Item.Loading />
       <SettingsListGroup.Separator />

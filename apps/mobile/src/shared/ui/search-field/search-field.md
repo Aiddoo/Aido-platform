@@ -29,4 +29,5 @@ const { query, settledQuery, changeQuery, submitQuery } = useSearchQuery();
 ## 동작
 
 - 글자 크기는 앱 글꼴 설정(`b3`)을 따릅니다.
+- 바탕·테두리·모서리는 `Input`과 같고, 적는 동안 테두리가 `accent`가 됩니다.
 - 키보드 시트 안에서는 포커스한 칸을 시트에 알려 키보드에 가리지 않습니다.

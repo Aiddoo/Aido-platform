@@ -27,7 +27,6 @@ import {
   type QueryErrorFallbackProps,
   STACK_CLOSE_ICON,
   StopIcon,
-  SurfaceCard,
   Text,
   useConfirmDialog,
   VStack,
@@ -36,7 +35,7 @@ import { useAppToast } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
-import { Skeleton } from 'heroui-native';
+import { Skeleton, Surface } from 'heroui-native';
 import { type ComponentProps, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import { match, P } from 'ts-pattern';
 
@@ -305,7 +304,7 @@ function VoiceNoteRecorderStoppedControls({
 
   return (
     <VStack gap={12}>
-      <SurfaceCard className="gap-1 px-4 py-3">
+      <Surface className="gap-1 px-4 py-3">
         <Text size="b3" weight="semibold">
           {match(state)
             .with({ status: 'paused' }, () => t('record.pausedTitle'))
@@ -336,7 +335,7 @@ function VoiceNoteRecorderStoppedControls({
               hasHeard ? t('record.failedDescription') : t('record.failedEmptyDescription'),
             )}
         </Text>
-      </SurfaceCard>
+      </Surface>
       <HStack gap={8}>
         <Box flex={1}>
           {hasHeard ? (

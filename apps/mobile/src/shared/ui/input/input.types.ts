@@ -1,9 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import type { TextInputInstance, TextInputProps } from 'react-native';
 
-type InputVariant = 'filled' | 'line';
-export type InputSize = 'medium' | 'large';
-
 export interface InputProps extends Omit<
   TextInputProps,
   'value' | 'defaultValue' | 'onChange' | 'onChangeText'
@@ -11,14 +8,13 @@ export interface InputProps extends Omit<
   ref?: Ref<TextInputInstance>;
   value: string;
   onChange: (value: string) => void;
-  variant?: InputVariant;
-  size?: InputSize;
+  /** 칸 위의 이름. 읽기 도구도 칸 이름으로 읽는다 */
   label?: string;
   isDisabled?: boolean;
   isInvalid?: boolean;
   errorMessage?: string;
-  renderErrorMessage?: boolean;
-  leftContent?: ReactNode;
+  /** 오류 문장 줄을 둘지. 칸 아래 다른 안내가 오류를 대신 알리면 끈다 */
+  hasErrorMessage?: boolean;
   rightContent?: ReactNode;
   className?: string;
 }

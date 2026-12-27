@@ -14,11 +14,11 @@ import {
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
-  LineTabTrigger,
+  PillTabList,
+  PillTabTrigger,
   QueryErrorBoundary,
   QueryErrorFallback,
   ReadableContent,
-  SegmentTabTrigger,
   StyledSafeAreaView,
   ViewTabs,
 } from '@src/shared/ui';
@@ -49,23 +49,20 @@ export default function NotificationsScreen() {
           schema={notificationCategoryViewSchema}
           value={category}
           onValueChange={setCategory}
-          variant="secondary"
-          className="flex-1"
+          className="flex-1 pt-2"
         >
-          <Tabs.List className="w-full border-b border-gray-2">
-            <Tabs.Indicator className="h-[2px]" />
-
-            <LineTabTrigger value={NOTIFICATION_CATEGORY.ALL}>{t('categories.all')}</LineTabTrigger>
-            <LineTabTrigger value={NOTIFICATION_CATEGORY.NOTICE}>
+          <PillTabList>
+            <PillTabTrigger value={NOTIFICATION_CATEGORY.ALL}>{t('categories.all')}</PillTabTrigger>
+            <PillTabTrigger value={NOTIFICATION_CATEGORY.NOTICE}>
               {t('categories.notice')}
-            </LineTabTrigger>
-            <LineTabTrigger value={NOTIFICATION_CATEGORY.TODO}>
+            </PillTabTrigger>
+            <PillTabTrigger value={NOTIFICATION_CATEGORY.TODO}>
               {t('categories.todo')}
-            </LineTabTrigger>
-            <LineTabTrigger value={NOTIFICATION_CATEGORY.SOCIAL}>
+            </PillTabTrigger>
+            <PillTabTrigger value={NOTIFICATION_CATEGORY.SOCIAL}>
               {t('categories.social')}
-            </LineTabTrigger>
-          </Tabs.List>
+            </PillTabTrigger>
+          </PillTabList>
 
           {/* 콕 상호작용을 쓰는 사용자에게만 보이는 줄이라 응답 전에는 자리를 잡지 않는다. 자리를 잡으면 대부분의 사용자에게서 나타났다 사라진다 */}
           {isDirectionSelectable && (
@@ -74,12 +71,15 @@ export default function NotificationsScreen() {
                 schema={notificationDirectionViewSchema}
                 value={direction}
                 onValueChange={setDirection}
-                variant="primary"
               >
-                <Tabs.List className="self-start">
+                <Tabs.List>
                   <Tabs.Indicator />
-                  <SegmentTabTrigger value="received">{t('directions.received')}</SegmentTabTrigger>
-                  <SegmentTabTrigger value="sent">{t('directions.sent')}</SegmentTabTrigger>
+                  <Tabs.Trigger value="received">
+                    <Tabs.Label>{t('directions.received')}</Tabs.Label>
+                  </Tabs.Trigger>
+                  <Tabs.Trigger value="sent">
+                    <Tabs.Label>{t('directions.sent')}</Tabs.Label>
+                  </Tabs.Trigger>
                 </Tabs.List>
               </ViewTabs>
             </Box>

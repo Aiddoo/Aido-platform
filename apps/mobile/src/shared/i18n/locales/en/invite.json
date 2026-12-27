@@ -134,10 +134,8 @@
     "emptyTitle": "No invited friends yet",
     "emptyDescription": "Friends you invite will show up here",
     "tab": {
-      "all": "All {{count}}",
-      "waiting": "Waiting {{count}}",
-      "allLabel": "All",
-      "waitingLabel": "Waiting"
+      "all": "All",
+      "waiting": "Waiting"
     },
     "seeAll": "See all {{count}}",
     "emptyWaitingTitle": "No friends waiting for a paw print",

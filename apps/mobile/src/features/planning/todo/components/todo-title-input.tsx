@@ -28,7 +28,6 @@ export function TodoTitleInput({ onChange, onPastedLines, ...props }: TodoTitleI
   return (
     <TextArea
       variant="title"
-      textSize="t3"
       shouldPreserveErrorSpace={false}
       placeholder={t('add.placeholder')}
       onChange={handleChange}

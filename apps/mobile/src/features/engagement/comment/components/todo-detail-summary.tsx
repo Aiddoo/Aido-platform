@@ -94,7 +94,6 @@ function TodoDetailSummaryTask() {
         <TodoRow.Checkbox
           testID="todo-detail-checkbox"
           accessibilityLabel={todo.title}
-          className="size-6"
           hitSlop={CHECKBOX_HIT_SLOP}
           isSelected={todo.completed}
           isDisabled={toggleTodo.isPending}
