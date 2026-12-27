@@ -1,8 +1,7 @@
 import type { TodoPriority } from '@aido/api/vocabulary';
 import { type EffectLevel, useEffectLevel } from '@src/shared/hooks/use-effect-level';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
-import { Box, PawIcon, ScallopedShape } from '@src/shared/ui';
-import { getInkColor } from '@src/shared/utils/ink-color';
+import { Box, PawIcon, ScallopedCheck, ScallopedShape } from '@src/shared/ui';
 import { range } from 'es-toolkit';
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
@@ -19,14 +18,10 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { TODO_STAMP_SIZE_PT } from '../constants/todo-row.constants';
 import { TODO_PRIORITY_STYLE } from '../utils/todo-priority.view-model';
-
-/** 100×100 도장 안의 체크 */
-const CHECK = { d: 'M31 51.5 44.5 65 70 37.5', width: 10.5 } as const;
 
 const PRESS_SPRING = { mass: 1, stiffness: 520, damping: 20 } as const;
 const PRESS_START = { scale: 1.34, rotate: '-22deg' } as const;
@@ -84,16 +79,7 @@ export function TodoStamp({ isDone, color, priority = 'NONE', size = 'md' }: Tod
         <ScallopedShape size={sizePt} lineColor={lineColor} />
         {isDone && (
           <Animated.View entering={PRESS_ENTERING[effectLevel]} style={StyleSheet.absoluteFill}>
-            <ScallopedShape size={sizePt} color={stampColor}>
-              <Path
-                d={CHECK.d}
-                fill="none"
-                stroke={getInkColor(stampColor)}
-                strokeWidth={CHECK.width}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </ScallopedShape>
+            <ScallopedCheck size={sizePt} color={stampColor} />
           </Animated.View>
         )}
         {pawPressKey != null && effectLevel === 'full' && (

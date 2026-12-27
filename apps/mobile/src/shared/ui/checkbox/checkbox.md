@@ -1,6 +1,6 @@
 # Checkbox
 
-heroui-native `Checkbox`에서 모서리를 할 일의 도장처럼 둥글게 하고 고르지 않은 칸의 테두리를 바꾼 입력입니다. 앱에서는 heroui 원본 대신 이것을 씁니다.
+heroui-native `Checkbox`를 할 일의 완료 도장과 같은 물결 모양으로 그린 입력입니다. 앱에서는 heroui 원본 대신 이것을 씁니다.
 
 ## 사용법
 
@@ -20,6 +20,6 @@ heroui-native `Checkbox`에서 모서리를 할 일의 도장처럼 둥글게 �
 
 ## 동작
 
-- 크기는 heroui 기본인 24 하나입니다. 테두리는 2이고 색은 고르지 않으면 `outline`, 고르면 `accent`입니다. 그림자가 없습니다.
+- 크기는 heroui 기본인 24 하나입니다. 고르지 않으면 `outline` 물결 테두리, 고르면 `accent`로 채운 `ScallopedCheck`입니다. 카테고리 색이 필요한 할 일 줄은 `TodoRow.Checkbox`를 씁니다.
 - 누르는 자리가 44가 되도록 부르는 곳이 `getTouchTargetInset(24)`를 `hitSlop`으로 줍니다. 줄 전체가 눌리는 `ControlField` 안에서는 주지 않습니다.
 - `ControlField.Indicator` 안에서는 `ControlField`가 선택 상태를 넘깁니다.

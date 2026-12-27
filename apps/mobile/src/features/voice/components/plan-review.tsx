@@ -1,6 +1,6 @@
 import { ACTION_PLAN_LIMITS } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CategoryHeaderPill } from '@src/features/planning/category/components/category-header-pill';
+import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { SubTodoTitlesInput } from '@src/features/planning/todo/components/sub-todo-titles-input';
@@ -11,7 +11,13 @@ import {
   type TodoScheduleChipsValue,
 } from '@src/features/planning/todo/components/todo-schedule-chips';
 import { TodoScheduleSummary } from '@src/features/planning/todo/components/todo-schedule-summary';
+import { TodoStamp } from '@src/features/planning/todo/components/todo-stamp';
 import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
+import {
+  SUB_TODO_THREAD,
+  TODO_FIRST_LINE_HEIGHT_PT,
+  TODO_STAMP_GAP_PT,
+} from '@src/features/planning/todo/constants/todo-row.constants';
 import { createSubTodoTitles } from '@src/features/planning/todo/domains/sub-todo.model';
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
 import {
@@ -23,8 +29,8 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
   AiIcon,
+  Box,
   Button,
-  Checkbox,
   EditIcon,
   HintPopoverContent,
   HStack,
@@ -34,14 +40,13 @@ import {
   QueryErrorFallback,
   Text,
   TextSkeleton,
+  ThreadLine,
   useOpenKeyboardSheet,
   VStack,
 } from '@src/shared/ui';
-import { getTouchTargetInset } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
-import { Popover, PressableFeedback, Separator, Skeleton } from 'heroui-native';
+import { Popover, PressableFeedback, Separator } from 'heroui-native';
 import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 import { match } from 'ts-pattern';
@@ -59,12 +64,6 @@ const DUPLICATE_ICON_SIZE = 13;
 const GUIDE_AI_ICON_SIZE = 14;
 const GUIDE_INFO_ICON_SIZE = 16;
 const EDIT_ICON_SIZE = 16;
-/** 체크와 카드 사이 간격. 체크의 터치 여백(10)보다 넓어 두 누름 영역이 겹치지 않는다 */
-const SELECT_GAP = 12;
-const SELECT_CHECKBOX_SIZE = 24;
-const SELECT_HIT_SLOP = getTouchTargetInset(SELECT_CHECKBOX_SIZE);
-/** 고르지 않은 카드의 글자. 흐려도 바탕 위에서 4.5:1 이상이라 읽힌다 */
-const UNSELECTED_TITLE_CLASS_NAME = 'text-muted';
 
 interface PlanReviewProps {
   /** 고르는 중인 카드 */
@@ -103,7 +102,7 @@ export function PlanReview({
         )}
       </VStack>
       {getPlanActionGroups(value, fallbackCategoryId).map((group) => (
-        <VStack key={group.categoryId} gap={8}>
+        <Box key={group.categoryId}>
           <PlanReview.CategoryHeader categoryId={group.categoryId} />
           {group.indexes.flatMap((index) =>
             value
@@ -117,7 +116,7 @@ export function PlanReview({
                 />
               )),
           )}
-        </VStack>
+        </Box>
       ))}
     </VStack>
   );
@@ -170,14 +169,11 @@ function PlanReviewLoading() {
         <TextSkeleton size="t3" className="w-2/3" />
         <TextSkeleton size="e2" className="w-1/2" />
       </VStack>
-      <VStack gap={8}>
+      <Box className="pl-1">
         {range(LOADING_ROW_COUNT).map((index) => (
-          <HStack key={index} gap={SELECT_GAP} align="center" className="min-h-12">
-            <Skeleton className="size-6 rounded-full" />
-            <TextSkeleton size="b3" className="w-3/4" />
-          </HStack>
+          <TodoRow.Loading key={index} />
         ))}
-      </VStack>
+      </Box>
     </VStack>
   );
 }
@@ -237,14 +233,33 @@ function PlanReviewGuide() {
 }
 PlanReview.Guide = PlanReviewGuide;
 
-function PlanReviewCategoryHeader({ categoryId }: { categoryId: number }) {
+function useFindCategory(categoryId: number) {
   const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
-  const category = TodoCategoryPolicy.findCategory(categoriesResult.categories, categoryId);
+
+  return TodoCategoryPolicy.findCategory(categoriesResult.categories, categoryId);
+}
+
+/** 홈의 카테고리 머리와 같은 그림과 이름이다 */
+function PlanReviewCategoryHeader({ categoryId }: { categoryId: number }) {
+  const category = useFindCategory(categoryId);
 
   if (category == null) {
     return null;
   }
-  return <CategoryHeaderPill label={category.name} color={category.color} className="self-start" />;
+  return (
+    <HStack
+      accessible
+      accessibilityRole="header"
+      align="center"
+      gap={8}
+      style={{ minHeight: TODO_FIRST_LINE_HEIGHT_PT.md }}
+    >
+      <CategoryIcon icon={TodoCategoryPolicy.getIcon(category)} color={category.color} />
+      <Text size="b1" weight="bold" numberOfLines={1} className="shrink">
+        {category.name}
+      </Text>
+    </HStack>
+  );
 }
 PlanReview.CategoryHeader = PlanReviewCategoryHeader;
 
@@ -263,10 +278,10 @@ function PlanReviewTodoItem({
   const openKeyboardSheet = useOpenKeyboardSheet();
   const fontScaledSize = useFontScaledSize();
   const formatReminder = useFormatChosenReminder();
+  const category = useFindCategory(getPlannedCategoryId(todo.categoryId, fallbackCategoryId));
 
   const isDuplicate = PlannedActionPolicy.isDuplicateTodo(todo);
   const reminderLabel = formatReminder(todo);
-  const unselectedClassName = !todo.isSelected && UNSELECTED_TITLE_CLASS_NAME;
 
   const handlePress = () =>
     openKeyboardSheet(({ isOpen, onOpenChange }) => (
@@ -286,70 +301,92 @@ function PlanReviewTodoItem({
     ));
 
   return (
-    <HStack gap={SELECT_GAP} align="center">
-      <Checkbox
-        accessibilityLabel={t('plan.select', { title: todo.title })}
-        hitSlop={SELECT_HIT_SLOP}
-        isSelected={todo.isSelected}
-        onSelectedChange={(isSelected) => onChange({ ...todo, isSelected })}
-      />
-      <PressableFeedback
-        onPress={handlePress}
-        accessibilityRole="button"
-        accessibilityHint={t('plan.editHint')}
-        className="min-h-12 flex-1 justify-center rounded-3xl py-2"
-      >
-        <HStack gap={12} align="center">
-          <VStack flex={1} gap={2}>
-            <TodoRow.TitleLine
-              label={
-                <TodoRow.Label isCompleted={false} className={cn('flex-1', unselectedClassName)}>
-                  {todo.title}
-                </TodoRow.Label>
-              }
-              isPrivate={isPrivateVisibility(todo.visibility)}
+    <Box className="pl-1">
+      <Box>
+        {todo.items.length > 0 && (
+          <ThreadLine.Trunk x={SUB_TODO_THREAD.x} top={SUB_TODO_THREAD.top} />
+        )}
+        <HStack gap={TODO_STAMP_GAP_PT} align="start">
+          <Box className="justify-center" style={{ height: TODO_FIRST_LINE_HEIGHT_PT.md }}>
+            <TodoRow.Checkbox
+              accessibilityLabel={t('plan.select', { title: todo.title })}
+              color={category?.color}
+              isSelected={todo.isSelected}
+              onSelectedChange={(isSelected) => onChange({ ...todo, isSelected })}
             />
-            <HStack gap={8} align="center" wrap="wrap">
-              <TodoRow.Priority priority={todo.priority} />
-              <TodoScheduleSummary value={todo} size="e1" color="muted" className="shrink" />
-              {reminderLabel != null && (
-                <Text size="e1" color="muted" className="shrink">
-                  {reminderLabel}
-                </Text>
-              )}
-            </HStack>
-            {isDuplicate && (
-              <HStack gap={4} align="center">
-                <InfoIcon
-                  width={fontScaledSize(DUPLICATE_ICON_SIZE)}
-                  height={fontScaledSize(DUPLICATE_ICON_SIZE)}
-                  colorClassName="text-muted"
-                  faceColorClassName="text-accent-face-muted"
+          </Box>
+          <TodoRow
+            className="flex-1"
+            accessibilityRole="button"
+            accessibilityHint={t('plan.editHint')}
+            onPress={handlePress}
+            contents={
+              <>
+                <TodoRow.TitleLine
+                  label={
+                    <TodoRow.Label isCompleted={!todo.isSelected} className="flex-1">
+                      {todo.title}
+                    </TodoRow.Label>
+                  }
+                  isPrivate={isPrivateVisibility(todo.visibility)}
                 />
-                <Text size="e1" color="muted" className="shrink">
-                  {t('plan.duplicate')}
-                </Text>
-              </HStack>
-            )}
-            {todo.items.length > 0 && (
-              <VStack gap={2} className="mt-1 border-l border-separator pl-3">
-                {todo.items.map((item, itemIndex) => (
-                  <Text key={itemIndex} size="b4" color="muted" className={cn(unselectedClassName)}>
-                    {item.title}
-                  </Text>
-                ))}
-              </VStack>
-            )}
-          </VStack>
-          <EditIcon
-            width={fontScaledSize(EDIT_ICON_SIZE)}
-            height={fontScaledSize(EDIT_ICON_SIZE)}
-            colorClassName="text-foreground"
+                <HStack gap={8} align="center" wrap="wrap">
+                  <TodoRow.Priority priority={todo.priority} />
+                  <TodoScheduleSummary value={todo} size="b4" color="muted" className="shrink" />
+                  {reminderLabel != null && (
+                    <Text size="b4" color="muted" className="shrink">
+                      {reminderLabel}
+                    </Text>
+                  )}
+                </HStack>
+                {isDuplicate && (
+                  <HStack gap={4} align="center">
+                    <InfoIcon
+                      width={fontScaledSize(DUPLICATE_ICON_SIZE)}
+                      height={fontScaledSize(DUPLICATE_ICON_SIZE)}
+                      colorClassName="text-muted"
+                      faceColorClassName="text-accent-face-muted"
+                    />
+                    <Text size="b4" color="muted" className="shrink">
+                      {t('plan.duplicate')}
+                    </Text>
+                  </HStack>
+                )}
+              </>
+            }
+            right={
+              <EditIcon
+                width={fontScaledSize(EDIT_ICON_SIZE)}
+                height={fontScaledSize(EDIT_ICON_SIZE)}
+                colorClassName="text-foreground"
+              />
+            }
           />
         </HStack>
-        <PressableFeedback.Highlight className="rounded-3xl" />
-      </PressableFeedback>
-    </HStack>
+      </Box>
+      {todo.items.map((item, itemIndex) => (
+        <Box key={itemIndex}>
+          <ThreadLine.Branch
+            x={SUB_TODO_THREAD.x}
+            toX={SUB_TODO_THREAD.toX}
+            y={SUB_TODO_THREAD.y}
+            hasMore={itemIndex < todo.items.length - 1}
+          />
+          <TodoRow
+            size="sm"
+            className="pl-8"
+            accessible={false}
+            onPress={handlePress}
+            left={<TodoStamp size="sm" isDone={false} />}
+            contents={
+              <TodoRow.Label size="sm" isCompleted={!todo.isSelected}>
+                {item.title}
+              </TodoRow.Label>
+            }
+          />
+        </Box>
+      ))}
+    </Box>
   );
 }
 PlanReview.TodoItem = PlanReviewTodoItem;
