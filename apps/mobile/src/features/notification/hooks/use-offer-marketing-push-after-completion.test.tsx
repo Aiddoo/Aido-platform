@@ -31,11 +31,11 @@ function OfferProbe() {
   return null;
 }
 
-async function renderOffer() {
+async function renderOffer({ user = createUser() } = {}) {
   const queryClient = createTestQueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
   });
-  queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser());
+  queryClient.setQueryData(USER_QUERY_KEYS.me(), user);
   queryClient.setQueryData(
     CONSENT_QUERY_KEYS.detail(),
     createConsent({ marketingPushAgreedAt: null }),
@@ -75,6 +75,23 @@ describe('useOfferMarketingPushAfterCompletion', () => {
     expect(analytics.trackEvent).toHaveBeenCalledWith('marketing_push_prompt_shown', {
       source: 'completion_sheet',
     });
+  });
+
+  it('가입한 날에는 할 일을 끝내도 제안하지 않는다', async () => {
+    // Given
+    const { analytics } = await renderOffer({ user: createUser({ createdAt: getNowInstant() }) });
+
+    // When
+    await act(async () => {
+      emitTodoCompletionChanged({ isCompleted: true });
+      await jest.advanceTimersByTimeAsync(OFFER_DELAY_MS);
+    });
+
+    // Then
+    expect(analytics.trackEvent).not.toHaveBeenCalledWith(
+      'marketing_push_prompt_shown',
+      expect.anything(),
+    );
   });
 
   it('완료를 취소한 변경에는 제안하지 않는다', async () => {

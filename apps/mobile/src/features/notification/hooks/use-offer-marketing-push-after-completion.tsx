@@ -10,7 +10,8 @@ import { ensurePreference } from '@src/features/identity/preference/queries/pref
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { getCachedMe } from '@src/features/identity/user/queries/user-cache';
 import { useTrack } from '@src/shared/analytics';
-import { getNowInstant } from '@src/shared/date/clock';
+import { getNowInstant, readLocalDateState } from '@src/shared/date/clock';
+import { toDateKey } from '@src/shared/date/zoned';
 import { getErrorMessage } from '@src/shared/errors';
 import { useTranslation } from '@src/shared/i18n';
 import { readWithoutBlocking } from '@src/shared/query/read-without-blocking';
@@ -43,7 +44,7 @@ type MarketingPushOfferChoice = 'agree' | 'dismiss' | null;
 /** 완료 체크가 끝나는 모습을 보고 난 뒤에 시트를 올린다 */
 const OFFER_DELAY_MS = 700;
 
-/** 할 일을 처음 끝낸 순간에 혜택·소식 알림을 한 번 제안한다. 로그인한 화면 묶음에 한 번만 둔다 */
+/** 가입한 다음 날부터 할 일을 끝낸 순간에 혜택·소식 알림을 한 번 제안한다. 로그인한 화면 묶음에 한 번만 둔다 */
 export function useOfferMarketingPushAfterCompletion() {
   const sessionEpoch = useSessionEpoch();
   const findOfferAccountId = useFindMarketingPushOfferAccountId();
@@ -128,6 +129,8 @@ function useFindMarketingPushOfferAccountId() {
       ),
       ensurePushPermission(queryClient, permissionQueryOptions),
     ]);
+    const now = getNowInstant();
+    const { currentLocalDateKey: today, currentTimezone } = readLocalDateState({ now });
     if (
       preference == null ||
       consent == null ||
@@ -136,7 +139,9 @@ function useFindMarketingPushOfferAccountId() {
         readStoredValue(storage, marketingPushPromptStoredValue, me.id),
         {
           consent,
-          now: getNowInstant(),
+          signedUpDate: toDateKey(me.createdAt, currentTimezone),
+          today,
+          now,
         },
       )
     ) {

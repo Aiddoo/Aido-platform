@@ -1,10 +1,7 @@
 import { toDateKey } from '@src/shared/date/zoned';
 import { createDateKey } from '@src/testing/date-key';
 
-import {
-  createWidgetDaySnapshot,
-  createWidgetSnapshot,
-} from '../__tests__/widget-snapshot.fixtures';
+import { createWidgetDay, createWidgetSnapshot } from '../__tests__/widget-snapshot.fixtures';
 import { WidgetSnapshotDayPolicy, WidgetSnapshotPolicy } from './widget-snapshot.model';
 
 describe('WidgetSnapshotPolicy', () => {
@@ -96,53 +93,6 @@ describe('WidgetSnapshotPolicy', () => {
       expect(status).toBe('loggedOut');
     });
   });
-
-  describe('getDayForOwner', () => {
-    it('소유자를 모르는 개인 목록은 오늘 day가 있어도 stale을 표시한다', () => {
-      // Given
-      const snapshot = createWidgetSnapshot({});
-
-      // When
-      const { status } = WidgetSnapshotPolicy.getDayForOwner(
-        snapshot,
-        createDateKey('2026-07-12'),
-        null,
-      );
-
-      // Then
-      expect(status).toBe('stale');
-    });
-
-    it('소유자를 모르는 loggedOut 스냅샷은 loggedOut을 유지한다', () => {
-      // Given
-      const snapshot = createWidgetSnapshot({ state: 'loggedOut' });
-
-      // When
-      const { status } = WidgetSnapshotPolicy.getDayForOwner(
-        snapshot,
-        createDateKey('2026-07-12'),
-        null,
-      );
-
-      // Then
-      expect(status).toBe('loggedOut');
-    });
-
-    it('소유자가 있으면 오늘 key와 같은 day를 고른다', () => {
-      // Given
-      const snapshot = createWidgetSnapshot({});
-
-      // When
-      const { day, status } = WidgetSnapshotPolicy.getDayForOwner(
-        snapshot,
-        createDateKey('2026-07-12'),
-        'user-1',
-      );
-
-      // Then
-      expect([day.date, status]).toEqual(['2026-07-12', 'data']);
-    });
-  });
 });
 
 function createTodo(title: string, completed: boolean, scheduledLocalTime: string | null) {
@@ -160,7 +110,7 @@ describe('WidgetSnapshotDayPolicy', () => {
       '$totalTodos개 가운데 $completedTodos개를 끝내면 $expected다',
       ({ totalTodos, completedTodos, expected }) => {
         // Given
-        const day = createWidgetDaySnapshot({ totalTodos, completedTodos });
+        const day = createWidgetDay({ totalTodos, completedTodos });
 
         // When
         const remaining = WidgetSnapshotDayPolicy.getRemaining(day);
@@ -180,7 +130,7 @@ describe('WidgetSnapshotDayPolicy', () => {
       '$totalTodos개 가운데 $completedTodos개를 끝내면 $expected다',
       ({ totalTodos, completedTodos, expected }) => {
         // Given
-        const day = createWidgetDaySnapshot({ totalTodos, completedTodos });
+        const day = createWidgetDay({ totalTodos, completedTodos });
 
         // When
         const isAllDone = WidgetSnapshotDayPolicy.isAllDone(day);
@@ -194,7 +144,7 @@ describe('WidgetSnapshotDayPolicy', () => {
   describe('getTodosInOrder', () => {
     it('남은 것을 시각이 이른 순서로, 시각이 없는 것은 그 뒤에, 끝낸 것은 맨 뒤에 둔다', () => {
       // Given
-      const day = createWidgetDaySnapshot({
+      const day = createWidgetDay({
         topTodos: [
           createTodo('끝낸 아침', true, '07:00'),
           createTodo('시각 없음 1', false, null),
@@ -221,7 +171,7 @@ describe('WidgetSnapshotDayPolicy', () => {
   describe('getCompleteDates', () => {
     it('다 한 날만 고르고 할 일이 남은 날은 뺀다', () => {
       // Given
-      const day = createWidgetDaySnapshot({
+      const day = createWidgetDay({
         completions: [
           { date: createDateKey('2026-07-01'), status: 'complete' },
           { date: createDateKey('2026-07-02'), status: 'remaining' },
@@ -230,6 +180,25 @@ describe('WidgetSnapshotDayPolicy', () => {
 
       // When
       const dates = WidgetSnapshotDayPolicy.getCompleteDates(day);
+
+      // Then
+      expect(dates).toEqual(['2026-07-01']);
+    });
+  });
+
+  describe('getCompleteDatesInMonth', () => {
+    it('그날이 든 주 때문에 받은 옆 달의 날은 뺀다', () => {
+      // Given
+      const day = createWidgetDay({
+        date: createDateKey('2026-07-01'),
+        completions: [
+          { date: createDateKey('2026-06-30'), status: 'complete' },
+          { date: createDateKey('2026-07-01'), status: 'complete' },
+        ],
+      });
+
+      // When
+      const dates = WidgetSnapshotDayPolicy.getCompleteDatesInMonth(day);
 
       // Then
       expect(dates).toEqual(['2026-07-01']);

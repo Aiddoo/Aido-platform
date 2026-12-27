@@ -89,7 +89,7 @@ export function useCreatePastedTodos({
         onConfirm: async () => {
           created = await createTodoBatch.mutateAsync(attempt);
         },
-        onCloseStart: () => {
+        onFocusReturn: () => {
           if (created.length === 0) {
             onKeptAsOne();
           }

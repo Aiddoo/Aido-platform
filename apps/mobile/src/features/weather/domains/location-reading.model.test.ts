@@ -1,4 +1,5 @@
 import {
+  getNextLocationRevision,
   type LocationReading,
   LocationReadingPolicy,
   shouldFetchReport,
@@ -69,68 +70,39 @@ describe('shouldFetchReport', () => {
   });
 });
 
-describe('LocationReadingPolicy', () => {
-  describe('getNextRevision', () => {
-    it('등록한 위치가 이미 받은 리포트와 같은 격자면 리비전을 그대로 둬 다시 받지 않는다', () => {
-      // Given
-      const previous = createUnavailableReading(0);
+describe('getNextLocationRevision', () => {
+  it.each([
+    {
+      scenario: '등록한 위치가 이미 받은 리포트와 같은 격자면 그대로 둬 다시 받지 않는다',
+      registered: SEOUL,
+      reportLocation: SEOUL,
+      expected: 2,
+    },
+    {
+      scenario: '등록한 위치가 리포트와 다른 격자면 1 올려 다시 받는다',
+      registered: BUSAN,
+      reportLocation: SEOUL,
+      expected: 3,
+    },
+    {
+      scenario: '비교할 리포트가 없으면(서버에 위치가 없던 경우) 1 올려 다시 받는다',
+      registered: SEOUL,
+      reportLocation: null,
+      expected: 3,
+    },
+  ])('$scenario', ({ registered, reportLocation, expected }) => {
+    // When
+    const revision = getNextLocationRevision(2, { registered, reportLocation });
 
-      // When
-      const revision = LocationReadingPolicy.getNextRevision(previous, {
-        registered: SEOUL,
-        reportLocation: SEOUL,
-      });
-
-      // Then
-      expect(revision).toBe(0);
-    });
-
-    it('등록한 위치가 리포트와 다른 격자면 리비전을 올려 다시 받는다', () => {
-      // Given
-      const previous = createUnavailableReading(0);
-
-      // When
-      const revision = LocationReadingPolicy.getNextRevision(previous, {
-        registered: BUSAN,
-        reportLocation: SEOUL,
-      });
-
-      // Then
-      // 0 + 1 = 1
-      expect(revision).toBe(1);
-    });
-
-    it('비교할 리포트가 없으면(서버에 위치가 없던 경우) 리비전을 올려 등록 뒤 다시 받는다', () => {
-      // Given
-      const previous = createUnavailableReading(2);
-
-      // When
-      const revision = LocationReadingPolicy.getNextRevision(previous, {
-        registered: SEOUL,
-        reportLocation: null,
-      });
-
-      // Then
-      // 2 + 1 = 3
-      expect(revision).toBe(3);
-    });
-
-    it('위치를 읽기 전이면 서버 저장 위치 리비전에서 올린다', () => {
-      // When
-      const revision = LocationReadingPolicy.getNextRevision(undefined, {
-        registered: BUSAN,
-        reportLocation: SEOUL,
-      });
-
-      // Then
-      // 서버 저장 위치 리비전 0 + 1
-      expect(revision).toBe(1);
-    });
+    // Then
+    expect(revision).toBe(expected);
   });
+});
 
+describe('LocationReadingPolicy', () => {
   describe('getRevision', () => {
     it.each([
-      { scenario: '위치를 읽기 전에는 저장된 위치', reading: undefined, expected: 0 },
+      { scenario: '위치를 읽기 전에는 저장된 위치', reading: null, expected: 0 },
       {
         scenario: '권한을 묻기 전에는 저장된 위치',
         reading: { status: 'needsPermission' },

@@ -9,21 +9,34 @@ import type { WeatherReportResponse } from '@aido/api/contracts/weather/v2';
 import { ErrorCode } from '@aido/api/errors';
 import type { WeatherRescheduleReason } from '@aido/api/vocabulary';
 import type { HttpClient } from '@src/core/ports/http-client';
+import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { createTodoApiError } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
+import { useGetTodosByDateQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import type { TodoResponse } from '@src/features/planning/todo/schemas/todo-response.schema';
 import { MINUTE_MS, SECOND_MS } from '@src/shared/constants/time-units';
 import { fail, ok } from '@src/shared/errors';
-import { createAnalyticsStub, createTestDi, getTrackedEvents } from '@src/testing/core';
+import { ServerError } from '@src/shared/errors/infra-error';
+import { useTodayKey } from '@src/shared/hooks/use-today-key';
+import {
+  createAnalyticsStub,
+  createTestDi,
+  getTrackedEvents,
+  silenceConsole,
+} from '@src/testing/core';
 import { layoutSheetRoute } from '@src/testing/layout';
 import { renderAppRoute } from '@src/testing/render-route-hook';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
+import { useQuery } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { partition } from 'es-toolkit';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import type { JSX } from 'react';
 import { View } from 'react-native';
 
+import WeatherScreen from '../../../../app/(app)/weather/index';
 import WeatherRescheduleSheetRoute from '../../../../app/(app)/weather/reschedule';
+import { useGetWeatherReportQueryOptions } from '../queries/weather.queries';
 import {
   createAffectedBriefingDto,
   createBriefingDto,
@@ -75,11 +88,21 @@ function createRainyReportDto(overrides: Partial<WeatherReportResponse> = {}) {
   });
 }
 
+/** 시트가 읽을 조회를 먼저 받아 둔 날씨 화면 자리 */
+function LoadedWeather() {
+  useQuery(useGetWeatherReportQueryOptions());
+  useQuery(useGetTodosByDateQueryOptions({ date: useTodayKey() }));
+  useQuery(useGetPreferenceQueryOptions());
+  return null;
+}
+
 interface OpenSheetOptions {
   /** 알림·브리핑이 여는 옮기기 링크의 query */
   link: string;
-  report?: WeatherReportResponse;
+  report?: WeatherReportResponse | (() => Promise<never>);
   todos?: readonly TodoResponse[];
+  /** 시트 아래에 놓이는 화면 */
+  background?: () => JSX.Element | null;
 }
 
 /** 날씨 화면 위에 옮기기 시트를 링크로 연다. 시트 route 모달은 크기를 받은 뒤 내용을 그린다 */
@@ -87,13 +110,17 @@ async function openSheet({
   link,
   report = createRainyReportDto(),
   todos = [WALK, GROCERY, LAUNDRY],
+  background,
 }: OpenSheetOptions) {
-  const httpClient = createWeatherHttpClient({ report: ok(report), todos });
+  const httpClient = createWeatherHttpClient({
+    report: typeof report === 'function' ? report : ok(report),
+    todos,
+  });
   const analytics = createAnalyticsStub();
   const route = await renderAppRoute(
     {
       _layout: () => <Stack screenOptions={{ animation: 'none' }} />,
-      'weather/index': () => null,
+      'weather/index': background ?? (() => null),
       'weather/reschedule': () => (
         <View testID="sheet-route">
           <WeatherRescheduleSheetRoute />
@@ -101,11 +128,14 @@ async function openSheet({
       ),
     },
     {
-      url: `/weather/reschedule?${link}`,
+      url: background == null ? `/weather/reschedule?${link}` : '/weather',
       di: createTestDi({ ports: { httpClient, analytics } }),
       withLocalDate: true,
     },
   );
+  if (background != null) {
+    await act(() => router.push(`/weather/reschedule?${link}`));
+  }
   // 틀린 링크는 시트 route를 그리지 않고 떠난다
   const sheetRoute = screen.queryByTestId('sheet-route');
   if (sheetRoute != null) {
@@ -155,6 +185,11 @@ function getSubmitButton(count: number) {
   return screen.getByRole('button', { name: `${count}개 옮기기` });
 }
 
+/** 버튼은 목록이 받은 값을 읽어 목록보다 한 박자 늦게 센다 */
+function findSubmitButton(count: number) {
+  return screen.findByRole('button', { name: `${count}개 옮기기` });
+}
+
 describe('WeatherRescheduleSheetRoute', () => {
   describe('열기', () => {
     it('알림·브리핑 링크가 가리킨 할 일을 추천 시각이 골라진 채로 보이고 조회는 한 번씩만 한다', async () => {
@@ -169,10 +204,64 @@ describe('WeatherRescheduleSheetRoute', () => {
       expect(
         screen.getAllByRole('radio', { name: '오후 6:00, 강수 확률 10%', checked: true }),
       ).toHaveLength(2);
-      expect(getSubmitButton(2)).toBeEnabled();
+      expect(await findSubmitButton(2)).toBeEnabled();
       expect(countGetRequests(httpClient)[REPORT_PATH]).toBe(1);
       expect(countGetRequests(httpClient)[TODOS_PATH]).toBe(1);
       expect(countGetRequests(httpClient)['v1/auth/preference']).toBe(1);
+    });
+
+    it('날씨를 받지 못하면 시트 안에서 안내하고, 다시 시도하면 옮기기 버튼까지 돌아온다', async () => {
+      // Given
+      silenceConsole('error');
+      const { httpClient } = await openSheet({
+        link: 'todoIds=7,8&reason=rain',
+        report: () => Promise.reject(new ServerError(503)),
+      });
+      // 리포트는 두 번까지 다시 시도한 뒤에 실패를 알린다
+      await act(() => jest.advanceTimersByTimeAsync(10 * SECOND_MS));
+      const retry = await screen.findByRole('button', { name: '다시 시도' });
+      expect(screen.queryByRole('button', { name: /옮기기$/ })).not.toBeOnTheScreen();
+      respondWeather(httpClient, { report: ok(createRainyReportDto()), todos: [WALK, GROCERY] });
+
+      // When
+      await fireEvent.press(retry);
+
+      // Then
+      await waitFor(() => expect(getSubmitButton(2)).toBeEnabled());
+    });
+
+    it('다시 시도해도 날씨를 받지 못하면 불러오는 중에 머물지 않고 다시 안내한다', async () => {
+      // Given
+      silenceConsole('error');
+      const { httpClient } = await openSheet({
+        link: 'todoIds=7,8&reason=rain',
+        report: () => Promise.reject(new ServerError(503)),
+        background: WeatherScreen,
+      });
+      await act(() => jest.advanceTimersByTimeAsync(10 * SECOND_MS));
+      const retry = await screen.findByRole('button', { name: '다시 시도' });
+      const requestCount = countGetRequests(httpClient)[REPORT_PATH] ?? 0;
+
+      // When
+      await fireEvent.press(retry);
+      expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeOnTheScreen();
+      await act(() => jest.advanceTimersByTimeAsync(10 * SECOND_MS));
+
+      // Then
+      expect(await screen.findByRole('button', { name: '다시 시도' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: '문의하기' })).toBeOnTheScreen();
+      expect(countGetRequests(httpClient)[REPORT_PATH]).toBeGreaterThan(requestCount);
+    });
+
+    it('날씨 화면이 받아 둔 리포트로 열어도 버튼이 추천 시각이 골라진 할 일을 센다', async () => {
+      // When
+      await openSheet({ link: 'todoIds=7,8&reason=rain', background: LoadedWeather });
+
+      // Then
+      expect(
+        await screen.findAllByRole('radio', { name: '오후 6:00, 강수 확률 10%', checked: true }),
+      ).toHaveLength(2);
+      expect(await findSubmitButton(2)).toBeEnabled();
     });
 
     it('링크가 일부만 가리키면 그 할 일만 보인다', async () => {
@@ -182,7 +271,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       // Then
       expect(await screen.findByText('장보기')).toBeOnTheScreen();
       expect(screen.queryByText('산책')).not.toBeOnTheScreen();
-      expect(getSubmitButton(1)).toBeEnabled();
+      expect(await findSubmitButton(1)).toBeEnabled();
     });
 
     it('이유가 없는 옛 링크는 비를 피하는 시트로 연다', async () => {
@@ -191,7 +280,7 @@ describe('WeatherRescheduleSheetRoute', () => {
 
       // Then
       expect(await screen.findByText('비 피해서 시간 옮기기')).toBeOnTheScreen();
-      expect(getSubmitButton(1)).toBeEnabled();
+      expect(await findSubmitButton(1)).toBeEnabled();
     });
 
     it('링크의 이유가 지금 브리핑과 다르면 지금 브리핑의 이유로 안내한다', async () => {
@@ -234,7 +323,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       // Then
       expect(await screen.findByText('산책')).toBeOnTheScreen();
       expect(screen.queryByText('장보기')).not.toBeOnTheScreen();
-      expect(getSubmitButton(1)).toBeEnabled();
+      expect(await findSubmitButton(1)).toBeEnabled();
     });
 
     it('옮길 시각 후보가 없는 할 일은 피할 시간이 없다고 알리고 세지 않는다', async () => {
@@ -252,10 +341,10 @@ describe('WeatherRescheduleSheetRoute', () => {
 
       // Then
       expect(await screen.findByText('오늘은 비를 피할 시간이 없어요')).toBeOnTheScreen();
-      expect(getSubmitButton(1)).toBeEnabled();
+      expect(await findSubmitButton(1)).toBeEnabled();
     });
 
-    it('지금 날씨와 겹치는 할 일이 없으면 옮길 할 일을 찾지 못했다고 알린다', async () => {
+    it('지금 날씨와 겹치는 할 일이 없으면 옮길 할 일을 찾지 못했다고 알리고 닫기만 둔다', async () => {
       // When
       await openSheet({
         link: 'todoIds=7,8&reason=rain',
@@ -264,7 +353,8 @@ describe('WeatherRescheduleSheetRoute', () => {
 
       // Then
       expect(await screen.findByText('옮길 할 일을 찾지 못했어요')).toBeOnTheScreen();
-      expect(getSubmitButton(0)).toBeDisabled();
+      expect(await screen.findByRole('button', { name: '닫기' })).toBeEnabled();
+      expect(screen.queryByRole('button', { name: '0개 옮기기' })).not.toBeOnTheScreen();
     });
 
     it('할 일 id가 없는 링크는 시트를 열지 않고 날씨 화면으로 돌린다', async () => {
@@ -283,7 +373,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       // Then
       expect(await screen.findByText('산책')).toBeOnTheScreen();
       expect(screen.getByText('장보기')).toBeOnTheScreen();
-      expect(getSubmitButton(2)).toBeEnabled();
+      expect(await findSubmitButton(2)).toBeEnabled();
     });
   });
 
@@ -304,7 +394,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       // Then
       await waitFor(() => expect(screen.queryByText('산책')).not.toBeOnTheScreen());
       expect(screen.getByText('장보기')).toBeOnTheScreen();
-      expect(getSubmitButton(1)).toBeEnabled();
+      expect(await findSubmitButton(1)).toBeEnabled();
       expect(route.getPathnameWithParams()).toBe('/weather/reschedule?todoIds=8&reason=rain');
     });
 
@@ -336,7 +426,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       await waitFor(() => expect(screen.queryByText('산책')).not.toBeOnTheScreen());
 
       // When
-      await fireEvent.press(getSubmitButton(1));
+      await fireEvent.press(await findSubmitButton(1));
 
       // Then
       await waitFor(() => expect(route.getPathname()).toBe('/weather'));
@@ -386,7 +476,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       ).toBeOnTheScreen();
 
       // When
-      await fireEvent.press(getSubmitButton(1));
+      await fireEvent.press(await findSubmitButton(1));
 
       // Then
       await waitFor(() => expect(httpClient.patch).toHaveBeenCalledTimes(1));
@@ -412,7 +502,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       await fireEvent.press(walkAtSeven);
 
       // When
-      await fireEvent.press(getSubmitButton(2));
+      await fireEvent.press(await findSubmitButton(2));
 
       // Then
       await waitFor(() => expect(route.getPathname()).toBe('/weather'));
@@ -435,7 +525,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       const { httpClient, analytics } = await openSheet({ link: 'todoIds=7,8&reason=rain' });
       respondScheduleUpdates(httpClient);
       await screen.findByText('산책');
-      const submit = getSubmitButton(2);
+      const submit = await findSubmitButton(2);
 
       // When
       await act(async () => {
@@ -456,7 +546,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       const { httpClient, analytics } = await openSheet({ link: 'todoIds=7,8&reason=rain' });
       respondScheduleUpdates(httpClient);
       await screen.findByText('산책');
-      await fireEvent.press(getSubmitButton(2));
+      await fireEvent.press(await findSubmitButton(2));
       const [undo] = await screen.findAllByText('되돌리기');
       if (undo == null) {
         throw new Error('되돌리기 버튼이 없습니다');
@@ -503,13 +593,11 @@ describe('WeatherRescheduleSheetRoute', () => {
       await act(() => jest.advanceTimersByTimeAsync(40 * MINUTE_MS));
 
       // When
-      await fireEvent.press(getSubmitButton(1));
+      await fireEvent.press(await findSubmitButton(1));
 
       // Then
       expect(
-        await screen.findAllByText(
-          '시간이 지나서 다른 시간으로 바꿨어요. 확인하고 다시 눌러주세요',
-        ),
+        await screen.findAllByText('시간이 지나 다른 시간으로 바꿨어요. 확인하고 다시 눌러주세요'),
       ).not.toHaveLength(0);
       expect(httpClient.patch).not.toHaveBeenCalled();
       expect(
@@ -519,7 +607,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       // When
       // 안내를 읽고 바뀐 시각을 확인한 뒤 다시 누른다
       await act(() => jest.advanceTimersByTimeAsync(SECOND_MS));
-      await fireEvent.press(getSubmitButton(1));
+      await fireEvent.press(await findSubmitButton(1));
 
       // Then
       await waitFor(() => expect(route.getPathname()).toBe('/weather'));
@@ -537,7 +625,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       await screen.findByText('산책');
 
       // When
-      await fireEvent.press(getSubmitButton(2));
+      await fireEvent.press(await findSubmitButton(2));
 
       // Then
       await waitFor(() => expect(httpClient.patch).toHaveBeenCalledTimes(1));
@@ -559,7 +647,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       await screen.findByText('산책');
 
       // When
-      await fireEvent.press(getSubmitButton(2));
+      await fireEvent.press(await findSubmitButton(2));
 
       // Then
       await waitFor(() => expect(route.getPathname()).toBe('/weather'));
@@ -575,7 +663,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       const { httpClient, route } = await openSheet({ link: 'todoIds=7&reason=rain' });
       respondScheduleUpdates(httpClient);
       await screen.findByText('산책');
-      await fireEvent.press(getSubmitButton(1));
+      await fireEvent.press(await findSubmitButton(1));
       const [undo] = await screen.findAllByText('되돌리기');
       if (undo == null) {
         throw new Error('되돌리기 버튼이 없습니다');
@@ -604,7 +692,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       const { httpClient } = await openSheet({ link: 'todoIds=7,8&reason=rain' });
       respondScheduleUpdates(httpClient, { skippedTodoIds: [GROCERY.id] });
       await screen.findByText('산책');
-      await fireEvent.press(getSubmitButton(2));
+      await fireEvent.press(await findSubmitButton(2));
       const [undo] = await screen.findAllByText('되돌리기');
       if (undo == null) {
         throw new Error('되돌리기 버튼이 없습니다');
@@ -630,7 +718,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       await screen.findByText('산책');
 
       // When
-      await fireEvent.press(getSubmitButton(1));
+      await fireEvent.press(await findSubmitButton(1));
 
       // Then
       await waitFor(() =>

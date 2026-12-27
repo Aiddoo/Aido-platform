@@ -8,24 +8,14 @@
     "NSCalendarsFullAccessUsageDescription": "Aido reads the titles, dates, and times of events in the calendars you choose to turn them into to-dos. It never changes your calendar.",
     "NSCalendarsUsageDescription": "Aido reads the titles, dates, and times of events in the calendars you choose to turn them into to-dos. It never changes your calendar.",
     "Localizable.strings": {
-      "오늘 할 일": "Today's to-dos",
-      "오늘의 할 일과 체크 여부를 홈 화면에서 바로 확인해요": "Check today's to-dos and what's done right on your Home Screen",
-      "달력": "Calendar",
-      "할 일을 다 한 날을 달력에서 봐요": "See the days you cleared, on a calendar",
+      "Today's to-dos": "Today's to-dos",
+      "See what's left today and what's next": "See what's left today and what's next",
+      "Calendar": "Calendar",
+      "See the days you cleared this month": "See the days you cleared this month",
+      "This year": "This year",
+      "See every day you cleared this year": "See every day you cleared this year",
       "Hello": "Hello",
-      "Sign in": "Sign in"
+      "Open Aido": "Open Aido"
     }
-  },
-  "android": {
-    "widget_aidotodaysummary_label": "To-dos left",
-    "widget_aidotodaysummary_description": "See how many to-dos are left today and what's next",
-    "widget_aidotodaylist_label": "Today's to-dos",
-    "widget_aidotodaylist_description": "See today's remaining to-dos on your home screen",
-    "widget_aidotodaylarge_label": "Today's to-dos (large)",
-    "widget_aidotodaylarge_description": "See today's to-dos in time order and add one right away",
-    "widget_aidocalendar_label": "Calendar",
-    "widget_aidocalendar_description": "See the days you cleared, on a calendar",
-    "widget_aidocalendarwide_label": "Calendar (wide)",
-    "widget_aidocalendarwide_description": "See the days you cleared, on a calendar"
   }
 }

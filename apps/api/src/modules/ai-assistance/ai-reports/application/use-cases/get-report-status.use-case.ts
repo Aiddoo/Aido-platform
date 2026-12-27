@@ -11,10 +11,14 @@ import { toZonedInstant } from "#api/shared/domain/time/zoned-time";
 
 import type { UserLocalePreferenceReaderPort } from "../../../ai-generations/application/ports/user-locale-preference.reader.port.js";
 import {
-  resolveFirstReport,
+  type FirstReport,
   supportsFirstReport,
+  unusedFirstReport,
+  usedFirstReport,
 } from "../../domain/first-report.domain-service.js";
+import { resolveLastReportWindow } from "../../domain/report-period.domain-service.js";
 import { type AiReportRepositoryPort } from "../ports/ai-report.repository.port.js";
+import type { TodoStatsReaderPort } from "../ports/todo-stats.reader.port.js";
 import type { ReportStatusReadModel } from "../read-models/report-status.read-model.js";
 
 const WEEKLY_READY_TIME = Temporal.PlainTime.from(NOTIFICATION_SCHEDULE.WEEKLY_REPORT);
@@ -22,6 +26,7 @@ const MONTHLY_READY_TIME = Temporal.PlainTime.from(NOTIFICATION_SCHEDULE.MONTHLY
 
 interface GetReportStatusDependencies {
   readonly aiReportRepository: Pick<AiReportRepositoryPort, "findEarliestId" | "findLatest">;
+  readonly todoStatsReader: Pick<TodoStatsReaderPort, "hasActivity">;
   readonly entitlementReader: Pick<EntitlementReaderPort, "can">;
   readonly localePreferenceReader: Pick<UserLocalePreferenceReaderPort, "read">;
   readonly clock: ClockPort;
@@ -68,10 +73,10 @@ export class GetReportStatusUseCase {
       : thisFirst.add({ months: 1 });
 
     const { aiReportRepository } = this.#dependencies;
-    const [latestWeekly, latestMonthly, earliestId] = await Promise.all([
+    const [latestWeekly, latestMonthly, firstReport] = await Promise.all([
       isEntitled ? aiReportRepository.findLatest(owner, "WEEKLY") : null,
       isEntitled ? aiReportRepository.findLatest(owner, "MONTHLY") : null,
-      aiReportRepository.findEarliestId(owner),
+      this.#resolveFirstReport(owner, { timezone: zone, localToday }),
     ]);
 
     return {
@@ -81,8 +86,25 @@ export class GetReportStatusUseCase {
       daysUntilMonthly: localToday.until(nextMonthlyDate).days,
       latestWeekly,
       latestMonthly,
-      firstReport: resolveFirstReport(earliestId),
+      firstReport,
       localToday,
     };
+  }
+
+  /** 만들기(`CreateFirstReportUseCase`)와 같은 지난주를 본다. 이미 리포트가 있으면 할 일을 읽지 않는다 */
+  async #resolveFirstReport(
+    owner: UserId,
+    today: { readonly timezone: string; readonly localToday: Temporal.PlainDate },
+  ): Promise<FirstReport> {
+    const { aiReportRepository, todoStatsReader } = this.#dependencies;
+    const earliestId = await aiReportRepository.findEarliestId(owner);
+    if (earliestId != null) {
+      return usedFirstReport(earliestId);
+    }
+    const { startDate, endDate } = resolveLastReportWindow({ type: "WEEKLY", ...today });
+    const { timezone } = today;
+    return unusedFirstReport(
+      await todoStatsReader.hasActivity({ userId: owner.value, startDate, endDate, timezone }),
+    );
   }
 }

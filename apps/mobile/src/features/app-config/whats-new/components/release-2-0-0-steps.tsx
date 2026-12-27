@@ -1,23 +1,23 @@
-import { completionRate, isAllCompleted } from '@aido/api/vocabulary';
 import { useMyMascotCoat } from '@src/features/identity/user/hooks/use-my-mascot-coat';
 import { CatBadgeList } from '@src/features/insights/achievement/components/cat-badge-list';
 import type { CatBadge } from '@src/features/insights/achievement/domains/cat-badge.model';
-import { CATEGORY_COLORS } from '@src/features/planning/category/constants/todo-category.constants';
+import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { CalendarGrid } from '@src/features/planning/todo/components/calendar/calendar-grid';
+import { CalendarYearOverview } from '@src/features/planning/todo/components/calendar/calendar-year-overview';
 import { WeekdayRow } from '@src/features/planning/todo/components/calendar/weekday-row';
 import { TodoCarryOverCard } from '@src/features/planning/todo/components/todo-carry-over-card';
+import { TodoDaySummary } from '@src/features/planning/todo/components/todo-day-summary/todo-day-summary';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
-import type { DailyCompletionSummary } from '@src/features/planning/todo/domains/daily-completion.model';
 import { HeardWords } from '@src/features/voice/components/heard-words';
 import { QuickVoiceBubble } from '@src/features/voice/components/quick-voice-bubble';
 import { QuickVoiceButton } from '@src/features/voice/components/quick-voice-button';
-import { dateKeySchema } from '@src/shared/date/date-key';
 import { toInstant } from '@src/shared/date/instant';
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
 import { useStepper } from '@src/shared/hooks/use-stepper';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, Button, Grid, Mascot, Spacing, Steps, VStack } from '@src/shared/ui';
-import { keyBy, noop, sumBy } from 'es-toolkit';
+import { Box, Button, Grid, HStack, Mascot, Spacing, Steps, Text, VStack } from '@src/shared/ui';
+import { noop } from 'es-toolkit';
+import { useState } from 'react';
 // oxlint-disable-next-line no-restricted-imports -- GestureDetector는 네이티브 View 자식 하나에 제스처를 붙인다
 import { View } from 'react-native';
 import {
@@ -33,7 +33,17 @@ import { WhatsNewPolicy } from '../domains/whats-new.model';
 import { useDemoScript } from '../hooks/use-demo-script';
 import { useWhatsNewFlow } from '../hooks/use-whats-new-flow';
 import { useWhatsNewParams } from '../hooks/use-whats-new-params';
+import {
+  createDemoCompletion,
+  createDemoYearCompletions,
+  DEMO_COLOR,
+  DEMO_MONTH_COMPLETIONS,
+  DEMO_MONTH_KEY,
+  DEMO_WINDING_DATE_KEY,
+  DEMO_YEAR_KEY,
+} from '../utils/release-2-0-0-demo.view-model';
 import { WhatsNewStep } from './whats-new-step';
+import { WidgetsDemo } from './widgets-demo';
 
 /** 왼쪽 끝은 iOS 스와이프 뒤로 가기 자리라 밀어 넘기기에서 뺀다 */
 const SCREEN_EDGE_INSET = 24;
@@ -64,7 +74,7 @@ export function Release200Steps({ hasExportableMemo }: Release200StepsProps) {
   const coat = useMyMascotCoat();
   const stepper = useStepper<Release200StepContexts>({
     id: 'whats-new-2.0.0',
-    initial: { step: 'calendar' },
+    initial: { step: 'design' },
     onStepChange: ({ step }) => flow.trackStepViewed({ step, index: getStepPosition(step) }),
   });
   const { step, history } = stepper;
@@ -103,11 +113,41 @@ export function Release200Steps({ hasExportableMemo }: Release200StepsProps) {
       <GestureDetector gesture={fling}>
         <View className="flex-1">
           <stepper.Render
+            design={() => (
+              <WhatsNewStep
+                media={<DesignDemo />}
+                title={t('whatsNew:v2_0_0.design.title')}
+                description={t('whatsNew:v2_0_0.design.description')}
+              />
+            )}
             calendar={() => (
               <WhatsNewStep
                 media={<CalendarDemo />}
                 title={t('whatsNew:v2_0_0.calendar.title')}
                 description={t('whatsNew:v2_0_0.calendar.description')}
+              />
+            )}
+            yearCalendar={() => (
+              <WhatsNewStep
+                media={<YearCalendarDemo />}
+                title={t('whatsNew:v2_0_0.yearCalendar.title')}
+                description={t('whatsNew:v2_0_0.yearCalendar.description')}
+              />
+            )}
+            widgets={() => (
+              <WhatsNewStep
+                media={<WidgetsDemo />}
+                title={t('whatsNew:v2_0_0.widgets.title')}
+                description={
+                  process.env.EXPO_OS === 'ios'
+                    ? t('whatsNew:v2_0_0.widgets.descriptionWithLockScreen')
+                    : t('whatsNew:v2_0_0.widgets.description')
+                }
+                note={
+                  process.env.EXPO_OS === 'android'
+                    ? t('whatsNew:v2_0_0.widgets.addAgainNote')
+                    : undefined
+                }
               />
             )}
             carryOver={() => (
@@ -178,73 +218,63 @@ export function Release200Steps({ hasExportableMemo }: Release200StepsProps) {
   );
 }
 
-const DEMO_COLOR = {
-  work: CATEGORY_COLORS[9],
-  health: CATEGORY_COLORS[7],
-  home: CATEGORY_COLORS[0],
+// 할 일 하나를 끝내면 머리의 수가 줄고 실이 감긴다
+const DEMO_TODAY = {
+  unfinished: createDemoCompletion(DEMO_WINDING_DATE_KEY, { work: [0, 3] }),
+  finished: createDemoCompletion(DEMO_WINDING_DATE_KEY, { work: [1, 3] }),
 } as const;
-/** 카테고리 하나의 [끝낸 수, 모든 수] */
-type DemoCount = readonly [completed: number, total: number];
-interface DemoDay {
-  work?: DemoCount;
-  health?: DemoCount;
-  home?: DemoCount;
-}
 
-function createDemoCompletion(date: string, day: DemoDay): DailyCompletionSummary {
-  const categoryBreakdown = [
-    { categoryId: 1, color: DEMO_COLOR.work, count: day.work },
-    { categoryId: 2, color: DEMO_COLOR.health, count: day.health },
-    { categoryId: 3, color: DEMO_COLOR.home, count: day.home },
-  ].flatMap(({ categoryId, color, count }) =>
-    count == null ? [] : [{ categoryId, color, completedTodos: count[0], totalTodos: count[1] }],
+/** 할 일 화면의 머리, 카테고리, 할 일, 고양이가 새 모습 그대로 보인다 */
+function DesignDemo() {
+  const { t } = useTranslation('whatsNew');
+  const coat = useMyMascotCoat();
+  const frame = useDemoScript({ frameCount: 1, frameMs: DEMO_FRAME_MS });
+  const isFirstCompleted = frame >= 1;
+
+  return (
+    <WhatsNewStep.Stage accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {/* 주황 머리가 할 일 화면처럼 무대 양끝까지 닿는다 */}
+      <Box className="absolute inset-0" pointerEvents="none">
+        <TodoDaySummary.Example
+          completion={isFirstCompleted ? DEMO_TODAY.finished : DEMO_TODAY.unfinished}
+        />
+        <VStack gap={8} className="px-4 pt-3">
+          <HStack gap={8} align="center">
+            <CategoryIcon icon="paw" color={DEMO_COLOR.work} />
+            <Text size="b2" weight="bold">
+              {t('v2_0_0.demo.category')}
+            </Text>
+          </HStack>
+          <Box>
+            <DemoWorkTodo title={t('v2_0_0.demo.todayTodo')} isCompleted={isFirstCompleted} />
+            <DemoWorkTodo title={t('v2_0_0.demo.todaySecond')} isCompleted={false} />
+            <DemoWorkTodo title={t('v2_0_0.demo.todayThird')} isCompleted={false} />
+          </Box>
+        </VStack>
+        <Mascot pose="holding" coat={coat} className="absolute right-3 bottom-3 h-14" />
+      </Box>
+    </WhatsNewStep.Stage>
   );
-  const totalTodos = sumBy(categoryBreakdown, (category) => category.totalTodos);
-  const completedTodos = sumBy(categoryBreakdown, (category) => category.completedTodos);
-
-  return {
-    date: dateKeySchema.parse(date),
-    totalTodos,
-    completedTodos,
-    isComplete: isAllCompleted(completedTodos, totalTodos),
-    completionRate: completionRate(completedTodos, totalTodos),
-    categoryBreakdown,
-  };
 }
 
-/** 일요일에 시작해 딱 네 줄로 끝나는 달이라 무대 안에 다 보인다 */
-const DEMO_MONTH_KEY = dateKeySchema.parse('2026-02-01');
-/** 잘릴 수 있는 아랫줄을 피해 둘째 줄의 날을 감는다 */
-const DEMO_WINDING_DATE_KEY = dateKeySchema.parse('2026-02-11');
-const DEMO_PAST_COMPLETIONS = [
-  createDemoCompletion('2026-02-01', { home: [2, 2] }),
-  createDemoCompletion('2026-02-02', { work: [3, 3], health: [1, 1] }),
-  createDemoCompletion('2026-02-03', { work: [2, 3] }),
-  createDemoCompletion('2026-02-04', { work: [2, 2], home: [2, 2] }),
-  createDemoCompletion('2026-02-05', { work: [1, 2], health: [1, 1] }),
-  createDemoCompletion('2026-02-06', { work: [2, 2], health: [1, 1], home: [1, 1] }),
-  createDemoCompletion('2026-02-07', { health: [2, 2] }),
-  createDemoCompletion('2026-02-08', { home: [1, 3] }),
-  createDemoCompletion('2026-02-09', { work: [3, 3] }),
-  createDemoCompletion('2026-02-10', { work: [2, 2], health: [2, 2] }),
-];
-// 배열과 표가 바뀌면 달력이 그림을 새로 만들어, 두 장면의 값을 한 번만 만들어 둔다
-const DEMO_COMPLETIONS = {
-  unfinished: keyBy(
-    [
-      ...DEMO_PAST_COMPLETIONS,
-      createDemoCompletion(DEMO_WINDING_DATE_KEY, { work: [1, 2], health: [0, 1], home: [0, 1] }),
-    ],
-    (completion) => completion.date,
-  ),
-  finished: keyBy(
-    [
-      ...DEMO_PAST_COMPLETIONS,
-      createDemoCompletion(DEMO_WINDING_DATE_KEY, { work: [2, 2], health: [1, 1], home: [1, 1] }),
-    ],
-    (completion) => completion.date,
-  ),
-} as const;
+function DemoWorkTodo({ title, isCompleted }: { title: string; isCompleted: boolean }) {
+  return (
+    <TodoRow
+      left={
+        <TodoRow.Checkbox
+          color={DEMO_COLOR.work}
+          isSelected={isCompleted}
+          onSelectedChange={noop}
+        />
+      }
+      contents={
+        <TodoRow.Label isCompleted={isCompleted} numberOfLines={1}>
+          {title}
+        </TodoRow.Label>
+      }
+    />
+  );
+}
 
 /** 남은 할 일을 끝낸 순간 그날의 실이 감긴다 */
 function CalendarDemo() {
@@ -253,7 +283,8 @@ function CalendarDemo() {
 
   return (
     <WhatsNewStep.Stage accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Box pointerEvents="none" onLayout={handleLayout}>
+      {/* 남는 높이는 위아래로 나누고, 모자라면 첫 줄부터 보인다 */}
+      <Box className="my-auto" pointerEvents="none" onLayout={handleLayout}>
         <WeekdayRow />
         {size != null && (
           <CalendarGrid
@@ -263,7 +294,31 @@ function CalendarDemo() {
             value={DEMO_WINDING_DATE_KEY}
             isShown
             onChange={noop}
-            completions={frame >= 1 ? DEMO_COMPLETIONS.finished : DEMO_COMPLETIONS.unfinished}
+            completions={
+              frame >= 1 ? DEMO_MONTH_COMPLETIONS.finished : DEMO_MONTH_COMPLETIONS.unfinished
+            }
+          />
+        )}
+      </Box>
+    </WhatsNewStep.Stage>
+  );
+}
+
+/** 열두 달에 한 해 동안 끝낸 날이 나타난다 */
+function YearCalendarDemo() {
+  const [size, handleLayout] = useLayoutSize();
+  const [completions] = useState(createDemoYearCompletions);
+  const frame = useDemoScript({ frameCount: 1, frameMs: DEMO_FRAME_MS });
+
+  return (
+    <WhatsNewStep.Stage accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Box flex={1} className="justify-center" pointerEvents="none" onLayout={handleLayout}>
+        {size != null && (
+          <CalendarYearOverview
+            yearKey={DEMO_YEAR_KEY}
+            width={size.width}
+            height={size.height}
+            completions={frame >= 1 ? completions : undefined}
           />
         )}
       </Box>

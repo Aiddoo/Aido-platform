@@ -14,6 +14,7 @@ import {
   type QueryErrorFallbackProps,
   Result,
   useConfirmBottomSheet,
+  FriendIllustration,
 } from '@src/shared/ui';
 import { useMutation, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { Skeleton } from 'heroui-native';
@@ -136,6 +137,13 @@ BlockedUserList.Error = BlockedUserListError;
 function BlockedUserListEmpty() {
   const { t } = useTranslation('moderation');
 
-  return <Result title={t('blockedUsers.emptyTitle')} testID="blocked-users-empty" />;
+  return (
+    <Result
+      icon={<FriendIllustration />}
+      title={t('blockedUsers.emptyTitle')}
+      description={t('blockedUsers.emptyDescription')}
+      testID="blocked-users-empty"
+    />
+  );
 }
 BlockedUserList.Empty = BlockedUserListEmpty;

@@ -90,6 +90,21 @@ describe("AiActionPlanGeneratorAdapter", () => {
     expect(meta.promptVersion).toBe(quickPlanPrompt.version);
   });
 
+  it("모델이 모르는 중요도·공개 범위를 내도 그 칸만 비우고 계획은 살린다", async () => {
+    // Given
+    const { aiGenerator, generator } = setup();
+    aiGenerator.setRawResponse({
+      todos: [todoActionDraft({ priority: "URGENT", visibility: "FRIENDS" })],
+      memo: null,
+    });
+    // When
+    const { plan } = await generator.generateQuickPlan({ ...planningInput, text: "회의록" });
+    // Then
+    expect(plan.todos).toEqual([
+      expect.objectContaining({ title: "회의록 보내기", priority: "NONE", visibility: null }),
+    ]);
+  });
+
   it("사용자·동의 버전을 생성기에 넘긴다", async () => {
     // Given
     const { aiGenerator, generator } = setup();

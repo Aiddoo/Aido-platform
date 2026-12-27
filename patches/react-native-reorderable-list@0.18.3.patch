@@ -1,3 +1,23 @@
+diff --git a/src/components/ReorderableListCell.tsx b/src/components/ReorderableListCell.tsx
+index 8a1d8607fbf7920ee2068bf60942fb443241ebfc..aa0fe021460c4b59e716f94add8f5a5f8f709e78 100644
+--- a/src/components/ReorderableListCell.tsx
++++ b/src/components/ReorderableListCell.tsx
+@@ -99,7 +99,14 @@ export const ReorderableListCell = memo(
+           currentIndex.value >= 0 &&
+           draggedIndex.value >= 0
+         ) {
+-          itemTranslateXY.value = dragXY.value;
++          // Items can't leave their list, so keep them from covering what's around it.
++          const listEnd = itemOffset.value.reduce(
++            (end, offset, i) => Math.max(end, offset + itemSize.value[i]),
++            0,
++          );
++          const start = -itemOffset.value[index];
++          const end = listEnd + start - itemSize.value[index];
++          itemTranslateXY.value = Math.min(Math.max(dragXY.value, start), end);
+         }
+       },
+     );
 diff --git a/src/components/ReorderableListCore.tsx b/src/components/ReorderableListCore.tsx
 index 1ed661b30013aa0d1dc676de41c39271591b412f..48b208417d0ffa0d7080c2adff59f3365ea0e72b 100644
 --- a/src/components/ReorderableListCore.tsx

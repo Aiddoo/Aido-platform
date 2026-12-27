@@ -35,7 +35,7 @@ export function useAdaptivePaneLayoutKey(): string {
 }
 
 /** 반쯤 접은 자세에서는 접힘선 위치로 목록과 상세를 나누고, 접힘선 폭만큼 비운다. */
-function AdaptivePaneLayout({ primary, secondary }: AdaptivePaneProps) {
+function AdaptivePaneLayout({ primary, secondary, hasDivider = true }: AdaptivePaneProps) {
   const { isSplit, primaryWidth } = usePaneColumns();
   const fold = findVerticalFold(useReservedRegions());
 
@@ -50,7 +50,7 @@ function AdaptivePaneLayout({ primary, secondary }: AdaptivePaneProps) {
       </Pane>
       {isSplit &&
         (fold == null ? (
-          <Box className="w-px bg-separator" />
+          hasDivider && <Box className="w-px bg-separator" />
         ) : (
           <Box style={{ width: fold.frame.width }} />
         ))}

@@ -23,7 +23,7 @@ import {
   createReceivedRequestsDto,
 } from '@src/features/social/friend/__tests__/friend.fixtures';
 import { invalidateAfterBlockChange } from '@src/features/social/moderation/queries/moderation-cache';
-import { MINUTE_MS } from '@src/shared/constants/time-units';
+import { DAY_MS, MINUTE_MS } from '@src/shared/constants/time-units';
 import type { DateKey } from '@src/shared/date/date-key';
 import { ServerError } from '@src/shared/errors/infra-error';
 import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-stored-value';
@@ -112,6 +112,8 @@ const CAMPAIGN_CONFIG = {
   launchedAt: '2026-11-01T00:00:00.000Z',
   autoOpen: true,
 };
+const SIGNED_UP_TODAY = TODAY_NOON.toISOString();
+const NO_TODO_OVERVIEW = { hasTodo: false, hasCompletedTodo: false, hasActiveRepeat: false };
 const ACTIVE_REPEAT_OVERVIEW = { hasTodo: true, hasCompletedTodo: true, hasActiveRepeat: true };
 
 const FRIEND_SERVER = {
@@ -194,7 +196,7 @@ async function renderFeed({
     }),
   });
 
-  return { httpClient, ...rendered };
+  return { httpClient, pushOnboardingGuardStore, ...rendered };
 }
 
 function getTodoRequestDates(httpClient: Awaited<ReturnType<typeof renderFeed>>['httpClient']) {
@@ -1335,6 +1337,18 @@ describe('FeedScreen', () => {
       expect(screen.getByText('친구가 아직 할 일을 만들지 않았어요')).toBeOnTheScreen();
     });
 
+    it('콕 응원 안내는 콕을 보낼 수 있는 오늘에만 보인다', async () => {
+      // Given
+      await renderFeed({ params: { friendId: FRIEND_ID }, server: { get: FRIEND_SERVER } });
+      expect(await screen.findByText('친구에게 콕 응원을 보내볼까요?')).toBeOnTheScreen();
+
+      // When
+      await fireEvent.press(screen.getByLabelText('2026년 11월 12일'));
+
+      // Then
+      await waitFor(() => expect(screen.queryByText('친구에게 콕 응원을 보내볼까요?')).toBeNull());
+    });
+
     it('받은 친구 요청에 친구 줄에서 바로 답하고, 마지막 요청까지 답하면 시트와 요청 칸이 사라진다', async () => {
       // Given
       let isPending = true;
@@ -1461,13 +1475,9 @@ describe('FeedScreen', () => {
       expect(await screen.findByText(LOAD_ERROR)).toBeOnTheScreen();
       expect(screen.getByTestId('calendar-pager')).toBeOnTheScreen();
       isServerDown = false;
-      const retry = screen.getAllByRole('button', { name: '다시 시도' }).at(-1);
-      if (retry == null) {
-        throw new Error('다시 시도 버튼이 없습니다');
-      }
 
       // When
-      await fireEvent.press(retry);
+      await fireEvent.press(screen.getByRole('button', { name: '다시 시도' }));
 
       // Then
       expect(await screen.findByText('친구 독서')).toBeOnTheScreen();
@@ -1570,6 +1580,33 @@ describe('FeedScreen', () => {
 
       // Then
       expect(await screen.findByText('첫 할 일을 만들고 완료해보세요')).toBeOnTheScreen();
+    });
+
+    it('시작 체크리스트의 첫 할 일 만들기를 누르면 보는 날짜로 추가 시트를 한 번 연다', async () => {
+      // Given
+      await renderFeed({
+        server: {
+          todosByDate: {},
+          get: {
+            'v1/auth/me': ok(createCurrentUserDto({ createdAt: SIGNED_UP_TODAY })),
+            'v1/todos/overview': ok(NO_TODO_OVERVIEW),
+          },
+        },
+      });
+      const createStep = await screen.findByRole('button', { name: '첫 할 일 만들기, 미완료' });
+
+      // When
+      await act(async () => {
+        await fireEvent.press(createStep);
+        await fireEvent.press(createStep);
+      });
+
+      // Then
+      await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/todo/new',
+        params: expect.objectContaining({ date: TODAY }),
+      });
     });
 
     it('알림을 거절했고 오늘 알림이 갈 할 일이 남아 있으면 알림 안내를 보이고 닫으면 사라진다', async () => {
@@ -1732,7 +1769,6 @@ describe('FeedScreen', () => {
   describe('캘린더 가져오기 안내', () => {
     const IMPORT_TITLE = '캘린더 일정을 할 일로 가져와보세요';
     const OVERVIEW_PATH = 'v1/todos/overview';
-    const NO_TODO_OVERVIEW = { hasTodo: false, hasCompletedTodo: false, hasActiveRepeat: false };
     const EMPTY_ACCOUNT_SERVER = {
       todosByDate: {},
       get: { [OVERVIEW_PATH]: ok(NO_TODO_OVERVIEW) },
@@ -2086,6 +2122,64 @@ describe('FeedScreen', () => {
       expect(router.push).toHaveBeenCalledTimes(1);
     });
 
+    it('가입한 날에는 소개를 열지 않고 다음 날이 되면 연다', async () => {
+      // Given
+      const jsonFetcher = createJsonFetcherStub();
+      jsonFetcher.get.mockResolvedValue(CAMPAIGN_CONFIG);
+      const { unmount, di } = await renderFeed({
+        ports: { jsonFetcher },
+        guard: 'closed',
+        server: { get: { 'v1/auth/me': ok(createCurrentUserDto({ createdAt: SIGNED_UP_TODAY })) } },
+      });
+      await screen.findByText('운동');
+      await waitFor(() => expect(jsonFetcher.get).toHaveBeenCalled());
+      await act(() => jest.advanceTimersByTimeAsync(POPOVER_WAIT.timeout));
+      expect(router.push).not.toHaveBeenCalled();
+      await unmount();
+
+      // When
+      jest.setSystemTime(TODAY_NOON.getTime() + DAY_MS);
+      await renderScreen(<FeedScreenInStack />, { withLocalDate: true, withOverlay: true, di });
+
+      // Then
+      await waitFor(() =>
+        expect(router.push).toHaveBeenCalledWith({
+          pathname: '/whats-new',
+          params: { releaseId: RELEASE_2_0_0.id, source: 'auto' },
+        }),
+      );
+    });
+
+    it('알림 화면을 닫은 뒤에는 소개를 이어 열지 않고 다음에 앱을 켤 때 연다', async () => {
+      // Given
+      const jsonFetcher = createJsonFetcherStub();
+      jsonFetcher.get.mockResolvedValue(CAMPAIGN_CONFIG);
+      const { unmount, di, pushOnboardingGuardStore } = await renderFeed({
+        ports: { jsonFetcher },
+        guard: 'open',
+      });
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith('/onboarding/notifications'));
+
+      // When
+      await act(() => pushOnboardingGuardStore.markRendered('closed'));
+      await act(() => jest.advanceTimersByTimeAsync(POPOVER_WAIT.timeout));
+
+      // Then
+      expect(router.push).toHaveBeenCalledTimes(1);
+
+      // When
+      await unmount();
+      await renderScreen(<FeedScreenInStack />, { withLocalDate: true, withOverlay: true, di });
+
+      // Then
+      await waitFor(() =>
+        expect(router.push).toHaveBeenLastCalledWith({
+          pathname: '/whats-new',
+          params: { releaseId: RELEASE_2_0_0.id, source: 'auto' },
+        }),
+      );
+    });
+
     it('알림 화면을 열지 아직 정하지 못했으면 새 기능 소개를 열지 않는다', async () => {
       // Given
       const jsonFetcher = createJsonFetcherStub();
@@ -2150,6 +2244,29 @@ describe('FeedScreen', () => {
       // Then
       expect(screen.queryByTestId('hint-popover')).toBeNull();
       expect(getShownCoachmarks()).toEqual([]);
+    });
+
+    it('가입한 날 체크리스트에 친구 초대가 있으면 친구 줄 안내 대신 고양이 안내부터 띄우고, 내려도 본 것으로 남기지 않는다', async () => {
+      // Given
+      const { records, getShownCoachmarks } = await renderFeedWithCoachmarks({
+        guard: 'closed',
+        server: {
+          get: {
+            'v1/auth/me': ok(createCurrentUserDto({ createdAt: SIGNED_UP_TODAY })),
+            'v1/todos/overview': ok(NO_TODO_OVERVIEW),
+            'v1/invites/availability': ok({ enabled: true }),
+          },
+        },
+      });
+      await screen.findByRole('button', { name: /친구 1명 초대하기/ });
+      await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
+
+      // When
+      await fireEvent(getFeedScroll(), 'scrollBeginDrag');
+
+      // Then
+      expect(getShownCoachmarks()).toEqual([{ kind: 'quick-voice' }]);
+      expect(records.hasSeen({ accountId: ME_ID, kind: 'friend-strip' })).toBe(false);
     });
 
     it('친구 줄 안내가 남은 동안에는 고양이 안내를 띄우지 않고, 닫은 뒤에 띄운다', async () => {
@@ -2345,7 +2462,33 @@ describe('FeedScreen', () => {
       expect(screen.queryByText(LOAD_ERROR)).toBeNull();
     });
 
-    it('당겨서 새로고침하면 보고 있는 날의 목록을 다시 받는다', async () => {
+    it('목록 조회가 실패한 뒤 당겨서 새로고침해도 목록을 받는다', async () => {
+      // Given
+      silenceConsole('error');
+      let isServerDown = true;
+      await renderFeed({
+        server: {
+          get: {
+            'v1/todos': async () => {
+              if (isServerDown) {
+                throw new ServerError(500);
+              }
+              return ok(createTodoListResponseDto({ items: [WORKOUT] }));
+            },
+          },
+        },
+      });
+      await screen.findByText(LOAD_ERROR);
+      isServerDown = false;
+
+      // When
+      await act(async () => getFeedScroll().props.refreshControl.props.onRefresh());
+
+      // Then
+      expect(await screen.findByText('운동')).toBeOnTheScreen();
+    });
+
+    it('당겨서 새로고침하면 보고 있는 날의 목록과 카테고리를 다시 받는다', async () => {
       // Given
       const { httpClient } = await renderFeed();
       await screen.findByText('운동');
@@ -2355,6 +2498,7 @@ describe('FeedScreen', () => {
 
       // Then
       await waitFor(() => expect(getTodoRequestDates(httpClient)).toEqual([TODAY, TODAY]));
+      expect(countGetRequests(httpClient)['v1/todo-categories']).toBe(2);
     });
   });
 });

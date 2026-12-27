@@ -2,6 +2,7 @@ import { ErrorCode } from "@aido/api/errors";
 
 import type { AiReport } from "#api/modules/ai-assistance/ai-reports/domain/ai-report.aggregate";
 import { InMemoryAiReportRepository } from "#test/doubles/ai-assistance/in-memory-ai-report.repository";
+import { StubAiTodoStatsReader } from "#test/doubles/ai-assistance/stub-ai-generation-ports";
 import { StubUserLocalePreferenceReader } from "#test/doubles/ai-assistance/stub-ai-parsing-readers";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { createAiReportFixture } from "#test/fixtures/ai-assistance/ai-report.fixture";
@@ -12,19 +13,31 @@ const USER_ID = "clz7x5p8k0001qz0z8z8z8z8z";
 
 function setup(
   at: string,
-  options: { readonly entitled?: boolean; readonly reports?: readonly AiReport[] } = {},
+  options: {
+    readonly entitled?: boolean;
+    readonly reports?: readonly AiReport[];
+    readonly hasLastWeekTodo?: boolean;
+  } = {},
 ) {
   const aiReportRepository = new InMemoryAiReportRepository(
     options.reports ?? [createAiReportFixture({ userId: USER_ID, type: "WEEKLY" })],
   );
+  const todoStatsReader = new StubAiTodoStatsReader();
+  if (options.hasLastWeekTodo) {
+    todoStatsReader.inputs = {
+      ...todoStatsReader.inputs,
+      dailyTotalGroups: [{ startDate: new Date("2026-03-02T00:00:00Z"), _count: { id: 1 } }],
+    };
+  }
   const localePreferenceReader = new StubUserLocalePreferenceReader();
   const useCase = new GetReportStatusUseCase({
     aiReportRepository,
+    todoStatsReader,
     entitlementReader: { can: async () => options.entitled ?? true },
     localePreferenceReader,
     clock: new FixedClock(Temporal.Instant.from(at)),
   });
-  return { useCase, localePreferenceReader };
+  return { useCase, localePreferenceReader, todoStatsReader };
 }
 
 describe("GetReportStatusUseCase", () => {
@@ -42,9 +55,56 @@ describe("GetReportStatusUseCase", () => {
     },
   );
 
-  it("리포트가 없는 무료 사용자는 첫 리포트를 만들 수 있다고 본다", async () => {
+  it.each([
+    { hasLastWeekTodo: true, state: "AVAILABLE" },
+    { hasLastWeekTodo: false, state: "NO_ACTIVITY" },
+  ])(
+    "리포트가 없는 무료 사용자는 지난주 할 일이 있을 때만 첫 리포트를 만들 수 있다($state)",
+    async ({ hasLastWeekTodo, state }) => {
+      // Given
+      const { useCase } = setup("2026-03-08T14:00:00Z", {
+        entitled: false,
+        reports: [],
+        hasLastWeekTodo,
+      });
+
+      // When
+      const status = await useCase.execute({
+        userId: USER_ID,
+        timezone: "Asia/Seoul",
+        appVersion: "2.0.0",
+      });
+
+      // Then
+      expect(status.firstReport).toEqual({ state, reportId: null });
+    },
+  );
+
+  it.each([
+    { label: "서울 일요일 23:59", at: "2026-03-08T14:59:00Z", start: "2026-02-22T15:00:00.000Z" },
+    { label: "서울 월요일 00:00", at: "2026-03-08T15:00:00Z", start: "2026-03-01T15:00:00.000Z" },
+  ])("$label에는 그 순간의 지난주에 할 일이 있는지 본다", async ({ at, start }) => {
     // Given
-    const { useCase } = setup("2026-03-08T14:00:00Z", { entitled: false, reports: [] });
+    const { useCase, todoStatsReader } = setup(at, { entitled: false, reports: [] });
+
+    // When
+    await useCase.execute({ userId: USER_ID, timezone: "Asia/Seoul", appVersion: "2.0.0" });
+
+    // Then
+    const startDate = new Date(start);
+    expect(todoStatsReader.activityChecks).toEqual([
+      {
+        userId: USER_ID,
+        startDate,
+        endDate: new Date(startDate.getTime() + 7 * 24 * 60 * 60 * 1000),
+        timezone: "Asia/Seoul",
+      },
+    ]);
+  });
+
+  it("리포트가 이미 있으면 지난주 할 일을 읽지 않는다", async () => {
+    // Given
+    const { useCase, todoStatsReader } = setup("2026-03-08T14:00:00Z", { entitled: false });
 
     // When
     const status = await useCase.execute({
@@ -54,7 +114,8 @@ describe("GetReportStatusUseCase", () => {
     });
 
     // Then
-    expect(status.firstReport).toEqual({ state: "AVAILABLE", reportId: null });
+    expect(status.firstReport.state).toBe("USED");
+    expect(todoStatsReader.activityChecks).toEqual([]);
   });
 
   it("구독이 끝난 사용자는 최신 리포트 대신 가장 이른 리포트만 안내받는다", async () => {

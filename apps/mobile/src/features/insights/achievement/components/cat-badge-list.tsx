@@ -2,12 +2,11 @@ import { PROFILE_ICON_KEYS } from '@aido/api/vocabulary';
 import { useTrack } from '@src/shared/analytics';
 import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  ArrowRightIcon,
+  ListRow,
   Grid,
   HStack,
   Image,
@@ -96,7 +95,6 @@ interface CatBadgeListItemProps {
 /** 다음에 만날 고양이와 거기까지 남은 수 */
 function CatBadgeListNearest({ badge, onPress }: CatBadgeListItemProps) {
   const { t } = useTranslation(['achievement', 'appIcon']);
-  const fontScaledSize = useFontScaledSize();
   const remaining = t(getCatBadgeRemainingKey(badge), {
     count: CatBadgePolicy.getRemainingCount(badge),
   });
@@ -119,11 +117,7 @@ function CatBadgeListNearest({ badge, onPress }: CatBadgeListItemProps) {
         </Text>
         <Meter value={badge.currentCount} maximum={badge.targetCount} size="md" />
       </VStack>
-      <ArrowRightIcon
-        width={fontScaledSize(16)}
-        height={fontScaledSize(16)}
-        colorClassName="text-muted"
-      />
+      <ListRow.Arrow />
     </PressableFeedback>
   );
 }

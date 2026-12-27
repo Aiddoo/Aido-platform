@@ -13,7 +13,7 @@ import { PARSE_TODO_SYSTEM_EN } from "../../../parsed-drafts/application/message
 import { PARSE_MEMO_SYSTEM_KO } from "../../../parsed-drafts/application/messages/locales/ko/parse-memo-system.messages.js";
 import { PARSE_TODO_SYSTEM_KO } from "../../../parsed-drafts/application/messages/locales/ko/parse-todo-system.messages.js";
 import { AI_TASK_OUTPUT_SCHEMAS } from "./ai-task-output.wire.js";
-import { llmInteger, llmObject, nullableLlmObject } from "./llm-output.wire.js";
+import { llmInteger, llmObject, nullableLlmEnum, nullableLlmObject } from "./llm-output.wire.js";
 import { dateRefSchema, nullableTimeRefSchema } from "./schedule-expression.wire.js";
 
 /** OpenAI strict·Gemini·Claude 공통으로 쓸 수 없는 JSON Schema 키워드 */
@@ -268,6 +268,19 @@ describe("업체 공통 구조화 출력 규칙", () => {
       null,
       { hour: 3, minute: null, meridiem: null, partOfDay: null, relativeMinutes: null },
     ]);
+  });
+
+  it("모르는 말을 낸 nullable enum 칸만 null이 되고 업체에는 값 목록과 null만 알린다", async () => {
+    // Given
+    const schema = llmObject({ priority: nullableLlmEnum(z.enum(["HIGH", "LOW"])) });
+    // When
+    const values = ["HIGH", "URGENT", null].map((priority) => schema.parse({ priority }).priority);
+    const jsonSchema = await zodSchema(schema).jsonSchema;
+    // Then
+    expect(values).toEqual(["HIGH", null, null]);
+    expect(jsonSchema.properties).toEqual({
+      priority: { anyOf: [{ type: "string", enum: ["HIGH", "LOW"] }, { type: "null" }] },
+    });
   });
 
   it("null이 될 수 없는 칸을 빼면 출력 오류로 거절한다", () => {

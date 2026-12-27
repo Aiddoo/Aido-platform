@@ -71,72 +71,74 @@ export default function InviteCodeEntryScreen() {
 
   return (
     <Box flex={1} className="bg-background">
-      <FormScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        footer={
-          <FormState
-            control={form.control}
-            render={({ errors, isSubmitting, isSubmitSuccessful, isValid }) => (
-              <KeyboardAdaptiveButton
-                testID="invite-code-submit"
-                onPress={handleConfirmPress}
-                isDisabled={!isValid}
-                // 확인하면 초대 카드로 바뀌는 동안에도 같은 코드가 남는다. 그동안 다시 확인하지 않는다
-                isLoading={isSubmitting || isSubmitSuccessful}
-              >
-                {errors.inviteCode?.type === INVITE_CODE_SERVER_ERROR_TYPE
-                  ? t('codeEntry.retry')
-                  : t('codeEntry.submit')}
-              </KeyboardAdaptiveButton>
-            )}
-          />
-        }
-      >
-        <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
-          <ReadableContent className="px-6 pt-5">
-            <H3>{t('codeEntry.headline')}</H3>
-
-            <Spacing size={8} />
-
-            <Text size="b3" color="muted">
-              {t('codeEntry.description', { count: INVITE_CODE.LENGTH })}
-            </Text>
-
-            <Spacing size={32} />
-
-            <Controller
+      <ReadableContent flex={1}>
+        <FormScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          footer={
+            <FormState
               control={form.control}
-              name="inviteCode"
-              render={({
-                field: { ref, value, onChange },
-                fieldState: { error },
-                formState: { isSubmitting, isSubmitSuccessful, submitCount },
-              }) => (
-                <InviteCodeInput
-                  ref={ref}
-                  value={value}
-                  onChange={onChange}
-                  error={error}
-                  submitCount={submitCount}
-                  textInputProps={{
-                    autoFocus: true,
-                    returnKeyType: 'done',
-                    // 틀렸을 때 바로 고쳐 쓰도록 제출해도 키보드를 내리지 않는다
-                    submitBehavior: 'submit',
-                    onSubmitEditing: () => {
-                      if (!isSubmitting && !isSubmitSuccessful) {
-                        handleConfirmPress();
-                      }
-                    },
-                    accessibilityLabel: t('codeEntry.inputLabel'),
-                  }}
-                  testID="invite-code-input"
-                />
+              render={({ errors, isSubmitting, isSubmitSuccessful, isValid }) => (
+                <KeyboardAdaptiveButton
+                  testID="invite-code-submit"
+                  onPress={handleConfirmPress}
+                  isDisabled={!isValid}
+                  // 확인하면 초대 카드로 바뀌는 동안에도 같은 코드가 남는다. 그동안 다시 확인하지 않는다
+                  isLoading={isSubmitting || isSubmitSuccessful}
+                >
+                  {errors.inviteCode?.type === INVITE_CODE_SERVER_ERROR_TYPE
+                    ? t('codeEntry.retry')
+                    : t('codeEntry.submit')}
+                </KeyboardAdaptiveButton>
               )}
             />
-          </ReadableContent>
-        </StyledSafeAreaView>
-      </FormScrollView>
+          }
+        >
+          <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
+            <Box className="px-6 pt-5">
+              <H3>{t('codeEntry.headline')}</H3>
+
+              <Spacing size={8} />
+
+              <Text size="b3" color="muted">
+                {t('codeEntry.description', { count: INVITE_CODE.LENGTH })}
+              </Text>
+
+              <Spacing size={32} />
+
+              <Controller
+                control={form.control}
+                name="inviteCode"
+                render={({
+                  field: { ref, value, onChange },
+                  fieldState: { error },
+                  formState: { isSubmitting, isSubmitSuccessful, submitCount },
+                }) => (
+                  <InviteCodeInput
+                    ref={ref}
+                    value={value}
+                    onChange={onChange}
+                    error={error}
+                    submitCount={submitCount}
+                    textInputProps={{
+                      autoFocus: true,
+                      returnKeyType: 'done',
+                      // 틀렸을 때 바로 고쳐 쓰도록 제출해도 키보드를 내리지 않는다
+                      submitBehavior: 'submit',
+                      onSubmitEditing: () => {
+                        if (!isSubmitting && !isSubmitSuccessful) {
+                          handleConfirmPress();
+                        }
+                      },
+                      accessibilityLabel: t('codeEntry.inputLabel'),
+                    }}
+                    testID="invite-code-input"
+                  />
+                )}
+              />
+            </Box>
+          </StyledSafeAreaView>
+        </FormScrollView>
+      </ReadableContent>
     </Box>
   );
 }

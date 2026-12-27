@@ -18,8 +18,8 @@ import {
   Spacing,
   Text,
   TextSkeleton,
-  Mascot,
   VStack,
+  TodoIllustration,
 } from '@src/shared/ui';
 import { useIsFetching, useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
@@ -292,7 +292,7 @@ interface StatusLayoutProps {
 function StatusLayout({ title, description, children }: StatusLayoutProps) {
   return (
     <VStack align="center" className="px-5 pb-5">
-      <Mascot pose="seated" className="h-20" />
+      <TodoIllustration />
       <Spacing size={8} />
       {title}
       <Spacing size={4} />

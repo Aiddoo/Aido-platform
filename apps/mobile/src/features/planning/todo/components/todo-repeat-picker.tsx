@@ -14,11 +14,11 @@ import {
   ArrowRightIcon,
   Box,
   Button,
-  CheckIcon,
   HStack,
   SheetHeaderLayout,
   Text,
   VStack,
+  TabLabel,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { chunk, compact, range, xor } from 'es-toolkit';
@@ -50,6 +50,7 @@ import {
 } from '../utils/todo-repeat-picker.view-model';
 import { formatRepeatEnd } from '../utils/todo-repeat-summary.view-model';
 import { DatePickerCalendar } from './date-picker-calendar';
+import { PickerChoice } from './picker-choice';
 import { PickerTitleBar } from './picker-title-bar';
 import { TodoRepeatPreview } from './todo-repeat-preview';
 
@@ -120,7 +121,7 @@ function RepeatList({ value, startDate, onChange, onCustomPress, onCancel }: Rep
     >
       <VStack gap={6}>
         <VStack accessibilityRole="radiogroup">
-          <RepeatChoice
+          <PickerChoice
             label={t('picker.repeatNone')}
             tone="neutral"
             isSelected={value == null}
@@ -184,70 +185,12 @@ function RepeatPresetChoice({ preset, value, startDate, onChange }: RepeatPreset
   );
 
   return (
-    <RepeatChoice
+    <PickerChoice
       label={label}
       hint={hint}
       isSelected={isSelected}
       onPress={() => onChange(repeat)}
     />
-  );
-}
-
-interface RepeatChoiceProps {
-  label: string;
-  hint?: string | null;
-  /** 반복하지 않는 줄은 골라도 강조색을 쓰지 않는다 */
-  tone?: 'accent' | 'neutral';
-  isSelected: boolean;
-  onPress: () => void;
-}
-
-/** 누르면 바로 정해지는 한 줄 */
-function RepeatChoice({
-  label,
-  hint = null,
-  tone = 'accent',
-  isSelected,
-  onPress,
-}: RepeatChoiceProps) {
-  const fontScaledSize = useFontScaledSize();
-  const isAccent = isSelected && tone === 'accent';
-
-  return (
-    <PressableFeedback
-      accessibilityRole="radio"
-      accessibilityLabel={compact([label, hint]).join(', ')}
-      accessibilityState={{ checked: isSelected }}
-      onPress={onPress}
-      className={cn(
-        'min-h-13.5 flex-row items-center gap-2.5 rounded-3xl px-4 py-1',
-        isSelected && 'bg-default',
-        isAccent && 'bg-accent-soft',
-      )}
-    >
-      {/* 글자가 커지면 덧붙인 말이 아래 줄로 내려간다 */}
-      <HStack align="baseline" className="flex-1 flex-wrap gap-x-2">
-        <Text
-          size="b1"
-          weight={isSelected ? 'bold' : 'semibold'}
-          color={isAccent ? 'accent' : 'default'}
-        >
-          {label}
-        </Text>
-        {hint != null && (
-          <Text size="b4" color={isAccent ? 'accent' : 'muted'}>
-            {hint}
-          </Text>
-        )}
-      </HStack>
-      {isSelected && (
-        <CheckIcon
-          width={fontScaledSize(20)}
-          height={fontScaledSize(20)}
-          colorClassName={cn('text-foreground', isAccent && 'text-accent-soft-foreground')}
-        />
-      )}
-    </PressableFeedback>
   );
 }
 
@@ -360,16 +303,16 @@ function RepeatCustomForm({ value, startDate, onChange, onCancel }: RepeatCustom
           <Tabs.List className="self-stretch">
             <Tabs.Indicator />
             <Tabs.Trigger value="DAILY" className="min-h-9 flex-1 px-1">
-              <Tabs.Label numberOfLines={1}>{t('picker.repeatEveryDay')}</Tabs.Label>
+              <TabLabel numberOfLines={1}>{t('picker.repeatEveryDay')}</TabLabel>
             </Tabs.Trigger>
             <Tabs.Trigger value="WEEKLY" className="min-h-9 flex-1 px-1">
-              <Tabs.Label numberOfLines={1}>{t('picker.repeatEveryWeek')}</Tabs.Label>
+              <TabLabel numberOfLines={1}>{t('picker.repeatEveryWeek')}</TabLabel>
             </Tabs.Trigger>
             <Tabs.Trigger value="BIWEEKLY" className="min-h-9 flex-1 px-1">
-              <Tabs.Label numberOfLines={1}>{t('picker.repeatEveryTwoWeeks')}</Tabs.Label>
+              <TabLabel numberOfLines={1}>{t('picker.repeatEveryTwoWeeks')}</TabLabel>
             </Tabs.Trigger>
             <Tabs.Trigger value="MONTHLY" className="min-h-9 flex-1 px-1">
-              <Tabs.Label numberOfLines={1}>{t('picker.repeatEveryMonth')}</Tabs.Label>
+              <TabLabel numberOfLines={1}>{t('picker.repeatEveryMonth')}</TabLabel>
             </Tabs.Trigger>
           </Tabs.List>
         </Tabs>
@@ -484,7 +427,9 @@ function DayChoice({ role, label, dayOfWeek, isSelected, onPress, children }: Da
       onPress={onPress}
       className="h-11 flex-1 items-center justify-center"
     >
+      {/* 바탕이 나중에 붙어도 둥글게 처음부터 뷰로 둔다(Android) */}
       <Box
+        collapsable={false}
         className={cn(
           'size-10 items-center justify-center rounded-full',
           role === 'checkbox' && 'bg-default',
@@ -527,7 +472,7 @@ function RepeatEndPicker({ value, startDate, onChange, onCancel }: RepeatEndPick
       header={<PickerTitleBar isNested title={t('picker.repeatEnd')} onCancel={onCancel} />}
     >
       <VStack gap={12}>
-        <RepeatChoice
+        <PickerChoice
           label={t('picker.repeatForever')}
           isSelected={isForever}
           onPress={() => onChange({ type: 'NEVER' })}

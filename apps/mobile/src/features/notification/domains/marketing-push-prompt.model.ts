@@ -1,5 +1,6 @@
 import { type Consent, ConsentPolicy } from '@src/features/identity/consent/domains/consent.model';
 import { DAY_MS } from '@src/shared/constants/time-units';
+import type { DateKey } from '@src/shared/date/date-key';
 import { diffMs, type Instant, instantSchema } from '@src/shared/date/instant';
 import { z } from 'zod';
 
@@ -14,6 +15,8 @@ const DECLINE_COOLDOWN_DAYS = 90;
 
 interface ShouldPromptContext {
   consent: Consent;
+  signedUpDate: DateKey;
+  today: DateKey;
   now: Instant;
 }
 
@@ -25,8 +28,15 @@ function hasCooldownElapsed(prompt: MarketingPushPromptState, now: Instant): boo
 }
 
 export const MarketingPushPromptPolicy = {
-  /** 이미 동의했거나 거절한 지 90일이 안 됐으면 제안하지 않는다 */
-  shouldPrompt(prompt: MarketingPushPromptState, { consent, now }: ShouldPromptContext): boolean {
-    return !ConsentPolicy.hasAgreedToMarketingPush(consent) && hasCooldownElapsed(prompt, now);
+  /** 가입 때 이미 물었으므로 가입한 날에는 제안하지 않는다. 이미 동의했거나 거절한 지 90일이 안 됐을 때도 같다 */
+  shouldPrompt(
+    prompt: MarketingPushPromptState,
+    { consent, signedUpDate, today, now }: ShouldPromptContext,
+  ): boolean {
+    return (
+      signedUpDate < today &&
+      !ConsentPolicy.hasAgreedToMarketingPush(consent) &&
+      hasCooldownElapsed(prompt, now)
+    );
   },
 };

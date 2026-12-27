@@ -97,6 +97,22 @@ describe("CreateQuickPlanUseCase", () => {
     expect(await used()).toBe(0);
   });
 
+  it("군말뿐인 말은 AI를 부르지 않고 할 일이 없다고 답하며 환불한다", async () => {
+    // Given
+    const { aiGenerator, execute, used } = setup();
+
+    // When
+    const response = await execute({ text: "음 어 그러니까" });
+
+    // Then
+    expect(aiGenerator.getCallCount()).toBe(0);
+    expect(quickPlanResponseSchema.parse(response)).toMatchObject({
+      charged: false,
+      plan: { actions: [], omittedTodoCount: 0 },
+    });
+    expect(await used()).toBe(0);
+  });
+
   it.each([
     { kind: "TIMEOUT", errorCode: ErrorCode.AI_1301 },
     { kind: "HALTED", errorCode: ErrorCode.AI_1301 },

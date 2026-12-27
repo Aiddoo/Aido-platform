@@ -370,7 +370,7 @@ export const RELEASED_V1_OPENAPI_CONTRACT = {
 	preNudgeAvailabilitySchemasFingerprint:
 		"184b1e47485e4ac4b3568e8595c079338349a28f451fcf61687e5179c509357b",
 	schemasFingerprint:
-		"3e780b6e29f827637b8cd22fda5472d5f41c7a07e897e8f1a24c2cead3722f9f",
+		"c3477d61f87396cfa51df59f2dd6b3b39f5fa2847f417117a96733652c82c99a",
 	/** 1.13.0: GET /todos/summary에 선택 date 쿼리(오늘·내일)만 추가. 생략 시 기존 응답과 같아 구버전 앱은 영향이 없다. */
 	preTodoSummaryDatePathsFingerprint:
 		"d52736c33c48601fea6473ce56d311e6e49857b7571a532ee943bdc9e3900a1b",

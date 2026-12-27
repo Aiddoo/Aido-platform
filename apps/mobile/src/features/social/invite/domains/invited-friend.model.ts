@@ -38,6 +38,8 @@ export function orderByWaitingFirst(friend: InvitedFriend): 1 | 0 {
   return friend.status === REDEMPTION_STATUS.JOINED ? 0 : 1;
 }
 
+type PawPrintState = 'unknown' | 'stamped' | 'waiting' | 'excluded';
+
 export const InvitedFriendPolicy = {
   // 서버가 정한 마감까지 남은 날. 하루가 덜 남아도 1일이고, 마감이 지났으면 0이다
   findDaysUntilExpiry(friend: InvitedFriend, now: Instant): number | null {
@@ -47,12 +49,13 @@ export const InvitedFriendPolicy = {
   },
 
   // 발자국을 찍었는지, 기다리는 중인지, 보상에서 빠졌는지
-  getPawPrintState(friend: InvitedFriend): 'unknown' | 'stamped' | 'waiting' | 'excluded' {
+  getPawPrintState(friend: InvitedFriend): PawPrintState {
     return match(friend.status)
-      .with(REDEMPTION_STATUS.QUALIFIED, REDEMPTION_STATUS.REWARDED, () => 'stamped' as const)
-      .with(REDEMPTION_STATUS.JOINED, () => 'waiting' as const)
-      .with(REDEMPTION_STATUS.REJECTED, () => 'excluded' as const)
-      .with(REDEMPTION_STATUS_UNKNOWN, () => 'unknown' as const)
+      .returnType<PawPrintState>()
+      .with(REDEMPTION_STATUS.QUALIFIED, REDEMPTION_STATUS.REWARDED, () => 'stamped')
+      .with(REDEMPTION_STATUS.JOINED, () => 'waiting')
+      .with(REDEMPTION_STATUS.REJECTED, () => 'excluded')
+      .with(REDEMPTION_STATUS_UNKNOWN, () => 'unknown')
       .exhaustive();
   },
 };

@@ -31,7 +31,7 @@ export interface RewardClaimIdentity {
   }[];
 }
 
-/** 가입한 지 초대 수락 기간(7일, 24시간 단위)이 지나지 않은 사용자만 새 친구 보상을 받는다. */
+/** 가입한 지 초대 수락 기간(7일, 24시간 단위)이 지나지 않은 사용자만 새 친구 보상을 받는다. 앱도 같은 표로 검사한다. */
 export function isWithinRedeemWindow(params: {
   readonly joinedAt: Temporal.Instant;
   readonly now: Temporal.Instant;

@@ -12,7 +12,7 @@ import {
   initErrorReporting,
   wrapRootComponent,
 } from '@src/shared/infra/observability/error-reporting';
-import { getTouchTargetInset, Mascot } from '@src/shared/ui';
+import { getTouchTargetInset, ErrorIllustration } from '@src/shared/ui';
 
 import '../global.css';
 import '@src/shared/i18n/init';
@@ -27,6 +27,8 @@ initErrorReporting();
 
 // 스플래시를 잡아 두지 못해도(이미 내려갔을 때 등) 앱은 그대로 뜬다
 SplashScreen.preventAutoHideAsync().catch(noop);
+// iOS는 켜지 않으면 스플래시가 한 번에 끊긴다. 실타래가 이어지는 로그인 첫 화면은 스스로 끈다
+SplashScreen.setOptions({ fade: true });
 
 // 루트 경계는 DI 밖에서 그려질 수 있어 같은 규칙(Sentry/console)으로 직접 만든다
 const rootErrorReporter = createEnvironmentErrorReporter();
@@ -67,10 +69,12 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       className="flex-1 items-center justify-center bg-background px-6"
       testID="root-error-fallback"
     >
-      <Mascot pose="disconnected" className="mb-4 h-28" />
+      <View accessible={false} importantForAccessibility="no" className="mb-4">
+        <ErrorIllustration />
+      </View>
       <Text
         allowFontScaling={false}
-        className="text-center font-bold text-t3 text-foreground"
+        className="text-center font-bold text-b1 text-foreground"
         lineBreakStrategyIOS="hangul-word"
         textBreakStrategy="highQuality"
       >
@@ -86,19 +90,22 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       </Text>
       <Pressable
         accessibilityRole="button"
-        className="mt-5 min-h-13.5 w-full max-w-60 items-center justify-center rounded-field bg-accent px-4 py-2"
+        className="mt-5 min-h-11 min-w-32 items-center justify-center rounded-field bg-accent-soft px-5 py-1.5"
         onPress={retry}
       >
-        <Text allowFontScaling={false} className="font-bold text-b2 text-accent-foreground">
+        <Text
+          allowFontScaling={false}
+          className="font-semibold text-b3 text-accent-soft-foreground"
+        >
           {t('actions.retry')}
         </Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        className="mt-2 min-h-13.5 w-full max-w-60 items-center justify-center rounded-field bg-default px-4 py-2"
+        className="mt-2 min-h-11 min-w-32 items-center justify-center rounded-field bg-default px-5 py-1.5"
         onPress={restartApp}
       >
-        <Text allowFontScaling={false} className="font-bold text-b2 text-foreground">
+        <Text allowFontScaling={false} className="font-semibold text-b3 text-foreground">
           {t('errorBoundary.restart')}
         </Text>
       </Pressable>

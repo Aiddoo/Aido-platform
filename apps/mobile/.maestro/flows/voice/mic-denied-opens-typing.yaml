@@ -34,7 +34,7 @@ onFlowStart:
     commands:
       - tapOn:
           id: ${output.ids.system.androidPermissionDeny}
-# Then: 마이크가 꺼져 있다는 쪽지에 설정 열기가 있다
+# Then: 마이크나 음성 인식이 꺼져 있다는 쪽지에 설정 열기가 있다
 - extendedWaitUntil:
     visible:
       id: ${output.ids.voice.openPermissionSettings}

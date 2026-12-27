@@ -6,6 +6,7 @@ import {
   readPromptBlock,
   topLevelTags,
 } from "#test/fixtures/ai-assistance/ai-prompt.fixture";
+import { GOLDEN_VARIANTS, loadQuickPlanGoldenCases } from "#test/fixtures/ai-golden/golden-cases";
 
 import { QUICK_PLAN_SYSTEM_EN } from "./locales/en/quick-plan-system.messages.js";
 import { VOICE_NOTE_DIGEST_SYSTEM_EN } from "./locales/en/voice-note-digest-system.messages.js";
@@ -67,6 +68,24 @@ describe("계획 프롬프트 (quick-plan·voice-note-digest)", () => {
     }
   });
 
+  it("카테고리 규칙은 직접 말한 곳·이름의 뜻·넓은 이름·null 순서이고 예시가 규칙과 어긋나지 않는다", () => {
+    // Given
+    const systems = [QUICK_PLAN_SYSTEM_KO, QUICK_PLAN_SYSTEM_EN];
+    // When
+    const steps = systems.map((system) => {
+      const rules = system.slice(
+        system.indexOf("<category_rules>"),
+        system.indexOf("</category_rules>"),
+      );
+      return [...rules.matchAll(/^ {2}(\d)\. /gm)].map(([, step]) => step);
+    });
+    // Then
+    expect(steps).toEqual([
+      ["1", "2", "3", "4"],
+      ["1", "2", "3", "4"],
+    ]);
+  });
+
   it("digest는 할 일 제목은 말한 언어로, 요약·핵심 포인트는 앱 언어로 쓰게 한다", () => {
     // Given
     const policy = (system: string) =>
@@ -102,6 +121,36 @@ describe("계획 프롬프트 (quick-plan·voice-note-digest)", () => {
     }
   });
 
+  it("golden 문장은 quick-plan 규칙과 예시에 없다. 있으면 평가가 외운 답을 잰다", () => {
+    // Given
+    const goldens = GOLDEN_VARIANTS.flatMap((variant) => loadQuickPlanGoldenCases(variant));
+    const systems = [QUICK_PLAN_SYSTEM_KO, QUICK_PLAN_SYSTEM_EN];
+    // When
+    const leaked = goldens.filter(({ input }) => systems.some((system) => system.includes(input)));
+    // Then
+    expect(leaked.map(({ id }) => id)).toEqual([]);
+  });
+
+  it.each(SUPPORTED_LOCALES)(
+    "%s quick-plan 예시의 입력은 실제 user 턴과 같은 모양이다",
+    (locale) => {
+      // Given
+      const { system, prompt } = quickPlanPrompt.build({ ...base, text: "내일 운동" }, locale);
+      // When
+      const examples = [...system.matchAll(/^<example>\n([\s\S]*?)\n<output>/gm)].map(
+        ([, turn = ""]) => turn,
+      );
+      // Then
+      expect(examples.length).toBeGreaterThan(0);
+      for (const turn of examples) {
+        expect(topLevelTags(turn)).toEqual(topLevelTags(prompt));
+        expect(Object.keys(readPromptBlock(turn, "context"))).toEqual(
+          Object.keys(readPromptBlock(prompt, "context")),
+        );
+      }
+    },
+  );
+
   it.each(SUPPORTED_LOCALES)(
     "%s quick-plan은 카테고리·다가오는 할 일을 context에, 원문을 맨 끝 user_input에 둔다",
     (locale) => {
@@ -136,6 +185,15 @@ describe("계획 프롬프트 (quick-plan·voice-note-digest)", () => {
     expect(readPromptBlock(prompt, "user_input").text).toHaveLength(
       ACTION_PLAN_LIMITS.QUICK_PLAN_TEXT_MAX_LENGTH,
     );
+  });
+
+  it("quick-plan은 '그글피'를 모델이 틀리지 않는 '4일 뒤'로 바꿔 보내고 '글피'는 그대로 둔다", () => {
+    // Given
+    const text = "그글피까지 보고서 글피에 이불 빨래";
+    // When
+    const { prompt } = quickPlanPrompt.build({ ...base, text }, "ko");
+    // Then
+    expect(readPromptBlock(prompt, "user_input").text).toBe("4일 뒤까지 보고서 글피에 이불 빨래");
   });
 
   it("다가오는 할 일은 겹침 판정 상한까지만 주고 긴 제목은 줄인다", () => {
@@ -201,15 +259,15 @@ describe("계획 프롬프트 (quick-plan·voice-note-digest)", () => {
     );
   });
 
-  it("정의는 계획 작업 id와 첫 버전을 쓴다", () => {
+  it("정의는 계획 작업 id와 버전을 쓴다", () => {
     // Given
     const definitions = [quickPlanPrompt, voiceNoteDigestPrompt];
     // When
     const versions = definitions.map(({ id, version }) => `${id}:${version}`);
     // Then
     expect(versions).toEqual([
-      "quick-plan:quick-plan@12",
-      "voice-note-digest:voice-note-digest@12",
+      "quick-plan:quick-plan@13",
+      "voice-note-digest:voice-note-digest@13",
     ]);
   });
 });

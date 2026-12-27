@@ -3,7 +3,7 @@ import {
   useMyPageMenuNavigate,
 } from '@src/features/identity/user/hooks/use-my-page-menu-navigation';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, SettingsListGroup, WhatsNewDuoIcon } from '@src/shared/ui';
+import { Box, SettingsListGroup, WhatsNewIcon } from '@src/shared/ui';
 import type { ComponentProps } from 'react';
 
 import { useUnseenCampaignReleaseId } from '../hooks/use-unseen-campaign-release-id';
@@ -26,7 +26,7 @@ export function WhatsNewMenuRow(props: WhatsNewMenuRowProps) {
   return (
     <SettingsListGroup.Item
       testID="whats-new-open"
-      icon={<SettingsListGroup.Icon Icon={WhatsNewDuoIcon} />}
+      icon={<SettingsListGroup.Icon Icon={WhatsNewIcon} />}
       label={label}
       accessibilityLabel={hasUnseenRelease ? `${label}, ${t('list.unseenLabel')}` : label}
       isSelected={isSelected}

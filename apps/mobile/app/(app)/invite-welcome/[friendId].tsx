@@ -51,18 +51,20 @@ export default function InviteWelcomeScreen() {
 
       <ScrollView className="flex-1" contentInsetAdjustmentBehavior="automatic">
         <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
-          <ReadableContent className="px-4 pt-5 pb-5">
-            <QueryErrorBoundary fallback={InviteWelcome.Error}>
-              {/* 수락 mutation이 내 정보를 이미 받아 캐시에서 바로 그린다. 기다릴 일이 거의 없어 자리를 잡지 않는다 */}
-              <Suspense fallback={null}>
-                <InviteWelcome redemption={redemption} />
-              </Suspense>
-            </QueryErrorBoundary>
+          <Box className="px-4 pt-5 pb-5">
+            <ReadableContent>
+              <QueryErrorBoundary fallback={InviteWelcome.Error}>
+                {/* 수락 mutation이 내 정보를 이미 받아 캐시에서 바로 그린다. 기다릴 일이 거의 없어 자리를 잡지 않는다 */}
+                <Suspense fallback={null}>
+                  <InviteWelcome redemption={redemption} />
+                </Suspense>
+              </QueryErrorBoundary>
 
-            <Spacing size={12} />
+              <Spacing size={12} />
 
-            <FriendNewsNotice />
-          </ReadableContent>
+              <FriendNewsNotice />
+            </ReadableContent>
+          </Box>
         </StyledSafeAreaView>
       </ScrollView>
 

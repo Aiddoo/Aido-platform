@@ -12,8 +12,8 @@ export interface ConfirmBottomSheetOptions {
   isConfirmDisabled?: boolean;
   /** 도는 동안 시트를 닫을 수 없고, 던지면 남겨 다시 누를 수 있다. 실패 토스트는 `meta.errorFeedback`이 띄운다 */
   onConfirm?: () => unknown;
-  /** 내려가기 시작할 때. 시트가 키보드를 거두므로 아래 입력에 다시 포커스하는 일은 답을 받은 뒤가 아니라 여기서 한다 */
-  onCloseStart?: () => void;
+  /** `BottomSheet`와 같다. 아래 입력에 다시 포커스하는 일은 답을 받은 뒤가 아니라 여기서 한다 */
+  onFocusReturn?: () => void;
 }
 
 export interface ConfirmBottomSheetProps extends ConfirmBottomSheetOptions {
@@ -22,4 +22,5 @@ export interface ConfirmBottomSheetProps extends ConfirmBottomSheetOptions {
   onFinish: (isConfirmed: boolean) => void;
   /** `BottomSheet`와 같다. `false`는 닫힘 애니메이션이 끝난 뒤에 온다 */
   onOpenChange: (isOpen: boolean) => void;
+  onCloseStart?: () => void;
 }

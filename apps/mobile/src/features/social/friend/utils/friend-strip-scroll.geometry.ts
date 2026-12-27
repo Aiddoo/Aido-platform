@@ -8,7 +8,7 @@ interface FriendStripRevealInput {
   edgePeek: number;
 }
 
-/** 선택한 친구가 줄에 다 보이면 null, 잘렸으면 가장자리 여유만 남기고 옮긴 스크롤 위치를 돌려준다. 맨 앞은 0 아래로 넘기지 않는다 */
+/** 선택한 친구가 줄에 다 보이면 null, 잘렸으면 가장자리 여유만 남기고 옮긴 스크롤 위치를 돌려준다. 맨 앞 칸 하나만 반쯤 잘려 남을 자리면 처음으로 돌아간다 */
 export function findFriendStripRevealOffset({
   itemStart,
   itemWidth,
@@ -19,7 +19,8 @@ export function findFriendStripRevealOffset({
   const itemEnd = itemStart + itemWidth;
 
   if (itemStart < scrollOffset + edgePeek) {
-    const offset = Math.max(0, itemStart - edgePeek);
+    const peekStart = itemStart - edgePeek;
+    const offset = peekStart < itemWidth ? 0 : peekStart;
     return offset === scrollOffset ? null : offset;
   }
   if (itemEnd > scrollOffset + viewportWidth - edgePeek) {

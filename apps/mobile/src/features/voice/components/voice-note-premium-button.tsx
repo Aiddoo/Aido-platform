@@ -1,6 +1,7 @@
+import { useInlinePremiumGate } from '@src/features/billing/subscription/hooks/use-inline-premium-gate';
+import { useIsConfirmingPremium } from '@src/features/billing/subscription/hooks/use-is-confirming-premium';
 import { getPremiumGateAnalyticsFeature } from '@src/features/billing/subscription/utils/subscription-analytics';
 import { useTrack } from '@src/shared/analytics';
-import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { Button } from '@src/shared/ui';
 import { useRouter } from 'expo-router';
@@ -10,17 +11,21 @@ export function VoiceNotePremiumButton() {
   const { t } = useTranslation('voiceNote');
   const router = useRouter();
   const { trackEvent } = useTrack();
+  const isConfirmingPremium = useIsConfirmingPremium();
 
-  const openPaywall = useNavigationTap(() => {
-    trackEvent('limit_reached_cta_tapped', {
-      feature: getPremiumGateAnalyticsFeature('VOICE_NOTE'),
-      surface: 'voice_note',
-    });
-    router.push({ pathname: '/paywall', params: { feature: 'VOICE_NOTE' } });
+  const openPaywall = useInlinePremiumGate('VOICE_NOTE', {
+    surface: 'voice_note',
+    onSubscribe: (href) => {
+      trackEvent('limit_reached_cta_tapped', {
+        feature: getPremiumGateAnalyticsFeature('VOICE_NOTE'),
+        surface: 'voice_note',
+      });
+      router.push(href);
+    },
   });
 
   return (
-    <Button onPress={openPaywall} testID="voice-note-premium">
+    <Button isLoading={isConfirmingPremium} onPress={openPaywall} testID="voice-note-premium">
       {t('digest.viewPremium')}
     </Button>
   );

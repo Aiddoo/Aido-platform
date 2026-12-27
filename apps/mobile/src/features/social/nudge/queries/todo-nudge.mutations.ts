@@ -3,14 +3,16 @@ import { emitNotificationsChanged } from '@src/core/events/notifications-changed
 import { isLimitedFeatureError } from '@src/features/billing/subscription/domains/entitlement.error';
 import { invalidateEntitlements } from '@src/features/billing/subscription/queries/entitlement-cache';
 import {
-  invalidateFriendTodo,
+  cancelFriendTodoLists,
   invalidateTodoDetails,
   setFriendTodoNudgeInCache,
+  settleFriendTodoNudge,
 } from '@src/features/planning/todo/queries/todo-cache';
 import { useTrack } from '@src/shared/analytics';
 import { createSentNudgeAvailability } from '@src/shared/domains/nudge-availability.model';
 import { unwrap } from '@src/shared/errors';
 import { t } from '@src/shared/i18n';
+import { isLastMutation } from '@src/shared/query/is-last-mutation';
 import { useAppToast } from '@src/shared/ui';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
 
@@ -121,8 +123,11 @@ export function useSendRemindNudgeMutationOptions() {
       }
     },
     // 다시 보낼 시각과 거절된 까닭(그사이 할 일이 생김)은 서버만 안다. 화면은 이미 바뀌어 다시 받기를 기다리지 않는다
+    // 이어 보내는 중이면 서버가 뒤 콕을 처리하기 전의 목록이 보낸 상태를 되돌리므로 마지막 콕만 다시 받는다
     onSettled: () => {
-      invalidateRemindNudgeLists(queryClient);
+      if (isLastMutation(queryClient, TODO_NUDGE_MUTATION_KEYS.sendRemindNudge())) {
+        invalidateRemindNudgeLists(queryClient);
+      }
     },
     meta: { errorFeedback: { feature: 'todo_nudge', fallbackKey: 'todo:toast.nudgeFailed' } },
   });
@@ -140,12 +145,14 @@ export function useSendTodoNudgeMutationOptions() {
     mutationKey: TODO_NUDGE_MUTATION_KEYS.sendTodoNudge(),
     networkMode: 'always',
     mutationFn: async (input: CreateNudgeInput) => unwrap(await todoNudgeApi.sendNudge(input)),
-    onMutate: ({ todoId }) => ({
-      previous: setFriendTodoNudgeInCache(queryClient, {
+    onMutate: async ({ todoId }) => {
+      await cancelFriendTodoLists(queryClient, { todoId });
+      const previous = setFriendTodoNudgeInCache(queryClient, {
         todoId,
         nudgeAvailability: createSentNudgeAvailability(),
-      }),
-    }),
+      });
+      return { previous };
+    },
     // 남은 횟수는 보낸 뒤에만 바뀐다. 한도에 막힌 실패는 한도 시트가 받은 한도로 스냅샷을 맞춘다
     onSuccess: () => {
       haptics.notify('success');
@@ -161,7 +168,10 @@ export function useSendTodoNudgeMutationOptions() {
     // 다시 보낼 시각과 거절된 까닭(친구가 끝냈거나 지움)은 서버만 안다. 할 일 상세의 콕 버튼도 서버가 준 permissions.canNudge다
     onSettled: (_data, _error, { todoId }) => {
       invalidateTodoDetails(queryClient, { todoId });
-      invalidateFriendTodo(queryClient, { todoId });
+      settleFriendTodoNudge(queryClient, {
+        todoId,
+        isLastNudge: isLastMutation(queryClient, TODO_NUDGE_MUTATION_KEYS.sendTodoNudge()),
+      });
     },
     meta: {
       errorFeedback: {

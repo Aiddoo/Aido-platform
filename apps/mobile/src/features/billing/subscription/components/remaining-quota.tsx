@@ -100,7 +100,7 @@ interface QuotaRowProps {
   label: string;
 }
 
-/** 글은 남은 횟수를, 막대는 쓴 만큼을 보인다. 다 쓴 항목만 주황으로 칠하고 다시 생기는 날을 붙인다 */
+/** 글과 막대 모두 남은 만큼을 보인다. 다 쓴 항목만 주황으로 칠하고 다시 생기는 날을 붙인다 */
 function QuotaRow({ feature, label }: QuotaRowProps) {
   const { data: snapshot } = useQuery(useGetEntitlementsQueryOptions());
   const { type, label: remainingLabel } = useQuotaStatus(feature);
@@ -110,8 +110,9 @@ function QuotaRow({ feature, label }: QuotaRowProps) {
   if (snapshot == null || type === 'untracked') {
     return null;
   }
-  const usage = EntitlementPolicy.findUsage(snapshot, feature, now);
-  if (usage == null) {
+  const remainingCount = EntitlementPolicy.findRemainingCount(snapshot, feature);
+  const limit = EntitlementPolicy.findLimit(snapshot, feature);
+  if (remainingCount == null || limit == null) {
     return null;
   }
 
@@ -134,8 +135,8 @@ function QuotaRow({ feature, label }: QuotaRowProps) {
         </Text>
       </HStack>
       <Meter
-        value={usage.used}
-        maximum={usage.limit}
+        value={remainingCount}
+        maximum={limit}
         size="md"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"

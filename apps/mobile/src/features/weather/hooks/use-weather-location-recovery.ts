@@ -3,13 +3,13 @@ import { noop } from 'es-toolkit';
 import { useIsFocused } from 'expo-router';
 import { match } from 'ts-pattern';
 
-import type { LocationUnavailableReason } from '../domains/location-reading.model';
 import { useTurnOnLocationServicesMutationOptions } from '../queries/weather-location-permission.mutations';
 import { useUpdateWeatherLocationMutationOptions } from '../queries/weather.mutations';
 import { useRetryWeatherLocationQueryOptions } from '../queries/weather.queries';
+import type { LocationRecoveryReason } from '../utils/weather-location-recovery.view-model';
 
 interface WeatherLocationRecovery {
-  reason: LocationUnavailableReason;
+  reason: LocationRecoveryReason;
   /** 누른 것이든 스스로 다시 찾는 것이든 위치를 찾는 중이다 */
   isFinding: boolean;
   /** 실패해도 reject하지 않는다. 안내가 남아 다시 누를 수 있다 */
@@ -42,7 +42,8 @@ export function useWeatherLocationRecovery(): WeatherLocationRecovery {
       });
 
   return {
-    reason: reading?.status === 'unavailable' ? reading.reason : 'notFound',
+    // 읽은 위치가 없는 실패는 등록 요청의 실패다. 위치는 찾았으므로 못 찾았다고 하지 않는다
+    reason: reading?.status === 'unavailable' ? reading.reason : 'notRegistered',
     isFinding: isFetching || turnOnServices.isPending || updateLocation.isPending,
     recover,
   };

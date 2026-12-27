@@ -95,7 +95,7 @@
 | 주소의 값 `startVoice='1'`, `startVoiceNote='1'`, `entry`, `type`, `category`, `devNight`와 주소 `/friends/search`, `/friends/add`                                                         | 이미 나간 주소다                                  |
 | 버전 없는 저장 key `aido_calendar_view_mode`, `aido_font_scale`, `aido_language`, `aido_theme_mode`, 안전한 저장소의 `aido_installation_id`, `aido_device_id`, `aido_draft_encryption_key` | 바꾸면 고른 설정과 기기 식별, 초안을 잃는다       |
 | 분석 이벤트 `badge_*`, `voice_capture_*`, `todo_*`                                                                                                                                         | 쌓은 기록과 이어진다                              |
-| `profile-icons/*`, 안드로이드 위젯 `AidoTodaySummary`·`AidoTodayList`·`AidoTodayLarge`                                                                                                     | 이미 나간 key와 홈 화면에 놓인 위젯이다           |
+| `profile-icons/*`, iOS 위젯 `AidoTodayList`                                                                                                                                                | 이미 나간 key와 홈 화면에 놓인 위젯이다           |
 | 앱의 `*-log-events.ts`                                                                                                                                                                     | `.ls-lint.yml`이 정한 꼴이다                      |
 | `Result`, `TodoRow.Checkbox`, 옛 단수 이름 `REWARD_TYPE`·`PREMIUM_CAP_STATE`                                                                                                               | 바꿔도 얻는 것이 없다                             |
 

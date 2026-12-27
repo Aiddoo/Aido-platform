@@ -194,7 +194,9 @@ function resolveStart(
     // "오늘 아침"처럼 오늘을 말했는데 그 때가 지났으면 날짜는 지키고 지난 기본 시각을 만들지 않는다.
     return { startDay: today, scheduledMinutes: null };
   }
-  if (passedToday && isUpcomingDawn(draft.time, draft.date, nowMinutes)) {
+  // 오늘 0시는 언제 말해도 지났으므로 오늘 밤의 자정이다. 모델이 "밤 12시"를 오전 12시나 0시로 적기도 한다.
+  const isUpcomingMidnight = time.minutes === 0;
+  if (passedToday && (isUpcomingMidnight || isUpcomingDawn(draft.time, draft.date, nowMinutes))) {
     return { startDay: today.add({ days: 1 }), scheduledMinutes: time.minutes };
   }
   return { startDay: time.day, scheduledMinutes: time.minutes };

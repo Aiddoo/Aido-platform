@@ -18,11 +18,8 @@ export function useConfirmBottomSheet(): ConfirmBottomSheetActions {
             {...options}
             isOpen={isOpen}
             onFinish={close}
-            onCloseStart={() => {
-              options.onCloseStart?.();
-              // 버튼으로 이미 답했으면 첫 답이 남고, 끌어 내렸으면 여기서 false가 된다
-              close(false);
-            }}
+            // 버튼으로 이미 답했으면 첫 답이 남고, 끌어 내렸으면 여기서 false가 된다
+            onCloseStart={() => close(false)}
             onOpenChange={unmount}
           />
         ),

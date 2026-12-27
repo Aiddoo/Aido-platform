@@ -176,6 +176,43 @@ function findSkyChange(hours: readonly ForecastHour[]) {
   return { from, to, changesAt: hour.startsAt };
 }
 
+/** 내리는 중이 먼저고 다음이 앞으로 올 강수다. 하루 안에 비·눈이 없으면 null이다 */
+function findPrecipitationSummary(
+  hours: readonly ForecastHour[],
+  {
+    observedPrecipitationType,
+    isLaterDay,
+  }: Pick<HourlySummaryContext, 'observedPrecipitationType'> & {
+    isLaterDay: (at: Instant) => boolean;
+  },
+): HourlySummary | null {
+  const [first] = hours;
+  if (first == null) {
+    return null;
+  }
+  // 지금 관측된 강수가 있으면 시간별 확률이 낮아도 '내리는 중'으로 말한다
+  if (observedPrecipitationType != null || ForecastHourPolicy.isWet(first)) {
+    const dryHour = hours.slice(1).find((hour) => !ForecastHourPolicy.isWet(hour));
+    return {
+      kind: 'precipitationOngoing',
+      precipitationType: observedPrecipitationType ?? first.precipitationType,
+      endsAt: dryHour?.startsAt ?? null,
+      isEndingOnLaterDay: dryHour != null && isLaterDay(dryHour.startsAt),
+    };
+  }
+  const wetHour = hours.find((hour) => ForecastHourPolicy.isWet(hour));
+  if (wetHour == null) {
+    return null;
+  }
+  return {
+    kind: 'precipitationUpcoming',
+    precipitationType: wetHour.precipitationType,
+    startsAt: wetHour.startsAt,
+    isStartingOnLaterDay: isLaterDay(wetHour.startsAt),
+    skyBefore: getDominantSky(hours.slice(0, hours.indexOf(wetHour))),
+  };
+}
+
 export const ForecastHourPolicy = {
   isWet(hour: ForecastHour) {
     return WET_HOUR_CHANCE_PERCENT <= hour.precipitationChance;
@@ -275,33 +312,18 @@ export const ForecastHourPolicy = {
     { now, timezone, observedPrecipitationType }: HourlySummaryContext,
   ): HourlySummary | null {
     const hours = this.getUpcoming(hourly, now).slice(0, SUMMARY_PRECIPITATION_RANGE_HOURS);
-    const [first] = hours;
-    if (first == null) {
+    if (hours.length === 0) {
       return null;
     }
     const todayKey = toDateKey(now, timezone);
-    const isLaterDay = (date: Instant) => toDateKey(date, timezone) !== todayKey;
+    const isLaterDay = (at: Instant) => toDateKey(at, timezone) !== todayKey;
 
-    // 지금 관측된 강수가 있으면 시간별 확률이 낮아도 '내리는 중'으로 말한다.
-    if (observedPrecipitationType != null || this.isWet(first)) {
-      const dryHour = hours.slice(1).find((hour) => !this.isWet(hour));
-      return {
-        kind: 'precipitationOngoing',
-        precipitationType: observedPrecipitationType ?? first.precipitationType,
-        endsAt: dryHour?.startsAt ?? null,
-        isEndingOnLaterDay: dryHour != null && isLaterDay(dryHour.startsAt),
-      };
-    }
-
-    const wetHour = hours.find((hour) => this.isWet(hour));
-    if (wetHour != null) {
-      return {
-        kind: 'precipitationUpcoming',
-        precipitationType: wetHour.precipitationType,
-        startsAt: wetHour.startsAt,
-        isStartingOnLaterDay: isLaterDay(wetHour.startsAt),
-        skyBefore: getDominantSky(hours.slice(0, hours.indexOf(wetHour))),
-      };
+    const precipitation = findPrecipitationSummary(hours, {
+      observedPrecipitationType,
+      isLaterDay,
+    });
+    if (precipitation != null) {
+      return precipitation;
     }
 
     const change = findSkyChange(hours);

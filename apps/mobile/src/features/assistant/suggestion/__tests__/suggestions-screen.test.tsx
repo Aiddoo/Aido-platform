@@ -269,7 +269,7 @@ describe('SuggestionsScreen', () => {
     });
   });
 
-  it('무료는 제안을 묻지 않고 예시 제안을 보이며 어느 버튼이든 제안 결제 화면을 연다', async () => {
+  it('무료는 제안을 묻지 않고 거절 버튼 없는 예시를 보이며 만들기는 제안 결제 화면을 연다', async () => {
     // Given
     const { httpClient } = await renderSuggestions(createSuggestionHttpClient({ tier: 'FREE' }));
     const [exampleMake] = await screen.findAllByRole('button', { name: '반복으로 만들기' });
@@ -284,6 +284,7 @@ describe('SuggestionsScreen', () => {
 
     // Then
     expect(screen.getByText('영양제 먹기')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '필요 없어요' })).not.toBeOnTheScreen();
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/paywall',
       params: { feature: 'AI_SUGGESTION' },

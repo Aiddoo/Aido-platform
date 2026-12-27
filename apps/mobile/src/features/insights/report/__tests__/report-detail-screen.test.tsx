@@ -4,8 +4,11 @@
  */
 import '@src/shared/i18n/init';
 import { ErrorCode } from '@aido/api/errors';
-import { fail } from '@src/core/errors/result';
+import { fail, ok } from '@src/core/errors/result';
+import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
+import { invalidateEntitlements } from '@src/features/billing/subscription/queries/entitlement-cache';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
+import { ServerError } from '@src/shared/errors';
 import {
   createAnalyticsStub,
   createApiError,
@@ -37,12 +40,12 @@ async function renderReportDetail({
 }) {
   createRouteParamsFake({ reportId });
   const analytics = createAnalyticsStub();
-  await renderScreen(<ReportDetailRoute />, {
+  const { queryClient } = await renderScreen(<ReportDetailRoute />, {
     di: createTestDi({ ports: { httpClient, analytics } }),
     withLocalDate: true,
     withOverlay: true,
   });
-  return { httpClient, analytics };
+  return { httpClient, analytics, queryClient };
 }
 
 async function selectNextBar(chartName: string) {
@@ -129,16 +132,62 @@ describe('ReportDetailRoute', () => {
     expect(router.dismissTo).toHaveBeenCalledWith('/reports');
   });
 
-  it('무료 요금제여도 서버가 주는 첫 리포트는 열린다', async () => {
+  it('무료 회원은 첫 리포트를 읽고 결제 화면을 한 번 열 수 있고, 주지 않는 제안은 묻지 않는다', async () => {
+    // Given
+    const { httpClient, analytics } = await renderReportDetail({
+      reportId: String(WEEKLY_REPORT.id),
+      httpClient: createReportHttpClient({ tier: 'FREE' }),
+    });
+    expect(await screen.findByText('모두 끝낸 날')).toBeOnTheScreen();
+
+    // When
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('report-detail-subscribe'));
+      await fireEvent.press(screen.getByTestId('report-detail-subscribe'));
+    });
+
+    // Then
+    expect(jest.mocked(router.push).mock.calls).toEqual([
+      [{ pathname: '/paywall', params: { feature: 'AI_REPORT' } }],
+    ]);
+    expect(getTrackedEvents(analytics, 'premium_gate_shown')).toEqual([
+      { feature: 'ai_report', surface: 'report_detail', presentation: 'inline' },
+    ]);
+    expect(countGetRequests(httpClient)).not.toHaveProperty(['v1/ai/suggestions']);
+  });
+
+  it('결제하고 돌아와 프리미엄이 되면 구독 버튼이 사라지고 반복 제안이 나온다', async () => {
+    // Given
+    let tier: 'FREE' | 'PREMIUM' = 'FREE';
+    const { queryClient } = await renderReportDetail({
+      reportId: String(WEEKLY_REPORT.id),
+      httpClient: createReportHttpClient({
+        get: { 'v1/entitlements': async () => ok(createEntitlementSnapshotDto({ tier })) },
+      }),
+    });
+    await screen.findByTestId('report-detail-subscribe');
+
+    // When
+    tier = 'PREMIUM';
+    await act(async () => invalidateEntitlements(queryClient));
+
+    // Then
+    expect(await screen.findByRole('button', { name: '반복으로 만들기' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('report-detail-subscribe')).not.toBeOnTheScreen();
+  });
+
+  it('요금제를 확인하지 못하면 리포트만 보이고 구독을 권하지 않는다', async () => {
     // When
     await renderReportDetail({
       reportId: String(WEEKLY_REPORT.id),
-      httpClient: createReportHttpClient({ tier: 'FREE' }),
+      httpClient: createReportHttpClient({
+        get: { 'v1/entitlements': () => Promise.reject(new ServerError(500)) },
+      }),
     });
 
     // Then
     expect(await screen.findByText('모두 끝낸 날')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: '프리미엄 보기' })).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('report-detail-subscribe')).not.toBeOnTheScreen();
   });
 
   it('무료 요금제에서 첫 리포트가 아니면 프리미엄을 안내하고, 프리미엄 보기로 리포트 결제 화면을 한 번 연다', async () => {

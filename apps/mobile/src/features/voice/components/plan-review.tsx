@@ -18,10 +18,11 @@ import {
   getVisibility,
   isPrivateVisibility,
 } from '@src/features/planning/todo/domains/todo-visibility.model';
+import { useFormatChosenReminder } from '@src/features/planning/todo/hooks/use-format-chosen-reminder';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  AiFilledIcon,
+  AiIcon,
   Button,
   Checkbox,
   EditIcon,
@@ -45,7 +46,6 @@ import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 import { match } from 'ts-pattern';
 
-import type { SelectablePlannedAction } from '../domains/plan-review-draft.model';
 import { getPlannedCategoryId, PlannedActionPolicy } from '../domains/planned-action.model';
 import {
   planTodoEditFormSchema,
@@ -66,12 +66,10 @@ const SELECT_HIT_SLOP = getTouchTargetInset(SELECT_CHECKBOX_SIZE);
 /** 고르지 않은 카드의 글자. 흐려도 바탕 위에서 4.5:1 이상이라 읽힌다 */
 const UNSELECTED_TITLE_CLASS_NAME = 'text-muted';
 
-type PlanMemoFormValues = Extract<SelectablePlannedAction, { type: 'create-memo' }>;
-
 interface PlanReviewProps {
   /** 고르는 중인 카드 */
-  value: readonly SelectablePlannedAction[];
-  onChange: (actions: SelectablePlannedAction[]) => void;
+  value: readonly PlanTodoFormValues[];
+  onChange: (todos: PlanTodoFormValues[]) => void;
   /** 카테고리를 정하지 않은 할 일이 들어갈 카테고리 */
   fallbackCategoryId: number;
   /** 한 번에 담을 수 있는 수를 넘어 빠진 할 일 */
@@ -86,7 +84,7 @@ export function PlanReview({
   omittedTodoCount = 0,
 }: PlanReviewProps) {
   const { t } = useTranslation('voicePlan');
-  const changeAction = useChangeAction(value, onChange);
+  const changeTodo = useChangeTodo(value, onChange);
 
   return (
     <VStack gap={16}>
@@ -94,7 +92,6 @@ export function PlanReview({
         <Text size="t3" weight="bold">
           {match(getPlanHeadline(value))
             .with({ kind: 'todos' }, ({ count }) => t('plan.title', { count }))
-            .with({ kind: 'memo' }, () => t('plan.titleMemoOnly'))
             .with({ kind: 'already-added' }, () => t('plan.titleAlreadyAdded'))
             .exhaustive()}
         </Text>
@@ -106,24 +103,19 @@ export function PlanReview({
         )}
       </VStack>
       {getPlanActionGroups(value, fallbackCategoryId).map((group) => (
-        <VStack key={group.categoryId ?? 'memo'} gap={8}>
-          {group.categoryId != null && <PlanReview.CategoryHeader categoryId={group.categoryId} />}
+        <VStack key={group.categoryId} gap={8}>
+          <PlanReview.CategoryHeader categoryId={group.categoryId} />
           {group.indexes.flatMap((index) =>
-            value.slice(index, index + 1).map((action) =>
-              match(action)
-                .with({ type: 'create-todo' }, (todo) => (
-                  <PlanReview.TodoItem
-                    key={todo.actionId}
-                    value={todo}
-                    onChange={changeAction}
-                    fallbackCategoryId={fallbackCategoryId}
-                  />
-                ))
-                .with({ type: 'create-memo' }, (memo) => (
-                  <PlanReview.MemoItem key={memo.actionId} value={memo} onChange={changeAction} />
-                ))
-                .exhaustive(),
-            ),
+            value
+              .slice(index, index + 1)
+              .map((todo) => (
+                <PlanReview.TodoItem
+                  key={todo.actionId}
+                  value={todo}
+                  onChange={changeTodo}
+                  fallbackCategoryId={fallbackCategoryId}
+                />
+              )),
           )}
         </VStack>
       ))}
@@ -131,10 +123,10 @@ export function PlanReview({
   );
 }
 
-function useChangeAction(
+function useChangeTodo(
   value: PlanReviewProps['value'],
   onChange: PlanReviewProps['onChange'],
-): (action: SelectablePlannedAction) => void {
+): (todo: PlanTodoFormValues) => void {
   // 고치는 시트를 연 사이 다른 카드가 바뀐다. 시트를 열 때가 아니라 지금 값에서 그 카드만 바꾼다
   const latestValueRef = useRef(value);
   useLayoutEffect(() => {
@@ -142,11 +134,11 @@ function useChangeAction(
   }, [value]);
 
   return (changed) => {
-    const actions = latestValueRef.current.map((action) =>
-      action.actionId === changed.actionId ? changed : action,
+    const todos = latestValueRef.current.map((todo) =>
+      todo.actionId === changed.actionId ? changed : todo,
     );
-    latestValueRef.current = actions;
-    onChange(actions);
+    latestValueRef.current = todos;
+    onChange(todos);
   };
 }
 
@@ -157,19 +149,15 @@ interface PlanReviewApplyButtonProps extends Omit<ComponentProps<typeof Button>,
 /** 고른 수로 문구를 정하고, 고른 것이 없으면 스스로 막는다 */
 function PlanReviewApplyButton({ value, isDisabled, ...buttonProps }: PlanReviewApplyButtonProps) {
   const { t } = useTranslation('voicePlan');
-  const selected = value.filter((action) => action.isSelected);
-  const todoCount = selected.filter((action) => PlannedActionPolicy.isTodoAction(action)).length;
+  const selectedCount = value.filter(({ isSelected }) => isSelected).length;
 
   return (
     <Button
-      isDisabled={isDisabled === true || selected.length === 0}
+      isDisabled={isDisabled === true || selectedCount === 0}
       testID="plan-review-apply"
       {...buttonProps}
     >
-      {match({ selectedCount: selected.length, todoCount })
-        .with({ selectedCount: 0 }, () => t('plan.applyNothing'))
-        .with({ todoCount: 0 }, () => t('plan.applyMemo'))
-        .otherwise(() => t('plan.apply', { count: todoCount }))}
+      {selectedCount === 0 ? t('plan.applyNothing') : t('plan.apply', { count: selectedCount })}
     </Button>
   );
 }
@@ -211,10 +199,10 @@ function PlanReviewGuide() {
           testID="plan-review-guide"
         >
           <HStack gap={4} align="center">
-            <AiFilledIcon
+            <AiIcon
               width={fontScaledSize(GUIDE_AI_ICON_SIZE)}
               height={fontScaledSize(GUIDE_AI_ICON_SIZE)}
-              colorClassName="text-accent-soft-foreground"
+              colorClassName="text-foreground"
             />
             <Text size="e2" color="muted" className="shrink">
               {t('plan.guide.label')}
@@ -223,12 +211,13 @@ function PlanReviewGuide() {
               width={fontScaledSize(GUIDE_INFO_ICON_SIZE)}
               height={fontScaledSize(GUIDE_INFO_ICON_SIZE)}
               colorClassName="text-muted"
+              faceColorClassName="text-accent-face-muted"
             />
           </HStack>
         </PressableFeedback>
       </Popover.Trigger>
       <HintPopoverContent
-        Icon={AiFilledIcon}
+        Icon={AiIcon}
         title={t('plan.guide.title')}
         placement="bottom"
         align="start"
@@ -273,8 +262,10 @@ function PlanReviewTodoItem({
   const { t } = useTranslation('voicePlan');
   const openKeyboardSheet = useOpenKeyboardSheet();
   const fontScaledSize = useFontScaledSize();
+  const formatReminder = useFormatChosenReminder();
 
-  const isDuplicate = PlannedActionPolicy.isDuplicateAction(todo);
+  const isDuplicate = PlannedActionPolicy.isDuplicateTodo(todo);
+  const reminderLabel = formatReminder(todo);
   const unselectedClassName = !todo.isSelected && UNSELECTED_TITLE_CLASS_NAME;
 
   const handlePress = () =>
@@ -318,13 +309,22 @@ function PlanReviewTodoItem({
               }
               isPrivate={isPrivateVisibility(todo.visibility)}
             />
-            <TodoScheduleSummary value={todo} size="e1" color="muted" />
+            <HStack gap={8} align="center" wrap="wrap">
+              <TodoRow.Priority priority={todo.priority} />
+              <TodoScheduleSummary value={todo} size="e1" color="muted" className="shrink" />
+              {reminderLabel != null && (
+                <Text size="e1" color="muted" className="shrink">
+                  {reminderLabel}
+                </Text>
+              )}
+            </HStack>
             {isDuplicate && (
               <HStack gap={4} align="center">
                 <InfoIcon
                   width={fontScaledSize(DUPLICATE_ICON_SIZE)}
                   height={fontScaledSize(DUPLICATE_ICON_SIZE)}
                   colorClassName="text-muted"
+                  faceColorClassName="text-accent-face-muted"
                 />
                 <Text size="e1" color="muted" className="shrink">
                   {t('plan.duplicate')}
@@ -344,7 +344,7 @@ function PlanReviewTodoItem({
           <EditIcon
             width={fontScaledSize(EDIT_ICON_SIZE)}
             height={fontScaledSize(EDIT_ICON_SIZE)}
-            colorClassName="text-accent-soft-foreground"
+            colorClassName="text-foreground"
           />
         </HStack>
         <PressableFeedback.Highlight className="rounded-3xl" />
@@ -353,40 +353,6 @@ function PlanReviewTodoItem({
   );
 }
 PlanReview.TodoItem = PlanReviewTodoItem;
-
-interface PlanReviewMemoItemProps {
-  value: PlanMemoFormValues;
-  onChange: (memo: PlanMemoFormValues) => void;
-}
-
-function PlanReviewMemoItem({ value: memo, onChange }: PlanReviewMemoItemProps) {
-  const { t } = useTranslation('voicePlan');
-  const label = memo.title === '' ? memo.content : memo.title;
-
-  return (
-    <HStack gap={SELECT_GAP} align="center">
-      <Checkbox
-        accessibilityLabel={t('plan.select', { title: label })}
-        hitSlop={SELECT_HIT_SLOP}
-        isSelected={memo.isSelected}
-        onSelectedChange={(isSelected) => onChange({ ...memo, isSelected })}
-      />
-      <VStack flex={1} gap={2} className="py-2">
-        <TodoRow.Label
-          isCompleted={false}
-          numberOfLines={1}
-          className={cn(!memo.isSelected && UNSELECTED_TITLE_CLASS_NAME)}
-        >
-          {label}
-        </TodoRow.Label>
-        <Text size="e1" color="muted">
-          {t('plan.memoCaption')}
-        </Text>
-      </VStack>
-    </HStack>
-  );
-}
-PlanReview.MemoItem = PlanReviewMemoItem;
 
 interface PlanTodoEditBottomSheetProps {
   todo: PlanTodoFormValues;
@@ -493,8 +459,8 @@ interface PlanTodoScheduleChipsProps {
   fallbackCategoryId: number;
 }
 
-// 계획에는 우선순위가 없고 하위 할 일은 제목 아래에 늘 보인다
-const PLAN_TODO_MORE_OPTIONS = ['time', 'repeat'] as const;
+// 하위 할 일은 제목 아래에 늘 보인다
+const PLAN_TODO_MORE_OPTIONS = ['time', 'repeat', 'priority'] as const;
 
 /** 할 일 작성과 같은 일정 칩. 계획 카드는 종일을 시각 null로, 정하지 않은 공개 범위·카테고리를 null로 둔다 */
 function PlanTodoScheduleChips({
@@ -509,6 +475,8 @@ function PlanTodoScheduleChips({
     isAllDay: value.scheduledTime == null,
     repeat: value.repeat,
     visibility: getVisibility(value.visibility),
+    priority: value.priority,
+    reminderMinutes: value.reminderMinutes,
     categoryId: getPlannedCategoryId(value.categoryId, fallbackCategoryId),
   };
 
@@ -534,6 +502,8 @@ function withScheduleChips(
     endDate: next.endDate,
     scheduledTime: TodoSchedulePolicy.findScheduledTime(next),
     repeat: next.repeat,
+    priority: next.priority ?? todo.priority,
+    reminderMinutes: next.reminderMinutes ?? null,
     visibility: next.visibility === previous.visibility ? todo.visibility : next.visibility,
     categoryId: next.categoryId === previous.categoryId ? todo.categoryId : next.categoryId,
   };

@@ -81,7 +81,8 @@ import { RecordButton, RecordButtonRow } from './record-button';
 import { VoiceNoteMarkControl } from './voice-note-mark-control';
 import { VoiceYarn } from './voice-yarn';
 
-const MARK_HINT_HEIGHT = 124;
+/** 처음 안내가 고양이 버튼 위로 나와 자막을 덮는 높이. 영어 세 줄까지 담는다 */
+const MARK_HINT_OVERLAP = 72;
 /** 이보다 낮은 화면(SE·가로 휴대폰)에서는 자막 자리를 남기려고 시계와 실을 줄인다 */
 const SHORT_WINDOW_HEIGHT = 700;
 const HERO_SIZE = {
@@ -252,7 +253,7 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
                 />
                 {hasHeard ? (
                   <RecordButton.Finish
-                    label={t('record.summarize')}
+                    label={t('record.finish')}
                     onPress={recorder.finish}
                     testID="voice-note-summarize"
                   />
@@ -410,9 +411,8 @@ function RecordClock({ state }: { state: VoiceCaptureState }) {
   const timeLeft = findRecordTimeLeft(elapsedMs, toLimitMs(maxSeconds));
   const status = match(state)
     .with({ status: 'paused' }, () => t('record.pausedTitle'))
-    .with({ status: 'failed' }, () => t('record.failedTitle'))
-    // 다 들은 뒤다. 더 들을 것처럼 남은 시간을 말하지 않는다
-    .with({ status: P.union('finalizing', 'captured') }, () => null)
+    // 멈춘 까닭은 아래 쪽지가 말하고, 다 들은 뒤에는 더 들을 것처럼 남은 시간을 말하지 않는다
+    .with({ status: P.union('failed', 'finalizing', 'captured') }, () => null)
     .otherwise(() =>
       match(timeLeft)
         .with(null, () => null)
@@ -471,7 +471,6 @@ function useHeroSize() {
 function RecordCaptions(
   props: Pick<ComponentProps<typeof SentenceCaptionList>, 'sentences' | 'interimText'>,
 ) {
-  const isCompact = useWindowSizeClass() === 'compact';
   const fontScaledSize = useFontScaledSize();
   const [isMarkHintPending] = useMyPendingCoachmark('voice-note-mark');
 
@@ -480,7 +479,7 @@ function RecordCaptions(
       {...props}
       isLive
       // 처음 안내가 조작 줄 위로 떠 자막 맨 아래를 덮는다. 방금 말한 문장이 그 위에 오게 한다
-      contentBottomInset={isCompact && isMarkHintPending ? fontScaledSize(MARK_HINT_HEIGHT) : 0}
+      contentBottomInset={isMarkHintPending ? fontScaledSize(MARK_HINT_OVERLAP) : 0}
       className="min-h-24 flex-1"
     />
   );
@@ -560,7 +559,7 @@ function EndButton({ hasHeard, onFinish, onClose, variant }: EndButtonProps) {
 
   return hasHeard ? (
     <Button variant={variant} onPress={onFinish} testID="voice-note-summarize">
-      {t('record.summarize')}
+      {t('record.finish')}
     </Button>
   ) : (
     <Button variant={variant} onPress={onClose} testID="voice-note-stopped-close">
@@ -747,6 +746,7 @@ function useRecordClose({
       title: t('record.leaveTitle'),
       description: isUnsaved ? t('record.leaveUnsavedDescription') : t('record.leaveDescription'),
       confirmLabel: t('record.leaveConfirm'),
+      confirmVariant: isUnsaved ? 'danger' : 'primary',
       cancelLabel: isUnsaved ? t('record.leaveUnsavedCancel') : t('record.leaveCancel'),
     });
     if (!isConfirmed) {

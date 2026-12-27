@@ -85,7 +85,7 @@ function TodoEditForm({ todo }: TodoEditFormProps) {
     const values = form.getValues();
     const next = await openRepeatPicker(
       { ...values, occurrenceDate: todo.occurrenceDate },
-      { onCloseStart: focusTitle },
+      { onFocusReturn: focusTitle },
     );
     if (next != null) {
       changeChosenFields({ ...values, ...TodoSchedulePolicy.withRepeat(values, next) });
@@ -110,7 +110,7 @@ function TodoEditForm({ todo }: TodoEditFormProps) {
       ),
       {
         // 고르면 이 창도 곧 닫힌다. 취소했을 때만 커서를 돌려 키보드가 튀어 오르지 않게 한다
-        onCloseStart: () => {
+        onFocusReturn: () => {
           if (!isPicked) {
             focusTitle();
           }
@@ -207,7 +207,7 @@ function TodoEditForm({ todo }: TodoEditFormProps) {
               value={{ ...value, occurrenceDate: todo.occurrenceDate }}
               rejectedField={findRejectedTodoField(updateTodo.error)}
               onChange={changeChosenFields}
-              onPickerCloseStart={focusTitle}
+              onFocusReturn={focusTitle}
               isSeriesOccurrence={TodoPolicy.isRecurringTodo(todo)}
               canChangeRepeat={canChangeRepeat}
             />

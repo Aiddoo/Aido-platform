@@ -1,4 +1,4 @@
-import { TODO_SEARCH_LIMITS, type TodoSearchSort } from '@aido/api/vocabulary';
+import { TODO_SEARCH_LIMITS } from '@aido/api/vocabulary';
 import { TodoRecentSearches } from '@src/features/planning/todo/components/todo-recent-searches';
 import { TodoSearchList } from '@src/features/planning/todo/components/todo-search-list';
 import {
@@ -8,6 +8,7 @@ import {
 } from '@src/features/planning/todo/domains/todo-search.model';
 import { useCancelOutdatedTodoSearches } from '@src/features/planning/todo/hooks/use-cancel-outdated-todo-searches';
 import { useTodoSearchHistory } from '@src/features/planning/todo/hooks/use-todo-search-history';
+import { useTodoSearchSort } from '@src/features/planning/todo/hooks/use-todo-search-params';
 import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useSearchQuery } from '@src/shared/hooks/use-search-query';
 import { useTranslation } from '@src/shared/i18n';
@@ -21,14 +22,14 @@ import {
   Text,
 } from '@src/shared/ui';
 import { Stack } from 'expo-router';
-import { Suspense, useRef, useState } from 'react';
+import { Suspense, useRef } from 'react';
 import type { SearchBarCommands } from 'react-native-screens';
 
 export default function TodoSearchScreen() {
   const { t } = useTranslation('todoSearch');
   const searchBarRef = useRef<SearchBarCommands>(null);
   const { query, settledQuery, changeQuery, submitQuery } = useSearchQuery();
-  const [sort, setSort] = useState<TodoSearchSort>('LATEST');
+  const [sort, setSort] = useTodoSearchSort();
   const dismissKeyboard = useDismissKeyboard();
   const [_terms, { addTerm }] = useTodoSearchHistory();
   const term = findTodoSearchTerm(settledQuery);

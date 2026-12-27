@@ -26,7 +26,7 @@ export function streakAfterAllCompleted(progress: StreakProgress, today: Tempora
   return isCompletedYesterday(progress, today) ? progress.currentStreak + 1 : 1;
 }
 
-/** 아직 저장하지 않은 오늘 완료까지 셈한 연속 완료와, 오늘 덜 끝내 끊길 위기인지 */
+/** 아직 저장하지 않은 오늘 완료까지 셈한 연속 완료와, 오늘 덜 끝내 끊길 위기인지. 저장된 수는 다시 다 끝낸 날에야 바뀌므로 어제를 놓쳤으면 0으로 읽는다 */
 export function computeEffectiveStreak(
   params: StreakProgress & {
     readonly todosCompleted: number;
@@ -37,6 +37,11 @@ export function computeEffectiveStreak(
   const { currentStreak, todosCompleted, todosTotal, today } = params;
   if (isAllCompleted(todosCompleted, todosTotal)) {
     return { streak: streakAfterAllCompleted(params, today), isAtRisk: false };
+  }
+  const isAlive =
+    isStreakCountedThrough(params.lastCompletedDate, today) || isCompletedYesterday(params, today);
+  if (!isAlive) {
+    return { streak: 0, isAtRisk: false };
   }
   return {
     streak: currentStreak,

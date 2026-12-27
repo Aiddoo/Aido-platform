@@ -10,7 +10,10 @@ import { useRefreshWhenTodoImportFinishes } from '@src/features/planning/todo-im
 import { useResumeTodoImportUpload } from '@src/features/planning/todo-import/hooks/use-resume-todo-import-upload';
 import { useRefreshNudgesOnNewDay } from '@src/features/social/nudge/hooks/use-refresh-nudges-on-new-day';
 import { classifyError, getErrorReportTags } from '@src/shared/errors';
+import { useIsHeaderInSideRail } from '@src/shared/hooks/use-is-header-in-side-rail';
 import { useTranslation } from '@src/shared/i18n';
+import { findFocusedRoute } from '@src/shared/navigation/find-focused-route';
+import { useAppTheme } from '@src/shared/providers/theme-provider';
 import {
   HStack,
   QueryErrorActions,
@@ -20,10 +23,11 @@ import {
   TextButton,
   useStackScreenOptions,
   VStack,
-  Button,
+  ErrorIllustration,
 } from '@src/shared/ui';
 import { useMutation, useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { type ErrorBoundaryProps, Stack } from 'expo-router';
+import { useNavigationState } from 'expo-router/react-navigation';
 import { useEffect } from 'react';
 import { useResolveClassNames } from 'uniwind';
 
@@ -73,6 +77,11 @@ export default function AppLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" />
+        {/* 시트 위에 링크로 열면 iOS가 화면을 모달로 띄운다. 머리를 화면이 그려진 뒤에 켜면 내용이 머리 밑으로 들어가 제목이 가린다 */}
+        <Stack.Screen
+          name="todo/[todoId]/index"
+          options={{ ...headerOptions, title: t('todo:detail.pageTitle') }}
+        />
         <Stack.Screen
           name="nudges/[nudgeId]"
           options={{ ...headerOptions, title: t('todo:interaction.detailTitle') }}
@@ -135,10 +144,38 @@ export default function AppLayout() {
           />
         </Stack.Protected>
       </Stack>
+      <FeedStatusBar />
       <TodoEventWatchers />
       <TodoImportWatchers />
       <NudgeWatcher />
     </>
+  );
+}
+
+function isSheetRoute(name: string): boolean {
+  return SHEET_ROUTES.some((sheetRoute) => sheetRoute === name);
+}
+
+/**
+ * 할 일 목록의 주황 머리 위에서만 상태 표시줄을 흰색으로 둔다. iOS는 네이티브 탭 안쪽 화면과 시트 route의 `statusBarStyle`을
+ * 묻지 않아, 이 그룹을 담은 바깥 화면에 정한다. 시트가 떠 있으면 시트 밑 화면을 본다.
+ * iPhone Duo의 옆 레일에서는 시계가 주황 머리보다 아래에 있어 다른 화면과 같다
+ */
+function FeedStatusBar() {
+  const { resolvedTheme } = useAppTheme();
+  const isHeaderInSideRail = useIsHeaderInSideRail();
+  const isFeedShown = useNavigationState(
+    (state) =>
+      findFocusedRoute(state, { isSkipped: ({ name }) => isSheetRoute(name) })?.name ===
+      'feed/index',
+  );
+
+  const isOnOrange = isFeedShown && !isHeaderInSideRail;
+
+  return (
+    <Stack.Screen
+      options={{ statusBarStyle: isOnOrange || resolvedTheme === 'dark' ? 'light' : 'dark' }}
+    />
   );
 }
 
@@ -201,13 +238,14 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <StyledSafeAreaView className="flex-1 bg-background">
       <Result
-        pose="disconnected"
+        icon={<ErrorIllustration />}
         title={t('errorBoundary.title')}
+        description={t('errorBoundary.description')}
         button={
-          <VStack gap={8}>
-            <Button isDisabled={logout.isPending} onPress={handleRetryPress}>
+          <VStack align="center" gap={12}>
+            <Result.Button isDisabled={logout.isPending} onPress={handleRetryPress}>
               {t('actions.retry')}
-            </Button>
+            </Result.Button>
             <HStack align="center" justify="center" gap={16}>
               {/* 이 화면이 그려지면 문의 화면을 가진 내비게이터가 내려가 있고 로그아웃 상태일 수도 있어 메일로 연다 */}
               <QueryErrorActions.Inquiry onPress={openSupportMail} />

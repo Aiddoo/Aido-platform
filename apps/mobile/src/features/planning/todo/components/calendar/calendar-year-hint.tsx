@@ -29,11 +29,6 @@ export function CalendarYearHint({ shouldShowHint = true }: CalendarYearHintProp
       dismissKey={view}
       shouldWaitUntilOnScreen
       isPassThrough
-      // 탭 위를 덮는 자리라 누름은 아래 탭이 받는다
-      pointerEvents="none"
-      className="absolute inset-0"
-    >
-      <CoachmarkPopover.Anchor />
-    </CoachmarkPopover>
+    />
   );
 }

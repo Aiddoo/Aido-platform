@@ -2,6 +2,8 @@ import { useClaimDeviceDataForUser } from '@src/bootstrap/hooks/use-claim-device
 import { useOrientationLock } from '@src/bootstrap/hooks/use-orientation-lock';
 import { useSyncUserIdentity } from '@src/bootstrap/hooks/use-sync-user-identity';
 import { useWidgetAppEntry } from '@src/bootstrap/hooks/use-widget-app-entry';
+import { invalidateOnNotificationReceived } from '@src/bootstrap/query/notification-received-invalidation';
+import type { AuthStatus } from '@src/core/session/auth-status';
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
 import { NOTIFICATION_ENTRY_HOLD_MAX_MS } from '@src/features/notification/constants/notification.constants';
 import { useAppEntrySegmentSync } from '@src/features/notification/hooks/use-app-entry-segment-sync';
@@ -16,7 +18,7 @@ import { type PaneDetailScreen, useScreenTracking } from '@src/shared/hooks/use-
 import { useBindSelectedTabPath } from '@src/shared/navigation/selected-tab-path';
 import { useAppTheme } from '@src/shared/providers/theme-provider';
 import type { ScreenName } from '@src/shared/utils/to-screen-name';
-import { useIsRestoring } from '@tanstack/react-query';
+import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -42,8 +44,8 @@ const SIGNED_OUT_SCREENS: ReadonlySet<ScreenName> = new Set([
   '/verify-email',
 ]);
 
-/** 로그인 첫 화면이 내리지 못해도 스플래시에 갇히지 않게 하는 상한 */
-const LOGIN_SPLASH_HOLD_MAX_MS = 3 * SECOND_MS;
+/** 첫 화면이 뜨지 못해도 스플래시에 갇히지 않게 하는 상한 */
+const FIRST_SCREEN_SPLASH_HOLD_MAX_MS = 3 * SECOND_MS;
 
 /** 넓은 화면(iPad·폴더블)에서 목록 옆 칸에 여는 상세. 좁은 화면의 상세 route 이름으로 세 두 화면 크기의 조회 수를 견줄 수 있다 */
 const PANE_DETAIL_SCREENS = [
@@ -74,8 +76,8 @@ export function AuthGateLayout() {
     '(app)': isAuthenticated,
     '(auth)': !isAuthenticated && !isLoading,
   };
-  // 세션 없이 복원이 끝나면 index를 한 번 더 거치지 않고 로그인 화면을 연다.
-  const afterLoading = routeGuards['(auth)'] ? '(auth)' : 'index';
+  // 세션 없이 복원이 끝나거나 로그아웃하면 빈 index를 거치지 않고 로그인 화면으로 바로 바꾼다
+  const signedOutTarget = routeGuards['(auth)'] ? '(auth)' : 'index';
   const guardedRoutes = new Set(
     Object.entries(routeGuards)
       .filter(([, isAllowed]) => !isAllowed)
@@ -105,15 +107,16 @@ export function AuthGateLayout() {
           contentStyle: { backgroundColor },
         }}
       >
-        <Stack.Screen name="index" />
+        {/* 바꿔 끼울 때는 떠나는 화면의 전환을 쓴다. 입구를 떠나는 페이드가 스플래시보다 늦게 끝나면 첫 화면이 희게 비친다 */}
+        <Stack.Screen name="index" options={{ animation: 'none' }} />
         {/* 초대 카드·코드 입력은 로그인 전에도 열린다. 로그인 뒤 다시 연 카드가 로그인 전 카드를 대신해 끝난 카드가 아래에 남지 않는다 */}
         <Stack.Screen name="invite" dangerouslySingular />
 
-        <Stack.Protected guard={routeGuards.loading} redirectTo={afterLoading}>
+        <Stack.Protected guard={routeGuards.loading} redirectTo={signedOutTarget}>
           <Stack.Screen name="loading" options={{ animation: 'none' }} />
         </Stack.Protected>
 
-        <Stack.Protected guard={routeGuards['(app)']} redirectTo="index">
+        <Stack.Protected guard={routeGuards['(app)']} redirectTo={signedOutTarget}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
 
@@ -122,7 +125,7 @@ export function AuthGateLayout() {
         </Stack.Protected>
       </Stack>
       <RouteWatchers guardedRoutes={guardedRoutes} />
-      {isSplashDone && <SplashHider isSignedOut={status === 'unauthenticated'} />}
+      {isSplashDone && <SplashHider status={status} />}
       <WindowWatchers />
       <SessionWatchers />
       <AppEntryWatchers />
@@ -147,19 +150,22 @@ function RouteWatchers({ guardedRoutes }: { guardedRoutes: ReadonlySet<string> }
 }
 
 /** 스플래시의 실타래가 그대로 이어져야 하는 로그인 첫 화면은 그릴 준비가 됐을 때 스스로 내린다(`LoginHero`의 `onReady`) */
-function SplashHider({ isSignedOut }: { isSignedOut: boolean }) {
+function SplashHider({ status }: { status: AuthStatus }) {
   const screenName = useScreenName();
-  const isLoginNext = isSignedOut && !SIGNED_OUT_SCREENS.has(screenName);
+  const isLoginNext = status === 'unauthenticated' && !SIGNED_OUT_SCREENS.has(screenName);
+  // 입구에서 내리면 다음 화면을 그리는 동안 빈 바탕이 보인다
+  const isLeavingEntry = status === 'authenticated' && ENTRY_REDIRECT_SCREENS.has(screenName);
+  const isFirstScreenPending = isLoginNext || isLeavingEntry;
 
   useEffect(() => {
-    if (isLoginNext) {
-      const timer = setTimeout(() => SplashScreen.hide(), LOGIN_SPLASH_HOLD_MAX_MS);
+    if (isFirstScreenPending) {
+      const timer = setTimeout(() => SplashScreen.hide(), FIRST_SCREEN_SPLASH_HOLD_MAX_MS);
       return () => clearTimeout(timer);
     }
     // 첫 화면이 그려진 다음 프레임에 내려야 앞 화면이 비치지 않는다
     const frameId = requestAnimationFrame(() => SplashScreen.hide());
     return () => cancelAnimationFrame(frameId);
-  }, [isLoginNext]);
+  }, [isFirstScreenPending]);
 
   return null;
 }
@@ -185,7 +191,10 @@ function SessionWatchers() {
 /** 푸시 응답은 목적지를 창 크기로 고르므로 창 크기도 구독한다. 레이아웃은 결과(entry)만 읽는다 */
 function AppEntryWatchers() {
   useInstallReferrerCapture();
-  usePushNotificationResponse();
+  const queryClient = useQueryClient();
+  usePushNotificationResponse({
+    invalidateByType: (type) => invalidateOnNotificationReceived(queryClient, type),
+  });
 
   return null;
 }

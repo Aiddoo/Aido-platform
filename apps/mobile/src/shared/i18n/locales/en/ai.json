@@ -31,11 +31,13 @@
       "peakHour": "You finished the most around {{hour}}",
       "hourCompletions": "{{hour}} · Finished {{count}}",
       "nextWeekTip": "Try this next week",
-      "nextMonthTip": "Try this next month"
+      "nextMonthTip": "Try this next month",
+      "subscribeTitle": "Get a report like this every week"
     },
     "coach": {
       "aiTitle": "AI coach",
-      "templateTitle": "Summary for this period"
+      "templateTitle": "Summary for this period",
+      "turnOn": "Add AI insights to my next report"
     },
     "statusBanner": {
       "nextToday": "Next report today at {{time}}",
@@ -51,10 +53,7 @@
     },
     "list": {
       "pastReports": "Past reports",
-      "premiumTitle": "AI reports",
       "freeTitle": "Your personal AI-powered report",
-      "premiumDescription": "We analyze your to-dos and turn them into reports",
-      "freeDescription": "Subscribe to Premium to get weekly and monthly AI reports",
       "subscribeCta": "Subscribe to get reports",
       "arrivalToday": "Your first {{type}} report arrives today",
       "arrivalInDays_one": "Your first {{type}} report arrives in {{count}} day",
@@ -77,10 +76,8 @@
     },
     "sample": {
       "title": "Sample report",
-      "badge": "Sample data",
-      "listDescription": "With Premium, reports from your own to-dos stack up like this every week and month",
-      "noticeTitle": "This is a sample report",
-      "noticeDescription": "Subscribe and we'll analyze your own to-dos like this every week and month",
+      "listDescription": "With Premium, your reports stack up like this every week and month",
+      "noticeDescription": "Subscribe and we’ll analyze your to-dos like this every week and month",
       "categories": {
         "work": "Work",
         "study": "Study",
@@ -124,8 +121,10 @@
       "description": "We'll send last week's to-dos to AI to make it",
       "creating": "Looking through your last week. This can take about a minute.",
       "create": "Make my first report",
-      "readyTitle": "Your first report is ready",
-      "open": "View my first report",
+      "upcomingTitle": "You can make it next week",
+      "upcomingDescription": "We'll use this week's to-dos",
+      "readyTitle": "Your first report is always here",
+      "open": "View report",
       "createFailed": "Couldn't make your first report",
       "statusFailed": "Couldn't check whether you can make your first report",
       "failure": {
@@ -214,7 +213,6 @@
     "agree": "Agree",
     "saveFailed": "Couldn't save your choice. Please try again.",
     "notice": {
-      "reports": "Agree to get AI reports",
       "suggestions": "Agree to get AI suggestions",
       "action": "Review"
     }

@@ -12,7 +12,6 @@ import {
   Spacing,
 } from '@src/shared/ui';
 import { Redirect, Stack } from 'expo-router';
-import { Chip } from 'heroui-native';
 import { Suspense } from 'react';
 import { match } from 'ts-pattern';
 
@@ -39,12 +38,6 @@ function SampleReportScreen() {
           <Spacing size={16} />
 
           <InlineAlert
-            image={
-              <Chip size="sm" variant="soft" color="accent" pointerEvents="none">
-                <Chip.Label>{t('report.sample.badge')}</Chip.Label>
-              </Chip>
-            }
-            title={t('report.sample.noticeTitle')}
             description={t('report.sample.noticeDescription')}
             testID="report-sample-notice"
           />

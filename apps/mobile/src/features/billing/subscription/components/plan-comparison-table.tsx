@@ -3,7 +3,7 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
-  CheckmarkIcon,
+  CheckIcon,
   HintPopoverContent,
   HStack,
   InfoIcon,
@@ -182,7 +182,7 @@ function PremiumOnlyRow({ feature }: { feature: PlanFeature }) {
 
   return (
     <HStack align="center" gap={8} className="min-h-11 py-2">
-      <CheckmarkIcon
+      <CheckIcon
         width={fontScaledSize(16)}
         height={fontScaledSize(16)}
         colorClassName="text-accent"
@@ -228,6 +228,7 @@ function Term({ feature }: { feature: PlanFeature }) {
               width={fontScaledSize(14)}
               height={fontScaledSize(14)}
               colorClassName="text-muted"
+              faceColorClassName="text-accent-face-muted"
             />
           </Text>
         </PressableFeedback>
@@ -255,7 +256,7 @@ function Cell({ value, isPremium = false }: { value: PlanValue; isPremium?: bool
             className="items-center justify-center rounded-full bg-accent"
             style={{ width: markSize, height: markSize }}
           >
-            <CheckmarkIcon
+            <CheckIcon
               width={fontScaledSize(12)}
               height={fontScaledSize(12)}
               colorClassName="text-accent-foreground"

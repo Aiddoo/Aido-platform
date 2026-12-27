@@ -1,33 +1,23 @@
 import type { WeatherCondition } from '@aido/api/vocabulary';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { createStyledIcon } from '@src/shared/ui';
-import { cn } from '@src/shared/utils/cn';
 import { round } from 'es-toolkit';
 import type { ComponentProps } from 'react';
 import Svg, { Path } from 'react-native-svg';
-import { match, P } from 'ts-pattern';
 import { useUniwind } from 'uniwind';
 
-import { ALERT_GLYPH_COLORS, SUN_COLORS } from '../constants/weather-colors.constants';
+import { getWeatherGlyph } from '../utils/weather-glyph.view-model';
 
 const StyledSvg = createStyledIcon(Svg);
 
-const SUNSET_ORANGE = '#FFB35C';
+const SUNSET_ORANGE = '#FF9A5C';
+const WARNING_COLORS = { triangle: '#FF6038', mark: '#FFFFFF' } as const;
 
-/** 그림의 색 칸. 하늘 위와 종이 위에서 같은 그림을 다른 색으로 칠한다 */
+/** 그림의 색 칸. 테마마다 다른 색으로 칠한다 */
 type GlyphInk = 'sun' | 'moon' | 'cloud' | 'rain' | 'snow';
 
-/** 하늘 위의 흰 면은 currentColor라 on-sky 토큰(colorClassName)을 따른다 */
-const SKY_INKS = {
-  sun: SUN_COLORS.yellow,
-  moon: '#F3EEDB',
-  cloud: 'currentColor',
-  rain: '#6CC0FF',
-  snow: 'currentColor',
-} as const satisfies Record<GlyphInk, string>;
-
-/** 흰 종이에서는 흰 구름이 보이지 않아 회청으로 칠한다 */
-const PAPER_INKS = {
+/** 흰 면에서는 흰 구름이 보이지 않아 회청으로 칠한다 */
+const GLYPH_INKS = {
   light: { sun: '#FF8A3D', moon: '#6F7F9B', cloud: '#93A3B5', rain: '#1F86E8', snow: '#5B9BD6' },
   dark: { sun: '#FF9A5C', moon: '#C9D3E6', cloud: '#B9C4D0', rain: '#6DB8FF', snow: '#CFE6FF' },
 } as const satisfies Record<'light' | 'dark', Record<GlyphInk, string>>;
@@ -170,8 +160,8 @@ const GLYPHS = {
   },
   warning: {
     color: [
-      { d: WARNING_TRIANGLE, fill: ALERT_GLYPH_COLORS.triangle },
-      { d: WARNING_MARK, stroke: ALERT_GLYPH_COLORS.mark, strokeWidth: 2.2 },
+      { d: WARNING_TRIANGLE, fill: WARNING_COLORS.triangle },
+      { d: WARNING_MARK, stroke: WARNING_COLORS.mark, strokeWidth: 2.2 },
     ],
     mono: `${WARNING_TRIANGLE}${WARNING_MARK}`,
   },
@@ -196,65 +186,12 @@ export type WeatherCardGlyph = keyof typeof CARD_GLYPHS;
 
 type GlyphName = keyof typeof GLYPHS;
 
-type ConditionIcon =
-  | 'clear'
-  | 'partlyCloudy'
-  | 'cloudy'
-  | 'fog'
-  | 'wind'
-  | 'rain'
-  | 'thunder'
-  | 'snow';
-
-const CONDITION_ICONS = {
-  CLEAR: 'clear',
-  MOSTLY_CLEAR: 'clear',
-  HOT: 'clear',
-  PARTLY_CLOUDY: 'partlyCloudy',
-  MOSTLY_CLOUDY: 'partlyCloudy',
-  CLOUDY: 'cloudy',
-  FRIGID: 'cloudy',
-  FOGGY: 'fog',
-  HAZY: 'fog',
-  WINDY: 'wind',
-  DRIZZLE: 'rain',
-  RAIN: 'rain',
-  HEAVY_RAIN: 'rain',
-  THUNDERSTORMS: 'thunder',
-  SLEET: 'snow',
-  SNOW: 'snow',
-  HEAVY_SNOW: 'snow',
-  HAIL: 'snow',
-} satisfies Record<WeatherCondition, ConditionIcon>;
-
-/** 밤에는 해 대신 달을 그린다. 구름 조금 낀 밤도 하늘이 대체로 열려 있어 달로 보여 준다. */
-function toGlyphName({
-  condition,
-  isDaylight,
-}: {
-  condition: WeatherCondition;
-  isDaylight: boolean;
-}): GlyphName {
-  return match([CONDITION_ICONS[condition], isDaylight] as const)
-    .with(['clear', true], () => 'sun' as const)
-    .with(['partlyCloudy', true], () => 'partlyCloudy' as const)
-    .with(['clear', false], ['partlyCloudy', false], () => 'moon' as const)
-    .with(
-      [P.union('cloudy', 'fog', 'wind', 'rain', 'thunder', 'snow'), P.boolean],
-      ([icon]) => icon,
-    )
-    .exhaustive();
-}
-
 /** color는 하늘 카드 위 채움형(기본), paper는 흰 종이와 시트 위 채움형, mono는 테마 표면 위 단색 선형이다. 색은 mono만 고른다 */
 type GlyphIconProps = Omit<
   ComponentProps<typeof StyledSvg>,
   'color' | 'viewBox' | 'children' | 'colorClassName'
 > &
-  (
-    | { variant?: 'color' | 'paper'; colorClassName?: never }
-    | { variant: 'mono'; colorClassName: string }
-  );
+  ({ variant?: 'color'; colorClassName?: never } | { variant: 'mono'; colorClassName: string });
 
 type WeatherIconProps = GlyphIconProps & {
   condition: WeatherCondition;
@@ -263,7 +200,7 @@ type WeatherIconProps = GlyphIconProps & {
 
 /** 상태 이름은 옆 글자가 읽어 주므로 보조 기술에서 숨기고, 움직임은 배경 장면이 맡아 정지 아이콘이다 */
 export function WeatherIcon({ condition, isDaylight, ...props }: WeatherIconProps) {
-  return <GlyphIcon glyph={GLYPHS[toGlyphName({ condition, isDaylight })]} {...props} />;
+  return <GlyphIcon glyph={GLYPHS[getWeatherGlyph({ condition, isDaylight })]} {...props} />;
 }
 
 type NamedGlyphIconProps = GlyphIconProps & {
@@ -289,7 +226,7 @@ interface CardIconProps extends Omit<
 function WeatherIconCard({
   glyph,
   size = CARD_ICON_SIZE,
-  colorClassName = 'text-on-sky/[0.62]',
+  colorClassName = 'text-muted',
   ...props
 }: CardIconProps) {
   const scaledSize = Math.round(size * useFontScaleRatio());
@@ -327,8 +264,7 @@ function GlyphIcon({
   ...props
 }: GlyphIconProps & { glyph: Glyph }) {
   const { theme } = useUniwind();
-  const inks: Readonly<Record<string, string>> =
-    variant === 'paper' ? PAPER_INKS[theme === 'dark' ? 'dark' : 'light'] : SKY_INKS;
+  const inks: Readonly<Record<string, string>> = GLYPH_INKS[theme === 'dark' ? 'dark' : 'light'];
   const paint = (color: string | undefined) => (color == null ? 'none' : (inks[color] ?? color));
 
   return (
@@ -337,8 +273,7 @@ function GlyphIcon({
       height={height}
       viewBox="0 0 24 24"
       fill="none"
-      // 단색은 부르는 쪽 색을 따르고, 색 그림의 흰 면은 하늘 위 흰색으로 고정한다
-      colorClassName={cn(colorClassName, variant !== 'mono' && 'text-on-sky/[0.96]')}
+      colorClassName={colorClassName}
       accessible={false}
       importantForAccessibility="no"
       {...props}

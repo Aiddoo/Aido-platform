@@ -1,27 +1,20 @@
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
 import { match, P } from 'ts-pattern';
 
+import type { AiMiss } from './ai-miss.model';
 import { type PlanReviewDraft, PlanReviewDraftPolicy } from './plan-review-draft.model';
-import { type PlannedAction, PlannedActionPolicy } from './planned-action.model';
-import type { QuickVoiceNextStep } from './quick-voice-draft.model';
+import { PlannedActionPolicy, type PlannedTodo } from './planned-action.model';
 import type { MicProblem } from './voice-capture.model';
+import type { SpokenKind } from './voice-transcript.model';
 import type { AddingProblem } from './voice.error';
 
 /** 듣기를 닫는 까닭. 모르면 나갈 곳을 고를 수 없다. 전화·Siri가 끼어든 것은 떠난 것과 같다 */
 export type ClosingReason = 'finished' | 'stopped' | 'left' | 'limit' | 'failed';
 
-/** 휴대폰이 할 일 하나로 읽지 못해 AI가 읽어야 하는 까닭 */
-export type AiReadingReason = 'several-todos' | 'unread-date';
-
-/** `spoken`은 하나로 읽은 말, `whole`은 여러 개로 들렸지만 그대로 하나로 적은 말, `plan`은 AI가 나눈 결과다 */
+/** `spoken`은 휴대폰이 하나로 읽은 말, `whole`은 나누지 않고 그대로 하나로 적은 말, `plan`은 AI가 정리한 결과다 */
 export type AddingOrigin = 'spoken' | 'whole' | 'plan';
 
-interface AskingAi {
-  text: string;
-  reason: AiReadingReason;
-}
-
-/** AI가 나눈 결과와 그것을 고르는 중인 값 */
+/** AI가 정리한 결과와 그것을 고르는 중인 값 */
 interface Review {
   plan: PlanReviewDraft;
   isCharged: boolean;
@@ -30,17 +23,9 @@ interface Review {
 /** 저장하러 보낸 그대로다. 다시 보낼 때 하나라도 달라지면 두 번 적힌다 */
 export interface Adding {
   origin: AddingOrigin;
-  actions: readonly PlannedAction[];
-  /** 나눈 결과를 고르던 자리. 한 줄로 적은 말은 null이다 */
+  actions: readonly PlannedTodo[];
+  /** AI가 정리한 결과. AI 없이 적은 말은 null이다 */
   review: Review | null;
-}
-
-interface SplitFailure {
-  isOffline: boolean;
-  /** 서버가 차감하지 않았다고 알렸거나 보내지 않았다 */
-  isFreeOfCharge: boolean;
-  /** 같은 말을 다시 보내면 될 수 있다 */
-  canRetry: boolean;
 }
 
 /** 고양이에게 말한 뒤 할 일이 될 때까지 한 번에 하나인 상태 */
@@ -52,14 +37,11 @@ export type QuickVoiceState =
   | { status: 'listening'; hasWords: boolean }
   | { status: 'closing'; reason: ClosingReason }
   | { status: 'reading'; text: string }
-  /** 사람이 답해야 이어진다 */
-  | {
-      status: 'asking-split' | 'asking-consent' | 'quota-used-up';
-      text: string;
-      reason: AiReadingReason;
-    }
-  | { status: 'splitting'; text: string; reason: AiReadingReason }
-  | { status: 'split-failed'; text: string; reason: AiReadingReason; failure: SplitFailure }
+  /** `isRenewal`은 이미 동의한 사람에게 바뀐 안내를 다시 알리는 것이다 */
+  | { status: 'asking-consent'; text: string; isRenewal: boolean }
+  | { status: 'splitting'; text: string }
+  /** AI도 휴대폰도 할 일로 읽지 못해 사람이 고른다 */
+  | { status: 'ai-missed'; text: string; kind: SpokenKind; miss: AiMiss }
   | { status: 'reviewing'; text: string; review: Review; hasRepeatLimit: boolean }
   | { status: 'adding'; text: string; adding: Adding }
   | { status: 'add-failed'; text: string; adding: Adding; problem: AddingProblem }
@@ -86,16 +68,15 @@ export type QuickVoiceEvent =
   | { type: 'close'; reason: ClosingReason }
   | { type: 'closed'; text: string; problem: MicProblem | null }
   | { type: 'finish-here' }
-  | { type: 'read'; step: Exclude<QuickVoiceNextStep, 'add'>; reason: AiReadingReason }
-  | { type: 'ask-consent' }
-  | { type: 'decline-consent' }
+  /** AI에 한 번에 보낼 수 있는 길이를 넘었다 */
+  | { type: 'exceed-length' }
+  | { type: 'ask-consent'; isRenewal: boolean }
   | { type: 'split' }
   | { type: 'planned'; review: Review }
-  | { type: 'split-failed'; failure: SplitFailure }
-  | { type: 'use-up-quota' }
-  | { type: 'add'; origin: Exclude<AddingOrigin, 'plan'>; actions: readonly PlannedAction[] }
+  | { type: 'miss-ai'; kind: SpokenKind; miss: AiMiss }
+  | { type: 'add'; origin: Exclude<AddingOrigin, 'plan'>; actions: readonly PlannedTodo[] }
   /** 고르는 동안 고친 카드까지 함께 온다 */
-  | { type: 'add-chosen'; plan: PlanReviewDraft; actions: readonly PlannedAction[] }
+  | { type: 'add-chosen'; plan: PlanReviewDraft; actions: readonly PlannedTodo[] }
   | { type: 'retry-add' }
   /** 반복이 한도에 걸렸다. 반복 없이 한 번만 적는다 */
   | { type: 'add-once' }
@@ -153,30 +134,11 @@ function toClosedState(
     .exhaustive();
 }
 
-function toReadState(
-  { text }: { text: string },
-  { step, reason }: Extract<QuickVoiceEvent, { type: 'read' }>,
-): QuickVoiceState {
-  return match(step)
-    .returnType<QuickVoiceState>()
-    .with('compose', () => RESTING)
-    .with('suggest-voice-note', () => ({ status: 'limit-reached', limit: 'length', text }))
-    .with('ask', () => ({ status: 'asking-split', text, reason }))
-    .with('ask-consent', () => ({ status: 'asking-consent', text, reason }))
-    .with('quota-used-up', () => ({ status: 'quota-used-up', text, reason }))
-    .with('split', () => ({ status: 'splitting', text, reason }))
-    .exhaustive();
-}
-
 function toPlannedState(
-  { text, reason }: AskingAi,
+  { text }: { text: string },
   { review }: Extract<QuickVoiceEvent, { type: 'planned' }>,
 ): QuickVoiceState {
   const { actions } = review.plan.form;
-  if (actions.length === 0) {
-    const failure = { isOffline: false, isFreeOfCharge: !review.isCharged, canRetry: true };
-    return { status: 'split-failed', text, reason, failure };
-  }
   // 이미 있는 할 일 하나만 찾았으면 또 적지 않고 보여 준다
   if (1 < actions.length || actions.some(({ isSelected }) => !isSelected)) {
     return { status: 'reviewing', text, review, hasRepeatLimit: false };
@@ -196,7 +158,16 @@ export const QuickVoicePolicy = {
         .returnType<QuickVoiceState>()
         .with(
           [
-            { status: P.union('resting', 'added', 'reopenable', 'mic-blocked', 'reviewing') },
+            {
+              status: P.union(
+                'resting',
+                'added',
+                'reopenable',
+                'mic-blocked',
+                'reviewing',
+                'ai-missed',
+              ),
+            },
             { type: 'ask-permission' },
           ],
           () => ({ status: 'asking-permission' }),
@@ -225,44 +196,29 @@ export const QuickVoicePolicy = {
           status: 'reading',
           text,
         }))
-        .with([{ status: 'reading' }, { type: 'read' }], ([current, read]) =>
-          toReadState(current, read),
+        .with([{ status: 'reading' }, { type: 'exceed-length' }], ([{ text }]) => ({
+          status: 'limit-reached',
+          limit: 'length',
+          text,
+        }))
+        .with(
+          [{ status: P.union('reading', 'splitting', 'ai-missed') }, { type: 'ask-consent' }],
+          ([{ text }, { isRenewal }]) => ({ status: 'asking-consent', text, isRenewal }),
         )
         .with(
-          [
-            { status: P.union('asking-split', 'splitting', 'split-failed', 'quota-used-up') },
-            { type: 'ask-consent' },
-          ],
-          ([{ text, reason }]) => ({ status: 'asking-consent', text, reason }),
-        )
-        .with(
-          [{ status: 'asking-consent' }, { type: 'decline-consent' }],
-          ([{ text, reason }]) => ({ status: 'asking-split', text, reason }),
-        )
-        .with(
-          [
-            { status: P.union('asking-split', 'asking-consent', 'quota-used-up', 'split-failed') },
-            { type: 'split' },
-          ],
-          ([{ text, reason }]) => ({ status: 'splitting', text, reason }),
+          [{ status: P.union('reading', 'asking-consent', 'ai-missed') }, { type: 'split' }],
+          ([{ text }]) => ({ status: 'splitting', text }),
         )
         .with([{ status: 'splitting' }, { type: 'planned' }], ([current, planned]) =>
           toPlannedState(current, planned),
         )
         .with(
-          [{ status: 'splitting' }, { type: 'split-failed' }],
-          ([{ text, reason }, { failure }]) => ({ status: 'split-failed', text, reason, failure }),
+          [{ status: P.union('reading', 'asking-consent', 'splitting') }, { type: 'miss-ai' }],
+          ([{ text }, { kind, miss }]) => ({ status: 'ai-missed', text, kind, miss }),
         )
         .with(
           [
-            { status: P.union('asking-split', 'asking-consent', 'splitting', 'split-failed') },
-            { type: 'use-up-quota' },
-          ],
-          ([{ text, reason }]) => ({ status: 'quota-used-up', text, reason }),
-        )
-        .with(
-          [
-            { status: P.union('reading', 'asking-split', 'quota-used-up', 'split-failed') },
+            { status: P.union('reading', 'asking-consent', 'splitting', 'ai-missed') },
             { type: 'add' },
           ],
           ([{ text }, { origin, actions }]) => ({
@@ -349,10 +305,8 @@ export const QuickVoicePolicy = {
           [
             {
               status: P.union(
-                'asking-split',
                 'asking-consent',
-                'quota-used-up',
-                'split-failed',
+                'ai-missed',
                 'limit-reached',
                 'reviewing',
                 'add-failed',
@@ -391,7 +345,8 @@ export const QuickVoicePolicy = {
       this.getAvailableAction(state) === 'listen' ||
       state.status === 'asking-permission' ||
       state.status === 'opening' ||
-      state.status === 'reviewing';
+      state.status === 'reviewing' ||
+      state.status === 'ai-missed';
     return isAboutToListen && place.isMyTodoList && place.isFrontmost && place.isAppInForeground;
   },
 

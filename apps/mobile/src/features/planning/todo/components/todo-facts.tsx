@@ -226,7 +226,7 @@ const FACT_ICON_SIZE = 16;
 
 function FactIcon({
   Icon,
-  colorClassName = 'text-muted',
+  colorClassName = 'text-foreground',
 }: {
   Icon: StyledIcon;
   colorClassName?: string;

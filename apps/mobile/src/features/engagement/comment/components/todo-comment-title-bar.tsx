@@ -12,8 +12,8 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  BlockedDuoIcon,
-  ReportDuoIcon,
+  BlockIcon,
+  ReportIcon,
   SettingsListGroup,
   STACK_MENU_ICON,
   HStack,
@@ -63,6 +63,7 @@ export function TodoCommentTitleBar() {
 function TodoCommentTitleBarStackHeader() {
   const screenOptions = useStackScreenOptions();
   const { t } = useTranslation(['common', 'moderation', 'todo', 'todoComment']);
+  const actions = useOwnTodoActions();
   const moderation = useTodoModerationActions();
   const { backAction, interceptBack } = useTodoCommentBack();
   // 작성기를 닫지 않았으면 화면의 기본 뒤로 가기에 맡긴다
@@ -99,6 +100,12 @@ function TodoCommentTitleBarStackHeader() {
         />
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button
+          hidden={!actions.isAvailable}
+          icon={STACK_MORE_ICON}
+          accessibilityLabel={t('todo:actions.more')}
+          onPress={actions.open}
+        />
         <Stack.Toolbar.Menu
           hidden={!moderation.isAvailable}
           icon={STACK_MORE_ICON}
@@ -125,16 +132,9 @@ TodoCommentTitleBar.StackHeader = TodoCommentTitleBarStackHeader;
 function TodoActionsButton() {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
-  const [todoId] = useTodoId();
-  const todayKey = useTodayKey();
-  const router = useRouter();
-  const push = useNavigationTap(router.push);
-  const { data: listDate } = useQuery({
-    ...useGetTodoDetailsQueryOptions({ todoId }),
-    select: createSelectOwnListDate(todayKey),
-  });
+  const actions = useOwnTodoActions();
 
-  if (listDate == null) {
+  if (!actions.isAvailable) {
     return null;
   }
 
@@ -149,14 +149,29 @@ function TodoActionsButton() {
       }
       className="size-11 rounded-full"
       accessibilityLabel={t('actions.more')}
-      onPress={() =>
-        push({
-          pathname: '/todo/[todoId]/actions',
-          params: { todoId, date: listDate },
-        })
-      }
+      onPress={actions.open}
     />
   );
+}
+
+function useOwnTodoActions() {
+  const [todoId] = useTodoId();
+  const todayKey = useTodayKey();
+  const router = useRouter();
+  const push = useNavigationTap(router.push);
+  const { data: listDate } = useQuery({
+    ...useGetTodoDetailsQueryOptions({ todoId }),
+    select: createSelectOwnListDate(todayKey),
+  });
+
+  if (listDate == null) {
+    return { isAvailable: false, open: noop } as const;
+  }
+
+  return {
+    isAvailable: true,
+    open: () => push({ pathname: '/todo/[todoId]/actions', params: { todoId, date: listDate } }),
+  } as const;
 }
 
 type ModerationAction = 'report' | 'block';
@@ -203,14 +218,14 @@ function ModerationBottomSheet({ onChange }: { onChange: (action: ModerationActi
   return (
     <SettingsListGroup className="-mx-4 bg-transparent py-0">
       <SettingsListGroup.Item
-        icon={<SettingsListGroup.Icon Icon={ReportDuoIcon} />}
+        icon={<SettingsListGroup.Icon Icon={ReportIcon} />}
         label={t('menu.report')}
         hasArrow={false}
         onPress={() => onChange('report')}
       />
       <SettingsListGroup.Separator />
       <SettingsListGroup.Item
-        icon={<SettingsListGroup.Icon Icon={BlockedDuoIcon} tone="danger" />}
+        icon={<SettingsListGroup.Icon Icon={BlockIcon} tone="danger" />}
         label={t('block.action')}
         tone="danger"
         hasArrow={false}

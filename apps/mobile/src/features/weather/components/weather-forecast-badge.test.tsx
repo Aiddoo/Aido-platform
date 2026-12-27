@@ -103,6 +103,27 @@ describe('WeatherForecastBadge', () => {
     },
   );
 
+  it('리포트를 받는 동안에도 날씨 화면으로 갈 배지가 있다', async () => {
+    // Given
+    const httpClient = createHttpClientStub();
+    httpClient.get.mockReturnValue(new Promise(() => undefined));
+
+    // When
+    await renderAppRoute(
+      {
+        _layout: () => <Stack screenOptions={{ headerShown: false, animation: 'none' }} />,
+        'feed/index': () => <WeatherForecastBadge />,
+      },
+      {
+        url: '/feed',
+        di: createTestDi({ ports: { httpClient, deviceLocation: createSeoulLocationStub() } }),
+      },
+    );
+
+    // Then
+    expect(await screen.findByRole('button', { name: '날씨' })).toBeOnTheScreen();
+  });
+
   it('리포트를 받지 못해도 날씨 화면으로 갈 배지를 남긴다', async () => {
     // When
     await renderBadge({

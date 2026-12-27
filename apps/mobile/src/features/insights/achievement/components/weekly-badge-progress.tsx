@@ -31,6 +31,7 @@ export function WeeklyBadgeProgress() {
     days: Object.values(completionsByDate ?? {}),
   });
   const { totalTodos, completedTodos } = progress;
+  const goalTodos = WeeklyProgressPolicy.getGoalTodos(progress);
   const daysLeft = WeeklyProgressPolicy.getDaysLeft(progress, todayKey);
 
   return (
@@ -68,9 +69,9 @@ export function WeeklyBadgeProgress() {
 
       {0 < totalTodos && (
         <HStack align="center" gap={12}>
-          <Meter value={completedTodos} maximum={totalTodos} size="md" className="flex-1" />
+          <Meter value={completedTodos} maximum={goalTodos} size="md" className="flex-1" />
           <Text size="b4" weight="semibold" color="muted" className="tabular-nums">
-            {t('thisWeek.ratio', { completed: completedTodos, total: totalTodos })}
+            {t('thisWeek.ratio', { completed: completedTodos, total: goalTodos })}
           </Text>
         </HStack>
       )}

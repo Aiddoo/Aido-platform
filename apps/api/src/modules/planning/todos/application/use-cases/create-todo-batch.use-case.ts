@@ -1,11 +1,8 @@
-import { ErrorCode } from "@aido/api/errors";
-
 import { TodoCategoryLockKeys } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
-import { isBusinessRejection } from "#api/shared/application/utils/business-rejection";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { TodoBatchReceipt } from "../../domain/todo-batch-receipt.vo.js";
@@ -89,8 +86,7 @@ export class CreateTodoBatchUseCase {
     const staged = await stageLines.execute(command);
     if (staged.kind === "rejected") {
       const { index, error } = staged;
-      const code = isBusinessRejection(error) ? error.errorCode : ErrorCode.SYS_0002;
-      throw todoBatchLineRejected(index, code, error);
+      throw todoBatchLineRejected(index, error.errorCode, error);
     }
     const { todoIds } = staged;
     const now = clock.now();

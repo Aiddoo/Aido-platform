@@ -102,11 +102,11 @@ export type AiReportListResponse = z.infer<typeof aiReportListResponseSchema>;
 export const firstReportSchema = z.object({
   state: z.enum(FIRST_REPORT_STATES).catch("USED").meta({
     description:
-      "무료 첫 리포트를 만들 수 있는지. AVAILABLE이면 POST /v1/ai/reports/first로 한 번 만들 수 있다",
+      "무료 첫 리포트를 만들 수 있는지. AVAILABLE이면 POST /v1/ai/reports/first로 한 번 만들 수 있고, NO_ACTIVITY는 지난주에 할 일이 없어 아직 만들 수 없다",
   }),
   reportId: z.int().positive().nullable().meta({
     description:
-      "요금제와 상관없이 열리는 첫 리포트. 계정의 가장 이른 리포트이고 AVAILABLE이면 null",
+      "요금제와 상관없이 열리는 첫 리포트. 계정의 가장 이른 리포트이고 USED가 아니면 null",
   }),
 });
 

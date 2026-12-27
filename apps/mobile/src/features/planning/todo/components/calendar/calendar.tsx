@@ -121,7 +121,6 @@ function CalendarError({ onRetry }: { onRetry: () => void }) {
   return (
     <QueryErrorFallback.Inline
       message={t('todo:calendar.loadFailed')}
-      messageProps={{ size: 'e1' }}
       reset={onRetry}
       className="py-1"
     />

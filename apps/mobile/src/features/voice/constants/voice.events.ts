@@ -64,7 +64,6 @@ declare module '@src/shared/analytics/event-map' {
     voice_plan_generated: {
       source: AnalyticsSource<VoicePlanAnalyticsSource>;
       todo_count: number;
-      memo_count: number;
       duplicate_count: number;
       /** 서버가 알려 준 차감 여부. 성공해도 false일 수 있다 */
       charged: boolean;
@@ -76,7 +75,6 @@ declare module '@src/shared/analytics/event-map' {
     voice_plan_applied: {
       source: AnalyticsSource<VoicePlanAnalyticsSource>;
       todo_count: number;
-      memo_count: number;
       skipped_count: number;
     };
   }

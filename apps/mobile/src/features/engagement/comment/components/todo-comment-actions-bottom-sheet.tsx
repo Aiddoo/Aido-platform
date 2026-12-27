@@ -1,13 +1,13 @@
 import { useTranslation } from '@src/shared/i18n';
 import {
-  BlockedDuoIcon,
-  DuplicateDuoIcon,
-  EditDuoIcon,
+  BlockIcon,
+  CopyIcon,
+  EditIcon,
   HStack,
-  ReportDuoIcon,
+  ReportIcon,
   SettingsListGroup,
   Text,
-  TrashDuoIcon,
+  TrashIcon,
   VStack,
 } from '@src/shared/ui';
 import type { NamedAccessibilityAction } from '@src/shared/utils/accessibility-actions';
@@ -51,7 +51,7 @@ export function TodoCommentActionsBottomSheet({
       <SettingsListGroup className="-mx-4 bg-transparent py-0">
         {edit != null && (
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={EditDuoIcon} />}
+            icon={<SettingsListGroup.Icon Icon={EditIcon} />}
             label={edit.label}
             hasArrow={false}
             testID="todo-comment-edit"
@@ -60,7 +60,7 @@ export function TodoCommentActionsBottomSheet({
         )}
         {copy != null && (
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={DuplicateDuoIcon} />}
+            icon={<SettingsListGroup.Icon Icon={CopyIcon} />}
             label={copy.label}
             hasArrow={false}
             testID="todo-comment-copy"
@@ -69,7 +69,7 @@ export function TodoCommentActionsBottomSheet({
         )}
         {report != null && (
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={ReportDuoIcon} />}
+            icon={<SettingsListGroup.Icon Icon={ReportIcon} />}
             label={report.label}
             hasArrow={false}
             testID="todo-comment-report"
@@ -79,7 +79,7 @@ export function TodoCommentActionsBottomSheet({
         {hasSafeActions && hasDangerActions && <SettingsListGroup.Separator />}
         {remove != null && (
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={TrashDuoIcon} tone="danger" />}
+            icon={<SettingsListGroup.Icon Icon={TrashIcon} tone="danger" />}
             label={remove.label}
             tone="danger"
             hasArrow={false}
@@ -89,7 +89,7 @@ export function TodoCommentActionsBottomSheet({
         )}
         {block != null && (
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={BlockedDuoIcon} tone="danger" />}
+            icon={<SettingsListGroup.Icon Icon={BlockIcon} tone="danger" />}
             label={block.label}
             tone="danger"
             hasArrow={false}

@@ -12,22 +12,22 @@ import {
   TODO_VISIBILITIES,
 } from "../../../vocabulary/todo.constants.js";
 
+export const todoPrioritySchema = z.enum(TODO_PRIORITIES);
+export const todoReminderMinutesSchema = z
+  .array(z.int().min(TODO_REMINDER_LIMITS.MIN_MINUTES).max(TODO_REMINDER_LIMITS.MAX_MINUTES))
+  .max(TODO_REMINDER_LIMITS.MAX_COUNT)
+  .refine((minutes) => new Set(minutes).size === minutes.length, {
+    error: "같은 알림 시간은 한 번만 선택할 수 있습니다",
+  });
+
 export const todoPreferenceFields = {
-  priority: z
-    .enum(TODO_PRIORITIES)
+  priority: todoPrioritySchema
     .optional()
     .meta({ description: "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)" }),
-  reminderMinutes: z
-    .array(z.int().min(TODO_REMINDER_LIMITS.MIN_MINUTES).max(TODO_REMINDER_LIMITS.MAX_MINUTES))
-    .max(TODO_REMINDER_LIMITS.MAX_COUNT)
-    .refine((minutes) => new Set(minutes).size === minutes.length, {
-      error: "같은 알림 시간은 한 번만 선택할 수 있습니다",
-    })
-    .nullish()
-    .meta({
-      description: "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
-      example: [30, 5],
-    }),
+  reminderMinutes: todoReminderMinutesSchema.nullish().meta({
+    description: "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+    example: [30, 5],
+  }),
 };
 export const todoVisibilitySchema = z.enum(TODO_VISIBILITIES);
 export const dayOfWeekSchema = z.enum(DAYS_OF_WEEK);

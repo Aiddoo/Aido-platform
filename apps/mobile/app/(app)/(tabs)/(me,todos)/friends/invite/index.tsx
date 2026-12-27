@@ -20,6 +20,7 @@ import {
   Spacing,
   StyledSafeAreaView,
   TintedRefreshControl,
+  FriendIllustration,
 } from '@src/shared/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
@@ -46,38 +47,40 @@ export default function MyInviteScreen() {
           }
         >
           <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
-            <ReadableContent className="px-4 pt-2 pb-5">
-              <Suspense fallback={<InviteOffer.Loading />}>
-                <InviteOffer />
-              </Suspense>
-
-              <Spacing size={12} />
-
-              <Suspense fallback={<InvitePawPrintBoard.Loading />}>
-                <InvitePawPrintBoard />
-              </Suspense>
-
-              <Spacing size={12} />
-
-              {/* 초대한 친구는 다른 조회라 실패해도 나머지를 지우지 않는다 */}
-              <QueryErrorBoundary fallback={InvitedFriendSummary.Error}>
-                <Suspense fallback={<InvitedFriendSummary.Loading />}>
-                  <InvitedFriendSummary />
+            <Box className="px-4 pt-2 pb-5">
+              <ReadableContent>
+                <Suspense fallback={<InviteOffer.Loading />}>
+                  <InviteOffer />
                 </Suspense>
-              </QueryErrorBoundary>
 
-              <Spacing size={12} />
+                <Spacing size={12} />
 
-              <Suspense fallback={<MyInviteCode.Loading />}>
-                <MyInviteCode />
-              </Suspense>
+                <Suspense fallback={<InvitePawPrintBoard.Loading />}>
+                  <InvitePawPrintBoard />
+                </Suspense>
 
-              <Spacing size={16} />
+                <Spacing size={12} />
 
-              <Suspense fallback={<InviteNotice.Loading />}>
-                <InviteNotice />
-              </Suspense>
-            </ReadableContent>
+                {/* 초대한 친구는 다른 조회라 실패해도 나머지를 지우지 않는다 */}
+                <QueryErrorBoundary fallback={InvitedFriendSummary.Error}>
+                  <Suspense fallback={<InvitedFriendSummary.Loading />}>
+                    <InvitedFriendSummary />
+                  </Suspense>
+                </QueryErrorBoundary>
+
+                <Spacing size={12} />
+
+                <Suspense fallback={<MyInviteCode.Loading />}>
+                  <MyInviteCode />
+                </Suspense>
+
+                <Spacing size={16} />
+
+                <Suspense fallback={<InviteNotice.Loading />}>
+                  <InviteNotice />
+                </Suspense>
+              </ReadableContent>
+            </Box>
           </StyledSafeAreaView>
         </ScrollView>
 
@@ -100,7 +103,7 @@ function MyInviteScreenError({ error, reset }: QueryErrorFallbackProps) {
       <>
         <Box flex={1}>
           <Result
-            pose="disconnected"
+            icon={<FriendIllustration />}
             title={t('myInvite.unavailable.title')}
             description={t('myInvite.unavailable.description')}
           />

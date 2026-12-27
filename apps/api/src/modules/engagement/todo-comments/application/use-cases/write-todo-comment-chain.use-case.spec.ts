@@ -128,13 +128,13 @@ describe("WriteTodoCommentChainUseCase — 댓글 작성과 멱등성", () => {
     });
   });
 
-  it("답글을 받는 사람이 할 일을 볼 수 없게 됐으면 제목을 알리지 않는다", async () => {
+  it("답글을 받는 사람이 할 일을 볼 수 없게 됐으면 알리지 않는다", async () => {
     // Given
     const comment = await fixture.addComment({ authorId: TODO_COMMENT_FIXTURE_FRIEND_ID });
     fixture.reader.revokeAccess(TODO_ID, TODO_COMMENT_FIXTURE_FRIEND_ID);
 
     // When
-    await createUseCase(fixture).execute({
+    const result = await createUseCase(fixture).execute({
       todoId: TODO_ID,
       authorId: TODO_COMMENT_FIXTURE_VIEWER_ID,
       parentId: comment.id.value,
@@ -142,10 +142,9 @@ describe("WriteTodoCommentChainUseCase — 댓글 작성과 멱등성", () => {
     });
 
     // Then
-    expect(fixture.notification.written[0]).toMatchObject({
-      recipientId: TODO_COMMENT_FIXTURE_FRIEND_ID,
-      todoTitle: null,
-    });
+    expect(result.comments).toHaveLength(1);
+    expect(fixture.notification.written).toEqual([]);
+    expect(fixture.logger.messages).toEqual([]);
   });
 
   it("묘비가 된 댓글의 답글에는 답할 수 있지만 지운 글에는 답하지 못한다", async () => {

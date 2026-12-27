@@ -8,24 +8,22 @@
     "NSCalendarsFullAccessUsageDescription": "고른 캘린더의 일정 제목·날짜·시간을 읽어 할 일로 만들어요. 캘린더는 바꾸지 않아요.",
     "NSCalendarsUsageDescription": "고른 캘린더의 일정 제목·날짜·시간을 읽어 할 일로 만들어요. 캘린더는 바꾸지 않아요.",
     "Localizable.strings": {
-      "오늘 할 일": "오늘 할 일",
-      "오늘의 할 일과 체크 여부를 홈 화면에서 바로 확인해요": "오늘의 할 일과 체크 여부를 홈 화면에서 바로 확인해요",
-      "달력": "달력",
-      "할 일을 다 한 날을 달력에서 봐요": "할 일을 다 한 날을 달력에서 봐요",
+      "Today's to-dos": "오늘 할 일",
+      "See what's left today and what's next": "남은 할 일과 다음 할 일을 봐요",
+      "Calendar": "달력",
+      "See the days you cleared this month": "이번 달에 다 한 날을 봐요",
+      "This year": "올해",
+      "See every day you cleared this year": "올해 다 한 날을 한눈에 봐요",
       "Hello": "반가워요",
-      "Sign in": "로그인하기"
+      "Open Aido": "앱 열기"
     }
   },
   "android": {
-    "widget_aidotodaysummary_label": "남은 할 일",
-    "widget_aidotodaysummary_description": "오늘 남은 할 일 수와 다음 할 일을 한눈에 봐요",
-    "widget_aidotodaylist_label": "오늘 할 일",
-    "widget_aidotodaylist_description": "오늘 남은 할 일을 홈 화면에서 봐요",
-    "widget_aidotodaylarge_label": "오늘 할 일 크게",
-    "widget_aidotodaylarge_description": "오늘 할 일을 시각 순서로 보고 바로 만들어요",
-    "widget_aidocalendar_label": "달력",
-    "widget_aidocalendar_description": "할 일을 다 한 날을 달력에서 봐요",
-    "widget_aidocalendarwide_label": "달력 넓게",
-    "widget_aidocalendarwide_description": "할 일을 다 한 날을 달력에서 봐요"
+    "aido_today_list_display_name": "오늘 할 일",
+    "aido_today_list_description": "남은 할 일과 다음 할 일을 봐요",
+    "aido_calendar_display_name": "달력",
+    "aido_calendar_description": "이번 달에 다 한 날을 봐요",
+    "aido_year_display_name": "올해",
+    "aido_year_description": "올해 다 한 날을 한눈에 봐요"
   }
 }

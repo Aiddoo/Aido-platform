@@ -169,7 +169,7 @@ export function CategoryCreateBottomSheet(props: CategoryCreateBottomSheetProps)
                   value={field.value}
                   onChange={field.onChange}
                   icon={preview.icon}
-                  onPickerCloseStart={() => form.setFocus('name')}
+                  onFocusReturn={() => form.setFocus('name')}
                 />
               )}
             />

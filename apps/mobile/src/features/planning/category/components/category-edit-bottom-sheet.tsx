@@ -104,6 +104,8 @@ function CategoryEditForm({ category, ...props }: CategoryEditFormProps) {
     categoryId: category.id,
   });
   const updateCategory = useMutation(useUpdateTodoCategoryMutationOptions());
+  // 저장 값을 캐시에 먼저 써서 `values`가 바뀌면 폼이 다시 맞춰지며 isSubmitting이 풀린다. 저장 상태는 mutation에서 읽는다
+  const isSaving = updateCategory.isPending || updateCategory.isSuccess;
 
   // 다시 받은 카테고리로 비교 기준을 맞춘다. 고치지 않은 칸은 새 값을 보이고 고치던 칸은 남는다
   const form = useForm({
@@ -152,16 +154,15 @@ function CategoryEditForm({ category, ...props }: CategoryEditFormProps) {
       {...props}
       isOpen={sheet.isOpen}
       onOpenChange={sheet.onOpenChange}
-      onOpenStart={() => form.setFocus('name')}
       footer={
         <FormState
           control={form.control}
-          render={({ isValid, isSubmitting }) => (
+          render={({ isValid }) => (
             <Button
               testID="category-edit-submit"
               isDisabled={!isValid}
               onPress={() => handleSavePress()}
-              isLoading={isSubmitting}
+              isLoading={isSaving}
             >
               {t('common:actions.save')}
             </Button>

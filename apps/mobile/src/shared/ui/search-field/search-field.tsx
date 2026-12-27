@@ -1,9 +1,13 @@
+import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import { SearchField as HeroSearchField } from 'heroui-native';
 import { type ComponentProps, useRef } from 'react';
 
+import { SearchIcon } from '../icon/icons';
 import { FIELD_COLOR_PROPS } from '../input/field-color-props';
 import { type FocusedFieldNode, useReportFocusedField } from '../input/focused-field';
+
+const SEARCH_ICON_SIZE = 18;
 
 interface SearchFieldProps extends Omit<
   ComponentProps<typeof HeroSearchField.Input>,
@@ -33,13 +37,20 @@ export function SearchField({
   ...props
 }: SearchFieldProps) {
   const { t } = useTranslation('common');
+  const fontScaledSize = useFontScaledSize();
   const fieldRef = useRef<FocusedFieldNode | null>(null);
   const reportFocusedField = useReportFocusedField(fieldRef);
 
   return (
     <HeroSearchField ref={fieldRef} value={value} onChange={onChange}>
       <HeroSearchField.Group>
-        <HeroSearchField.SearchIcon />
+        <HeroSearchField.SearchIcon>
+          <SearchIcon
+            width={fontScaledSize(SEARCH_ICON_SIZE)}
+            height={fontScaledSize(SEARCH_ICON_SIZE)}
+            colorClassName="text-foreground"
+          />
+        </HeroSearchField.SearchIcon>
         <HeroSearchField.Input
           // primary는 iOS 그림자와 Android elevation을 붙인다
           variant="secondary"

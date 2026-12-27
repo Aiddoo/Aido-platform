@@ -137,12 +137,17 @@ export class LikeTodoCommentUseCase {
       if (comment == null || comment.isDeleted() || like?.isNotificationPending() !== true) {
         return;
       }
+      const todoTitle = await accessReader.findAccessibleTodoTitle(todoId, comment.authorId);
+      // 받는 사람이 할 일을 볼 수 없게 됐으면 눌러도 열 수 없어 알리지 않는다
+      if (todoTitle == null) {
+        return;
+      }
       await notification.notifyCommentLiked({
         recipientId: comment.authorId,
         senderId: userId,
         senderName,
         todoId,
-        todoTitle: await accessReader.findAccessibleTodoTitle(todoId, comment.authorId),
+        todoTitle,
         commentId,
         threadRootId: comment.threadCommentId,
       });

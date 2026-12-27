@@ -15,7 +15,8 @@ import {
 
 // 초안만 담는 인스턴스로 분리해 로그아웃 시 다른 설정을 건드리지 않고 한 번에 비운다.
 const DRAFT_STORAGE_ID = 'aido.drafts.encrypted';
-const LEGACY_DRAFT_STORAGE_ID = 'aido.drafts';
+/** 1.19.0까지 암호화하지 않고 남긴 저장소. 초안과 Android 위젯의 할 일 제목이 들어 있어 지운다 */
+const LEGACY_PLAIN_STORAGE_IDS = ['aido.drafts', 'widget-storage'] as const;
 // 오프라인 복원용 조회 캐시. 초안과 같은 키를 쓰되 인스턴스를 나눠 초안 정리가 캐시를 건드리지 않게 한다.
 const QUERY_CACHE_STORAGE_ID = 'aido.query-cache.encrypted';
 const DRAFT_ENCRYPTION_KEY_STORAGE_KEY = DEVICE_SECURE_STORAGE_KEYS.DRAFT_ENCRYPTION_KEY;
@@ -102,9 +103,11 @@ function openEncryptedMmkv(id: string, key: string): EncryptedSyncStorage {
 }
 
 /** 암호화 전 평문 MMKV `aido.drafts`를 읽지 않고 지운다. 1.15.x 이하 설치가 0이 된 뒤 지운다(compatibility.md) */
-function deleteLegacyDrafts() {
-  if (existsMMKV(LEGACY_DRAFT_STORAGE_ID)) {
-    deleteMMKV(LEGACY_DRAFT_STORAGE_ID);
+function deleteLegacyPlainStorages() {
+  for (const id of LEGACY_PLAIN_STORAGE_IDS) {
+    if (existsMMKV(id)) {
+      deleteMMKV(id);
+    }
   }
 }
 
@@ -123,7 +126,7 @@ export async function openEncryptedStorage(
       deleteMMKV(QUERY_CACHE_STORAGE_ID);
     }
 
-    deleteLegacyDrafts();
+    deleteLegacyPlainStorages();
 
     return {
       draftStorage: openEncryptedMmkv(DRAFT_STORAGE_ID, key),

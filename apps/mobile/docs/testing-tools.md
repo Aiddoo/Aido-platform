@@ -19,7 +19,7 @@
 | `android-back.ts`                                                         | `givenAndroidBack()`: 화면을 그리기 전에 부른다. `press()`가 마지막 구독을 부르고 처리했는지 돌려준다. `subscribe`·`remove`로 건 횟수와 푼 횟수를 본다. `core.ts`가 아니라 직접 import한다 |
 | `date-key.ts`, `temporal-oracle.ts`                                       | `createDateKey('2026-11-24')`(없는 날이면 던진다), `temporalOracle`(Node 네이티브 Temporal로 날짜 계산의 정답을 낸다)                                                                      |
 | `window-dimensions.ts`, `window-layout.fixtures.ts`                       | `stubWindowDimensions(width)`, `createAppWindow`·`createPaneArea`·`DEVICE_WINDOW`·`IPAD_SIDEBAR_WIDTH`·`IPHONE_DUO_RAIL_WIDTH`(창·칸 배치 모델 fixture와 기기 창 크기)                     |
-| `device-widget-bridge.ts`, `ky-after-response-hook.ts`                    | `createDeviceWidgetBridge()`(운영 조립의 플랫폼 위젯 브리지), `runKyAfterResponseHook(hook, request, response)`(실제 ky로 afterResponse 훅 한 번)                                          |
+| `device-widget-bridge.ts`, `ky-after-response-hook.ts`                    | `createDeviceWidgetBridge()`(운영 조립의 위젯 브리지), `runKyAfterResponseHook(hook, request, response)`(실제 ky로 afterResponse 훅 한 번)                                                 |
 
 - 도구는 `function` 선언이고 `jest.Mocked<포트>`를 돌려준다. 메서드는 `mockMethod<Port['method']>(구현)`으로 포트에서 타입을 가져와, 포트가 바뀌면 기본값도 컴파일되지 않게 한다. 같은 일을 하는 도구를 따로 만들지 않는다. feature 전용 도구는 이유가 있을 때만 그 feature의 `__tests__`에 둔다.
 - **stub 기본값**은 정상 기기와 빈 데이터다(알림 허용, 클립보드 비어 있음, 요금제·구독 없음, 로그인 창 닫음). 값이 있어야 하는 메서드(`HttpClient`, `JsonFetcher`, 좌표)는 정하지 않고 부르면 `createXStub: get 응답을 정하지 않았습니다`처럼 이름을 대며 실패한다. 어긋난 기본값은 테스트가 반환된 `jest.fn`을 바꿔 준다. 포트를 넓히면 stub도 같은 커밋에서 넓힌다.

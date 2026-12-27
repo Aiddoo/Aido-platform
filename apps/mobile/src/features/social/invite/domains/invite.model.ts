@@ -19,6 +19,8 @@ export const inviteSchema = z.object({
 });
 export type Invite = z.infer<typeof inviteSchema>;
 
+type InviteProgress = 'total-cap-reached' | 'monthly-cap-reached' | 'not-started' | 'in-progress';
+
 function calculateRemainingInvites(qualifiedCount: number, targetCount: number) {
   return Math.max(targetCount - qualifiedCount, 0);
 }
@@ -65,23 +67,16 @@ export const InvitePolicy = {
   },
 
   // 진행 안내가 말할 상황(문구는 화면이 고른다). 상한은 서버의 premiumCapState를 따른다
-  getProgress(
-    invite: Invite,
-  ): 'total-cap-reached' | 'monthly-cap-reached' | 'not-started' | 'in-progress' {
+  getProgress(invite: Invite): InviteProgress {
     return match({
       premiumCapState: invite.premiumCapState,
       hasPawPrint: invite.qualifiedCount > 0,
     })
-      .with(
-        { premiumCapState: PREMIUM_CAP_STATE.TOTAL_REACHED },
-        () => 'total-cap-reached' as const,
-      )
-      .with(
-        { premiumCapState: PREMIUM_CAP_STATE.WINDOW_REACHED },
-        () => 'monthly-cap-reached' as const,
-      )
-      .with({ hasPawPrint: false }, () => 'not-started' as const)
-      .with({ hasPawPrint: true }, () => 'in-progress' as const)
+      .returnType<InviteProgress>()
+      .with({ premiumCapState: PREMIUM_CAP_STATE.TOTAL_REACHED }, () => 'total-cap-reached')
+      .with({ premiumCapState: PREMIUM_CAP_STATE.WINDOW_REACHED }, () => 'monthly-cap-reached')
+      .with({ hasPawPrint: false }, () => 'not-started')
+      .with({ hasPawPrint: true }, () => 'in-progress')
       .exhaustive();
   },
 

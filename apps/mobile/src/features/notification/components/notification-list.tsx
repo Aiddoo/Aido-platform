@@ -12,27 +12,27 @@ import { useWindowSizeClass } from '@src/shared/hooks/use-window-size-class';
 import { useTranslation } from '@src/shared/i18n';
 import { useLocalDate } from '@src/shared/providers/local-date-provider';
 import {
-  BadgeDuoIcon,
-  BellDuoIcon,
-  Button,
-  ChecklistDuoIcon,
-  CrownDuoIcon,
-  FriendsDuoIcon,
+  MedalIcon,
+  BellIcon,
+  ChecklistIcon,
+  CrownIcon,
+  FriendsIcon,
   HStack,
   InfiniteList,
   PILL_TABS_HEIGHT,
   QueryErrorBoundary,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
-  ReminderDuoIcon,
-  RepeatDuoIcon,
-  ReportDuoIcon,
+  ReminderIcon,
+  RepeatIcon,
+  ReportIcon,
   Result,
   type StyledIcon,
   Text,
   TextSkeleton,
-  VoiceDuoIcon,
-  WeatherDuoIcon,
+  MicIcon,
+  CloudSunIcon,
+  NotificationIllustration,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
 import { useQueryClient, useSuspenseInfiniteQuery, useMutation } from '@tanstack/react-query';
@@ -263,9 +263,10 @@ function NotificationListEmpty() {
 
   return (
     <Result
+      icon={<NotificationIllustration />}
       offsetTop={PILL_TABS_HEIGHT}
       title={t('list.empty')}
-      button={<Button onPress={() => navigate(href)}>{label}</Button>}
+      button={<Result.Button onPress={() => navigate(href)}>{label}</Result.Button>}
     />
   );
 }
@@ -273,38 +274,38 @@ NotificationList.Empty = NotificationListEmpty;
 
 /** 알림 종류의 그림. 서버가 종류를 더하면 여기서 정해야 빌드가 된다 */
 const KIND_ICONS = {
-  WEATHER_MORNING: WeatherDuoIcon,
-  WEATHER_EVENING: WeatherDuoIcon,
-  WEEKLY_REPORT: ReportDuoIcon,
-  MONTHLY_REPORT: ReportDuoIcon,
-  AI_SUGGESTION: RepeatDuoIcon,
-  DAILY_COMPLETE: BadgeDuoIcon,
-  FRIEND_COMPLETED: BadgeDuoIcon,
-  WEEKLY_ACHIEVEMENT: BadgeDuoIcon,
-  PREMIUM_GRANT_ENDING: CrownDuoIcon,
-  TODO_REMINDER: ChecklistDuoIcon,
-  TODO_SHARED: ChecklistDuoIcon,
-  WINBACK: ChecklistDuoIcon,
-  MORNING_REMINDER: ReminderDuoIcon,
-  EVENING_REMINDER: ReminderDuoIcon,
-  LUNCH_NUDGE: ReminderDuoIcon,
-  STREAK_AT_RISK: ReminderDuoIcon,
-  SYSTEM_NOTICE: BellDuoIcon,
-  ADMIN_BROADCAST: BellDuoIcon,
-  ADMIN_TARGETED: BellDuoIcon,
-  FOLLOW_NEW: FriendsDuoIcon,
-  FOLLOW_ACCEPTED: FriendsDuoIcon,
-  INVITE_JOINED: FriendsDuoIcon,
-  INVITE_REWARDED: FriendsDuoIcon,
-  INVITE_PROGRESS: FriendsDuoIcon,
-  INVITE_QUALIFY_REMINDER: FriendsDuoIcon,
-  NUDGE_RECEIVED: FriendsDuoIcon,
-  NUDGE_REPLIED: FriendsDuoIcon,
-  NUDGE_THANKED: FriendsDuoIcon,
-  NUDGE_SUGGEST: FriendsDuoIcon,
-  CHEER_RECEIVED: FriendsDuoIcon,
-  SOCIAL_DIGEST: FriendsDuoIcon,
-  VOICE_NOTE_DIGEST_READY: VoiceDuoIcon,
+  WEATHER_MORNING: CloudSunIcon,
+  WEATHER_EVENING: CloudSunIcon,
+  WEEKLY_REPORT: ReportIcon,
+  MONTHLY_REPORT: ReportIcon,
+  AI_SUGGESTION: RepeatIcon,
+  DAILY_COMPLETE: MedalIcon,
+  FRIEND_COMPLETED: MedalIcon,
+  WEEKLY_ACHIEVEMENT: MedalIcon,
+  PREMIUM_GRANT_ENDING: CrownIcon,
+  TODO_REMINDER: ChecklistIcon,
+  TODO_SHARED: ChecklistIcon,
+  WINBACK: ChecklistIcon,
+  MORNING_REMINDER: ReminderIcon,
+  EVENING_REMINDER: ReminderIcon,
+  LUNCH_NUDGE: ReminderIcon,
+  STREAK_AT_RISK: ReminderIcon,
+  SYSTEM_NOTICE: BellIcon,
+  ADMIN_BROADCAST: BellIcon,
+  ADMIN_TARGETED: BellIcon,
+  FOLLOW_NEW: FriendsIcon,
+  FOLLOW_ACCEPTED: FriendsIcon,
+  INVITE_JOINED: FriendsIcon,
+  INVITE_REWARDED: FriendsIcon,
+  INVITE_PROGRESS: FriendsIcon,
+  INVITE_QUALIFY_REMINDER: FriendsIcon,
+  NUDGE_RECEIVED: FriendsIcon,
+  NUDGE_REPLIED: FriendsIcon,
+  NUDGE_THANKED: FriendsIcon,
+  NUDGE_SUGGEST: FriendsIcon,
+  CHEER_RECEIVED: FriendsIcon,
+  SOCIAL_DIGEST: FriendsIcon,
+  VOICE_NOTE_DIGEST_READY: MicIcon,
 } as const satisfies Record<NotificationType, StyledIcon>;
 
 // 여는 곳이 창 크기로 갈린다. 창 크기는 네이티브 구독이라 행마다 읽지 않고 목록이 한 번 불러 넘긴다

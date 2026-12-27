@@ -5,7 +5,15 @@ import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context'
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, HStack, type StyledIcon, Text, TextSkeleton, VStack } from '@src/shared/ui';
+import {
+  Box,
+  HStack,
+  type StyledIcon,
+  Text,
+  TextSkeleton,
+  VStack,
+  WordWrapText,
+} from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { compact } from 'es-toolkit';
 import { type Href, Link } from 'expo-router';
@@ -71,9 +79,9 @@ export function NotificationListRow({
         </Box>
         <VStack flex={1} gap={2}>
           <HStack align="baseline" gap={10}>
-            <Text size="b2" weight={isUnread ? 'bold' : 'medium'} className="flex-1">
+            <WordWrapText size="b2" weight={isUnread ? 'bold' : 'medium'} className="flex-1">
               {title}
-            </Text>
+            </WordWrapText>
             <Text size="b4" color="muted">
               {timeLabel}
             </Text>

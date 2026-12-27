@@ -1,0 +1,14 @@
+diff --git a/android/src/main/java/expo/modules/notifications/permissions/NotificationPermissionsModule.kt b/android/src/main/java/expo/modules/notifications/permissions/NotificationPermissionsModule.kt
+index 9508ebc173f9ac9793d78886e91568a2aaa5112e..0c3946104b14192fa1573120426b4b7506d7be64 100644
+--- a/android/src/main/java/expo/modules/notifications/permissions/NotificationPermissionsModule.kt
++++ b/android/src/main/java/expo/modules/notifications/permissions/NotificationPermissionsModule.kt
+@@ -130,7 +130,8 @@ class NotificationPermissionsModule : Module() {
+         val canAskAgain = permissionsMap.all { (_, response) -> response.canAskAgain }
+         val status = when {
+           areAllDenied -> PermissionsStatus.DENIED.status
+-          !areEnabled -> PermissionsStatus.DENIED.status
++          // Notifications are also off before the first request, so off means denied only after a grant.
++          areAllGranted && !areEnabled -> PermissionsStatus.DENIED.status
+           areAllGranted -> PermissionsStatus.GRANTED.status
+           else -> PermissionsStatus.UNDETERMINED.status
+         }

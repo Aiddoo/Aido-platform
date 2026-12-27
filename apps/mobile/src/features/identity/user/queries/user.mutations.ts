@@ -7,7 +7,7 @@ import { mutationOptions, type QueryClient, useQueryClient } from '@tanstack/rea
 import { type UpdateProfileResult } from '../domains/user.model';
 import { PROFILE_FIELDS, type ProfileChange } from '../schemas/update-profile-request.schema';
 import {
-  cancelMe,
+  beginProfileWrite,
   getCachedMe,
   invalidateMe,
   settleProfileWrite,
@@ -43,8 +43,7 @@ export function useUpdateProfileMutationOptions() {
       return unwrap(result);
     },
     onMutate: async (input) => {
-      const startedWithOthers = !isLastMutation(queryClient, USER_MUTATION_KEYS.updateProfile());
-      await cancelMe(queryClient);
+      const needsRefetch = await beginProfileWrite(queryClient);
       const previousData = getCachedMe(queryClient);
       updateMeInCache(queryClient, (me) => ({
         ...me,
@@ -52,14 +51,14 @@ export function useUpdateProfileMutationOptions() {
         // oxlint-disable-next-line aido/no-strict-nullish -- profileImage null은 사진 지우기다
         ...(input.profileImage !== undefined && { profileImage: input.profileImage }),
       }));
-      return { previousData, startedWithOthers };
+      return { previousData, needsRefetch };
     },
-    onSuccess: (data, input, { startedWithOthers }) => {
+    onSuccess: (data, input, { needsRefetch }) => {
       for (const field of PROFILE_FIELDS.filter((name) => name in input)) {
         trackEvent('profile_edited', { field });
       }
       settleProfileWrite(queryClient, {
-        startedWithOthers,
+        needsRefetch,
         writeResponse: () => writeChangedProfileFields(queryClient, input, data),
       });
     },

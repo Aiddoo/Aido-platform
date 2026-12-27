@@ -2,12 +2,15 @@ import { z } from "zod";
 
 import { ACTION_PLAN_LIMITS } from "../../../vocabulary/ai.constants.js";
 import { ACTION_PLAN_SOURCES } from "../../../vocabulary/voice.constants.js";
+import { todoPreferenceFields } from "../../todo/v1/todo.common.js";
 import { plannedMemoActionSchema, plannedTodoFields } from "./action-plan.common.js";
 
 /** 저장할 때는 카테고리가 정해져 있어야 한다. 앱이 AI가 고르지 못한 할 일에 현재 카테고리를 넣어 보낸다. */
 const applyTodoActionSchema = z
   .object({
     ...plannedTodoFields,
+    // 1.19.0까지는 보내지 않는다. 기본값을 채우면 배포 전에 받은 요청의 지문과 달라져 재전송이 거절된다
+    ...todoPreferenceFields,
     categoryId: z.int().positive().meta({ description: "저장할 카테고리 id" }),
   })
   .refine((todo) => todo.repeat == null || todo.endDate == null, {

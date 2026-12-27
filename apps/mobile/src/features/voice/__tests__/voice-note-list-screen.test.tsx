@@ -1,4 +1,9 @@
 import '@src/shared/i18n/init';
+import {
+  createEntitlementSnapshot,
+  ENTITLEMENT_NOW,
+} from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
+import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
 import { toInstant } from '@src/shared/date/instant';
@@ -11,6 +16,7 @@ import {
   createVoiceNoteStorageFake,
 } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
+import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
@@ -26,7 +32,13 @@ const ACCOUNT_ID = 'user-1';
 
 async function renderDraftList(
   notes: ReturnType<typeof createSpokenVoiceNote>[],
-  { isStorageOpen = true }: { isStorageOpen?: boolean } = {},
+  {
+    isStorageOpen = true,
+    entitlements = createEntitlementSnapshot(),
+  }: {
+    isStorageOpen?: boolean;
+    entitlements?: ReturnType<typeof createEntitlementSnapshot>;
+  } = {},
 ) {
   const httpClient = createHttpClientStub();
   httpClient.get.mockReturnValue(new Promise(() => undefined));
@@ -34,6 +46,7 @@ async function renderDraftList(
     defaultOptions: { queries: { staleTime: Infinity } },
   });
   queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser({ id: ACCOUNT_ID }));
+  queryClient.setQueryData(ENTITLEMENT_QUERY_KEYS.snapshot(), entitlements);
   const analytics = createAnalyticsStub();
   const voice = createVoiceNoteStorageFake();
   const di = createTestDi({
@@ -77,6 +90,27 @@ const DIGESTED = createSpokenVoiceNote({
 });
 
 describe('VoiceNoteListScreen', () => {
+  describe('녹음 시작', () => {
+    setupFakeTimersPerTest({ now: ENTITLEMENT_NOW });
+
+    it('무료는 누르기 전에 이번 달 남은 횟수와 한 번에 녹음할 길이를 본다', async () => {
+      // When
+      await renderDraftList([], { entitlements: createEntitlementSnapshot({ tier: 'FREE' }) });
+
+      // Then
+      expect(await screen.findByText('이번 달 3번 남음 · 한 번에 3분')).toBeOnTheScreen();
+    });
+
+    it('프리미엄에는 남은 횟수를 적지 않는다', async () => {
+      // When
+      await renderDraftList([], { entitlements: createEntitlementSnapshot({ tier: 'PREMIUM' }) });
+
+      // Then
+      expect(await screen.findByTestId('voice-note-list-record')).toBeOnTheScreen();
+      expect(screen.queryByTestId('voice-note-allowance')).toBeNull();
+    });
+  });
+
   describe('녹음 목록', () => {
     it('기기에 남은 초안을 보여 주고 정리 전인 녹음만 정리 전이라고 표시한다', async () => {
       // When

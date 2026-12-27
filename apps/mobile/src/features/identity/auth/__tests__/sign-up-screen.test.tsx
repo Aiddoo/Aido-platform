@@ -19,6 +19,7 @@ import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, useIsFocused } from 'expo-router';
+import { KeyboardController } from 'react-native-keyboard-controller';
 
 import SignUpScreen from '../../../../../app/(auth)/sign-up';
 import { createLoginEmailHandoffStore } from '../stores/login-email-handoff.store';
@@ -100,7 +101,7 @@ async function openTermsSheet() {
 }
 
 async function agreeAll() {
-  await fireEvent.press(screen.getByText('모두 동의'));
+  await fireEvent.press(screen.getByText('모두 동의 (선택 포함)'));
   await waitFor(() => expect(screen.getByRole('button', { name: START })).toBeEnabled());
 }
 
@@ -527,6 +528,31 @@ describe('SignUpScreen', () => {
         expect(authSessionStore.getSnapshot().status).toBe('unauthenticated');
       },
     );
+
+    it('틀린 코드에서는 키보드를 두고 맞히면 내린다', async () => {
+      // Given
+      await renderSignUp(httpClient);
+      await goToVerificationStep(httpClient);
+      const rejected = createAuthApiError({
+        code: 'EMAIL_0504',
+        status: 400,
+        message: '인증 코드가 올바르지 않아요',
+      });
+      httpClient.post.mockImplementation(respondByPath({ [VERIFY_PATH]: fail(rejected) }));
+      jest.mocked(KeyboardController.dismiss).mockClear();
+      await typeVerificationCode(CODE);
+      await screen.findByText('인증 코드가 올바르지 않아요');
+      expect(KeyboardController.dismiss).not.toHaveBeenCalled();
+      httpClient.post.mockImplementation(
+        respondByPath({ [VERIFY_PATH]: ok(createAuthTokensDto()) }),
+      );
+
+      // When
+      await typeVerificationCode(CODE);
+
+      // Then
+      await waitFor(() => expect(KeyboardController.dismiss).toHaveBeenCalledTimes(1));
+    });
 
     it('코드를 다시 보내면 가입한 주소로 요청하고 알린 뒤 1분 동안 다시 보낼 수 없다', async () => {
       // Given

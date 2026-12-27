@@ -1,4 +1,4 @@
-import { ACTION_PLAN_LIMITS } from "@aido/api/vocabulary";
+import { ACTION_PLAN_LIMITS, type TodoPriority } from "@aido/api/vocabulary";
 
 import { AggregateRoot } from "#api/shared/domain/model/aggregate-root";
 
@@ -17,6 +17,9 @@ interface ActionPlanTodo {
   readonly scheduledTime: string | null;
   readonly repeat: TodoRepeatRule | null;
   readonly visibility: PlannedVisibility | null;
+  readonly priority: TodoPriority;
+  /** 종일이면 울릴 때가 없어 null이다 */
+  readonly reminderMinutes: number[] | null;
   readonly items: readonly string[];
   readonly duplicateOfTodoId: number | null;
 }
@@ -34,7 +37,7 @@ type CreateActionPlanDraftParams = ActionPlanDraftProps;
 
 /**
  * 말·글에서 만든 실행 계획 한 건. 저장하지 않고 사용자가 확인한 행동만 적용 API로 받는다.
- * 할 일은 계획 상한 이하이고, 반복 할 일은 기간(endDate)을 쓰지 않는다(생성 포트가 함께 받으면 거절한다).
+ * 할 일은 계획 상한 이하이고, 반복 할 일은 기간(endDate)을, 종일 할 일은 알림(reminderMinutes)을 쓰지 않는다.
  */
 export class ActionPlanDraft extends AggregateRoot<null, ActionPlanDraftProps> {
   static create(params: CreateActionPlanDraftParams): ActionPlanDraft {
@@ -49,6 +52,7 @@ export class ActionPlanDraft extends AggregateRoot<null, ActionPlanDraftProps> {
       todos: todos.map((todo) => ({
         ...todo,
         endDate: todo.repeat == null ? todo.endDate : null,
+        reminderMinutes: todo.scheduledTime == null ? null : todo.reminderMinutes,
       })),
       memo,
       omittedTodoCount,

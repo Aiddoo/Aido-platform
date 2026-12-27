@@ -1,12 +1,12 @@
 import { z } from 'zod';
 
-import type { PlanReviewDraft } from '../domains/plan-review-draft.model';
+import type { SavedPlanReviewDraft } from '../domains/plan-review-draft.model';
 import { voiceNoteSchema } from '../domains/voice-note.model';
-import { storedPlanReviewDraftSchema } from './plan-review-form.schema';
+import { savedVoiceNotePlanDraftSchema } from './plan-review-form.schema';
 
 // 고친 카드를 통째로 읽지 못하면 글자와 요약은 살리고 이 칸만 비워 화면이 알리게 한다
-const storedPlanDraftSchema = z.codec(z.unknown(), z.custom<PlanReviewDraft | null>(), {
-  decode: (raw) => storedPlanReviewDraftSchema.safeParse(raw).data ?? null,
+const storedPlanDraftSchema = z.codec(z.unknown(), z.custom<SavedPlanReviewDraft | null>(), {
+  decode: (raw) => savedVoiceNotePlanDraftSchema.safeParse(raw).data ?? null,
   encode: (draft) => draft,
 });
 

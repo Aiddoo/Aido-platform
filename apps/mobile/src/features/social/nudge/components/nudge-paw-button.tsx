@@ -11,8 +11,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-const PAW_ICON_SIZE = 22;
-const CHECK_ICON_SIZE = 11;
+const PAW_ICON_SIZE = 16;
+const CHECK_ICON_SIZE = 10;
 
 const TAP_SPRING = { mass: 1, stiffness: 520, damping: 20 } as const;
 /** 발이 가장 깊이 내려온 모습 */
@@ -51,7 +51,7 @@ const TAP_ENTERING = {
 } as const satisfies Record<EffectLevel, typeof tapEntering | undefined>;
 
 interface NudgePawButtonProps extends Omit<ComponentProps<typeof IconButton>, 'icon'> {
-  /** 이미 보냈으면 옅은 발바닥에 체크가 붙는다 */
+  /** 이미 보냈으면 색이 빠진 발바닥에 체크가 붙는다 */
   isSent?: boolean;
 }
 
@@ -73,14 +73,18 @@ export function NudgePawButton({ isSent = false, isDisabled, ...props }: NudgePa
           <Animated.View
             key={isSent ? 'sent' : 'ready'}
             entering={isSent ? TAP_ENTERING[effectLevel] : undefined}
+            className={cn(
+              'size-7 items-center justify-center rounded-full bg-accent-soft',
+              isFaint && 'bg-default',
+            )}
           >
             <PawIcon
               width={pawSize}
               height={pawSize}
-              colorClassName={cn('text-accent', isFaint && 'text-outline')}
+              colorClassName={cn('text-accent-soft-foreground', isFaint && 'text-muted')}
             />
             {isSent && (
-              <Box className="absolute -right-1.5 -bottom-1 rounded-full bg-background p-px">
+              <Box className="absolute -right-1 -bottom-1 rounded-full bg-background p-px">
                 <CheckIcon
                   width={fontScaledSize(CHECK_ICON_SIZE)}
                   height={fontScaledSize(CHECK_ICON_SIZE)}

@@ -175,7 +175,7 @@ async function setup({
   const initialUrl =
     systemUrl == null
       ? (url ?? '/')
-      : NativeIntent.redirectSystemPath({ path: systemUrl, initial: true });
+      : String(NativeIntent.redirectSystemPath({ path: systemUrl, initial: true }));
   // Metro는 route 파일을 경로 순으로 올리고, 탭이 정해지지 않은 링크가 고르는 그룹이 이 순서를 따른다. 같은 순서로 올린다
   const route = await renderAppRoute(
     Object.fromEntries(Object.entries(routes).sort(([a], [b]) => (a < b ? -1 : 1))),

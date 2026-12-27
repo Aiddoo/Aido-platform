@@ -310,7 +310,14 @@ function Stat({ label, value }: StatProps) {
       <Text size="e1" color="muted">
         {label}
       </Text>
-      <Text size="b2" weight="bold">
+      <Text
+        size="b2"
+        weight="bold"
+        align="center"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+      >
         {value}
       </Text>
     </VStack>

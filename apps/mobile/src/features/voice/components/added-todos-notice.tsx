@@ -1,3 +1,4 @@
+import { useFormatChosenReminder } from '@src/features/planning/todo/hooks/use-format-chosen-reminder';
 import { useFormatSpokenSchedule } from '@src/features/planning/todo/hooks/use-format-spoken-schedule';
 import { useTranslation } from '@src/shared/i18n';
 import { HStack, useAppToast } from '@src/shared/ui';
@@ -55,6 +56,7 @@ AddedTodosNotice.Toast = AddedTodosNoticeToast;
 
 function useAddedTodosLabel({ origin, todos }: AddedTodos): string {
   const formatSchedule = useFormatSpokenSchedule();
+  const formatReminder = useFormatChosenReminder();
 
-  return formatAddedTodos({ origin, todos }, { formatSchedule });
+  return formatAddedTodos({ origin, todos }, { formatSchedule, formatReminder });
 }

@@ -1,27 +1,22 @@
 {
   "plan": {
     "title": "할 일 {{count}}개로 나눴어요",
-    "titleMemoOnly": "메모로 정리했어요",
     "titleAlreadyAdded": "이미 있는 할 일이에요",
     "guide": {
       "label": "체크한 것만 추가돼요",
       "title": "추가하기 전에 고를 수 있어요",
-      "description": "추가할 것만 체크해주세요. 할 일을 누르면 제목·날짜·시간·반복을 고칠 수 있어요.",
+      "description": "추가할 것만 체크해주세요. 할 일을 누르면 고칠 수 있어요.",
       "note": "아래 버튼을 누르기 전에는 저장되지 않아요"
     },
     "omitted": "할 일 {{count}}개는 여기에 담지 못했어요.",
     "duplicate": "이미 있어요",
     "select": "{{title}} 추가하기",
     "editHint": "이 할 일을 고쳐요",
-    "memoCaption": "메모로 저장해요",
     "apply": "할 일 {{count}}개 추가",
-    "applyNothing": "할 일 추가",
-    "applyMemo": "메모 저장"
+    "applyNothing": "할 일 추가"
   },
   "applied": {
-    "todos": "할 일 {{count}}개를 추가했어요",
-    "todosAndMemo": "할 일 {{count}}개와 메모를 저장했어요",
-    "memo": "메모를 저장했어요"
+    "todos": "할 일 {{count}}개를 추가했어요"
   },
   "edit": {
     "confirm": "확인",
@@ -63,10 +58,6 @@
     "key-conflict": {
       "title": "내용이 바뀌었어요",
       "description": "한 번 더 누르면 지금 내용으로 저장해요."
-    },
-    "memo-limit": {
-      "title": "메모를 더 추가할 수 없어요",
-      "description": "메모 카드를 빼면 할 일은 저장할 수 있어요."
     }
   }
 }

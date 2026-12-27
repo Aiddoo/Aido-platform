@@ -1,4 +1,5 @@
 import { ACTION_PLAN_LIMITS } from '@aido/api/vocabulary';
+import { createTodoCategory } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { createDateKey } from '@src/testing/date-key';
 
 import { createPlannedMemo, createPlannedTodo } from '../__tests__/voice.fixtures';
@@ -37,6 +38,21 @@ describe('plannedTodoSchema', () => {
     // Then
     expect(success).toBe(expected);
   });
+
+  it('1.19.0이 남겨 우선순위와 알림 칸이 없는 카드도 기본값으로 읽는다', () => {
+    // Given
+    const {
+      priority: _priority,
+      reminderMinutes: _reminderMinutes,
+      ...saved
+    } = createPlannedTodo();
+
+    // When
+    const todo = plannedTodoSchema.parse(saved);
+
+    // Then
+    expect(todo).toMatchObject({ priority: 'NONE', reminderMinutes: null });
+  });
 });
 
 describe('getPlannedCategoryId', () => {
@@ -71,13 +87,13 @@ describe('PlannedActionPolicy', () => {
     });
   });
 
-  describe('isDuplicateAction', () => {
+  describe('isDuplicateTodo', () => {
     it('이미 있는 할 일과 겹친다고 서버가 짚은 할 일 카드는 중복이다', () => {
       // Given
       const action = createPlannedTodo({ duplicateOfTodoId: 42 });
 
       // When
-      const result = PlannedActionPolicy.isDuplicateAction(action);
+      const result = PlannedActionPolicy.isDuplicateTodo(action);
 
       // Then
       expect(result).toBe(true);
@@ -88,15 +104,7 @@ describe('PlannedActionPolicy', () => {
       const action = createPlannedTodo({ duplicateOfTodoId: null });
 
       // When
-      const result = PlannedActionPolicy.isDuplicateAction(action);
-
-      // Then
-      expect(result).toBe(false);
-    });
-
-    it('메모 카드는 겹침을 보지 않는다', () => {
-      // When
-      const result = PlannedActionPolicy.isDuplicateAction(createPlannedMemo());
+      const result = PlannedActionPolicy.isDuplicateTodo(action);
 
       // Then
       expect(result).toBe(false);
@@ -162,20 +170,72 @@ describe('PlannedActionPolicy', () => {
     });
   });
 
-  describe('isCategoryMissing', () => {
+  describe('withKnownCategory', () => {
     it.each([
-      { scenario: '남은 카테고리', categoryId: 1, expected: false },
-      { scenario: '지워진 카테고리', categoryId: 9, expected: true },
-      { scenario: '정하지 않은 카테고리', categoryId: null, expected: false },
-    ])('$scenario면 $expected다', ({ categoryId, expected }) => {
+      { scenario: '남은 카테고리', categoryId: 1, expected: 1 },
+      { scenario: '지워진 카테고리', categoryId: 9, expected: null },
+      { scenario: '정하지 않은 카테고리', categoryId: null, expected: null },
+    ])('$scenario면 $expected로 둔다', ({ categoryId, expected }) => {
       // Given
       const action = createPlannedTodo({ categoryId });
 
       // When
-      const result = PlannedActionPolicy.isCategoryMissing(action, [1, 2]);
+      const result = PlannedActionPolicy.withKnownCategory(action, [1, 2]);
 
       // Then
-      expect(result).toBe(expected);
+      expect(result.categoryId).toBe(expected);
+    });
+  });
+
+  describe('withMatchingCategory', () => {
+    const clues = {
+      categories: [
+        createTodoCategory({ id: 1, name: '업무' }),
+        createTodoCategory({ id: 2, name: '운동' }),
+      ],
+      todos: [],
+    };
+
+    it.each([
+      { scenario: 'AI가 고른 카테고리는 그대로 두고', categoryId: 1, expected: 1 },
+      { scenario: '고르지 못했으면 말에 든 이름을 찾아', categoryId: null, expected: 2 },
+    ])('$scenario $expected번에 넣는다', ({ categoryId, expected }) => {
+      // Given
+      const todo = createPlannedTodo({ title: '운동하기', categoryId });
+
+      // When
+      const result = PlannedActionPolicy.withMatchingCategory(todo, clues);
+
+      // Then
+      expect(result.categoryId).toBe(expected);
+    });
+  });
+
+  describe('getIdentity', () => {
+    it('고르지 않은 우선순위와 알림은 빼 1.19.0이 남긴 지문과 같다', () => {
+      // Given
+      const {
+        priority: _priority,
+        reminderMinutes: _reminderMinutes,
+        ...old
+      } = createPlannedTodo();
+
+      // When
+      const identity = PlannedActionPolicy.getIdentity(createPlannedTodo());
+
+      // Then
+      expect(JSON.stringify(identity)).toBe(JSON.stringify(old));
+    });
+
+    it('고른 우선순위와 알림은 다른 할 일로 가른다', () => {
+      // Given
+      const todo = createPlannedTodo({ priority: 'HIGH', reminderMinutes: [] });
+
+      // When
+      const identity = PlannedActionPolicy.getIdentity(todo);
+
+      // Then
+      expect(identity).toMatchObject({ priority: 'HIGH', reminderMinutes: [] });
     });
   });
 });

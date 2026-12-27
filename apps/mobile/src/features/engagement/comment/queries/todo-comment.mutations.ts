@@ -24,16 +24,17 @@ import type {
 import {
   addTodoCommentRepliesToCaches,
   fetchTodoCommentThreads,
-  cancelTodoCommentQueries,
+  beginTodoCommentWrite,
   findCachedTodoComment,
   getTodoCommentPlacements,
   invalidateTodoCommentCount,
-  invalidateTodoComments,
+  getTodoCommentKeys,
   invalidateTodoCommentThreads,
   patchTodoCommentCaches,
   removeTodoCommentFromCaches,
   restoreTodoCommentToCaches,
   settleTodoCommentEdit,
+  settleTodoCommentWrite,
 } from './todo-comment-cache';
 import { TODO_COMMENT_MUTATION_KEYS } from './todo-comment-mutation-keys';
 import { useGetTodoCommentThreadsInfiniteQueryOptions } from './todo-comment.queries';
@@ -111,6 +112,13 @@ export function useCreateTodoCommentChainMutationOptions({ todoId }: { todoId: n
           ]),
         );
     },
+    // 응답만 끊겼으면 댓글은 이미 올라갔을 수 있어 실패해도 맞춘다. 쓴 글을 바로 다시 보낼 수 있게 기다리지 않는다
+    onSettled: (_data, error) => {
+      if (error != null) {
+        invalidateTodoCommentThreads(queryClient, { todoId });
+        invalidateTodoCommentCount(queryClient, { todoId });
+      }
+    },
     onError: (error, { target }) => {
       if (isTodoCommentUnavailableError(error)) {
         if (target == null) {
@@ -150,14 +158,14 @@ export function useUpdateTodoCommentMutationOptions({ todoId }: { todoId: number
       unwrap(await todoCommentApi.updateComment(todoId, target.id, input)),
     onMutate: async ({ target, input }) => {
       const startedWithOthers = !isLastMutation(queryClient, mutationKey);
-      await cancelTodoCommentQueries(queryClient, { todoId });
+      const interruptedKeys = await beginTodoCommentWrite(queryClient, { todoId });
       const previous = findCachedTodoComment(queryClient, { todoId, commentId: target.id });
       patchTodoCommentCaches(queryClient, {
         todoId,
         commentId: target.id,
         transform: (comment) => TodoCommentPolicy.withContentEdited(comment, input.content),
       });
-      return { previous, startedWithOthers };
+      return { previous, startedWithOthers, interruptedKeys };
     },
     onError: (error, { target }, context) => {
       if (isTodoCommentUnavailableError(error)) {
@@ -196,6 +204,9 @@ export function useUpdateTodoCommentMutationOptions({ todoId }: { todoId: number
           }),
       });
     },
+    onSettled: (_data, _error, _variables, context) => {
+      settleTodoCommentWrite(queryClient, { todoId, staleKeys: context?.interruptedKeys ?? [] });
+    },
     meta: {
       errorFeedback: {
         feature: 'todo_comment',
@@ -221,10 +232,10 @@ export function useDeleteTodoCommentMutationOptions({ todoId }: { todoId: number
     mutationFn: async ({ comment }: DeleteTodoCommentVariables) =>
       unwrap(await todoCommentApi.deleteComment(todoId, comment.id)),
     onMutate: async ({ comment }) => {
-      await cancelTodoCommentQueries(queryClient, { todoId });
+      const interruptedKeys = await beginTodoCommentWrite(queryClient, { todoId });
       const placements = getTodoCommentPlacements(queryClient, { todoId, comment });
       removeTodoCommentFromCaches(queryClient, { todoId, comment });
-      return { placements };
+      return { placements, interruptedKeys };
     },
     onError: (error, { comment }, context) => {
       // 이미 지워졌으면 뺀 채로 둔다
@@ -245,11 +256,13 @@ export function useDeleteTodoCommentMutationOptions({ todoId }: { todoId: number
         is_reply: TodoCommentPolicy.isReply(comment),
       });
     },
-    // 응답이 할 일의 댓글 수를 주지 않아 다시 받는다. 이어 지우는 중이면 마지막 지우기가 한 번만 받는다
-    onSettled: () =>
-      isLastMutation(queryClient, mutationKey)
-        ? invalidateTodoCommentCount(queryClient, { todoId })
-        : undefined,
+    // 행은 이미 빠져 확인 시트가 다시 받기를 기다리지 않는다. 댓글 수는 응답에 없어 마지막 지우기가 한 번 받는다
+    onSettled: (_data, _error, _variables, context) => {
+      settleTodoCommentWrite(queryClient, { todoId, staleKeys: context?.interruptedKeys ?? [] });
+      if (isLastMutation(queryClient, mutationKey)) {
+        invalidateTodoCommentCount(queryClient, { todoId });
+      }
+    },
     meta: {
       errorFeedback: {
         feature: 'todo_comment',
@@ -281,14 +294,14 @@ export function useSetTodoCommentLikeMutationOptions({
     mutationFn: async ({ isLiked }: SetTodoCommentLikeVariables) =>
       unwrap(await todoCommentApi.setCommentLike(todoId, commentId, isLiked)),
     onMutate: async ({ isLiked }) => {
-      await cancelTodoCommentQueries(queryClient, { todoId });
+      const interruptedKeys = await beginTodoCommentWrite(queryClient, { todoId });
       const target = findCachedTodoComment(queryClient, { todoId, commentId });
       patchTodoCommentCaches(queryClient, {
         todoId,
         commentId,
         transform: (comment) => TodoCommentPolicy.withLiked(comment, isLiked),
       });
-      return { target };
+      return { target, interruptedKeys };
     },
     onError: (error, { isLiked }, context) => {
       if (isTodoCommentUnavailableError(error)) {
@@ -322,10 +335,12 @@ export function useSetTodoCommentLikeMutationOptions({
       }
     },
     // 실패가 섞이면 하트 수가 서버와 다를 수 있다. 마지막 하트가 끝날 때 서버 값으로 맞춘다
-    onSettled: (_result, error) => {
-      if (error != null && isLastMutation(queryClient, mutationKey)) {
-        invalidateTodoComments(queryClient, { todoId });
-      }
+    onSettled: (_result, error, _variables, context) => {
+      settleTodoCommentWrite(queryClient, {
+        todoId,
+        staleKeys:
+          error == null ? (context?.interruptedKeys ?? []) : getTodoCommentKeys({ todoId }),
+      });
     },
     meta: {
       errorFeedback: {

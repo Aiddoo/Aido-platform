@@ -175,7 +175,10 @@ function useHeartMotion(flight: HeartFlight, timeMs: SharedValue<number>) {
     ];
   });
   const tail = useRebuiltPath(
-    () => getHeartTail(flight, timeMs.get()),
+    () => {
+      'worklet';
+      return getHeartTail(flight, timeMs.get());
+    },
     (builder, points) => {
       'worklet';
       // for 줄에서 바로 풀면 React Compiler가 이 파일을 건너뛴다

@@ -1,7 +1,9 @@
 import {
   getCountFontSize,
   getLooseYarn,
+  getSentenceBox,
   getWaveCurves,
+  getWaveOffset,
   getYarnBall,
   hasRoomForTemperature,
 } from './todo-day-summary.geometry';
@@ -47,37 +49,64 @@ describe('getYarnBall', () => {
   });
 });
 
-describe('getLooseYarn', () => {
-  const START = { startX: 32, width: WIDTH };
-  /** 실은 고리의 꼭대기에서만 이만큼 올라간다 */
-  const countLoops = (points: readonly { y: number }[]) =>
-    points.filter(
-      ({ y }, index) =>
-        y < -5 && y <= (points[index - 1]?.y ?? 0) && y < (points[index + 1]?.y ?? 0),
-    ).length;
+describe('getWaveOffset', () => {
+  it.each([1, 0.5])('큰 물결이 지나가는 동안(%p)에도 그린 물결과 같은 높이다', (passage) => {
+    // Given
+    const curves = getWaveCurves(WIDTH, passage);
 
-  it('남은 할 일마다 고리가 하나이고, 열둘을 넘으면 더 그리지 않는다', () => {
     // When
-    const loops = [1, 3, 12, 40].map((loopCount) =>
-      countLoops(getLooseYarn({ ...START, loopCount })),
+    const offsets = curves.map(({ control }) =>
+      getWaveOffset({ x: control.x, width: WIDTH, passage }),
     );
 
     // Then
-    expect(loops).toEqual([1, 3, 12, 12]);
+    // 이차 곡선의 가운데는 조절점 높이의 절반이다
+    for (const [index, { control }] of curves.entries()) {
+      expect(offsets[index]).toBeCloseTo(control.y / 2);
+    }
   });
 
-  it('실뭉치에서 시작해 화면 오른쪽 밖에서 끝난다', () => {
+  it.each([0, WIDTH, WIDTH + 8])(
+    '물결이 시작하고 끝나는 자리와 화면 밖(%p)에서는 평평하다',
+    (x) => {
+      // When
+      const offset = getWaveOffset({ x, width: WIDTH, passage: 1 });
+
+      // Then
+      expect(offset).toBeCloseTo(0);
+    },
+  );
+});
+
+describe('getLooseYarn', () => {
+  const LOOSE = { startX: 32, width: WIDTH, passage: 1 };
+
+  it('실뭉치에서 시작해 물결을 따라 화면 오른쪽 밖에서 끝난다', () => {
     // When
-    const points = getLooseYarn({ ...START, loopCount: 2 });
+    const points = getLooseYarn({ ...LOOSE, looseRate: 1 });
 
     // Then
-    expect(points[0]).toEqual({ x: 32, y: 0 });
+    expect(points[0]?.x).toBe(32);
     expect(points.at(-1)?.x).toBeGreaterThan(WIDTH);
+    expect(points.every(({ x, y }) => y === getWaveOffset({ x, width: WIDTH, passage: 1 }))).toBe(
+      true,
+    );
   });
 
-  it.each([0, 0.01, -0.3])('남은 것이 없으면(%p) 풀린 실도 없다', (loopCount) => {
+  it('다 끝내면 실 끝이 실뭉치 쪽으로 감겨 온다', () => {
     // When
-    const points = getLooseYarn({ ...START, loopCount });
+    const ends = [1, 0.6, 0.2].map(
+      (looseRate) => getLooseYarn({ ...LOOSE, looseRate }).at(-1)?.x ?? 0,
+    );
+
+    // Then
+    expect(ends).toEqual([...ends].sort((a, b) => b - a));
+    expect(new Set(ends).size).toBe(3);
+  });
+
+  it.each([0, 0.01, -0.3])('남은 것이 없으면(%p) 풀린 실도 없다', (looseRate) => {
+    // When
+    const points = getLooseYarn({ ...LOOSE, looseRate });
 
     // Then
     expect(points).toEqual([]);
@@ -126,6 +155,54 @@ describe('getCountFontSize', () => {
     const sizes = ['2', '42', '420', '999+'].map(getCountFontSize);
 
     // Then
-    expect(sizes).toEqual([35, 35, 32, 28]);
+    expect(sizes).toEqual([28, 28, 26, 24]);
+  });
+});
+
+describe('getSentenceBox', () => {
+  const ROOM = { fontScaleRatio: 1, isFriend: false, isHeaderInSideRail: false };
+  const occlusion = (x: number, y: number, width: number, height: number) => ({
+    kind: 'occlusion' as const,
+    frame: { x, y, width, height },
+  });
+
+  it.each([
+    {
+      name: '휴대폰에서는 상태 막대 아래에 두고 그 위의 Dynamic Island는 비키지 않는다',
+      area: {
+        width: 393,
+        headerHeight: 116,
+        insets: { top: 62, left: 0, right: 0 },
+        reservedRegions: [occlusion(200, 14, 126, 37)],
+      },
+      box: { top: 62, height: 44, left: 16, width: 193 },
+    },
+    {
+      name: '펼친 iPhone Duo를 세로로 들어 시계가 헤더 줄에 와도 버튼과 같은 줄에 두고 시계를 비킨다',
+      area: {
+        width: 669,
+        headerHeight: 82,
+        insets: { top: 82, left: 0, right: 0 },
+        reservedRegions: [occlusion(525, 0, 144, 82)],
+      },
+      box: { top: 28, height: 44, left: 16, width: 325 },
+    },
+    {
+      name: '펼친 iPhone Duo를 가로로 들어 시계와 버튼이 옆 레일로 가면 레일만 비킨다',
+      area: {
+        width: 951,
+        headerHeight: 58,
+        isHeaderInSideRail: true,
+        insets: { top: 0, left: 0, right: 84 },
+        reservedRegions: [occlusion(867, 0, 84, 124)],
+      },
+      box: { top: 0, height: 58, left: 16, width: 835 },
+    },
+  ])('$name', ({ area, box }) => {
+    // When
+    const sentenceBox = getSentenceBox({ ...ROOM, ...area });
+
+    // Then
+    expect(sentenceBox).toEqual(box);
   });
 });

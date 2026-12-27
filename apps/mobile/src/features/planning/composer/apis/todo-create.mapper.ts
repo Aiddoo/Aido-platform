@@ -15,6 +15,8 @@ import { isEqual, pick } from 'es-toolkit';
 import type { TodoCopy } from '../domains/todo-copy.model';
 import type { TodoCreateFormValues } from '../schemas/todo-create-form.schema';
 
+const SCHEDULE_FIELDS = ['startDate', 'endDate', 'scheduledTime', 'isAllDay', 'repeat'] as const;
+
 /** "하나 더 만들기"로 연 폼의 처음 값. 제목에 남은 날짜 글은 가져온 날짜·시각을 덮지 않게 읽지 않는다 */
 export function toTodoCreateFormValues(
   copy: TodoCopy,
@@ -35,16 +37,14 @@ export function toResumedTodoCreateFormValues(
   draft: TodoCreateFormValues,
   { startDate, categoryId, titleSchedule }: ResumedTodoCreateFields,
 ): TodoCreateFormValues {
-  // 날짜가 그대로면 옮기지 않는다. 시작일과 다른 날로 고른 매월 반복의 날이 바뀐다
-  const moved =
-    startDate === draft.startDate
-      ? draft
-      : {
-          ...draft,
-          ...TodoSchedulePolicy.withStartDate(draft, startDate, { isSeriesOccurrence: false }),
-        };
-
-  return { ...moved, categoryId, titleSchedule };
+  return {
+    ...draft,
+    ...TodoSchedulePolicy.withStartDate(pick(draft, SCHEDULE_FIELDS), startDate, {
+      isSeriesOccurrence: false,
+    }),
+    categoryId,
+    titleSchedule,
+  };
 }
 
 /** 칩과 요청이 쓰는 값. 제목에서 읽은 일정을 칸에 반영하고 읽은 글을 제목에서 뺀다 */
@@ -68,7 +68,6 @@ export function toWrittenTodoFormValues({
 export type ChosenTodoFields = TodoSchedule &
   Pick<TodoComposerFormValues, 'visibility' | 'categoryId' | 'priority' | 'reminderMinutes'>;
 
-const SCHEDULE_FIELDS = ['startDate', 'endDate', 'scheduledTime', 'isAllDay', 'repeat'] as const;
 const CHOSEN_FIELDS = [
   ...SCHEDULE_FIELDS,
   'visibility',
@@ -79,7 +78,7 @@ const CHOSEN_FIELDS = [
 
 /**
  * 칩으로 고른 값을 담은 폼 값. 글로 쓴 일정을 칩으로 바꾸면 고른 값이 이기고 그 글은 더는 읽지 않는다.
- * 일정이 아닌 칩(카테고리·공개·우선순위)만 바꾸면 읽은 일정이 칸에 굳지 않게 일정 칸은 그대로 둔다
+ * 글에 없는 칸("내일 회의"의 시각·반복)을 고르면 글은 그대로 읽어 제목에서 뺀다. 일정이 아닌 칩(카테고리·공개·우선순위)만 바꾸면 읽은 일정이 칸에 굳지 않게 일정 칸은 그대로 둔다
  */
 export function toChosenTodoCreateFormValues(
   values: TodoCreateFormValues,
@@ -93,6 +92,9 @@ export function toChosenTodoCreateFormValues(
   const written = toWrittenTodoFormValues(values);
   if (isEqual(pick(chosenFields, SCHEDULE_FIELDS), pick(written, SCHEDULE_FIELDS))) {
     return { ...values, ...chosenFields, ...pick(values, SCHEDULE_FIELDS) };
+  }
+  if (TitleSchedulePolicy.isKeptIn(titleSchedule, pick(chosenFields, SCHEDULE_FIELDS))) {
+    return { ...values, ...chosenFields };
   }
   return {
     ...values,

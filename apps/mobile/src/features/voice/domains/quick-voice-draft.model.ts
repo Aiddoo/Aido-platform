@@ -10,20 +10,22 @@ import {
 import { DAY_MS } from '@src/shared/constants/time-units';
 import { diffMs, type Instant, instantSchema } from '@src/shared/date/instant';
 import { toDateKey, toHHmm } from '@src/shared/date/zoned';
+import { match } from 'ts-pattern';
 import { z } from 'zod';
 
+import type { AiMiss } from './ai-miss.model';
 import { type PlanRequestKey, planRequestKeySchema } from './plan-request.model';
 import {
   createPlanReviewDraft,
   type PlanReviewDraft,
   planReviewDraftSchema,
 } from './plan-review-draft.model';
-import { createSpokenTodo, plannedActionSchema, type PlannedTodo } from './planned-action.model';
+import { createSpokenTodo, type PlannedTodo, plannedTodoSchema } from './planned-action.model';
 import { speechLocaleSchema } from './voice-note.model';
-import type { QuickPlanResult } from './voice-plan.model';
+import type { TodoPlan } from './voice-plan.model';
 import {
   createVoiceTranscript,
-  type QuickPlanKind,
+  type SpokenKind,
   VoiceTranscriptPolicy,
 } from './voice-transcript.model';
 
@@ -32,7 +34,7 @@ const QUICK_VOICE_DRAFT_RETENTION_MS = DAY_MS;
 
 /** 보낸 그대로 적는다. 하나라도 달라지면 같은 키가 AI_1318로 거절되고 저장됐는지 알 수 없다 */
 const planApplyRequestSchema = planRequestKeySchema.extend({
-  actions: z.array(plannedActionSchema).min(1),
+  actions: z.array(plannedTodoSchema).min(1),
   fallbackCategoryId: z.int().positive(),
   sentAt: instantSchema,
   /** 답을 모르면 `sent`, 서버가 거절했으면 `failed` */
@@ -56,28 +58,25 @@ export type QuickVoiceDraft = z.infer<typeof quickVoiceDraftSchema>;
 /** `discard`는 버린다, `offer`는 사람이 다시 열 수 있다, `resend-add`는 보낸 저장을 같은 키로 한 번 더 보낸다 */
 type QuickVoiceRecovery = 'discard' | 'offer' | 'resend-add';
 
-/**
- * 들은 말로 다음에 할 일 하나. `compose`는 제목 한도를 넘어 입력 창에서 다듬고,
- * `suggest-voice-note`는 AI에 한 번에 보낼 수 있는 길이를 넘었다
- */
+/** AI에 보내기 전에 정하는 것. `suggest-voice-note`는 한 번에 보낼 수 있는 길이를 넘었다 */
 export type QuickVoiceNextStep =
-  | 'add'
-  | 'compose'
   | 'suggest-voice-note'
-  | 'ask'
   | 'ask-consent'
-  | 'quota-used-up'
-  | 'split';
+  | 'split'
+  | Extract<AiMiss['cause'], 'quota-used-up' | 'consent-put-off'>;
 
 interface QuickVoiceNextStepInput {
-  kind: Exclude<QuickPlanKind, 'empty'>;
   /** 받은 적이 없으면 null이다 */
   entitlements: EntitlementSnapshot | null;
   /** 듣기 시작한 뒤에 받은 구독 정보다 */
   isFresh: boolean;
-  hasAiConsent: boolean;
+  /** 동의 상태를 모르면 `agreed`다. 동의가 없으면 서버가 거절한다 */
+  aiConsent: 'agreed' | 'missing' | 'put-off';
   now: Instant;
 }
+
+/** AI 없이 이어 가는 길. `add`는 묻지 않고 적고, `ask`는 사람이 고른다 */
+export type StepWithoutAi = { type: 'add'; todo: PlannedTodo } | { type: 'ask'; kind: SpokenKind };
 
 export function createQuickVoiceDraft({
   text,
@@ -102,34 +101,49 @@ export const QuickVoiceDraftPolicy = {
     return text === draft.text ? draft : createQuickVoiceDraft({ ...draft, text });
   },
 
-  // 여러 개인지를 먼저 본다. 제목 길이를 먼저 보면 긴 말이 모두 입력 창으로 간다
+  // 다 쓴 사람에게 동의를 묻지 않게 횟수를 먼저 본다
   getNextStep(
     draft: QuickVoiceDraft,
-    { kind, entitlements, isFresh, hasAiConsent, now }: QuickVoiceNextStepInput,
+    { entitlements, isFresh, aiConsent, now }: QuickVoiceNextStepInput,
   ): QuickVoiceNextStep {
-    if (kind === 'single') {
-      return this.isTitleLength(draft) ? 'add' : 'compose';
-    }
     if (ACTION_PLAN_LIMITS.QUICK_PLAN_TEXT_MAX_LENGTH < draft.text.length) {
       return 'suggest-voice-note';
     }
-    if (entitlements == null) {
-      return 'ask';
-    }
-    // 이미 보낸 말은 같은 키로 앞 결과를 받아 차감이 없다. 한도는 서버가 가린다
-    const canUseAi = EntitlementPolicy.getAccessDecision(entitlements, 'AI_PARSE', now) === 'allow';
-    if (!canUseAi && draft.planRequest == null) {
+    // 오래된 구독 정보로는 막지 않고 서버가 가리게 한다. 이미 보낸 말은 같은 키로 앞 결과를 받아 차감이 없다
+    const isUsedUp =
+      entitlements != null &&
+      isFresh &&
+      draft.planRequest == null &&
+      EntitlementPolicy.getAccessDecision(entitlements, 'AI_PARSE', now) !== 'allow';
+    if (isUsedUp) {
       return 'quota-used-up';
     }
-    // 오래된 구독 정보만 믿고 말없이 차감하지 않는다
-    if (!isFresh || !EntitlementPolicy.hasFullAccess(entitlements)) {
-      return 'ask';
-    }
-    return hasAiConsent ? 'split' : 'ask-consent';
+    return match(aiConsent)
+      .returnType<QuickVoiceNextStep>()
+      .with('agreed', () => 'split')
+      .with('missing', () => 'ask-consent')
+      .with('put-off', () => 'consent-put-off')
+      .exhaustive();
   },
 
-  getKind(draft: QuickVoiceDraft, timeZone: string): QuickPlanKind {
-    return VoiceTranscriptPolicy.getQuickPlanKind(
+  /** AI가 할 일을 주지 못했을 때 갈 곳은 모두 여기서 정한다. 휴대폰이 할 일 하나로 읽을 수 있으면 묻지 않는다 */
+  getStepWithoutAi(
+    draft: QuickVoiceDraft,
+    { miss, timeZone }: { miss: AiMiss; timeZone: string },
+  ): StepWithoutAi {
+    // AI가 할 일이 아니라고 본 말을 말없이 적지 않는다
+    return miss.cause !== 'nothing-found' && this.canReadOnPhone(draft, timeZone)
+      ? { type: 'add', todo: this.getSpokenTodo(draft, { timeZone, isWhole: false }) }
+      : { type: 'ask', kind: this.getKind(draft, timeZone) };
+  },
+
+  /** AI가 답하지 못해도 휴대폰이 할 일 하나로 적을 수 있는 말인지 */
+  canReadOnPhone(draft: QuickVoiceDraft, timeZone: string): boolean {
+    return this.getKind(draft, timeZone) === 'single' && this.isTitleLength(draft);
+  },
+
+  getKind(draft: QuickVoiceDraft, timeZone: string): SpokenKind {
+    return VoiceTranscriptPolicy.getSpokenKind(
       createVoiceTranscript({ sentences: [draft.text] }),
       this.getReadingMoment(draft, timeZone),
     );
@@ -169,7 +183,7 @@ export const QuickVoiceDraftPolicy = {
   // 할 일을 찾지 못한 결과는 고를 것이 없다. 말만 남긴다
   withPlan(
     draft: QuickVoiceDraft,
-    { plan, isCharged }: Pick<QuickPlanResult, 'plan' | 'isCharged'>,
+    { plan, isCharged }: { plan: TodoPlan; isCharged: boolean },
   ): QuickVoiceDraft {
     if (plan.actions.length === 0) {
       return this.withPlanRequest(draft, null);
@@ -199,10 +213,6 @@ export const QuickVoiceDraftPolicy = {
   /** 저장이 확인됐다. 되돌릴 수 있는 동안만 남겨 둔다 */
   withAdded(draft: QuickVoiceDraft): QuickVoiceDraft {
     return { ...draft, stage: 'added' };
-  },
-
-  isPlanRequestedWith(draft: QuickVoiceDraft, idempotencyKey: string): boolean {
-    return draft.planRequest?.idempotencyKey === idempotencyKey;
   },
 
   /** 저장하다 꺼진 것만 같은 키로 한 번 더 보낸다. 나누기는 차감될 수 있어 사람이 눌러야 한다 */

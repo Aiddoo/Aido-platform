@@ -1,10 +1,12 @@
 {
   "mypage": {
     "empty": {
-      "title": "Choose a menu"
+      "title": "Choose a menu",
+      "description": "The menu you choose appears here"
     },
     "header": "My account",
     "sections": {
+      "records": "Progress",
       "friends": "Friends",
       "todos": "To-dos",
       "display": "Display",
@@ -23,10 +25,6 @@
       "inquiry": "Contact us",
       "terms": "Terms & policies",
       "blockedUsers": "Blocked users"
-    },
-    "week": {
-      "label": "This week",
-      "empty": "No to-dos"
     }
   },
   "logout": {

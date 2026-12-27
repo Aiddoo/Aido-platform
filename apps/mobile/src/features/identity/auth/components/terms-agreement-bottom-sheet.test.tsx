@@ -80,7 +80,7 @@ describe('TermsAgreementBottomSheet', () => {
   it('모두 동의는 선택 묶음까지 켜고, 선택만 다시 끌 수 있다', async () => {
     // Given
     const { onValues } = await renderSheet();
-    await fireEvent.press(await screen.findByText('모두 동의'));
+    await fireEvent.press(await screen.findByText('모두 동의 (선택 포함)'));
     await waitFor(() => expect(screen.getByRole('button', { name: SUBMIT })).toBeEnabled());
 
     // When

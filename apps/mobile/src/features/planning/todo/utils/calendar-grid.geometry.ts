@@ -21,6 +21,7 @@ interface CalendarRowMetrics {
   maxMarkScale: number;
 }
 
+/** 표시는 자기 날짜에 붙고 다음 줄과는 그보다 멀어, 어느 날의 실인지 헷갈리지 않는다 */
 export const CALENDAR_ROW_METRICS = {
   week: {
     height: 70,
@@ -30,11 +31,11 @@ export const CALENDAR_ROW_METRICS = {
     maxMarkScale: 1.2,
   },
   month: {
-    height: 59,
-    numberCenterY: 16.5,
-    numberCircleSize: 31,
-    markCenterY: 46.5,
-    maxMarkScale: 1,
+    height: 64,
+    numberCenterY: 15,
+    numberCircleSize: 30,
+    markCenterY: 42.5,
+    maxMarkScale: 0.9,
   },
 } as const satisfies Record<CalendarViewMode, CalendarRowMetrics>;
 

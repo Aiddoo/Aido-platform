@@ -57,7 +57,7 @@ const REPORT_STATUS_DESCRIPTION = `다음 주간/월간 리포트 도착 시각�
 - \`latestWeekly\`·\`latestMonthly\`가 null이면 아직 만들어진 리포트가 없습니다.
 - 할 일이 없던 주·월에도 리포트가 만들어지며 \`hasActivity\`가 false입니다.
 - 같은 기간의 리포트는 한 번만 만들어집니다.
-- \`firstReport\`는 무료 첫 리포트입니다. 저장된 리포트가 없으면 \`AVAILABLE\`, 하나라도 있으면 \`USED\`이고 \`reportId\`는 가장 이른 리포트입니다.
+- \`firstReport\`는 무료 첫 리포트입니다. 저장된 리포트가 있으면 \`USED\`이고 \`reportId\`는 가장 이른 리포트입니다. 없으면 지난주에 할 일이 있을 때 \`AVAILABLE\`, 없을 때 \`NO_ACTIVITY\`입니다.
 - 프리미엄이 아니어도 \`X-App-Version\` 2.0.0 이상이면 200이고 \`latestWeekly\`·\`latestMonthly\`는 null입니다. 그보다 낮거나 헤더가 없으면 AI_1308입니다.`;
 
 const FIRST_REPORT_DESCRIPTION = `지난주(월~일) 기록으로 첫 리포트를 만들어 바로 줍니다. 요금제와 상관없이 계정에 한 번입니다.

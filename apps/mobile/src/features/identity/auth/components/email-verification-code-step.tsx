@@ -2,6 +2,7 @@ import { VERIFICATION_CODE } from '@aido/api/vocabulary';
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { getNowInstant } from '@src/shared/date/clock';
 import { fromEpochMs, toEpochMs } from '@src/shared/date/instant';
+import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useNow } from '@src/shared/hooks/use-now';
 import { useTranslation } from '@src/shared/i18n';
 import { HStack, Text, TextButton, VStack, FormStepLayout, Box } from '@src/shared/ui';
@@ -46,6 +47,7 @@ export function EmailVerificationCodeStep({
   const [code, setCode] = useState('');
   const [isInvalid, setIsInvalid] = useState(isRejected);
   const [cooldown, startCooldown] = useCooldown();
+  const dismissKeyboard = useDismissKeyboard();
 
   const clearCode = () => {
     setCode('');
@@ -60,10 +62,14 @@ export function EmailVerificationCodeStep({
     }
 
     setIsInvalid(false);
-    onComplete(completedCode).catch(() => {
-      setIsInvalid(true);
-      clearCode();
-    });
+    onComplete(completedCode).then(
+      // Android는 틀린 코드를 지운 뒤 맞혀 화면이 바뀌면 키보드가 스스로 내려가지 않는다
+      () => dismissKeyboard(),
+      () => {
+        setIsInvalid(true);
+        clearCode();
+      },
+    );
   };
 
   const handleResend = () => {

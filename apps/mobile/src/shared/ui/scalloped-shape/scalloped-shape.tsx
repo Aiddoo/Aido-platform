@@ -4,7 +4,7 @@ import Svg, { G, Path } from 'react-native-svg';
 import { getScallopedPath, SCALLOP_VIEW_SIZE } from './get-scalloped-path';
 
 const SCALLOPED_PATH = getScallopedPath();
-/** 27pt 도장에서 선이 2pt쯤 되는 굵기와, 그 선이 칸 밖으로 나가지 않는 크기 */
+/** 20pt 도장에서 선이 1.5pt쯤 되는 굵기와, 그 선이 칸 밖으로 나가지 않는 크기 */
 const LINE = { width: 8.5, scale: 0.88 } as const;
 
 export interface ScallopedShapeProps {

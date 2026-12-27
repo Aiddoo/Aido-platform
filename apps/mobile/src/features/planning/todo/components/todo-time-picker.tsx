@@ -46,6 +46,7 @@ import {
   type TodoReminderClockOptions,
   useTodoReminderClock,
 } from '../hooks/use-todo-reminder-clock';
+import { formatReminderOffset } from '../utils/todo-reminder.view-model';
 import { PickerChips } from './picker-chips';
 import { PickerTitleBar } from './picker-title-bar';
 import { TodoReminderPicker } from './todo-reminder-picker';
@@ -232,8 +233,7 @@ function ReminderToggles({
 }: ReminderTogglesProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
-  const { startsAtMs, nowMs, maxMinutes, formatReminderTime, formatReminderOffset } =
-    useTodoReminderClock(schedule);
+  const { startsAtMs, nowMs, maxMinutes, formatReminderTime } = useTodoReminderClock(schedule);
 
   const selected = getEffectiveReminderMinutes(value);
   const hasPastReminder = selected.some((minutes) =>
@@ -244,7 +244,8 @@ function ReminderToggles({
       ? t('reminders.off')
       : sortReminderMinutes(selected).map(formatReminderTime).join(' · ');
   const reminderMinutes = union(QUICK_REMINDER_MINUTES, selected).sort((a, b) => a - b);
-  const ReminderIcon = isAllDay || selected.length === 0 ? BellOffIcon : BellIcon;
+  const isSilent = isAllDay || selected.length === 0;
+  const ReminderIcon = isSilent ? BellOffIcon : BellIcon;
 
   const getHint = () => {
     if (isAllDay) {
@@ -269,7 +270,8 @@ function ReminderToggles({
         <ReminderIcon
           width={fontScaledSize(18)}
           height={fontScaledSize(18)}
-          colorClassName="text-muted"
+          colorClassName={cn(isSilent ? 'text-muted' : 'text-foreground')}
+          faceColorClassName={cn(isSilent ? 'text-accent-face-muted' : 'text-accent-face')}
         />
         <Text size="b3" weight="bold">
           {t('reminders.title')}

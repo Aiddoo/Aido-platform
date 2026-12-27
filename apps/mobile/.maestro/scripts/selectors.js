@@ -139,7 +139,7 @@ output.ids = {
   // src/features/insights/report/components/first-report.tsx, report-list.tsx, activity-report.tsx, sample-activity-report.tsx,
   // app/(app)/(tabs)/(me,todos)/reports/sample.tsx
   report: {
-    firstOffer: 'first-report-offer',
+    firstUpcoming: 'first-report-upcoming',
     firstCreate: 'first-report-create',
     thisWeekRecord: 'report-this-week-record',
     summary: 'report-summary',
@@ -202,7 +202,7 @@ output.labels = {
     // 안내 줄은 접근성 요소 하나로 묶여 라벨이 "제목, 설명, 버튼"이라 부분 일치로 찾는다
     deviceOffTitle: '.*(기기 알림이 꺼져 있어요|Device notifications are off).*',
     granted: '허용됨|Allowed',
-    openSettings: '기기 설정 열기|Open device settings',
+    openSettings: '설정 열기|Open Settings',
     // notification.json marketingOptIn.later(완료 뒤 뜨는 마케팅 알림 동의 시트)
     marketingOptInLater: '나중에|Not now',
   },
@@ -250,8 +250,6 @@ output.labels = {
   // src/features/insights/report/components/report-list.tsx(report.card.viewDetail, src/shared/i18n/locales/*/ai.json)
   report: {
     viewDetail: '자세히 보기|View details',
-    // ai.json report.first.failure.noTodosLastWeek
-    firstWithoutTodos: '지난주에 적은 할 일이 없어서.*|You had no to-dos last week.*',
   },
   // src/features/voice/components/mic-blocked-note.tsx, src/shared/i18n/locales/*/voice.json actions
   voice: {

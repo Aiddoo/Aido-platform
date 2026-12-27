@@ -11,10 +11,18 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { createTimerSlots } from '../utils/create-timer-slots';
 import { findReorderInstruction, type ReorderInstruction } from '../utils/find-reorder-instruction';
 
+/**
+ * 줄을 이만큼 누르면 집는다. 끌 줄의 `delayLongPress`에 준다. 목록의 끌기가 먼저 켜지면 줄의 누름이 취소돼
+ * 집히지 않으므로 `DRAG_ACTIVATION_DELAY_MS`보다 넉넉히 짧아야 한다
+ */
+export const DRAG_PRESS_DELAY_MS = 370;
 /** 바로 켜면 Android에서 행 위 스와이프를 끌기가 가져가 스크롤이 멈춘다. `panGesture`는 gesture-handler 2 타입이라 3과 맞지 않아 `panActivateAfterLongPress`를 쓴다 */
 const DRAG_ACTIVATION_DELAY_MS = 520;
 /** 라이브러리가 놓은 행을 제자리로 보내는 시간(`animationDuration` 기본값). 그동안은 아직 들려 있다 */
 const DROP_ANIMATION_MS = 200;
+
+/** 집은 줄은 비치거나 커지지 않고 `LiftedRow`의 면과 그림자로 뜬다. 커지면 목록 가장자리에서 잘린다. 렌더마다 새로 만들면 목록이 줄을 모두 다시 그려 밖에 둔다 */
+const LIFTED_ROW_ANIMATIONS = { opacity: 1, transform: [] };
 
 interface ReorderedList<TItem, TId> {
   instruction: ReorderInstruction<TId>;
@@ -134,6 +142,8 @@ export function useReorderableList<TItem, TId>({
   return {
     data,
     panActivateAfterLongPress: DRAG_ACTIVATION_DELAY_MS,
+    shouldUpdateActiveItem: true,
+    cellAnimations: LIFTED_ROW_ANIMATIONS,
     dragEnabled: !isPending && !data.some(isOptimistic),
     onReorder: handleReorder,
     onDragStart: () => {

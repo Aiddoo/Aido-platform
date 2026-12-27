@@ -119,6 +119,7 @@ export class AcceptFriendRequestUseCase {
     });
     await notifyFirstFriendMilestone.execute({
       userIds: [userId.value, requesterUserId.value],
+      followMutualRecipientId: requesterUserId.value,
     });
   }
 }

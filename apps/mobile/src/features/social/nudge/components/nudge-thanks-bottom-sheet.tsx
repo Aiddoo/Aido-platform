@@ -21,6 +21,7 @@ import {
   TextSkeleton,
   useSheetRoute,
   VStack,
+  FriendIllustration,
 } from '@src/shared/ui';
 import { useMutation, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { clamp } from 'es-toolkit';
@@ -192,6 +193,7 @@ function NudgeThanksBottomSheetEmpty() {
   const { t } = useTranslation('todo');
   return (
     <Result
+      icon={<FriendIllustration size="block" />}
       placement="inline"
       title={t('interaction.thanksEmpty')}
       description={t('interaction.thanksEmptyDescription')}
@@ -211,10 +213,10 @@ function NudgeThanksBottomSheetError({
   if (isNudgeUnavailableError(error)) {
     return (
       <Result
+        icon={<FriendIllustration size="block" />}
         placement="inline"
-        pose="disconnected"
         title={getUserFacingMessage(error) ?? t('todo:interaction.thanksLoadError')}
-        button={<Button onPress={onClose}>{t('common:actions.close')}</Button>}
+        button={<Result.Button onPress={onClose}>{t('common:actions.close')}</Result.Button>}
       />
     );
   }

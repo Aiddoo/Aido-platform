@@ -10,7 +10,12 @@ interface SheetPresentationOptions {
   /** `false`는 닫힘 애니메이션이 끝난 뒤에 온다 */
   onOpenChange?: (isOpen: boolean) => void;
   onCloseStart?: () => void;
+  /** 내려간 키보드를 아래 시트의 입력에 돌려줄 때 */
+  onFocusReturn?: () => void;
 }
+
+// Android 시트는 맨 위에 있을 때만 키보드를 따라간다. 위 시트가 남아 있을 때 키보드가 오르면 아래 시트가 그 뒤에 숨는다
+const isFocusReturnedAfterClose = process.env.EXPO_OS === 'android';
 
 type SheetPhase = 'closed' | 'opening' | 'open';
 
@@ -19,6 +24,7 @@ export function useSheetPresentation({
   isOpen,
   onOpenChange,
   onCloseStart,
+  onFocusReturn,
 }: SheetPresentationOptions) {
   const sheetRef = useRef<BottomSheetRef>(null);
   const phaseRef = useRef<SheetPhase>(isOpen ? 'opening' : 'closed');
@@ -83,7 +89,15 @@ export function useSheetPresentation({
       Keyboard.dismiss();
       toastLayerClosing?.start();
       onCloseStart?.();
+      if (!isFocusReturnedAfterClose) {
+        onFocusReturn?.();
+      }
     },
-    onDidDismiss: handleDidDismiss,
+    onDidDismiss: () => {
+      if (isFocusReturnedAfterClose) {
+        onFocusReturn?.();
+      }
+      handleDidDismiss();
+    },
   };
 }

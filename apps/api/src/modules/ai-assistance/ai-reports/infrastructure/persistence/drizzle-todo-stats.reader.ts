@@ -11,7 +11,11 @@ import { plainDateToDate } from "#api/shared/domain/time/plain-date";
 import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
 import { TodoStatsReaderPort } from "../../application/ports/todo-stats.reader.port.js";
-import type { AggregateParams, AggregationInputs } from "../../domain/ai-reports.constants.js";
+import type {
+  ActivityPeriod,
+  AggregateParams,
+  AggregationInputs,
+} from "../../domain/ai-reports.constants.js";
 import { toAggregationInputs } from "./report-aggregation.mapper.js";
 
 interface ReportPeriod {
@@ -63,7 +67,12 @@ function selectCompletedTodos(db: Database, period: ReportPeriod) {
     .where(and(eq(todos.completed, true), isNotNull(todos.completedAt)));
 }
 
-/** 고정된 5개 집계 쿼리를 활성 CLS transaction에서 실행한다. */
+function toReportPeriod({ userId, startDate, endDate, timezone }: ActivityPeriod): ReportPeriod {
+  const day = (value: Date) => localDateIn(instantFromDate(value), timezone);
+  return { userId: UserId.reconstitute(userId), start: day(startDate), end: day(endDate) };
+}
+
+/** 집계는 고정된 5개 쿼리다. 모두 활성 CLS transaction에서 실행한다. */
 @Injectable()
 export class DrizzleTodoStatsReader extends TodoStatsReaderPort {
   readonly #transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
@@ -74,12 +83,11 @@ export class DrizzleTodoStatsReader extends TodoStatsReaderPort {
   }
 
   async fetchAggregationInputs(params: AggregateParams): Promise<AggregationInputs> {
-    const { startDate, endDate, prevStartDate, prevEndDate, timezone } = params;
+    const { prevStartDate, prevEndDate } = params;
     const userId = UserId.reconstitute(params.userId);
     const db = this.#transactionHost.tx;
-    const day = (value: Date) => localDateIn(instantFromDate(value), timezone);
-    const current = { userId, start: day(startDate), end: day(endDate) };
-    const previous = { userId, start: day(prevStartDate), end: day(prevEndDate) };
+    const current = toReportPeriod(params);
+    const previous = toReportPeriod({ ...params, startDate: prevStartDate, endDate: prevEndDate });
     const daily = await selectDailyCounts(db, current);
     const prev = await selectPreviousCounts(db, previous);
     const category = await selectCategoryCounts(db, current);
@@ -99,5 +107,14 @@ export class DrizzleTodoStatsReader extends TodoStatsReaderPort {
         completedAt: row.completedAt == null ? null : instantToDate(row.completedAt),
       })),
     );
+  }
+
+  async hasActivity(period: ActivityPeriod): Promise<boolean> {
+    const todos = inPeriod(toReportPeriod(period));
+    const [first] = await this.#transactionHost.tx
+      .select({ startDate: todos.startDate })
+      .from(todos)
+      .limit(1);
+    return first != null;
   }
 }

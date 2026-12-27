@@ -7,10 +7,8 @@ type QuickVoiceNote = Extract<
   QuickVoiceState,
   {
     status:
-      | 'asking-split'
       | 'asking-consent'
-      | 'quota-used-up'
-      | 'split-failed'
+      | 'ai-missed'
       | 'reviewing'
       | 'adding'
       | 'add-failed'
@@ -26,10 +24,8 @@ export function findQuickVoiceNote(state: QuickVoiceState): QuickVoiceNote | nul
     .with(
       {
         status: P.union(
-          'asking-split',
           'asking-consent',
-          'quota-used-up',
-          'split-failed',
+          'ai-missed',
           'reviewing',
           'add-failed',
           'limit-reached',

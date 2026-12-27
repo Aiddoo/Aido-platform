@@ -18,16 +18,20 @@
     "statAverage": "Average",
     "perfectCount_one": "{{count}} time",
     "perfectCount_other": "{{count}} times",
-    "streakWeeks_one": "{{count}} week",
-    "streakWeeks_other": "{{count}} weeks",
+    "streakWeeks_one": "{{count}} wk",
+    "streakWeeks_other": "{{count}} wks",
     "eyebrow": "WEEKLY BADGE",
     "weekWithPeriod": "{{weekLabel}} ({{period}})"
+  },
+  "notFound": {
+    "title": "No badge for this week",
+    "backToList": "Go to badges"
   },
   "list": {
     "sectionTitle": "History",
     "emptyTitle": "Complete this week's to-dos\nand your first badge will appear here",
     "startNow": "Go to my to-dos",
-    "emptyRecordTitle": "Collect badges to build your history",
+    "emptyRecordTitle": "No history yet",
     "periodWithCompletedRatio": "{{period}} · {{completed}}/{{total}} done",
     "openCertificate": "View certificate",
     "shareCertificate": "View and share certificate"

@@ -16,7 +16,7 @@ import { match } from 'ts-pattern';
 import { type Consent } from '../domains/consent.model';
 import { type ConsentAgreement } from '../schemas/consent-request.schema';
 import {
-  cancelConsent,
+  beginConsentWrite,
   getCachedConsent,
   invalidateAiConsentDependentQueries,
   invalidateConsent,
@@ -64,11 +64,11 @@ export function useConsentResultToast() {
   const dateFormatContext = useDateFormatContext();
 
   return (consent: keyof typeof CONSENT_RESULT_KEYS, result: ConsentResult) => {
-    toast.success(
-      t(CONSENT_RESULT_KEYS[consent][result.type], {
+    toast.success(t(CONSENT_RESULT_KEYS[consent][result.type]), {
+      description: t('notification:consentResult.processed', {
         date: formatDateLabel(result.at, 'monthDayYear', dateFormatContext),
       }),
-    );
+    });
   };
 }
 
@@ -117,8 +117,9 @@ export function useUpdateAiDataSharingConsentMutationOptions() {
     },
 
     onMutate: async ({ agreed }) => {
-      const startedWithOthers = !isLastMutation(queryClient, CONSENT_MUTATION_KEYS.aiDataSharing());
-      await cancelConsent(queryClient);
+      const needsRefetch = await beginConsentWrite(queryClient, {
+        mutationKey: CONSENT_MUTATION_KEYS.aiDataSharing(),
+      });
       const previousData = getCachedConsent(queryClient);
       setConsentInCache(queryClient, (consent) => ({
         ...consent,
@@ -128,14 +129,14 @@ export function useUpdateAiDataSharingConsentMutationOptions() {
         aiDataSharingAgreedAt: agreed ? getNowInstant() : null,
         aiDataSharingConsentVersion: AI_DATA_SHARING_CONSENT.VERSION,
       }));
-      return { previousData, startedWithOthers };
+      return { previousData, needsRefetch };
     },
 
-    onSuccess: (result, { agreed }, { startedWithOthers }) => {
+    onSuccess: (result, { agreed }, { needsRefetch }) => {
       trackEvent('ai_data_sharing_consent_changed', { agreed });
       settleConsentResponse(queryClient, {
         mutationKey: CONSENT_MUTATION_KEYS.aiDataSharing(),
-        startedWithOthers,
+        needsRefetch,
         writeResponse: () =>
           setConsentInCache(queryClient, (consent) => ({ ...consent, ...result })),
       });
@@ -173,16 +174,17 @@ export function useUpdateMarketingConsentMutationOptions() {
     mutationFn: async (input: ConsentAgreement) =>
       unwrap(await consentApi.updateMarketingConsent(input)),
     onMutate: async ({ agreed }) => {
-      const startedWithOthers = !isLastMutation(queryClient, CONSENT_MUTATION_KEYS.marketing());
-      await cancelConsent(queryClient);
+      const needsRefetch = await beginConsentWrite(queryClient, {
+        mutationKey: CONSENT_MUTATION_KEYS.marketing(),
+      });
       const previousData = getCachedConsent(queryClient);
       setConsentInCache(queryClient, (consent) => ({
         ...consent,
         marketingAgreedAt: agreed ? getNowInstant() : null,
       }));
-      return { previousData, startedWithOthers };
+      return { previousData, needsRefetch };
     },
-    onSuccess: (data, { agreed }, { startedWithOthers }) => {
+    onSuccess: (data, { agreed }, { needsRefetch }) => {
       trackEvent(agreed ? 'marketing_opted_in' : 'marketing_opted_out', { source: 'settings' });
       const result = findConsentResult({
         agreedAt: data.marketingAgreedAt,
@@ -193,7 +195,7 @@ export function useUpdateMarketingConsentMutationOptions() {
       }
       settleConsentResponse(queryClient, {
         mutationKey: CONSENT_MUTATION_KEYS.marketing(),
-        startedWithOthers,
+        needsRefetch,
         writeResponse: () =>
           setConsentInCache(queryClient, (consent) => ({
             ...consent,
@@ -225,16 +227,17 @@ export function useUpdateMarketingPushConsentMutationOptions() {
     mutationFn: async ({ agreed }: MarketingPushConsentVariables) =>
       unwrap(await consentApi.updateMarketingPushConsent({ agreed })),
     onMutate: async ({ agreed }) => {
-      const startedWithOthers = !isLastMutation(queryClient, CONSENT_MUTATION_KEYS.marketingPush());
-      await cancelConsent(queryClient);
+      const needsRefetch = await beginConsentWrite(queryClient, {
+        mutationKey: CONSENT_MUTATION_KEYS.marketingPush(),
+      });
       const previousData = getCachedConsent(queryClient);
       setConsentInCache(queryClient, (consent) => ({
         ...consent,
         marketingPushAgreedAt: agreed ? getNowInstant() : null,
       }));
-      return { previousData, startedWithOthers };
+      return { previousData, needsRefetch };
     },
-    onSuccess: (data, variables, { startedWithOthers }) => {
+    onSuccess: (data, variables, { needsRefetch }) => {
       match(variables)
         .with({ agreed: true }, ({ source }) => trackEvent('marketing_push_opted_in', { source }))
         .with({ agreed: false }, ({ source }) => trackEvent('marketing_push_opted_out', { source }))
@@ -248,7 +251,7 @@ export function useUpdateMarketingPushConsentMutationOptions() {
       }
       settleConsentResponse(queryClient, {
         mutationKey: CONSENT_MUTATION_KEYS.marketingPush(),
-        startedWithOthers,
+        needsRefetch,
         writeResponse: () =>
           setConsentInCache(queryClient, (consent) => ({
             ...consent,

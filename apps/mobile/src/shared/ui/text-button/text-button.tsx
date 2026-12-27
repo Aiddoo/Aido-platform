@@ -19,6 +19,7 @@ export function TextButton({
   children,
   size = 'md',
   variant,
+  tone = 'neutral',
   isDisabled = false,
   hitSlop,
   className,
@@ -26,6 +27,7 @@ export function TextButton({
 }: TextButtonProps) {
   const fontScaledSize = useFontScaledSize();
   const { fontScale } = useFontScale();
+  const arrowColorClassName = tone === 'onSky' ? 'text-on-sky' : 'text-muted';
   const arrowSize = fontScaledSize(ARROW_SIZES[size]);
   // 글자 줄 높이만큼만 눌려 44pt에 못 미치므로 지금 글꼴 단계의 줄 높이로 위아래를 채운다
   const minVerticalHitSlop = getTouchTargetInset(
@@ -51,14 +53,14 @@ export function TextButton({
       <Text
         size={TEXT_SIZES[size]}
         weight="semibold"
-        color="muted"
+        color={tone === 'onSky' ? 'onSky' : 'muted'}
         underline={variant === 'underline'}
         className="shrink"
       >
         {children}
       </Text>
       {variant === 'arrow' && (
-        <ArrowRightIcon width={arrowSize} height={arrowSize} colorClassName="text-muted" />
+        <ArrowRightIcon width={arrowSize} height={arrowSize} colorClassName={arrowColorClassName} />
       )}
     </LinkButton>
   );

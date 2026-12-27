@@ -525,6 +525,24 @@ describe('CoachmarkPopover', () => {
     describe('대상이 움직일 때', () => {
       setupFakeTimersPerTest();
 
+      it('창을 돌리거나 접으면 닫았다가 멈춘 뒤 다시 열고 본 것으로 남기지 않는다', async () => {
+        // Given
+        stubWindowDimensions(820, 1180);
+        const { isSeen, analytics, moveTarget } = await renderOpenCoachmark();
+        await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
+        await act(() => jest.advanceTimersByTimeAsync(2_000));
+
+        // When
+        stubWindowDimensions(1180, 820);
+        await moveTarget('first');
+
+        // Then
+        await waitFor(() => expect(screen.queryByTestId('hint-popover')).toBeNull());
+        expect(await screen.findByTestId('hint-popover', {}, POPOVER_WAIT)).toBeTruthy();
+        expect(isSeen()).toBe(false);
+        expect(getTrackedEvents(analytics, 'coachmark_shown')).toHaveLength(1);
+      });
+
       it('읽을 만큼 떠 있었으면 본 것으로 남긴다', async () => {
         // Given
         const { isSeen, moveTarget } = await renderOpenCoachmark();

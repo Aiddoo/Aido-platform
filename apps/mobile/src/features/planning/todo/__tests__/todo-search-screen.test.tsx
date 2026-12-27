@@ -7,6 +7,7 @@ import {
   createApiError,
   createMemoryObservableSyncStorage,
   createPendingResponse,
+  createRouteParamsFake,
   createTestDi,
   getTrackedEvents,
   setupViewMeasurePerTest,
@@ -147,6 +148,7 @@ describe('TodoSearchScreen', () => {
 
   it('순서를 바꾸면 고른 순서로 첫 쪽부터 다시 받아 서버가 준 차례대로 보인다', async () => {
     // Given
+    createRouteParamsFake();
     const { httpClient } = await renderSearch();
     await typeQuery('장');
     await waitForDebounce();

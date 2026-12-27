@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+
+import { z } from "zod";
+
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import {
   INVITE_FIXTURE_INVITEE_ID,
@@ -10,6 +14,28 @@ import {
   isWithinRedeemWindow,
   rewardClaimSources,
 } from "./invite-abuse.domain-service.js";
+
+/** 앱 isWithinInviteRedeemWindow도 같은 표를 읽는다 */
+const SHARED_WINDOW_CASES = z
+  .array(
+    z.object({
+      name: z.string(),
+      joinedAt: z.iso.datetime(),
+      now: z.iso.datetime(),
+      expected: z.boolean(),
+    }),
+  )
+  .parse(
+    JSON.parse(
+      readFileSync(
+        new URL(
+          "../../../../../../../packages/api/test/fixtures/invite-redeem-window-cases.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    ),
+  );
 
 const NOW = Temporal.Instant.from("2028-02-29T12:00:00Z");
 const INVITER_ID = UserId.reconstitute(INVITE_FIXTURE_INVITER_ID);
@@ -106,12 +132,12 @@ describe("decideInviteRedemption — 초대 수락 판정", () => {
 });
 
 describe("isWithinRedeemWindow — 새 사용자 기간", () => {
-  it.each([
-    { joinedAt: "2028-02-22T12:00:00.001Z", expected: true },
-    { joinedAt: "2028-02-22T12:00:00.000Z", expected: false },
-  ])("가입 시각 $joinedAt은 7일 수락 기간 안이면 $expected다", ({ joinedAt, expected }) => {
+  it.each(SHARED_WINDOW_CASES)("앱과 같은 기간 표: $name", ({ joinedAt, now, expected }) => {
     // When
-    const within = isWithinRedeemWindow({ joinedAt: Temporal.Instant.from(joinedAt), now: NOW });
+    const within = isWithinRedeemWindow({
+      joinedAt: Temporal.Instant.from(joinedAt),
+      now: Temporal.Instant.from(now),
+    });
 
     // Then
     expect(within).toBe(expected);

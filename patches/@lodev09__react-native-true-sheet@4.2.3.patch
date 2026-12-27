@@ -1,0 +1,73 @@
+diff --git a/android/src/main/java/com/lodev09/truesheet/TrueSheetOverlayView.kt b/android/src/main/java/com/lodev09/truesheet/TrueSheetOverlayView.kt
+index b248ebd8ea2c01008ef1b6c7688b286c9226c820..6a7ac9de615d753ddf89a23db5588230f9ae9582 100644
+--- a/android/src/main/java/com/lodev09/truesheet/TrueSheetOverlayView.kt
++++ b/android/src/main/java/com/lodev09/truesheet/TrueSheetOverlayView.kt
+@@ -84,8 +84,11 @@ class TrueSheetOverlayView(private val reactContext: ThemedReactContext) :
+     rootContainerView = null
+   }
+ 
++  // Reanimated can commit this unmount while a keyboard frame is going through the container's
++  // children, and ViewGroup crashes when one of them disappears in that loop. Remove it right after.
+   fun onDropInstance() {
+-    detachRootView()
++    rootContainerView?.let { container -> container.post { container.removeView(rootView) } }
++    rootContainerView = null
+     rootView.delegate = null
+   }
+ 
+diff --git a/android/src/main/java/com/lodev09/truesheet/TrueSheetViewController.kt b/android/src/main/java/com/lodev09/truesheet/TrueSheetViewController.kt
+index e4029abb52baf588c52b7aa092c59cc24830b218..e5266cb572f33d26a915c504a0b20971cd817152 100644
+--- a/android/src/main/java/com/lodev09/truesheet/TrueSheetViewController.kt
++++ b/android/src/main/java/com/lodev09/truesheet/TrueSheetViewController.kt
+@@ -235,6 +235,9 @@ class TrueSheetViewController(private val reactContext: ThemedReactContext) :
+   // How far the sheet is drawn from its top while it follows the keyboard in
+   private var keyboardFollowOffset = 0
+ 
++  // Lands the stack translation still animating, see translateSheet
++  private var finishTranslation: (() -> Unit)? = null
++
+   // The absolute footer was riding the sheet below its keyboard-lifted first
+   // detent when the keyboard started hiding (see positionFooter)
+   private var footerRidesKeyboardOut = false
+@@ -522,6 +525,7 @@ class TrueSheetViewController(private val reactContext: ThemedReactContext) :
+     backgroundAnimator = null
+     targetBackgroundColor = null
+     sheetView?.animate()?.cancel()
++    finishTranslation = null
+ 
+     // Cleanup dim views
+     applyDimBlur(0f, animated = false)
+@@ -1653,6 +1657,9 @@ class TrueSheetViewController(private val reactContext: ThemedReactContext) :
+       delegate = object : TrueSheetKeyboardObserverDelegate {
+         override fun keyboardWillShow(height: Int) {
+           if (!shouldHandleKeyboard()) return
++          // Its frames would overwrite the translation that follows the keyboard, and leave the
++          // sheet too high once both end
++          finishTranslation?.invoke()
+           isHandlingKeyboard = true
+           // If a resize is in flight, restore to its target — not the stale current
+           detentIndexBeforeKeyboard = if (pendingDetentIndex >= 0) pendingDetentIndex else currentDetentIndex
+@@ -2088,6 +2095,7 @@ class TrueSheetViewController(private val reactContext: ThemedReactContext) :
+   fun translateSheet(translationY: Int, animated: Boolean = true, onEnd: (() -> Unit)? = null) {
+     val sheet = sheetView ?: return
+ 
++    finishTranslation = null
+     if (!animated) {
+       sheet.animate().cancel()
+       sheet.translationY = translationY.toFloat()
+@@ -2096,6 +2104,7 @@ class TrueSheetViewController(private val reactContext: ThemedReactContext) :
+       return
+     }
+ 
++    finishTranslation = { translateSheet(translationY, animated = false, onEnd = onEnd) }
+     sheet.animate()
+       .translationY(translationY.toFloat())
+       .setDuration(TRANSLATE_ANIMATION_DURATION)
+@@ -2104,6 +2113,7 @@ class TrueSheetViewController(private val reactContext: ThemedReactContext) :
+         emitChangePositionDelegate(effectiveTop)
+       }
+       .withEndAction {
++        finishTranslation = null
+         // Riding down behind a child (or back up) changes which sheets cover which
+         TrueSheetStackManager.updateBackgroundAccessibility()
+         onEnd?.invoke()

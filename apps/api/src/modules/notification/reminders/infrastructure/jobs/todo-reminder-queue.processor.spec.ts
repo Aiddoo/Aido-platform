@@ -562,14 +562,35 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
     );
 
     it.each([
-      { locale: "ko", title: TODO_TITLE, body: "곧 시작이에요" },
-      { locale: "en", title: TODO_TITLE, body: "Starting soon" },
+      {
+        locale: "ko",
+        minutesLeft: 50,
+        body: "50분 뒤 시작이에요",
+        copyKey: "scheduler.TODO_REMINDER_CUSTOM.default",
+      },
+      {
+        locale: "en",
+        minutesLeft: 50,
+        body: "Starts in 50 minutes",
+        copyKey: "scheduler.TODO_REMINDER_CUSTOM.default",
+      },
+      {
+        locale: "ko",
+        minutesLeft: 10,
+        body: "곧 시작이에요",
+        copyKey: "scheduler.TODO_REMINDER_SNOOZED_BEFORE_START.default",
+      },
+      {
+        locale: "en",
+        minutesLeft: 10,
+        body: "Starting soon",
+        copyKey: "scheduler.TODO_REMINDER_SNOOZED_BEFORE_START.default",
+      },
     ] as const)(
-      "할 일 시각 전에 울리면 $locale 곧 시작 문구로 보낸다",
-      async ({ locale, title, body }) => {
+      "시작 $minutesLeft분 전에 울리면 $locale 문구는 $body이다",
+      async ({ locale, minutesLeft, body, copyKey }) => {
         // Given
-        // 60분 전 알림에서 눌러 할 일 시각 50분 전에 울린다
-        reader.todos.set(1, activeTodo({ scheduledAt: NOW.add({ minutes: 50 }) }));
+        reader.todos.set(1, activeTodo({ scheduledAt: NOW.add({ minutes: minutesLeft }) }));
         localeReader.locale = locale;
         // When
         await processor.process(snoozeJob());
@@ -579,9 +600,9 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
             mode: "batch",
             data: expect.objectContaining({
               campaignKey: SCHEDULER_CAMPAIGN_KEY.TODO_REMINDER_SNOOZED,
-              title,
+              title: TODO_TITLE,
               body,
-              copyKey: "scheduler.TODO_REMINDER_SNOOZED_BEFORE_START.default",
+              copyKey,
               metadata: { stage: "snooze", remindAt: toIsoString(NOW) },
             }),
           },

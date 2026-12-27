@@ -152,7 +152,7 @@ describe('useSendRemindNudgeMutationOptions', () => {
     await waitFor(() => expect(getStates(result.current.friends)).toEqual(['SENT', 'AVAILABLE']));
   });
 
-  it('거절되면 그 친구만 되돌리고 함께 보낸 친구는 그대로 두며 목록을 한 번 다시 받는다', async () => {
+  it('거절되면 그 친구만 되돌리고 함께 보낸 친구는 그대로 두며, 마지막 콕이 끝난 뒤 목록을 한 번 다시 받는다', async () => {
     // Given
     const { result, httpClient } = await renderRemindNudge();
     const rejected = createPendingResponse(
@@ -166,9 +166,13 @@ describe('useSendRemindNudgeMutationOptions', () => {
 
     // When
     await act(async () => rejected.settle());
+    const statesAfterReject = getStates(result.current.friends);
+    const requestsAfterReject = httpClient.get.mock.calls.length;
+    await act(async () => sent.settle());
 
     // Then
-    expect(getStates(result.current.friends)).toEqual(['AVAILABLE', 'SENT']);
+    expect(statesAfterReject).toEqual(['AVAILABLE', 'SENT']);
+    expect(requestsAfterReject).toBe(1);
     expect(httpClient.get).toHaveBeenCalledTimes(2);
   });
 });

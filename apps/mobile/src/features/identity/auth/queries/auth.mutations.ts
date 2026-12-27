@@ -553,12 +553,15 @@ export function useLinkAccountMutationOptions() {
     networkMode: 'always',
     mutationFn: async ({ provider }: AccountLinkVariables) =>
       unwrap(await signInService.linkAccount(provider)),
-    onSuccess: async (_data, { provider, providerName }) => {
+    onSuccess: (_data, { provider, providerName }) => {
       toast.success(t('auth:toasts.accountLinked', { provider: providerName }));
       trackEvent('auth_social_linked', { provider });
-      // 화면에 머무는 행이라 새 연결 상태를 받을 때까지 버튼을 꺼 둔다. 옛 버튼을 다시 눌러 요청이 또 가지 않게 한다
-      await Promise.all([invalidateLinkedAccounts(queryClient), invalidateMe(queryClient)]);
     },
+    // 화면에 머무는 행이라 새 연결 상태를 받을 때까지 버튼을 꺼 둔다. 옛 버튼을 다시 눌러 요청이 또 가지 않게 한다
+    onSettled: (_data, error) =>
+      isLoginCancelledError(error)
+        ? undefined
+        : Promise.all([invalidateLinkedAccounts(queryClient), invalidateMe(queryClient)]),
     onError: (error) => {
       // 사용자가 직접 닫은 소셜 인증 창은 실패 문구 없이 햅틱만 울린다
       if (isLoginCancelledError(error)) {
@@ -586,14 +589,15 @@ export function useUnlinkAccountMutationOptions() {
     networkMode: 'always',
     mutationFn: async ({ provider }: AccountUnlinkVariables) =>
       unwrap(await authApi.unlinkAccount(provider)),
-    onSuccess: async (_data, { provider, providerName }) => {
+    onSuccess: (_data, { provider, providerName }) => {
       toast.success(t('auth:toasts.accountUnlinked', { provider: providerName }));
       trackEvent('auth_social_unlinked', {
         provider: toOAuthProviderSlug(provider),
       });
-      // 화면에 머무는 행이라 새 연결 상태를 받을 때까지 버튼을 꺼 둔다. 옛 버튼을 다시 눌러 요청이 또 가지 않게 한다
-      await Promise.all([invalidateLinkedAccounts(queryClient), invalidateMe(queryClient)]);
     },
+    // 연결과 같은 이유로 새 연결 상태를 받을 때까지 버튼을 꺼 둔다
+    onSettled: () =>
+      Promise.all([invalidateLinkedAccounts(queryClient), invalidateMe(queryClient)]),
     meta: { errorFeedback: { feature: 'auth', fallbackKey: 'auth:toasts.unlinkFailed' } },
   });
 }

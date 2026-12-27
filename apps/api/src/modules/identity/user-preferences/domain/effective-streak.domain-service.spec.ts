@@ -74,6 +74,23 @@ describe("computeEffectiveStreak", () => {
     expect(r).toEqual({ streak: 1, isAtRisk: false });
   });
 
+  it.each([
+    ["그제까지만 다 끝냄", TODAY.subtract({ days: 2 })],
+    ["다 끝낸 날이 없음", null],
+  ])("미완료 + %s → 끊긴 기록이라 0", (_, lastCompletedDate) => {
+    // When
+    const r = computeEffectiveStreak({
+      currentStreak: 10,
+      lastCompletedDate,
+      todosCompleted: 0,
+      todosTotal: 1,
+      today: TODAY,
+    });
+
+    // Then
+    expect(r).toEqual({ streak: 0, isAtRisk: false });
+  });
+
   it("todosTotal 0 → 위기 아님", () => {
     // When
     const r = computeEffectiveStreak({

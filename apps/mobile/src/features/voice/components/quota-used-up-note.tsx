@@ -11,7 +11,7 @@ import { BottomSheet, Button, ButtonGroup } from '@src/shared/ui';
 import { formatCount } from '@src/shared/utils/number-format';
 import { useQuery } from '@tanstack/react-query';
 
-import type { AiReadingReason } from '../domains/quick-voice.model';
+import type { SpokenKind } from '../domains/voice-transcript.model';
 import { QuickVoiceNote } from './quick-voice-note';
 
 const GATE_ANALYTICS = {
@@ -47,17 +47,13 @@ export function QuotaUsedUpNote({ heardText }: { heardText: string }) {
 }
 
 interface QuotaUsedUpNoteActionsProps {
-  reason: AiReadingReason;
+  kind: SpokenKind;
   onAddAsOne: () => void;
   onViewPremium: () => void;
 }
 
 /** 이미 프리미엄이면 구독을 권하지 않고, AI 없이 적는 길만 둔다 */
-function QuotaUsedUpNoteActions({
-  reason,
-  onAddAsOne,
-  onViewPremium,
-}: QuotaUsedUpNoteActionsProps) {
+function QuotaUsedUpNoteActions({ kind, onAddAsOne, onViewPremium }: QuotaUsedUpNoteActionsProps) {
   const { t } = useTranslation(['voice', 'subscription']);
   const { trackEvent } = useTrack();
   const { data: snapshot } = useQuery(useGetEntitlementsQueryOptions());
@@ -77,7 +73,7 @@ function QuotaUsedUpNoteActions({
   };
 
   if (!canOfferPremium) {
-    return <Button onPress={onAddAsOne}>{t(`actions.addAsOne.${reason}`)}</Button>;
+    return <Button onPress={onAddAsOne}>{t(`actions.addAsOne.${kind}`)}</Button>;
   }
   return (
     <ButtonGroup
@@ -88,7 +84,7 @@ function QuotaUsedUpNoteActions({
       }
       secondary={
         <Button variant="tertiary" onPress={onAddAsOne}>
-          {t(`actions.addAsOne.${reason}`)}
+          {t(`actions.addAsOne.${kind}`)}
         </Button>
       }
     />

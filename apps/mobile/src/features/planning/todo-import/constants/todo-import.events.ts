@@ -1,3 +1,4 @@
+import type { TodoVisibility } from '@aido/api/vocabulary';
 import type { AnalyticsSource } from '@src/shared/analytics/event-vocabulary';
 
 export type TodoImportStep = 'permission' | 'calendars' | 'categories' | 'options';
@@ -22,7 +23,7 @@ declare module '@src/shared/analytics/event-map' {
       calendar_count: number;
       item_bucket: TodoImportCountBucket;
       time_mode: 'TIME' | 'DATE_ONLY';
-      visibility: 'PUBLIC' | 'PRIVATE';
+      visibility: TodoVisibility;
       new_category_count: number;
     };
     todo_import_completed: {

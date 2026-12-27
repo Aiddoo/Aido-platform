@@ -22,10 +22,11 @@ describe('WhatsNewPolicy', () => {
       config: createEnabledConfig(),
       appVersion: '2.0.0',
       hasSeen: false,
+      signedUpDate: createDateKey('2026-12-26'),
+      today: createDateKey('2026-12-27'),
     };
 
-    // 가입 시점은 받지 않는다. 출시 뒤에 가입한 새 계정도 이 조건이면 한 번 본다
-    it('켜진 캠페인의 출시를 지원 버전과 같은 앱에서 처음 보면 볼 차례다', () => {
+    it('켜진 캠페인의 출시를 지원 버전과 같은 앱에서 가입한 다음 날 처음 보면 볼 차례다', () => {
       // When
       const result = WhatsNewPolicy.isCampaignDue(RELEASE_2_0_0, eligibleContext);
 
@@ -42,6 +43,7 @@ describe('WhatsNewPolicy', () => {
       ['지원 버전보다 낮은 앱', { appVersion: '1.19.9' }],
       ['알 수 없는 앱 버전', { appVersion: null }],
       ['이미 본 캠페인', { hasSeen: true }],
+      ['가입한 날', { signedUpDate: createDateKey('2026-12-27') }],
       ['자동 열기 비활성', { config: createEnabledConfig({ autoOpen: false }) }],
     ])('%s이면 볼 차례가 아니다', (_label, overrides) => {
       // When

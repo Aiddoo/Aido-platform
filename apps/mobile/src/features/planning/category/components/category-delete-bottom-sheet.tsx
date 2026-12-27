@@ -1,10 +1,8 @@
 import { CATEGORY_TODO_HANDLINGS, type CategoryTodoHandling } from '@aido/api/vocabulary';
 import { useTrack, useTrackView } from '@src/shared/analytics';
-import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useRetainedValue } from '@src/shared/hooks/use-retained-value';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  ArrowRightIcon,
   BottomSheet,
   Button,
   ButtonGroup,
@@ -365,7 +363,6 @@ interface MoveTargetInputProps extends Omit<
 /** 할 일 작성기의 카테고리 고르기처럼 시트 위 시트에서 바꾼다 */
 function MoveTargetInput({ value, onChange, className, ...props }: MoveTargetInputProps) {
   const { t } = useTranslation('todo');
-  const fontScaledSize = useFontScaledSize();
   const openSheet = useOpenSheet();
   const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
   const moveTarget = TodoCategoryPolicy.findCategory(categoriesResult.categories, value);
@@ -410,13 +407,7 @@ function MoveTargetInput({ value, onChange, className, ...props }: MoveTargetInp
             {moveTarget.name}
           </Text>
         }
-        right={
-          <ArrowRightIcon
-            width={fontScaledSize(16)}
-            height={fontScaledSize(16)}
-            colorClassName="text-muted"
-          />
-        }
+        right={<ListRow.Arrow />}
         horizontalPadding="medium"
         className="rounded-field bg-overlay"
       />

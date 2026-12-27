@@ -1,6 +1,8 @@
 import {
   PLAN_APPLICATION_RETENTION_DAYS,
   SPEECH_LOCALES,
+  VOICE_DIGEST_REPLAY_HOURS,
+  VOICE_NOTE_DURATION_TOLERANCE_SECONDS,
   VOICE_RECORDING_RETENTION_DAYS,
 } from '@aido/api/vocabulary';
 import { DAY_MS, HOUR_MS, SECOND_MS } from '@src/shared/constants/time-units';
@@ -22,19 +24,16 @@ import {
   createPlanReviewDraft,
   type PlanReviewDraft,
   PlanReviewDraftPolicy,
-  planReviewDraftSchema,
+  savedPlanReviewDraftSchema,
 } from './plan-review-draft.model';
-import {
-  type PlannedAction,
-  PlannedActionPolicy,
-  plannedActionSchema,
-} from './planned-action.model';
+import { type PlannedTodo, plannedTodoSchema } from './planned-action.model';
 import type { VoiceCaptureSeed } from './voice-capture.model';
 import {
   type VoiceNoteDigestResult,
   type VoiceNoteKeyPoint,
   voiceNoteDigestSchema,
 } from './voice-note-digest.model';
+import { VoicePlanPolicy } from './voice-plan.model';
 import { createVoiceTranscript } from './voice-transcript.model';
 
 export const speechLocaleSchema = z.enum(SPEECH_LOCALES);
@@ -85,7 +84,7 @@ const voiceNoteDigestRequestSchema = z.object({
 
 /** 보낸 그대로 적는다. 1.19.0까지는 키와 지문만 남겨 나머지는 null이고 스스로 다시 보내지 않는다 */
 const voiceNotePlanApplyRequestSchema = planRequestKeySchema.extend({
-  actions: z.array(plannedActionSchema).min(1).nullable().default(null),
+  actions: z.array(plannedTodoSchema).min(1).nullable().default(null),
   fallbackCategoryId: z.int().positive().nullable().default(null),
   sentAt: instantSchema.nullable().default(null),
   /** 답을 모르면 `sent`, 서버가 거절했으면 `failed` */
@@ -107,7 +106,7 @@ export const voiceNoteSchema = z.object({
   recordings: z.array(voiceNoteRecordingSchema),
   digest: voiceNoteDigestSchema.nullable(),
   digestRequest: voiceNoteDigestRequestSchema.nullable(),
-  planDraft: planReviewDraftSchema.nullable(),
+  planDraft: savedPlanReviewDraftSchema.nullable(),
   // 1.19.0까지의 정리한 노트에는 이 칸이 없다. 이제 와서 끝났다고 알리지 않는다
   isDigestAnnounced: z.boolean().default(true),
   planApplyRequest: voiceNotePlanApplyRequestSchema.nullable(),
@@ -161,8 +160,8 @@ export type VoiceNoteStatus =
 /** 다시 들을 소리. 소리를 저장한 적이 없는지 지웠는지는 기록에 없다. `expired`는 보관 기한도 지났다 */
 export type VoiceNoteSound = 'playable' | 'expired' | 'missing';
 
-/** 답을 모르는 요청을 스스로 이어 가는 시간. 서버가 정리 결과를 기억하는 시간과 같다 */
-const DIGEST_RESEND_WINDOW_MS = 24 * HOUR_MS;
+/** 답을 모르는 요청을 스스로 이어 가는 시간 */
+const DIGEST_RESEND_WINDOW_MS = VOICE_DIGEST_REPLAY_HOURS * HOUR_MS;
 
 /** 답을 모르는 저장을 스스로 한 번 더 보내는 시간 */
 const APPLY_RESEND_WINDOW_MS = DAY_MS;
@@ -176,7 +175,7 @@ type VoiceNoteApplyRecovery =
   | {
       type: 'resend';
       request: Pick<VoiceNotePlanApplyRequest, 'idempotencyKey' | 'fingerprint'> & {
-        actions: PlannedAction[];
+        actions: PlannedTodo[];
         fallbackCategoryId: number;
       };
     };
@@ -191,7 +190,7 @@ type VoiceNotePlanStatus =
 const LIMIT_STOP_TOLERANCE_MS = SECOND_MS;
 
 /** 서버가 길이를 볼 때 봐 주는 여유. 앱이 먼저 막아 될 정리를 못 하게 하지 않는다 */
-const DIGEST_DURATION_TOLERANCE_MS = 30 * SECOND_MS;
+const DIGEST_DURATION_TOLERANCE_MS = VOICE_NOTE_DURATION_TOLERANCE_SECONDS * SECOND_MS;
 
 const RECORDING_RETENTION_MS = VOICE_RECORDING_RETENTION_DAYS * DAY_MS;
 
@@ -363,10 +362,7 @@ export const VoiceNotePolicy = {
       digestRequest: null,
       isDigestAnnounced: false,
       planDraft: PlanReviewDraftPolicy.withPastTodosDeselected(
-        createPlanReviewDraft({
-          ...result.plan,
-          actions: result.plan.actions.map((action) => PlannedActionPolicy.toTodo(action, today)),
-        }),
+        createPlanReviewDraft(VoicePlanPolicy.withMemosAsTodos(result.plan, { startDate: today })),
         today,
       ),
     };

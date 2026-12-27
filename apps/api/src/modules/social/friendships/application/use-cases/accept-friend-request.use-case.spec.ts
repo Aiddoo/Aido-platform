@@ -147,7 +147,7 @@ describe("AcceptFriendRequestUseCase — 친구 요청 수락", () => {
       });
       // 수락한 사람은 화면에서 결과를 봤으므로 요청한 사람에게만 알린다
       expect(notifier.mutual).toEqual([{ userId: REQUESTER, friendId: ME, friendName: "나" }]);
-      expect(notifier.milestones).toEqual([{ userId: REQUESTER }]);
+      expect(notifier.milestones).toEqual([]);
     },
   );
 

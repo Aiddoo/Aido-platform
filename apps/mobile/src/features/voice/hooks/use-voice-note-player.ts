@@ -143,6 +143,11 @@ function createVoiceNotePlayer({ playlist, parts, durationMs, logger }: CreatePl
         await moveTo(0, true);
         return;
       }
+      // iOS는 재생에 실패하면 열어 둔 파일을 비워 play만으로는 다시 나오지 않는다
+      if (!playlist.isLoaded) {
+        await moveTo(playback.positionMs, true);
+        return;
+      }
       playlist.play();
     },
     seekTo: (target: number) => moveTo(target, false),

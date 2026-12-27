@@ -8,11 +8,9 @@ import { invalidateWidgetSummary } from '@src/features/planning/todo/queries/tod
 import { DAY_MS } from '@src/shared/constants/time-units';
 import { addDaysToDateKey, dateKeySchema } from '@src/shared/date/date-key';
 import { i18n } from '@src/shared/i18n';
-import { writeStoredValue } from '@src/shared/storage/define-stored-value';
 import {
   createErrorReporterStub,
   createHttpClientStub,
-  createMemoryObservableSyncStorage,
   createPendingResponse,
   createTestQueryClient,
   createTestDi,
@@ -22,7 +20,6 @@ import {
 import { renderScreenHook } from '@src/testing/render';
 import { act, waitFor } from '@testing-library/react-native';
 
-import { widgetHeadlessFailureStoredValue } from '../schemas/widget-headless-failure-storage.schema';
 import { useWidgetSnapshotSync, type WidgetSyncAuthState } from './use-widget-snapshot-sync';
 
 const ACCOUNT_ID = 'account-a';
@@ -70,7 +67,6 @@ async function renderSync({
     return ok(createDailyCompletionsDto());
   });
   const errorReporter = createErrorReporterStub();
-  const widgetStorage = createMemoryObservableSyncStorage();
   const queryClient = createTestQueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
   });
@@ -78,7 +74,7 @@ async function renderSync({
   const current = { authState };
   const hook = await renderScreenHook(() => useWidgetSnapshotSync(current.authState), {
     di: createTestDi({
-      ports: { httpClient, widgetBridge, errorReporter, widgetStorage, queryClient },
+      ports: { httpClient, widgetBridge, errorReporter, queryClient },
     }),
     withLocalDate: true,
   });
@@ -88,16 +84,12 @@ async function renderSync({
     queryClient,
     widgetBridge,
     errorReporter,
-    widgetStorage,
     changeAuthState: async (next: WidgetSyncAuthState) => {
       current.authState = next;
       await hook.rerender(undefined);
     },
     writtenStates: () =>
-      widgetBridge.writeSnapshot.mock.calls.map(([snapshot, userId]) => ({
-        state: snapshot.days[0].state,
-        userId,
-      })),
+      widgetBridge.writeSnapshot.mock.calls.map(([snapshot]) => snapshot.days[0].state),
   };
 }
 
@@ -155,7 +147,8 @@ describe('useWidgetSnapshotSync', () => {
       await act(() => i18n.changeLanguage('ko'));
     });
 
-    async function renderSyncedOnce() {
+    // 한 해 기록은 요약 다음에 받아 처음에는 두 번 쓴다
+    async function renderSynced() {
       const summary = { title: '처음 할 일' };
       const rendered = await renderSync({
         authState: 'authenticated',
@@ -173,7 +166,12 @@ describe('useWidgetSnapshotSync', () => {
             ],
           }),
       });
-      await waitFor(() => expect(rendered.widgetBridge.writeSnapshot).toHaveBeenCalledTimes(1));
+      await waitFor(() =>
+        expect(
+          rendered.widgetBridge.writeSnapshot.mock.lastCall?.[0].days[0].yearCompleteDates,
+        ).toEqual([]),
+      );
+      rendered.widgetBridge.writeSnapshot.mockClear();
       return { ...rendered, summary };
     }
 
@@ -188,26 +186,26 @@ describe('useWidgetSnapshotSync', () => {
 
     it('같은 내용을 다시 받으면 다시 쓰지 않는다', async () => {
       // Given
-      const { queryClient, widgetBridge } = await renderSyncedOnce();
+      const { queryClient, widgetBridge } = await renderSynced();
 
       // When
       await act(() => invalidateWidgetSummary(queryClient));
       await act(() => jest.advanceTimersByTimeAsync(0));
 
       // Then
-      expect(widgetBridge.writeSnapshot).toHaveBeenCalledTimes(1);
+      expect(widgetBridge.writeSnapshot).not.toHaveBeenCalled();
     });
 
     it('할 일이 바뀌어 다시 받으면 한 번 더 쓴다', async () => {
       // Given
-      const { queryClient, widgetBridge, summary } = await renderSyncedOnce();
+      const { queryClient, widgetBridge, summary } = await renderSynced();
       summary.title = '바꾼 할 일';
 
       // When
       await act(() => invalidateWidgetSummary(queryClient));
 
       // Then
-      await waitFor(() => expect(widgetBridge.writeSnapshot).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(widgetBridge.writeSnapshot).toHaveBeenCalledTimes(1));
       expect(widgetBridge.writeSnapshot.mock.lastCall?.[0].days[0].topTodos).toEqual([
         {
           id: 1,
@@ -221,38 +219,31 @@ describe('useWidgetSnapshotSync', () => {
 
     it('앱 언어를 바꾸면 같은 요약을 그 언어 문구로 한 번 더 쓴다', async () => {
       // Given
-      const { widgetBridge } = await renderSyncedOnce();
+      const { widgetBridge } = await renderSynced();
 
       // When
       await act(() => i18n.changeLanguage('en'));
 
       // Then
-      await waitFor(() => expect(widgetBridge.writeSnapshot).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(widgetBridge.writeSnapshot).toHaveBeenCalledTimes(1));
       expect(widgetBridge.writeSnapshot.mock.lastCall?.[0].days[0].locale).toBe('en');
     });
 
     it('자정을 넘겨 날짜가 바뀌면 새 오늘의 요약으로 한 번 더 쓴다', async () => {
       // Given
-      const { widgetBridge } = await renderSyncedOnce();
-      const writtenDates = () =>
-        widgetBridge.writeSnapshot.mock.calls.map(([snapshot]) => snapshot.days[0].date);
-      const [firstDate] = writtenDates();
+      const { widgetBridge } = await renderSynced();
 
       // When
       await act(() => jest.advanceTimersByTimeAsync(DAY_MS));
 
       // Then
-      await waitFor(() =>
-        expect(writtenDates()).toEqual([
-          firstDate,
-          addDaysToDateKey(dateKeySchema.parse(firstDate), 1),
-        ]),
-      );
+      await waitFor(() => expect(widgetBridge.writeSnapshot).toHaveBeenCalledTimes(1));
+      expect(widgetBridge.writeSnapshot.mock.lastCall?.[0].days[0].date).toBe('2026-11-24');
     });
 
     it('로그아웃하면 로그인 안내를 한 번 쓰고 다시 로그인하면 그 계정의 요약을 쓴다', async () => {
       // Given
-      const { changeAuthState, writtenStates } = await renderSyncedOnce();
+      const { changeAuthState, writtenStates } = await renderSynced();
 
       // When
       await changeAuthState('unauthenticated');
@@ -260,13 +251,7 @@ describe('useWidgetSnapshotSync', () => {
       await changeAuthState('authenticated');
 
       // Then
-      await waitFor(() =>
-        expect(writtenStates()).toEqual([
-          { state: 'data', userId: ACCOUNT_ID },
-          { state: 'loggedOut', userId: null },
-          { state: 'data', userId: ACCOUNT_ID },
-        ]),
-      );
+      await waitFor(() => expect(writtenStates()).toEqual(['loggedOut', 'data']));
     });
   });
 
@@ -295,7 +280,7 @@ describe('useWidgetSnapshotSync', () => {
       });
 
       // Then
-      await waitFor(() => expect(writtenStates()).toEqual([{ state: 'loggedOut', userId: null }]));
+      await waitFor(() => expect(writtenStates()).toEqual(['loggedOut']));
       expect(httpClient.get).toHaveBeenCalledWith('v1/todos/summary', expect.anything());
     });
 
@@ -321,7 +306,6 @@ describe('useWidgetSnapshotSync', () => {
       await waitFor(() => expect(finishedStates).toEqual(['data', 'loggedOut']));
       expect(widgetBridge.writeSnapshot).toHaveBeenLastCalledWith(
         expect.objectContaining({ days: [expect.objectContaining({ state: 'loggedOut' })] }),
-        null,
       );
     });
   });
@@ -342,54 +326,5 @@ describe('useWidgetSnapshotSync', () => {
         method: 'syncLoggedOut',
       }),
     );
-  });
-
-  it('앱 없이 깨어난 위젯이 남긴 실패를 시작할 때 한 번 보고하고 지운다', async () => {
-    // Given
-    const widgetStorage = createMemoryObservableSyncStorage();
-    writeStoredValue(widgetStorage, widgetHeadlessFailureStoredValue, {
-      method: 'handleWidgetTask',
-      name: 'TypeError',
-      message: 'activity unavailable',
-    });
-    const errorReporter = createErrorReporterStub();
-
-    // When
-    await renderScreenHook(() => useWidgetSnapshotSync('resolving'), {
-      di: createTestDi({ ports: { errorReporter, widgetStorage } }),
-      withLocalDate: true,
-    });
-
-    // Then
-    expect(errorReporter.captureException).toHaveBeenCalledTimes(1);
-    expect(errorReporter.captureException).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'TypeError', message: 'activity unavailable' }),
-      { feature: 'widget', method: 'handleWidgetTask' },
-    );
-    expect(widgetStorage.keys()).toEqual([]);
-  });
-
-  it('헤드리스 실패를 보고하다 오류 보고기가 던져도 시작을 막지 않는다', async () => {
-    // Given
-    const widgetStorage = createMemoryObservableSyncStorage();
-    writeStoredValue(widgetStorage, widgetHeadlessFailureStoredValue, {
-      method: 'handleWidgetTask',
-      name: 'Error',
-      message: 'activity unavailable',
-    });
-    const errorReporter = createErrorReporterStub();
-    errorReporter.captureException.mockImplementation(() => {
-      throw new Error('reporter unavailable');
-    });
-
-    // When
-    const render = renderScreenHook(() => useWidgetSnapshotSync('resolving'), {
-      di: createTestDi({ ports: { errorReporter, widgetStorage } }),
-      withLocalDate: true,
-    });
-
-    // Then
-    await expect(render).resolves.toBeDefined();
-    expect(widgetStorage.keys()).toEqual([]);
   });
 });

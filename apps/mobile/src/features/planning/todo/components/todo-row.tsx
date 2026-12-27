@@ -15,7 +15,7 @@ import {
   LockIcon,
   Meter,
   RepeatIcon,
-  type StyledIcon,
+  type DuotoneIcon,
   Text,
   TextSkeleton,
   VStack,
@@ -192,7 +192,11 @@ function TodoRowCheckbox({
     <Checkbox
       hitSlop={getTouchTargetInset(sizePt)}
       {...props}
-      className="overflow-visible rounded-none border-0"
+      // 읽기만 하는 도장은 막힌 것이 아니라 내 할 일과 같은 색으로 보인다
+      className={cn(
+        'overflow-visible rounded-none border-0',
+        onSelectedChange == null && 'disabled:opacity-100',
+      )}
       style={{ width: sizePt, height: sizePt }}
       isSelected={isSelected}
       onSelectedChange={onSelectedChange}
@@ -229,6 +233,7 @@ function TodoRowTitleLine({ label, isPrivate }: TodoTitleLineProps) {
             width={fontScaledSize(14)}
             height={fontScaledSize(14)}
             colorClassName="text-muted"
+            faceColorClassName="text-accent-face-muted"
           />
         </Box>
       )}
@@ -347,13 +352,20 @@ function ScheduleMarks({
   );
 }
 
-function MetaMark({ Icon, label }: { Icon?: StyledIcon; label?: string }) {
+function MetaMark({ Icon, label }: { Icon?: DuotoneIcon; label?: string }) {
   const fontScaledSize = useFontScaledSize();
   const iconSize = fontScaledSize(META_ICON_SIZE);
 
   return (
     <HStack gap={4} align="center" className="shrink">
-      {Icon != null && <Icon width={iconSize} height={iconSize} colorClassName="text-muted" />}
+      {Icon != null && (
+        <Icon
+          width={iconSize}
+          height={iconSize}
+          colorClassName="text-muted"
+          faceColorClassName="text-accent-face-muted"
+        />
+      )}
       {label != null && (
         <Text size="b4" color="muted" className="shrink tabular-nums">
           {label}

@@ -7,8 +7,8 @@ import { RELEASE_ID } from './whats-new.constants';
 export const RELEASE_2_0_0 = {
   id: RELEASE_ID.v2_0_0,
   version: '2.0.0',
-  // 공개일이 아직 없어 둔 날이다. 공개하는 날 패치 노트의 날짜로 바꾼다
-  releasedOn: dateKeySchema.parse('2026-12-31'),
+  // 목표 공개일이다. 심사가 늦어 달라지면 패치 노트의 날짜와 함께 OTA로 고친다
+  releasedOn: dateKeySchema.parse('2026-12-27'),
   campaignId: 'feature-discovery-2.0.0',
   titleKey: 'v2_0_0.release.title',
   descriptionKey: 'v2_0_0.release.description',

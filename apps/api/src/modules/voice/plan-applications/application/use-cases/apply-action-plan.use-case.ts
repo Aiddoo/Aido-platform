@@ -213,6 +213,8 @@ function toTodoLine(todo: PlannedTodo) {
     endDate: todo.endDate == null ? null : Temporal.PlainDate.from(todo.endDate),
     scheduledTime: todo.scheduledTime,
     visibility: todo.visibility ?? "PUBLIC",
+    priority: todo.priority,
+    reminderMinutes: todo.reminderMinutes,
     items: todo.items,
     repeat: todo.repeat,
   };

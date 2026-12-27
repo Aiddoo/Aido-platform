@@ -2,7 +2,6 @@ import {
   type ApplyAction as ApplyActionDto,
   type ApplyActionPlanRequest,
   type PlannedAction as PlannedActionDto,
-  plannedActionSchema,
   type QuickPlanRequest,
   type VoiceNoteDigestRequest,
 } from '@aido/api/contracts/voice/v1';
@@ -15,7 +14,11 @@ import { dateKeySchema } from '@src/shared/date/date-key';
 import { chunk } from 'es-toolkit';
 import { isMatching, match, P } from 'ts-pattern';
 
-import { getPlannedCategoryId, type PlannedAction } from '../domains/planned-action.model';
+import {
+  getPlannedCategoryId,
+  type PlannedAction,
+  type PlannedTodo,
+} from '../domains/planned-action.model';
 import type { VoiceNoteDigestResult } from '../domains/voice-note-digest.model';
 import type { VoiceNote } from '../domains/voice-note.model';
 import {
@@ -27,11 +30,12 @@ import {
 } from '../domains/voice-plan.model';
 import type { CreateQuickPlanInput } from '../schemas/quick-plan-request.schema';
 import type { VoiceNoteDigestInput } from '../schemas/voice-note-digest-request.schema';
-import type {
-  AppliedPlanEnvelope,
-  LenientActionPlan,
-  LenientQuickPlanResponse,
-  LenientVoiceNoteDigestResponse,
+import {
+  type AppliedPlanEnvelope,
+  type LenientActionPlan,
+  lenientPlannedActionSchema,
+  type LenientQuickPlanResponse,
+  type LenientVoiceNoteDigestResponse,
 } from '../schemas/voice-plan-response.schema';
 
 function isKnownAction(action: unknown) {
@@ -50,6 +54,8 @@ function toPlannedAction(dto: PlannedActionDto): PlannedAction {
       scheduledTime: todo.scheduledTime,
       repeat: todo.repeat == null ? null : toRepeat(todo.repeat),
       visibility: todo.visibility,
+      priority: todo.priority,
+      reminderMinutes: todo.reminderMinutes,
       items: todo.items.map(({ title }) => ({ title })),
       categoryId: todo.categoryId,
       duplicateOfTodoId: todo.duplicateOfTodoId,
@@ -70,7 +76,7 @@ export function toVoicePlan(
 ): VoicePlan {
   const known = actions
     .filter(isKnownAction)
-    .map((action) => toPlannedAction(plannedActionSchema.parse(action)));
+    .map((action) => toPlannedAction(lenientPlannedActionSchema.parse(action)));
   return voicePlanSchema.parse({
     planId,
     source,
@@ -107,28 +113,22 @@ export function toQuickPlanResult(
   };
 }
 
-function toApplyAction(action: PlannedAction, fallbackCategoryId: number): ApplyActionDto {
-  return match(action)
-    .returnType<ApplyActionDto>()
-    .with({ type: 'create-todo' }, (todo) => ({
-      type: 'CREATE_TODO',
-      key: todo.actionId,
-      title: todo.title,
-      startDate: todo.startDate,
-      endDate: todo.endDate,
-      scheduledTime: todo.scheduledTime,
-      repeat: todo.repeat == null ? null : toRepeatDto(todo.repeat),
-      visibility: todo.visibility,
-      items: todo.items,
-      categoryId: getPlannedCategoryId(todo.categoryId, fallbackCategoryId),
-    }))
-    .with({ type: 'create-memo' }, (memo) => ({
-      type: 'CREATE_MEMO',
-      key: memo.actionId,
-      title: memo.title,
-      content: memo.content,
-    }))
-    .exhaustive();
+function toApplyAction(todo: PlannedTodo, fallbackCategoryId: number): ApplyActionDto {
+  return {
+    type: 'CREATE_TODO',
+    key: todo.actionId,
+    title: todo.title,
+    startDate: todo.startDate,
+    endDate: todo.endDate,
+    scheduledTime: todo.scheduledTime,
+    repeat: todo.repeat == null ? null : toRepeatDto(todo.repeat),
+    visibility: todo.visibility,
+    // 고르지 않은 칸은 보내지 않는다. 1.19.0이 남긴 요청을 같은 키로 다시 보내도 같은 내용이다
+    priority: todo.priority === 'NONE' ? undefined : todo.priority,
+    reminderMinutes: todo.reminderMinutes ?? undefined,
+    items: todo.items,
+    categoryId: getPlannedCategoryId(todo.categoryId, fallbackCategoryId),
+  };
 }
 
 const APPLY_SOURCE = {
@@ -139,7 +139,7 @@ const APPLY_SOURCE = {
 
 interface ApplyActionPlanInput {
   source: VoicePlanSource;
-  actions: readonly PlannedAction[];
+  actions: readonly PlannedTodo[];
   fallbackCategoryId: number;
 }
 
@@ -150,12 +150,12 @@ export function toApplyActionPlanRequest({
 }: ApplyActionPlanInput): ApplyActionPlanRequest {
   return {
     source: APPLY_SOURCE[source],
-    actions: actions.map((action) => toApplyAction(action, fallbackCategoryId)),
+    actions: actions.map((todo) => toApplyAction(todo, fallbackCategoryId)),
   };
 }
 
-export function toAppliedPlanResult({ todos, memo }: AppliedPlanEnvelope): AppliedPlanResult {
-  return { todos: todos.map(toTodo), hasMemo: memo != null };
+export function toAppliedPlanResult({ todos }: AppliedPlanEnvelope): AppliedPlanResult {
+  return { todos: todos.map(toTodo) };
 }
 
 export function toVoiceNoteDigestInput(note: VoiceNote): VoiceNoteDigestInput {

@@ -238,7 +238,7 @@ export function HintPopoverContent({
                     <Icon
                       width={fontScaledSize(TITLE_ICON_SIZE)}
                       height={fontScaledSize(TITLE_ICON_SIZE)}
-                      colorClassName="text-accent"
+                      colorClassName="text-foreground"
                     />
                   )}
                   <WordWrapText size="b3" weight="semibold" className="flex-1">

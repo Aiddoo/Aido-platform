@@ -1,4 +1,5 @@
 import { ANIMATION } from '@src/shared/constants/animation';
+import type { YearMonth } from '@src/shared/date/calendar-year';
 import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useEffect, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
@@ -13,7 +14,7 @@ import { Canvas, Group, Paint, Picture } from 'react-native-skia';
 
 import { useCompleteDayPaper } from '../../hooks/use-complete-day-paper';
 import type { CalendarYearLayout } from '../../utils/calendar-year.geometry';
-import type { YearDayMark, YearMonth } from '../../utils/calendar-year.view-model';
+import type { YearDayMark } from '../../utils/calendar-year.view-model';
 import { recordYearMarks, recordYearNumbers } from './calendar-year-pictures';
 
 const UPCOMING_NUMBER_OPACITY = 0.55;

@@ -111,6 +111,28 @@ describe('useVoiceNotePlayer', () => {
     expect(playlist.play).not.toHaveBeenCalled();
   });
 
+  it('재생에 실패해 파일이 비면 다시 눌렀을 때 파일을 새로 열어 재생한다', async () => {
+    // Given
+    const playlist = await renderPlayer();
+    await act(async () =>
+      playlist.emitStatus({ currentIndex: 0, currentTime: 0, playing: false, isLoaded: false }),
+    );
+
+    // When
+    await fireEvent.press(screen.getByTestId('toggle'));
+
+    // Then
+    expect(playlist.skipTo).toHaveBeenCalledWith(0);
+    expect(playlist.play).not.toHaveBeenCalled();
+
+    // When
+    await act(async () => playlist.emitStatus({ currentIndex: 0, isLoaded: true }));
+    await flush();
+
+    // Then
+    expect(playlist.play).toHaveBeenCalledTimes(1);
+  });
+
   it('다른 조각으로 가면 새 조각이 열린 뒤에만 위치를 옮기고 재생한다', async () => {
     // Given
     const playlist = await renderPlayer();

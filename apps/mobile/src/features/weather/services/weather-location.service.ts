@@ -17,6 +17,7 @@ import type { WeatherApi } from '../apis/weather.api';
 import { WEATHER_LOG_EVENT } from '../constants/weather-log-events';
 import {
   type Coordinates,
+  getNextLocationRevision,
   type LocationReading,
   LocationReadingPolicy,
   type LocationUnavailableReason,
@@ -103,7 +104,7 @@ export class WeatherLocationService {
       return ok({ status: access === 'ask' ? 'needsPermission' : 'denied' });
     }
 
-    const revision = LocationReadingPolicy.getRevision(previous);
+    const revision = LocationReadingPolicy.getRevision(previous ?? null);
     const read = await this.#readCoordinates(signal, onUnexpectedFailure);
     if (!read.isFound) {
       // 권한은 허용된 상태이므로 이전 위치를 보여 주더라도 허용 안내가 남지 않게 마지막 위치 표시를 푼다
@@ -136,7 +137,7 @@ export class WeatherLocationService {
       place: place.name,
       countryCode: place.countryCode,
       isLastKnown: false,
-      revision: LocationReadingPolicy.getNextRevision(previous, { registered, reportLocation }),
+      revision: getNextLocationRevision(revision, { registered, reportLocation }),
     });
   };
 

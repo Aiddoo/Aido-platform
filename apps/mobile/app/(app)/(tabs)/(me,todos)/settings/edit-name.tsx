@@ -51,6 +51,8 @@ function EditName() {
   const goBack = useGoBack({ fallbackHref: '/settings/profile' });
   const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
   const updateProfile = useMutation(useUpdateProfileMutationOptions());
+  // 저장 값을 캐시에 먼저 써서 `values`가 바뀌면 폼이 다시 맞춰지며 isSubmitting이 풀린다. 저장 상태는 mutation에서 읽는다
+  const isSaving = updateProfile.isPending || updateProfile.isSuccess;
   // 칸과 버튼이 그 조각만 구독해 글자를 쳐도 여기는 다시 그려지지 않는다
   const form = useForm({
     resolver: zodResolver(updateNameFormSchema),
@@ -79,12 +81,12 @@ function EditName() {
         footer={
           <FormState
             control={form.control}
-            render={({ isSubmitting, isValid, isDirty }) => (
+            render={({ isValid, isDirty }) => (
               <KeyboardAdaptiveButton
                 testID="edit-name-submit"
                 onPress={handleSavePress}
                 isDisabled={!(isValid && isDirty)}
-                isLoading={isSubmitting}
+                isLoading={isSaving}
               >
                 {t('editName.submit')}
               </KeyboardAdaptiveButton>

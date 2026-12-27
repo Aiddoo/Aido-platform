@@ -57,6 +57,12 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     QuickPlanRequestDto: "7c14c40c17d7eea1ae89739c4e6c02ff3e78de1f0b1620cf880661f7876ee6c7",
     VoiceNoteDigestRequestDto: "d37f2890e93d3ae190f98ab284276b14becbe3d62c5815e45bb3f3d3fb4d38c8",
   },
+  /** 2.0.0: QuickPlanResponseDto·VoiceNoteDigestResponseDto의 행동마다 늘 보내는 priority·reminderMinutes, ApplyActionPlanRequestDto의 행동마다 같은 이름의 선택 칸만 추가. 기존 칸·필수 여부는 같고 출시 앱의 Zod는 strip 모드라 새 키를 버린다. 보내지 않으면 지금처럼 NONE과 기본 알림으로 저장하고 멱등 지문도 같다. packages/api/test/voice-contract.spec.ts·test/e2e/voice/plan-applications.e2e-spec.ts가 증명한다. */
+  preSpokenPrioritySchemasFingerprint: {
+    ApplyActionPlanRequestDto: "746ae9f7ffd3f265c0e460d6ec32d9c4ad71a993493501134d823f8a23371295",
+    QuickPlanResponseDto: "de299f210e0a79f5255ee33399c947cc74852c49165a5d0a345b91f2125efa83",
+    VoiceNoteDigestResponseDto: "c43b9d443991962aa824504dd66701877cc1fda80f68e6aee871e2ac7d4aa5c7",
+  },
   schemaFingerprints: {
     AcceptFriendRequestResponseDto: "d3a0dbe8d624c4f9086eb5964307e18f4f6b04173712f97d57b2dc88db80ea1d",
     ActiveTodoImportResponseDto: "317f3e55264fa7c938b5e8f5d68f3f5287deb27ed20336a9c4097c19051824f7",
@@ -66,7 +72,7 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     AppVersionDisabledResponseDto: "e369ae84b262d19f47a726ef7891f6acc4ca47937c26638f4768b223915b7036",
     AppVersionEnabledResponseDto: "0b52fe9db7a3c9cc971e461796cd4cc64678fe90a410caa2347e8b46f2361a20",
     AppleMobileCallbackDto: "e27918a012a20486ce0761ef5eee63148c0e712e7dbd21d4b0624ff6ab0a65c3",
-    ApplyActionPlanRequestDto: "746ae9f7ffd3f265c0e460d6ec32d9c4ad71a993493501134d823f8a23371295",
+    ApplyActionPlanRequestDto: "96ae7a8632a4a545b04625a4ed0e73ce367bd4d627147d65422084209449d87b",
     ApplyActionPlanResponseDto: "ec70dd3120c002cb26a44e38cdaf0ee0bfc03a1291d6a7700064df71997d15a2",
     AuthTokensDto: "81bacc2e241870bce160cb3241cd19dd7901083e9fde40c5ac842d825cad3ef6",
     BlockUserResponseDto: "28d2779fe38ca96c4b7530fb28d6c3f82de260ca1b0c906e898c5a68c0315452",
@@ -163,7 +169,7 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     PublishAppReleaseResponseDto: "b9c6a05ae66956c945e85987ca08b0f47afc918eb182e0cde34608d6ab821f0f",
     PushDeviceResponseDto: "a10c91c749afd2c6c90e8d99a289700ad12b14534f22658df7906492181c564a",
     QuickPlanRequestDto: "c8dbe7da37e59e559d6adc74cba94ea1a924603d8c7e6392c1eceedd37a44483",
-    QuickPlanResponseDto: "de299f210e0a79f5255ee33399c947cc74852c49165a5d0a345b91f2125efa83",
+    QuickPlanResponseDto: "d610760e1786f53502c814993de3503218b67fdf49faf44d6d4163c639455c9a",
     ReceiveTodoImportItemsDto: "2ea20cc5d4c5b5753d90270ffdf7a8129b9312480edd574a41eb15bdf425c141",
     ReceiveTodoImportItemsResponseDto: "e48981d59f502d1ab8defb2a6543e483b2de9ec32f304c1253bcf62a7e8f097f",
     ReceivedCheersResponseDto: "c32416bcf3ba30af96accb6fcc81a0fd2cd0b8ac7522e4f1866e0c34e33d7a86",
@@ -188,7 +194,7 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     ReplyToNudgeDto: "2c07738c97d43c4014654c370c50a553c83864cb71ee3a12197f8795f63e2fb8",
     ReportPushDeviceDto: "724ef93ed58cf74a223a44c25387a4ea4e3be1e6e0cf523c79d4535877c0bd7d",
     /** 2.0.0: 늘 보내는 firstReport(state·reportId)만 추가. 이전 값 41dba5aff33db5d9c91822a1f696a1d631efa76fe68d76125509d3a962eeb106 */
-    ReportStatusResponseDto: "54dcfba326f025a1ae46febdfb1bbb1929cf41b6e3e0df74025ad9c08d6f6527",
+    ReportStatusResponseDto: "95e6d7b026603a4e5f200ed05c93962a1e508a0bcef343afb0d0b3e2a27676f6",
     ResendVerificationDto: "09a114eaed54059d449a719a175af973a3ff98afae77165cf27a752534d44c30",
     ResetPasswordDto: "887284c0e1d4c9c5d74d719827e244fa9f6baa16deaa7ff4e11ca4fe4a31bbdb",
     ResolveUserReportDto: "af6da92def54d053a6e17b03921c6e5935c5fc740c538fa9b71ac55a4577f053",
@@ -264,7 +270,7 @@ export const RELEASED_V1_19_0_OPENAPI_CONTRACT = {
     UpdateWeatherLocationDto: "050abbeab4712284707b24e81f6fa24a9e5199ea775c686bcafbd34b6831c827",
     VerifyEmailDto: "45c92ca9a5d730484ed892f4124e443dfeb8b6a682d3d1c0bc8cd0faa9bb0a01",
     VoiceNoteDigestRequestDto: "67a4b734a418da26f65052d633f8cb205ffcebb1bfe4ba9f1482cb487fcf45fa",
-    VoiceNoteDigestResponseDto: "c43b9d443991962aa824504dd66701877cc1fda80f68e6aee871e2ac7d4aa5c7",
+    VoiceNoteDigestResponseDto: "b27b33e5ec0ce37c2b7d51dabe89a01f37065789873c5fb348fbdb1b6f899a7a",
     WeatherConditionsResponseDto: "8db170782782d5437f6477f1cad67b1f0170fe4937086ead63a5ebfe9f61f5cb",
     WeatherForecastResponseDto: "e13b26bb0c006977632fcda487829fe302b9af7e9dad45c407e7a73b67c375a7",
     WeatherLocationResponseDto: "55f5ea9fd700c3ded523fb4fad585a4932eb2eb4404cdeacb93eef8f190b9ff4",

@@ -18,7 +18,7 @@ import {
   PlusIcon,
   type QueryErrorFallbackProps,
   RefreshIcon,
-  type StyledIcon,
+  type DuotoneIcon,
   Text,
   TextSkeleton,
   useAdaptivePaneLayoutKey,
@@ -50,16 +50,16 @@ import {
 } from '../queries/friend.queries';
 import { findFriendStripRevealOffset } from '../utils/friend-strip-scroll.geometry';
 
-/** 얼굴 44 + 양쪽 선택 테두리 2.5 + 테두리 안쪽 여백 1.5. 선택 여부와 관계없이 늘 같은 크기다 */
-const AVATAR_FRAME_SIZE = 52;
+/** 얼굴 40 + 양쪽 선택 테두리 2.5 + 테두리 안쪽 여백 1.5. 선택 여부와 관계없이 늘 같은 크기다 */
+const AVATAR_FRAME_SIZE = 48;
 const LABEL_GAP = 4;
-const MIN_ITEM_WIDTH = 64;
+const MIN_ITEM_WIDTH = 60;
 /** 이름 칸은 글자 배율이 커져도 한글 네 글자 정도가 보이게 넓힌다 */
 const LABEL_WIDTH_IN_EM = 4.5;
 const DIVIDER_HEIGHT = 32;
 /** 칸이 얼굴보다 넓어 첫 얼굴은 화면 끝에서 16에 놓인다 */
 const STRIP_PADDING = 6;
-const ACTION_ICON_SIZE = 20;
+const ACTION_ICON_SIZE = 24;
 const LOADING_ITEM_COUNT = 8;
 /** 가로 목록이라 1은 목록 폭 한 번. 끝에서 두 화면 앞에서 다음 페이지를 미리 부른다 */
 const END_REACHED_THRESHOLD = 2;
@@ -148,6 +148,8 @@ export function FriendStrip({ empty }: FriendStripProps) {
             onEndReached={fetchOnEndReached}
             onEndReachedThreshold={END_REACHED_THRESHOLD}
             drawDistance={DRAW_DISTANCE}
+            // 위치 유지가 먼저 그려진 끝 칸을 붙잡으면 친구가 들어오며 줄이 끝까지 밀린다
+            maintainVisibleContentPosition={{ disabled: true }}
             onLoad={() => setIsListLoaded(true)}
             showsHorizontalScrollIndicator={false}
             style={{ flex: 1 }}
@@ -212,7 +214,7 @@ FriendStrip.Item = memo(function Item({
         width={width}
         avatar={
           <AvatarRing isSelected={isSelected}>
-            <UserAvatar className="size-11" alt={name} profileImage={profileImage} />
+            <UserAvatar className="size-10" alt={name} profileImage={profileImage} />
           </AvatarRing>
         }
         label={
@@ -260,14 +262,9 @@ function FriendStripError({ reset }: QueryErrorFallbackProps) {
   return (
     <QueryErrorFallback.Inline
       message={t('friend:list.loadFailed')}
-      messageProps={{ numberOfLines: 2 }}
       reset={reset}
-      hasInquiry
-      style={{
-        height,
-        paddingLeft: STRIP_PADDING + edgeInsets.start,
-        paddingRight: STRIP_PADDING + edgeInsets.end,
-      }}
+      className="px-4"
+      style={{ height, marginLeft: edgeInsets.start, marginRight: edgeInsets.end }}
     />
   );
 }
@@ -395,7 +392,7 @@ function ReceivedRequestsCell() {
         avatar={
           <AvatarRing>
             <UserAvatar
-              className="size-11"
+              className="size-10"
               alt={firstRequest.name ?? firstRequest.userTag}
               profileImage={firstRequest.profileImage}
             />
@@ -510,7 +507,7 @@ function AvatarRing({
   );
 }
 
-function ActionCell({ Icon, label }: { Icon: StyledIcon; label: string }) {
+function ActionCell({ Icon, label }: { Icon: DuotoneIcon; label: string }) {
   const fontScaledSize = useFontScaledSize();
   const { width } = useFriendStripItemSize();
   const iconSize = fontScaledSize(ACTION_ICON_SIZE);
@@ -520,8 +517,13 @@ function ActionCell({ Icon, label }: { Icon: StyledIcon; label: string }) {
       width={width}
       avatar={
         <AvatarRing>
-          <Box className="size-11 items-center justify-center rounded-full bg-default">
-            <Icon width={iconSize} height={iconSize} colorClassName="text-accent-soft-foreground" />
+          <Box className="size-10 items-center justify-center rounded-full bg-accent-soft">
+            <Icon
+              width={iconSize}
+              height={iconSize}
+              colorClassName="text-foreground"
+              faceColorClassName="text-transparent"
+            />
           </Box>
         </AvatarRing>
       }
@@ -549,7 +551,7 @@ function SkeletonCell() {
       width={width}
       avatar={
         <AvatarRing>
-          <Skeleton className="size-11 rounded-full" />
+          <Skeleton className="size-10 rounded-full" />
         </AvatarRing>
       }
       label={<TextSkeleton size="e1" className="w-8" />}

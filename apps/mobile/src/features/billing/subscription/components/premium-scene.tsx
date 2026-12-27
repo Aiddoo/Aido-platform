@@ -76,7 +76,7 @@ function OrganizedRecording() {
         <MicIcon
           width={fontScaledSize(ICON_SIZE)}
           height={fontScaledSize(ICON_SIZE)}
-          colorClassName="text-accent"
+          colorClassName="text-foreground"
         />
         <Text size="b2" weight="bold" className="flex-1">
           {t('scene.recording.title')}
@@ -153,7 +153,7 @@ function SuggestedRepeat() {
         <RepeatIcon
           width={fontScaledSize(ICON_SIZE)}
           height={fontScaledSize(ICON_SIZE)}
-          colorClassName="text-accent"
+          colorClassName="text-foreground"
         />
         <Text size="b3" weight="semibold" className="shrink">
           {t('scene.repeat.rule')}

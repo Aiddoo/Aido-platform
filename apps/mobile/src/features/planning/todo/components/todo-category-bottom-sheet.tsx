@@ -136,7 +136,7 @@ function TodoCategoryBottomSheetLoading() {
         {range(LOADING_ROW_COUNT).map((index) => (
           <SettingsListGroup.Radio.Loading
             key={index}
-            icon={<Skeleton className="size-9 rounded-full" />}
+            icon={<Skeleton className="size-7 rounded-full" />}
           />
         ))}
       </VStack>

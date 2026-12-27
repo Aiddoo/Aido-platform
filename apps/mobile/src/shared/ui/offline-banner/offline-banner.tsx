@@ -52,7 +52,7 @@ export function OfflineBanner() {
         <CloudOffIcon
           width={fontScaledSize(ICON_SIZE)}
           height={fontScaledSize(ICON_SIZE)}
-          colorClassName="text-muted"
+          colorClassName="text-foreground"
         />
         <Text size="e1" weight="medium" numberOfLines={2} className="shrink">
           {message}

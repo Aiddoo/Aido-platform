@@ -1,7 +1,7 @@
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { IS_IPAD } from '@src/shared/infra/device/device-info';
-import { useEffect, useEffectEvent, useState } from 'react';
-import { Keyboard } from 'react-native';
+
+import { useKeyboardTop } from './use-keyboard-top';
 
 /** 화면에 붙는 iPad 키보드는 가장 낮아도 340pt 남짓이고, 하드웨어 키보드를 쓸 때의 입력 막대는 100pt가 안 된다 */
 const SHORTCUT_BAR_MAX_HEIGHT = 250;
@@ -14,23 +14,11 @@ const SHORTCUT_BAR_OVERLAP = 36;
  */
 export function useIpadShortcutBarInset(): number {
   const { height: windowHeight } = useAppWindow();
-  const [isShown, setIsShown] = useState(false);
+  const keyboardTop = useKeyboardTop();
 
-  const updateShown = useEffectEvent((keyboardTop: number) => {
-    const visibleHeight = windowHeight - keyboardTop;
-    setIsShown(0 < visibleHeight && visibleHeight < SHORTCUT_BAR_MAX_HEIGHT);
-  });
-
-  useEffect(() => {
-    if (!IS_IPAD) {
-      return;
-    }
-    // 키보드 시트는 keyboard-controller를 꺼 두고, 막대 높이를 알려 주는 것은 RN 이벤트뿐이다
-    const subscription = Keyboard.addListener('keyboardWillChangeFrame', ({ endCoordinates }) =>
-      updateShown(endCoordinates.screenY),
-    );
-    return () => subscription.remove();
-  }, []);
-
-  return isShown ? SHORTCUT_BAR_OVERLAP : 0;
+  if (!IS_IPAD || keyboardTop == null) {
+    return 0;
+  }
+  const visibleHeight = windowHeight - keyboardTop;
+  return 0 < visibleHeight && visibleHeight < SHORTCUT_BAR_MAX_HEIGHT ? SHORTCUT_BAR_OVERLAP : 0;
 }

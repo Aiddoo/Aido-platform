@@ -25,13 +25,13 @@ import { renderScreen } from '@src/testing/render';
 import { useMutation } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import type { PlannedAction } from '../domains/planned-action.model';
+import type { PlannedTodo } from '../domains/planned-action.model';
 import {
   useApplyActionPlanMutationOptions,
   useCreateQuickPlanMutationOptions,
 } from './voice.mutations';
 
-const TODO_ACTION: PlannedAction = {
+const TODO_ACTION: PlannedTodo = {
   type: 'create-todo',
   actionId: 'todo-1',
   title: '운동',
@@ -40,6 +40,8 @@ const TODO_ACTION: PlannedAction = {
   scheduledTime: null,
   repeat: null,
   visibility: null,
+  priority: 'NONE',
+  reminderMinutes: null,
   items: [],
   categoryId: 1,
   duplicateOfTodoId: null,

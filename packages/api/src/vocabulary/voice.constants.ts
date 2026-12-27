@@ -25,6 +25,12 @@ export const PLAN_APPLICATION_RETENTION_DAYS = 30;
 /** 앱이 기기에서 만든 녹음 id의 길이. 서버는 저장하지 않고 다 됐다는 알림에 되돌려 준다. */
 export const VOICE_NOTE_ID_MAX_LENGTH = 64;
 
+/** 서버가 정리 결과를 기억하는 시간. 앱은 이 안에서만 같은 키로 스스로 다시 묻는다. */
+export const VOICE_DIGEST_REPLAY_HOURS = 24;
+
+/** 앱 타이머가 멈춘 뒤 녹음을 마무리하는 시간과 기기 시계 차를 넉넉히 덮는 녹음 길이 허용 오차 */
+export const VOICE_NOTE_DURATION_TOLERANCE_SECONDS = 30;
+
 /** QuotaCharge·PlanApplication 키 열 길이와 같다. */
 export const IDEMPOTENCY_KEY_MAX_LENGTH = 128;
 

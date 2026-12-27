@@ -6,6 +6,7 @@ import {
   AI_SUGGESTION_STATUSES,
   DAYS_OF_WEEK,
   SUPPORTED_LOCALES,
+  TODO_PRIORITIES,
   TODO_VISIBILITIES,
 } from "@aido/api/vocabulary";
 import { z } from "zod";
@@ -102,6 +103,8 @@ const plannedTodoExpectationSchema = z.object({
     })
     .nullable(),
   visibility: z.enum(TODO_VISIBILITIES).extract(["PRIVATE"]).nullable(),
+  priority: z.enum(TODO_PRIORITIES).default("NONE"),
+  reminderMinutes: z.array(z.int()).nullable().default(null),
   items: z.array(z.string()),
   duplicateOfTodoId: z.int().nullable(),
 });
@@ -279,6 +282,8 @@ export function toPlanExpectation(plan: NormalizedActionPlan, clock: ScheduleClo
             }
           : null,
         visibility: todo.visibility,
+        priority: todo.priority,
+        reminderMinutes: resolved.scheduledTime == null ? null : todo.reminderMinutes,
         items: [...todo.items],
         duplicateOfTodoId: todo.duplicateOfTodoId,
       };

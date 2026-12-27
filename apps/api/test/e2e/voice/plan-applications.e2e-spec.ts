@@ -6,6 +6,7 @@ import {
 import { ErrorCode } from "@aido/api/errors";
 import { PLAN_CATALOG } from "@aido/api/vocabulary";
 import { eq } from "drizzle-orm";
+import { omit } from "es-toolkit";
 import request from "supertest";
 
 import { AiGeneratorPort } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.public";
@@ -110,6 +111,59 @@ describe("빠른 계획·계획 적용 E2E", () => {
       .set("Authorization", `Bearer ${accessToken}`)
       .expect(200);
     expect(usage.body.data.data.used).toBe(1);
+  });
+
+  it("말한 우선순위와 알림은 저장되고, 두 칸을 모르는 1.19.0 앱의 저장은 지금처럼 기본값이다", async () => {
+    // Given
+    const { accessToken } = await createUser("voice-priority@test.com");
+    const categoryId = await testContext.helpers.getDefaultCategoryId(accessToken);
+    aiGenerator.setRawResponse({
+      todos: [
+        todoActionDraft({
+          time: { hour: 15, minute: 0, meridiem: "NONE" },
+          priority: "HIGH",
+          reminderMinutes: [10],
+        }),
+      ],
+      memo: null,
+    });
+    const planned = await quickPlan(accessToken).expect(200);
+    const actions = quickPlanResponseSchema
+      .parse(planned.body.data)
+      .plan.actions.flatMap((action) =>
+        action.type === "CREATE_TODO" ? [{ ...action, categoryId }] : [],
+      );
+    const releasedAppActions = actions.map((action) =>
+      omit(action, ["priority", "reminderMinutes"]),
+    );
+
+    // When
+    const applied = await post("/v1/action-plans/apply", accessToken, {
+      source: "QUICK_VOICE",
+      actions,
+    }).expect(200);
+    const appliedByReleasedApp = await post(
+      "/v1/action-plans/apply",
+      accessToken,
+      { source: "QUICK_VOICE", actions: releasedAppActions },
+      "released-app-key",
+    ).expect(200);
+    const retriedByReleasedApp = await post(
+      "/v1/action-plans/apply",
+      accessToken,
+      { source: "QUICK_VOICE", actions: releasedAppActions },
+      "released-app-key",
+    ).expect(200);
+
+    // Then
+    expect(applied.body.data.todos[0]).toMatchObject({ priority: "HIGH", reminderMinutes: [10] });
+    expect(appliedByReleasedApp.body.data.todos[0]).toMatchObject({
+      priority: "NONE",
+      reminderMinutes: null,
+    });
+    expect(retriedByReleasedApp.body.data.todos[0].id).toBe(
+      appliedByReleasedApp.body.data.todos[0].id,
+    );
   });
 
   it("Idempotency-Key가 없거나 형식이 틀리면 처리 전에 AI_1316이다", async () => {

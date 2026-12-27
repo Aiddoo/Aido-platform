@@ -1,4 +1,4 @@
-import type { SupportedLocale } from "@aido/api/vocabulary";
+import { type SupportedLocale, VOICE_NOTE_DURATION_TOLERANCE_SECONDS } from "@aido/api/vocabulary";
 import { omit } from "es-toolkit";
 
 import type {
@@ -33,7 +33,6 @@ import { ErrorCodedException } from "#api/shared/domain/exceptions/error-coded.e
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { VoiceDigest } from "../../domain/voice-digest.aggregate.js";
-import { VOICE_NOTE_DURATION_TOLERANCE_SECONDS } from "../../domain/voice-digests.constants.js";
 import { VoiceNoteId } from "../../domain/voice-note-id.vo.js";
 import { type TranscriptSegment, VoiceTranscript } from "../../domain/voice-transcript.vo.js";
 import type {

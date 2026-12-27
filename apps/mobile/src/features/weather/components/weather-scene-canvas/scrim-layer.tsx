@@ -1,11 +1,12 @@
 import type { PropsWithChildren } from 'react';
-import { Group, LinearGradient, RadialGradient, Rect, vec } from 'react-native-skia';
+import { Group, LinearGradient, Rect, vec } from 'react-native-skia';
 
-/** 시안 배경은 그대로 두되, 상태 표시줄과 맨 아래 글자가 밝은 하늘에서도 읽히도록 가장자리만 살짝 어둡게 한다. */
+/** 하늘 위의 흰 글자가 밝은 하늘과 구름에서도 읽히게 한다. 지명부터 특보까지 고르게 어둡게 하고 그 아래로 서서히 푼다 */
 const SCRIM_COLORS = {
-  day: ['rgba(0,10,30,0.2)', 'rgba(0,10,30,0)', 'rgba(0,10,30,0)', 'rgba(0,10,30,0.16)'],
-  night: ['rgba(0,0,0,0.12)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.12)'],
+  day: ['rgba(0,20,50,0.28)', 'rgba(0,20,50,0.28)', 'rgba(0,20,50,0)', 'rgba(0,20,50,0.16)'],
+  night: ['rgba(0,0,0,0.24)', 'rgba(0,0,0,0.24)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.12)'],
 } as const;
+const SCRIM_POSITIONS = [0, 0.42, 0.78, 1];
 
 interface ScrimLayerProps {
   isDaylight: boolean;
@@ -20,49 +21,7 @@ export function ScrimLayer({ isDaylight, width, height }: ScrimLayerProps) {
         start={vec(0, 0)}
         end={vec(0, height)}
         colors={[...SCRIM_COLORS[isDaylight ? 'day' : 'night']]}
-        positions={[0, 0.22, 0.75, 1]}
-      />
-    </Rect>
-  );
-}
-
-/** 지명·기온 뒤에 옅은 어둠을 깔아 그 위를 지나는 구름·빛 위에서도 큰 글자가 읽히게 한다. */
-const HERO_SCRIM = {
-  centerBelowContentTop: 0.1,
-  radius: 0.7,
-  maxRadius: 420,
-  color: { day: '0,20,50', night: '0,0,0' },
-  alpha: { day: 0.12, night: 0.24 },
-} as const;
-
-type HeroScrimLayerProps = ScrimLayerProps & {
-  contentTop: number;
-  heroLeft: number;
-  heroWidth: number;
-};
-
-export function HeroScrimLayer({
-  isDaylight,
-  contentTop,
-  heroLeft,
-  heroWidth,
-  width,
-  height,
-}: HeroScrimLayerProps) {
-  const columnWidth = Math.min(width - heroLeft, heroWidth);
-  const center = vec(
-    heroLeft + columnWidth / 2,
-    contentTop + height * HERO_SCRIM.centerBelowContentTop,
-  );
-  const radius = Math.min(columnWidth * HERO_SCRIM.radius, HERO_SCRIM.maxRadius);
-  const time = isDaylight ? 'day' : 'night';
-  const rgb = HERO_SCRIM.color[time];
-  return (
-    <Rect x={0} y={0} width={width} height={height}>
-      <RadialGradient
-        c={center}
-        r={radius}
-        colors={[`rgba(${rgb},${HERO_SCRIM.alpha[time]})`, `rgba(${rgb},0)`]}
+        positions={SCRIM_POSITIONS}
       />
     </Rect>
   );

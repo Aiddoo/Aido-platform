@@ -3,7 +3,7 @@ import { DAY_MS, MINUTE_MS, MINUTES_PER_HOUR } from '@src/shared/constants/time-
 import { fromEpochMs } from '@src/shared/date/instant';
 import { timeOfDayToHHmm, type TimeOfDay } from '@src/shared/date/time-of-day';
 import { getZoneOffsetMs, toHHmm } from '@src/shared/date/zoned';
-import { clamp, uniq } from 'es-toolkit';
+import { clamp, rangeRight, uniq } from 'es-toolkit';
 
 /** 고르는 알림을 넣을 수 없는 까닭 */
 type ReminderIssue = 'duplicate' | 'no-time' | 'out-of-range';
@@ -105,15 +105,8 @@ export function findAvailableReminderMinutes(
   const preferred = DEFAULT_TODO_REMINDER_MINUTES.find(
     (minutes) => minutes <= maxMinutes && !selected.includes(minutes),
   );
-  if (preferred != null) {
-    return preferred;
-  }
-  for (let minutes = maxMinutes; minutes >= TODO_REMINDER_LIMITS.MIN_MINUTES; minutes--) {
-    if (!selected.includes(minutes)) {
-      return minutes;
-    }
-  }
-  return null;
+  const longestFirst = rangeRight(TODO_REMINDER_LIMITS.MIN_MINUTES, maxMinutes + 1);
+  return preferred ?? longestFirst.find((minutes) => !selected.includes(minutes)) ?? null;
 }
 
 /** 켠 알림은 끄고 끈 알림은 켠다. 개수를 넘으면 가장 먼저 고른 알림이 빠진다 */

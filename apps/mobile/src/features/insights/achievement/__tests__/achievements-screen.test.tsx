@@ -281,7 +281,7 @@ describe('AchievementsScreen', () => {
     });
 
     // Then
-    expect(screen.getByText('배지를 모으면 기록이 쌓여요')).toBeOnTheScreen();
+    expect(screen.getByText('아직 기록이 없어요')).toBeOnTheScreen();
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith('/feed');
     expect(getTrackedEvents(analytics, 'badge_empty_cta_tapped')).toHaveLength(1);

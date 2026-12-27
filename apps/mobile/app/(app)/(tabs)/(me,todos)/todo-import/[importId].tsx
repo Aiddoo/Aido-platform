@@ -31,6 +31,7 @@ import {
   Result,
   SafeAreaScrollView,
   VStack,
+  ErrorIllustration,
 } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { type Href, Stack, useRouter } from 'expo-router';
@@ -91,10 +92,14 @@ function TodoImportScreenStage() {
       <>
         <Stack.Screen options={{ title: t('titles.result') }} />
         <Result
-          pose="disconnected"
+          icon={<ErrorIllustration />}
           title={t('result.undoFailedTitle')}
           description={t('result.undoFailedDescription')}
-          button={<TodoImportUndoButton>{t('result.undoAgain')}</TodoImportUndoButton>}
+          button={
+            <TodoImportUndoButton size="md" variant="secondary">
+              {t('result.undoAgain')}
+            </TodoImportUndoButton>
+          }
         />
       </>
     ))
@@ -102,13 +107,15 @@ function TodoImportScreenStage() {
       <>
         <Stack.Screen options={{ title: t('titles.result') }} />
         <Result
-          pose="disconnected"
+          icon={<ErrorIllustration />}
           title={t('result.failedTitle')}
           description={t('result.failedDescription', { count: todoImport.counts.created })}
           button={
-            <VStack gap={8}>
+            <VStack align="center" gap={12}>
               <StartAgainButton />
-              <TodoImportUndoButton variant="tertiary">{t('result.undo')}</TodoImportUndoButton>
+              <TodoImportUndoButton size="md" variant="tertiary">
+                {t('result.undo')}
+              </TodoImportUndoButton>
             </VStack>
           }
         />
@@ -119,7 +126,7 @@ function TodoImportScreenStage() {
         <Stack.Screen options={{ title: t('titles.result') }} />
         <TodoImportFailureAlert hasSetUpAgain={false} className="mb-4" />
         <Result
-          pose="disconnected"
+          icon={<ErrorIllustration size="block" />}
           placement="inline"
           title={t('result.canceledTitle')}
           description={t('result.canceledDescription')}
@@ -152,10 +159,14 @@ function TodoImportScreenError({ error, reset }: QueryErrorFallbackProps) {
 
   return (
     <Result
-      pose="disconnected"
+      icon={<ErrorIllustration />}
       title={t('result.notFoundTitle')}
       description={t('result.notFoundDescription')}
-      button={<Button onPress={() => replaceOnce('/todo-import')}>{t('result.startNew')}</Button>}
+      button={
+        <Result.Button onPress={() => replaceOnce('/todo-import')}>
+          {t('result.startNew')}
+        </Result.Button>
+      }
     />
   );
 }
@@ -203,7 +214,11 @@ function StartAgainButton() {
   const router = useRouter();
   const replaceOnce = useSingleTap(router.replace);
 
-  return <Button onPress={() => replaceOnce('/todo-import')}>{t('result.startAgain')}</Button>;
+  return (
+    <Result.Button onPress={() => replaceOnce('/todo-import')}>
+      {t('result.startAgain')}
+    </Result.Button>
+  );
 }
 
 /** 이 화면에서 처리 중이던 가져오기가 끝나는 순간만 센다. 결과를 다시 열 때는 세지 않는다 */

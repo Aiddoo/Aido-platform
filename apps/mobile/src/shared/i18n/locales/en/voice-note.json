@@ -10,7 +10,8 @@
   "keyPoints": {
     "title": "Key points",
     "playFrom": "Play from {{time}}",
-    "marked": "Marked sentence"
+    "marked": "Marked sentence",
+    "playHint": "Tap to hear that part"
   },
   "player": {
     "play": "Play",
@@ -80,13 +81,9 @@
     "soundOnly": "No words were transcribed"
   },
   "coach": {
-    "keyPoint": {
-      "title": "Tap a time to hear that part",
-      "description": "The flag shows a moment you marked while recording."
-    },
     "mark": {
       "title": "Tap when something matters",
-      "description": "Marks the sentence being said, or the last one if there's a pause. AI puts marked sentences first in your key points. Recording keeps going."
+      "description": "Marks the current sentence, and AI puts it first in your key points. Recording keeps going."
     }
   },
   "record": {
@@ -94,7 +91,6 @@
     "title": "Long recording",
     "pause": "Pause",
     "finish": "Finish",
-    "summarize": "Summarize now",
     "mark": "Mark",
     "markWithCount": "Mark {{amount}}",
     "markA11y": "Mark, {{amount}} marked so far",
@@ -153,7 +149,7 @@
   },
   "offlineModel": {
     "title": "Download speech recognition?",
-    "description": "Turn speech into text without internet. If you skip this, it still works when you're online.",
+    "description": "Turns speech into text without internet. You don't need it when you're online.",
     "confirm": "Download",
     "cancel": "Not now",
     "scheduled": "You'll need internet until the download finishes"
@@ -199,7 +195,9 @@
     },
     "noSound": "No audio",
     "empty": "No recordings yet",
+    "emptyDescription": "Record, then get a summary and to-dos",
     "record": "Record something long",
+    "allowance": "{{amount}} left this month · {{minutes}} min each",
     "retention": "Audio is deleted after {{count}} days",
     "menu": "{{title}}, delete",
     "removeSound": "Delete audio only",

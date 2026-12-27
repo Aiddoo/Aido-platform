@@ -9,12 +9,12 @@ import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  Button,
   InfiniteList,
   PILL_TABS_HEIGHT,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
+  FriendIllustration,
 } from '@src/shared/ui';
 import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -87,7 +87,15 @@ InvitedFriendList.Error = InvitedFriendListError;
 function InvitedFriendListEmpty(props: Partial<ComponentProps<typeof Result>>) {
   const { t } = useTranslation('invite');
 
-  return <Result title={t('friendList.emptyTitle')} button={<InviteFriendsButton />} {...props} />;
+  return (
+    <Result
+      icon={<FriendIllustration />}
+      title={t('friendList.emptyTitle')}
+      description={t('friendList.emptyDescription')}
+      button={<InviteFriendsButton />}
+      {...props}
+    />
+  );
 }
 InvitedFriendList.Empty = InvitedFriendListEmpty;
 
@@ -96,5 +104,5 @@ function InviteFriendsButton() {
   const router = useRouter();
   const openInvite = useNavigationTap(() => router.navigate('/friends/invite'));
 
-  return <Button onPress={openInvite}>{t('entry.inviteFriends')}</Button>;
+  return <Result.Button onPress={openInvite}>{t('entry.inviteFriends')}</Result.Button>;
 }

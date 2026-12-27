@@ -3,11 +3,12 @@
  * @time-zone Asia/Seoul
  */
 import '@src/shared/i18n/init';
-import { ok } from '@src/core/errors/result';
+import { fail, ok } from '@src/core/errors/result';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { ServerError } from '@src/shared/errors';
 import {
   createAnalyticsStub,
+  createApiError,
   createHttpClientStub,
   createRouteParamsFake,
   createSystemShareGatewayStub,
@@ -18,7 +19,7 @@ import {
 } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 
 import AchievementDetailRoute from '../../../../../app/(app)/(tabs)/(me,todos)/achievements/[year]/[week]';
 import { createWeeklyAchievementDto } from './achievement.fixtures';
@@ -102,6 +103,23 @@ describe('AchievementDetailRoute', () => {
     // Then
     expect(jest.mocked(Redirect).mock.calls.at(-1)?.[0]).toEqual({ href: '/achievements' });
     expect(httpClient.get).not.toHaveBeenCalled();
+  });
+
+  it('배지를 받지 못한 주는 다시 시도 대신 배지 목록으로 가는 길을 보인다', async () => {
+    // Given
+    await renderDetail({
+      params: { year: '2026', week: '47' },
+      detail: async () => fail(createApiError('ACHIEVEMENT_1801', { status: 404 })),
+    });
+    const backToList = await screen.findByRole('button', { name: '배지 목록으로' });
+
+    // When
+    await fireEvent.press(backToList);
+
+    // Then
+    expect(screen.getByText('이 주에는 받은 배지가 없어요')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '다시 시도' })).toBeNull();
+    expect(router.dismissTo).toHaveBeenCalledWith('/achievements');
   });
 
   it('받지 못하면 상장 틀 안에 다시 시도를 보이고 누르면 다시 받아 보인다', async () => {

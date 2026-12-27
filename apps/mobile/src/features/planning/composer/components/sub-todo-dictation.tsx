@@ -43,6 +43,7 @@ function SpeechTooltip() {
               width={fontScaledSize(16)}
               height={fontScaledSize(16)}
               colorClassName="text-muted"
+              faceColorClassName="text-accent-face-muted"
             />
           </HStack>
         </PressableFeedback>

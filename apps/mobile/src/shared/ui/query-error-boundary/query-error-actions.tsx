@@ -9,14 +9,21 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { t, useTranslation } from '@src/shared/i18n';
 import { openEntryHref } from '@src/shared/navigation/open-entry-href';
 import { createDiagnosticCode } from '@src/shared/utils/create-diagnostic-code';
+import { noop } from 'es-toolkit';
 import type { Href } from 'expo-router';
-import { use } from 'react';
+import { type ComponentProps, createContext, use } from 'react';
 import { ErrorBoundaryContext } from 'react-error-boundary';
 
-import { Button } from '../button/button';
-import type { ButtonProps } from '../button/button.types';
+import { Result } from '../result/result';
 import { TextButton } from '../text-button/text-button';
 import { VStack } from '../v-stack/v-stack';
+import { useQueryErrorGroup } from './query-error-group';
+
+/** 한 번은 다시 시도로 풀리는 일이 많아 이만큼 실패한 뒤에 문의를 권한다 */
+const INQUIRY_FAILURE_COUNT = 2;
+
+/** 같은 경계가 실패한 횟수. 경계 밖에서는 셀 수 없어 바로 문의를 권한다 */
+export const FailureCountContext = createContext(INQUIRY_FAILURE_COUNT);
 
 interface ErrorInquiryDraftInput {
   diagnosis: ErrorDiagnosis;
@@ -34,40 +41,54 @@ interface QueryErrorActionsProps {
 
 export function QueryErrorActions({ onRetry, onInquiry, testID }: QueryErrorActionsProps) {
   return (
-    <VStack gap={8}>
+    <VStack align="center" gap={12}>
       <QueryErrorActions.Retry testID={testID} onPress={onRetry} />
       <QueryErrorActions.Inquiry onPress={onInquiry} />
     </VStack>
   );
 }
 
-interface QueryErrorActionsRetryProps extends Omit<ButtonProps, 'children' | 'onPress'> {
+interface QueryErrorActionsRetryProps extends Omit<
+  ComponentProps<typeof Result.Button>,
+  'children' | 'onPress'
+> {
   onPress: () => void;
 }
 
 function QueryErrorActionsRetry({ onPress, ...props }: QueryErrorActionsRetryProps) {
   const { t } = useTranslation('common');
-  const { trackEvent } = useTrack();
-  const screenName = useScreenName();
+  const retry = useRetryPress(onPress);
 
   return (
-    <Button
-      onPress={() => {
-        trackEvent('error_fallback_retry_tapped', { screen_name: screenName });
-        onPress();
-      }}
-      {...props}
-    >
+    <Result.Button variant="tertiary" onPress={retry} {...props}>
       {t('actions.retry')}
-    </Button>
+    </Result.Button>
   );
 }
 QueryErrorActions.Retry = QueryErrorActionsRetry;
 
+/** 누른 화면을 남기고, `QueryErrorGroup` 안이면 함께 실패한 조회도 다시 받는다 */
+export function useRetryPress(onRetry: () => void = noop) {
+  const { trackEvent } = useTrack();
+  const screenName = useScreenName();
+  const group = useQueryErrorGroup();
+
+  return () => {
+    trackEvent('error_fallback_retry_tapped', { screen_name: screenName });
+    onRetry();
+    group?.retryAll();
+  };
+}
+
+/** 같은 곳이 거듭 실패할 때만 보인다 */
 function QueryErrorActionsInquiry({ onPress = openInquiry }: { onPress?: (href: Href) => void }) {
   const { t } = useTranslation('common');
   const getInquiryHref = useBugReportInquiryHref();
   const inquire = useSingleTap(() => onPress(getInquiryHref()));
+
+  if (use(FailureCountContext) < INQUIRY_FAILURE_COUNT) {
+    return null;
+  }
 
   return (
     <TextButton size="sm" className="self-center" testID="query-error-inquiry" onPress={inquire}>

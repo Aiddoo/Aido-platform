@@ -39,6 +39,7 @@ import {
   sortReminderMinutes,
 } from '../domains/todo-reminder.model';
 import { useTodoReminderClock } from '../hooks/use-todo-reminder-clock';
+import { formatReminderOffset } from '../utils/todo-reminder.view-model';
 import { PickerTitleBar } from './picker-title-bar';
 
 const IS_IOS = process.env.EXPO_OS === 'ios';
@@ -77,7 +78,7 @@ export function TodoReminderPicker({
   const {
     data: { timeFormat },
   } = useSuspenseQuery(useGetPreferenceQueryOptions());
-  const { startsAtMs, nowMs, maxMinutes, startLabel, formatReminderTime, formatReminderOffset } =
+  const { startsAtMs, nowMs, maxMinutes, startLabel, formatReminderTime } =
     useTodoReminderClock(schedule);
   const [draft, setDraft] = useState(value);
   const selected = getEffectiveReminderMinutes(draft);
@@ -205,7 +206,7 @@ export function TodoReminderPicker({
                 className="min-h-15 flex-1 items-center justify-center rounded-3xl bg-default px-3"
               >
                 <HStack align="center" gap={6}>
-                  <PlusIcon width={16} height={16} colorClassName="text-accent-soft-foreground" />
+                  <PlusIcon width={20} height={20} colorClassName="text-foreground" />
                   <Text size="b3" weight="semibold" color="accent">
                     {t('reminders.add')}
                   </Text>

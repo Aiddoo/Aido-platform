@@ -31,16 +31,4 @@ export const WeatherReportBriefingPolicy = {
   getOptions(briefing: WeatherReportBriefing, todoId: number) {
     return briefing.rescheduleOptions.find((entry) => entry.todoId === todoId)?.options ?? [];
   },
-
-  /** 고르는 사이 지난 선택을 바꿀 다음 후보. 서버 후보가 모두 지났으면 null이다. */
-  findNextOption(
-    briefing: WeatherReportBriefing,
-    todoId: number,
-    now: Instant,
-  ): WeatherRescheduleOption | null {
-    return (
-      this.getOptions(briefing, todoId).find((option) => filterByUpcomingOption(option, now)) ??
-      null
-    );
-  },
 };

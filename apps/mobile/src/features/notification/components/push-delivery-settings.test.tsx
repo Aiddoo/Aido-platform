@@ -84,7 +84,7 @@ describe('PushDeliverySettings', () => {
     await userEvent.press(pushToggle);
 
     // Then
-    expect(await screen.findAllByText('푸시 알림을 먼저 켜주세요')).not.toHaveLength(0);
+    await waitFor(() => expect(screen.getByRole('switch', { name: /^야간 알림/u })).toBeDisabled());
     expect(pushNotification.requestPermission).not.toHaveBeenCalled();
     expect(getPushPermissionEvents()).toEqual([]);
   });
@@ -92,9 +92,9 @@ describe('PushDeliverySettings', () => {
 
 describe('야간 알림 설명', () => {
   it.each([
-    ['ko', 'TWELVE_HOUR', '오후 9시부터 오전 8시까지도'],
-    ['ko', 'TWENTY_FOUR_HOUR', '21시부터 8시까지도'],
-    ['en', 'TWELVE_HOUR', 'from 9 PM to 8 AM'],
+    ['ko', 'TWELVE_HOUR', '오후 9시~오전 8시'],
+    ['ko', 'TWENTY_FOUR_HOUR', '21시~8시'],
+    ['en', 'TWELVE_HOUR', '9 PM–8 AM'],
   ] as const satisfies readonly (readonly [SupportedLocale, TimeFormat, string])[])(
     '%s %s는 야간 시각을 "%s"로 쓴다',
     (locale, timeFormat, expected) => {

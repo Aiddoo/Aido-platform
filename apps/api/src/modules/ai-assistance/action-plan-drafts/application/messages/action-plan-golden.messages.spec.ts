@@ -37,7 +37,7 @@ describe("계획 golden — 이상적인 모델 출력을 서버가 정규화하
     }
   });
 
-  it("golden은 반복 종류·기간·비공개·겹침·메모·빈 계획을 모두 담는다", () => {
+  it("golden은 반복 종류·기간·비공개·중요도·알림·하위 할 일·겹침·메모·빈 계획을 모두 담는다", () => {
     // Given
     const todos = [...quickPlanCases, ...digestCases].flatMap(({ expected }) => expected.todos);
     // When
@@ -57,6 +57,12 @@ describe("계획 golden — 이상적인 모델 출력을 서버가 정규화하
     expect(todos.some(({ repeat }) => repeat?.until != null)).toBe(true);
     expect(todos.some(({ endDate, repeat }) => endDate != null && repeat == null)).toBe(true);
     expect(todos.some(({ visibility }) => visibility === "PRIVATE")).toBe(true);
+    expect(new Set(todos.map(({ priority }) => priority))).toEqual(
+      new Set(["NONE", "LOW", "HIGH"]),
+    );
+    expect(todos.some(({ reminderMinutes }) => reminderMinutes?.length === 0)).toBe(true);
+    expect(todos.some(({ reminderMinutes }) => (reminderMinutes?.length ?? 0) > 0)).toBe(true);
+    expect(todos.some(({ items }) => items.length > 0)).toBe(true);
     expect(todos.some(({ duplicateOfTodoId }) => duplicateOfTodoId != null)).toBe(true);
     expect(quickPlanCases.some(({ expected }) => expected.memo != null)).toBe(true);
     expect(quickPlanCases.some(({ expected }) => expected.todos.length === 0)).toBe(true);

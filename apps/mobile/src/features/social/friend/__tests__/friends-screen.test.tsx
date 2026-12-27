@@ -265,7 +265,7 @@ describe('FriendsScreen', () => {
     });
   });
 
-  it('친구 자리가 다 찼으면 목록 끝에서 자리를 늘리는 길을 보인다', async () => {
+  it('친구 자리가 다 찼으면 목록 끝에서 구독 길을 열고 본 것과 누른 것을 한 번씩 남긴다', async () => {
     // Given
     const friends = range(FREE_FRIEND_LIMIT).map((index) =>
       createFriendDto({
@@ -275,16 +275,29 @@ describe('FriendsScreen', () => {
       }),
     );
 
-    // When
-    await renderFriends({
+    const { analytics } = await renderFriends({
       httpClient: createFriendServer({
         friends: createFriendsListDto({ friends, totalCount: FREE_FRIEND_LIMIT }),
       }),
     });
+    await screen.findByText(`친구 ${FREE_FRIEND_LIMIT}명이 모두 찼어요`);
+    const viewPremium = screen.getByRole('button', { name: '프리미엄 보기' });
+
+    // When
+    await act(async () => {
+      await fireEvent.press(viewPremium);
+      await fireEvent.press(viewPremium);
+    });
 
     // Then
-    expect(await screen.findByText(`친구 ${FREE_FRIEND_LIMIT}명이 모두 찼어요`)).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: '프리미엄 보기' })).toBeOnTheScreen();
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/paywall',
+      params: { feature: 'FRIEND' },
+    });
+    const gate = { feature: 'friend_limit', surface: 'friend_request', presentation: 'inline' };
+    expect(getTrackedEvents(analytics, 'premium_gate_shown')).toEqual([gate]);
+    expect(getTrackedEvents(analytics, 'premium_gate_cta_tapped')).toEqual([gate]);
   });
 
   it('편집을 누르면 행마다 삭제가 나오고 완료를 누르면 사라진다', async () => {

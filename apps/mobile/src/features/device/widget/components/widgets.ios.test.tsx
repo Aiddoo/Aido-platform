@@ -7,15 +7,18 @@ import { range } from 'es-toolkit';
 import { createWidget } from 'expo-widgets';
 import { Children, createElement, isValidElement, type ReactNode } from 'react';
 
-import { createWidgetDaySnapshot } from '../__tests__/widget-snapshot.fixtures';
-import { toWidgetProps } from '../apis/widget-props.mapper';
-import type { StoredWidgetDay } from '../schemas/widget-snapshot-storage.schema';
+import { createWidgetDay } from '../__tests__/widget-snapshot.fixtures';
+import { toTodayWidgetProps } from '../apis/today-widget-props.mapper';
+import type { WidgetDay } from '../schemas/widget-day-payload.schema';
+import type { YearWidgetProps } from '../schemas/widget-props-payload.schema';
 import { getCalendarWidgetProps } from '../utils/calendar-widget.view-model';
+import { getYearWidgetView } from '../utils/year-widget.view-model';
 
 require('./widgets.ios');
 const registrations = jest.mocked(createWidget).mock.calls;
 
 const FAMILIES = ['systemSmall', 'systemMedium', 'systemLarge'] as const;
+const WIDGET_NAMES = ['AidoTodayList', 'AidoCalendar', 'AidoYear'] as const;
 const OPEN_APP_URL = 'aido-dev://feed?date=today';
 const ADD_TODO_URL = 'aido-dev://feed?date=today&action=add-todo';
 
@@ -26,6 +29,7 @@ interface WidgetNode {
     destination?: string;
     modifiers?: { $type?: string; url?: string; label?: string }[];
     systemName?: string;
+    uiImage?: string;
   };
 }
 
@@ -41,7 +45,7 @@ function collect(node: ReactNode, result: WidgetNode[] = []): WidgetNode[] {
 }
 
 /** 홈 화면처럼 앱 코드가 없는 곳에서 등록한 함수를 돌린다 */
-function renderIsolated(name: string, props: object, environment: object) {
+function renderIsolated(name: (typeof WIDGET_NAMES)[number], props: object, environment: object) {
   const layout = registrations.find(([registeredName]) => registeredName === name)?.[1];
   const jsx = (type: string, elementProps: object) => createElement(type, elementProps);
   const render: unknown = runInNewContext(`(${String(layout)})`, {
@@ -49,6 +53,7 @@ function renderIsolated(name: string, props: object, environment: object) {
     ...widgetModifiers,
     _jsx: jsx,
     _jsxs: jsx,
+    _Fragment: 'Fragment',
   });
   if (typeof render !== 'function') {
     throw new Error('위젯을 실행할 수 없습니다');
@@ -60,6 +65,7 @@ function renderIsolated(name: string, props: object, environment: object) {
       type === 'Text' && typeof children === 'string' ? [children] : [],
     ),
     symbols: nodes.flatMap(({ props: { systemName } }) => systemName ?? []),
+    images: nodes.flatMap(({ props: { uiImage } }) => uiImage ?? []),
     destinations: nodes.flatMap(({ type, props: { destination } }) =>
       type === 'Link' && destination ? [destination] : [],
     ),
@@ -73,8 +79,8 @@ function renderIsolated(name: string, props: object, environment: object) {
 }
 
 /** 여섯을 남기고 둘을 끝낸 오늘 */
-function createDay(overrides: Partial<StoredWidgetDay> = {}) {
-  return createWidgetDaySnapshot({
+function createDay(overrides: Partial<WidgetDay> = {}) {
+  return createWidgetDay({
     totalTodos: 8,
     completedTodos: 2,
     topTodos: range(8).map((index) => ({
@@ -88,16 +94,31 @@ function createDay(overrides: Partial<StoredWidgetDay> = {}) {
   });
 }
 
-describe('iOS 오늘 위젯 격리 렌더링과 앱 이동', () => {
+/** 점 그림의 주소는 앱의 서비스가 넣는다 */
+function createYearProps(day: WidgetDay): YearWidgetProps {
+  const view = getYearWidgetView(day, day.state, 'aido-dev');
+  if (view == null) {
+    throw new Error('한 해 기록이 있는 날이어야 한다');
+  }
+  return {
+    ...view,
+    months: view.months.map(({ layers, ...month }) => ({
+      ...month,
+      dots: layers.map(({ tone }) => ({ tone, uri: `file://${month.label}-${tone}.png` })),
+    })),
+  };
+}
+
+describe('iOS 오늘 위젯', () => {
   it.each([
     ['systemSmall', 1, []],
     ['systemMedium', 3, [ADD_TODO_URL, ...range(1, 4).map((id) => `aido-dev://todo/${id}`)]],
     ['systemLarge', 5, [ADD_TODO_URL, ...range(1, 6).map((id) => `aido-dev://todo/${id}`)]],
   ] as const)(
-    '%s는 %i개 할 일을 표시하고 루트 이동 URL을 한 번만 지정한다',
+    '%s는 할 일을 %i개 보이고 바탕은 오늘 할 일을 연다',
     (widgetFamily, visibleRows, destinations) => {
       // Given
-      const props = toWidgetProps(createDay(), 'data', 'aido-dev');
+      const props = toTodayWidgetProps(createDay(), 'data', 'aido-dev');
 
       // When
       const widget = renderIsolated('AidoTodayList', props, { widgetFamily });
@@ -106,32 +127,28 @@ describe('iOS 오늘 위젯 격리 렌더링과 앱 이동', () => {
       expect(widget.texts.filter((text) => text.startsWith('QA 할 일 '))).toHaveLength(visibleRows);
       expect(widget.widgetUrls).toEqual([OPEN_APP_URL]);
       expect(widget.destinations).toEqual(destinations);
-      expect(widget.labels).toContain(props.remaining?.label);
+      expect(widget.labels).toContain('6개 남았어요');
     },
   );
 
-  it.each(FAMILIES)('%s는 다 한 날·빈 날·새 날·로그아웃을 서로 다르게 적는다', (widgetFamily) => {
-    // Given
-    const { strings } = createDay();
-    const allDone = createDay({ completedTodos: 8 });
-    const empty = createDay({ state: 'empty', totalTodos: 0, completedTodos: 0 });
+  it.each([...FAMILIES, 'accessoryRectangular'])(
+    '%s는 다 한 날·빈 날·새 날·로그아웃을 서로 다르게 적는다',
+    (widgetFamily) => {
+      // Given
+      const allDone = createDay({ completedTodos: 8 });
 
-    // When
-    const titles = [
-      toWidgetProps(allDone, 'data', 'aido-dev'),
-      toWidgetProps(empty, 'empty', 'aido-dev'),
-      toWidgetProps(createDay(), 'stale', 'aido-dev'),
-      toWidgetProps(createDay(), 'loggedOut', 'aido-dev'),
-    ].map((props) => renderIsolated('AidoTodayList', props, { widgetFamily }).texts[0]);
+      // When
+      const titles = [
+        toTodayWidgetProps(allDone, 'data', 'aido-dev'),
+        toTodayWidgetProps(createDay(), 'empty', 'aido-dev'),
+        toTodayWidgetProps(createDay(), 'stale', 'aido-dev'),
+        toTodayWidgetProps(createDay(), 'loggedOut', 'aido-dev'),
+      ].map((props) => renderIsolated('AidoTodayList', props, { widgetFamily }).texts[0]);
 
-    // Then
-    expect(titles).toEqual([
-      strings.allDoneLabel,
-      strings.emptyTitle,
-      strings.staleTitle,
-      strings.loggedOutTitle,
-    ]);
-  });
+      // Then
+      expect(titles).toEqual(['다 했어요', '비어 있어요', '새 하루예요', '반가워요']);
+    },
+  );
 
   it('색을 입힌 화면에서도 끝낸 할 일에만 체크를 그린다', () => {
     // Given
@@ -142,10 +159,11 @@ describe('iOS 오늘 위젯 격리 렌더링과 앱 이동', () => {
     });
 
     // When
-    const { symbols } = renderIsolated('AidoTodayList', toWidgetProps(day, 'data', 'aido-dev'), {
-      widgetFamily: 'systemLarge',
-      widgetRenderingMode: 'accented',
-    });
+    const { symbols } = renderIsolated(
+      'AidoTodayList',
+      toTodayWidgetProps(day, 'data', 'aido-dev'),
+      { widgetFamily: 'systemLarge', widgetRenderingMode: 'accented' },
+    );
 
     // Then
     expect(symbols.filter((symbol) => symbol !== 'plus')).toEqual([
@@ -155,60 +173,33 @@ describe('iOS 오늘 위젯 격리 렌더링과 앱 이동', () => {
     ]);
   });
 
-  it('업데이트하고 첫 동기화 전에는 1.19.0이 남긴 props로 그린다', () => {
+  it('잠금 화면에는 남은 수와 다음 할 일만 적는다', () => {
     // Given
-    const props = {
-      state: 'data',
-      maxRows: 4,
-      totalTodos: 5,
-      completedTodos: 3,
-      completionRate: 60,
-      isComplete: false,
-      currentStreak: 12,
-      topTodos: [
-        {
-          id: 1,
-          title: '운동하기',
-          completed: true,
-          color: '#B3E5C1',
-          destination: 'aido-dev://todo/1',
-        },
-        {
-          id: 2,
-          title: '회의 자료 준비',
-          completed: false,
-          color: '#FFB3B3',
-          destination: 'aido-dev://todo/2',
-        },
-      ],
-      openAppUrl: OPEN_APP_URL,
-      addTodoUrl: ADD_TODO_URL,
-      addTodoLabel: '할 일 만들기',
-      progressTitle: '오늘의 할 일',
-      percentLabel: '60%',
-      compactStreakLabel: '12일',
-      allDoneLabel: '모두 완료!',
-      moreLabelTemplate: '+{count}개 더',
-      stateTitle: '오늘은 아직 할 일이 없어요',
-      stateCta: '오늘의 첫 할 일 만들기',
-    };
+    const props = toTodayWidgetProps(createDay(), 'data', 'aido-dev');
 
     // When
-    const { texts } = renderIsolated('AidoTodayList', props, { widgetFamily: 'systemMedium' });
+    const [circular, rectangular, inline] = [
+      'accessoryCircular',
+      'accessoryRectangular',
+      'accessoryInline',
+    ].map((widgetFamily) => renderIsolated('AidoTodayList', props, { widgetFamily }).texts);
 
     // Then
-    expect(texts).toEqual(['2', '회의 자료 준비']);
+    expect(circular).toEqual(['6', '남음']);
+    expect(rectangular).toEqual(['QA 할 일 1']);
+    expect(inline).toEqual(['QA 할 일 1']);
   });
 });
 
-describe('iOS 달력 위젯 격리 렌더링', () => {
+describe('iOS 달력 위젯', () => {
+  const augustEnd = createDay({
+    date: createDateKey('2026-08-31'),
+    completions: [{ date: createDateKey('2026-08-01'), status: 'complete' }],
+  });
+
   it.each(FAMILIES)('%s는 여섯 줄인 달의 날을 모두 그리고 누르면 앱이 열린다', (widgetFamily) => {
     // Given
-    const day = createDay({
-      date: createDateKey('2026-08-31'),
-      completions: [{ date: createDateKey('2026-08-01'), status: 'complete' }],
-    });
-    const props = getCalendarWidgetProps(day, 'data', toWidgetProps(day, 'data', 'aido-dev'));
+    const props = getCalendarWidgetProps(augustEnd, 'data', 'aido-dev');
 
     // When
     const { texts, widgetUrls } = renderIsolated('AidoCalendar', props, { widgetFamily });
@@ -218,14 +209,54 @@ describe('iOS 달력 위젯 격리 렌더링', () => {
     expect(widgetUrls).toEqual([OPEN_APP_URL]);
   });
 
-  it.each(FAMILIES)('%s는 첫 동기화 전에 로그인 안내만 보인다', (widgetFamily) => {
+  it('잠금 화면에는 옆 달의 날까지 이번 주를 적는다', () => {
     // Given
-    const initialProps = registrations.find(([name]) => name === 'AidoCalendar')?.[2] ?? {};
+    const props = getCalendarWidgetProps(augustEnd, 'data', 'aido-dev');
 
     // When
-    const { texts } = renderIsolated('AidoCalendar', initialProps, { widgetFamily });
+    const { texts } = renderIsolated('AidoCalendar', props, {
+      widgetFamily: 'accessoryRectangular',
+    });
 
     // Then
-    expect(texts).toEqual(['Hello', 'Sign in']);
+    expect(texts).toEqual(expect.arrayContaining(['30', '31', '1', '2', '3', '4', '5']));
   });
+});
+
+describe('iOS 올해 위젯', () => {
+  it.each([
+    ['systemSmall', []],
+    ['systemMedium', range(2, 8).map((month) => `${month}월`)],
+    ['systemLarge', range(1, 13).map((month) => `${month}월`)],
+  ] as const)('%s가 보이는 달은 %j이다', (widgetFamily, monthLabels) => {
+    // Given
+    const props = createYearProps(createDay());
+
+    // When
+    const { texts, images } = renderIsolated('AidoYear', props, { widgetFamily });
+
+    // Then
+    expect(texts).toEqual(expect.arrayContaining(['127일', '올해 다 한 날']));
+    expect(texts.filter((text) => text.endsWith('월'))).toEqual(monthLabels);
+    expect(images.includes('file://7월-today.png')).toBe(monthLabels.length > 0);
+  });
+});
+
+describe('iOS 위젯의 첫 화면', () => {
+  it.each(WIDGET_NAMES.flatMap((name) => FAMILIES.map((family) => [name, family] as const)))(
+    '%s %s는 앱을 한 번 열기 전이나 1.19.0이 남긴 값에서 앱 열기를 안내한다',
+    (name, widgetFamily) => {
+      // Given
+      const legacyProps = { state: 'data', totalTodos: 5, topTodos: [], openAppUrl: OPEN_APP_URL };
+
+      // When
+      const [unsynced, legacy] = [{}, legacyProps].map(
+        (props) => renderIsolated(name, props, { widgetFamily }).texts,
+      );
+
+      // Then
+      expect(unsynced).toEqual(['Hello', 'Open Aido']);
+      expect(legacy).toEqual(['Hello', 'Open Aido']);
+    },
+  );
 });

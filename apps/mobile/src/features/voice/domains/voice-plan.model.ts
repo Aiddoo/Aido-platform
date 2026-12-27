@@ -4,11 +4,7 @@ import type { Todo } from '@src/features/planning/todo/domains/todo.model';
 import type { DateKey } from '@src/shared/date/date-key';
 import { z } from 'zod';
 
-import {
-  PlannedActionPolicy,
-  plannedActionSchema,
-  type PlannedAction,
-} from './planned-action.model';
+import { PlannedActionPolicy, plannedActionSchema, type PlannedTodo } from './planned-action.model';
 
 export const voicePlanIdSchema = z.string().min(1).brand<'VoicePlanId'>();
 
@@ -26,6 +22,11 @@ export const voicePlanSchema = z.object({
 });
 export type VoicePlan = z.infer<typeof voicePlanSchema>;
 
+/** 메모 카드를 할 일로 바꾼 계획. 고르고 저장하는 것은 할 일뿐이다 */
+export interface TodoPlan extends VoicePlan {
+  actions: PlannedTodo[];
+}
+
 export interface QuickPlanResult {
   plan: VoicePlan;
   // 서버가 한도를 싣지 못하면 null이다. 결과는 보여 주고 한도는 다시 묻는다
@@ -35,7 +36,6 @@ export interface QuickPlanResult {
 
 export interface AppliedPlanResult {
   todos: readonly Todo[];
-  hasMemo: boolean;
 }
 
 /** 행동별로 추가할지 고른 값. 키는 `actionId` */
@@ -43,23 +43,21 @@ export type PlanSelection = Record<string, boolean>;
 
 export const VoicePlanPolicy = {
   /** 메모 카드를 할 일로 바꾼다. 메모가 있던 때에 보낸 요청의 답을 지금 받기도 한다 */
-  withMemosAsTodos(plan: VoicePlan, { startDate }: { startDate: DateKey }): VoicePlan {
+  withMemosAsTodos(plan: VoicePlan, { startDate }: { startDate: DateKey }): TodoPlan {
     return {
       ...plan,
       actions: plan.actions.map((action) => PlannedActionPolicy.toTodo(action, startDate)),
     };
   },
 
-  getDefaultSelection(plan: VoicePlan): PlanSelection {
+  /** 이미 있는 할 일만 꺼 둔다 */
+  getDefaultSelection(plan: TodoPlan): PlanSelection {
     return Object.fromEntries(
-      plan.actions.map((action) => [
-        action.actionId,
-        !PlannedActionPolicy.isDuplicateAction(action),
-      ]),
+      plan.actions.map((todo) => [todo.actionId, !PlannedActionPolicy.isDuplicateTodo(todo)]),
     );
   },
 
-  getSelectedActions(plan: VoicePlan, selection: PlanSelection): PlannedAction[] {
+  getSelectedActions(plan: TodoPlan, selection: PlanSelection): PlannedTodo[] {
     return plan.actions.filter((action) => selection[action.actionId] === true);
   },
 };

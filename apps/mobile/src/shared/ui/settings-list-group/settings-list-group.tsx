@@ -19,7 +19,7 @@ import type { ScrollView } from 'react-native';
 import { Box } from '../box/box';
 import { HStack } from '../h-stack/h-stack';
 import { type DuotoneIcon } from '../icon/create-styled-icon';
-import { ArrowRightIcon } from '../icon/icons';
+import { ListRowArrow } from '../list-row/list-row-arrow';
 import { type QueryErrorFallbackProps } from '../query-error-boundary/query-error-boundary';
 import { QueryErrorFallback } from '../query-error-boundary/query-error-fallback';
 import { ReadableContent } from '../readable-content/readable-content';
@@ -66,8 +66,6 @@ function SettingsListGroupLabel({ label }: { label: string }) {
   );
 }
 
-const ARROW_ICON_SIZE = 18;
-
 type SettingsListGroupTone = 'default' | 'danger';
 
 interface SettingsListGroupItemBaseProps extends Omit<
@@ -109,9 +107,6 @@ function SettingsListGroupItem({
   className,
   ...props
 }: SettingsListGroupItemProps) {
-  const fontScaledSize = useFontScaledSize();
-  const arrowSize = fontScaledSize(ARROW_ICON_SIZE);
-
   return (
     <ListGroup.Item
       accessibilityRole="button"
@@ -141,9 +136,7 @@ function SettingsListGroupItem({
         {right ?? (
           <HStack align="center" gap={4} className="shrink">
             <Box className="shrink">{value}</Box>
-            {hasArrow && (
-              <ArrowRightIcon width={arrowSize} height={arrowSize} colorClassName="text-muted" />
-            )}
+            {hasArrow && <ListRowArrow />}
           </HStack>
         )}
       </ListGroup.ItemSuffix>
@@ -162,9 +155,6 @@ function SettingsListGroupItemLoading({
   descriptionLines = 0,
   hasValue = false,
 }: SettingsListGroupItemLoadingProps) {
-  const fontScaledSize = useFontScaledSize();
-  const arrowSize = fontScaledSize(ARROW_ICON_SIZE);
-
   return (
     <HStack align="center" gap={12} className="min-h-13.5 px-4 py-2">
       {icon}
@@ -176,7 +166,7 @@ function SettingsListGroupItemLoading({
       </VStack>
       <HStack align="center" gap={4}>
         {hasValue && <TextSkeleton size="b3" className="w-12" />}
-        <ArrowRightIcon width={arrowSize} height={arrowSize} colorClassName="text-track" />
+        <ListRowArrow isLoading />
       </HStack>
     </HStack>
   );
@@ -190,13 +180,11 @@ interface SettingsListGroupToggleProps extends Omit<
   label: string;
   /** 글자, 또는 상태에 따라 글자를 고르는 컴포넌트(설명 글자 모양 안에 그려진다) */
   description?: ReactNode;
-  icon?: ReactNode;
 }
 
 function SettingsListGroupToggle({
   label,
   description,
-  icon,
   className,
   ...props
 }: SettingsListGroupToggleProps) {
@@ -212,8 +200,8 @@ function SettingsListGroupToggle({
       accessibilityState={{ checked: props.isSelected, disabled: props.isDisabled }}
       {...props}
     >
-      {icon}
-      <Box className="flex-1">
+      {/* 스위치는 heroui가 흐리게 한다. 글자도 `Item`처럼 함께 흐려진다 */}
+      <Box className={cn('flex-1', props.isDisabled && 'opacity-disabled')}>
         <Text size="b2" weight="semibold">
           {label}
         </Text>

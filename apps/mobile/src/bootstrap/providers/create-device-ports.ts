@@ -47,9 +47,8 @@ import { deviceSyncStorage } from '@src/shared/infra/storage/device-sync-storage
 import { secureDeviceIdStore } from '@src/shared/infra/storage/secure-device-id-store';
 import { SecureStorage } from '@src/shared/infra/storage/secure-storage';
 import { createSecureTokenStore } from '@src/shared/infra/storage/secure-token-store';
-import { widgetStorage } from '@src/shared/infra/storage/widget-storage';
 import { viewShotViewCaptureGateway } from '@src/shared/infra/view-capture/view-shot-view-capture-gateway';
-import { getWidgetCatImageUri } from '@src/shared/infra/widget/widget-cat-image';
+import { widgetImages } from '@src/shared/infra/widget/widget-images';
 
 import type { AppContainerPorts } from './create-app-container';
 import { createWidgetBridge } from './create-widget-bridge';
@@ -136,8 +135,7 @@ export function createDevicePorts(): DevicePorts {
     vendorId: expoVendorIdGateway,
     deviceIdStore: secureDeviceIdStore,
     localFileSystem: expoLocalFileSystem,
-    widgetBridge: createWidgetBridge({ getCatImageUri: getWidgetCatImageUri }),
-    widgetStorage,
+    widgetBridge: createWidgetBridge(widgetImages),
     syncStorage: deviceSyncStorage,
     platform: process.env.EXPO_OS === 'ios' ? 'ios' : 'android',
     deviceModel: DEVICE_MODEL_NAME,

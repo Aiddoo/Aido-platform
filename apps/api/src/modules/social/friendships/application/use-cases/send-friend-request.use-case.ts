@@ -177,7 +177,10 @@ export class SendFriendRequestUseCase {
       friendId: userId,
       friendName: userName,
     });
-    await notifyFirstFriendMilestone.execute({ userIds: [userId.value, targetUserId.value] });
+    await notifyFirstFriendMilestone.execute({
+      userIds: [userId.value, targetUserId.value],
+      followMutualRecipientId: targetUserId.value,
+    });
   }
 
   async #afterCommit(userId: UserId, targetUserId: UserId, isAutoAccepted: boolean): Promise<void> {

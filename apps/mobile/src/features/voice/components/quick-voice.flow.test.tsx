@@ -6,6 +6,7 @@ import {
   PLAN_CATALOG,
 } from '@aido/api/vocabulary';
 import { fail, ok } from '@src/core/errors/result';
+import type { SpeechEvent } from '@src/core/ports/speech-recognizer';
 import {
   createEntitlementSnapshotDto,
   ENTITLEMENT_NOW,
@@ -14,6 +15,8 @@ import { invalidateEntitlements } from '@src/features/billing/subscription/queri
 import { createAllSeenCoachmarkStorage } from '@src/features/device/coachmark/__tests__/coachmark.fixtures';
 import { createConsentDto } from '@src/features/identity/consent/__tests__/consent.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
+import { createTodoCategorySummaryDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
+import { createTodoDto } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import { createTodoServer } from '@src/features/planning/todo/__tests__/todo.test-utils';
 import { NetworkError, TimeoutError } from '@src/shared/errors';
 import {
@@ -40,7 +43,7 @@ import {
   createAppliedPlanDto,
   createPlannedTodo,
   createSpokenDraft,
-  createVoicePlan,
+  createTodoPlan,
 } from '../__tests__/voice.fixtures';
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
 import type { QuickVoiceDraft } from '../domains/quick-voice-draft.model';
@@ -49,8 +52,10 @@ import { QuickVoice } from './quick-voice';
 import { VoiceNoteDigestNotice } from './voice-note-digest-notice';
 
 const ACCOUNT_ID = createCurrentUserDto().userId;
-/** 휴대폰이 할 일 하나로 읽는 말. 내일은 11월 6일이다 */
+/** 휴대폰도 할 일 하나로 읽는 말. 내일은 11월 6일이다 */
 const ONE_TODO = '내일 오후 3시 치과';
+/** 휴대폰이 하나로 읽는 말. 내 카테고리 "업무"의 이름이 들어 있다 */
+const WORK_TODO = '내일 업무 메일 보내기';
 const SEVERAL_TODOS = '빨래하고 청소하기';
 
 function createPlanAction(overrides: Record<string, unknown>) {
@@ -63,6 +68,8 @@ function createPlanAction(overrides: Record<string, unknown>) {
     scheduledTime: null,
     repeat: null,
     visibility: null,
+    priority: 'NONE',
+    reminderMinutes: null,
     items: [],
     categoryId: null,
     duplicateOfTodoId: null,
@@ -70,9 +77,20 @@ function createPlanAction(overrides: Record<string, unknown>) {
   };
 }
 
+const DENTIST = createPlanAction({
+  title: '치과',
+  startDate: '2026-11-06',
+  scheduledTime: '15:00',
+  categoryId: 2,
+});
 const LAUNDRY = createPlanAction({ key: 'a1', title: '빨래' });
 const CLEANING = createPlanAction({ key: 'a2', title: '청소', categoryId: 2 });
 const GROCERIES = createPlanAction({ key: 'a3', title: '장보기' });
+
+const AGREED_CONSENT = createConsentDto({
+  aiDataSharingDecision: AI_DATA_SHARING_DECISION.AGREED,
+  aiDataSharingConsentVersion: AI_DATA_SHARING_CONSENT.VERSION,
+});
 
 function createQuickPlanDto(actions: unknown[], charged = true) {
   return {
@@ -105,25 +123,29 @@ function TodoListScreen({ shouldShowHint = false }: { shouldShowHint?: boolean }
   );
 }
 
+const USED_UP = { used: { AI_PARSE: PLAN_CATALOG.AI_PARSE.free } };
+
 interface RenderQuickVoiceOptions {
   entitlements?: Parameters<typeof createEntitlementSnapshotDto>[0];
+  /** AI에 글을 보내도 된다고 답했는지. 기본은 동의했다 */
+  hasAiConsent?: boolean;
   /** 앱이 꺼지기 전에 남긴 말 */
   draft?: QuickVoiceDraft;
   /** 이 휴대폰에 있는 녹음 */
   voiceNote?: VoiceNote;
 }
 
-async function renderQuickVoice({ entitlements, draft, voiceNote }: RenderQuickVoiceOptions = {}) {
+async function renderQuickVoice({
+  entitlements,
+  hasAiConsent = true,
+  draft,
+  voiceNote,
+}: RenderQuickVoiceOptions = {}) {
   let entitlementsDto = createEntitlementSnapshotDto(entitlements);
   const httpClient = createTodoServer({
     get: {
       'v1/entitlements': async () => ok(entitlementsDto),
-      'v1/auth/consent': ok(
-        createConsentDto({
-          aiDataSharingDecision: AI_DATA_SHARING_DECISION.AGREED,
-          aiDataSharingConsentVersion: AI_DATA_SHARING_CONSENT.VERSION,
-        }),
-      ),
+      'v1/auth/consent': ok(hasAiConsent ? AGREED_CONSENT : createConsentDto()),
     },
   });
   const queryClient = createTestQueryClient();
@@ -176,13 +198,17 @@ async function renderQuickVoice({ entitlements, draft, voiceNote }: RenderQuickV
 }
 
 /** 고양이를 누르고 말한다. 마이크는 아직 열려 있다 */
-async function startSpeaking(speechRecognizer: SpeechRecognizerStub, transcript: string) {
+async function startSpeaking(
+  speechRecognizer: SpeechRecognizerStub,
+  transcript: string,
+  { isFinal = true }: { isFinal?: boolean } = {},
+) {
   const startCount = speechRecognizer.start.mock.calls.length;
   await fireEvent.press(screen.getByTestId('quick-voice-button'));
   await waitFor(() => expect(speechRecognizer.start).toHaveBeenCalledTimes(startCount + 1));
   await act(async () => speechRecognizer.emit({ type: 'start' }));
   await act(async () =>
-    speechRecognizer.emit({ type: 'result', transcript, isFinal: true, segments: [] }),
+    speechRecognizer.emit({ type: 'result', transcript, isFinal, segments: [] }),
   );
 }
 
@@ -223,17 +249,30 @@ describe('QuickVoice', () => {
   setupFakeTimersPerTest({ now: ENTITLEMENT_NOW, advanceTimers: true });
 
   describe('할 일 하나', () => {
-    it('날짜와 시각까지 휴대폰이 읽어 AI에 보내지 않고 바로 적는다', async () => {
+    it('AI가 정리한 날짜와 카테고리로 묻지 않고 적고, 어디에 적었는지 알린다', async () => {
       // Given
       const { httpClient, speechRecognizer } = await renderQuickVoice();
-      httpClient.post.mockResolvedValueOnce(ok(createAppliedPlanDto(['치과'])));
+      httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([DENTIST])));
+      httpClient.post.mockResolvedValueOnce(
+        ok({
+          todos: [
+            createTodoDto({
+              title: '치과',
+              category: createTodoCategorySummaryDto({ id: 2, name: '업무' }),
+            }),
+          ],
+          memo: null,
+        }),
+      );
 
       // When
       await speak(speechRecognizer, ONE_TODO);
 
       // Then
-      expect(await screen.findByRole('button', { name: '되돌리기' })).toBeOnTheScreen();
-      expect(findSplitRequests(httpClient)).toHaveLength(0);
+      expect(await screen.findByText(/치과 · 업무$/)).toBeOnTheScreen();
+      expect(findSplitRequests(httpClient).map(({ body }) => body)).toEqual([
+        { text: ONE_TODO, source: 'VOICE', spokenAt: expect.any(String) },
+      ]);
       expect(findAddRequests(httpClient).map(({ body }) => body)).toEqual([
         {
           source: 'QUICK_VOICE',
@@ -242,31 +281,54 @@ describe('QuickVoice', () => {
               title: '치과',
               startDate: '2026-11-06',
               scheduledTime: '15:00',
-              categoryId: 1,
+              categoryId: 2,
             }),
           ],
         },
       ]);
     });
 
-    it('되돌리면 적은 할 일을 지우고 남긴 말도 지운다', async () => {
+    it('AI가 카테고리를 고르지 못하면 말에 든 내 카테고리 이름을 따른다', async () => {
       // Given
-      const { httpClient, speechRecognizer, findDraft } = await renderQuickVoice();
+      const { httpClient, speechRecognizer } = await renderQuickVoice();
+      httpClient.post.mockResolvedValueOnce(
+        ok(createQuickPlanDto([createPlanAction({ title: '업무 메일 보내기' })])),
+      );
+      httpClient.post.mockResolvedValueOnce(ok(createAppliedPlanDto(['업무 메일 보내기'])));
+
+      // When
+      await speak(speechRecognizer, WORK_TODO);
+
+      // Then
+      await screen.findByRole('button', { name: '되돌리기' });
+      expect(findAddRequests(httpClient)[0]?.body).toEqual({
+        source: 'QUICK_VOICE',
+        actions: [expect.objectContaining({ categoryId: 2 })],
+      });
+    });
+
+    it('AI를 쓴 것은 되돌려도 다시 열어 고칠 수 있고, AI를 다시 부르지 않는다', async () => {
+      // Given
+      const { httpClient, speechRecognizer } = await renderQuickVoice();
+      httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([DENTIST])));
       httpClient.post.mockResolvedValueOnce(ok(createAppliedPlanDto(['치과'])));
       httpClient.delete.mockResolvedValueOnce(ok({ message: '지웠어요' }));
       await speak(speechRecognizer, ONE_TODO);
 
       // When
       await pressButton('되돌리기');
+      await pressButton('다시 열기');
 
       // Then
-      await waitFor(() => expect(findDraft()).toBeNull());
+      expect(await screen.findByTestId('quick-voice-review')).toBeOnTheScreen();
       expect(httpClient.delete.mock.calls).toEqual([['v1/todos/1']]);
+      expect(findSplitRequests(httpClient)).toHaveLength(1);
     });
 
     it('답을 받지 못하면 다시 눌러도 같은 키로 보내 두 번 적히지 않는다', async () => {
       // Given
       const { httpClient, speechRecognizer } = await renderQuickVoice();
+      httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([DENTIST])));
       httpClient.post.mockRejectedValueOnce(new TimeoutError());
       httpClient.post.mockResolvedValueOnce(ok(createAppliedPlanDto(['치과'])));
       await speak(speechRecognizer, ONE_TODO);
@@ -283,6 +345,7 @@ describe('QuickVoice', () => {
     it('답을 받지 못한 뒤 직접 입력을 고르면 먼저 같은 키로 확인하고, 저장됐으면 입력 창을 열지 않는다', async () => {
       // Given
       const { httpClient, speechRecognizer } = await renderQuickVoice();
+      httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([DENTIST])));
       httpClient.post.mockRejectedValueOnce(new TimeoutError());
       httpClient.post.mockResolvedValueOnce(ok(createAppliedPlanDto(['치과'])));
       await speak(speechRecognizer, ONE_TODO);
@@ -296,19 +359,76 @@ describe('QuickVoice', () => {
       expect(second).toEqual(first);
       expect(router.push).not.toHaveBeenCalled();
     });
+
+    it('적는 사이 카테고리가 지워졌으면 첫 카테고리로 한 번 다시 적는다', async () => {
+      // Given
+      const { httpClient, speechRecognizer } = await renderQuickVoice();
+      httpClient.post.mockResolvedValueOnce(
+        ok(createQuickPlanDto([{ ...DENTIST, categoryId: 99 }])),
+      );
+      httpClient.post.mockResolvedValueOnce(fail(createApiError(ErrorCode.AI_1315)));
+      httpClient.post.mockResolvedValueOnce(ok(createAppliedPlanDto(['치과'])));
+
+      // When
+      await speak(speechRecognizer, ONE_TODO);
+
+      // Then
+      expect(await screen.findByRole('button', { name: '되돌리기' })).toBeOnTheScreen();
+      expect(findAddRequests(httpClient).map(({ body }) => body)).toEqual([
+        { source: 'QUICK_VOICE', actions: [expect.objectContaining({ categoryId: 99 })] },
+        { source: 'QUICK_VOICE', actions: [expect.objectContaining({ categoryId: 1 })] },
+      ]);
+    });
   });
 
   describe('할 일 여러 개', () => {
-    it('무료면 먼저 묻고, 나누기를 누른 뒤에만 말한 때와 함께 AI에 보낸다', async () => {
+    it('묻지 않고 AI에 보내 고르는 자리를 연다', async () => {
       // Given
       const { httpClient, speechRecognizer } = await renderQuickVoice();
       httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([LAUNDRY, CLEANING])));
-      await speak(speechRecognizer, SEVERAL_TODOS);
-      const splitButton = await screen.findByRole('button', { name: '하나씩 나누기' });
-      expect(findSplitRequests(httpClient)).toHaveLength(0);
 
       // When
-      await fireEvent.press(splitButton);
+      await speak(speechRecognizer, SEVERAL_TODOS);
+
+      // Then
+      expect(await screen.findByTestId('quick-voice-review')).toBeOnTheScreen();
+      expect(findSplitRequests(httpClient).map(({ body }) => body)).toEqual([
+        { text: SEVERAL_TODOS, source: 'VOICE', spokenAt: expect.any(String) },
+      ]);
+      expect(findAddRequests(httpClient)).toHaveLength(0);
+    });
+  });
+
+  describe('인식기가 끝나는 방식', () => {
+    it.each<{ scenario: string; events: SpeechEvent[] }>([
+      {
+        scenario: '마지막 결과를 주고 끝나도(iOS)',
+        events: [
+          { type: 'result', transcript: SEVERAL_TODOS, isFinal: true, segments: [] },
+          { type: 'end' },
+        ],
+      },
+      {
+        scenario: '조각 결과만 준 채 client 오류로 끝나도(Android)',
+        events: [{ type: 'error', code: 'client' }, { type: 'end' }],
+      },
+      {
+        scenario: '끝났다는 신호가 두 번 와도',
+        events: [{ type: 'end' }, { type: 'end' }],
+      },
+    ])('$scenario 들은 말을 한 번만 보낸다', async ({ events }) => {
+      // Given
+      const { httpClient, speechRecognizer } = await renderQuickVoice();
+      httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([LAUNDRY, CLEANING])));
+      await startSpeaking(speechRecognizer, SEVERAL_TODOS, { isFinal: false });
+      await fireEvent.press(screen.getByTestId('quick-voice-button'));
+
+      // When
+      await act(async () => {
+        for (const event of events) {
+          speechRecognizer.emit(event);
+        }
+      });
 
       // Then
       expect(await screen.findByTestId('quick-voice-review')).toBeOnTheScreen();
@@ -317,37 +437,180 @@ describe('QuickVoice', () => {
       ]);
     });
 
-    it('프리미엄이면 묻지 않고 바로 나눈다', async () => {
+    it('아무 말도 듣지 못했으면 AI를 부르지 않는다', async () => {
       // Given
-      const { httpClient, speechRecognizer } = await renderQuickVoice({
-        entitlements: { tier: 'PREMIUM' },
-      });
-      httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([LAUNDRY, CLEANING])));
+      const { httpClient, speechRecognizer } = await renderQuickVoice();
+      await fireEvent.press(screen.getByTestId('quick-voice-button'));
+      await waitFor(() => expect(speechRecognizer.start).toHaveBeenCalledTimes(1));
+      await act(async () => speechRecognizer.emit({ type: 'start' }));
 
       // When
+      await fireEvent.press(screen.getByTestId('quick-voice-button'));
+      await act(async () => {
+        speechRecognizer.emit({ type: 'error', code: 'no-speech' });
+        speechRecognizer.emit({ type: 'end' });
+      });
+
+      // Then
+      expect(httpClient.post).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('AI 횟수', () => {
+    it('무료면 듣는 동안 AI를 쓴다는 것과 남은 횟수를 먼저 보인다', async () => {
+      // Given
+      const { speechRecognizer } = await renderQuickVoice({
+        entitlements: { used: { AI_PARSE: PLAN_CATALOG.AI_PARSE.free - 1 } },
+      });
+
+      // When
+      await startSpeaking(speechRecognizer, ONE_TODO);
+
+      // Then
+      expect(screen.getByText('AI 1번 사용 · 지금 1번 남음')).toBeOnTheScreen();
+    });
+
+    it('프리미엄이면 횟수를 보이지 않는다', async () => {
+      // Given
+      const { speechRecognizer } = await renderQuickVoice({ entitlements: { tier: 'PREMIUM' } });
+
+      // When
+      await startSpeaking(speechRecognizer, ONE_TODO);
+
+      // Then
+      expect(screen.queryByText(/AI 1번 사용/)).toBeNull();
+    });
+  });
+
+  describe('AI 동의', () => {
+    it('동의하기 전에는 보내지 않고, 동의하면 말한 글을 그대로 보낸다', async () => {
+      // Given
+      const { httpClient, speechRecognizer } = await renderQuickVoice({ hasAiConsent: false });
+      httpClient.patch.mockResolvedValueOnce(ok(AGREED_CONSENT));
+      httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([LAUNDRY, CLEANING])));
       await speak(speechRecognizer, SEVERAL_TODOS);
+      await screen.findByTestId('ai-consent-sheet');
+      expect(httpClient.post).not.toHaveBeenCalled();
+
+      // When
+      await pressButton('동의하고 계속');
 
       // Then
       expect(await screen.findByTestId('quick-voice-review')).toBeOnTheScreen();
-      expect(screen.queryByRole('button', { name: '하나씩 나누기' })).toBeNull();
+      expect(findSplitRequests(httpClient).map(({ body }) => body)).toEqual([
+        { text: SEVERAL_TODOS, source: 'VOICE', spokenAt: expect.any(String) },
+      ]);
     });
 
-    it('나누지 않고 그대로 적으면 AI 없이 말 전체를 할 일 하나로 적는다', async () => {
+    it('나중에를 누르면 휴대폰이 읽어 적고, 다음 말부터는 다시 묻지 않는다', async () => {
       // Given
-      const { httpClient, speechRecognizer } = await renderQuickVoice();
-      httpClient.post.mockResolvedValueOnce(ok(createAppliedPlanDto([SEVERAL_TODOS])));
-      await speak(speechRecognizer, SEVERAL_TODOS);
+      const { httpClient, speechRecognizer } = await renderQuickVoice({ hasAiConsent: false });
+      httpClient.post.mockResolvedValue(ok(createAppliedPlanDto(['치과'])));
+      await speak(speechRecognizer, ONE_TODO);
 
       // When
-      await pressButton('그대로 하나로');
+      await pressButton('나중에');
+      await screen.findByRole('button', { name: '되돌리기' });
+      await speak(speechRecognizer, WORK_TODO);
+
+      // Then
+      await waitFor(() => expect(findAddRequests(httpClient)).toHaveLength(2));
+      expect(findSplitRequests(httpClient)).toHaveLength(0);
+      expect(findAddRequests(httpClient)[0]?.body).toEqual({
+        source: 'QUICK_VOICE',
+        actions: [
+          expect.objectContaining({
+            title: '치과',
+            startDate: '2026-11-06',
+            scheduledTime: '15:00',
+          }),
+        ],
+      });
+    });
+  });
+
+  describe('AI를 쓸 수 없는데 하나로 읽히는 말', () => {
+    it('횟수를 다 썼으면 보내지 않고, 이름을 말한 카테고리에 휴대폰이 적는다', async () => {
+      // Given
+      const { httpClient, speechRecognizer, analytics } = await renderQuickVoice({
+        entitlements: USED_UP,
+      });
+      httpClient.post.mockResolvedValueOnce(ok(createAppliedPlanDto(['업무 메일 보내기'])));
+
+      // When
+      await speak(speechRecognizer, WORK_TODO);
 
       // Then
       expect(await screen.findByRole('button', { name: '되돌리기' })).toBeOnTheScreen();
       expect(findSplitRequests(httpClient)).toHaveLength(0);
       expect(findAddRequests(httpClient)[0]?.body).toEqual({
         source: 'QUICK_VOICE',
-        actions: [expect.objectContaining({ title: SEVERAL_TODOS })],
+        actions: [expect.objectContaining({ startDate: '2026-11-06', categoryId: 2 })],
       });
+      expect(getTrackedEvents(analytics, 'limit_reached_shown')).toHaveLength(0);
+    });
+
+    it.each([
+      { scenario: '제때 답하지 않으면', error: new TimeoutError() },
+      { scenario: '인터넷이 잠깐 끊기면', error: new NetworkError() },
+    ])('AI가 $scenario 묻지 않고 휴대폰이 읽어 적는다', async ({ error }) => {
+      // Given
+      const { httpClient, speechRecognizer } = await renderQuickVoice();
+      httpClient.post.mockRejectedValueOnce(error);
+      httpClient.post.mockResolvedValueOnce(ok(createAppliedPlanDto(['치과'])));
+
+      // When
+      await speak(speechRecognizer, ONE_TODO);
+
+      // Then
+      expect(await screen.findByRole('button', { name: '되돌리기' })).toBeOnTheScreen();
+      expect(findAddRequests(httpClient).map(({ body }) => body)).toEqual([
+        {
+          source: 'QUICK_VOICE',
+          actions: [
+            expect.objectContaining({
+              title: '치과',
+              startDate: '2026-11-06',
+              scheduledTime: '15:00',
+              categoryId: 1,
+            }),
+          ],
+        },
+      ]);
+    });
+
+    it('인터넷이 계속 끊겨 있으면 저장도 못 했다고 알리고, 다시 시도하면 같은 키로 보낸다', async () => {
+      // Given
+      const { httpClient, speechRecognizer } = await renderQuickVoice();
+      httpClient.post.mockRejectedValueOnce(new NetworkError());
+      httpClient.post.mockRejectedValueOnce(new NetworkError());
+      httpClient.post.mockResolvedValueOnce(ok(createAppliedPlanDto(['치과'])));
+      await speak(speechRecognizer, ONE_TODO);
+
+      // When
+      await pressButton('다시 시도');
+
+      // Then
+      expect(await screen.findByRole('button', { name: '되돌리기' })).toBeOnTheScreen();
+      const [first, second] = findAddRequests(httpClient);
+      expect(second).toEqual(first);
+    });
+
+    it('휴대폰이 적은 것은 되돌리면 남긴 말도 지운다', async () => {
+      // Given
+      const { httpClient, speechRecognizer, findDraft } = await renderQuickVoice({
+        entitlements: USED_UP,
+      });
+      httpClient.post.mockResolvedValueOnce(ok(createAppliedPlanDto(['치과'])));
+      httpClient.delete.mockResolvedValueOnce(ok({ message: '지웠어요' }));
+      await speak(speechRecognizer, ONE_TODO);
+
+      // When
+      await pressButton('되돌리기');
+
+      // Then
+      await waitFor(() => expect(findDraft()).toBeNull());
+      expect(httpClient.delete.mock.calls).toEqual([['v1/todos/1']]);
     });
   });
 
@@ -420,7 +683,7 @@ describe('QuickVoice', () => {
       expect(await screen.findByRole('button', { name: '되돌리기' })).toBeOnTheScreen();
       expect(findAddRequests(httpClient)).toHaveLength(1);
       expect(getTrackedEvents(analytics, 'voice_plan_applied')).toEqual([
-        { source: 'quick_voice', todo_count: 2, memo_count: 0, skipped_count: 0 },
+        { source: 'quick_voice', todo_count: 2, skipped_count: 0 },
       ]);
     });
 
@@ -458,17 +721,19 @@ describe('QuickVoice', () => {
     });
   });
 
-  describe('나누지 못했을 때', () => {
-    /** 나누기를 눌러 준 답을 받은 자리까지 간다 */
-    async function renderFailedSplit(respond: (post: TodoServer['post']) => void) {
+  describe('AI를 쓸 수 없는데 하나로 읽히지 않는 말', () => {
+    /** 정리를 부탁하고 준 답을 받은 자리까지 간다 */
+    async function renderFailedSplit(
+      respond: (post: TodoServer['post']) => void,
+      transcript = SEVERAL_TODOS,
+    ) {
       const rendered = await renderQuickVoice();
       respond(rendered.httpClient.post);
-      await speak(rendered.speechRecognizer, SEVERAL_TODOS);
-      await pressButton('하나씩 나누기');
+      await speak(rendered.speechRecognizer, transcript);
       return rendered;
     }
 
-    it('인터넷이 끊기면 들은 말을 보이고 다시 나눌 때 같은 키로 보내 두 번 차감되지 않는다', async () => {
+    it('인터넷이 끊기면 들은 말을 보이고, 다시 정리할 때 같은 키로 보내 두 번 차감되지 않는다', async () => {
       // Given
       const { httpClient } = await renderFailedSplit((post) => {
         post.mockRejectedValueOnce(new NetworkError());
@@ -478,7 +743,7 @@ describe('QuickVoice', () => {
       expect(screen.getByTestId('quick-voice-note')).toHaveTextContent(/빨래하고 청소하기/);
 
       // When
-      await pressButton('다시 나누기');
+      await pressButton('다시 정리하기');
 
       // Then
       expect(await screen.findByTestId('quick-voice-review')).toBeOnTheScreen();
@@ -486,18 +751,34 @@ describe('QuickVoice', () => {
       expect(second).toEqual(first);
     });
 
-    it('할 일을 하나도 찾지 못하면 차감하지 않았다고 알리고 그대로 적을 수 있다', async () => {
+    it('횟수를 세지 않는 프리미엄에게는 차감하지 않았다고 말하지 않는다', async () => {
+      // Given
+      const { httpClient, speechRecognizer } = await renderQuickVoice({
+        entitlements: { tier: 'PREMIUM' },
+      });
+      httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([], false)));
+
+      // When
+      await speak(speechRecognizer, ONE_TODO);
+
+      // Then
+      expect(await screen.findByText('할 일을 찾지 못했어요')).toBeOnTheScreen();
+      expect(screen.queryByText('횟수는 차감되지 않았어요')).toBeNull();
+    });
+
+    it('할 일을 하나도 찾지 못하면 하나로 읽히는 말도 말없이 적지 않고, 차감하지 않았다고 알린다', async () => {
       // When
       const { httpClient } = await renderFailedSplit((post) => {
         post.mockResolvedValueOnce(ok(createQuickPlanDto([], false)));
-        post.mockResolvedValueOnce(ok(createAppliedPlanDto([SEVERAL_TODOS])));
-      });
+        post.mockResolvedValueOnce(ok(createAppliedPlanDto([ONE_TODO])));
+      }, ONE_TODO);
 
       // Then
       expect(await screen.findByText('횟수는 차감되지 않았어요')).toBeOnTheScreen();
+      expect(findAddRequests(httpClient)).toHaveLength(0);
 
       // When
-      await pressButton('그대로 하나로');
+      await pressButton('그대로 추가');
 
       // Then
       await waitFor(() => expect(findAddRequests(httpClient)).toHaveLength(1));
@@ -505,9 +786,10 @@ describe('QuickVoice', () => {
 
     it('동의가 필요하다고 거절돼 나중에를 누르면 들은 말을 든 채 AI 없는 길로 돌아온다', async () => {
       // Given
-      await renderFailedSplit((post) =>
-        post.mockResolvedValueOnce(fail(createApiError(ErrorCode.AI_1311))),
-      );
+      const { httpClient } = await renderFailedSplit((post) => {
+        post.mockResolvedValueOnce(fail(createApiError(ErrorCode.AI_1311)));
+        post.mockResolvedValueOnce(ok(createAppliedPlanDto([SEVERAL_TODOS])));
+      });
 
       // When
       await pressButton('나중에');
@@ -515,6 +797,16 @@ describe('QuickVoice', () => {
       // Then
       expect(await screen.findByRole('button', { name: '그대로 하나로' })).toBeOnTheScreen();
       expect(screen.getByTestId('quick-voice-note')).toHaveTextContent(/빨래하고 청소하기/);
+
+      // When
+      await pressButton('그대로 하나로');
+
+      // Then
+      await waitFor(() => expect(findAddRequests(httpClient)).toHaveLength(1));
+      expect(findAddRequests(httpClient)[0]?.body).toEqual({
+        source: 'QUICK_VOICE',
+        actions: [expect.objectContaining({ title: SEVERAL_TODOS })],
+      });
     });
 
     it('다른 기기가 마지막 횟수를 써 거절돼도 들은 말과 AI 없는 길이 남는다', async () => {
@@ -533,10 +825,10 @@ describe('QuickVoice', () => {
       expect(screen.getByRole('button', { name: '그대로 하나로' })).toBeOnTheScreen();
     });
 
-    it('횟수를 다 쓴 자리에서 구독이 늦게 확인돼도 다시 말하지 않고 이어서 나눈다', async () => {
+    it('횟수를 다 쓴 자리에서 구독이 늦게 확인돼도 다시 말하지 않고 이어서 정리한다', async () => {
       // Given
       const { httpClient, speechRecognizer, subscribePremium } = await renderQuickVoice({
-        entitlements: { used: { AI_PARSE: PLAN_CATALOG.AI_PARSE.free } },
+        entitlements: USED_UP,
       });
       httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([LAUNDRY, CLEANING])));
       await speak(speechRecognizer, SEVERAL_TODOS);
@@ -572,6 +864,27 @@ describe('QuickVoice', () => {
       expect(await screen.findByRole('button', { name: '다시 열기' })).toBeOnTheScreen();
     });
 
+    it('정리하다 앱이 꺼지면 다시 열 때 같은 키로 물어 두 번 차감되지 않는다', async () => {
+      // Given
+      const closed = await renderQuickVoice();
+      closed.httpClient.post.mockReturnValue(
+        createPendingResponse(ok(createQuickPlanDto([]))).response,
+      );
+      await speak(closed.speechRecognizer, SEVERAL_TODOS);
+      await waitFor(() => expect(findSplitRequests(closed.httpClient)).toHaveLength(1));
+      const draft = closed.findDraft();
+      await screen.unmount();
+      const { httpClient } = await renderQuickVoice({ draft: draft ?? undefined });
+      httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([LAUNDRY, CLEANING])));
+
+      // When
+      await pressButton('다시 열기');
+
+      // Then
+      expect(await screen.findByTestId('quick-voice-review')).toBeOnTheScreen();
+      expect(findSplitRequests(httpClient)).toEqual(findSplitRequests(closed.httpClient));
+    });
+
     it('앱이 꺼지기 전에 나눠 둔 결과는 AI를 다시 부르지 않고 연다', async () => {
       // Given
       const { httpClient } = await renderQuickVoice({
@@ -580,7 +893,7 @@ describe('QuickVoice', () => {
           stage: 'review',
           isCharged: true,
           plan: createPlanReviewDraft(
-            createVoicePlan(
+            createTodoPlan(
               createPlannedTodo({ actionId: 'a1', title: '빨래' }),
               createPlannedTodo({ actionId: 'a2', title: '청소' }),
             ),
@@ -665,7 +978,7 @@ describe('QuickVoice', () => {
     expect(screen.queryByText('녹음 정리가 끝났어요')).toBeNull();
   });
 
-  it('말하고 나누고 저장하는 동안 동작마다 이벤트를 한 번씩 보낸다', async () => {
+  it('말하고 정리하고 저장하는 동안 동작마다 이벤트를 한 번씩 보낸다', async () => {
     // Given
     const { httpClient, speechRecognizer, analytics } = await renderQuickVoice();
     httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([LAUNDRY, CLEANING])));
@@ -673,7 +986,6 @@ describe('QuickVoice', () => {
 
     // When
     await speak(speechRecognizer, SEVERAL_TODOS);
-    await pressButton('하나씩 나누기');
     await pressAdd();
     await screen.findByRole('button', { name: '되돌리기' });
 

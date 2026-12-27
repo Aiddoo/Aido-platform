@@ -79,7 +79,7 @@ export const aiSchema = z.object({
   AI_THINKING_PARSE_MEMO: thinkingLevel("low"),
   AI_THINKING_REPORT: thinkingLevel("low"),
   AI_THINKING_SUGGESTION: thinkingLevel("low"),
-  AI_THINKING_QUICK_PLAN: thinkingLevel("low"),
+  AI_THINKING_QUICK_PLAN: thinkingLevel("minimal"),
   AI_THINKING_VOICE_NOTE_DIGEST: thinkingLevel("low"),
   // 업체를 바꿔 가며 시도하는 전체 체인의 제한 시간
   AI_DEADLINE_PARSE_TODO_MS: milliseconds(12_000),

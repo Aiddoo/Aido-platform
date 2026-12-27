@@ -66,29 +66,4 @@ describe('WeatherReportBriefingPolicy', () => {
       expect(options).toEqual([]);
     });
   });
-
-  describe('findNextOption', () => {
-    it('지난 선택을 바꿀 다음 후보는 그 할 일의 아직 지나지 않은 첫 서버 후보다', () => {
-      // When
-      const next = WeatherReportBriefingPolicy.findNextOption(
-        BRIEFING,
-        1,
-        toInstant('2026-11-02T10:00:30.000Z'),
-      );
-
-      // Then
-      expect(next?.startsAt).toBe('2026-11-02T12:00:00.000Z');
-    });
-
-    it.each([
-      { title: '서버 후보가 모두 지났으면', todoId: 1, now: '2026-11-02T12:00:30.000Z' },
-      { title: '서버 후보가 없는 할 일이면', todoId: 2, now: '2026-11-02T06:26:00.000Z' },
-    ])('$title 바꿀 후보가 없다', ({ todoId, now }) => {
-      // When
-      const next = WeatherReportBriefingPolicy.findNextOption(BRIEFING, todoId, toInstant(now));
-
-      // Then
-      expect(next).toBeNull();
-    });
-  });
 });

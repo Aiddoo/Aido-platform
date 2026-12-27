@@ -42,9 +42,9 @@ const base = {
     // v4(Nitro)는 import 시 NitroModules를 eager 로드해 jest에서 크래시 — 인메모리 목으로 대체
     '^react-native-mmkv$': '<rootDir>/src/testing/mocks/react-native-mmkv.ts',
     // 위젯 트리는 네이티브 렌더러가 그린다. 테스트는 요소 이름과 props로 트리를 읽는다
-    '^react-native-android-widget$': '<rootDir>/src/testing/mocks/react-native-android-widget.ts',
     '^@expo/ui/swift-ui$': '<rootDir>/src/testing/mocks/expo-ui-swift-ui.ts',
     '^@expo/ui/swift-ui/modifiers$': '<rootDir>/src/testing/mocks/expo-ui-swift-ui-modifiers.ts',
+    '^@expo/ui/jetpack-compose$': '<rootDir>/src/testing/mocks/expo-ui-jetpack-compose.ts',
     // SDK가 ESM이라 jest가 읽지 못한다. 보고는 목 호출로 확인한다
     '^@sentry/react-native$': '<rootDir>/src/testing/mocks/sentry-react-native.ts',
     '^expo-widgets$': '<rootDir>/src/testing/mocks/expo-widgets.ts',

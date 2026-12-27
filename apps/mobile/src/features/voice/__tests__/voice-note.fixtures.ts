@@ -202,6 +202,8 @@ export const RELEASED_VOICE_NOTE_DRAFTS = {
               end: { type: 'COUNT', count: 10 },
             },
             visibility: null,
+            priority: 'NONE',
+            reminderMinutes: null,
             items: [],
             categoryId: null,
             duplicateOfTodoId: 42,

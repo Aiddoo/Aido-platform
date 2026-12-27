@@ -11,20 +11,20 @@ import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import {
   RouteBottomSheet,
-  CalendarDuoIcon,
-  CategoryDuoIcon,
-  ClockDuoIcon,
-  DuplicateDuoIcon,
-  EditDuoIcon,
+  CalendarIcon,
+  ShapesIcon,
+  ClockIcon,
+  DuplicateIcon,
+  EditIcon,
   HStack,
-  RepeatDuoIcon,
+  RepeatIcon,
   SettingsListGroup,
   type SheetRouteExit,
   Text,
   TextSkeleton,
-  TodayDuoIcon,
-  TomorrowDuoIcon,
-  TrashDuoIcon,
+  TodayIcon,
+  TomorrowIcon,
+  TrashIcon,
   useConfirmBottomSheet,
   VStack,
 } from '@src/shared/ui';
@@ -173,7 +173,7 @@ function TodoActionsBottomSheetActionList({ onClose, children }: TodoActionListP
 
         <SettingsListGroup className="-mx-4 bg-transparent py-0">
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={EditDuoIcon} />}
+            icon={<SettingsListGroup.Icon Icon={EditIcon} />}
             label={t('actions.edit')}
             isDisabled={isBusy}
             onPress={() =>
@@ -184,7 +184,7 @@ function TodoActionsBottomSheetActionList({ onClose, children }: TodoActionListP
             }
           />
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={CalendarDuoIcon} />}
+            icon={<SettingsListGroup.Icon Icon={CalendarIcon} />}
             label={t('actions.changeDate')}
             {...getValueProps(formatTodoPeriod(todo, todayKey, dateFormatContext))}
             isDisabled={isBusy}
@@ -196,7 +196,7 @@ function TodoActionsBottomSheetActionList({ onClose, children }: TodoActionListP
             }
           />
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={ClockDuoIcon} />}
+            icon={<SettingsListGroup.Icon Icon={ClockIcon} />}
             label={t('actions.changeTime')}
             {...getValueProps(timeLabel)}
             isDisabled={isBusy}
@@ -208,7 +208,7 @@ function TodoActionsBottomSheetActionList({ onClose, children }: TodoActionListP
             }
           />
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={CategoryDuoIcon} />}
+            icon={<SettingsListGroup.Icon Icon={ShapesIcon} />}
             label={t('actions.changeCategory')}
             {...getValueProps(todo.category.name)}
             isDisabled={isBusy}
@@ -220,14 +220,14 @@ function TodoActionsBottomSheetActionList({ onClose, children }: TodoActionListP
             }
           />
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={isTodoToday ? TomorrowDuoIcon : TodayDuoIcon} />}
+            icon={<SettingsListGroup.Icon Icon={isTodoToday ? TomorrowIcon : TodayIcon} />}
             label={isTodoToday ? t('actions.doTomorrow') : t('actions.doToday')}
             hasArrow={false}
             isDisabled={isBusy}
             onPress={handleScheduleToggle}
           />
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={DuplicateDuoIcon} />}
+            icon={<SettingsListGroup.Icon Icon={DuplicateIcon} />}
             label={t('actions.duplicate')}
             isDisabled={isBusy}
             onPress={() =>
@@ -240,7 +240,7 @@ function TodoActionsBottomSheetActionList({ onClose, children }: TodoActionListP
           />
           {TodoPolicy.hasRepeatRule(todo) && (
             <SettingsListGroup.Item
-              icon={<SettingsListGroup.Icon Icon={RepeatDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={RepeatIcon} />}
               label={t('actions.stopRepeat')}
               {...getValueProps(formatRepeatRuleLabel(todo.repeat, i18n.language))}
               hasArrow={false}
@@ -250,7 +250,7 @@ function TodoActionsBottomSheetActionList({ onClose, children }: TodoActionListP
           )}
           <SettingsListGroup.Separator />
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={TrashDuoIcon} tone="danger" />}
+            icon={<SettingsListGroup.Icon Icon={TrashIcon} tone="danger" />}
             label={t('actions.delete')}
             tone="danger"
             hasArrow={false}
@@ -269,7 +269,7 @@ function TodoActionsBottomSheetLoading() {
   return (
     <VStack gap={12}>
       <HStack gap={12} align="center">
-        <Skeleton className="size-9 rounded-full" />
+        <Skeleton className="size-7 rounded-full" />
         <TextSkeleton size="b1" className="w-40" />
       </HStack>
       <VStack className="-mx-4">

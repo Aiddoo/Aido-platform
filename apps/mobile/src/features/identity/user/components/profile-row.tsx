@@ -1,5 +1,5 @@
 import { useTranslation } from '@src/shared/i18n';
-import { ArrowRightIcon, H4, HStack, SettingsListGroup, TextSkeleton } from '@src/shared/ui';
+import { ListRow, H4, HStack, SettingsListGroup, TextSkeleton } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { PressableFeedback, Skeleton } from 'heroui-native';
@@ -47,7 +47,7 @@ export function ProfileRow({ tierChip, className, ...props }: ProfileRowProps) {
           </H4>
           {tierChip}
         </HStack>
-        <ArrowRightIcon colorClassName="text-muted" />
+        <ListRow.Arrow />
       </HStack>
       <PressableFeedback.Highlight className="rounded-3xl" />
     </PressableFeedback>

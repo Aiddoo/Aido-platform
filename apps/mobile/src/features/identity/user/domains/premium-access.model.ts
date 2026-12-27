@@ -73,6 +73,8 @@ function isSameInstant(a: Instant | null, b: Instant | null) {
   return a === b || (a != null && b != null && toEpochMs(a) === toEpochMs(b));
 }
 
+type InviteRewardStart = 'now' | 'after-subscription' | 'after-current-reward';
+
 export const PremiumAccessPolicy = {
   /** 스토어 구독으로 프리미엄을 쓰는 중이라 구독을 다시 권하지 않는다 */
   isStoreSubscribed(access: PremiumAccess): boolean {
@@ -205,19 +207,12 @@ export const PremiumAccessPolicy = {
   },
 
   /** 초대받아 받은 보상이 언제 시작하나. 수락 뒤 다시 받은 내 정보로만 판단한다. 구독·다른 보상 기간 중이면 서버가 쌓아 두고 그 뒤에 잇는다 */
-  getInviteRewardStart(
-    access: PremiumAccess,
-  ): 'now' | 'after-subscription' | 'after-current-reward' {
+  getInviteRewardStart(access: PremiumAccess): InviteRewardStart {
     return match({ source: access.source, hasBankedDays: this.hasBankedDays(access) })
-      .with(
-        { source: PREMIUM_SOURCE.STORE, hasBankedDays: true },
-        () => 'after-subscription' as const,
-      )
-      .with(
-        { source: PREMIUM_SOURCE.GRANT, hasBankedDays: true },
-        () => 'after-current-reward' as const,
-      )
-      .otherwise(() => 'now' as const);
+      .returnType<InviteRewardStart>()
+      .with({ source: PREMIUM_SOURCE.STORE, hasBankedDays: true }, () => 'after-subscription')
+      .with({ source: PREMIUM_SOURCE.GRANT, hasBankedDays: true }, () => 'after-current-reward')
+      .otherwise(() => 'now');
   },
 
   /** 스토어 구독(체험 포함) 기간 끝의 결제. 결제가 실패했으면 갱신·종료보다 먼저다. 기간을 모르면 null이다 */

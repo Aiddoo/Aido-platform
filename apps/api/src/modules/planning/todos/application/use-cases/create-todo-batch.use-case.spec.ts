@@ -173,6 +173,7 @@ describe("할 일 한 번에 만들기", () => {
       line("막힘", { scheduledTime: "09:00", reminderMinutes: [10, 10] }),
       ErrorCode.SYS_0002,
     ],
+    ["없는 시각", line("막힘", { scheduledTime: "25:00" }), ErrorCode.SYS_0002],
     [
       "종료일이 있는 반복",
       line("막힘", { endDate: Temporal.PlainDate.from("2026-05-16"), repeat: THREE_DAYS }),

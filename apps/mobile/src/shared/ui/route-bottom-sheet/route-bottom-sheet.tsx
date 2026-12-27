@@ -1,11 +1,15 @@
+import { useTranslation } from '@src/shared/i18n';
 import type { Href } from 'expo-router';
 import { type ComponentProps, type ReactNode, Suspense } from 'react';
 
 import { BottomSheet } from '../bottom-sheet/bottom-sheet';
 import type { SheetRouteExit } from '../bottom-sheet/sheet-route';
 import { useSheetRoute } from '../bottom-sheet/use-sheet-route';
+import { Button } from '../button/button';
+import { QueryErrorActions, useRetryPress } from '../query-error-boundary/query-error-actions';
 import { QueryErrorBoundary } from '../query-error-boundary/query-error-boundary';
 import { QueryErrorFallback } from '../query-error-boundary/query-error-fallback';
+import { QueryErrorGroup, useQueryErrorGroup } from '../query-error-boundary/query-error-group';
 
 interface RouteSheet {
   isOpen: boolean;
@@ -21,6 +25,7 @@ interface RouteSheetProps {
   /** 대상을 읽는 동안 내용 자리. `.Loading`을 넘긴다 */
   loading: ReactNode;
   children: (sheet: RouteSheet) => ReactNode;
+  /** 주 버튼 자리. 내용을 불러오지 못한 동안에는 다시 시도가 대신 들어간다 */
   footer?: (sheet: RouteSheet) => ReactNode;
 }
 
@@ -40,33 +45,55 @@ export function RouteBottomSheet({
   const sheet = useSheetRoute(fallbackHref);
 
   return (
-    <BottomSheet
-      {...props}
-      isOpen={sheet.isOpen}
-      onOpenChange={sheet.onOpenChange}
-      footer={footer?.(sheet)}
-    >
-      <RouteSheetBoundary sheet={sheet} loading={loading}>
-        {children}
-      </RouteSheetBoundary>
-    </BottomSheet>
+    <QueryErrorGroup>
+      <BottomSheet
+        {...props}
+        isOpen={sheet.isOpen}
+        onOpenChange={sheet.onOpenChange}
+        footer={footer == null ? undefined : <RouteSheetFooter>{footer(sheet)}</RouteSheetFooter>}
+      >
+        <RouteSheetBoundary sheet={sheet} loading={loading} hasFooter={footer != null}>
+          {children}
+        </RouteSheetBoundary>
+      </BottomSheet>
+    </QueryErrorGroup>
+  );
+}
+
+/** 보여 줄 내용이 없으면 주 버튼도 할 일이 없어, 엄지가 닿는 그 자리에 다시 시도를 둔다 */
+function RouteSheetFooter({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('common');
+  const isFailed = useQueryErrorGroup()?.isMainFailed ?? false;
+  const retry = useRetryPress();
+
+  if (!isFailed) {
+    return children;
+  }
+  return (
+    <Button variant="tertiary" testID="query-error-retry" onPress={retry}>
+      {t('actions.retry')}
+    </Button>
   );
 }
 
 interface RouteSheetBoundaryProps {
   sheet: RouteSheet;
   loading: ReactNode;
+  hasFooter: boolean;
   children: (sheet: RouteSheet) => ReactNode;
 }
 
-function RouteSheetBoundary({ sheet, loading, children }: RouteSheetBoundaryProps) {
+function RouteSheetBoundary({ sheet, loading, hasFooter, children }: RouteSheetBoundaryProps) {
+  const openInquiry = (href: Href) => sheet.close({ type: 'dismiss-to', href });
+
   return (
     <QueryErrorBoundary
       fallback={({ reset }) => (
         <QueryErrorFallback
           placement="inline"
           reset={reset}
-          onInquiry={(href) => sheet.close({ type: 'dismiss-to', href })}
+          onInquiry={openInquiry}
+          button={hasFooter ? <QueryErrorActions.Inquiry onPress={openInquiry} /> : undefined}
         />
       )}
     >

@@ -22,7 +22,6 @@ import type { ActivationService } from '@src/features/device/activation/services
 import type { AppIconService } from '@src/features/device/app-icon/services/app-icon.service';
 import type { CoachmarkRepository } from '@src/features/device/coachmark/repositories/coachmark.repository';
 import type { StoreReviewService } from '@src/features/device/store-review/services/store-review.service';
-import type { WidgetNavigationRepository } from '@src/features/device/widget/repositories/widget-navigation.repository';
 import type { WidgetSyncService } from '@src/features/device/widget/services/widget-sync.service';
 import type { TodoCommentApi } from '@src/features/engagement/comment/apis/todo-comment.api';
 import type { AuthApi } from '@src/features/identity/auth/apis/auth.api';
@@ -157,7 +156,6 @@ export interface DIContainer extends SharedDependencies {
   whatsNewRepository: WhatsNewRepository;
 
   widgetSyncService: WidgetSyncService;
-  widgetNavigationRepository: WidgetNavigationRepository;
 
   todoImportApi: TodoImportApi;
   /** 화면을 떠나도 업로드를 이어 가도록 컨테이너에 하나다 */
@@ -402,9 +400,6 @@ export function useWhatsNewRepository() {
 
 export function useWidgetSyncService() {
   return useDI().widgetSyncService;
-}
-export function useWidgetNavigationRepository() {
-  return useDI().widgetNavigationRepository;
 }
 
 export function useTodoImportApi() {

@@ -2,12 +2,11 @@
   "plan": {
     "title_one": "Found {{count}} to-do",
     "title_other": "Found {{count}} to-dos",
-    "titleMemoOnly": "Sorted into a memo",
     "titleAlreadyAdded": "Already in your to-dos",
     "guide": {
       "label": "Only checked ones are added",
       "title": "Review before adding",
-      "description": "Check the ones to add. Tap a to-do to edit its title, date, time, or repeat.",
+      "description": "Check the ones to add. Tap a to-do to edit it.",
       "note": "Nothing is saved until you tap the button below"
     },
     "omitted_one": "{{count}} to-do couldn't be included here.",
@@ -15,18 +14,13 @@
     "duplicate": "Already added",
     "select": "Add {{title}}",
     "editHint": "Edits this to-do",
-    "memoCaption": "Saves as a memo",
     "apply_one": "Add {{count}} to-do",
     "apply_other": "Add {{count}} to-dos",
-    "applyNothing": "Add to-dos",
-    "applyMemo": "Save memo"
+    "applyNothing": "Add to-dos"
   },
   "applied": {
     "todos_one": "Added {{count}} to-do",
-    "todos_other": "Added {{count}} to-dos",
-    "todosAndMemo_one": "Saved {{count}} to-do and a memo",
-    "todosAndMemo_other": "Saved {{count}} to-dos and a memo",
-    "memo": "Saved your memo"
+    "todos_other": "Added {{count}} to-dos"
   },
   "edit": {
     "confirm": "Done",
@@ -68,10 +62,6 @@
     "key-conflict": {
       "title": "The content changed",
       "description": "Tap again to save the current version."
-    },
-    "memo-limit": {
-      "title": "You can't add more memos",
-      "description": "Leave out the memo card to save your to-dos."
     }
   }
 }

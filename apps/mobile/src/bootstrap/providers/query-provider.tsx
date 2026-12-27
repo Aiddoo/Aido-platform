@@ -47,10 +47,11 @@ export function QueryProvider({
         }),
   );
 
-  // RN에는 `visibilitychange`가 없어 앱 상태를 `focusManager`에 잇는다
+  // RN에는 `visibilitychange`가 없어 앱 상태를 `focusManager`에 잇는다. iOS의 `inactive`(제어 센터, 시스템 창, 링크로 열리는
+  // 순간)는 화면이 보이는 채라 끊지 않는다. 끊으면 재시도가 멈춰 불러오는 중에 머문다
   useEffect(() => {
     focusManager.setEventListener((handleFocus) =>
-      appLifecycle.subscribe((state) => handleFocus(state === 'active')),
+      appLifecycle.subscribe((state) => handleFocus(state !== 'background')),
     );
     return () => focusManager.setEventListener(() => undefined);
   }, [appLifecycle]);

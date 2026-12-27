@@ -7,12 +7,15 @@ import type { NotificationId } from "../../notifications/domain/notification-id.
 import type { NotificationType } from "../../shared/domain/notification-type.constants.js";
 import {
   isActionableTodoReminderStage,
+  reminderLeadMinutes,
   type SnoozedReminderTiming,
 } from "../../shared/domain/todo-reminder-stage.constants.js";
 import { REMINDER_LATE_SKIP_REASON } from "./notification-schedule.domain-service.js";
 
 // 알림 센터에 남은 오래된 알림 id로 자기 푸시를 쌓지 못하게 받은 지 하루 안의 알림만 받는다
 const SNOOZE_SOURCE_MAX_AGE_HOURS = 24;
+// 이보다 많이 남았으면 곧 시작이라 하지 않고 남은 분을 말한다
+const SOON_LIMIT_MINUTES = 10;
 
 interface SnoozeSourceNotification {
   readonly recipientId: UserId;
@@ -63,10 +66,17 @@ export function snoozedReminderTiming(params: {
   readonly scheduledAt: Temporal.Instant | null;
 }): SnoozedReminderTiming {
   const { sentAt, scheduledAt } = params;
-  if (scheduledAt != null && Temporal.Instant.compare(sentAt, scheduledAt) < 0) {
-    return "before-start";
+  if (scheduledAt == null || Temporal.Instant.compare(sentAt, scheduledAt) >= 0) {
+    return { kind: "unspecified" };
   }
-  return "started";
+  const minutesLeft = sentAt.until(scheduledAt).total("minutes");
+  if (minutesLeft <= SOON_LIMIT_MINUTES) {
+    return { kind: "soon" };
+  }
+  const stage = `${String(Math.round(minutesLeft))}min`;
+  return reminderLeadMinutes(stage) == null
+    ? { kind: "unspecified" }
+    : { kind: "minutes-left", stage };
 }
 
 /**

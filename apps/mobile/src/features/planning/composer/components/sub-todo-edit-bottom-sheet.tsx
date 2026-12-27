@@ -131,7 +131,8 @@ function SubTodoEditForm({ todo, subTodo }: SubTodoEditFormProps) {
               <TrashIcon
                 width={fontScaledSize(20)}
                 height={fontScaledSize(20)}
-                colorClassName="text-danger"
+                colorClassName="text-danger-soft-foreground"
+                faceColorClassName="text-danger/20"
               />
             }
             // 저장과 잘못 누르지 않게 줄의 반대쪽 끝에 둔다

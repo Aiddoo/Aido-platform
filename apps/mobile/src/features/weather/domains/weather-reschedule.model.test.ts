@@ -4,6 +4,7 @@ import {
   createBriefingDto,
   createBriefingTodo,
   createHourlySeries,
+  createRescheduleOptionDto,
   createWeatherReport,
 } from '../__tests__/weather-report.fixtures';
 import { WeatherReportPolicy } from './weather-report.model';
@@ -47,6 +48,61 @@ describe('WeatherReschedulePolicy', () => {
 
       // Then
       expect(remaining).toEqual([]);
+    });
+  });
+
+  describe('옮길 시각 후보', () => {
+    /** 서버가 할 일 1에 19시·21시를 후보로 고르고, 할 일 2에는 고르지 않는다 */
+    const report = createWeatherReport({
+      hourly: HOURLY,
+      briefing: createBriefingDto({
+        reason: 'rain',
+        affectedTodoIds: [1, 2],
+        rescheduleOptions: [
+          {
+            todoId: 1,
+            options: [
+              createRescheduleOptionDto('2026-11-02T10:00:00.000Z', { isRecommended: true }),
+              createRescheduleOptionDto('2026-11-02T12:00:00.000Z'),
+            ],
+          },
+        ],
+      }),
+    });
+    const reschedule = WeatherReportPolicy.getReschedule(
+      report,
+      [
+        createBriefingTodo({ id: 1, scheduledAt: toInstant('2026-11-02T07:30:00.000Z') }),
+        createBriefingTodo({ id: 2, scheduledAt: toInstant('2026-11-02T08:30:00.000Z') }),
+      ],
+      { now: NOW, linkedTodoIds: [1, 2], linkedReason: 'rain' },
+    );
+
+    it.each([
+      {
+        title: '지나지 않은 후보가 있으면 옮길 수 있다',
+        now: '2026-11-02T10:00:30.000Z',
+        ids: [1],
+      },
+      { title: '후보가 모두 지나면 옮길 할 일이 없다', now: '2026-11-02T12:00:30.000Z', ids: [] },
+    ])('$title', ({ now, ids }) => {
+      // When
+      const movable = WeatherReschedulePolicy.getMovableTodoIds(reschedule, toInstant(now));
+
+      // Then
+      expect(movable).toEqual(ids);
+    });
+
+    it('지난 선택을 바꿀 다음 후보는 그 할 일의 아직 지나지 않은 첫 서버 후보다', () => {
+      // When
+      const next = WeatherReschedulePolicy.findNextOption(
+        reschedule,
+        1,
+        toInstant('2026-11-02T10:00:30.000Z'),
+      );
+
+      // Then
+      expect(next?.startsAt).toBe('2026-11-02T12:00:00.000Z');
     });
   });
 });

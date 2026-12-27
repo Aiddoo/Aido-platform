@@ -82,6 +82,7 @@ export function VoiceNoteMarkControl({
                     width={INFO_ICON_SIZE}
                     height={INFO_ICON_SIZE}
                     colorClassName="text-muted"
+                    faceColorClassName="text-accent-face-muted"
                   />
                 )}
               </HStack>

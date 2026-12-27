@@ -15,24 +15,25 @@ export interface PreparedPlanRequest<TInput> {
   input: TInput;
 }
 
-interface PreparePlanRequestInput<TInput> {
+interface CreatePreparedPlanRequestInput<TInput> {
   previous: PlanRequestKey | null;
   input: TInput;
   createIdempotencyKey: () => string;
 }
 
-export const PlanRequestPolicy = {
-  preparePlanRequest<TInput>({
-    previous,
-    input,
-    createIdempotencyKey,
-  }: PreparePlanRequestInput<TInput>): PreparedPlanRequest<TInput> {
-    const fingerprint = JSON.stringify(input);
-    const idempotencyKey =
-      previous?.fingerprint === fingerprint ? previous.idempotencyKey : createIdempotencyKey();
-    return { fingerprint, idempotencyKey, input };
-  },
+/** 앞에 보낸 것과 내용이 같으면 그 키를 다시 쓴다 */
+export function createPreparedPlanRequest<TInput>({
+  previous,
+  input,
+  createIdempotencyKey,
+}: CreatePreparedPlanRequestInput<TInput>): PreparedPlanRequest<TInput> {
+  const fingerprint = JSON.stringify(input);
+  const idempotencyKey =
+    previous?.fingerprint === fingerprint ? previous.idempotencyKey : createIdempotencyKey();
+  return { fingerprint, idempotencyKey, input };
+}
 
+export const PlanRequestPolicy = {
   // AI_1318(같은 키로 다른 내용)만 새 키(null)를 쓰고, 그 밖은 같은 키로 다시 보내 서버가 한 번만 차감한다
   findRequestToRetry<TInput>(
     request: PreparedPlanRequest<TInput>,

@@ -2,6 +2,7 @@ import type { ReportStatus as ReportStatusDto } from '@aido/api/contracts/ai/v1'
 import { dateKeySchema } from '@src/shared/date/date-key';
 import { toInstant } from '@src/shared/date/instant';
 import { pick } from 'es-toolkit';
+import { match } from 'ts-pattern';
 
 import type { AiReportPage } from '../domains/report-page.model';
 import type { ReportStatus } from '../domains/report-status.model';
@@ -54,11 +55,15 @@ export function toReportStatus(dto: ReportStatusDto): ReportStatus {
   };
 }
 
-function toFirstReport({ state, reportId }: ReportStatusDto['firstReport']) {
-  if (state === 'AVAILABLE') {
-    return { state: 'available' } as const;
-  }
-  return reportId == null
-    ? ({ state: 'used' } as const)
-    : ({ state: 'created', reportId } as const);
+function toFirstReport({
+  state,
+  reportId,
+}: ReportStatusDto['firstReport']): ReportStatus['firstReport'] {
+  return match(state)
+    .with('AVAILABLE', () => ({ state: 'available' }) as const)
+    .with('NO_ACTIVITY', () => ({ state: 'noTodosLastWeek' }) as const)
+    .with('USED', () =>
+      reportId == null ? ({ state: 'used' } as const) : ({ state: 'created', reportId } as const),
+    )
+    .exhaustive();
 }

@@ -1,17 +1,28 @@
 import type { Instant } from '@src/shared/date/instant';
 
-import { toWidgetProps } from '../apis/widget-props.mapper';
+import { toTodayWidgetProps } from '../apis/today-widget-props.mapper';
 import { toWidgetTimelineSlots } from '../apis/widget-timeline.mapper';
-import { AIDO_CALENDAR_WIDGETS, AIDO_WIDGETS } from '../components/widgets';
-import type { StoredWidgetSnapshot } from '../schemas/widget-snapshot-storage.schema';
+import { AIDO_WIDGETS } from '../components/widgets';
+import type { WidgetDaysSnapshot } from '../schemas/widget-day-payload.schema';
+import type { YearWidgetProps } from '../schemas/widget-props-payload.schema';
 import { getCalendarWidgetProps } from '../utils/calendar-widget.view-model';
-import type { WidgetBridge, WidgetBridgePorts } from './widget-sync.service';
+import { getYearWidgetView, type YearWidgetView } from '../utils/year-widget.view-model';
+import type { WidgetBridge } from './widget-sync.service';
 
-interface WidgetTimelinePorts extends WidgetBridgePorts {
+/** 위젯이 읽을 수 있는 폴더의 그림. 만들지 못하면 null이고 위젯은 그림 없이 그린다 */
+export interface WidgetImages {
+  getCatUri: () => Promise<string | null>;
+  getDotsUri: (drawing: { cells: readonly number[]; shape: 'dot' | 'ring' }) => string | null;
+  /** 지금 쓰는 점 그림만 남긴다 */
+  removeUnusedDots: (usedUris: readonly string[]) => void;
+}
+
+interface WidgetTimelinePorts {
   now: () => Instant;
   /** LocalDateProvider와 같은 기기 시간대. 자정 경계를 이 시간대로 계산한다 */
   readTimezone: (now: Instant) => string;
   appScheme: string;
+  images: WidgetImages;
 }
 
 export class WidgetTimelineService implements WidgetBridge {
@@ -21,28 +32,55 @@ export class WidgetTimelineService implements WidgetBridge {
     this.#ports = ports;
   }
 
-  writeSnapshot = async (snapshot: StoredWidgetSnapshot): Promise<void> => {
-    const catImageUri = (await this.#ports.getCatImageUri()) ?? undefined;
+  writeSnapshot = async (snapshot: WidgetDaysSnapshot): Promise<void> => {
+    const { images, appScheme } = this.#ports;
+    const catImageUri = (await images.getCatUri()) ?? undefined;
     const now = this.#ports.now();
-    const entries = toWidgetTimelineSlots(snapshot, {
+    const slots = toWidgetTimelineSlots(snapshot, {
       now,
       timezone: this.#ports.readTimezone(now),
-    }).map(({ date, day, status }) => {
-      const todayProps = toWidgetProps(day, status, this.#ports.appScheme);
-      return {
-        date,
-        todayProps: { ...todayProps, catImageUri },
-        calendarProps: { ...getCalendarWidgetProps(day, status, todayProps), catImageUri },
-      };
     });
 
-    for (const { widget } of AIDO_WIDGETS) {
-      widget.updateTimeline(entries.map(({ date, todayProps }) => ({ date, props: todayProps })));
+    AIDO_WIDGETS.today.updateTimeline(
+      slots.map(({ date, day, status }) => ({
+        date,
+        props: { ...toTodayWidgetProps(day, status, appScheme), catImageUri },
+      })),
+    );
+    AIDO_WIDGETS.calendar.updateTimeline(
+      slots.map(({ date, day, status }) => ({
+        date,
+        props: { ...getCalendarWidgetProps(day, status, appScheme), catImageUri },
+      })),
+    );
+
+    const yearEntries = slots.flatMap(({ date, day, status }) => {
+      const view = getYearWidgetView(day, status, appScheme);
+      return view == null ? [] : [{ date, props: { ...this.#drawYear(view), catImageUri } }];
+    });
+    // 한 해 기록을 아직 받지 못했으면 앞서 쓴 그림을 그대로 둔다
+    if (yearEntries.length < slots.length) {
+      return;
     }
-    for (const { widget } of AIDO_CALENDAR_WIDGETS) {
-      widget.updateTimeline(
-        entries.map(({ date, calendarProps }) => ({ date, props: calendarProps })),
-      );
-    }
+    AIDO_WIDGETS.year.updateTimeline(yearEntries);
+    images.removeUnusedDots(
+      yearEntries.flatMap(({ props }) =>
+        props.months.flatMap(({ dots }) => dots.map(({ uri }) => uri)),
+      ),
+    );
   };
+
+  #drawYear = ({ months, ...view }: YearWidgetView): YearWidgetProps => ({
+    ...view,
+    months: months.map(({ layers, ...month }) => ({
+      ...month,
+      dots: layers.flatMap(({ tone, cells }) => {
+        const uri = this.#ports.images.getDotsUri({
+          cells,
+          shape: tone === 'today' ? 'ring' : 'dot',
+        });
+        return uri == null ? [] : [{ tone, uri }];
+      }),
+    })),
+  });
 }

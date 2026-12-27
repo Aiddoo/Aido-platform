@@ -2,9 +2,9 @@ import { useTranslation } from '@src/shared/i18n';
 import { APP_LOCALES } from '@src/shared/i18n/app-locales';
 import { useLanguageModeSetting } from '@src/shared/preferences/use-language-mode-setting';
 import {
-  DeviceDuoIcon,
-  EnglishDuoIcon,
-  KoreanDuoIcon,
+  DeviceIcon,
+  EnglishIcon,
+  KoreanIcon,
   SettingsListGroup,
   SettingsScreenLayout,
 } from '@src/shared/ui';
@@ -25,7 +25,7 @@ export default function LanguageSettingsScreen() {
             <SettingsListGroup.Radio
               value="system"
               label={t('language.system')}
-              icon={<SettingsListGroup.Icon Icon={DeviceDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={DeviceIcon} />}
               testID="language-option-system"
             />
             <SettingsListGroup.Separator />
@@ -33,14 +33,14 @@ export default function LanguageSettingsScreen() {
             <SettingsListGroup.Radio
               value="ko"
               label={APP_LOCALES.ko.nativeName}
-              icon={<SettingsListGroup.Icon Icon={KoreanDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={KoreanIcon} />}
               testID="language-option-ko"
             />
             <SettingsListGroup.Separator />
             <SettingsListGroup.Radio
               value="en"
               label={APP_LOCALES.en.nativeName}
-              icon={<SettingsListGroup.Icon Icon={EnglishDuoIcon} />}
+              icon={<SettingsListGroup.Icon Icon={EnglishIcon} />}
               testID="language-option-en"
             />
           </RadioGroup>

@@ -21,60 +21,42 @@ const ko = readLocale('ko');
 const en = readLocale('en');
 const HANGUL = /[가-힣]/;
 
-const pluginWidgets = (name) => {
-  const plugin = exp.plugins.find((entry) => Array.isArray(entry) && entry[0] === name);
-  assert.ok(plugin, `${name} plugin`);
-  return plugin[1].widgets;
-};
+const [, widgetsPlugin] =
+  exp.plugins.find((entry) => Array.isArray(entry) && entry[0] === 'expo-widgets') ?? [];
+assert.ok(widgetsPlugin, 'expo-widgets plugin');
 
-test('iOS 위젯 이름·설명은 ko·en Localizable.strings 키이고 ko는 원문, en은 영어다', () => {
-  const koStrings = ko.ios['Localizable.strings'];
-  const enStrings = en.ios['Localizable.strings'];
+const koStrings = ko.ios['Localizable.strings'];
+const enStrings = en.ios['Localizable.strings'];
+
+test('iOS 위젯 이름·설명은 영어 문구가 키이고 ko에 번역이 있다', () => {
   assert.deepEqual(Object.keys(enStrings).toSorted(), Object.keys(koStrings).toSorted());
 
-  for (const widget of pluginWidgets('expo-widgets')) {
-    for (const key of [widget.displayName, widget.description]) {
-      assert.equal(koStrings[key], key);
-      assert.ok(enStrings[key] && !HANGUL.test(enStrings[key]), `en: ${key}`);
+  for (const { displayName, description } of widgetsPlugin.widgets) {
+    for (const key of [displayName, description]) {
+      assert.equal(enStrings[key], key);
+      assert.match(koStrings[key] ?? '', HANGUL, `ko: ${key}`);
     }
   }
 });
 
-test('iOS 첫 동기화 전 로그인 안내는 앱 카탈로그 위젯 문구를 en 키로 번역한다', () => {
-  const readCatalog = (language) =>
+test('iOS 첫 동기화 전 안내는 영어 문구를 키로 번역한다', () => {
+  const readLoggedOutTitle = (language) =>
     JSON.parse(
       readFileSync(
         path.join(projectRoot, `src/shared/i18n/locales/${language}/widget.json`),
         'utf8',
       ),
-    ).state;
-  const koCatalog = readCatalog('ko');
-  const enCatalog = readCatalog('en');
+    ).state.loggedOut.title;
 
-  for (const key of ['loggedOutTitle', 'loggedOutCta']) {
-    assert.equal(ko.ios['Localizable.strings'][enCatalog[key]], koCatalog[key]);
-    assert.equal(en.ios['Localizable.strings'][enCatalog[key]], enCatalog[key]);
-  }
+  assert.equal(koStrings[readLoggedOutTitle('en')], readLoggedOutTitle('ko'));
+  assert.equal(koStrings['Open Aido'], '앱 열기');
 });
 
-test('Android 위젯 label·description은 ko·en에 모두 있는 문자열 리소스다', () => {
-  assert.deepEqual(Object.keys(en.android).toSorted(), Object.keys(ko.android).toSorted());
-
-  for (const widget of pluginWidgets('react-native-android-widget')) {
-    const prefix = `widget_${widget.name.toLowerCase()}`;
-    assert.equal(widget.label, `@string/${prefix}_label`);
-    // 공식 plugin은 description이 있을 때만 android:description을 만든다
-    assert.ok(widget.description);
-    for (const key of [`${prefix}_label`, `${prefix}_description`]) {
-      assert.ok(ko.android[key], `ko: ${key}`);
-      assert.ok(en.android[key] && !HANGUL.test(en.android[key]), `en: ${key}`);
-    }
+test('Android 위젯 이름·설명은 기본 문구가 영어이고 ko 문자열 리소스가 iOS와 같다', () => {
+  for (const { name, displayName, description } of widgetsPlugin.widgets) {
+    const prefix = name.replaceAll(/([a-z])([A-Z])/g, '$1_$2').toLowerCase();
+    assert.doesNotMatch(displayName + description, HANGUL);
+    assert.equal(ko.android[`${prefix}_display_name`], koStrings[displayName]);
+    assert.equal(ko.android[`${prefix}_description`], koStrings[description]);
   }
-});
-
-test('Android 기본 values/는 en 문자열로 채운다', () => {
-  const fallback = exp.plugins.find(
-    (entry) => Array.isArray(entry) && entry[0] === './plugins/withAndroidFallbackLocaleStrings',
-  );
-  assert.deepEqual(fallback?.[1], { locale: 'en' });
 });

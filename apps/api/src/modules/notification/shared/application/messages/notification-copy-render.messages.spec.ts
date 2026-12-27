@@ -194,8 +194,13 @@ const SCHEDULER_CASES: readonly CopyCase[] = [
     (locale, variantContext) =>
       createTodoSeriesPausedNotificationMessage({ locale, variantContext }),
   ],
-  ...(["before-start", "started"] as const).map((timing): CopyCase => [
-    `다시 알림 ${timing}`,
+  ...(
+    [
+      ["before-start", { kind: "soon" }],
+      ["started", { kind: "unspecified" }],
+    ] as const
+  ).map(([label, timing]): CopyCase => [
+    `다시 알림 ${label}`,
     (locale, variantContext) =>
       createTodoReminderSnoozedNotificationMessage({
         todoTitle: "한강 산책",

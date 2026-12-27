@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
+import type { Todo } from '@src/features/planning/todo/domains/todo.model';
 import { useGetTodosByDateQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { getNowInstant } from '@src/shared/date/clock';
 import { formatClockTime, formatHHmmTime } from '@src/shared/date/format/date-format';
@@ -16,28 +17,27 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
-import { useAppTheme } from '@src/shared/providers/theme-provider';
 import {
   BottomSheet,
   Button,
   Grid,
   HStack,
-  QueryErrorBoundary,
-  QueryErrorFallback,
   Result,
+  RefetchErrorNotice,
   RouteBottomSheet,
   Spacing,
   Text,
   TextSkeleton,
   useAppToast,
   VStack,
+  TodoIllustration,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { usePrefetchQuery, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
+import { usePrefetchQuery, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { PressableFeedback, RadioGroup, Skeleton, useRadioGroup } from 'heroui-native';
-import { type ComponentProps, Suspense } from 'react';
-import { Controller, useForm, type UseFormReturn, useFormState, useWatch } from 'react-hook-form';
+import type { ComponentProps } from 'react';
+import { Controller, useForm, type UseFormReturn, useFormState } from 'react-hook-form';
 import { match } from 'ts-pattern';
 
 import { toWeatherBriefingTodo } from '../apis/weather-briefing.mapper';
@@ -46,7 +46,6 @@ import { ScheduleChangePolicy } from '../domains/schedule-change.model';
 import type { WeatherForecastTodo } from '../domains/weather-briefing.model';
 import {
   filterByUpcomingOption,
-  WeatherReportBriefingPolicy,
   type WeatherRescheduleOption,
 } from '../domains/weather-report-briefing.model';
 import { WeatherReschedulePolicy } from '../domains/weather-reschedule.model';
@@ -67,7 +66,6 @@ import {
   toPrecipitationCondition,
 } from '../utils/weather-labels.view-model';
 import { formatTemperature } from '../utils/weather-temperature.view-model';
-import { WeatherAttribution } from './weather-attribution';
 import { WeatherIcon } from './weather-icon';
 
 const WEATHER_HREF = '/weather';
@@ -83,7 +81,6 @@ type RescheduleForm = UseFormReturn<WeatherRescheduleFormValues>;
 
 /** 시트가 폼을 갖는다. 목록에서 빠진 할 일의 선택은 함께 지운다(shouldUnregister) */
 export function WeatherRescheduleBottomSheet() {
-  const { resolvedTheme } = useAppTheme();
   const form = useForm({
     resolver: zodResolver(weatherRescheduleFormSchema),
     defaultValues: { selections: {} },
@@ -94,20 +91,7 @@ export function WeatherRescheduleBottomSheet() {
     <RouteBottomSheet
       fallbackHref={WEATHER_HREF}
       loading={<WeatherRescheduleBottomSheet.Loading />}
-      footer={(sheet) => (
-        // 시트도 Apple 날씨 데이터를 보여 주므로 주 버튼 위에 출처 표기를 고정한다. 바탕은 앱 테마를 따른다
-        <VStack gap={8}>
-          {/* 출처 표기는 보조 정보라 불러오지 못하면 시트를 막지 않고 자리를 비운다. */}
-          <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
-            <Suspense fallback={<WeatherAttribution.Loading />}>
-              <WeatherAttribution background={resolvedTheme} />
-            </Suspense>
-          </QueryErrorBoundary>
-          <Suspense fallback={<RescheduleSubmitButton.Loading />}>
-            <RescheduleSubmitButton form={form} onClose={() => sheet.close()} />
-          </Suspense>
-        </VStack>
-      )}
+      footer={(sheet) => <RescheduleSubmitButton form={form} onClose={() => sheet.close()} />}
     >
       {(sheet) => sheet.isOpen && <RescheduleTodoList form={form} onClose={() => sheet.close()} />}
     </RouteBottomSheet>
@@ -132,6 +116,18 @@ function WeatherRescheduleBottomSheetLoading() {
 }
 WeatherRescheduleBottomSheet.Loading = WeatherRescheduleBottomSheetLoading;
 
+/** 목록과 옮기기 버튼이 리포트에서 같은 할 일을 고르게 한다 */
+function useRescheduleSelect(todayTodos: readonly Todo[]) {
+  const [todoIds] = useWeatherRescheduleTodoIds();
+  const [reason] = useWeatherRescheduleReason();
+  const todayKey = useTodayKey();
+  const { timezone } = useDateFormatContext();
+  const now = useMinuteNow();
+  const todos = todayTodos.map((todo) => toWeatherBriefingTodo(todo, { date: todayKey, timezone }));
+
+  return WeatherReportSelect.reschedule({ now, todos, link: { todoIds, reason } });
+}
+
 interface RescheduleTodoListProps {
   form: RescheduleForm;
   onClose: () => void;
@@ -140,27 +136,20 @@ interface RescheduleTodoListProps {
 /** 옮길 시각 칸은 후보가 있는 할 일에만 잇는다. 기본 선택(추천 시간)은 Controller의 defaultValue로 처음 그릴 때 한 번 정한다 */
 function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
   const { t } = useTranslation('weather');
-  const [todoIds, setTodoIds] = useWeatherRescheduleTodoIds();
-  const [linkReason] = useWeatherRescheduleReason();
-  const todayKey = useTodayKey();
-  const { timezone } = useDateFormatContext();
+  const [, setTodoIds] = useWeatherRescheduleTodoIds();
   const now = useMinuteNow();
   const reportOptions = useGetWeatherReportQueryOptions();
   // 리포트의 select가 오늘 할 일을 받아 할 일 조회 뒤에 구독한다. 할 일을 기다리는 동안 리포트도 함께 받기 시작한다
   usePrefetchQuery(reportOptions);
   // 줄이 읽는 시간 표기도 함께 받기 시작해 줄을 그릴 때 다시 기다리지 않는다
   usePrefetchQuery(useGetPreferenceQueryOptions());
-  const { data: todoList } = useSuspenseQuery(useGetTodosByDateQueryOptions({ date: todayKey }));
-  const todos = todoList.todos.map((todo) =>
-    toWeatherBriefingTodo(todo, { date: todayKey, timezone }),
+  const { data: todoList } = useSuspenseQuery(
+    useGetTodosByDateQueryOptions({ date: useTodayKey() }),
   );
+  const report = useQuery({ ...reportOptions, enabled: false });
   const { data: reschedule } = useSuspenseQuery({
     ...reportOptions,
-    select: WeatherReportSelect.reschedule({
-      now,
-      todos,
-      link: { todoIds, reason: linkReason },
-    }),
+    select: useRescheduleSelect(todoList.todos),
   });
   // 링크의 이유가 지금 브리핑과 다르면 지금 브리핑의 이유로 문구를 고른다
   const { reason, hazard, todos: affectedTodos } = reschedule;
@@ -176,7 +165,13 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
   };
 
   if (affectedTodos.length === 0) {
-    return <Result placement="inline" pose="disconnected" title={t('reschedule.todoNotFound')} />;
+    return (
+      <Result
+        icon={<TodoIllustration size="block" />}
+        placement="inline"
+        title={t('reschedule.todoNotFound')}
+      />
+    );
   }
   return (
     <VStack className="px-4 pb-2">
@@ -216,6 +211,7 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
           );
         })}
       </VStack>
+      <RefetchErrorNotice query={report} className="pt-4" />
     </VStack>
   );
 }
@@ -263,7 +259,6 @@ function RescheduleTodoListItem({ todo, reason }: RescheduleTodoListItemProps) {
             {time}
           </Text>
           <WeatherIcon
-            variant="paper"
             condition={condition}
             isDaylight={hour.isDaylight}
             width={fontScaledSize(FORECAST_ICON_SIZE)}
@@ -405,35 +400,31 @@ interface RescheduleSubmitButtonProps {
 
 /** 고른 시각이 아직 남았는지 확인해 옮긴다. 옮긴 결과와 되돌리기는 `useRescheduleTodos`가 알린다 */
 function RescheduleSubmitButton({ form, onClose }: RescheduleSubmitButtonProps) {
-  const { t } = useTranslation('weather');
+  const { t } = useTranslation(['weather', 'common']);
   const toast = useAppToast();
   const rescheduleTodos = useRescheduleTodos();
   const reportUnexpectedError = useReportUnexpectedError('weather');
-  const todayKey = useTodayKey();
-  // 시트 목록이 같은 조회를 먼저 받아 두어 보통은 바로 읽힌다
-  const [{ data: reportBriefing }, { data: todoList }] = useSuspenseQueries({
-    queries: [
-      { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.reportBriefing },
-      useGetTodosByDateQueryOptions({ date: todayKey }),
-    ],
+  const minuteNow = useMinuteNow();
+  // 조회와 실패 안내는 목록이 한다. 버튼은 목록이 받은 값을 읽기만 하고, 받기 전에는 0개로 꺼 둔다
+  const { data: todoList } = useQuery({
+    ...useGetTodosByDateQueryOptions({ date: useTodayKey() }),
+    enabled: false,
+  });
+  const todayTodos = todoList?.todos ?? [];
+  const { data: reschedule } = useQuery({
+    ...useGetWeatherReportQueryOptions(),
+    select: useRescheduleSelect(todayTodos),
+    enabled: false,
   });
   const { isSubmitting, isSubmitSuccessful } = useFormState({ control: form.control });
-  const todayTodos = todoList.todos;
-  // shouldUnregister 폼은 남은 선택이 없으면 selections 자체를 지운다.
-  const selections = useWatch({ control: form.control, name: 'selections' }) ?? {};
-  // 링크의 id로 다시 거르면 링크가 낡았을 때 버튼만 0개가 되므로 지금 영향받는 할 일의 선택을 그대로 센다
-  const affectedTodoIds = reportBriefing == null ? [] : reportBriefing.affectedTodoIds;
-  const targetCount = ScheduleChangePolicy.getTargets(
-    toScheduleChanges({ selections }, affectedTodoIds),
-    todayTodos,
-  ).length;
+  // 폼 선택을 구독해 세지 않는다. 버튼이 목록보다 먼저 그려지면 추천 시각이 등록된 것을 몰라 0개로 남는다
+  const movableTodoIds =
+    reschedule == null ? [] : WeatherReschedulePolicy.getMovableTodoIds(reschedule, minuteNow);
 
   /** 시트를 연 채 정시를 넘긴 선택을 다음 유효 후보로 바꾼다 */
   const selectNextOption = (todoId: number, now: Instant) => {
     const next =
-      reportBriefing == null
-        ? null
-        : WeatherReportBriefingPolicy.findNextOption(reportBriefing, todoId, now);
+      reschedule == null ? null : WeatherReschedulePolicy.findNextOption(reschedule, todoId, now);
     if (next != null) {
       form.setValue(`selections.${toSelectionKey(todoId)}`, next.startsAt);
     }
@@ -444,9 +435,14 @@ function RescheduleSubmitButton({ form, onClose }: RescheduleSubmitButtonProps) 
 
   const submitReschedule = form.handleSubmit(async (values) => {
     const targets = ScheduleChangePolicy.getTargets(
-      toScheduleChanges(values, affectedTodoIds),
+      toScheduleChanges(values, movableTodoIds),
       todayTodos,
     );
+    // 목록이 그려지기 전에 누르면 아직 고른 시각이 없다
+    if (targets.length === 0) {
+      keepOpen();
+      return;
+    }
     const now = getNowInstant();
     const expired = ScheduleChangePolicy.getExpired(targets, now);
     if (expired.length > 0) {
@@ -470,21 +466,25 @@ function RescheduleSubmitButton({ form, onClose }: RescheduleSubmitButtonProps) 
     submitReschedule().catch(reportUnexpectedError);
   });
 
+  // 옮기는 중이나 옮긴 뒤에는 목록이 비어도 버튼을 바꾸지 않는다. 시트가 닫히는 동안 버튼이 깜빡인다
+  const hasNothingToMove =
+    reschedule != null && movableTodoIds.length === 0 && !isSubmitting && !isSubmitSuccessful;
+
+  if (hasNothingToMove) {
+    return (
+      <Button variant="tertiary" onPress={onClose}>
+        {t('common:actions.close')}
+      </Button>
+    );
+  }
   return (
     <Button
       isLoading={isSubmitting}
       // 옮기고 닫히는 동안에도 값이 남아 다시 눌리므로 성공한 뒤에는 꺼 둔다
-      isDisabled={targetCount === 0 || isSubmitSuccessful}
+      isDisabled={movableTodoIds.length === 0 || isSubmitSuccessful}
       onPress={handleMovePress}
     >
-      {t('reschedule.submit', { count: targetCount })}
+      {t('reschedule.submit', { count: movableTodoIds.length })}
     </Button>
   );
 }
-
-function RescheduleSubmitButtonLoading() {
-  const { t } = useTranslation('weather');
-
-  return <Button isDisabled>{t('reschedule.submit', { count: 0 })}</Button>;
-}
-RescheduleSubmitButton.Loading = RescheduleSubmitButtonLoading;

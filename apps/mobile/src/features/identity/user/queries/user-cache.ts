@@ -1,4 +1,7 @@
-import { settleOverlappingWrite } from '@src/shared/query/settle-overlapping-write';
+import {
+  beginOverlappingWrite,
+  settleOverlappingWrite,
+} from '@src/shared/query/settle-overlapping-write';
 import {
   type DefaultError,
   hashKey,
@@ -30,8 +33,14 @@ export function ensureMe<TData>(queryClient: QueryClient, options: MeQueryOption
   return queryClient.query({ ...options, staleTime: 'static' });
 }
 
-export function cancelMe(queryClient: QueryClient) {
-  return queryClient.cancelQueries({ queryKey: USER_QUERY_KEYS.me() });
+const PROFILE_WRITE = {
+  mutationKey: USER_MUTATION_KEYS.updateProfile(),
+  queryKey: USER_QUERY_KEYS.me(),
+} as const;
+
+/** 프로필을 낙관적으로 쓰기 전에 부른다. 돌려준 값을 `settleProfileWrite`에 넘긴다 */
+export function beginProfileWrite(queryClient: QueryClient) {
+  return beginOverlappingWrite(queryClient, PROFILE_WRITE);
 }
 
 /** 받은 내 정보가 있을 때만 바꾼다 */
@@ -42,14 +51,9 @@ export function updateMeInCache(queryClient: QueryClient, update: (me: User) => 
 /** 프로필 저장 응답을 쓴다. 겹친 저장은 응답 대신 마지막에 서버 값을 다시 받는다 */
 export function settleProfileWrite(
   queryClient: QueryClient,
-  { startedWithOthers, writeResponse }: { startedWithOthers: boolean; writeResponse: () => void },
+  { needsRefetch, writeResponse }: { needsRefetch: boolean; writeResponse: () => void },
 ) {
-  return settleOverlappingWrite(queryClient, {
-    mutationKey: USER_MUTATION_KEYS.updateProfile(),
-    queryKey: USER_QUERY_KEYS.me(),
-    startedWithOthers,
-    writeResponse,
-  });
+  return settleOverlappingWrite(queryClient, { ...PROFILE_WRITE, needsRefetch, writeResponse });
 }
 
 export function invalidateMe(queryClient: QueryClient) {

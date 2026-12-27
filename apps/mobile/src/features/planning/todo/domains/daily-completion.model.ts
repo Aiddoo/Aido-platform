@@ -3,6 +3,7 @@ import { MONTHS_PER_YEAR } from '@src/shared/constants/time-units';
 import {
   addMonthsToDateKey,
   dateKeySchema,
+  diffDateKeysInMonths,
   getCalendarWeek,
   getMonthEndDateKey,
   getMonthStartDateKey,
@@ -10,7 +11,7 @@ import {
   type DateKey,
 } from '@src/shared/date/date-key';
 import { completionRateSchema } from '@src/shared/domains/completion-rate.model';
-import { groupBy, keyBy, orderBy, uniqBy } from 'es-toolkit';
+import { compact, groupBy, keyBy, orderBy, range, uniqBy } from 'es-toolkit';
 import { z } from 'zod';
 
 import type { TodoDeletion } from './todo-deletion.model';
@@ -76,19 +77,17 @@ function isRangeWithin(range: DailyCompletionRange, outer: DailyCompletionRange)
 }
 
 /** 그 기간을 덮는 가장 적은 달들(각 달 1일). 한 달 칸이 덮으면 그 달 하나, 아니면 걸친 달 모두다 */
-export function getCompletionMonthsCovering(range: DailyCompletionRange): [DateKey, ...DateKey[]] {
-  const firstMonth = getMonthStartDateKey(range.startDate);
-  const lastMonth = getMonthStartDateKey(range.endDate);
-  const months: [DateKey, ...DateKey[]] = [firstMonth];
-  for (
-    let month = addMonthsToDateKey(firstMonth, 1);
-    month <= lastMonth;
-    month = addMonthsToDateKey(month, 1)
-  ) {
-    months.push(month);
-  }
+export function getCompletionMonthsCovering(
+  dateRange: DailyCompletionRange,
+): [DateKey, ...DateKey[]] {
+  const firstMonth = getMonthStartDateKey(dateRange.startDate);
+  const laterMonthCount = diffDateKeysInMonths(firstMonth, dateRange.endDate);
+  const months: [DateKey, ...DateKey[]] = [
+    firstMonth,
+    ...range(1, laterMonthCount + 1).map((offset) => addMonthsToDateKey(firstMonth, offset)),
+  ];
   const coveringMonth = months.find((month) =>
-    isRangeWithin(range, getCompletionMonthRange(month)),
+    isRangeWithin(dateRange, getCompletionMonthRange(month)),
   );
   return coveringMonth == null ? months : [coveringMonth];
 }
@@ -153,6 +152,33 @@ function createDailyCompletionSummary(
   };
 }
 
+function createDayCompletion(date: DateKey, dayTodos: readonly Todo[]): DailyCompletionSummary {
+  return createDailyCompletionSummary({
+    date,
+    totalTodos: dayTodos.length,
+    completedTodos: dayTodos.filter((todo) => todo.completed).length,
+    categoryBreakdown: countTodosByCategory(dayTodos),
+  });
+}
+
+/** 하루의 기록에서 지운 할 일을 뺀다. 하나도 남지 않으면 그날의 기록이 없어 null이다 */
+function subtractRemovedTodosFromDay(
+  completion: DailyCompletionSummary,
+  removedTodos: readonly Todo[],
+): DailyCompletionSummary | null {
+  const totalTodos = completion.totalTodos - removedTodos.length;
+  if (totalTodos <= 0) {
+    return null;
+  }
+  const removedCompletedCount = removedTodos.filter((todo) => todo.completed).length;
+  return createDailyCompletionSummary({
+    date: completion.date,
+    totalTodos,
+    completedTodos: Math.max(completion.completedTodos - removedCompletedCount, 0),
+    categoryBreakdown: subtractRemovedTodos(completion.categoryBreakdown, removedTodos),
+  });
+}
+
 function withCompletions(
   result: DailyCompletionsResult,
   completions: readonly DailyCompletionSummary[],
@@ -211,16 +237,10 @@ export const DailyCompletionPolicy = {
     }
     const dayTodos = todos.filter((todo) => TodoPolicy.isTodoOnDate(todo, date));
     const others = result.completions.filter((completion) => completion.date !== date);
-    if (dayTodos.length === 0) {
-      return withCompletions(result, others);
-    }
-    const dayCompletion = createDailyCompletionSummary({
-      date,
-      totalTodos: dayTodos.length,
-      completedTodos: dayTodos.filter((todo) => todo.completed).length,
-      categoryBreakdown: countTodosByCategory(dayTodos),
-    });
-    return withCompletions(result, [...others, dayCompletion]);
+    return withCompletions(
+      result,
+      dayTodos.length === 0 ? others : [...others, createDayCompletion(date, dayTodos)],
+    );
   },
 
   withoutDeletedTodos(
@@ -228,22 +248,12 @@ export const DailyCompletionPolicy = {
     deletions: readonly TodoDeletion[],
   ): DailyCompletionsResult {
     const removedTodos = deletions.flatMap((deletion) => deletion.removedTodos);
-    const completions = result.completions.flatMap((completion) => {
-      const removed = removedTodos.filter((todo) => TodoPolicy.isTodoOnDate(todo, completion.date));
-      const totalTodos = completion.totalTodos - removed.length;
-      if (totalTodos <= 0) {
-        return [];
-      }
-      const removedCompleted = removed.filter((todo) => todo.completed).length;
-      return [
-        createDailyCompletionSummary({
-          date: completion.date,
-          totalTodos,
-          completedTodos: Math.max(completion.completedTodos - removedCompleted, 0),
-          categoryBreakdown: subtractRemovedTodos(completion.categoryBreakdown, removed),
-        }),
-      ];
-    });
-    return withCompletions(result, completions);
+    const completions = result.completions.map((completion) =>
+      subtractRemovedTodosFromDay(
+        completion,
+        removedTodos.filter((todo) => TodoPolicy.isTodoOnDate(todo, completion.date)),
+      ),
+    );
+    return withCompletions(result, compact(completions));
   },
 };

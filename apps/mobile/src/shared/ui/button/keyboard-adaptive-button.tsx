@@ -36,11 +36,12 @@ export function KeyboardAdaptiveButton({
 
   const restingPadding = getActionBarPadding(insets);
 
+  // 키보드에 붙으면 면이 창 끝까지 간다. 옆 안전 영역만큼 비우면 iPhone Duo에서 버튼이 중간에 잘려 보인다
   const containerStyle = useAnimatedStyle(() => ({
-    paddingLeft: withTiming(isKeyboardOpen.get() ? insets.left : restingPadding.paddingLeft, {
+    paddingLeft: withTiming(isKeyboardOpen.get() ? 0 : restingPadding.paddingLeft, {
       duration: ANIMATION_DURATION_MS,
     }),
-    paddingRight: withTiming(isKeyboardOpen.get() ? insets.right : restingPadding.paddingRight, {
+    paddingRight: withTiming(isKeyboardOpen.get() ? 0 : restingPadding.paddingRight, {
       duration: ANIMATION_DURATION_MS,
     }),
     paddingBottom: withTiming(isKeyboardOpen.get() ? 0 : restingPadding.paddingBottom, {

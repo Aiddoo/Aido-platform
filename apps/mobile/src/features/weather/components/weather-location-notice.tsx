@@ -48,10 +48,10 @@ interface NoticeProps {
 function Notice({ message, actionLabel, isActionDisabled = false, onAction }: NoticeProps) {
   return (
     <HStack gap={8} align="center" justify="center" className="flex-wrap px-4">
-      <Text size="b4" align="center" className="shrink text-on-sky/85">
+      <Text size="b4" align="center" color="onSky" className="shrink">
         {message}
       </Text>
-      <TextButton size="sm" isDisabled={isActionDisabled} onPress={onAction}>
+      <TextButton size="sm" tone="onSky" isDisabled={isActionDisabled} onPress={onAction}>
         {actionLabel}
       </TextButton>
     </HStack>

@@ -32,7 +32,7 @@ interface TodoComposerChipsProps<TValue extends TodoScheduleChipsValue> extends 
 export function TodoComposerChips<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
-  onPickerCloseStart,
+  onFocusReturn,
   canChangeRepeat = true,
   onSubTodosPress,
   ...chips
@@ -51,7 +51,7 @@ export function TodoComposerChips<TValue extends TodoScheduleChipsValue>({
     }
   };
 
-  const field = { value, onChange: handleChange, onPickerCloseStart };
+  const field = { value, onChange: handleChange, onFocusReturn };
   const moreOptions: TodoMoreOption[] = [
     'time',
     ...(canChangeRepeat ? (['repeat'] as const) : []),

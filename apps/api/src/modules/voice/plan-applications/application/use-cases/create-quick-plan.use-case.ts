@@ -12,6 +12,7 @@ import { toErrorType } from "#api/shared/application/utils/error-message.util";
 import { ErrorCodedException } from "#api/shared/domain/exceptions/error-coded.exception";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
+import { hasSpokenContent } from "../../domain/spoken-content.domain-service.js";
 import { PlanApplicationLogEvent } from "../plan-applications.log-events.js";
 import type { ChargedPlanRunnerPort } from "../ports/charged-plan-runner.port.js";
 import type { PlanResultReplay, QuickPlanResult } from "../ports/plan-result-replay.port.js";
@@ -82,6 +83,12 @@ export class CreateQuickPlanUseCase {
         replay,
         signal: input.signal,
         generate: async () => {
+          if (!hasSpokenContent(text)) {
+            return {
+              result: { plan: { actions: [], omittedTodoCount: 0 }, model: null },
+              outcome: "NO_ACTION",
+            };
+          }
           const context = await contextReader.read(owner, timezone);
           const generation = await generator.generateQuickPlan({
             userId: owner,

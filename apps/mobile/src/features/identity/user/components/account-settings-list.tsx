@@ -1,6 +1,6 @@
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { AppIconDuoIcon, KeyDuoIcon, NameDuoIcon, SettingsListGroup } from '@src/shared/ui';
+import { AppSquareIcon, KeyIcon, NameIcon, SettingsListGroup } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import type { ComponentProps } from 'react';
@@ -19,13 +19,13 @@ export function AccountSettingsList(props: AccountSettingsListProps) {
   return (
     <SettingsListGroup {...props}>
       <SettingsListGroup.Item
-        icon={<SettingsListGroup.Icon Icon={AppIconDuoIcon} />}
+        icon={<SettingsListGroup.Icon Icon={AppSquareIcon} />}
         label={t('titles.profileImage')}
         onPress={() => push('/settings/profile-image')}
       />
       <SettingsListGroup.Separator />
       <SettingsListGroup.Item
-        icon={<SettingsListGroup.Icon Icon={NameDuoIcon} />}
+        icon={<SettingsListGroup.Icon Icon={NameIcon} />}
         label={t('titles.editName')}
         value={
           <SettingsListGroup.Value numberOfLines={1} className="max-w-40">
@@ -38,7 +38,7 @@ export function AccountSettingsList(props: AccountSettingsListProps) {
         <>
           <SettingsListGroup.Separator />
           <SettingsListGroup.Item
-            icon={<SettingsListGroup.Icon Icon={KeyDuoIcon} />}
+            icon={<SettingsListGroup.Icon Icon={KeyIcon} />}
             label={t('titles.changePassword')}
             onPress={() => push('/settings/change-password')}
           />

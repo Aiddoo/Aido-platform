@@ -2,11 +2,11 @@ import type { DateKey } from '@src/shared/date/date-key';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMoveItemActions } from '@src/shared/hooks/use-move-item-actions';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
+import { DRAG_PRESS_DELAY_MS } from '@src/shared/hooks/use-reorderable-list';
 import type { MovedPosition, MoveOffset } from '@src/shared/hooks/use-reorderable-list';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, IconButton, MoreIcon, PlusIcon, Text, ThreadLine } from '@src/shared/ui';
+import { Box, IconButton, LiftedRow, MoreIcon, PlusIcon, Text, ThreadLine } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
-import { cn } from '@src/shared/utils/cn';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useIsActive, useReorderableDrag } from 'react-native-reorderable-list';
@@ -19,7 +19,7 @@ import { TODO_ROW_ACCESSIBILITY_ACTION, TodoRow } from './todo-row';
 import { TodoStamp } from './todo-stamp';
 
 const MORE_ICON_SIZE = 18;
-const PLUS_ICON_SIZE = 14;
+const PLUS_ICON_SIZE = 20;
 const { x, toX, y } = SUB_TODO_THREAD;
 
 interface SubTodoRowProps {
@@ -84,7 +84,7 @@ export function SubTodoRow({
   ];
 
   return (
-    <Box className={cn(isHeld && 'bg-background')}>
+    <LiftedRow className="left-6">
       {!isHeld && (
         <ThreadLine.Branch
           x={x}
@@ -98,7 +98,7 @@ export function SubTodoRow({
       )}
       <TodoRow
         size="sm"
-        className="pl-10"
+        className="pl-8"
         testID={`sub-todo-checkbox-${subTodo.id}`}
         accessibilityRole="checkbox"
         accessibilityLabel={subTodo.title}
@@ -125,9 +125,10 @@ export function SubTodoRow({
         }
         onPress={toggleCompleted}
         onLongPress={drag}
+        delayLongPress={DRAG_PRESS_DELAY_MS}
         isDisabled={isOptimistic}
       />
-    </Box>
+    </LiftedRow>
   );
 }
 
@@ -142,17 +143,17 @@ function SubTodoRowAdd({ onPress }: { onPress: () => void }) {
       <ThreadLine.Branch x={x} toX={toX} y={y} hasMore={false} />
       <TodoRow
         size="sm"
-        className="pl-10"
+        className="pl-8"
         accessibilityRole="button"
         left={
           <Box
-            className="items-center justify-center rounded-full bg-default"
+            className="items-center justify-center"
             style={{ width: stampSize, height: stampSize }}
           >
             <PlusIcon
               width={fontScaledSize(PLUS_ICON_SIZE)}
               height={fontScaledSize(PLUS_ICON_SIZE)}
-              colorClassName="text-muted"
+              colorClassName="text-foreground"
             />
           </Box>
         }

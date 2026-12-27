@@ -66,6 +66,9 @@ export interface AggregateParams {
   readonly timezone: string;
 }
 
+/** 이전 기간 없이 한 기간의 할 일만 볼 때 */
+export type ActivityPeriod = Pick<AggregateParams, "userId" | "startDate" | "endDate" | "timezone">;
+
 /**
  * 저장된 요약·팁의 출처. AI 실패로 저장한 폴백, 활동 없음 템플릿, 사용자가 AI 데이터 처리를
  * 거부해 AI 없이 만든 요약을 구분해 재생성·분석에 쓴다.

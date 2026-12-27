@@ -94,7 +94,7 @@ Expo Router 권장 방식을 따른다. 라우터 교체는 route 전체를 바�
 - 컴포넌트·훅의 `router`는 `useRouter()`나 공용 이동 훅(`useGoBack`, `useSingleTap`으로 감싼 이동)에서 얻는다. 모듈 `router`(`import { router } from 'expo-router'`)는 React 밖(`+native-intent`, 앱 트리 밖 콜백)에서만 쓴다.
 - Expo Router의 비공개 API(`router.linkTo`, `__internal__popToNavigator`)는 `shared/navigation` 한 곳에서만 쓰고, 그 API가 없어질 때의 공개 대체 경로를 테스트로 묶는다(`open-entry-href.test.tsx`).
 - 저장·AI·조회를 기다린 뒤 이동하면 그 사이 떠났는지 먼저 본다. 화면은 `navigation.isFocused()`, 화면 안에서 바뀌는 조각(pane의 상세)은 마운트 여부도 본다. 떠났으면 지금 보는 화면 위로 끌고 가지 않는다.
-- 목적지를 계산하는 곳은 하나다. 알림은 `features/notification/utils/notification-destination.view-model.ts`, 위젯은 `toWidgetEntry`(`features/device/widget/apis/widget-navigation.mapper.ts`, 명령 유효성은 `WidgetNavigationCommandPolicy`)다.
+- 목적지를 계산하는 곳은 하나다. 알림은 `features/notification/utils/notification-destination.view-model.ts`, 위젯은 `toWidgetEntry`(`features/device/widget/apis/widget-navigation.mapper.ts`)다.
 - 켜진 앱에 앱 밖에서 들어온 이동(누른 푸시, 인증 뒤 여는 위젯 목적지)은 `openEntryHref(href)`(`shared/navigation/open-entry-href.ts`)로 OS가 같은 URL을 연 것처럼 연다. Stack에 그 화면이 있으면 그리로 돌아가고 없으면 쌓는다. `router.navigate`는 탭 위 화면(할 일 상세·시트·결제 모달)에서 탭 화면을 열면 탭 묶음을 하나 더 쌓는다.
 - 탭 위 화면(시트·결제 모달·새 기능 소개·콕 상세·초대 카드)이 탭 화면으로 떠날 때는 `dismissToTab(href)`(같은 파일)다. 시트는 `close({ type: 'dismiss-to', href })`, 결제 모달은 `useCheckoutRoute().leaveTo`가 이것을 부른다. 탭 안과 탭 위에서 함께 도는 코드(오류 화면 문의하기)는 `openEntryHref`다. 탭 화면으로 `push`·`replace`하면 탭 바가 두 겹이 된다. `router.dismissTo`를 바로 쓰면 함께 쓰는 화면이 마이 탭에 열린다(아래 표).
 - 뒤로 가기는 `useGoBack({ fallbackHref })`(돌아갈 화면이 없을 때 화면이 아닌 일을 하면 `{ onFallback }`), Android 뒤로 가기 버튼은 `useAndroidBackHandler`다([hooks](./hooks.md)). `router.canGoBack() ? router.back() : …`을 직접 쓰지 않는다(연타로 두 번 돌아간다).
@@ -107,7 +107,7 @@ Expo Router 권장 방식을 따른다. 라우터 교체는 route 전체를 바�
 - 탭 그룹은 `(todos)`·`(me)`이고 여러 탭에서 여는 화면은 shared routes `(me,todos)`에 한 번 둔다. 탭 안에서 연 화면은 누른 탭에 쌓이므로 호출부는 그룹 없는 경로로 연다. 구조, 링크·푸시가 어느 탭에 열리는지, 화면 더하는 법은 [아래](#탭과-함께-쓰는-화면)에 있다.
 - 조건이 있는 화면은 `Stack.Protected guard`로 막는다(인증 게이트, 푸시 온보딩, 관리자 화면).
 - 녹음(`voice-notes`) 스택은 `slide_from_bottom`이고 녹음을 실수로 잃지 않게 `gestureEnabled: false`다. 시스템 모달은 토스트·한도 안내를 가려 쓰지 않는다.
-- `@react-navigation/*`를 직접 import하지 않는다. 테마와 `useHeaderHeight`도 `expo-router`·`expo-router/react-navigation`에서 가져온다.
+- `@react-navigation/*`를 직접 import하지 않는다. 테마와 `useHeaderHeight`도 `expo-router`·`expo-router/react-navigation`에서 가져온다. 화면 배치에는 Android가 배치 전에 알리는 0을 넘기는 `useShownHeaderHeight`를 쓴다.
 - 플랫폼 분기는 컴포넌트·스크린의 UI 모양에서만 `process.env.EXPO_OS`로 한다. `Platform.OS`는 lint가 막고, service·model·utils에는 플랫폼 분기를 두지 않는다.
 
 ### 탭과 함께 쓰는 화면
@@ -161,12 +161,12 @@ app/(app)/(tabs)/
 | 없어진 메모 주소(`aido://memo…`)                                      | `+native-intent`의 `findMemoSystemPath`가 `/feed`로, 녹음 시작 요청(`?startVoiceNote=1`)은 `/voice-notes/record`로 바꾼다                             | 뒤로 가면 할 일 화면이다                                                                                                                                                      |
 | 말로 추가하는 옛 주소(`/todo/new?startVoice=1`)                       | `todo/new` route가 시트를 그리지 않고 `dismissToTab`으로 `/feed?action=add-voice-todo`에 보낸다. 고양이가 바로 듣는다                                 | 할 일 화면이다. 뒤로 가도 빈 시트로 돌아오지 않는다                                                                                                                           |
 | 로그인 전에 받은 초대(가입·로그인을 누른 카드, Android 설치 referrer) | `pendingRedemptionStoredValue`에 남겼다가 로그인 뒤 Index가 피드를 깔 때 그 위에 카드를 한 번 연다(`useOpenPendingInvite`). 피드가 먼저 보이지 않는다 | 꺼낸 초대는 바로 지운다. 로그인 전에 보던 카드는 초대 route가 `dangerouslySingular`라 새 카드가 대신한다                                                                      |
-| 위젯(`aido://feed?…`·`aido://todo/{id}`)                              | 앱이 켜져 있으면 Expo Router가 연다. 로그인 전에 받은 첫 URL과 Android 명령은 `useWidgetAppEntry`가 인증 뒤 `openEntryHref`로 연다                    | 시트·상세 위에서 눌러도 탭 묶음은 하나다                                                                                                                                      |
+| 위젯(`aido://feed?…`·`aido://todo/{id}`)                              | 앱이 켜져 있으면 Expo Router가 연다. 인증이 끝나기 전에 받은 첫 URL은 `useWidgetAppEntry`가 인증 뒤 `openEntryHref`로 연다                            | 시트·상세 위에서 눌러도 탭 묶음은 하나다                                                                                                                                      |
 | Android OAuth 콜백(`/auth/[provider]`)                                | 그리지 않는다. `useCloseOAuthCallback`이 브라우저 세션을 끝내고 로그인·계정 연결을 시작한 화면으로 돌아간다. 그 화면이 없으면 `/`다                   | 로그인은 Index가 이어 받아 남은 푸시·콜드 링크·초대를 연다. 계정 연결은 같은 연결 화면에 남는다                                                                               |
 
 - 루트 Stack(초대 카드)에서 앱 화면으로 나갈 때는 `dismissToTab(href, { withAnchor: true })`다. 켜진 앱이면 카드 아래 보던 탭에 열고(내 코드 → 보던 탭의 내 초대), 카드로 앱을 열었으면 화면을 가진 탭에 첫 화면을 깔고 연다. `replace`는 켜진 앱 위에 탭 묶음을 하나 더 쌓고, 앵커 없이 열면 시트 아래에 탭이 없다. 같은 Stack 안의 끝난 흐름(코드 입력 → 카드, 없는 코드 → 코드 입력)은 `replace`다.
 - 탭 위 화면(초대 환영)에서 탭 화면으로 떠날 때는 `dismissToTab(href)`, 탭 위 시트에서는 `{ type: 'dismiss-to' }`다. 볼 것이 없는 링크는 뒤로, 없으면 피드로 닫는다(화면은 `useGoBack`, 시트는 `exit()`).
-- Index가 첫 화면을 고르는 차례는 눌린 푸시 → 콜드 링크(`cold-start-link`) → 로그인 전 초대(피드 위) → 피드다. 로그인 화면·OAuth 콜백(`auth`)은 앱 입구라 이 차례를 건너뛰지 않는다(`useAppEntrySegmentSync`).
+- Index가 첫 화면을 고르는 차례는 눌린 푸시 → 콜드 링크(`cold-start-link`) → 로그인 전 초대(피드 위) → 피드다. 로그인 화면·OAuth 콜백(`auth`)은 앱 입구라 이 차례를 건너뛰지 않는다(`useAppEntrySegmentSync`). Android에서 Expo Router가 앱을 연 주소를 제때 받지 못하면(150ms) 루트로 시작한다. `+native-intent`가 `createInitialUrlRestorer`로 기기가 받아 둔 주소를 되살린다. 뒤에서 정리된 앱을 아이콘으로 다시 열면 처음 받은 링크가 또 오므로 `plugins/withAndroidRestoredIntentReset`이 비운다.
 
 **새 진입 더하기.** 진입 하나는 스키마 하나와 처리 한 줄이다.
 

@@ -82,8 +82,16 @@ export function createTodoReminderSnoozedNotificationMessage({
   locale,
   variantContext,
 }: TodoReminderSnoozedNotificationInput): NotificationMessage {
+  if (timing.kind === "minutes-left") {
+    return createTodoReminderNotificationMessage({
+      todoTitle,
+      stage: timing.stage,
+      locale,
+      variantContext,
+    });
+  }
   return renderNotificationTemplate(
-    timing === "before-start"
+    timing.kind === "soon"
       ? SCHEDULER_COPY.TODO_REMINDER_SNOOZED_BEFORE_START
       : SCHEDULER_COPY.TODO_REMINDER_SNOOZED,
     { facts: { todoTitle }, locale, variantContext },

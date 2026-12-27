@@ -26,6 +26,11 @@ export function invalidDateRange(
   });
 }
 
+/** 벽시계 모양이 틀린 줄. Temporal이 던진 RangeError를 업무 오류로 바꾼다 */
+export function todoLineInvalid(cause: RangeError): ApplicationException {
+  return new ApplicationException(ErrorCode.SYS_0002, undefined, { cause });
+}
+
 export function categoryTodoLimitReached(activeCount: number): ApplicationException {
   return new ApplicationException(ErrorCode.TODO_0811, {
     activeCount,

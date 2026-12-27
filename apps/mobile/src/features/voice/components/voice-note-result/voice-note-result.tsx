@@ -1,4 +1,3 @@
-import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
 import { useTrack } from '@src/shared/analytics';
@@ -10,7 +9,6 @@ import {
   Box,
   FlagIcon,
   HStack,
-  PlayIcon,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   READABLE_CONTENT_MAX_WIDTH,
@@ -20,17 +18,13 @@ import {
   ViewTabs,
   VStack,
   WordWrapText,
+  TabLabel,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { noop, range } from 'es-toolkit';
 import { Stack } from 'expo-router';
 import { PressableFeedback, Skeleton, Tabs } from 'heroui-native';
-import {
-  type ComponentProps,
-  type PropsWithChildren,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { type ComponentProps, type PropsWithChildren, type ReactNode, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { match } from 'ts-pattern';
 
@@ -49,8 +43,6 @@ import { VoiceNoteToolbar } from '../voice-note-toolbar';
 import { VoiceNotePlayerBar } from './voice-note-player-bar';
 
 const LOADING_SUMMARY_LINE_COUNT = 3;
-/** 위로 뜨는 시간 칩 안내의 높이. 이만큼 비워 요약과 "핵심 포인트" 제목을 가리지 않는다 */
-const KEY_POINT_HINT_HEIGHT = 116;
 
 interface VoiceNoteResultProps {
   /** 할 일 카드 칸. 좁은 화면은 할 일 탭에, 넓은 화면은 오른쪽 칸에 둔다. 조회 경계는 화면이 감싸 넘긴다 */
@@ -127,19 +119,19 @@ function VoiceNoteResultTabList({
       <Tabs.List>
         <Tabs.Indicator />
         <Tabs.Trigger value="summary" testID="voice-note-tab-summary">
-          <Tabs.Label numberOfLines={1}>{t('result.tabs.summary')}</Tabs.Label>
+          <TabLabel numberOfLines={1}>{t('result.tabs.summary')}</TabLabel>
         </Tabs.Trigger>
         {isCompact && (
           <Tabs.Trigger value="todos" testID="voice-note-tab-todos">
-            <Tabs.Label numberOfLines={1}>
+            <TabLabel numberOfLines={1}>
               {todoCount == null
                 ? t('result.tabs.todosUncounted')
                 : t('result.tabs.todos', { amount: todoCount })}
-            </Tabs.Label>
+            </TabLabel>
           </Tabs.Trigger>
         )}
         <Tabs.Trigger value="transcript" testID="voice-note-tab-transcript">
-          <Tabs.Label numberOfLines={1}>{t('result.tabs.transcript')}</Tabs.Label>
+          <TabLabel numberOfLines={1}>{t('result.tabs.transcript')}</TabLabel>
         </Tabs.Trigger>
       </Tabs.List>
     </ViewTabs>
@@ -185,6 +177,7 @@ function VoiceNoteResultSummary({ children }: PropsWithChildren) {
 VoiceNoteResult.Summary = VoiceNoteResultSummary;
 
 function VoiceNoteResultKeyPoints({ player, canPlay }: VoiceNoteResultPlaybackProps) {
+  const { t } = useTranslation('voiceNote');
   const { trackEvent } = useTrack();
   const accountId = useSuspenseMyAccountId();
   const note = useCurrentVoiceNote(accountId);
@@ -193,10 +186,13 @@ function VoiceNoteResultKeyPoints({ player, canPlay }: VoiceNoteResultPlaybackPr
   );
 
   const keyPoints = note.digest?.keyPoints ?? [];
-  // 들을 녹음이 없으면 안내가 사실이 아니라 띄우지 않고 소비하지도 않는다
-  const coachmarkKeyPoint = canPlay ? keyPoints.find(({ startMs }) => startMs != null) : undefined;
+  const [isHintPending, completeHint] = useMyPendingCoachmark('voice-key-point');
+  // 한 번 눌러 본 사람에게는 다음부터 보이지 않는다. 누르는 순간 줄이 밀리지 않게 이번 화면에는 남긴다
+  const [isFirstUse] = useState(isHintPending);
+  const isPlayHintShown = isFirstUse && canPlay && keyPoints.some(({ startMs }) => startMs != null);
 
   const playFrom = (startMs: number) => {
+    completeHint();
     trackEvent('voice_note_key_point_played', { position_bucket: getDurationBucket(startMs) });
     // 위치 이동 실패는 플레이어가 로그로 남긴다
     player.playFrom(startMs).catch(noop);
@@ -204,7 +200,11 @@ function VoiceNoteResultKeyPoints({ player, canPlay }: VoiceNoteResultPlaybackPr
 
   return (
     <VStack gap={8}>
-      {coachmarkKeyPoint != null && <KeyPointHintSpace />}
+      {isPlayHintShown && (
+        <Text size="b4" color="muted">
+          {t('keyPoints.playHint')}
+        </Text>
+      )}
       {keyPoints.map((keyPoint, index) => {
         const { id, startMs } = keyPoint;
         const time = startMs != null && (
@@ -221,11 +221,7 @@ function VoiceNoteResultKeyPoints({ player, canPlay }: VoiceNoteResultPlaybackPr
             isSelected={id === activeKeyPointId}
             onPress={canPlay && startMs != null ? () => playFrom(startMs) : undefined}
           >
-            {time !== false && id === coachmarkKeyPoint?.id ? (
-              <KeyPointTimeCoachmark>{time}</KeyPointTimeCoachmark>
-            ) : (
-              time
-            )}
+            {time}
           </KeyPointItem>
         );
       })}
@@ -313,7 +309,7 @@ interface KeyPointItemProps extends Omit<
   keyPoint: VoiceNoteKeyPoint;
   /** 지금 들리는 핵심 */
   isSelected: boolean;
-  /** 핵심 앞에 서는 시각. 안내 말풍선이 칩만 감쌀 수 있게 밖에서 넣는다 */
+  /** 핵심 앞에 서는 시각 */
   children: ReactNode;
 }
 
@@ -351,7 +347,7 @@ function KeyPointItem({
         </WordWrapText>
         {keyPoint.isBookmarked && (
           <FlagIcon
-            colorClassName="text-accent-soft-foreground"
+            colorClassName="text-foreground"
             width={fontScaledSize(16)}
             height={fontScaledSize(16)}
             accessibilityLabel={t('keyPoints.marked')}
@@ -383,35 +379,6 @@ function KeyPointTime({ startMs, isRepeated }: KeyPointTimeProps) {
     >
       {formatMediaTime(startMs)}
     </Text>
-  );
-}
-
-function KeyPointHintSpace() {
-  const fontScaledSize = useFontScaledSize();
-  const [isHintPending] = useMyPendingCoachmark('voice-key-point');
-
-  return isHintPending && <Box style={{ height: fontScaledSize(KEY_POINT_HINT_HEIGHT) }} />;
-}
-
-/** 칩이 터치를 받으면 포인트 재생이 막혀 안내는 자리만 재고 터치는 행으로 넘긴다 */
-function KeyPointTimeCoachmark({ children }: { children: ReactElement }) {
-  const { t } = useTranslation('voiceNote');
-
-  return (
-    <Box pointerEvents="none">
-      <CoachmarkPopover
-        kind="voice-key-point"
-        title={t('coach.keyPoint.title')}
-        description={t('coach.keyPoint.description')}
-        Icon={PlayIcon}
-        // 아래로 띄우면 다음 포인트를 가린다. 위쪽 자리가 모자라면 말풍선이 알아서 뒤집는다
-        placement="top"
-        align="start"
-        avoidCollisions
-      >
-        {children}
-      </CoachmarkPopover>
-    </Box>
   );
 }
 

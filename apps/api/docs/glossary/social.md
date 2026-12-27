@@ -26,7 +26,7 @@
 | 친구 한도      | `hasReachedFriendLimit`, `FriendLimitReaderPort`, `friendLimitReached` | 요금제 친구 수 상한(null은 무제한). 대상 확인보다 먼저 검사하고 넘으면 `FOLLOW_0909`(details에 featureQuota)                                  |
 | 바로 친구 맺기 | `EstablishFriendshipUseCase`, `FriendshipEstablisherPort`              | 초대 수락처럼 요청 없이 친구를 맺는다. 결과는 FRIENDS·REQUESTED(상대 자리 꽉 참)·ALREADY_FRIENDS·UNAVAILABLE(내 자리 꽉 참)                   |
 | 관계 끊기      | `SeverFriendshipUseCase`, `FriendshipSeverancePort`                    | 차단이 부른다. 두 사람 사이 관계를 방향·상태와 상관없이 지우고, 지웠으면 커밋 뒤 두 사람의 친구 캐시를 비운다                                 |
-| 첫 친구        | `NotifyFirstFriendMilestoneUseCase`                                    | 관계를 바꾼 트랜잭션 안에서 친구 수가 정확히 1이 된 사람에게 FIRST_FRIEND 알림 작업을 넣는다                                                  |
+| 첫 친구        | `NotifyFirstFriendMilestoneUseCase`                                    | 관계를 바꾼 트랜잭션 안에서 친구 수가 정확히 1이 된 사람에게 FIRST_FRIEND 알림 작업을 넣는다. 같은 일로 친구 성립 알림을 받는 사람은 뺀다     |
 | 친구 잠금      | `FriendshipLockKeys.pair`·`list`                                       | 요청·수락·끊기·차단·초대가 같은 쌍 잠금과 두 사람의 목록 잠금을 잡는다. 문자열은 배포 사이 같은 잠금이라 바꾸지 않는다                        |
 | 사용자 검색    | `SearchUsersUseCase`, `UserSearchTerm`(VO), `UserSearchCursor`(VO)     | 이름·Aido ID 검색. 검색어는 NFC·앞뒤 공백·연속 공백을 정리하고 비면 `FOLLOW_0911`. 커서는 (rank, id, 총수) base64url이고 틀리면 `FOLLOW_0912` |
 | 검색 대상      | `FriendSearchReaderAdapter`, `hasNoBlockWith`                          | identity 검색이 순위를 매기고 본인·어느 쪽이든 차단한 사람은 검색 SQL에서 뺀다. 관계 표시는 `FriendReaderPort.listRelationsWith` 한 번이다    |

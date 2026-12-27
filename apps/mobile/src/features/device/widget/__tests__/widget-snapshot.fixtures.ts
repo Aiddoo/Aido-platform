@@ -4,10 +4,10 @@ import { defineFixture } from '@src/testing/fixture';
 
 import type { WidgetSummaryInput } from '../apis/widget-snapshot.mapper';
 import {
-  type StoredWidgetDay,
-  widgetDayStorageSchema,
-  widgetSnapshotStorageSchema,
-} from '../schemas/widget-snapshot-storage.schema';
+  type WidgetDay,
+  type WidgetDaysSnapshot,
+  widgetDaySchema,
+} from '../schemas/widget-day-payload.schema';
 import type { WidgetSnapshotContext } from '../services/widget-sync.service';
 
 /** t를 key(params) 형태로 에코해 굽기 로직을 검증할 수 있게 한다 */
@@ -34,7 +34,6 @@ export function createWidgetSummary(
     date: createDateKey('2026-07-12'),
     totalTodos: 5,
     completedTodos: 3,
-    completionRate: 60,
     isComplete: false,
     currentStreak: 12,
     topTodos: [
@@ -57,50 +56,53 @@ export function createWidgetSummary(
   };
 }
 
-export const createWidgetDaySnapshot = defineFixture(widgetDayStorageSchema, {
+export const createWidgetDay = defineFixture(widgetDaySchema, {
   state: 'data',
   date: '2026-07-12',
   totalTodos: 5,
   completedTodos: 3,
-  completionRate: 60,
-  isComplete: false,
   currentStreak: 12,
-  topTodos: [{ id: 1, title: '운동하기', completed: true, categoryColor: '#B3E5C1' }],
+  topTodos: [
+    {
+      id: 1,
+      title: '운동하기',
+      completed: true,
+      categoryColor: '#B3E5C1',
+      scheduledLocalTime: null,
+    },
+  ],
+  completions: [],
+  yearCompleteDates: [],
   locale: 'ko',
+  timeFormat: 'TWELVE_HOUR',
   strings: {
-    progressTitle: '오늘의 할 일',
-    percentLabel: '60%',
-    streakLabel: '12일 연속',
-    compactStreakLabel: '12일',
-    allDoneLabel: '모두 완료!',
-    moreLabelTemplate: '+{count}개 더',
-    emptyTitle: '오늘 할 일이 없어요',
-    emptyCta: '탭해서 추가하기',
-    loggedOutTitle: '로그인이 필요해요',
-    loggedOutCta: '탭해서 시작하기',
-    staleTitle: '새로운 하루가 시작됐어요',
-    staleCta: '앱을 열어 확인하기',
+    addTodo: '할 일 만들기',
+    remaining: '{count}개 남았어요',
+    remainingShort: '남음',
+    streak: '12일 연속',
+    allDone: { title: '다 했어요', cta: '내일 또 만나요', short: '완료' },
+    empty: { title: '비어 있어요', cta: '할 일 만들기', short: '만들기' },
+    loggedOut: { title: '반가워요', cta: '로그인하기', short: '로그인' },
+    stale: { title: '새 하루예요', cta: '오늘 할 일 보기', short: '열기' },
+    calendar: {
+      allDone: '오늘은 다 했어요',
+      empty: '오늘은 비었어요',
+      completeDays: '이번 달에 다 한 날 {count}일',
+    },
+    year: { count: '127일', caption: '올해 다 한 날' },
   },
 });
 
-const widgetSnapshot = defineFixture(widgetSnapshotStorageSchema, {
-  version: 2,
-  updatedAtIso: '2026-07-12T09:00:00.000Z',
-  days: [createWidgetDaySnapshot()],
-});
-
-/** 인자 하나가 day 하나다. 생략하면 2026-07-12 하루짜리 v2 snapshot을 만든다. */
+/** 인자 하나가 day 하나다. 생략하면 2026-07-12 하루짜리 스냅숏을 만든다 */
 export function createWidgetSnapshot(
-  todayOverrides: Partial<StoredWidgetDay> = {},
-  tomorrowOverrides?: Partial<StoredWidgetDay>,
-) {
-  const today = createWidgetDaySnapshot(todayOverrides);
+  todayOverrides: Partial<WidgetDay> = {},
+  tomorrowOverrides?: Partial<WidgetDay>,
+): WidgetDaysSnapshot {
+  const today = createWidgetDay(todayOverrides);
   if (tomorrowOverrides == null) {
-    return widgetSnapshot({ days: [today] });
+    return { days: [today] };
   }
-  const tomorrow = createWidgetDaySnapshot({
-    date: createDateKey('2026-07-13'),
-    ...tomorrowOverrides,
-  });
-  return widgetSnapshot({ days: [today, tomorrow] });
+  return {
+    days: [today, createWidgetDay({ date: createDateKey('2026-07-13'), ...tomorrowOverrides })],
+  };
 }

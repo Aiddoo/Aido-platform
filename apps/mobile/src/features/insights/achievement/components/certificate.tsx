@@ -15,7 +15,9 @@ export function Certificate({ subtitle, children }: { subtitle?: ReactNode; chil
             <Text size="e1" color="accent" className="tracking-widest">
               {t('card.eyebrow')}
             </Text>
-            <H3 className="tracking-wider">{t('card.title')}</H3>
+            <H3 align="center" className="tracking-wider">
+              {t('card.title')}
+            </H3>
             {subtitle}
           </VStack>
           {children}
@@ -54,6 +56,7 @@ function CertificateShareButton(
         width={fontScaledSize(16)}
         height={fontScaledSize(16)}
         colorClassName="text-muted"
+        faceColorClassName="text-accent-face-muted"
       />
     </PressableFeedback>
   );

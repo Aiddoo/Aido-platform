@@ -209,7 +209,8 @@ describe("친구 수락 경쟁 (실제 PostgreSQL)", () => {
     ]);
     expect(accepted).toHaveLength(2);
     expect(mutualNotifications).toBe(1);
-    expect(milestoneNotifications).toBe(2);
+    // 요청한 사람은 친구 성립 알림을 받아 첫 친구 알림은 수락한 사람만 받는다
+    expect(milestoneNotifications).toBe(1);
   });
 
   it("서로 다른 요청 두 수락은 사용자 친구 sortOrder가 겹치지 않아야 한다", async () => {

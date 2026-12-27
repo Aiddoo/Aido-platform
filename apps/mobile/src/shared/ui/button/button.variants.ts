@@ -1,6 +1,9 @@
 import { tv } from '@src/shared/utils/tv';
 
+// React Native는 폭을 정하지 않은 가로 상자에 늘어나는 자식(`grow`)이 있으면 남은 폭을 다 차지해 옆 내용을 밀어낸다.
+// 세로로 쌓으면 자식이 저절로 버튼 폭에 맞고 버튼은 글자만큼만 넓다
 export const buttonVariants = tv({
+  base: 'flex-col items-stretch justify-center',
   variants: {
     // heroui의 secondary는 회색 면이라 연한 주황으로 바꾼다
     variant: {
@@ -36,8 +39,10 @@ export const buttonLabelVariants = tv({
 
 /** 간격은 heroui가 버튼에 주는 값과 같다. 기다리는 동안은 폭을 지키려고 지우지 않고 숨긴다 */
 export const buttonContentVariants = tv({
-  base: 'shrink grow flex-row items-center justify-center',
+  base: 'shrink',
   variants: {
+    // 글자 폭에 딱 맞춘 칸은 Android 큰 글꼴에서 마지막 글자가 잘린다. 글자만 있으면 세로 상자로 두어 버튼 폭을 다 준다
+    isTextOnly: { true: 'flex-col', false: 'flex-row items-center justify-center' },
     size: { sm: 'gap-1.5', md: 'gap-2', lg: 'gap-2.5' },
     isLoading: { true: 'opacity-0' },
   },

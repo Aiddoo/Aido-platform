@@ -6,6 +6,8 @@ export function useVoiceNoteRemovalNotice() {
   const { t } = useTranslation('user');
   const sessionCleanupService = useSessionCleanupService();
 
-  return (accountId: string): string | null =>
-    sessionCleanupService.willRemoveVoiceNotes(accountId) ? t('voiceNoteRemovalNotice') : null;
+  return (accountId: string | null): string | null =>
+    accountId != null && sessionCleanupService.willRemoveVoiceNotes(accountId)
+      ? t('voiceNoteRemovalNotice')
+      : null;
 }

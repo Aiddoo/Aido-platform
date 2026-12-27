@@ -6,7 +6,7 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useNow } from '@src/shared/hooks/use-now';
 import { useTranslation } from '@src/shared/i18n';
-import { Button, CheckIcon, PawIcon } from '@src/shared/ui';
+import { Button, CheckIcon, PawIcon, Result } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useRouter } from 'expo-router';
 
@@ -38,7 +38,7 @@ export function FriendRemindNudgeAction({ receiver, availability }: FriendRemind
   const iconSize = fontScaledSize(ICON_SIZE);
 
   return (
-    <Button
+    <Result.Button
       isDisabled={isSent}
       onPress={() =>
         push({
@@ -47,12 +47,12 @@ export function FriendRemindNudgeAction({ receiver, availability }: FriendRemind
         })
       }
     >
+      <Button.Label>{t(isSent ? 'friendTodo.alreadyNudged' : 'friendTodo.nudge')}</Button.Label>
       <Icon
         width={iconSize}
         height={iconSize}
-        colorClassName={cn('text-accent-foreground', isSent && 'text-muted')}
+        colorClassName={cn('text-accent-soft-foreground', isSent && 'text-muted')}
       />
-      <Button.Label>{t(isSent ? 'friendTodo.alreadyNudged' : 'friendTodo.nudge')}</Button.Label>
-    </Button>
+    </Result.Button>
   );
 }

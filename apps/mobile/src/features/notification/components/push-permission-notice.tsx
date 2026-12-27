@@ -41,11 +41,7 @@ export function PushPermissionNotice({ className }: PushPermissionNoticeProps) {
       className={className}
       image={null}
       title={t('permission.card.deniedTitle')}
-      description={
-        needsSettings
-          ? t('permission.card.settingsDescription')
-          : t('permission.card.requestDescription')
-      }
+      description={t('permission.card.description')}
       action={
         <Button size="sm" variant="secondary" isLoading={isPending} onPress={() => runStep(step)}>
           {needsSettings ? t('permission.card.openSettings') : t('permission.turnOn')}

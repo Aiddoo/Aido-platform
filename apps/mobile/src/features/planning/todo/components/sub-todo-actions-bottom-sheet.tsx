@@ -1,12 +1,12 @@
 import { useTranslation } from '@src/shared/i18n';
 import {
-  EditDuoIcon,
+  EditIcon,
   RouteBottomSheet,
   SettingsListGroup,
   type SheetRouteExit,
   Text,
   TextSkeleton,
-  TrashDuoIcon,
+  TrashIcon,
   VStack,
 } from '@src/shared/ui';
 import { range } from 'es-toolkit';
@@ -61,7 +61,7 @@ function SubTodoActionsBottomSheetActionList({ onClose }: SubTodoActionListProps
       </Text>
       <SettingsListGroup className="-mx-4 bg-transparent py-0">
         <SettingsListGroup.Item
-          icon={<SettingsListGroup.Icon Icon={EditDuoIcon} />}
+          icon={<SettingsListGroup.Icon Icon={EditIcon} />}
           label={t('actions.edit')}
           onPress={() =>
             onClose({
@@ -76,7 +76,7 @@ function SubTodoActionsBottomSheetActionList({ onClose }: SubTodoActionListProps
 
         <SettingsListGroup.Separator />
         <SettingsListGroup.Item
-          icon={<SettingsListGroup.Icon Icon={TrashDuoIcon} tone="danger" />}
+          icon={<SettingsListGroup.Icon Icon={TrashIcon} tone="danger" />}
           label={t('actions.delete')}
           tone="danger"
           hasArrow={false}

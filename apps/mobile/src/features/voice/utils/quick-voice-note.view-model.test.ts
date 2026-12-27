@@ -1,4 +1,4 @@
-import { createPlannedTodo, createVoicePlan } from '../__tests__/voice.fixtures';
+import { createPlannedTodo, createTodoPlan } from '../__tests__/voice.fixtures';
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
 import type { PlannedTodo } from '../domains/planned-action.model';
 import type { QuickVoiceState } from '../domains/quick-voice.model';
@@ -15,7 +15,7 @@ function createAddingState(...found: PlannedTodo[]): QuickVoiceState {
     adding: {
       origin: 'plan',
       actions: found,
-      review: { plan: createPlanReviewDraft(createVoicePlan(...found)), isCharged: true },
+      review: { plan: createPlanReviewDraft(createTodoPlan(...found)), isCharged: true },
     },
   };
 }
@@ -43,8 +43,8 @@ describe('findQuickVoiceNote', () => {
       },
     },
     {
-      scenario: '나누는 중',
-      state: { status: 'splitting', text: TEXT, reason: 'several-todos' },
+      scenario: 'AI가 정리하는 중',
+      state: { status: 'splitting', text: TEXT },
     },
   ])('$scenario이면 쪽지 없이 말풍선이 알린다', ({ state }) => {
     // When

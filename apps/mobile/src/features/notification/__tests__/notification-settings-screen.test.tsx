@@ -141,13 +141,13 @@ describe('NotificationSettingsScreen', () => {
 
     // Then
     expect(await screen.findByRole('switch', { name: /^푸시 알림/ })).toBeOnTheScreen();
-    expect(screen.getByRole('switch', { name: /^야간 푸시 알림/ })).toBeOnTheScreen();
+    expect(screen.getByRole('switch', { name: /^야간 알림/ })).toBeOnTheScreen();
     expect(screen.getByRole('switch', { name: /^AI 제안/ })).toBeOnTheScreen();
     expect(screen.getByText('오전 리마인드')).toBeOnTheScreen();
     expect(screen.getByText('오후 리마인드')).toBeOnTheScreen();
     expect(screen.getByRole('switch', { name: /^날씨 알림/ })).toBeOnTheScreen();
-    expect(screen.getByText('아침 날씨 알림')).toBeOnTheScreen();
-    expect(screen.getByText('저녁 날씨 알림')).toBeOnTheScreen();
+    expect(screen.getByText('아침 날씨')).toBeOnTheScreen();
+    expect(screen.getByText('저녁 날씨')).toBeOnTheScreen();
     expect(screen.getByRole('switch', { name: TIME_FORMAT_SWITCH })).toBeOnTheScreen();
     expect(await screen.findByRole('switch', { name: /^마케팅 수신 동의/ })).toBeOnTheScreen();
     expect(screen.getByRole('switch', { name: /^광고성 앱 푸시/ })).toBeOnTheScreen();

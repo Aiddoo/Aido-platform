@@ -419,6 +419,29 @@ describe("계획 사용량·멱등 적용 (실제 PostgreSQL)", () => {
       expect(JSON.stringify(record)).not.toContain("회의록");
     });
 
+    it("말한 중요도와 알림을 저장하고 1.19.0 앱처럼 없이 보내면 할 일의 기본값이다", async () => {
+      // Given
+      const spoken = { ...todoAction(), priority: "HIGH" as const, reminderMinutes: [10] };
+      const released = todoAction("todo-1", "견적서 보내기");
+
+      // When
+      await runApply([spoken, released]);
+
+      // Then
+      const todos = await userTodos();
+      const saved = todos.map(({ title, priority, reminderMinutes }) => ({
+        title,
+        priority,
+        reminderMinutes,
+      }));
+      expect(saved).toEqual(
+        expect.arrayContaining([
+          { title: "회의록 보내기", priority: "HIGH", reminderMinutes: [10] },
+          { title: "견적서 보내기", priority: "NONE", reminderMinutes: null },
+        ]),
+      );
+    });
+
     it("같은 키가 동시에 와도 한 번만 만들고 같은 결과를 돌려준다", async () => {
       // Given
       const actions = [todoAction()];

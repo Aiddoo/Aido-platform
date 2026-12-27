@@ -58,23 +58,23 @@ const choice = await openSheet<UpsellChoice>(
 
 ## API
 
-| 항목                                       | 설명                                                                                                          |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `OverlayProvider`                          | 앱 루트와 시트 route에 둔다. 열린 overlay를 Query·DI provider 안에 그린다                                     |
-| `useOpenSheet()`                           | `openSheet(render, { hasFixedHeader?, onCloseStart?, footer?, dismissedValue? })` → `Promise<T \| undefined>` |
-| `useOpenKeyboardSheet()`                   | `openKeyboardSheet(({ isOpen, onOpenChange, close }) => …)`                                                   |
-| `useOverlay()`                             | `{ open, openAsync }`. Provider 밖에서는 오류를 던진다                                                        |
-| `open(({ isOpen, close, unmount }) => …)`  | 띄운다. 돌려주는 값이 없다(`useOpenKeyboardSheet`가 이것 위에 있다)                                           |
-| `openAsync<T>(render, { dismissedValue })` | 띄우고 `Promise<T>`를 돌려준다. 답 없이 사라지면 `dismissedValue`로 끝난다                                    |
-| `close()` / `close(value)`                 | `isOpen`을 false로 바꾼다. `openAsync`는 이때 resolve                                                         |
-| `unmount()`                                | 트리에서 뺀다. 닫힘 애니메이션이 끝난 뒤(시트의 `onOpenChange`) 부른다                                        |
-| `useOverlayState()`                        | 이 Provider에 열린 overlay가 있는지 읽는다. Provider 밖에서는 없는 것으로 읽는다                              |
+| 항목                                       | 설명                                                                                                           |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `OverlayProvider`                          | 앱 루트와 시트 route에 둔다. 열린 overlay를 Query·DI provider 안에 그린다                                      |
+| `useOpenSheet()`                           | `openSheet(render, { hasFixedHeader?, onFocusReturn?, footer?, dismissedValue? })` → `Promise<T \| undefined>` |
+| `useOpenKeyboardSheet()`                   | `openKeyboardSheet(({ isOpen, onOpenChange, close }) => …)`                                                    |
+| `useOverlay()`                             | `{ open, openAsync }`. Provider 밖에서는 오류를 던진다                                                         |
+| `open(({ isOpen, close, unmount }) => …)`  | 띄운다. 돌려주는 값이 없다(`useOpenKeyboardSheet`가 이것 위에 있다)                                            |
+| `openAsync<T>(render, { dismissedValue })` | 띄우고 `Promise<T>`를 돌려준다. 답 없이 사라지면 `dismissedValue`로 끝난다                                     |
+| `close()` / `close(value)`                 | `isOpen`을 false로 바꾼다. `openAsync`는 이때 resolve                                                          |
+| `unmount()`                                | 트리에서 뺀다. 닫힘 애니메이션이 끝난 뒤(시트의 `onOpenChange`) 부른다                                         |
+| `useOverlayState()`                        | 이 Provider에 열린 overlay가 있는지 읽는다. Provider 밖에서는 없는 것으로 읽는다                               |
 
 ## overlay-kit과 다른 점
 
-- 전역 `overlay` 대신 훅으로 받습니다. 부른 컴포넌트가 unmount되면 띄운 것도 함께 사라져 화면을 떠난 뒤 시트가 남지 않습니다.
+- 전역 `overlay` 대신 훅으로 받습니다. 부른 컴포넌트가 unmount되면 띄운 것도 함께 닫혀 화면을 떠난 뒤 시트가 남지 않습니다.
 - 훅 하나는 overlay 하나를 띄웁니다. 같은 훅으로 다시 열면 이전 것을 바꿉니다.
-- `reject`와 `closeAll` 같은 전역 제어는 없습니다. 화면 경로가 바뀌면(로그아웃 이동 포함) `OverlayProvider`의 `resetKey`(`usePathname()`)가 전부 지웁니다.
+- `reject`와 `closeAll` 같은 전역 제어는 없습니다. 화면 경로가 바뀌면(로그아웃 이동 포함) `OverlayProvider`의 `resetKey`(`usePathname()`)가 전부 닫습니다. 떠 있는 네이티브 시트는 트리에서 바로 빼면 화면에 남아(TrueSheet의 의도), `isOpen`을 끄고 내용이 `unmount`를 부를 때까지 기다립니다.
 
 ## 주의
 

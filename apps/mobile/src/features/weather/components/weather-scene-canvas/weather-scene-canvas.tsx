@@ -35,7 +35,7 @@ import { IcePelletLayer } from './ice-pellet-layer';
 import { LightningLayer } from './lightning-layer';
 import { NightSkyLayer } from './night-sky-layer';
 import { RainLayer } from './rain-layer';
-import { BelowHeader, HeroScrimLayer, ScrimLayer } from './scrim-layer';
+import { BelowHeader, ScrimLayer } from './scrim-layer';
 import { SkyGradientLayer } from './sky-gradient-layer';
 import { SnowLayer } from './snow-layer';
 import { SunLayer } from './sun-layer';
@@ -133,14 +133,6 @@ export function WeatherSceneCanvas({
             onFaded={finishFade}
           />
         ))}
-        <HeroScrimLayer
-          isDaylight={current.scene.isDaylight}
-          contentTop={contentTop}
-          heroLeft={heroLeft}
-          heroWidth={heroWidth}
-          width={width}
-          height={height}
-        />
         <ScrimLayer isDaylight={current.scene.isDaylight} width={width} height={height} />
       </Canvas>
     </Box>

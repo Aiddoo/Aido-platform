@@ -6,7 +6,7 @@ import { G } from 'react-native-svg';
 import { CATEGORY_ICON_IN_SCALLOP, CATEGORY_ICON_VIEW_SIZE } from '../utils/category-icon.geometry';
 import { CategoryIconPaths } from './category-icon-paths';
 
-const ICON_SIZE_PT = { sm: 24, md: 36, lg: 76 } as const;
+const ICON_SIZE_PT = { sm: 24, md: 28, lg: 76 } as const;
 
 interface CategoryIconProps {
   icon: TodoCategoryIcon;

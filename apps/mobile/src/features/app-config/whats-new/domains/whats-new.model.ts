@@ -1,6 +1,6 @@
 import { isSemanticVersionAtLeast } from '@aido/api/vocabulary';
 import { DAY_MS } from '@src/shared/constants/time-units';
-import { dateKeySchema } from '@src/shared/date/date-key';
+import { type DateKey, dateKeySchema } from '@src/shared/date/date-key';
 import { type Instant, diffMs } from '@src/shared/date/instant';
 import { z } from 'zod';
 
@@ -32,6 +32,8 @@ interface CampaignDueContext {
   config: WhatsNewCampaignConfig;
   appVersion: string | null;
   hasSeen: boolean;
+  signedUpDate: DateKey;
+  today: DateKey;
 }
 
 /** 현재 시각은 분 단위 시계라 방금 연 시각보다 앞설 수 있다. 그래도 바로 보이도록 아래 경계를 두지 않는다 */
@@ -46,8 +48,11 @@ export const WhatsNewPolicy = {
     return parsed.success ? parsed.data : null;
   },
 
-  /** 서버가 이 출시의 캠페인과 자동 열기를 켰고, 지원하는 앱이고, 아직 보지 않았으면 볼 차례다. 가입 시점은 보지 않아 새 계정도 한 번 본다 */
-  isCampaignDue(release: Release, { config, appVersion, hasSeen }: CampaignDueContext): boolean {
+  /** 서버가 이 출시의 캠페인과 자동 열기를 켰고, 지원하는 앱이고, 아직 보지 않았으면 볼 차례다. 가입한 날에는 열지 않아 새 계정은 다른 날 다시 왔을 때 본다 */
+  isCampaignDue(
+    release: Release,
+    { config, appVersion, hasSeen, signedUpDate, today }: CampaignDueContext,
+  ): boolean {
     if (!config.enabled) {
       return false;
     }
@@ -56,6 +61,7 @@ export const WhatsNewPolicy = {
       config.campaignId === release.campaignId &&
       config.autoOpen &&
       !hasSeen &&
+      signedUpDate < today &&
       isSemanticVersionAtLeast(appVersion, config.minAppVersion)
     );
   },

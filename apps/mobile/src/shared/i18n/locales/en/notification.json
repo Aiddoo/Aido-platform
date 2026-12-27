@@ -23,10 +23,11 @@
     "later": "Not now"
   },
   "consentResult": {
-    "marketingAgreed": "You agreed to Aido marketing messages on {{date}}",
-    "marketingPushAgreed": "You agreed to Aido promotional push notifications on {{date}}",
-    "marketingWithdrawn": "You withdrew consent to Aido marketing messages on {{date}}",
-    "marketingPushWithdrawn": "You withdrew consent to Aido promotional push notifications on {{date}}"
+    "marketingAgreed": "Marketing messages are on",
+    "marketingPushAgreed": "Promotional push is on",
+    "marketingWithdrawn": "Marketing consent withdrawn",
+    "marketingPushWithdrawn": "Promotional push consent withdrawn",
+    "processed": "Aido · {{date}}"
   },
   "titles": {
     "notifications": "Notifications",
@@ -55,7 +56,7 @@
     "unreadCountLabel_other": "{{count}} unread notifications",
     "markAllRead": "Mark all read",
     "loadError": "Couldn't load notifications",
-    "markAllReadFailed": "Couldn't mark everything as read. Please try again later"
+    "markAllReadFailed": "Couldn't mark all as read"
   },
   "directions": {
     "received": "Received",
@@ -73,28 +74,28 @@
     "off": "Off",
     "deviceOff": "Off on device",
     "pushLabel": "Push notifications",
-    "pushDescription": "Get to-do and billing alerts on every device signed in to this account. Promotions need separate consent",
-    "nightPushLabel": "Night push notifications",
-    "nightPushDescription": "Get offer and friend alerts from {{start}} to {{end}} too. Reminders you set always arrive on time",
+    "pushDescription": "Applies to all your devices",
+    "nightPushLabel": "Night alerts",
+    "nightPushDescription": "Offers and friends, {{start}}–{{end}}",
     "aiPushLabel": "AI suggestions & reports",
-    "aiPushDescription": "Get notified when new AI suggestions or weekly and monthly reports are ready. They still show in Notifications when off",
+    "aiPushDescription": "When new ones are ready",
     "marketingLabel": "Marketing communications",
-    "marketingDescription": "Receive events, benefits, and promotions",
+    "marketingDescription": "Get events and offers",
     "marketingPushLabel": "Promotional push",
-    "marketingPushDescription": "Receive events, benefits, and tailored picks",
-    "marketingPushDeviceOff": "Device notifications are off, so you won't get these for now",
+    "marketingPushDescription": "Get events, offers, and picks by push",
+    "marketingPushDeviceOff": "Turn on device notifications to get these",
     "weatherLabel": "Weather alerts",
-    "weatherDescription": "Get today's weather in the morning and tomorrow's in the evening",
-    "weatherMorningLabel": "Morning weather alert",
-    "weatherMorningDescription": "Get today's weather at the time you set",
-    "weatherEveningLabel": "Evening weather alert",
-    "weatherEveningDescription": "Get tomorrow's weather at the time you set",
+    "weatherDescription": "Every morning and evening",
+    "weatherMorningLabel": "Morning weather",
+    "weatherMorningDescription": "Get today's weather",
+    "weatherEveningLabel": "Evening weather",
+    "weatherEveningDescription": "Get tomorrow's weather",
     "reminderLabel": "Reminders",
     "reminderMorningLabel": "Morning reminder",
-    "reminderMorningDescription": "Get today's to-dos in the morning (00:00–11:59)",
+    "reminderMorningDescription": "Get today's to-dos",
     "reminderEveningLabel": "Evening reminder",
-    "reminderEveningDescription": "Get your remaining to-dos in the evening (12:00–23:59)",
-    "timeOutOfRange": "Choose a time between {{start}} and {{end}}",
+    "reminderEveningDescription": "Get what's left to do",
+    "timeOutOfRange": "Choose a time from {{start}} to {{end}}",
     "sections": {
       "app": "App notifications",
       "marketing": "Offers and events"
@@ -104,10 +105,9 @@
     "continue": "Continue",
     "card": {
       "deniedTitle": "Notifications are off",
-      "requestDescription": "Allow them again to get reminders",
-      "settingsDescription": "Turn them on in Settings to get reminders",
       "openSettings": "Open Settings",
-      "dismiss": "Dismiss notification notice"
+      "dismiss": "Dismiss notification notice",
+      "description": "Turn them on for timely reminders"
     },
     "onboarding": {
       "title": "Want a heads-up?",
@@ -115,18 +115,18 @@
     },
     "deviceOff": {
       "title": "Device notifications are off",
-      "description": "Turn them on to get the notifications below on this device",
-      "openSettings": "Open device settings"
+      "description": "Turn them on to get alerts here",
+      "openSettings": "Open Settings"
     },
     "todoTime": {
-      "off": "Notifications are off, so we can't remind you"
+      "off": "Notifications are off"
     },
     "status": {
       "label": "Device notifications",
       "granted": "Allowed"
     },
     "toasts": {
-      "requestFailed": "Couldn't ask for notification permission. Turn it on in device settings"
+      "requestFailed": "Turn on notifications in device settings"
     },
     "turnOn": "Turn on notifications"
   },

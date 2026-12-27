@@ -1,4 +1,4 @@
-import { createPlannedMemo, createPlannedTodo } from '../__tests__/voice.fixtures';
+import { createPlannedTodo } from '../__tests__/voice.fixtures';
 import { getPlanActionGroups, sortPlanActionsByGroup } from './plan-action-group.view-model';
 
 const FALLBACK_CATEGORY_ID = 7;
@@ -39,24 +39,6 @@ describe('getPlanActionGroups', () => {
     // Then
     expect(result).toEqual(groups);
   });
-
-  it('메모는 할 일 사이에 있어도 맨 뒤로 모으고 할 일 묶음을 끊지 않는다', () => {
-    // Given
-    const actions = [
-      createPlannedTodo({ categoryId: 1 }),
-      createPlannedMemo(),
-      createPlannedTodo({ categoryId: 1 }),
-    ];
-
-    // When
-    const result = getPlanActionGroups(actions, FALLBACK_CATEGORY_ID);
-
-    // Then
-    expect(result).toEqual([
-      { categoryId: 1, indexes: [0, 2] },
-      { categoryId: null, indexes: [1] },
-    ]);
-  });
 });
 
 describe('sortPlanActionsByGroup', () => {
@@ -65,7 +47,6 @@ describe('sortPlanActionsByGroup', () => {
     const actions = [
       createPlannedTodo({ actionId: 'a', categoryId: 1 }),
       createPlannedTodo({ actionId: 'b', categoryId: 2 }),
-      createPlannedMemo(),
       createPlannedTodo({ actionId: 'c', categoryId: 1 }),
     ];
 
@@ -73,6 +54,6 @@ describe('sortPlanActionsByGroup', () => {
     const result = sortPlanActionsByGroup(actions, FALLBACK_CATEGORY_ID);
 
     // Then
-    expect(result.map(({ actionId }) => actionId)).toEqual(['a', 'c', 'b', 'm1']);
+    expect(result.map(({ actionId }) => actionId)).toEqual(['a', 'c', 'b']);
   });
 });

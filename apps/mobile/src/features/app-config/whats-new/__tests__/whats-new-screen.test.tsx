@@ -91,10 +91,14 @@ async function pressBack() {
   await act(() => jest.advanceTimersByTimeAsync(TAP_GUARD_MS));
 }
 
-async function goToFinish(stepCount: number) {
-  for (let index = 1; index < stepCount; index += 1) {
+async function pressNextTimes(count: number) {
+  for (let index = 0; index < count; index += 1) {
     await pressNext();
   }
+}
+
+async function goToFinish(stepCount: number) {
+  await pressNextTimes(stepCount - 1);
   await act(() => jest.runOnlyPendingTimersAsync());
 }
 
@@ -215,7 +219,7 @@ describe('WhatsNewScreen', () => {
       await pressBack();
 
       // Then
-      expect(screen.getByText('끝낸 일이 실타래로 감겨요')).toBeOnTheScreen();
+      expect(screen.getByText('아이두가 새로워졌어요')).toBeOnTheScreen();
       await pressNext();
       expect(getViewedSteps()).toEqual([
         [RELEASE_2_0_0_STEPS[0], 0],
@@ -229,7 +233,7 @@ describe('WhatsNewScreen', () => {
         releaseId: RELEASE_2_0_0.id,
         source: 'auto',
       });
-      await pressNext();
+      await pressNextTimes(RELEASE_2_0_0_STEPS.indexOf('carryOver'));
       await act(() => jest.advanceTimersByTimeAsync(DEMO_SCRIPT_MS));
 
       // When
@@ -238,6 +242,18 @@ describe('WhatsNewScreen', () => {
       // Then
       expect(httpClient.post).not.toHaveBeenCalled();
       expect(httpClient.patch).not.toHaveBeenCalled();
+    });
+
+    it('iPhone에서는 쓰던 위젯이 그대로 남아 다시 추가하라고 하지 않는다', async () => {
+      // Given
+      await renderWhatsNew({ releaseId: RELEASE_2_0_0.id, source: 'auto' });
+
+      // When
+      await pressNextTimes(RELEASE_2_0_0_STEPS.indexOf('widgets'));
+
+      // Then
+      expect(screen.getByText('홈 화면에서 바로 보세요')).toBeOnTheScreen();
+      expect(screen.queryByText(/다시 추가해주세요/)).toBeNull();
     });
 
     it.each([

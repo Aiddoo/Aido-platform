@@ -158,7 +158,25 @@ describe('QueryErrorBoundary 관측', () => {
     expect(errorReporter.captureMessage).not.toHaveBeenCalled();
   });
 
-  it('기본 fallback의 문의하기는 진단 코드·서버 코드·요청 ID를 담은 초안으로 문의 화면을 연다', async () => {
+  it('같은 조회를 그리는 두 자리가 함께 실패해도 한 번의 실패로 세어 문의하기를 아직 보이지 않는다', async () => {
+    // Given
+    const error = new ServerError(503);
+
+    // When
+    const screen = await renderScreen(
+      <QueryErrorBoundary>
+        <Thrower error={error} />
+        <Thrower error={error} />
+      </QueryErrorBoundary>,
+      { di: createTestDi({ ports: { errorReporter } }) },
+    );
+
+    // Then
+    expect(screen.queryByTestId('query-error-inquiry')).toBeNull();
+    expect(errorReporter.captureException).toHaveBeenCalledTimes(1);
+  });
+
+  it('기본 fallback의 문의하기는 두 번째 실패부터 보이고 진단 코드·서버 코드·요청 ID를 담은 초안으로 문의 화면을 연다', async () => {
     // Given
     const screen = await renderWithBoundary(
       new ServerError(503, {
@@ -168,6 +186,9 @@ describe('QueryErrorBoundary 관측', () => {
         request: null,
       }),
     );
+
+    expect(screen.queryByTestId('query-error-inquiry')).toBeNull();
+    await fireEvent.press(screen.getByTestId('query-error-retry'));
 
     // When
     await fireEvent.press(screen.getByTestId('query-error-inquiry'));
@@ -355,4 +376,36 @@ describe('QueryErrorBoundary 다시 들어온 화면', () => {
     expect(await screen.findByText('댓글')).toBeTruthy();
     expect(fetchComments).toHaveBeenCalledTimes(2);
   });
+
+  it.each(['own', 'parent'] as const)(
+    '실패한 탭을 떠났다 돌아오면 옛 오류 대신 새로 받는다(%s)',
+    async (resetScope) => {
+      // Given
+      fetchBody.mockRejectedValueOnce(failure).mockResolvedValueOnce('본문');
+      const createTabs = (tab: 'body' | 'other') => (
+        <QueryErrorBoundary>
+          <QueryErrorBoundary
+            resetKeys={[tab]}
+            resetScope={resetScope}
+            fallback={() => <Text>본문 오류</Text>}
+          >
+            <Suspense fallback={<Text>불러오는 중</Text>}>
+              {tab === 'body' ? <Body /> : <Text>다른 탭</Text>}
+            </Suspense>
+          </QueryErrorBoundary>
+        </QueryErrorBoundary>
+      );
+      const screen = await renderScreen(createTabs('body'));
+      expect(await screen.findByText('본문 오류')).toBeTruthy();
+      await screen.rerender(createTabs('other'));
+      expect(await screen.findByText('다른 탭')).toBeTruthy();
+
+      // When
+      await screen.rerender(createTabs('body'));
+
+      // Then
+      expect(await screen.findByText('본문')).toBeTruthy();
+      expect(fetchBody).toHaveBeenCalledTimes(2);
+    },
+  );
 });

@@ -8,10 +8,7 @@ import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
 import type { UserLocalePreferenceReaderPort } from "../../../ai-generations/application/ports/user-locale-preference.reader.port.js";
 import { AiReportId } from "../../domain/ai-report-id.vo.js";
-import {
-  resolveFirstReport,
-  supportsFirstReport,
-} from "../../domain/first-report.domain-service.js";
+import { supportsFirstReport } from "../../domain/first-report.domain-service.js";
 import { aiReportNotFound } from "../ai-reports.errors.js";
 import type { AiReportRepositoryPort } from "../ports/ai-report.repository.port.js";
 import type { ReportDetailReadModel } from "../read-models/report-detail.read-model.js";
@@ -55,8 +52,9 @@ export class GetReportByIdUseCase {
     return { report, localToday: localDateIn(this.#dependencies.clock.now(), timezone) };
   }
 
+  /** 첫 리포트는 계정에 저장된 가장 이른 리포트다 */
   async #isFirstReport(reportId: AiReportId, owner: UserId): Promise<boolean> {
     const earliestId = await this.#dependencies.aiReportRepository.findEarliestId(owner);
-    return resolveFirstReport(earliestId).reportId?.equals(reportId) ?? false;
+    return earliestId?.equals(reportId) ?? false;
   }
 }

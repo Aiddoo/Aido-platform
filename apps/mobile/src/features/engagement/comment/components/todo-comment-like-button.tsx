@@ -86,15 +86,13 @@ export function TodoCommentLikeButton({
 }
 
 function Heart({ isLiked }: { isLiked: boolean }) {
-  const Icon = isLiked ? HeartFilledIcon : HeartIcon;
+  const size = { width: ICON_COUNT_BUTTON_ICON_SIZE, height: ICON_COUNT_BUTTON_ICON_SIZE };
 
-  return (
-    <Icon
-      width={ICON_COUNT_BUTTON_ICON_SIZE}
-      height={ICON_COUNT_BUTTON_ICON_SIZE}
-      colorClassName={cn('text-muted', isLiked && 'text-danger')}
-    />
-  );
+  if (isLiked) {
+    return <HeartFilledIcon {...size} colorClassName="text-danger" />;
+  }
+  // 옅은 면도 이미 누른 것처럼 보여 누르기 전에는 비워 둔다
+  return <HeartIcon {...size} colorClassName="text-muted" faceColorClassName="text-transparent" />;
 }
 
 const SQUEEZE = { scale: 0.7, durationMs: 70 } as const;

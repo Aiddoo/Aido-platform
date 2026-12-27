@@ -78,8 +78,8 @@ export type TodoScheduleChipsValue = TodoSchedule &
 interface ScheduleChipFieldProps<TValue extends TodoScheduleChipsValue> {
   value: TValue;
   onChange: (value: TValue) => void;
-  /** 고르기 시트가 닫히기 시작할 때. 작성 시트는 여기서 제목 칸으로 키보드를 돌린다 */
-  onPickerCloseStart?: () => void;
+  /** 고르기 시트가 닫혀 키보드를 돌려줄 때. 작성 시트는 여기서 제목 칸에 포커스한다 */
+  onFocusReturn?: () => void;
 }
 
 /** 칩이 지금 어떤 값인지. 모양만 바꾸고 누르면 같은 고르기가 열린다 */
@@ -220,16 +220,12 @@ function ScheduleChipLoading() {
 }
 ScheduleChip.Loading = ScheduleChipLoading;
 
-interface ScheduleChipIconProps extends Pick<ScheduleChipTone, 'isRead'> {
+interface ScheduleChipIconProps {
   Icon: StyledIcon;
   colorClassName?: string;
 }
 
-function ScheduleChipIcon({
-  Icon,
-  isRead = false,
-  colorClassName = isRead ? 'text-accent-soft-foreground' : 'text-muted',
-}: ScheduleChipIconProps) {
+function ScheduleChipIcon({ Icon, colorClassName = 'text-foreground' }: ScheduleChipIconProps) {
   const fontScaledSize = useFontScaledSize();
   // 칩 줄이 좁아 글자보다 덜 커진다
   const size = fontScaledSize(16, 0.3);
@@ -242,12 +238,7 @@ type ValueLabelProps = Omit<ScheduleChipProps, 'icon'>;
 
 /** 날짜 칩의 모양. 값만 받아 새 기능 소개의 예시 장면도 같은 칩을 그린다 */
 function TodoScheduleChipsDateLabel(props: ValueLabelProps) {
-  return (
-    <ScheduleChip
-      icon={<ScheduleChip.Icon Icon={CalendarIcon} isRead={props.isRead} />}
-      {...props}
-    />
-  );
+  return <ScheduleChip icon={<ScheduleChip.Icon Icon={CalendarIcon} />} {...props} />;
 }
 TodoScheduleChips.DateLabel = TodoScheduleChipsDateLabel;
 
@@ -259,7 +250,7 @@ interface TimeLabelProps extends ValueLabelProps {
 function TodoScheduleChipsTimeLabel({ isMuted = false, ...props }: TimeLabelProps) {
   return (
     <ScheduleChip
-      icon={<ScheduleChip.Icon Icon={isMuted ? BellOffIcon : ClockIcon} isRead={props.isRead} />}
+      icon={<ScheduleChip.Icon Icon={isMuted ? BellOffIcon : ClockIcon} />}
       {...props}
     />
   );
@@ -274,7 +265,7 @@ interface DateProps<TValue extends TodoScheduleChipsValue>
 function TodoScheduleChipsDate<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
-  onPickerCloseStart,
+  onFocusReturn,
   isSeriesOccurrence = false,
   isRead,
 }: DateProps<TValue>) {
@@ -287,7 +278,7 @@ function TodoScheduleChipsDate<TValue extends TodoScheduleChipsValue>({
       (close) => (
         <TodoDatePicker value={value.startDate} onChange={close} onCancel={() => close()} />
       ),
-      { onCloseStart: onPickerCloseStart, hasFixedHeader: true },
+      { onFocusReturn, hasFixedHeader: true },
     );
     if (startDate != null) {
       onChange({
@@ -311,7 +302,7 @@ TodoScheduleChips.Date = TodoScheduleChipsDate;
 function TodoScheduleChipsTime<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
-  onPickerCloseStart,
+  onFocusReturn,
   isRead,
 }: ScheduleChipFieldProps<TValue> & Pick<ScheduleChipTone, 'isRead'>) {
   const { t } = useTranslation('todo');
@@ -351,7 +342,7 @@ function TodoScheduleChipsTime<TValue extends TodoScheduleChipsValue>({
           </Suspense>
         </QueryErrorBoundary>
       ),
-      { onCloseStart: onPickerCloseStart, hasFixedHeader: true },
+      { onFocusReturn, hasFixedHeader: true },
     );
     if (time != null) {
       onChange({ ...value, ...time });
@@ -373,7 +364,7 @@ TodoScheduleChips.Time = TodoScheduleChipsTime;
 function TodoScheduleChipsPriority<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
-  onPickerCloseStart,
+  onFocusReturn,
 }: ScheduleChipFieldProps<TValue>) {
   const { t } = useTranslation('todo');
   const openSheet = useOpenSheet();
@@ -383,7 +374,7 @@ function TodoScheduleChipsPriority<TValue extends TodoScheduleChipsValue>({
   const handlePress = async () => {
     const selected = await openSheet<TodoPriority>(
       (close) => <TodoPriorityPicker value={priority} onChange={close} onCancel={() => close()} />,
-      { onCloseStart: onPickerCloseStart, hasFixedHeader: true },
+      { onFocusReturn, hasFixedHeader: true },
     );
     if (selected != null && selected !== priority) {
       onChange({ ...value, priority: selected });
@@ -410,7 +401,7 @@ TodoScheduleChips.Priority = TodoScheduleChipsPriority;
 function TodoScheduleChipsRepeat<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
-  onPickerCloseStart,
+  onFocusReturn,
   isRead,
   isRejected,
 }: ScheduleChipFieldProps<TValue> & ScheduleChipTone) {
@@ -423,7 +414,7 @@ function TodoScheduleChipsRepeat<TValue extends TodoScheduleChipsValue>({
   }
 
   const handlePress = async () => {
-    const next = await openRepeatPicker(value, { onCloseStart: onPickerCloseStart });
+    const next = await openRepeatPicker(value, { onFocusReturn });
     if (next != null) {
       onChange({ ...value, ...TodoSchedulePolicy.withRepeat(value, next) });
     }
@@ -431,7 +422,7 @@ function TodoScheduleChipsRepeat<TValue extends TodoScheduleChipsValue>({
 
   return (
     <ScheduleChip
-      icon={<ScheduleChip.Icon Icon={RepeatIcon} isRead={isRead} />}
+      icon={<ScheduleChip.Icon Icon={RepeatIcon} />}
       label={formatRepeatSummary(value.repeat, todayKey, dateFormatContext)}
       isRead={isRead}
       isRejected={isRejected}
@@ -489,7 +480,7 @@ interface MoreProps<TValue extends TodoScheduleChipsValue> extends ScheduleChipF
 function TodoScheduleChipsMore<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
-  onPickerCloseStart,
+  onFocusReturn,
   options,
   onSubTodosPress,
 }: MoreProps<TValue>) {
@@ -519,7 +510,7 @@ function TodoScheduleChipsMore<TValue extends TodoScheduleChipsValue>({
           }
         />
       ),
-      { onCloseStart: onPickerCloseStart, hasFixedHeader: true },
+      { onFocusReturn, hasFixedHeader: true },
     );
     if (next != null) {
       onChange({ ...value, ...next });
@@ -554,7 +545,7 @@ type CategoryChipProps<TValue extends TodoScheduleChipsValue> = ScheduleChipFiel
 function CategoryChip<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
-  onPickerCloseStart,
+  onFocusReturn,
   isRejected,
 }: CategoryChipProps<TValue>) {
   const { t } = useTranslation('todo');
@@ -573,7 +564,7 @@ function CategoryChip<TValue extends TodoScheduleChipsValue>({
           </Suspense>
         </QueryErrorBoundary>
       ),
-      { onCloseStart: onPickerCloseStart },
+      { onFocusReturn },
     );
     if (categoryId != null) {
       onChange({ ...value, categoryId });

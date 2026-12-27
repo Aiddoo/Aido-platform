@@ -21,6 +21,10 @@ import { TODO_QUERY_KEYS } from '../queries/todo-query-keys';
 import { FriendTodoList } from './friend-todo-list';
 
 const FRIEND_ID = 'cmfriend000000000000000001';
+const FRIEND = {
+  id: FRIEND_ID,
+  remindNudgeAvailability: { state: 'AVAILABLE', availableAt: null },
+} as const;
 const DATE = createDateKey('2026-03-08');
 const TITLE = '친구 할 일';
 
@@ -41,7 +45,7 @@ async function renderFriendTodo(nudgeAvailability: NudgeAvailability) {
   const onNudge = jest.fn();
   await renderScreen(
     <Suspense fallback={null}>
-      <FriendTodoList friend={{ id: FRIEND_ID }} onNudge={onNudge} emptyAction={null}>
+      <FriendTodoList friend={FRIEND} onNudge={onNudge} emptyAction={null}>
         {() => null}
       </FriendTodoList>
     </Suspense>,

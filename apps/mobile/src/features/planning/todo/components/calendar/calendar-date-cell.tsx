@@ -45,7 +45,9 @@ export const CalendarDateCell = memo(function CalendarDateCell({
       style={{ height, paddingTop: numberCenterY - numberCircleSize / 2 }}
       className={cn('flex-1 items-center', day.isOutsideMonth && 'opacity-36')}
     >
+      {/* Android는 바탕 없는 칸을 뷰로 만들지 않아, 고를 때 바탕만 넘어가고 둥글기를 잃는다 */}
       <Box
+        collapsable={false}
         style={{ width: numberCircleSize, height: numberCircleSize }}
         className={cn(
           'items-center justify-center rounded-full',

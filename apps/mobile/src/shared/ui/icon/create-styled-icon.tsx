@@ -4,18 +4,14 @@ import { withUniwind } from 'uniwind';
 
 const LINE_COLOR = { fromClassName: 'colorClassName', styleProperty: 'color' } as const;
 
+/** SVG를 그대로 그린다. 조작 기호, 채운 그림, 브랜드 로고처럼 옅은 면이 없는 그림에 쓴다 */
 export function createStyledIcon<P extends SvgProps>(IconComponent: ComponentType<P>) {
   return withUniwind(IconComponent, { color: LINE_COLOR });
 }
 
 export type StyledIcon = ReturnType<typeof createStyledIcon>;
 
-/** 옅은 면이 든 SVG에서 선만 그린다. 면은 뿌리 `fill`을 물려받으므로 뿌리를 비우면 사라진다 */
-export function createLineIcon(IconComponent: ComponentType<SvgProps>) {
-  return createStyledIcon((props: SvgProps) => <IconComponent {...props} fill="none" />);
-}
-
-/** 옅은 면이 든 SVG를 선(`colorClassName`)과 면(`faceColorClassName`) 두 색으로 그린다. 다크는 바탕이 어두워 면을 더 진하게 둔다 */
+/** 선(`colorClassName`)과 옅은 면(`faceColorClassName`) 두 색으로 그린다. 면은 SVG 뿌리의 `fill`을 물려받는다 */
 export function createDuotoneIcon(IconComponent: ComponentType<SvgProps>) {
   const DuotoneSvg = withUniwind(IconComponent, {
     color: LINE_COLOR,

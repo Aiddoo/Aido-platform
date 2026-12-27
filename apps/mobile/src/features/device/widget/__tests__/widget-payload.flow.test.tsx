@@ -3,162 +3,108 @@
  * @time-zone Asia/Seoul
  */
 import { i18n } from '@src/shared/i18n';
-import { act } from '@testing-library/react-native';
+import { act, waitFor } from '@testing-library/react-native';
 
-import { AIDO_CALENDAR_WIDGETS, AIDO_WIDGETS } from '../components/widgets';
+import { AIDO_WIDGETS } from '../components/widgets';
 import {
   ALL_DONE_TODAY_WITHOUT_TOMORROW,
   setupWidgetPayloadClock,
   syncWidget,
 } from './widget-payload.test-utils';
 
-// 홈 화면 위젯이 받는 값은 출시 앱과 위젯 사이의 계약이다. 기대값을 고치면 이미 놓인 위젯의 모양이 바뀐다
-function writtenTimelines() {
-  return AIDO_WIDGETS.flatMap(({ widget }) => jest.mocked(widget.updateTimeline).mock.calls);
+// 위젯이 마지막으로 받은 값이다. 앱이 켜져 있지 않아도 이 값만으로 자정을 넘긴다
+function getWrittenEntries<Props>(widget: {
+  updateTimeline: (entries: { date: Date; props: Props }[]) => void;
+}) {
+  const [entries = []] = jest.mocked(widget.updateTimeline).mock.lastCall ?? [];
+  return entries.map(({ date, props }) => ({ date: date.toISOString(), props }));
 }
 
-function writtenCalendars() {
-  return AIDO_CALENDAR_WIDGETS.flatMap(({ widget }) =>
-    jest.mocked(widget.updateTimeline).mock.calls.flatMap(([entries]) => entries),
-  );
-}
+const NOW = '2026-07-12T09:00:00.000Z';
+const NEXT_MIDNIGHT = '2026-07-12T15:00:00.000Z';
+const SECOND_MIDNIGHT = '2026-07-13T15:00:00.000Z';
 
-const URLS = {
+const LINKS = {
   openAppUrl: 'aido://feed?date=today',
-  addTodoUrl: 'aido://feed?date=today&action=add-todo',
+  addTodo: { url: 'aido://feed?date=today&action=add-todo', label: '할 일 만들기' },
 };
 
-const KO_LABELS = {
-  addTodoLabel: '할 일 만들기',
-  progressTitle: '오늘의 할 일',
-  allDoneLabel: '다 했어요',
-  allDoneCta: '내일 또 만나요',
+const NO_TODOS = {
+  kind: 'today',
+  ...LINKS,
+  remaining: { lead: '', count: '0', tail: '개 남았어요', label: '0개 남았어요', short: '남음' },
+  completedCount: 0,
+  totalCount: 0,
+  todos: [],
 };
 
-const KO_TOMORROW_PROPS = {
-  totalTodos: 0,
-  completedTodos: 0,
-  isComplete: false,
-  remaining: { lead: '', count: '0', tail: '개 남았어요', label: '0개 남았어요' },
-  topTodos: [],
-  ...URLS,
-  ...KO_LABELS,
-};
-
-const EN_ALL_DONE_PROPS = {
-  totalTodos: 2,
-  completedTodos: 2,
-  isComplete: true,
-  remaining: { lead: '', count: '0', tail: 'left', label: '0 left' },
-  topTodos: [
-    {
-      id: 21,
-      title: 'Morning run',
-      completed: true,
-      color: '#B3E5C1',
-      checkColor: '#1F1F1F',
-      destination: 'aido://todo/21',
-    },
-    {
-      id: 22,
-      title: 'Read',
-      completed: true,
-      color: '#FFB3B3',
-      checkColor: '#1F1F1F',
-      destination: 'aido://todo/22',
-    },
-  ],
-  ...URLS,
-  addTodoLabel: 'Add to-do',
-  progressTitle: "Today's to-dos",
-  allDoneLabel: 'All done',
-  allDoneCta: 'See you tomorrow',
-};
-
-describe('iOS 위젯 timeline에 넘기는 props', () => {
+describe('위젯에 넘기는 값', () => {
   setupWidgetPayloadClock();
 
   afterEach(async () => {
     await act(() => i18n.changeLanguage('ko'));
   });
 
-  it('완료가 섞인 오늘과 할 일 없는 내일은 지금·다음 자정·그다음 자정 세 칸으로 넘긴다', async () => {
+  it('오늘 위젯은 지금·다음 자정·그다음 자정 세 칸을 받는다', async () => {
     // When
     await syncWidget('authenticated');
 
     // Then
-    expect(writtenTimelines()).toEqual([
-      [
-        [
-          {
-            date: new Date('2026-07-12T09:00:00.000Z'),
-            props: {
-              state: 'data',
-              totalTodos: 4,
-              completedTodos: 2,
-              isComplete: false,
-              remaining: { lead: '', count: '2', tail: '개 남았어요', label: '2개 남았어요' },
-              topTodos: [
-                {
-                  id: 12,
-                  title: '분기 보고서 초안을 정리하고 팀 공유 문서에 올린 뒤 피드백 받기',
-                  completed: false,
-                  color: '#ffb3b3',
-                  checkColor: '#1F1F1F',
-                  timeLabel: '15:00',
-                  destination: 'aido://todo/12',
-                },
-                {
-                  id: 13,
-                  title: '장보기',
-                  completed: false,
-                  color: '#FF6B43',
-                  checkColor: '#FFFFFF',
-                  destination: 'aido://todo/13',
-                },
-                {
-                  id: 11,
-                  title: '운동하기',
-                  completed: true,
-                  color: '#B3E5C1',
-                  checkColor: '#1F1F1F',
-                  destination: 'aido://todo/11',
-                },
-                {
-                  id: 14,
-                  title: '물 마시기',
-                  completed: true,
-                  color: '#FF6B43',
-                  checkColor: '#FFFFFF',
-                  destination: 'aido://todo/14',
-                },
-              ],
-              ...URLS,
-              ...KO_LABELS,
-              stateTitle: '비어 있어요',
-              stateCta: '할 일 만들기',
+    expect(getWrittenEntries(AIDO_WIDGETS.today)).toEqual([
+      {
+        date: NOW,
+        props: {
+          ...NO_TODOS,
+          remaining: { ...NO_TODOS.remaining, count: '2', label: '2개 남았어요' },
+          completedCount: 2,
+          totalCount: 4,
+          todos: [
+            {
+              title: '분기 보고서 초안을 정리하고 팀 공유 문서에 올린 뒤 피드백 받기',
+              completed: false,
+              color: '#ffb3b3',
+              checkColor: '#1F1F1F',
+              timeLabel: '15:00',
+              destination: 'aido://todo/12',
             },
-          },
-          {
-            date: new Date('2026-07-12T15:00:00.000Z'),
-            props: {
-              state: 'empty',
-              ...KO_TOMORROW_PROPS,
-              stateTitle: '비어 있어요',
-              stateCta: '할 일 만들기',
+            {
+              title: '장보기',
+              completed: false,
+              color: '#FF6B43',
+              checkColor: '#FFFFFF',
+              destination: 'aido://todo/13',
             },
-          },
-          {
-            date: new Date('2026-07-13T15:00:00.000Z'),
-            props: {
-              state: 'stale',
-              ...KO_TOMORROW_PROPS,
-              stateTitle: '새 하루예요',
-              stateCta: '앱 열기',
+            {
+              title: '운동하기',
+              completed: true,
+              color: '#B3E5C1',
+              checkColor: '#1F1F1F',
+              destination: 'aido://todo/11',
             },
-          },
-        ],
-      ],
+            {
+              title: '물 마시기',
+              completed: true,
+              color: '#FF6B43',
+              checkColor: '#FFFFFF',
+              destination: 'aido://todo/14',
+            },
+          ],
+        },
+      },
+      {
+        date: NEXT_MIDNIGHT,
+        props: {
+          ...NO_TODOS,
+          notice: { kind: 'empty', title: '비어 있어요', cta: '할 일 만들기', short: '만들기' },
+        },
+      },
+      {
+        date: SECOND_MIDNIGHT,
+        props: {
+          ...NO_TODOS,
+          notice: { kind: 'stale', title: '새 하루예요', cta: '오늘 할 일 보기', short: '열기' },
+        },
+      },
     ]);
   });
 
@@ -170,52 +116,27 @@ describe('iOS 위젯 timeline에 넘기는 props', () => {
     await syncWidget('authenticated', ALL_DONE_TODAY_WITHOUT_TOMORROW);
 
     // Then
-    expect(writtenTimelines()).toEqual([
-      [
-        [
-          {
-            date: new Date('2026-07-12T09:00:00.000Z'),
-            props: {
-              state: 'data',
-              ...EN_ALL_DONE_PROPS,
-              stateTitle: 'Nothing yet',
-              stateCta: 'Add a to-do',
-            },
-          },
-          {
-            date: new Date('2026-07-12T15:00:00.000Z'),
-            props: {
-              state: 'stale',
-              ...EN_ALL_DONE_PROPS,
-              stateTitle: 'It’s a new day',
-              stateCta: 'Open Aido',
-            },
-          },
-        ],
-      ],
+    expect(
+      getWrittenEntries(AIDO_WIDGETS.today).map(({ date, props }) => [date, props.notice]),
+    ).toEqual([
+      [NOW, { kind: 'allDone', title: 'All done', cta: 'See you tomorrow', short: 'Done' }],
+      [NEXT_MIDNIGHT, { kind: 'stale', title: 'It’s a new day', cta: 'See today', short: 'Open' }],
     ]);
   });
 
-  it('로그아웃은 할 일 없이 로그인 안내 한 칸만 넘긴다', async () => {
+  it('로그아웃은 세 위젯 모두 로그인 안내 한 칸만 받는다', async () => {
     // When
     await syncWidget('unauthenticated');
 
     // Then
-    expect(writtenTimelines()).toEqual([
-      [
-        [
-          {
-            date: new Date('2026-07-12T09:00:00.000Z'),
-            props: {
-              state: 'loggedOut',
-              ...KO_TOMORROW_PROPS,
-              stateTitle: '반가워요',
-              stateCta: '로그인하기',
-            },
-          },
-        ],
-      ],
+    const notice = { kind: 'loggedOut', title: '반가워요', cta: '로그인하기', short: '로그인' };
+    expect(getWrittenEntries(AIDO_WIDGETS.today)).toEqual([
+      { date: NOW, props: { ...NO_TODOS, notice } },
     ]);
+    expect(getWrittenEntries(AIDO_WIDGETS.calendar).map(({ props }) => props.notice)).toEqual([
+      notice,
+    ]);
+    expect(getWrittenEntries(AIDO_WIDGETS.year).map(({ props }) => props.notice)).toEqual([notice]);
   });
 
   it('달력 위젯도 같은 때에 넘기고 지난 값에서는 다 한 날 수와 오늘 표시를 뺀다', async () => {
@@ -223,16 +144,11 @@ describe('iOS 위젯 timeline에 넘기는 props', () => {
     await syncWidget('authenticated');
 
     // Then
-    const calendars = writtenCalendars();
-    expect(calendars.map(({ date, props }) => [date.toISOString(), props.state])).toEqual([
-      ['2026-07-12T09:00:00.000Z', 'data'],
-      ['2026-07-12T15:00:00.000Z', 'empty'],
-      ['2026-07-13T15:00:00.000Z', 'stale'],
-    ]);
-    expect(calendars.map(({ props }) => props.summary)).toEqual([
-      '2개 남았어요',
-      '오늘은 비었어요',
-      '새 하루예요',
+    const calendars = getWrittenEntries(AIDO_WIDGETS.calendar);
+    expect(calendars.map(({ date, props }) => [date, props.summary])).toEqual([
+      [NOW, '2개 남았어요'],
+      [NEXT_MIDNIGHT, '오늘은 비었어요'],
+      [SECOND_MIDNIGHT, '새 하루예요'],
     ]);
     expect(calendars.map(({ props }) => props.completeDays?.label)).toEqual([
       '이번 달에 다 한 날 1일',
@@ -242,5 +158,28 @@ describe('iOS 위젯 timeline에 넘기는 props', () => {
     expect(
       calendars.map(({ props }) => props.weeks.flat().find((day) => day.isToday)?.dayLabel),
     ).toEqual(['12', '13', undefined]);
+  });
+
+  it('올해 위젯은 다 한 날을 세고 달마다 색이 다른 점 그림을 받는다', async () => {
+    // When
+    await syncWidget('authenticated');
+    // 한 해 기록은 요약을 받은 다음에 받는다
+    await waitFor(() => expect(AIDO_WIDGETS.year.updateTimeline).toHaveBeenCalled());
+
+    // Then
+    const [today, tomorrow, stale] = getWrittenEntries(AIDO_WIDGETS.year).map(({ props }) => props);
+    expect([today?.countLabel, tomorrow?.countLabel]).toEqual(['1일', '1일']);
+    // 7월은 지난날 열, 앞날 열아홉, 다 한 날 하나, 오늘이다
+    expect(today?.months[6]).toEqual({
+      label: '7월',
+      isCurrent: true,
+      dots: [
+        { tone: 'past', uri: 'file://widgets/dot-10.png' },
+        { tone: 'upcoming', uri: 'file://widgets/dot-19.png' },
+        { tone: 'complete', uri: 'file://widgets/dot-1.png' },
+        { tone: 'today', uri: 'file://widgets/ring-1.png' },
+      ],
+    });
+    expect(stale?.notice?.kind).toBe('stale');
   });
 });

@@ -12,6 +12,7 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
+  FriendIllustration,
 } from '@src/shared/ui';
 import { useMutation, useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -96,9 +97,10 @@ function SentRequestListEmpty() {
 
   return (
     <Result
+      icon={<FriendIllustration />}
       offsetTop={PILL_TABS_HEIGHT}
       title={t('list.emptySent')}
-      button={<Button onPress={findFriends}>{t('search.title')}</Button>}
+      button={<Result.Button onPress={findFriends}>{t('search.title')}</Result.Button>}
     />
   );
 }

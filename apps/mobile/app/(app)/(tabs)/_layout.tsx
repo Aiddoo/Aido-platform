@@ -32,6 +32,8 @@ export default function TabsLayout() {
       iconColor={{ default: inactiveColor, selected: activeColor }}
       backgroundColor={backgroundStyle.backgroundColor}
       minimizeBehavior="never"
+      // Android 기본 배경은 기기 테마색이라 앱 색과 어긋난다. 고른 탭은 색과 채운 면으로 알린다
+      disableIndicator
       // Mac은 한 열을 유지하므로 시스템 사이드바가 열리며 본문이 밀리지 않게 한다.
       sidebarAdaptable={!isDesktop}
     >

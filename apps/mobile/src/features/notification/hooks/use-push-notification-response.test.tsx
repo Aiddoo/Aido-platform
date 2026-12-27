@@ -49,13 +49,14 @@ async function setup({ status }: { status: AuthStatus }) {
   const httpClient = createHttpClientStub();
   const analytics = createAnalyticsStub();
   const errorReporter = createErrorReporterStub();
+  const invalidateByType = jest.fn(async () => undefined);
   const di = createTestDi({
     ports: { httpClient, pushNotification: gateway, logger, analytics, errorReporter },
     seeds: { authSessionStore },
   });
 
   function Layout() {
-    usePushNotificationResponse();
+    usePushNotificationResponse({ invalidateByType });
     return <Slot />;
   }
 
@@ -68,6 +69,7 @@ async function setup({ status }: { status: AuthStatus }) {
     httpClient,
     analytics,
     errorReporter,
+    invalidateByType,
     logger,
     store: di.pushNotificationEntryStore,
     changeStatus: (next: AuthStatus) => act(async () => authSessionStore.setStatus(next)),
@@ -137,6 +139,21 @@ describe('usePushNotificationResponse', () => {
       droppedPaths: 'navigation.kind',
       isReadable: true,
     });
+  });
+
+  it('누른 알림 타입이 바꾸는 화면을 열기 전에 한 번 다시 받는다', async () => {
+    // Given
+    const { gateway, invalidateByType, store } = await setup({ status: 'authenticated' });
+
+    // When
+    await act(async () => gateway.emitResponse(RESPONSE));
+
+    // Then
+    expect(store.getSnapshot().ready?.destination).toEqual({
+      kind: 'route',
+      href: '/notifications',
+    });
+    expect(invalidateByType.mock.calls).toEqual([['FOLLOW_NEW']]);
   });
 
   it('로그아웃하면 슬롯과 마지막 응답을 지운다', async () => {
@@ -284,7 +301,7 @@ describe('usePushNotificationResponse', () => {
     // 앱 화면 안이라 입구 훅이 직접 연다
     di.pushNotificationEntryStore.markAppEntry(false);
     function Watcher() {
-      usePushNotificationResponse();
+      usePushNotificationResponse({ invalidateByType: async () => undefined });
       return null;
     }
     function Layout() {

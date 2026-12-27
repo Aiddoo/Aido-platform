@@ -66,6 +66,7 @@ export const AI_ASSISTANCE_AI_REPORTS_PROVIDERS = [
   }),
   provideUseCase(GetReportStatusUseCase, {
     aiReportRepository: AiReportRepositoryPort,
+    todoStatsReader: TodoStatsReaderPort,
     entitlementReader: EntitlementReaderPort,
     localePreferenceReader: UserLocalePreferenceReaderPort,
     clock: ClockPort,
