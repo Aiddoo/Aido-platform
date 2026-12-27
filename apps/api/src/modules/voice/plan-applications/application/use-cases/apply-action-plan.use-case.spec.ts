@@ -128,7 +128,6 @@ function setup(ownedCategoryIds: readonly number[] = [1], rejection: RejectedLin
       },
     },
     todoReader: {
-      listByIds: async (_userId, ids) => ids.map((id) => todoResponse(id.value)),
       listInIdOrder: async (_userId, ids) => ids.map((id) => todoResponse(id.value)),
     },
     clock: new FixedClock(Temporal.Instant.from("2027-01-04T00:00:00Z")),

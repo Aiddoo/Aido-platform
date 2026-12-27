@@ -10,7 +10,6 @@ export abstract class TodoPlanReaderPort {
     userId: UserId,
     input: { readonly fromDate: Temporal.PlainDate; readonly limit: number },
   ): Promise<UpcomingTodoReadModel[]>;
-  abstract listByIds(userId: UserId, ids: readonly TodoId[]): Promise<TodoReadModel[]>;
-  /** 받은 id 차례대로 준다 */
+  /** 받은 id 차례대로 준다. 없거나 남의 할 일은 빠진다 */
   abstract listInIdOrder(userId: UserId, ids: readonly TodoId[]): Promise<TodoReadModel[]>;
 }

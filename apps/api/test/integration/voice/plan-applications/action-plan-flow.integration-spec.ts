@@ -469,6 +469,20 @@ describe("계획 사용량·멱등 적용 (실제 PostgreSQL)", () => {
       expect(await userTodos()).toHaveLength(1);
     });
 
+    it("재요청 전에 사용자가 순서를 바꿔도 처음과 같은 차례로 돌려준다", async () => {
+      // Given
+      const actions = [todoAction("todo-0", "첫째"), todoAction("todo-1", "둘째")];
+      const first = await runApply(actions);
+      await client
+        .update(todoTable)
+        .set({ sortOrder: -1 })
+        .where(eq(todoTable.id, first.todos[1]?.id ?? 0));
+      // When
+      const replayed = await runApply(actions);
+      // Then
+      expect(replayed.todos.map((todo) => todo.title)).toEqual(["첫째", "둘째"]);
+    });
+
     it("재요청 전에 사용자가 지운 할 일은 돌려주지도 다시 만들지도 않는다", async () => {
       // Given
       const first = await runApply([todoAction()]);

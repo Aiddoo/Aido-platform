@@ -233,21 +233,16 @@ export class DrizzleTodoReadRepository implements TodoReadRepositoryPort, TodoPl
     return row == null ? null : toTodoReadModel(row);
   }
 
-  async listByIds(userId: UserId, ids: readonly TodoId[]): Promise<TodoReadModel[]> {
+  async listInIdOrder(userId: UserId, ids: readonly TodoId[]): Promise<TodoReadModel[]> {
     if (ids.length === 0) {
       return [];
     }
     const rows = await this.#db.query.todo.findMany({
       where: { userId: userId.value, id: { in: ids.map((id) => id.value) } },
       with: todoWith,
-      orderBy: { sortOrder: "asc" },
     });
-    return rows.map(toTodoReadModel);
-  }
-
-  async listInIdOrder(userId: UserId, ids: readonly TodoId[]): Promise<TodoReadModel[]> {
     return orderByIds(
-      await this.listByIds(userId, ids),
+      rows.map(toTodoReadModel),
       ids.map((id) => id.value),
     );
   }
