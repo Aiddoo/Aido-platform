@@ -630,16 +630,20 @@ function useShouldFriendHintGoFirst({ hasScrolledFeed }: { hasScrolledFeed: bool
   return isFriendHintPending && !hasScrolledFeed && (friends?.items.length ?? 0) === 0;
 }
 
-/** 앱이 앞에 안정적으로 떠 있으면(로그인, 알림 이동 없음) 알림 켜기 화면을 열고, 그 화면이 정해진 뒤 새로운 기능 안내를 연다 */
+/** 앱이 앞에 안정적으로 떠 있으면(로그인, 알림 이동 없음) 알림 켜기 화면이나 새로운 기능 안내 가운데 하나를 연다 */
 function useFirstFeedGuides() {
   const authStatus = useAuthStatus();
   const hasPendingNavigation = useHasPendingPushNotificationEntry();
   const isPushOnboardingSettled = useIsPushOnboardingSettled();
   const isStable = useStableFeedForeground({ authStatus, hasPendingNavigation });
 
-  useOpenPushOnboarding({ isStable });
+  const hasOpenedPushOnboarding = useOpenPushOnboarding({ isStable });
 
-  return useWhatsNewFeed({ isStable, isOnboardingSettled: isPushOnboardingSettled });
+  return useWhatsNewFeed({
+    isStable,
+    // 알림 화면을 닫자마자 다른 화면이 덮지 않게 새로운 기능은 다음에 앱을 켤 때 연다
+    isOnboardingSettled: isPushOnboardingSettled && !hasOpenedPushOnboarding,
+  });
 }
 
 /** 알림 켜기 화면을 열지 정해졌고 열지 않는다. 그 뒤에야 다음 자동 화면(새 기능 안내·말풍선)을 연다 */

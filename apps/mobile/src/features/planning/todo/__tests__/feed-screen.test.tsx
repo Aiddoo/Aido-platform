@@ -196,7 +196,7 @@ async function renderFeed({
     }),
   });
 
-  return { httpClient, ...rendered };
+  return { httpClient, pushOnboardingGuardStore, ...rendered };
 }
 
 function getTodoRequestDates(httpClient: Awaited<ReturnType<typeof renderFeed>>['httpClient']) {
@@ -2144,6 +2144,36 @@ describe('FeedScreen', () => {
       // Then
       await waitFor(() =>
         expect(router.push).toHaveBeenCalledWith({
+          pathname: '/whats-new',
+          params: { releaseId: RELEASE_2_0_0.id, source: 'auto' },
+        }),
+      );
+    });
+
+    it('알림 화면을 닫은 뒤에는 소개를 이어 열지 않고 다음에 앱을 켤 때 연다', async () => {
+      // Given
+      const jsonFetcher = createJsonFetcherStub();
+      jsonFetcher.get.mockResolvedValue(CAMPAIGN_CONFIG);
+      const { unmount, di, pushOnboardingGuardStore } = await renderFeed({
+        ports: { jsonFetcher },
+        guard: 'open',
+      });
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith('/onboarding/notifications'));
+
+      // When
+      await act(() => pushOnboardingGuardStore.markRendered('closed'));
+      await act(() => jest.advanceTimersByTimeAsync(POPOVER_WAIT.timeout));
+
+      // Then
+      expect(router.push).toHaveBeenCalledTimes(1);
+
+      // When
+      await unmount();
+      await renderScreen(<FeedScreenInStack />, { withLocalDate: true, withOverlay: true, di });
+
+      // Then
+      await waitFor(() =>
+        expect(router.push).toHaveBeenLastCalledWith({
           pathname: '/whats-new',
           params: { releaseId: RELEASE_2_0_0.id, source: 'auto' },
         }),
