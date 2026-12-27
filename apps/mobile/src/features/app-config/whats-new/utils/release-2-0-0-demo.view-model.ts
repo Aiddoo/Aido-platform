@@ -16,6 +16,7 @@ export const DEMO_COLOR = {
   work: CATEGORY_COLORS[9],
   health: CATEGORY_COLORS[7],
   home: CATEGORY_COLORS[0],
+  hobby: CATEGORY_COLORS[11],
 } as const;
 
 /** 카테고리 하나의 [끝낸 수, 모든 수] */

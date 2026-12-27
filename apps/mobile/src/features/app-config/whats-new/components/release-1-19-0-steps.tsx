@@ -26,6 +26,7 @@ import {
   useCompetingGestures,
   useFlingGesture,
 } from 'react-native-gesture-handler';
+import { match } from 'ts-pattern';
 
 import { RELEASE_1_19_0_STEPS } from '../constants/release-1-19-0.constants';
 import { RELEASE_1_19_0, RELEASES } from '../constants/releases.constants';
@@ -33,7 +34,7 @@ import { WhatsNewPolicy } from '../domains/whats-new.model';
 import { useDemoScript } from '../hooks/use-demo-script';
 import { useWhatsNewFlow } from '../hooks/use-whats-new-flow';
 import { useWhatsNewParams } from '../hooks/use-whats-new-params';
-import { WhatsNewStep } from './whats-new-step';
+import { WhatsNewStep, type WhatsNewStepContent } from './whats-new-step';
 
 /** 왼쪽 끝은 iOS 스와이프 뒤로 가기 자리라 밀어 넘기기에서 뺀다 */
 const SCREEN_EDGE_INSET = 24;
@@ -86,6 +87,31 @@ export function Release1190Steps() {
   });
   const fling = useCompetingGestures(flingNext, flingBack);
 
+  const content = match(step)
+    .returnType<WhatsNewStepContent>()
+    .with('titleSchedule', () => ({
+      media: <TitleScheduleDemo />,
+      title: t('whatsNew:v1_19_0.titleSchedule.title'),
+      description: t('whatsNew:v1_19_0.titleSchedule.description'),
+    }))
+    .with('subTodos', () => ({
+      media: <SubTodosDemo />,
+      title: t('whatsNew:v1_19_0.subTodos.title'),
+      description: t('whatsNew:v1_19_0.subTodos.description'),
+    }))
+    .with('search', () => ({
+      media: <SearchDemo />,
+      title: t('whatsNew:v1_19_0.search.title'),
+      description: t('whatsNew:v1_19_0.search.description'),
+    }))
+    .with('finish', () => ({
+      media: <UndoDemo />,
+      mediaMinHeight: FINISH_MEDIA_MIN_HEIGHT,
+      title: t('whatsNew:v1_19_0.finish.title'),
+      description: t('whatsNew:v1_19_0.finish.description'),
+    }))
+    .exhaustive();
+
   return (
     <>
       <WhatsNewStep.Header
@@ -98,81 +124,53 @@ export function Release1190Steps() {
 
       <GestureDetector gesture={fling}>
         <View className="flex-1">
-          <stepper.Render
-            titleSchedule={() => (
-              <WhatsNewStep
-                media={<TitleScheduleDemo />}
-                title={t('whatsNew:v1_19_0.titleSchedule.title')}
-                description={t('whatsNew:v1_19_0.titleSchedule.description')}
-              />
-            )}
-            subTodos={() => (
-              <WhatsNewStep
-                media={<SubTodosDemo />}
-                title={t('whatsNew:v1_19_0.subTodos.title')}
-                description={t('whatsNew:v1_19_0.subTodos.description')}
-              />
-            )}
-            search={() => (
-              <WhatsNewStep
-                media={<SearchDemo />}
-                title={t('whatsNew:v1_19_0.search.title')}
-                description={t('whatsNew:v1_19_0.search.description')}
-              />
-            )}
-            finish={() => (
-              <WhatsNewStep
-                media={<UndoDemo />}
-                mediaMinHeight={FINISH_MEDIA_MIN_HEIGHT}
-                title={t('whatsNew:v1_19_0.finish.title')}
-                description={t('whatsNew:v1_19_0.finish.description')}
-              />
-            )}
+          <WhatsNewStep
+            step={step}
+            {...content}
+            footer={
+              step === 'finish' ? (
+                <>
+                  <WhatsNewStep.FeatureCard
+                    icon={<WhatsNewStep.FeatureIcon Icon={EditIcon} />}
+                    title={t('whatsNew:v1_19_0.finish.action')}
+                    description={t('whatsNew:v1_19_0.finish.card')}
+                    onPress={() => {
+                      flow.trackCta({ step, feature: RELEASE_1_19_0.cta.feature });
+                      flow.leaveTo(RELEASE_1_19_0.cta.href);
+                    }}
+                    testID="whats-new-add-todo"
+                  />
+
+                  <Spacing size={12} />
+
+                  <Button variant="tertiary" onPress={flow.complete} testID="whats-new-later">
+                    {t('whatsNew:v1_19_0.finish.later')}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Steps.Dots
+                    index={position}
+                    count={RELEASE_1_19_0_STEPS.length}
+                    className="self-center"
+                  />
+
+                  <Spacing size={16} />
+
+                  <Steps.Buttons
+                    index={position}
+                    isLast={false}
+                    backLabel={t('common:actions.back')}
+                    nextLabel={t('common:actions.continue')}
+                    onBack={history.back}
+                    onNext={goNext}
+                  />
+                </>
+              )
+            }
           />
         </View>
       </GestureDetector>
-
-      <Spacing size={12} />
-
-      {step === 'finish' ? (
-        <>
-          <WhatsNewStep.FeatureCard
-            icon={<WhatsNewStep.FeatureIcon Icon={EditIcon} />}
-            title={t('whatsNew:v1_19_0.finish.action')}
-            description={t('whatsNew:v1_19_0.finish.card')}
-            onPress={() => {
-              flow.trackCta({ step, feature: RELEASE_1_19_0.cta.feature });
-              flow.leaveTo(RELEASE_1_19_0.cta.href);
-            }}
-            testID="whats-new-add-todo"
-          />
-
-          <Spacing size={12} />
-
-          <Button variant="tertiary" onPress={flow.complete} testID="whats-new-later">
-            {t('whatsNew:v1_19_0.finish.later')}
-          </Button>
-        </>
-      ) : (
-        <>
-          <Steps.Dots
-            index={position}
-            count={RELEASE_1_19_0_STEPS.length}
-            className="self-center"
-          />
-
-          <Spacing size={16} />
-
-          <Steps.Buttons
-            index={position}
-            isLast={false}
-            backLabel={t('common:actions.back')}
-            nextLabel={t('common:actions.continue')}
-            onBack={history.back}
-            onNext={goNext}
-          />
-        </>
-      )}
     </>
   );
 }

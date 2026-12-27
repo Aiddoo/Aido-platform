@@ -184,7 +184,7 @@ describe('WhatsNewScreen', () => {
       // Then
       expect(router.dismissTo).toHaveBeenCalledWith(RELEASE_2_0_0.cta.href, undefined);
       expect(getTrackedEvents(analytics, 'whats_new_cta_pressed')).toEqual([
-        { release_id: RELEASE_2_0_0.id, step: 'quickVoice' },
+        { release_id: RELEASE_2_0_0.id, step: 'finish' },
       ]);
       expect(getTrackedEvents(analytics, 'feature_card_cta')).toEqual([
         { campaign_id: RELEASE_2_0_0.campaignId, feature: 'voice_quick', source: 'auto' },
