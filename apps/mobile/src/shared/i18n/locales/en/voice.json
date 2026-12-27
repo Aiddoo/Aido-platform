@@ -74,7 +74,7 @@
   "mic": {
     "title": {
       "nothing-heard": "We didn't hear anything",
-      "permission-off": "The microphone is off",
+      "permission-off": "Microphone or speech recognition is off",
       "recognizer-missing": "Voice input isn't available",
       "language-missing": "We can't listen in this language",
       "offline": "You're offline"
