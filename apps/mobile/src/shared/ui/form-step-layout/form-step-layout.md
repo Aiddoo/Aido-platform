@@ -1,7 +1,7 @@
 # FormStepLayout
 
 한 화면에서 입력 하나씩 진행하는 폼 단계(회원가입, 비밀번호 변경·재설정, 이메일 인증, 회원 탈퇴, 이름 변경, 문의)의
-스크롤 영역입니다. 가로 safe area, 페이드인 제목(`H3`), 입력 영역을 같은 간격으로 놓습니다.
+스크롤 영역입니다. 가로 safe area, 읽기 폭(`ReadableContent`), 페이드인 제목(`H3`), 입력 영역을 같은 간격으로 놓습니다.
 
 제목 없는 화면 폼(이메일 로그인, 친구 추가, 초대 코드 입력)은 같은 스크롤인 `FormScrollView`를 쓴다.
 `flex: 1`·`keyboardShouldPersistTaps="handled"`·스크롤 표시줄 숨김을 기본으로 준다.

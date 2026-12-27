@@ -33,7 +33,6 @@ import {
   FormStepLayout,
   Input,
   KeyboardAdaptiveButton,
-  ReadableContent,
   Spacing,
   VStack,
 } from '@src/shared/ui';
@@ -208,15 +207,13 @@ export default function SignUpScreen() {
         </Stack.Toolbar.Button>
       </Stack.Toolbar>
 
-      <ReadableContent flex={1}>
-        <stepper.Render
-          name={renderUserInfo}
-          email={renderUserInfo}
-          password={renderPassword}
-          passwordConfirm={renderPassword}
-          verification={({ context: { email } }) => <VerificationStep email={email} />}
-        />
-      </ReadableContent>
+      <stepper.Render
+        name={renderUserInfo}
+        email={renderUserInfo}
+        password={renderPassword}
+        passwordConfirm={renderPassword}
+        verification={({ context: { email } }) => <VerificationStep email={email} />}
+      />
     </Box>
   );
 }

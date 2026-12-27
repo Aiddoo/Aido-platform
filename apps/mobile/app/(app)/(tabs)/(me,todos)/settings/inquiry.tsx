@@ -13,7 +13,6 @@ import {
   Box,
   FormStepLayout,
   KeyboardAdaptiveButton,
-  ReadableContent,
   SettingsListGroup,
   Spacing,
   Text,
@@ -63,89 +62,87 @@ export default function InquiryScreen() {
       <Stack.Screen options={{ title: t('settings:titles.inquiry') }} />
 
       <Box className="flex-1 bg-background">
-        <ReadableContent flex={1}>
-          <FormStepLayout
-            title={t('form.selectCategory')}
-            footer={
-              <FormState
-                control={form.control}
-                render={({ isValid, isSubmitting, isSubmitSuccessful }) => (
-                  <KeyboardAdaptiveButton
-                    onPress={handleSendPress}
-                    isDisabled={!isValid}
-                    // 보내면 화면이 내려가는 동안에도 같은 글이 남는다. 그동안 다시 보내지 않는다
-                    isLoading={isSubmitting || isSubmitSuccessful}
-                    testID="inquiry-submit"
-                  >
-                    {t('form.submit')}
-                  </KeyboardAdaptiveButton>
-                )}
+        <FormStepLayout
+          title={t('form.selectCategory')}
+          footer={
+            <FormState
+              control={form.control}
+              render={({ isValid, isSubmitting, isSubmitSuccessful }) => (
+                <KeyboardAdaptiveButton
+                  onPress={handleSendPress}
+                  isDisabled={!isValid}
+                  // 보내면 화면이 내려가는 동안에도 같은 글이 남는다. 그동안 다시 보내지 않는다
+                  isLoading={isSubmitting || isSubmitSuccessful}
+                  testID="inquiry-submit"
+                >
+                  {t('form.submit')}
+                </KeyboardAdaptiveButton>
+              )}
+            />
+          }
+        >
+          <Controller
+            control={form.control}
+            name="category"
+            render={({ field: { value, onChange } }) => (
+              <SettingsListGroup>
+                <RadioGroup value={value} onValueChange={onChange} className="gap-0">
+                  <SettingsListGroup.Radio
+                    value={INQUIRY_CATEGORY.BUG_REPORT}
+                    label={t('category.bugReport')}
+                    testID={`inquiry-category-${INQUIRY_CATEGORY.BUG_REPORT}`}
+                  />
+                  <SettingsListGroup.Radio
+                    value={INQUIRY_CATEGORY.FEATURE_REQUEST}
+                    label={t('category.featureRequest')}
+                    testID={`inquiry-category-${INQUIRY_CATEGORY.FEATURE_REQUEST}`}
+                  />
+                  <SettingsListGroup.Radio
+                    value={INQUIRY_CATEGORY.PAYMENT}
+                    label={t('category.payment')}
+                    testID={`inquiry-category-${INQUIRY_CATEGORY.PAYMENT}`}
+                  />
+                  <SettingsListGroup.Radio
+                    value={INQUIRY_CATEGORY.OTHER}
+                    label={t('category.other')}
+                    testID={`inquiry-category-${INQUIRY_CATEGORY.OTHER}`}
+                  />
+                </RadioGroup>
+              </SettingsListGroup>
+            )}
+          />
+
+          <Spacing size={24} />
+
+          <Controller
+            control={form.control}
+            name="content"
+            render={({ field: { value, onChange, ref }, fieldState: { error } }) => (
+              <TextArea
+                ref={ref}
+                testID="inquiry-content-input"
+                label={t('form.contentLabel')}
+                placeholder={t('form.contentPlaceholder')}
+                value={value}
+                onChange={onChange}
+                isInvalid={error != null}
+                errorMessage={resolveValidationMessage(error, {
+                  default: 'inquiryContent.tooShort',
+                  byType: { too_big: 'inquiryContent.tooLong' },
+                })}
+                counter={
+                  COUNTER_FROM_LENGTH <= value.length && (
+                    <Text size="e1" color={error == null ? 'muted' : 'danger'}>
+                      {formatCount(value.length, locale)}/
+                      {formatCount(INQUIRY_CONTENT_LIMITS.MAX_LENGTH, locale)}
+                    </Text>
+                  )
+                }
+                className="min-h-40"
               />
-            }
-          >
-            <Controller
-              control={form.control}
-              name="category"
-              render={({ field: { value, onChange } }) => (
-                <SettingsListGroup>
-                  <RadioGroup value={value} onValueChange={onChange} className="gap-0">
-                    <SettingsListGroup.Radio
-                      value={INQUIRY_CATEGORY.BUG_REPORT}
-                      label={t('category.bugReport')}
-                      testID={`inquiry-category-${INQUIRY_CATEGORY.BUG_REPORT}`}
-                    />
-                    <SettingsListGroup.Radio
-                      value={INQUIRY_CATEGORY.FEATURE_REQUEST}
-                      label={t('category.featureRequest')}
-                      testID={`inquiry-category-${INQUIRY_CATEGORY.FEATURE_REQUEST}`}
-                    />
-                    <SettingsListGroup.Radio
-                      value={INQUIRY_CATEGORY.PAYMENT}
-                      label={t('category.payment')}
-                      testID={`inquiry-category-${INQUIRY_CATEGORY.PAYMENT}`}
-                    />
-                    <SettingsListGroup.Radio
-                      value={INQUIRY_CATEGORY.OTHER}
-                      label={t('category.other')}
-                      testID={`inquiry-category-${INQUIRY_CATEGORY.OTHER}`}
-                    />
-                  </RadioGroup>
-                </SettingsListGroup>
-              )}
-            />
-
-            <Spacing size={24} />
-
-            <Controller
-              control={form.control}
-              name="content"
-              render={({ field: { value, onChange, ref }, fieldState: { error } }) => (
-                <TextArea
-                  ref={ref}
-                  testID="inquiry-content-input"
-                  label={t('form.contentLabel')}
-                  placeholder={t('form.contentPlaceholder')}
-                  value={value}
-                  onChange={onChange}
-                  isInvalid={error != null}
-                  errorMessage={resolveValidationMessage(error, {
-                    default: 'inquiryContent.tooShort',
-                    byType: { too_big: 'inquiryContent.tooLong' },
-                  })}
-                  counter={
-                    COUNTER_FROM_LENGTH <= value.length && (
-                      <Text size="e1" color={error == null ? 'muted' : 'danger'}>
-                        {formatCount(value.length, locale)}/
-                        {formatCount(INQUIRY_CONTENT_LIMITS.MAX_LENGTH, locale)}
-                      </Text>
-                    )
-                  }
-                  className="min-h-40"
-                />
-              )}
-            />
-          </FormStepLayout>
-        </ReadableContent>
+            )}
+          />
+        </FormStepLayout>
       </Box>
     </>
   );

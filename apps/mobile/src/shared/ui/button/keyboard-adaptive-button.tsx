@@ -1,10 +1,12 @@
 import { use } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { KeyboardStickyView, useKeyboardHandler } from 'react-native-keyboard-controller';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardFooterHeightContext } from '../form-step-layout/keyboard-footer-height';
-import { getActionBarPadding } from './action-bar-padding';
+import { ReadableContent } from '../readable-content/readable-content';
+import { getActionBarPadding, getKeyboardBarPadding } from './action-bar-padding';
 import { Button } from './button';
 import type { ButtonProps } from './button.types';
 
@@ -24,6 +26,7 @@ export function KeyboardAdaptiveButton({
   ...buttonProps
 }: KeyboardAdaptiveButtonProps) {
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
   const reportFooterHeight = use(KeyboardFooterHeightContext);
   const isKeyboardOpen = useSharedValue(false);
 
@@ -35,19 +38,17 @@ export function KeyboardAdaptiveButton({
   });
 
   const restingPadding = getActionBarPadding(insets);
+  const keyboardPadding = getKeyboardBarPadding(insets, windowWidth);
 
-  // 키보드에 붙으면 면이 창 끝까지 간다. 옆 안전 영역만큼 비우면 iPhone Duo에서 버튼이 중간에 잘려 보인다
-  const containerStyle = useAnimatedStyle(() => ({
-    paddingLeft: withTiming(isKeyboardOpen.get() ? 0 : restingPadding.paddingLeft, {
-      duration: ANIMATION_DURATION_MS,
-    }),
-    paddingRight: withTiming(isKeyboardOpen.get() ? 0 : restingPadding.paddingRight, {
-      duration: ANIMATION_DURATION_MS,
-    }),
-    paddingBottom: withTiming(isKeyboardOpen.get() ? 0 : restingPadding.paddingBottom, {
-      duration: ANIMATION_DURATION_MS,
-    }),
-  }));
+  const containerStyle = useAnimatedStyle(() => {
+    const padding = isKeyboardOpen.get() ? keyboardPadding : restingPadding;
+
+    return {
+      paddingLeft: withTiming(padding.paddingLeft, { duration: ANIMATION_DURATION_MS }),
+      paddingRight: withTiming(padding.paddingRight, { duration: ANIMATION_DURATION_MS }),
+      paddingBottom: withTiming(padding.paddingBottom, { duration: ANIMATION_DURATION_MS }),
+    };
+  });
 
   const buttonStyle = useAnimatedStyle(() => ({
     borderRadius: withTiming(isKeyboardOpen.get() ? 0 : BUTTON_RADIUS, {
@@ -58,16 +59,18 @@ export function KeyboardAdaptiveButton({
   return (
     <KeyboardStickyView enabled={isSticky}>
       <Animated.View style={containerStyle}>
-        {/* 키보드가 열리면 바깥 여백이 0이 되어 버튼 높이만 키보드 위를 덮는다. 바깥 여백은 애니메이션 중 매 프레임 바뀌므로 버튼만 잰다 */}
-        <Animated.View
-          style={buttonStyle}
-          className="overflow-hidden"
-          onLayout={(event) => reportFooterHeight?.(event.nativeEvent.layout.height)}
-        >
-          <Button {...buttonProps} className="rounded-none">
-            {children}
-          </Button>
-        </Animated.View>
+        <ReadableContent>
+          {/* 키보드가 열리면 바깥 여백이 0이 되어 버튼 높이만 키보드 위를 덮는다. 바깥 여백은 애니메이션 중 매 프레임 바뀌므로 버튼만 잰다 */}
+          <Animated.View
+            style={buttonStyle}
+            className="overflow-hidden"
+            onLayout={(event) => reportFooterHeight?.(event.nativeEvent.layout.height)}
+          >
+            <Button {...buttonProps} className="rounded-none">
+              {children}
+            </Button>
+          </Animated.View>
+        </ReadableContent>
       </Animated.View>
     </KeyboardStickyView>
   );

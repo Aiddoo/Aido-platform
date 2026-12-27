@@ -54,30 +54,30 @@ export default function FriendAddScreen() {
 
   return (
     <Box className="flex-1 bg-background">
-      <ReadableContent flex={1}>
-        <FormScrollView
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16 }}
-          bounces={false}
-          alwaysBounceVertical={false}
-          overScrollMode="never"
-          footer={
-            <FormState
-              control={form.control}
-              render={({ isSubmitting, isSubmitSuccessful, isValid }) => (
-                <KeyboardAdaptiveButton
-                  onPress={handleSendPress}
-                  isDisabled={!isValid}
-                  // 보내면 화면이 내려가는 동안에도 같은 태그가 남는다. 그동안 다시 보내지 않는다
-                  isLoading={isSubmitting || isSubmitSuccessful}
-                  testID="friend-tag-submit"
-                >
-                  {t('add.submit')}
-                </KeyboardAdaptiveButton>
-              )}
-            />
-          }
-        >
-          <StyledSafeAreaView edges={['left', 'right']}>
+      <FormScrollView
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16 }}
+        bounces={false}
+        alwaysBounceVertical={false}
+        overScrollMode="never"
+        footer={
+          <FormState
+            control={form.control}
+            render={({ isSubmitting, isSubmitSuccessful, isValid }) => (
+              <KeyboardAdaptiveButton
+                onPress={handleSendPress}
+                isDisabled={!isValid}
+                // 보내면 화면이 내려가는 동안에도 같은 태그가 남는다. 그동안 다시 보내지 않는다
+                isLoading={isSubmitting || isSubmitSuccessful}
+                testID="friend-tag-submit"
+              >
+                {t('add.submit')}
+              </KeyboardAdaptiveButton>
+            )}
+          />
+        }
+      >
+        <StyledSafeAreaView edges={['left', 'right']}>
+          <ReadableContent>
             <H3>{t('add.title')}</H3>
 
             <Spacing size={4} />
@@ -123,9 +123,9 @@ export default function FriendAddScreen() {
                 />
               )}
             />
-          </StyledSafeAreaView>
-        </FormScrollView>
-      </ReadableContent>
+          </ReadableContent>
+        </StyledSafeAreaView>
+      </FormScrollView>
     </Box>
   );
 }

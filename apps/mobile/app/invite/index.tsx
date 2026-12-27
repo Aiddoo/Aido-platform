@@ -71,29 +71,29 @@ export default function InviteCodeEntryScreen() {
 
   return (
     <Box flex={1} className="bg-background">
-      <ReadableContent flex={1}>
-        <FormScrollView
-          contentInsetAdjustmentBehavior="automatic"
-          footer={
-            <FormState
-              control={form.control}
-              render={({ errors, isSubmitting, isSubmitSuccessful, isValid }) => (
-                <KeyboardAdaptiveButton
-                  testID="invite-code-submit"
-                  onPress={handleConfirmPress}
-                  isDisabled={!isValid}
-                  // 확인하면 초대 카드로 바뀌는 동안에도 같은 코드가 남는다. 그동안 다시 확인하지 않는다
-                  isLoading={isSubmitting || isSubmitSuccessful}
-                >
-                  {errors.inviteCode?.type === INVITE_CODE_SERVER_ERROR_TYPE
-                    ? t('codeEntry.retry')
-                    : t('codeEntry.submit')}
-                </KeyboardAdaptiveButton>
-              )}
-            />
-          }
-        >
-          <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
+      <FormScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        footer={
+          <FormState
+            control={form.control}
+            render={({ errors, isSubmitting, isSubmitSuccessful, isValid }) => (
+              <KeyboardAdaptiveButton
+                testID="invite-code-submit"
+                onPress={handleConfirmPress}
+                isDisabled={!isValid}
+                // 확인하면 초대 카드로 바뀌는 동안에도 같은 코드가 남는다. 그동안 다시 확인하지 않는다
+                isLoading={isSubmitting || isSubmitSuccessful}
+              >
+                {errors.inviteCode?.type === INVITE_CODE_SERVER_ERROR_TYPE
+                  ? t('codeEntry.retry')
+                  : t('codeEntry.submit')}
+              </KeyboardAdaptiveButton>
+            )}
+          />
+        }
+      >
+        <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
+          <ReadableContent>
             <Box className="px-6 pt-5">
               <H3>{t('codeEntry.headline')}</H3>
 
@@ -136,9 +136,9 @@ export default function InviteCodeEntryScreen() {
                 )}
               />
             </Box>
-          </StyledSafeAreaView>
-        </FormScrollView>
-      </ReadableContent>
+          </ReadableContent>
+        </StyledSafeAreaView>
+      </FormScrollView>
     </Box>
   );
 }
