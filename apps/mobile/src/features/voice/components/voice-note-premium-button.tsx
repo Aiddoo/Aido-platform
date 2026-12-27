@@ -1,4 +1,5 @@
 import { useInlinePremiumGate } from '@src/features/billing/subscription/hooks/use-inline-premium-gate';
+import { useIsConfirmingPremium } from '@src/features/billing/subscription/hooks/use-is-confirming-premium';
 import { getPremiumGateAnalyticsFeature } from '@src/features/billing/subscription/utils/subscription-analytics';
 import { useTrack } from '@src/shared/analytics';
 import { useTranslation } from '@src/shared/i18n';
@@ -10,6 +11,7 @@ export function VoiceNotePremiumButton() {
   const { t } = useTranslation('voiceNote');
   const router = useRouter();
   const { trackEvent } = useTrack();
+  const isConfirmingPremium = useIsConfirmingPremium();
 
   const openPaywall = useInlinePremiumGate('VOICE_NOTE', {
     surface: 'voice_note',
@@ -23,7 +25,7 @@ export function VoiceNotePremiumButton() {
   });
 
   return (
-    <Button onPress={openPaywall} testID="voice-note-premium">
+    <Button isLoading={isConfirmingPremium} onPress={openPaywall} testID="voice-note-premium">
       {t('digest.viewPremium')}
     </Button>
   );
