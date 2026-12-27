@@ -153,7 +153,8 @@ function SubTodoRowAdd({ onPress }: { onPress: () => void }) {
             <PlusIcon
               width={fontScaledSize(PLUS_ICON_SIZE)}
               height={fontScaledSize(PLUS_ICON_SIZE)}
-              colorClassName="text-foreground"
+              colorClassName="text-muted"
+              faceColorClassName="text-default"
             />
           </Box>
         }
