@@ -201,6 +201,7 @@ export class EstablishFriendshipUseCase {
     }
     await notifyFirstFriendMilestone.execute({
       userIds: [requesterId.value, targetUserId.value],
+      followMutualRecipientId: shouldNotifyFriends ? targetUserId.value : null,
     });
   }
 

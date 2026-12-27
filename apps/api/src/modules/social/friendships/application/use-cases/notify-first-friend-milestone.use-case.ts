@@ -5,6 +5,8 @@ import type { FriendshipRepositoryPort } from "../ports/friendship.repository.po
 
 export interface NotifyFirstFriendMilestoneCommand {
   readonly userIds: readonly string[];
+  /** 같은 일로 친구 성립 알림을 받는 사람. 콕 인사를 권하는 같은 문구가 두 번 가지 않게 뺀다 */
+  readonly followMutualRecipientId: string | null;
 }
 
 export interface NotifyFirstFriendMilestoneDependencies {
@@ -22,7 +24,10 @@ export class NotifyFirstFriendMilestoneUseCase {
 
   async execute(command: NotifyFirstFriendMilestoneCommand): Promise<void> {
     const { friendshipRepository, notifier } = this.#dependencies;
-    for (const userId of command.userIds.map((value) => UserId.reconstitute(value))) {
+    const recipientIds = command.userIds.filter(
+      (userId) => userId !== command.followMutualRecipientId,
+    );
+    for (const userId of recipientIds.map((value) => UserId.reconstitute(value))) {
       const friendCount = await friendshipRepository.countMutualFriends(userId);
       if (friendCount === 1) {
         await notifier.notifyFirstFriendMilestone({ userId });

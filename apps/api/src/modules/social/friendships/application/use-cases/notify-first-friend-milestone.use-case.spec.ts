@@ -31,6 +31,28 @@ describe("NotifyFirstFriendMilestoneUseCase — 첫 친구 마일스톤", () => 
     // When
     await useCase.execute({
       userIds: [FRIENDSHIP_FIXTURE_USER_ID, FRIENDSHIP_FIXTURE_FRIEND_ID],
+      followMutualRecipientId: null,
+    });
+
+    // Then
+    expect(notifier.milestones).toEqual([{ userId: FRIENDSHIP_FIXTURE_USER_ID }]);
+  });
+
+  it("같은 일로 친구 성립 알림을 받는 사람에게는 첫 친구 알림을 보내지 않는다", async () => {
+    // Given
+    const friendshipRepository = new InMemoryFriendshipRepository(
+      createMutualFriendshipFixtures({
+        userId: FRIENDSHIP_FIXTURE_USER_ID,
+        friendId: FRIENDSHIP_FIXTURE_FRIEND_ID,
+      }),
+    );
+    const notifier = new RecordingFriendshipNotifier();
+    const useCase = new NotifyFirstFriendMilestoneUseCase({ friendshipRepository, notifier });
+
+    // When
+    await useCase.execute({
+      userIds: [FRIENDSHIP_FIXTURE_USER_ID, FRIENDSHIP_FIXTURE_FRIEND_ID],
+      followMutualRecipientId: FRIENDSHIP_FIXTURE_FRIEND_ID,
     });
 
     // Then
@@ -50,7 +72,10 @@ describe("NotifyFirstFriendMilestoneUseCase — 첫 친구 마일스톤", () => 
     });
 
     // When
-    const result = useCase.execute({ userIds: [FRIENDSHIP_FIXTURE_USER_ID] });
+    const result = useCase.execute({
+      userIds: [FRIENDSHIP_FIXTURE_USER_ID],
+      followMutualRecipientId: null,
+    });
 
     // Then
     await expect(result).rejects.toThrow(TypeError);
