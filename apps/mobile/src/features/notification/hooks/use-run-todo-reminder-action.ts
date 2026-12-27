@@ -64,6 +64,10 @@ export function useRunTodoReminderAction(): (request: TodoReminderActionRequest)
     if (!(await waitUntilOnline(TODO_REMINDER_RECONNECT_WAIT_MS))) {
       return { outcome: 'failed', notice: 'network' };
     }
+    // 연결을 기다리는 사이 로그아웃했거나 계정이 바뀌었으면 다음 계정으로 상세도 받지 않는다
+    if (!isSameSession()) {
+      return { outcome: 'failed', notice: null };
+    }
     // 다른 기기에서 끝냈을 수 있어 캐시가 아닌 서버 값으로 정한다. 방금 연 할 일 화면과 같은 조회라 요청은 하나다
     const details = await withTimeout(
       () => fetchFreshTodoDetails(queryClient, getTodoDetailsQueryOptions(todoId)),
@@ -80,7 +84,7 @@ export function useRunTodoReminderAction(): (request: TodoReminderActionRequest)
     if (typeof details === 'string') {
       return { outcome: 'failed', notice: details };
     }
-    // 상세를 기다리는 사이 로그아웃했거나 계정이 바뀌었으면 다음 계정으로 완료를 보내지 않는다. 결과는 부르는 쪽이 버린다
+    // 상세를 받는 사이 바뀌었어도 다음 계정으로 완료를 보내지 않는다. 결과는 부르는 쪽이 버린다
     if (!isSameSession()) {
       return { outcome: 'failed', notice: null };
     }
