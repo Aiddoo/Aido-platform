@@ -19,6 +19,7 @@ export {
 export { TodoViewCacheInvalidatorPort } from "./application/ports/todo-view-cache-invalidator.port.js";
 export type {
   FriendTodoReadModel,
+  TodoPreferencesReadModel,
   TodoReadModel,
 } from "./application/read-models/todo.read-model.js";
 // notes·voice·ai가 할 일을 만들 때 planning과 같은 잠금을 한 번에 잡는다

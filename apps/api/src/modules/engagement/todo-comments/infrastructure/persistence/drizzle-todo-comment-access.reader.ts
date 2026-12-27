@@ -63,6 +63,7 @@ export class DrizzleTodoCommentAccessReader implements TodoCommentAccessReaderPo
       .limit(1);
     return {
       todo,
+      ownerPreferences: isOwner ? details.preferences : null,
       owner: requireRecord(owner),
       viewCount: details.viewCount,
       commentCount: todo.commentCount,

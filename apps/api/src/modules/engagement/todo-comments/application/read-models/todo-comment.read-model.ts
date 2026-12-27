@@ -1,4 +1,7 @@
-import type { FriendTodoReadModel } from "#api/modules/planning/todos/planning-todos.public";
+import type {
+  FriendTodoReadModel,
+  TodoPreferencesReadModel,
+} from "#api/modules/planning/todos/planning-todos.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
@@ -153,6 +156,8 @@ interface TodoDetailsOwnerReadModel {
 
 export interface TodoDetailsReadModel {
   readonly todo: FriendTodoReadModel;
+  /** 주인에게만 준다. 친구가 보면 null */
+  readonly ownerPreferences: TodoPreferencesReadModel | null;
   readonly owner: TodoDetailsOwnerReadModel;
   readonly viewCount: number;
   readonly commentCount: number;

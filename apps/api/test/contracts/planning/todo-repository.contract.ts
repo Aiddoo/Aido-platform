@@ -82,6 +82,8 @@ async function occurrencePlans(
             userId: TODO_FIXTURE_USER_ID,
             categoryId: context.categoryId,
             title: "물 마시기",
+            priority: "NONE",
+            reminderMinutes: null,
             visibility: "PUBLIC",
             startDate: Temporal.PlainDate.from(date),
             endDate: null,

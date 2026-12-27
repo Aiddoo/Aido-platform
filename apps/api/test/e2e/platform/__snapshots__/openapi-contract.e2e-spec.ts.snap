@@ -24638,7 +24638,7 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
           "type": "object",
         },
         "todo": {
-          "description": "댓글 화면에 표시할 할 일",
+          "description": "댓글 화면에 표시할 할 일. priority·reminderMinutes는 주인에게만 준다",
           "example": {
             "category": {
               "color": "#FFB3B3",
@@ -24842,12 +24842,37 @@ exports[`OpenAPI 계약 (e2e) > OpenAPI 문서가 스냅샷과 일치한다 (클
               },
               "type": "array",
             },
+            "priority": {
+              "description": "개인 우선순위 (NONE, HIGH, MEDIUM, LOW)",
+              "enum": [
+                "NONE",
+                "HIGH",
+                "MEDIUM",
+                "LOW",
+              ],
+              "type": "string",
+            },
             "recurrenceGroupId": {
               "description": "반복 생성 그룹 ID (null이면 단일 생성)",
               "type": [
                 "string",
                 "null",
               ],
+            },
+            "reminderMinutes": {
+              "description": "시작 전 분 단위 알림. 생략은 유지, null은 기본값, 빈 배열은 끄기",
+              "example": [
+                30,
+                5,
+              ],
+              "items": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer",
+              },
+              "maxItems": 2,
+              "nullable": true,
+              "type": "array",
             },
             "scheduledLocalTime": {
               "description": "사용자가 고른 벽시계 시각 (HH:mm). 어디서든 이 시각으로 보여 준다. 종일 일정은 null, 구버전 서버 응답에는 키가 없다",

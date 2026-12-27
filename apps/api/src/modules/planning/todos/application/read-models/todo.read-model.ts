@@ -43,6 +43,12 @@ export interface FriendTodoReadModel {
   readonly updatedAt: string;
 }
 
+/** 주인만 보는 개인 설정 */
+export interface TodoPreferencesReadModel {
+  readonly priority: TodoPriority;
+  readonly reminderMinutes: number[] | null;
+}
+
 /** 주인이 보는 할 일. 반복 회차면 규칙과 원래 회차 날짜를 함께 담는다. */
 export interface TodoReadModel extends FriendTodoReadModel {
   readonly priority?: TodoPriority;
