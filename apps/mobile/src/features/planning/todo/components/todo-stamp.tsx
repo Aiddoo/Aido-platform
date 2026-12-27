@@ -22,8 +22,8 @@ import Animated, {
 import { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { TODO_STAMP_SIZE_PT } from '../constants/todo-row.constants';
 import { TODO_PRIORITY_STYLE } from '../utils/todo-priority.view-model';
-import { TODO_STAMP_SIZE_PT } from '../utils/todo-row.geometry';
 
 /** 100×100 도장 안의 체크 */
 const CHECK = { d: 'M31 51.5 44.5 65 70 37.5', width: 10.5 } as const;

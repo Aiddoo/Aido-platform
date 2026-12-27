@@ -1,0 +1,15 @@
+appId: ${MAESTRO_APP_ID}
+name: 알림을 받을지 묻는 화면이 떠 있으면 닫고, 없으면 지나간다
+# iOS 시뮬레이터는 알림 권한을 미리 줄 수 없어 새 계정에 한 번 뜬다
+---
+- extendedWaitUntil:
+    visible:
+      id: ${output.ids.notification.onboardingScreen}
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: ${output.ids.notification.onboardingScreen}
+    commands:
+      - tapOn: ${output.labels.header.close}

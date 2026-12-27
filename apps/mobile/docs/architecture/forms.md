@@ -78,7 +78,7 @@ const form = useForm({
 RHF 7.92의 `Controller`·`Watch`·`FormState` 컴포넌트로 이어 값이 바뀌면 그 조각만 다시 그린다.
 
 - 칸 하나는 `Controller`다. `render`에서 입력 부품에 `field.value`·`field.onChange`·칸 오류 문구를 넘기고 `field.ref`를 넘겨 검증 실패 칸에 포커스한다.
-- 여러 칸에서 읽기만 하는 조각은 `<Watch control={form.control} name={[…]} render={…} />`, 제출 중·유효·오류에 달린 조각(버튼)은 `<FormState control={form.control} render={…} />`다. `Watch`의 `names`와 `FormStateSubscribe`는 deprecated라 `name`과 `FormState`를 쓴다.
+- 여러 칸에서 읽기만 하는 조각은 `<Watch control={form.control} name={[…]} render={…} />`, 제출 중·유효·오류에 달린 조각(버튼)은 `<FormState control={form.control} render={…} />`다. 여러 칸을 보되 일부만 그리면 `compute`로 고른다. 고른 값이 같으면 다시 그리지 않아 제목을 칠 때 칩 줄이 멈춰 있다. `Watch`의 `names`와 `FormStateSubscribe`는 deprecated라 `name`과 `FormState`를 쓴다.
 - 화면 몸체에서 `form.watch()`를 부르거나 `form.formState`를 읽지 않는다. 몸체가 구독하면 글자를 칠 때마다 화면 전체가 다시 그려진다.
 - 단계 전체가 그 값에 달리면 지역 단계 컴포넌트에서 `useController`·`useWatch`·`useFormState({ name })`를 쓴다.
 - 렌더 중 `getValues()`는 React Compiler가 캐시해 갱신되지 않으므로 핸들러에서만 쓴다.

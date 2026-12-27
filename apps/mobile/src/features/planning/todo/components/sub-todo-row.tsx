@@ -11,10 +11,10 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useIsActive, useReorderableDrag } from 'react-native-reorderable-list';
 
+import { SUB_TODO_THREAD, TODO_STAMP_SIZE_PT } from '../constants/todo-row.constants';
 import { type SubTodo, SubTodoPolicy } from '../domains/sub-todo.model';
 import type { Todo } from '../domains/todo.model';
 import { useToggleSubTodoMutationOptions } from '../queries/sub-todo.mutations';
-import { SUB_TODO_THREAD, TODO_STAMP_SIZE_PT } from '../utils/todo-row.geometry';
 import { TODO_ROW_ACCESSIBILITY_ACTION, TodoRow } from './todo-row';
 import { TodoStamp } from './todo-stamp';
 

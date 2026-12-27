@@ -301,6 +301,48 @@ describe('TodoPolicy', () => {
     });
   });
 
+  describe('isReminderSilent', () => {
+    const TIMED = { isAllDay: false, localTime: '09:00', reminderMinutes: [10] };
+
+    it.each([
+      { title: '알림이 켜져 있으면 울린다', overrides: {}, isPushOff: false, expected: false },
+      { title: '앱 알림을 껐으면 울리지 않는다', overrides: {}, isPushOff: true, expected: true },
+      {
+        title: '이 할 일의 알림을 껐으면 울리지 않는다',
+        overrides: { reminderMinutes: [] },
+        isPushOff: false,
+        expected: true,
+      },
+      {
+        title: '벽시계 칸이 빈 시간 행도 앱 알림을 껐으면 울리지 않는다',
+        overrides: { localTime: null, scheduledAt: toInstant('2026-12-31T00:00:00Z') },
+        isPushOff: true,
+        expected: true,
+      },
+      {
+        title: '종일은 울릴 것이 없어 알리지 않는다',
+        overrides: { isAllDay: true, localTime: null },
+        isPushOff: true,
+        expected: false,
+      },
+      {
+        title: '끝낸 일은 알리지 않는다',
+        overrides: { completed: true },
+        isPushOff: true,
+        expected: false,
+      },
+    ])('$title', ({ overrides, isPushOff, expected }) => {
+      // Given
+      const todo = createParentTodo({ ...TIMED, ...overrides });
+
+      // When
+      const result = TodoPolicy.isReminderSilent(todo, isPushOff);
+
+      // Then
+      expect(result).toBe(expected);
+    });
+  });
+
   describe('isOptimisticTodo', () => {
     it.each([
       { title: 'id가 음수이면 서버 응답 전의 임시 행이다', id: -1, expected: true },

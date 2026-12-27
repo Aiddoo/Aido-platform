@@ -1,6 +1,7 @@
 import { TODO_BATCH_LIMITS, TODO_LIMITS } from '@aido/api/vocabulary';
-import { splitTodoTitleLines } from '@src/features/planning/todo/domains/todo.model';
 import { truncateGraphemes } from '@src/shared/domains/text-limit.model';
+
+import { splitTodoTitleLines } from './todo.model';
 
 export interface PastedTodoTitles {
   /** 줄마다 하나씩 만들 할 일 제목. 한 번에 만들 수 있는 수까지만 담는다 */

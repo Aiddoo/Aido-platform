@@ -1,8 +1,8 @@
 import { createTodoFormValues } from '@src/features/planning/todo/__tests__/todo.fixtures';
+import type { TitleSchedule } from '@src/features/planning/todo/domains/title-schedule.model';
 import { createDateKey } from '@src/testing/date-key';
 import { range } from 'es-toolkit';
 
-import type { TitleSchedule } from '../domains/title-schedule.model';
 import type { TodoCreateFormValues } from '../schemas/todo-create-form.schema';
 import {
   toChosenTodoCreateFormValues,

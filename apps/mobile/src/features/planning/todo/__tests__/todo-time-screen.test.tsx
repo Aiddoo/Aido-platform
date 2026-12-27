@@ -69,9 +69,7 @@ describe('TodoTimeSheetRoute', () => {
       ok({ message: '저장', todo: { ...WORKOUT, reminderMinutes: [] } }),
     );
     // When
-    await fireEvent.press(screen.getByLabelText(/^미리 알림,/));
     await fireEvent.press(screen.getByText('알림 모두 끄기'));
-    await fireEvent.press(screen.getByText('확인'));
     expect(screen.getByText('알림 끔')).toBeOnTheScreen();
     await fireEvent.press(screen.getByText('확인'));
     // Then
@@ -89,10 +87,10 @@ describe('TodoTimeSheetRoute', () => {
   it('알림 편집을 닫으면 변경을 버리고 할 일 시간으로 돌아간다', async () => {
     // Given
     const { httpClient } = await renderTodoTime();
-    await fireEvent.press(screen.getByLabelText(/^미리 알림,/));
-    await fireEvent.press(screen.getByText('알림 모두 끄기'));
+    await fireEvent.press(screen.getByText('직접 고르기'));
+    await fireEvent.press(await screen.findByLabelText(/5:00.*알림 삭제$/));
     // When
-    await fireEvent.press(screen.getByLabelText('닫기'));
+    await fireEvent.press(screen.getByLabelText('이전'));
     await fireEvent.press(screen.getByText('확인'));
     // Then
     await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));

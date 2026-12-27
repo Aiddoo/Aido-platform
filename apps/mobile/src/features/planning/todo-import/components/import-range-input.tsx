@@ -1,7 +1,6 @@
 import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
 import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
-import { DatePickerCalendar } from '@src/features/planning/todo/components/todo-date-picker';
-import { useDatePicker } from '@src/features/planning/todo/hooks/use-date-picker';
+import { DatePickerCalendar } from '@src/features/planning/todo/components/date-picker-calendar';
 import type { DateKey } from '@src/shared/date/date-key';
 import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -101,21 +100,10 @@ interface ImportDateSheetProps {
 
 // 날을 누르면 확인 없이 바로 고른다. 무료 플랜이면 고를 수 없는 날이 왜 막혔는지 아래에 적는다
 function ImportDateSheet({ title, value, onChange, minimum, maximum }: ImportDateSheetProps) {
-  const picker = useDatePicker({ initialDateKey: value });
-
   return (
     <VStack gap={16}>
       <H4>{title}</H4>
-      <DatePickerCalendar
-        displayMonthKey={picker.displayMonthKey}
-        weeks={picker.weeks}
-        selectedDateKey={picker.selectedDateKey}
-        onPreviousMonth={picker.goToPreviousMonth}
-        onNextMonth={picker.goToNextMonth}
-        onSelect={onChange}
-        minimumDateKey={minimum}
-        maximumDateKey={maximum ?? undefined}
-      />
+      <DatePickerCalendar value={value} onChange={onChange} minimum={minimum} maximum={maximum} />
       <ImportFreePlanNotice />
     </VStack>
   );

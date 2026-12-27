@@ -8,6 +8,7 @@ import {
   Checkbox,
   ChecklistIcon,
   FlagFilledIcon,
+  getFirstLineInset,
   getTextMetrics,
   getTouchTargetInset,
   HStack,
@@ -23,17 +24,16 @@ import { cn } from '@src/shared/utils/cn';
 import { PressableFeedback, Skeleton } from 'heroui-native';
 import type { ComponentProps, ReactNode } from 'react';
 
+import {
+  TODO_FIRST_LINE_HEIGHT_PT,
+  TODO_STAMP_GAP_PT,
+  TODO_STAMP_SIZE_PT,
+} from '../constants/todo-row.constants';
 import { SubTodoPolicy } from '../domains/sub-todo.model';
 import type { TodoRepeat } from '../domains/todo-repeat.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { TODO_PRIORITY_STYLE } from '../utils/todo-priority.view-model';
 import { formatRepeatRuleLabel } from '../utils/todo-repeat-summary.view-model';
-import {
-  getFirstLineInset,
-  TODO_FIRST_LINE_HEIGHT_PT,
-  TODO_STAMP_GAP_PT,
-  TODO_STAMP_SIZE_PT,
-} from '../utils/todo-row.geometry';
 import { getScheduleSpokenLabel } from '../utils/todo-row.view-model';
 import { TodoRowHighlight } from './todo-row-highlight';
 import { TodoStamp } from './todo-stamp';

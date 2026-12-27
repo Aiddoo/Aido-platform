@@ -5,10 +5,10 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { NestedReorderableList } from 'react-native-reorderable-list';
 
+import { LIFTED_ROW_ANIMATIONS } from '../constants/todo-row.constants';
 import { SubTodoPolicy } from '../domains/sub-todo.model';
 import type { Todo } from '../domains/todo.model';
 import { useReorderSubTodosMutationOptions } from '../queries/sub-todo.mutations';
-import { LIFTED_ROW_ANIMATIONS } from '../utils/todo-row.geometry';
 import { SubTodoRow } from './sub-todo-row';
 
 interface SubTodosProps {

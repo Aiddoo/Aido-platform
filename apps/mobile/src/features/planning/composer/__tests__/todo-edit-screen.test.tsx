@@ -1,4 +1,5 @@
 import '@src/shared/i18n/init';
+import { TODO_LIMITS } from '@aido/api/vocabulary';
 import { fail, ok } from '@src/core/errors/result';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { createPreferenceDto } from '@src/features/identity/preference/__tests__/preference.fixtures';
@@ -25,7 +26,8 @@ import { layoutSheetRoute } from '@src/testing/layout';
 import { pressTwiceInSameFrame } from '@src/testing/press';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { TextInput } from 'react-native';
 
 import TodoEditSheetRoute from '../../../../../app/(app)/todo/[todoId]/edit';
 
@@ -222,6 +224,54 @@ describe('TodoEditSheetRoute', () => {
     // Then
     expect(httpClient.patch).not.toHaveBeenCalled();
     expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('물 두 잔 마시기');
+  });
+
+  it.each([
+    { path: '취소하면 제목 칸으로 커서가 돌아온다', answer: '뒤로 가기', expected: PLACEHOLDER },
+    { path: '고르면 커서를 돌리지 않는다', answer: '이 할 일', expected: undefined },
+  ])('반복 범위를 묻다 $path', async ({ answer, expected }) => {
+    // Given
+    await renderEditRoute(
+      createParentTodo({
+        id: 5,
+        title: '물 마시기',
+        startDate: TODAY,
+        isAllDay: true,
+        ...DAILY_SERIES,
+      }),
+    );
+    await editTitle('물 두 잔 마시기');
+    await save();
+    const answerButton = await screen.findByRole('button', { name: answer });
+    const focus = jest.spyOn(TextInput.prototype, 'focus');
+    focus.mockClear();
+
+    // When
+    await userEvent.press(answerButton);
+    await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+    // Then
+    expect(focus.mock.contexts.at(-1)?.props.placeholder).toBe(expected);
+  });
+
+  it('제목이 200자를 넘으면 자르지 않고 알리며, 저장과 완료 키가 보내지도 닫지도 않는다', async () => {
+    // Given
+    const { httpClient } = await renderEditRoute(
+      createParentTodo({ id: 5, title: '장보기', startDate: TODAY, isAllDay: true }),
+    );
+    const tooLong = '가'.repeat(TODO_LIMITS.TITLE_MAX_LENGTH + 1);
+
+    // When
+    await editTitle(tooLong);
+    await fireEvent(screen.getByPlaceholderText(PLACEHOLDER), 'submitEditing');
+    await act(() => jest.advanceTimersByTimeAsync(1_000));
+
+    // Then
+    expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue(tooLong);
+    expect(screen.getByText('제목은 200자 이내로 입력해주세요')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '저장하기' })).toBeDisabled();
+    expect(httpClient.patch).not.toHaveBeenCalled();
+    expect(router.back).not.toHaveBeenCalled();
   });
 
   it('반복 할 일의 날짜만 옮기면 범위를 묻지 않고 이 할 일만 옮긴다', async () => {

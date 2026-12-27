@@ -1,63 +1,65 @@
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, CloseIcon, getTouchTargetInset, HStack, Text } from '@src/shared/ui';
-import { CloseButton, PressableFeedback } from 'heroui-native';
+import { ArrowLeftIcon, Box, CloseIcon, HStack, IconButton, Text } from '@src/shared/ui';
+import { PressableFeedback } from 'heroui-native';
 
-/** 확인 글자 줄(가장 작은 글꼴 단계에서 b2가 바뀌는 b4의 줄 20). 아래 내용과는 20 이상 떨어져 있다 */
-const CONFIRM_LINE_HEIGHT = 20;
-const CONFIRM_HIT_SLOP = {
-  top: getTouchTargetInset(CONFIRM_LINE_HEIGHT),
-  bottom: getTouchTargetInset(CONFIRM_LINE_HEIGHT),
-  left: 8,
-  right: 8,
-};
-
-interface PickerTitleBarProps {
+interface PickerTitleProps {
   title: string;
   onCancel: () => void;
-  onConfirm: () => void;
-  isConfirmDisabled?: boolean;
+  /** 한 단계 들어온 고르기. 닫지 않고 앞 단계로 돌아가므로 화살표를 그린다 */
+  isNested?: boolean;
 }
 
+/** 누르면 바로 정해지는 고르기는 확인이 없다 */
+type PickerConfirmProps =
+  | { onConfirm: () => void; isConfirmDisabled?: boolean }
+  | { onConfirm?: undefined; isConfirmDisabled?: undefined };
+
+type PickerTitleBarProps = PickerTitleProps & PickerConfirmProps;
+
+/** 고르기 시트의 머리. 왼쪽은 고르지 않고 나가기, 오른쪽은 고른 값 정하기다 */
 export function PickerTitleBar({
   title,
   onCancel,
   onConfirm,
   isConfirmDisabled = false,
+  isNested = false,
 }: PickerTitleBarProps) {
   const fontScaledSize = useFontScaledSize();
   const { t } = useTranslation('common');
+  const LeaveIcon = isNested ? ArrowLeftIcon : CloseIcon;
 
   return (
-    <HStack className="items-center px-4">
+    <HStack align="center">
       <Box className="flex-1 items-start">
-        <CloseButton
-          variant="ghost"
-          className="size-5"
-          hitSlop={12}
-          aria-label={t('actions.close')}
+        <IconButton
+          accessibilityLabel={t(isNested ? 'actions.back' : 'actions.close')}
+          icon={
+            <LeaveIcon
+              width={fontScaledSize(20)}
+              height={fontScaledSize(20)}
+              colorClassName="text-foreground"
+            />
+          }
           onPress={onCancel}
-        >
-          <CloseIcon
-            width={fontScaledSize(20)}
-            height={fontScaledSize(20)}
-            colorClassName="text-gray-8"
-          />
-        </CloseButton>
+        />
       </Box>
-      <Text size="b2" weight="semibold">
+      <Text size="b1" weight="bold" accessibilityRole="header">
         {title}
       </Text>
       <Box className="flex-1 items-end">
-        <PressableFeedback
-          onPress={onConfirm}
-          isDisabled={isConfirmDisabled}
-          hitSlop={CONFIRM_HIT_SLOP}
-        >
-          <Text size="b2" color={isConfirmDisabled ? 'muted' : 'accent'}>
-            {t('actions.confirm')}
-          </Text>
-        </PressableFeedback>
+        {onConfirm != null && (
+          <PressableFeedback
+            accessibilityRole="button"
+            onPress={onConfirm}
+            isDisabled={isConfirmDisabled}
+            className="min-h-11 min-w-11 items-center justify-center px-2"
+          >
+            <Text size="b2" weight="bold" color={isConfirmDisabled ? 'muted' : 'accent'}>
+              {t('actions.confirm')}
+            </Text>
+          </PressableFeedback>
+        )}
       </Box>
     </HStack>
   );

@@ -1,18 +1,28 @@
 import { TODO_ITEM_LIMITS } from '@aido/api/vocabulary';
+import { TodoStamp } from '@src/features/planning/todo/components/todo-stamp';
+import {
+  TODO_FIRST_LINE_HEIGHT_PT,
+  TODO_STAMP_GAP_PT,
+  TODO_STAMP_SIZE_PT,
+} from '@src/features/planning/todo/constants/todo-row.constants';
 import {
   createSubTodoTitles,
   hasSubTodoRoom,
 } from '@src/features/planning/todo/domains/sub-todo.model';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
+import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import {
   Box,
   CloseIcon,
+  getFirstLineInset,
+  getTextMetrics,
   HStack,
   IconButton,
   PlusIcon,
   Text,
   TextArea,
+  ThreadLine,
   VStack,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
@@ -21,11 +31,12 @@ import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'reac
 import type { TextInputInstance } from 'react-native';
 
 const LINE_BREAK = /\r?\n/u;
-const ROW_ICON_SIZE = 18;
+const PLUS_ICON_SIZE = 14;
 const REMOVE_ICON_SIZE = 16;
-/** `text-b3`의 줄 높이 */
-const TITLE_LINE_HEIGHT = 21;
-const REMOVE_HIT_SLOP = 12;
+const ROW_HEIGHT_PT = TODO_FIRST_LINE_HEIGHT_PT.sm;
+const STAMP_SIZE_PT = TODO_STAMP_SIZE_PT.sm;
+/** 제목 아래에서 내려와 왼쪽 여백 24 뒤의 도장에 닿는 실. 도장 테두리와 2 겹쳐 틈이 보이지 않는다 */
+const THREAD = { x: 8, toX: 26, y: ROW_HEIGHT_PT / 2 } as const;
 
 export interface SubTodoTitlesInputHandle {
   /** 새 하위 할 일을 쓰는 마지막 칸에 커서를 둔다 */
@@ -37,7 +48,7 @@ interface SubTodoTitlesInputProps {
   value: readonly string[];
   onChange: (titles: string[]) => void;
   /** "더 보기"에서 골라 처음 보일 때 새 칸에 커서를 둔다. 초안·복제로 채워 열 때는 제목 칸이 먼저다 */
-  isFocusedOnMount: boolean;
+  autoFocus: boolean;
   /** 첫 칸이 빈 채로 지우기를 눌렀다. 작성 창은 제목 칸으로 돌아간다 */
   onLeave: () => void;
 }
@@ -47,12 +58,12 @@ export function SubTodoTitlesInput({
   ref,
   value,
   onChange,
-  isFocusedOnMount,
+  autoFocus,
   onLeave,
 }: SubTodoTitlesInputProps) {
   const { t } = useTranslation('todo');
   const inputsRef = useRef(new Map<number, TextInputInstance>());
-  const pendingFocusIndexRef = useRef<number | null>(isFocusedOnMount ? value.length : null);
+  const pendingFocusIndexRef = useRef<number | null>(autoFocus ? value.length : null);
   // 마지막 빈 칸에 쓰기 시작하면 그 칸이 그대로 하위 할 일이 된다. 칸을 새로 만들지 않아 커서와 키보드가 튀지 않는다
   const rows = hasSubTodoRoom(value.length) ? [...value, ''] : value;
 
@@ -143,9 +154,10 @@ export function SubTodoTitlesInput({
                 inputsRef.current.set(index, input);
               }
             }}
-            title={title}
+            value={title}
             position={index + 1}
             isNewRow={isNewRow}
+            hasMore={index < rows.length - 1}
             onChange={(text) => handleChange(index, text)}
             onSubmit={() => handleSubmit(index)}
             onEmptyBackspace={() => handleEmptyBackspace(index)}
@@ -159,7 +171,7 @@ export function SubTodoTitlesInput({
         );
       })}
       {!hasSubTodoRoom(value.length) && (
-        <Text size="e1" color="muted">
+        <Text size="e1" color="muted" className="py-2 pl-14">
           {t('subTodo.limitReached', { limit: TODO_ITEM_LIMITS.MAX_PER_TODO })}
         </Text>
       )}
@@ -169,10 +181,12 @@ export function SubTodoTitlesInput({
 
 interface SubTodoTitlesInputItemProps {
   ref: Ref<TextInputInstance>;
-  title: string;
+  value: string;
   /** 스크린리더가 읽는 순서(1부터) */
   position: number;
   isNewRow: boolean;
+  /** 아래에 줄이 더 있어 실이 이어 내려간다 */
+  hasMore: boolean;
   onChange: (text: string) => void;
   onSubmit: () => void;
   onEmptyBackspace: () => void;
@@ -181,9 +195,10 @@ interface SubTodoTitlesInputItemProps {
 
 function SubTodoTitlesInputItem({
   ref,
-  title,
+  value,
   position,
   isNewRow,
+  hasMore,
   onChange,
   onSubmit,
   onEmptyBackspace,
@@ -191,67 +206,83 @@ function SubTodoTitlesInputItem({
 }: SubTodoTitlesInputItemProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
+  const { fontScale } = useFontScale();
   const [isFocused, setIsFocused] = useState(false);
-  const iconSize = fontScaledSize(ROW_ICON_SIZE);
   const canRemove = !isNewRow && isFocused;
 
   return (
-    // 긴 제목이 여러 줄이 돼도 상자는 피드처럼 첫 줄에 맞춘다
-    <HStack gap={10} align="start" className="min-h-9.5 py-2">
-      <Box className="justify-center" style={{ height: fontScaledSize(TITLE_LINE_HEIGHT) }}>
-        {isNewRow ? (
-          <PlusIcon width={iconSize} height={iconSize} colorClassName="text-gray-6" />
-        ) : (
-          <Box
-            className="rounded-md border-[1.5px] border-gray-4"
-            style={{ width: iconSize, height: iconSize }}
-          />
-        )}
-      </Box>
-      <Box flex={1}>
-        <TextArea
-          ref={ref}
-          variant="row"
-          shouldPreserveErrorSpace={false}
-          placeholder={isNewRow ? t('subTodo.addItem') : undefined}
-          accessibilityLabel={
-            isNewRow ? t('subTodo.addItem') : t('subTodo.inputLabel', { position })
-          }
-          value={title}
-          onChange={onChange}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={onSubmit}
-          onKeyPress={({ nativeEvent }) => {
-            // 글자가 남아 있을 때의 지우기는 칸이 처리한다. 이미 빈 칸에서 누른 지우기만 앞 칸으로 간다
-            if (nativeEvent.key === 'Backspace' && title === '') {
-              onEmptyBackspace();
-            }
+    <Box>
+      <ThreadLine.Branch {...THREAD} hasMore={hasMore} />
+      {/* 긴 제목이 여러 줄이 돼도 도장은 피드처럼 첫 줄에 맞춘다 */}
+      <HStack gap={TODO_STAMP_GAP_PT} align="start" className="pl-6">
+        <Box className="justify-center" style={{ height: ROW_HEIGHT_PT }}>
+          {isNewRow ? (
+            <Box
+              className="items-center justify-center rounded-full bg-default"
+              style={{ width: STAMP_SIZE_PT, height: STAMP_SIZE_PT }}
+            >
+              <PlusIcon
+                width={fontScaledSize(PLUS_ICON_SIZE)}
+                height={fontScaledSize(PLUS_ICON_SIZE)}
+                colorClassName="text-muted"
+              />
+            </Box>
+          ) : (
+            <TodoStamp size="sm" isDone={false} />
+          )}
+        </Box>
+        <Box
+          flex={1}
+          style={{
+            paddingVertical: getFirstLineInset(
+              ROW_HEIGHT_PT,
+              getTextMetrics('b3', fontScale).lineHeight,
+            ),
           }}
-          testID={`todo-add-sub-todo-input-${position}`}
-        />
-      </Box>
-      {/* 쓰는 줄에서만 보인다. 자리는 늘 잡아 두어 줄을 옮겨도 글이 다시 접히지 않는다 */}
-      <IconButton
-        icon={
-          <CloseIcon
-            width={fontScaledSize(REMOVE_ICON_SIZE)}
-            height={fontScaledSize(REMOVE_ICON_SIZE)}
-            colorClassName="text-gray-6"
+        >
+          <TextArea
+            ref={ref}
+            variant="row"
+            shouldPreserveErrorSpace={false}
+            placeholder={isNewRow ? t('subTodo.addItem') : undefined}
+            accessibilityLabel={
+              isNewRow ? t('subTodo.addItem') : t('subTodo.inputLabel', { position })
+            }
+            value={value}
+            onChange={onChange}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={onSubmit}
+            onKeyPress={({ nativeEvent }) => {
+              // 글자가 남아 있을 때의 지우기는 칸이 처리한다. 이미 빈 칸에서 누른 지우기만 앞 칸으로 간다
+              if (nativeEvent.key === 'Backspace' && value === '') {
+                onEmptyBackspace();
+              }
+            }}
+            testID={`todo-add-sub-todo-input-${position}`}
           />
-        }
-        accessibilityLabel={t('subTodo.remove', { position })}
-        accessibilityElementsHidden={!canRemove}
-        importantForAccessibility={canRemove ? 'auto' : 'no-hide-descendants'}
-        pointerEvents={canRemove ? 'auto' : 'none'}
-        hitSlop={REMOVE_HIT_SLOP}
-        className={cn('size-5 min-h-0 min-w-0', !canRemove && 'opacity-0')}
-        onPress={onRemove}
-        testID={`todo-add-sub-todo-remove-${position}`}
-      />
-    </HStack>
+        </Box>
+        {/* 쓰는 줄에서만 보인다. 자리는 늘 잡아 두어 줄을 옮겨도 글이 다시 접히지 않는다 */}
+        <IconButton
+          icon={
+            <CloseIcon
+              width={fontScaledSize(REMOVE_ICON_SIZE)}
+              height={fontScaledSize(REMOVE_ICON_SIZE)}
+              colorClassName="text-muted"
+            />
+          }
+          accessibilityLabel={t('subTodo.remove', { position })}
+          accessibilityElementsHidden={!canRemove}
+          importantForAccessibility={canRemove ? 'auto' : 'no-hide-descendants'}
+          pointerEvents={canRemove ? 'auto' : 'none'}
+          className={cn(!canRemove && 'opacity-0')}
+          onPress={onRemove}
+          testID={`todo-add-sub-todo-remove-${position}`}
+        />
+      </HStack>
+    </Box>
   );
 }
 SubTodoTitlesInput.Item = SubTodoTitlesInputItem;

@@ -1,7 +1,11 @@
 import { ErrorCode, HttpStatus, todoBatchLineRejectedErrorDetailsSchema } from '@aido/api/errors';
 import { ApiError, isApiError } from '@src/shared/errors';
 
-import { isTodoSeriesFailure } from './todo-series.error';
+import {
+  findTodoSeriesFailure,
+  isRepeatRuleRejected,
+  isTodoSeriesFailure,
+} from './todo-series.error';
 
 /** 서버는 지운 할 일과 볼 권한이 없는 할 일을 모두 TODO_0801로 답한다 */
 export function isTodoUnavailableError(error: unknown) {
@@ -34,6 +38,28 @@ export function isRecurringCategoryTodoLimitError(error: unknown) {
 /** 반복 할 일 만들기의 거절 중 기능이 직접 안내하는 것. 반복 묶음 오류와 반복 할 일의 카테고리 한도다 */
 export function isRecurringTodoRejection(error: unknown) {
   return isTodoSeriesFailure(error) || isRecurringCategoryTodoLimitError(error);
+}
+
+function isCategoryDeletedError(error: unknown) {
+  return isApiError(error) && error.hasCode(ErrorCode.TODO_CATEGORY_0851);
+}
+
+/** 저장이 거절됐을 때 다시 골라야 하는 칸 */
+export type RejectedTodoField = 'categoryId' | 'repeat';
+
+export function findRejectedTodoField(error: unknown): RejectedTodoField | null {
+  if (isCategoryTodoLimitError(error) || isCategoryDeletedError(error)) {
+    return 'categoryId';
+  }
+  // 반복이 만드는 회차가 카테고리 한도를 넘으면 카테고리가 아니라 기간을 줄인다
+  if (
+    isRecurringCategoryTodoLimitError(error) ||
+    isRepeatRuleRejected(error) ||
+    findTodoSeriesFailure(error) === 'limit'
+  ) {
+    return 'repeat';
+  }
+  return null;
 }
 
 interface TodoBatchRejection {

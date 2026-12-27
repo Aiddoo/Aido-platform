@@ -1,8 +1,13 @@
 import { TODO_PRIORITIES, type TodoPriority } from '@aido/api/vocabulary';
+import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { FlagFilledIcon, FlagIcon, HStack, SheetHeaderLayout, Text } from '@src/shared/ui';
-import { Radio, RadioGroup } from 'heroui-native';
-import { useState } from 'react';
+import {
+  CheckIcon,
+  FlagFilledIcon,
+  FlagIcon,
+  SettingsListGroup,
+  SheetHeaderLayout,
+} from '@src/shared/ui';
 
 import { TODO_PRIORITY_STYLE } from '../utils/todo-priority.view-model';
 import { PickerTitleBar } from './picker-title-bar';
@@ -13,50 +18,49 @@ interface TodoPriorityPickerProps {
   onCancel: () => void;
 }
 
+/** 넷 중 하나를 누르면 바로 정해진다 */
 export function TodoPriorityPicker({ value, onChange, onCancel }: TodoPriorityPickerProps) {
   const { t } = useTranslation('todo');
-  const [selected, setSelected] = useState(value);
+  const fontScaledSize = useFontScaledSize();
+
   return (
     <SheetHeaderLayout
-      gap={16}
-      header={
-        <PickerTitleBar
-          title={t('priority.title')}
-          onCancel={onCancel}
-          onConfirm={() => onChange(selected)}
-        />
-      }
+      gap={8}
+      header={<PickerTitleBar title={t('priority.title')} onCancel={onCancel} />}
     >
-      <RadioGroup
-        value={selected}
-        onValueChange={(next) => {
-          const choice = TODO_PRIORITIES.find((priority) => priority === next);
-          if (choice != null) {
-            setSelected(choice);
-          }
-        }}
-      >
+      <SettingsListGroup accessibilityRole="radiogroup">
         {TODO_PRIORITIES.map((priority) => {
-          const style = TODO_PRIORITY_STYLE[priority];
           const Icon = priority === 'NONE' ? FlagIcon : FlagFilledIcon;
+          const isSelected = priority === value;
+
           return (
-            <RadioGroup.Item
+            <SettingsListGroup.Item
               key={priority}
-              value={priority}
-              accessibilityLabel={t(`priority.${priority}`)}
-              className="rounded-xl"
-            >
-              <HStack align="center" gap={12} className="min-h-12 flex-1 px-3 py-3">
-                <Icon width={18} height={18} colorClassName={style.foreground} />
-                <Text size="b2" className="flex-1">
-                  {t(`priority.${priority}`)}
-                </Text>
-                <Radio />
-              </HStack>
-            </RadioGroup.Item>
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isSelected }}
+              icon={
+                <Icon
+                  width={fontScaledSize(20)}
+                  height={fontScaledSize(20)}
+                  colorClassName={TODO_PRIORITY_STYLE[priority].foreground}
+                />
+              }
+              label={t(`priority.${priority}`)}
+              isSelected={isSelected}
+              right={
+                isSelected && (
+                  <CheckIcon
+                    width={fontScaledSize(20)}
+                    height={fontScaledSize(20)}
+                    colorClassName="text-accent"
+                  />
+                )
+              }
+              onPress={() => onChange(priority)}
+            />
           );
         })}
-      </RadioGroup>
+      </SettingsListGroup>
     </SheetHeaderLayout>
   );
 }

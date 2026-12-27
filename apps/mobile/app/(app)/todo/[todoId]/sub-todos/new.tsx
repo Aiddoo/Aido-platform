@@ -1,4 +1,4 @@
-import { AddSubTodoBottomSheet } from '@src/features/planning/composer/components/add-sub-todo-bottom-sheet';
+import { SubTodoCreateBottomSheet } from '@src/features/planning/composer/components/sub-todo-create-bottom-sheet';
 import { todoParamsSchema } from '@src/features/planning/todo/schemas/todo-params.schema';
 import { useRouteParamsOrRedirect } from '@src/shared/hooks/use-route-params-or-redirect';
 import { SheetRouteScreen } from '@src/shared/ui';
@@ -12,7 +12,7 @@ export default function SubTodoCreateSheetRoute() {
 
   return (
     <SheetRouteScreen>
-      <AddSubTodoBottomSheet />
+      <SubTodoCreateBottomSheet />
     </SheetRouteScreen>
   );
 }

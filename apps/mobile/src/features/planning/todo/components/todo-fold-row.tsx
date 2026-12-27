@@ -8,7 +8,7 @@ import {
   TODO_FIRST_LINE_HEIGHT_PT,
   TODO_STAMP_GAP_PT,
   TODO_STAMP_SIZE_PT,
-} from '../utils/todo-row.geometry';
+} from '../constants/todo-row.constants';
 
 const CHEVRON_SIZE = 18;
 

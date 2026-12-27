@@ -28,6 +28,7 @@ import {
 } from 'react-native-reorderable-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LIFTED_ROW_ANIMATIONS, TODO_FIRST_LINE_HEIGHT_PT } from '../constants/todo-row.constants';
 import type { CategoryCompletion } from '../domains/daily-completion.model';
 import type { TodoCategoryGroup } from '../domains/todo-list.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
@@ -39,7 +40,6 @@ import {
   isTodoExpanded,
   splitFinishedTodos,
 } from '../utils/todo-group.view-model';
-import { LIFTED_ROW_ANIMATIONS, TODO_FIRST_LINE_HEIGHT_PT } from '../utils/todo-row.geometry';
 import { FinishedTodos } from './finished-todos';
 import { MyTodoRow, type MyTodoRowProps } from './my-todo-row';
 import { TodoFoldRow } from './todo-fold-row';

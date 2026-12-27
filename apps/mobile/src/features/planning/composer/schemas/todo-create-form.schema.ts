@@ -1,7 +1,6 @@
+import { titleScheduleSchema } from '@src/features/planning/todo/domains/title-schedule.model';
 import { todoComposerFormSchema } from '@src/features/planning/todo/schemas/todo-form.schema';
 import { z } from 'zod';
-
-import { titleScheduleSchema } from '../domains/title-schedule.model';
 
 /** 할 일 만들기 폼. 고치기와 같은 칸에 만들 때만 쓰는 칸을 더한다 */
 export const todoCreateFormSchema = todoComposerFormSchema.extend({

@@ -1,6 +1,4 @@
 import type { DayOfWeek } from '@aido/api/vocabulary';
-import type { TodoRepeat } from '@src/features/planning/todo/domains/todo-repeat.model';
-import type { TodoSchedule } from '@src/features/planning/todo/domains/todo-schedule.model';
 import enWhatsNew from '@src/shared/i18n/locales/en/whats-new.json';
 import koWhatsNew from '@src/shared/i18n/locales/ko/whats-new.json';
 import { createDateKey } from '@src/testing/date-key';
@@ -11,6 +9,8 @@ import {
   type TitleSchedule,
   TitleSchedulePolicy,
 } from './title-schedule.model';
+import type { TodoRepeat } from './todo-repeat.model';
+import type { TodoSchedule } from './todo-schedule.model';
 
 interface ReadingMoment {
   today: string;
@@ -583,6 +583,111 @@ describe('findTitleSchedule', () => {
       expect(reading).toEqual(expected);
     });
 
+    // 시각과 떨어뜨려 쓴 때를 빼고 읽으면 반나절이 틀어진다
+    it.each<[string, string, ReadingMoment, Expected]>([
+      [
+        '낮에 쓴 오늘 밤은 오는 밤이다',
+        '오늘 밤 축구 1시',
+        at('14:00'),
+        read('축구', '2026-10-29', '01:00'),
+      ],
+      [
+        '자정을 넘겨 쓰면 오늘이다',
+        '오늘 밤 축구 1시',
+        at('00:30'),
+        read('축구', '2026-10-28', '01:00'),
+      ],
+      [
+        '내일 밤은 모레 새벽까지다',
+        '내일 밤 축구 1시',
+        at('14:00'),
+        read('축구', '2026-10-30', '01:00'),
+      ],
+      [
+        '자정 전의 밤은 그날이다',
+        '금요일 밤 영화 9시',
+        at('14:00'),
+        read('영화', '2026-10-30', '21:00'),
+      ],
+      [
+        '조사를 붙여도 같다',
+        '내일 밤에 1시 축구',
+        at('14:00'),
+        read('축구', '2026-10-30', '01:00'),
+      ],
+      [
+        '날짜가 없으면 조사가 붙은 때만 읽는다',
+        '밤에 축구 1시',
+        at('14:00'),
+        read('축구', '2026-10-29', '01:00'),
+      ],
+      [
+        '조사도 날짜도 없는 밤은 먹는 밤일 수 있다',
+        '밤 까기 2시',
+        at('10:00'),
+        read('밤 까기', null, '14:00'),
+      ],
+      [
+        '날짜 뒤의 밤도 먹는 밤이면 때가 아니다',
+        '내일 밤 까기 2시',
+        at('10:00'),
+        read('밤 까기', '2026-10-29', '14:00'),
+      ],
+      ['때를 뒤에 써도 같다', '1시 축구 오늘 밤', at('14:00'), read('축구', '2026-10-29', '01:00')],
+      ['숫자 시각도 같다', '오늘 밤 영화 08:30', at('14:00'), read('영화', '2026-10-28', '20:30')],
+      [
+        '내일 새벽은 날짜 그대로다',
+        '내일 새벽 축구 2시',
+        at('14:00'),
+        read('축구', '2026-10-29', '02:00'),
+      ],
+      [
+        '저녁에 쓴 오늘 새벽은 오는 새벽이다',
+        '오늘 새벽 축구 2시',
+        at('20:00'),
+        read('축구', '2026-10-29', '02:00'),
+      ],
+      [
+        '오후도 시각에 붙은 것처럼 읽는다',
+        '내일 오후 운동 7시',
+        at('14:00'),
+        read('운동', '2026-10-29', '19:00'),
+      ],
+      [
+        '오후 반차는 할 일이다',
+        '내일 오후 반차 10시 회의',
+        at('14:00'),
+        read('오후 반차 회의', '2026-10-29', '10:00'),
+      ],
+      ['일본어 夜', '今日の夜サッカー1時', at('14:00'), read('サッカー', '2026-10-29', '01:00')],
+      ['일본어 夜に', '明日の夜に会議7時', at('14:00'), read('会議', '2026-10-29', '19:00')],
+      [
+        '일본어 夜ご飯은 할 일이다',
+        '明日の夜ご飯7時',
+        at('14:00'),
+        read('夜ご飯', '2026-10-29', '19:00'),
+      ],
+    ])('떨어뜨려 쓴 때 - %s: %s', (_case, title, moment, expected) => {
+      // When
+      const reading = findReading(title, moment);
+
+      // Then
+      expect(reading).toEqual(expected);
+    });
+
+    it('떨어뜨려 쓴 때도 읽은 글로 칠한다', () => {
+      // When
+      const titleSchedule = findTitleSchedule('오늘 밤 축구 1시', {
+        todayKey: createDateKey('2026-10-28'),
+        nowTime: '14:00',
+        startDate: createDateKey('2026-10-28'),
+        ignoredTexts: [],
+      });
+
+      // Then
+      expect(titleSchedule?.spans.map(({ text }) => text)).toEqual(['오늘', '밤', '1시']);
+    });
+
     it.each<[string, string, Expected]>([
       [
         '매주는 요일이 쓴 글과 달라져 시각을 읽지 않는다',
@@ -613,6 +718,41 @@ describe('findTitleSchedule', () => {
         '영어 매주의 자정 전 밤',
         'Soccer every Friday night at 8',
         read('Soccer', '2026-10-30', '20:00', weekly(['FRI'])),
+      ],
+      [
+        'pm을 붙인 영어 매주의 밤',
+        'Gym every Friday night at 8pm',
+        read('Gym', '2026-10-30', '20:00', weekly(['FRI'])),
+      ],
+      [
+        'at을 뺀 영어 매주의 밤',
+        'Gym every Friday night 8pm',
+        read('Gym', '2026-10-30', '20:00', weekly(['FRI'])),
+      ],
+      [
+        'am을 붙여도 자정을 넘긴 밤은 읽지 않는다',
+        'Soccer every Friday night at 1am',
+        read('Soccer night at 1am', '2026-10-30', null, weekly(['FRI'])),
+      ],
+      [
+        '영어 매주의 아침',
+        'Gym every Friday morning at 7am',
+        read('Gym', '2026-10-30', '07:00', weekly(['FRI'])),
+      ],
+      [
+        '떨어뜨려 쓴 매주의 자정을 넘긴 밤',
+        '매주 금요일 밤 축구 1시',
+        read('밤 축구 1시', '2026-10-30', null, weekly(['FRI'])),
+      ],
+      [
+        '떨어뜨려 쓴 매주의 자정 전 밤',
+        '매주 금요일 밤 축구 11시',
+        read('축구', '2026-10-30', '23:00', weekly(['FRI'])),
+      ],
+      [
+        '떨어뜨려 쓴 매일 밤',
+        '매일 밤 약 먹기 11시',
+        read('약 먹기', '2026-10-28', '23:00', DAILY),
       ],
     ])('반복 - %s: %s', (_case, title, expected) => {
       // When
@@ -1154,6 +1294,11 @@ describe('findTitleSchedule', () => {
           '오늘 밤 1시에 ㅊ',
           '오늘 밤 1시에 추',
         ],
+        { startDate: '2026-12-24', scheduledTime: '01:00' },
+      ],
+      [
+        '떨어뜨려 쓴 밤',
+        ['오늘 밤 축구 1시', '오늘 밤 축구 1싱', '오늘 밤 축구 1시에'],
         { startDate: '2026-12-24', scheduledTime: '01:00' },
       ],
       [

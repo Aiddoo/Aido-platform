@@ -1,4 +1,4 @@
-import { getTextVariables } from './text-metrics';
+import { getFirstLineInset, getTextVariables } from './text-metrics';
 
 describe('getTextVariables', () => {
   it('보통 크기면 global.css의 값을 그대로 쓴다', () => {
@@ -46,5 +46,18 @@ describe('getTextVariables', () => {
 
     // Then
     expect(variables).toMatchObject({ '--text-display': 96, '--text-h1': 32 });
+  });
+});
+
+describe('getFirstLineInset', () => {
+  it.each([
+    { name: '첫 줄이 줄 가운데에 오게 남은 높이를 반으로 나눈다', lineHeight: 24, expected: 11 },
+    { name: '큰 글자가 첫 줄 높이를 넘으면 여백이 없다', lineHeight: 60, expected: 0 },
+  ])('$name', ({ lineHeight, expected }) => {
+    // When
+    const inset = getFirstLineInset(46, lineHeight);
+
+    // Then
+    expect(inset).toBe(expected);
   });
 });

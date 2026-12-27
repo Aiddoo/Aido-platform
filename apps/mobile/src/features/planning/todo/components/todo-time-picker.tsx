@@ -1,51 +1,59 @@
-import { DEFAULT_TODO_REMINDER_MINUTES, TODO_REMINDER_LIMITS } from '@aido/api/vocabulary';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
-import { MINUTE_MS, MINUTES_PER_HOUR } from '@src/shared/constants/time-units';
 import type { DateKey } from '@src/shared/date/date-key';
-import { formatHHmmTime, type TimeFormat } from '@src/shared/date/format/date-format';
-import { fromEpochMs, toEpochMs } from '@src/shared/date/instant';
+import { formatHHmmTime } from '@src/shared/date/format/date-format';
 import {
   isValidHHmm,
   type TimeOfDay,
   timeOfDayToHHmm,
   toTimeOfDay,
 } from '@src/shared/date/time-of-day';
-import { getZoneOffsetMs, toDateKey, toHHmm, toZonedInstant } from '@src/shared/date/zoned';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
-import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
+import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  Box,
-  ListRow,
+  BellIcon,
+  BellOffIcon,
+  HStack,
+  isShortWindow,
   openAndroidTimePicker,
   QueryErrorFallback,
   SheetHeaderLayout,
-  ArrowRightIcon,
-  BellIcon,
-  HStack,
-  CloseIcon,
-  EditIcon,
-  PlusIcon,
   Text,
+  TextButton,
   TextSkeleton,
   TimeSpinner,
   VStack,
 } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Tabs, PressableFeedback, Skeleton } from 'heroui-native';
+import { union } from 'es-toolkit';
+import { PressableFeedback, Skeleton } from 'heroui-native';
 import { useState } from 'react';
 
-import { DEFAULT_TODO_TIME } from '../constants/todo-default-time.constants';
 import {
-  findAvailableReminderMinutes,
-  findReminderMinutes,
-  getMaxReminderMinutes,
+  DEFAULT_TODO_TIME,
+  QUICK_REMINDER_MINUTES,
+  QUICK_TODO_TIMES,
+} from '../constants/todo-default-time.constants';
+import {
+  getEffectiveReminderMinutes,
   isPastReminder,
+  sortReminderMinutes,
+  toggleReminderMinutes,
 } from '../domains/todo-reminder.model';
+import {
+  type TodoReminderClockOptions,
+  useTodoReminderClock,
+} from '../hooks/use-todo-reminder-clock';
+import { PickerChips } from './picker-chips';
 import { PickerTitleBar } from './picker-title-bar';
+import { TodoReminderPicker } from './todo-reminder-picker';
 
 const IS_IOS = process.env.EXPO_OS === 'ios';
+const ALL_DAY_KEY = 'allDay';
+/** 낮은 창에서는 바퀴를 다섯 줄에서 세 줄로 줄인다 */
+const SHORT_WHEEL_STYLE = { height: 132 };
 
 export interface TodoTimeValue {
   reminderMinutes: number[] | null;
@@ -54,93 +62,72 @@ export interface TodoTimeValue {
 }
 
 interface TodoTimePickerProps {
+  /** 이 날 기준으로 울릴 수 있는 알림을 센다 */
+  startDate: DateKey;
   isRecurring: boolean;
-  value: TodoTimeValue & { startDate: DateKey };
+  value: TodoTimeValue;
   onChange: (value: TodoTimeValue) => void;
   onCancel: () => void;
   isConfirmDisabled?: boolean;
 }
 
+/** 시각과 미리 알림을 한 화면에서 고른다. 알림은 들어가지 않고 여기서 바로 켜고 끈다 */
 export function TodoTimePicker({
   value,
+  startDate,
   isRecurring,
   onChange,
   onCancel,
   isConfirmDisabled = false,
 }: TodoTimePickerProps) {
-  const { scheduledTime, isAllDay } = value;
   const { t } = useTranslation('todo');
   const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
   const dateFormatContext = useDateFormatContext();
-  const [localIsAllDay, setLocalIsAllDay] = useState(isAllDay);
-  const [localTime, setLocalTime] = useState<string>(scheduledTime ?? DEFAULT_TODO_TIME);
+  const isShort = isShortWindow(useAppWindow());
+  const [isAllDay, setIsAllDay] = useState(value.isAllDay);
+  const [time, setTime] = useState(toWheelTime(value.scheduledTime));
   const [reminderMinutes, setReminderMinutes] = useState(value.reminderMinutes);
-  const [editingReminders, setEditingReminders] = useState(false);
-  const spinnerTime = toSpinnerTime(localTime);
-  const { timezone } = dateFormatContext;
+  const [isPickingReminders, setIsPickingReminders] = useState(false);
+
   const { timeFormat } = preference;
-  const startsAtMs = toEpochMs(
-    toZonedInstant({ date: value.startDate, time: timeOfDayToHHmm(spinnerTime), timezone }),
-  );
-  const nowMs = toEpochMs(useMinuteNow());
-  const scheduledLabel = formatHHmmTime(
-    toHHmm(fromEpochMs(startsAtMs), timezone),
-    timeFormat,
-    dateFormatContext,
-  );
-  const formatReminder = (minutes: number) => {
-    const instant = fromEpochMs(startsAtMs - minutes * MINUTE_MS);
-    const formatted = formatHHmmTime(toHHmm(instant, timezone), timeFormat, dateFormatContext);
-    return toDateKey(instant, timezone) < value.startDate
-      ? t('reminders.previous', { time: formatted })
-      : formatted;
+  const schedule = { startDate, time, isRecurring };
+
+  const pickTime = (picked: TimeOfDay) => {
+    setTime(timeOfDayToHHmm(picked));
+    setIsAllDay(false);
   };
-  const selected = reminderMinutes ?? DEFAULT_TODO_REMINDER_MINUTES;
-  const summary =
-    selected.length > 0 ? selected.map(formatReminder).join(' · ') : t('reminders.off');
-  const hasPastReminder = selected.some((minutes) =>
-    isPastReminder({ startsAtMs, minutes, nowMs }),
-  );
-  if (editingReminders) {
+
+  const handleAndroidTimePress = async () => {
+    const picked = await openAndroidTimePicker({ value: toTimeOfDay(time), timeFormat });
+    if (picked != null) {
+      pickTime(picked);
+    }
+  };
+
+  const handleConfirm = () =>
+    onChange({
+      scheduledTime: isAllDay ? null : time,
+      isAllDay,
+      reminderMinutes: isAllDay ? value.reminderMinutes : reminderMinutes,
+    });
+
+  if (isPickingReminders) {
     return (
-      <ReminderSettings
+      <TodoReminderPicker
+        {...schedule}
         value={reminderMinutes}
-        maxMinutes={getMaxReminderMinutes({ startsAtMs, nowMs, isRecurring })}
-        startsAtMs={startsAtMs}
-        nowMs={nowMs}
-        scheduledLabel={scheduledLabel}
-        formatReminder={formatReminder}
-        timeFormat={timeFormat}
-        onCancel={() => setEditingReminders(false)}
-        onConfirm={(next) => {
+        onCancel={() => setIsPickingReminders(false)}
+        onChange={(next) => {
           setReminderMinutes(next);
-          setEditingReminders(false);
+          setIsPickingReminders(false);
         }}
       />
     );
   }
 
-  const handleConfirm = () => {
-    onChange({
-      scheduledTime: localIsAllDay ? null : localTime,
-      isAllDay: localIsAllDay,
-      reminderMinutes: localIsAllDay ? value.reminderMinutes : reminderMinutes,
-    });
-  };
-
-  const handleAndroidTimePress = async () => {
-    const picked = await openAndroidTimePicker({
-      value: spinnerTime,
-      timeFormat: preference.timeFormat,
-    });
-    if (picked != null) {
-      setLocalTime(timeOfDayToHHmm(picked));
-    }
-  };
-
   return (
     <SheetHeaderLayout
-      gap={24}
+      gap={8}
       header={
         <PickerTitleBar
           title={t('picker.timeTitle')}
@@ -150,74 +137,59 @@ export function TodoTimePicker({
         />
       }
     >
-      <VStack gap={12}>
-        <Tabs
-          value={localIsAllDay ? 'allDay' : 'timed'}
-          onValueChange={(next) => setLocalIsAllDay(next === 'allDay')}
+      <VStack gap={16}>
+        <PickerChips
+          accessibilityLabel={t('picker.quickTimes')}
+          selectedKeys={[isAllDay ? ALL_DAY_KEY : time]}
         >
-          <Tabs.List className="self-stretch">
-            <Tabs.Indicator />
-            <Tabs.Trigger value="allDay" className="flex-1">
-              <Tabs.Label>{t('picker.allDay')}</Tabs.Label>
-            </Tabs.Trigger>
-            <Tabs.Trigger value="timed" className="flex-1">
-              <Tabs.Label>{t('picker.selectTime')}</Tabs.Label>
-            </Tabs.Trigger>
-          </Tabs.List>
-        </Tabs>
-        {localIsAllDay ? (
-          <Text size="b3" color="muted" align="center" className="py-3">
-            {t('picker.reminderInfoAllDay')}
-          </Text>
+          <PickerChips.Item
+            id={ALL_DAY_KEY}
+            label={t('picker.allDay')}
+            onPress={() => setIsAllDay(true)}
+          />
+          {QUICK_TODO_TIMES.map((quickTime) => (
+            <PickerChips.Item
+              key={quickTime}
+              id={quickTime}
+              label={formatHHmmTime(quickTime, timeFormat, dateFormatContext)}
+              onPress={() => pickTime(toTimeOfDay(quickTime))}
+            />
+          ))}
+        </PickerChips>
+
+        {IS_IOS ? (
+          // 종일이어도 바퀴를 돌리면 그 시각이 된다
+          <VStack align="center" className={cn(isAllDay && 'opacity-disabled')}>
+            <TimeSpinner
+              value={toTimeOfDay(time)}
+              onChange={pickTime}
+              timeFormat={timeFormat}
+              accessibilityLabel={t('picker.timeTitle')}
+              style={isShort && SHORT_WHEEL_STYLE}
+            />
+          </VStack>
         ) : (
-          <>
-            {IS_IOS ? (
-              <Box className="items-center">
-                <TimeSpinner
-                  value={spinnerTime}
-                  onChange={(picked) => setLocalTime(timeOfDayToHHmm(picked))}
-                  timeFormat={timeFormat}
-                  accessibilityLabel={t('picker.timeTitle')}
-                />
-              </Box>
-            ) : (
-              <PressableFeedback
-                onPress={handleAndroidTimePress}
-                className="min-h-12 items-center justify-center rounded-xl bg-gray-1 dark:bg-gray-2"
-              >
-                <Text size="b1" color="accent">
-                  {scheduledLabel}
-                </Text>
-              </PressableFeedback>
+          <PressableFeedback
+            accessibilityRole="button"
+            onPress={handleAndroidTimePress}
+            className={cn(
+              'min-h-14 items-center justify-center rounded-3xl bg-default',
+              isAllDay && 'opacity-disabled',
             )}
-            <PressableFeedback
-              accessibilityRole="button"
-              accessibilityLabel={t('reminders.summary', { times: summary })}
-              onPress={() => setEditingReminders(true)}
-              className="rounded-xl bg-gray-1 px-4 py-3 dark:bg-gray-2"
-            >
-              <HStack gap={10} align="center">
-                <BellIcon width={18} height={18} colorClassName="text-gray-6" />
-                <HStack className="flex-1 flex-wrap justify-between" gap={6} align="center">
-                  <Text size="b2">{t('reminders.title')}</Text>
-                  <Text size="b3" color="muted">
-                    {summary}
-                  </Text>
-                </HStack>
-                <ArrowRightIcon width={16} height={16} colorClassName="text-gray-5" />
-              </HStack>
-            </PressableFeedback>
-            <Text
-              size="b4"
-              color="muted"
-              className="px-2"
-              aria-hidden={!hasPastReminder}
-              style={{ opacity: hasPastReminder ? 1 : 0 }}
-            >
-              {t('reminders.pastHint')}
+          >
+            <Text size="t3" weight="bold" className="tabular-nums">
+              {formatHHmmTime(time, timeFormat, dateFormatContext)}
             </Text>
-          </>
+          </PressableFeedback>
         )}
+
+        <ReminderToggles
+          {...schedule}
+          value={reminderMinutes}
+          isAllDay={isAllDay}
+          onChange={setReminderMinutes}
+          onCustomPress={() => setIsPickingReminders(true)}
+        />
       </VStack>
     </SheetHeaderLayout>
   );
@@ -227,269 +199,128 @@ TodoTimePicker.Error = QueryErrorFallback;
 
 function TodoTimePickerLoading() {
   return (
-    <SheetHeaderLayout gap={24} header={<TextSkeleton size="b2" className="w-24 self-center" />}>
-      <VStack className="overflow-hidden rounded-xl bg-gray-1 px-1 py-2 dark:bg-gray-2" gap={8}>
-        <ListRow
-          contents={<TextSkeleton size="b1" className="w-16" />}
-          right={<Skeleton className="h-6 w-12 rounded-full" />}
-          horizontalPadding="medium"
-          verticalPadding="medium"
-        />
-        <ListRow
-          contents={<TextSkeleton size="b1" className="w-16" />}
-          right={<TextSkeleton size="b1" className="w-16" />}
-          horizontalPadding="medium"
-          verticalPadding="medium"
-        />
+    <SheetHeaderLayout gap={8} header={<TextSkeleton size="b1" className="w-24 self-center" />}>
+      <VStack gap={16}>
+        <HStack gap={8}>
+          <Skeleton className="h-8.25 w-14 rounded-3xl" />
+          <Skeleton className="h-8.25 w-22 rounded-3xl" />
+          <Skeleton className="h-8.25 w-22 rounded-3xl" />
+        </HStack>
+        <Skeleton className="h-54 w-full rounded-3xl" />
+        <TextSkeleton size="b3" className="w-32" />
       </VStack>
     </SheetHeaderLayout>
   );
 }
 TodoTimePicker.Loading = TodoTimePickerLoading;
 
-/** 저장된 시각이 형식에 맞지 않으면 기본 시각에서 휠을 연다 */
-function toSpinnerTime(time: string): TimeOfDay {
-  return toTimeOfDay(isValidHHmm(time) ? time : DEFAULT_TODO_TIME);
+interface ReminderTogglesProps extends TodoReminderClockOptions {
+  value: number[] | null;
+  /** 종일에는 알림이 없다. 자리는 그대로 두고 꺼서 시트 높이가 튀지 않게 한다 */
+  isAllDay: boolean;
+  onChange: (value: number[]) => void;
+  onCustomPress: () => void;
 }
 
-// 작은 외부 화면에서 시트 위쪽 확인 버튼을 시스템 상태 표시 아래에 둔다.
-const REMINDER_SHEET_HEIGHT_RATIO = 0.65;
-
-interface ReminderSettingsProps {
-  value: TodoTimeValue['reminderMinutes'];
-  startsAtMs: number;
-  maxMinutes: number;
-  nowMs: number;
-  scheduledLabel: string;
-  formatReminder: (minutes: number) => string;
-  timeFormat: TimeFormat;
-  onCancel: () => void;
-  onConfirm: (value: TodoTimeValue['reminderMinutes']) => void;
-}
-
-function ReminderSettings({
+/** 자주 쓰는 미리 알림을 바로 켜고 끄는 줄. 목록에 없는 시각은 "직접 고르기"로 들어간다 */
+function ReminderToggles({
   value,
-  startsAtMs,
-  maxMinutes,
-  nowMs,
-  scheduledLabel,
-  formatReminder,
-  timeFormat,
-  onCancel,
-  onConfirm,
-}: ReminderSettingsProps) {
+  isAllDay,
+  onChange,
+  onCustomPress,
+  ...schedule
+}: ReminderTogglesProps) {
   const { t } = useTranslation('todo');
-  const { timezone } = useDateFormatContext();
-  const [draft, setDraft] = useState(value);
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [isOutOfRange, setIsOutOfRange] = useState(false);
-  const selected: readonly number[] = draft ?? DEFAULT_TODO_REMINDER_MINUTES;
-  const activeMinutes = editingIndex == null ? undefined : selected[editingIndex];
-  const { MAX_COUNT, MIN_MINUTES } = TODO_REMINDER_LIMITS;
-  const availableMinutes = findAvailableReminderMinutes(selected, maxMinutes);
-  const canEdit = maxMinutes >= MIN_MINUTES;
-  const hasDuplicate = new Set(selected).size !== selected.length;
-  const isInvalid = hasDuplicate || (canEdit && isOutOfRange);
-  const { height } = useAppWindow();
-  const first = fromEpochMs(startsAtMs - maxMinutes * MINUTE_MS);
-  const last = fromEpochMs(startsAtMs - MIN_MINUTES * MINUTE_MS);
-  const canBoundWheel =
-    toDateKey(first, timezone) === toDateKey(last, timezone) &&
-    getZoneOffsetMs(toEpochMs(first), timezone) === getZoneOffsetMs(toEpochMs(last), timezone);
-  const getTime = (minutes: number) =>
-    toTimeOfDay(toHHmm(fromEpochMs(startsAtMs - minutes * MINUTE_MS), timezone));
+  const fontScaledSize = useFontScaledSize();
+  const { startsAtMs, nowMs, maxMinutes, formatReminderTime, formatReminderOffset } =
+    useTodoReminderClock(schedule);
 
-  const replaceReminders = (minutes: number[] | null) => {
-    setDraft(minutes);
-    setEditingIndex(null);
-    setIsOutOfRange(false);
-  };
-  const updateReminder = (index: number, minutes: number | null) => {
-    if (minutes == null || minutes > maxMinutes) {
-      setIsOutOfRange(true);
-      return;
+  const selected = getEffectiveReminderMinutes(value);
+  const hasPastReminder = selected.some((minutes) =>
+    isPastReminder({ startsAtMs, minutes, nowMs }),
+  );
+  const times =
+    selected.length === 0
+      ? t('reminders.off')
+      : sortReminderMinutes(selected).map(formatReminderTime).join(' · ');
+  const reminderMinutes = union(QUICK_REMINDER_MINUTES, selected).sort((a, b) => a - b);
+  const ReminderIcon = isAllDay || selected.length === 0 ? BellOffIcon : BellIcon;
+
+  const getHint = () => {
+    if (isAllDay) {
+      return t('picker.reminderInfoAllDay');
     }
-    const next = [...selected];
-    next[index] = minutes;
-    setDraft(next);
-    setIsOutOfRange(false);
-  };
-  const editReminder = async (index: number) => {
-    const current = selected[index];
-    const initialMinutes =
-      current != null && current <= maxMinutes
-        ? current
-        : findAvailableReminderMinutes(
-            selected.filter((_, otherIndex) => otherIndex !== index),
-            maxMinutes,
-          );
-    if (initialMinutes == null) {
-      return;
-    }
-    setIsOutOfRange(false);
-    if (IS_IOS) {
-      setEditingIndex(index === editingIndex ? null : index);
-      if (editingIndex !== index && (current == null || current > maxMinutes)) {
-        updateReminder(index, initialMinutes);
-      }
-      return;
-    }
-    const picked = await openAndroidTimePicker({ value: getTime(initialMinutes), timeFormat });
-    if (picked != null) {
-      updateReminder(index, findReminderMinutes(startsAtMs, picked, timezone));
-    }
-  };
-  const formatOffset = (minutes: number) =>
-    minutes === MINUTES_PER_HOUR ? t('reminders.hour') : t('reminders.minutes', { minutes });
-  const getReminderHint = () => {
-    if (hasDuplicate) {
-      return t('reminders.duplicate');
-    }
-    if (!canEdit) {
+    if (maxMinutes === 0) {
       return t('reminders.noTime');
     }
-    if (isOutOfRange) {
-      return t('reminders.range', {
-        from: formatReminder(maxMinutes),
-        to: formatReminder(MIN_MINUTES),
-      });
-    }
-    return t('reminders.relative', { time: scheduledLabel, count: MAX_COUNT });
+    return hasPastReminder ? t('reminders.pastHint') : null;
   };
-  const save = () => {
-    if (!isInvalid) {
-      onConfirm(draft == null ? draft : [...draft].sort((a, b) => b - a));
-    }
-  };
+  const hint = getHint();
+
   return (
-    <Box style={{ flexShrink: 1, maxHeight: height * REMINDER_SHEET_HEIGHT_RATIO }}>
-      <SheetHeaderLayout
-        gap={16}
-        header={
-          <PickerTitleBar
-            title={t('reminders.title')}
-            onCancel={onCancel}
-            onConfirm={save}
-            isConfirmDisabled={isInvalid}
-          />
-        }
+    <VStack gap={8}>
+      <HStack
+        gap={6}
+        align="center"
+        className="flex-wrap"
+        accessible
+        accessibilityLabel={t('reminders.summary', { times })}
       >
-        <VStack gap={8}>
-          <Text
-            size="b3"
-            color={isInvalid ? 'danger' : 'muted'}
-            className="px-2 tabular-nums"
-            accessibilityLiveRegion="polite"
-          >
-            {getReminderHint()}
+        <ReminderIcon
+          width={fontScaledSize(18)}
+          height={fontScaledSize(18)}
+          colorClassName="text-muted"
+        />
+        <Text size="b3" weight="bold">
+          {t('reminders.title')}
+        </Text>
+        {!isAllDay && (
+          <Text size="b4" color="muted" align="end" className="flex-1 tabular-nums">
+            {times}
           </Text>
-          <VStack className="rounded-xl bg-gray-1 px-3 dark:bg-gray-2">
-            {selected.map((minutes, index) => {
-              const label = formatReminder(minutes);
-              const isPast = isPastReminder({ startsAtMs, minutes, nowMs });
-              const active = editingIndex === index;
-              const editable =
-                canEdit &&
-                (!isPast || selected.filter((other) => other <= maxMinutes).length < maxMinutes);
-              const before = formatOffset(minutes);
-              return (
-                <HStack key={index} align="center">
-                  <PressableFeedback
-                    accessibilityRole="button"
-                    accessibilityLabel={t('reminders.edit', { time: label, before })}
-                    isDisabled={!editable}
-                    accessibilityState={{ disabled: !editable, expanded: active }}
-                    onPress={() => editReminder(index)}
-                    className="min-h-12 flex-1 justify-center py-2"
-                  >
-                    <HStack gap={8} align="center" className="flex-wrap">
-                      <Text
-                        size="b2"
-                        weight="semibold"
-                        color={active ? 'accent' : 'default'}
-                        className="tabular-nums"
-                      >
-                        {label}
-                      </Text>
-                      <Text size="b3" color="muted" className="tabular-nums">
-                        {before}
-                      </Text>
-                      {editable && !active && (
-                        <EditIcon width={14} height={14} colorClassName="text-gray-5" />
-                      )}
-                      {isPast && (
-                        <Text size="b4" color="muted">
-                          {t('reminders.past')}
-                        </Text>
-                      )}
-                    </HStack>
-                  </PressableFeedback>
-                  <PressableFeedback
-                    accessibilityRole="button"
-                    accessibilityLabel={t('reminders.remove', { time: label })}
-                    className="size-11 items-center justify-center"
-                    onPress={() => replaceReminders(selected.filter((_, i) => index !== i))}
-                  >
-                    <CloseIcon width={16} height={16} colorClassName="text-gray-6" />
-                  </PressableFeedback>
-                </HStack>
-              );
-            })}
-            {availableMinutes != null && (
-              <PressableFeedback
-                accessibilityRole="button"
-                onPress={() => editReminder(selected.length)}
-                className="min-h-12 justify-center"
-              >
-                <HStack align="center" gap={6}>
-                  <PlusIcon width={16} height={16} colorClassName="text-main" />
-                  <Text size="b2" color="accent">
-                    {t('reminders.add')}
-                  </Text>
-                </HStack>
-              </PressableFeedback>
-            )}
-          </VStack>
-          {IS_IOS && canEdit && editingIndex != null && activeMinutes != null && (
-            <Box className="items-center">
-              <TimeSpinner
-                minimum={canBoundWheel ? getTime(maxMinutes) : undefined}
-                maximum={canBoundWheel ? getTime(MIN_MINUTES) : undefined}
-                value={getTime(Math.min(activeMinutes, maxMinutes))}
-                timeFormat={timeFormat}
-                accessibilityLabel={t('reminders.title')}
-                onChange={(picked) =>
-                  updateReminder(editingIndex, findReminderMinutes(startsAtMs, picked, timezone))
-                }
-              />
-            </Box>
-          )}
-          {(editingIndex == null || !IS_IOS) && (
-            <HStack gap={8} className="flex-wrap justify-between px-2" align="center">
-              {draft != null && (
-                <PressableFeedback
-                  className="min-h-11 justify-center"
-                  onPress={() => replaceReminders(null)}
-                >
-                  <Text size="b3" color="muted">
-                    {t('reminders.reset')}
-                  </Text>
-                </PressableFeedback>
-              )}
-              {selected.length > 0 && (
-                <PressableFeedback
-                  className="min-h-11 justify-center"
-                  onPress={() => replaceReminders([])}
-                >
-                  <Text size="b3" color="muted">
-                    {t('reminders.clear')}
-                  </Text>
-                </PressableFeedback>
-              )}
-            </HStack>
-          )}
-        </VStack>
-      </SheetHeaderLayout>
-    </Box>
+        )}
+      </HStack>
+
+      <PickerChips
+        accessibilityLabel={t('reminders.title')}
+        selectedKeys={isAllDay ? [] : selected.map(String)}
+      >
+        {reminderMinutes.map((minutes) => (
+          <PickerChips.Item
+            key={minutes}
+            id={String(minutes)}
+            role="checkbox"
+            label={formatReminderOffset(minutes)}
+            // 이미 지난 알림은 새로 켤 수 없고, 켜 둔 것은 끌 수 있다
+            isDisabled={isAllDay || (maxMinutes < minutes && !selected.includes(minutes))}
+            onPress={() => onChange(toggleReminderMinutes(selected, minutes))}
+          />
+        ))}
+        <PickerChips.Item
+          id="custom"
+          role="button"
+          label={t('reminders.custom')}
+          isDisabled={isAllDay}
+          onPress={onCustomPress}
+        />
+      </PickerChips>
+
+      {/* 안내와 끄기는 있다 없다 해도 한 줄을 비워 둬 시트 높이가 바뀌지 않는다 */}
+      <HStack gap={8} align="center" className="min-h-9">
+        <Text size="b4" color="muted" className="flex-1" accessibilityLiveRegion="polite">
+          {hint}
+        </Text>
+        {!isAllDay && selected.length > 0 && (
+          <TextButton size="sm" variant="underline" onPress={() => onChange([])}>
+            {t('reminders.clear')}
+          </TextButton>
+        )}
+      </HStack>
+    </VStack>
   );
+}
+
+/** 저장된 시각이 없거나 형식에 맞지 않으면 기본 시각에서 바퀴를 연다 */
+function toWheelTime(time: string | null): string {
+  return time != null && isValidHHmm(time) ? time : DEFAULT_TODO_TIME;
 }
