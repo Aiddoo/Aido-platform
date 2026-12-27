@@ -10,7 +10,8 @@
   "keyPoints": {
     "title": "Key points",
     "playFrom": "Play from {{time}}",
-    "marked": "Marked sentence"
+    "marked": "Marked sentence",
+    "playHint": "Tap to hear that part"
   },
   "player": {
     "play": "Play",
@@ -80,10 +81,6 @@
     "soundOnly": "No words were transcribed"
   },
   "coach": {
-    "keyPoint": {
-      "title": "Tap a time to hear that part",
-      "description": "The flag shows a moment you marked while recording."
-    },
     "mark": {
       "title": "Tap when something matters",
       "description": "Marks the current sentence, and AI puts it first in your key points. Recording keeps going."

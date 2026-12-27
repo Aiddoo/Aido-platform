@@ -10,7 +10,8 @@
   "keyPoints": {
     "title": "핵심 포인트",
     "playFrom": "{{time}}부터 듣기",
-    "marked": "중요 표시한 문장"
+    "marked": "중요 표시한 문장",
+    "playHint": "누르면 그때부터 들려요"
   },
   "player": {
     "play": "재생",
@@ -80,10 +81,6 @@
     "soundOnly": "글자로 옮긴 말이 없어요"
   },
   "coach": {
-    "keyPoint": {
-      "title": "시간을 누르면 그때부터 들려요",
-      "description": "깃발은 녹음할 때 중요 표시한 순간이에요."
-    },
     "mark": {
       "title": "중요한 말이 나오면 눌러보세요",
       "description": "지금 말하는 문장에 표시하고, AI가 핵심 포인트로 먼저 골라요. 녹음은 계속돼요."
