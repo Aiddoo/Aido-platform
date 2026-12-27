@@ -34,6 +34,7 @@ describe("오늘의 할 일 요약", () => {
       },
     ];
     fixture.streakContext.currentStreak = 12;
+    fixture.streakContext.lastCompletedDate = Temporal.PlainDate.from("2026-05-14");
     // When
     const result = await useCase.execute({
       userId: fixture.userId,
