@@ -1,4 +1,4 @@
-import { FriendNewsNotice } from '@src/features/social/invite/components/friend-news-notice';
+import { FriendNewsNotice } from '@src/features/notification/components/friend-news-notice';
 import { InviteWelcome } from '@src/features/social/invite/components/invite-welcome';
 import { InviteRedemptionPolicy } from '@src/features/social/invite/domains/invite-redemption.model';
 import { useRedemptionResult } from '@src/features/social/invite/hooks/use-redemption-result';

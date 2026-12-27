@@ -1,14 +1,17 @@
 import { ok } from '@src/core/errors/result';
 import type { PushPermissionResponse } from '@src/core/ports/push-notification-gateway';
+import { activationProgressStoredValue } from '@src/features/device/activation/schemas/activation-progress-storage.schema';
 import { createAuthSessionStoreStub } from '@src/features/identity/auth/__tests__/create-auth-session-store-stub';
 import {
   createCurrentUserDto,
   createUser,
 } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
-import { MINUTE_MS } from '@src/shared/constants/time-units';
+import { TODO_QUERY_KEYS } from '@src/features/planning/todo/queries/todo-query-keys';
+import { DAY_MS, MINUTE_MS } from '@src/shared/constants/time-units';
 import { getNowInstant } from '@src/shared/date/clock';
-import { toInstant } from '@src/shared/date/instant';
+import { fromEpochMs, type Instant, toEpochMs, toInstant } from '@src/shared/date/instant';
+import { writeStoredValue } from '@src/shared/storage/define-stored-value';
 import {
   createAppLifecycleGatewayStub,
   createHttpClientStub,
@@ -32,12 +35,26 @@ import {
   usePushOnboardingGuardState,
 } from './use-push-onboarding-guard';
 
+const USER_ID = createUser().id;
+
+function createStorageWithFirstTodo(firstTodoCreatedAt: Instant | null) {
+  const syncStorage = createMemoryObservableSyncStorage();
+  writeStoredValue(
+    syncStorage,
+    activationProgressStoredValue,
+    { todoCreatedAt: firstTodoCreatedAt, activatedAt: null },
+    USER_ID,
+  );
+  return syncStorage;
+}
+
 async function renderGuardState(getPermission: () => Promise<PushPermissionResponse>) {
   const guardStore = createPushOnboardingGuardStore();
   const queryClient = createTestQueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
   });
-  // 방금 가입해 알림 화면을 보여 줄 수 있는 기간 안이다
+  // 방금 가입해 첫 할 일까지 적었다
+  const syncStorage = createStorageWithFirstTodo(getNowInstant());
   queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser({ createdAt: getNowInstant() }));
   const pushNotification = createPushNotificationGatewayStub();
   pushNotification.getPermission.mockImplementation(getPermission);
@@ -49,12 +66,13 @@ async function renderGuardState(getPermission: () => Promise<PushPermissionRespo
     },
     {
       di: createTestDi({
-        ports: { syncStorage: createMemoryObservableSyncStorage(), pushNotification, queryClient },
+        ports: { syncStorage, pushNotification, queryClient },
         seeds: {
           authSessionStore: createAuthSessionStoreStub('authenticated'),
           pushOnboardingGuardStore: guardStore,
         },
       }),
+      withLocalDate: true,
     },
   );
   return { ...hook, guardStore };
@@ -69,7 +87,7 @@ describe('usePushOnboardingGuardState — 다른 자동 화면이 기다리는 �
     expect(result.current).toBe('pending');
   });
 
-  it('새 계정이 아직 답하지 않았으면 알림 화면 차례라 open이다', async () => {
+  it('첫 할 일을 적은 사람이 아직 답하지 않았으면 알림 화면 차례라 open이다', async () => {
     // When
     const { result } = await renderGuardState(async () =>
       createPushPermissionResponse({ status: 'undetermined', canAskAgain: true }),
@@ -132,7 +150,7 @@ describe('usePushOnboardingGuardState — 다른 자동 화면이 기다리는 �
 });
 
 const SIGNED_UP_AT = '2026-11-08T00:00:00.000Z';
-// 가입 창(1일)이 끝나기 3분 전
+// 첫 할 일 뒤의 창(1일)이 끝나기 3분 전
 const NOW = Date.parse('2026-11-08T23:57:00.000Z');
 
 async function renderGuard() {
@@ -164,22 +182,23 @@ async function renderGuard() {
     {
       di: createTestDi({
         ports: {
-          syncStorage: createMemoryObservableSyncStorage(),
+          syncStorage: createStorageWithFirstTodo(toInstant(SIGNED_UP_AT)),
           appLifecycle,
           pushNotification,
           queryClient,
         },
         seeds: { authSessionStore: createAuthSessionStoreStub('authenticated') },
       }),
+      withLocalDate: true,
     },
   );
   return { ...hook, appLifecycle, getRenderCount: () => renderCount };
 }
 
-describe('useMarkPushOnboardingGuardRendered — 가입 창', () => {
+describe('useMarkPushOnboardingGuardRendered — 첫 할 일 뒤의 창', () => {
   setupFakeTimersPerTest({ now: NOW });
 
-  it('분이 바뀌어도 다시 그리지 않다가 가입 창이 끝나는 순간에 한 번 닫힌다', async () => {
+  it('분이 바뀌어도 다시 그리지 않다가 창이 끝나는 순간에 한 번 닫힌다', async () => {
     // Given
     const { result, getRenderCount } = await renderGuard();
     expect(result.current).toBe(true);
@@ -252,11 +271,12 @@ describe('usePushOnboardingGuardState — 알림 권한을 이미 답한 사용�
           di: createTestDi({
             ports: {
               httpClient,
-              syncStorage: createMemoryObservableSyncStorage(),
+              syncStorage: createStorageWithFirstTodo(toInstant(SIGNED_UP_AT)),
               pushNotification,
             },
             seeds: { authSessionStore: createAuthSessionStoreStub('authenticated') },
           }),
+          withLocalDate: true,
         },
       );
       await waitFor(() => {
@@ -270,4 +290,91 @@ describe('usePushOnboardingGuardState — 알림 권한을 이미 답한 사용�
       expect(renderedStates).not.toContain('open');
     },
   );
+});
+
+describe('usePushOnboardingGuardState — 할 일을 적지 않은 사람', () => {
+  async function renderWithoutFirstTodo({
+    signedUpAt,
+    hasTodo,
+    isOverviewReadable = true,
+  }: {
+    signedUpAt: Instant;
+    hasTodo: boolean;
+    isOverviewReadable?: boolean;
+  }) {
+    const queryClient = createTestQueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } },
+    });
+    queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser({ createdAt: signedUpAt }));
+    const httpClient = createHttpClientStub();
+    httpClient.get.mockImplementation(async () =>
+      isOverviewReadable
+        ? ok({ hasTodo, hasCompletedTodo: false, hasActiveRepeat: false })
+        : Promise.reject(new Error('overview unavailable')),
+    );
+    const pushNotification = createPushNotificationGatewayStub();
+    pushNotification.getPermission.mockResolvedValue(
+      createPushPermissionResponse({ status: 'undetermined', canAskAgain: true }),
+    );
+    const syncStorage = createStorageWithFirstTodo(null);
+    const hook = await renderScreenHook(
+      () => {
+        useMarkPushOnboardingGuardRendered();
+        return usePushOnboardingGuardState();
+      },
+      {
+        di: createTestDi({
+          ports: { httpClient, syncStorage, pushNotification, queryClient },
+          seeds: { authSessionStore: createAuthSessionStoreStub('authenticated') },
+        }),
+        withLocalDate: true,
+      },
+    );
+    return { ...hook, httpClient, syncStorage };
+  }
+
+  it('가입한 날에는 열지 않고 할 일 기록도 묻지 않다가, 첫 할 일을 적으면 연다', async () => {
+    // Given
+    const { result, httpClient, syncStorage } = await renderWithoutFirstTodo({
+      signedUpAt: getNowInstant(),
+      hasTodo: false,
+    });
+    await waitFor(() => expect(result.current).toBe('closed'));
+    expect(httpClient.get).not.toHaveBeenCalledWith('v1/todos/overview', expect.anything());
+
+    // When
+    await act(async () =>
+      writeStoredValue(
+        syncStorage,
+        activationProgressStoredValue,
+        { todoCreatedAt: getNowInstant(), activatedAt: null },
+        USER_ID,
+      ),
+    );
+
+    // Then
+    await waitFor(() => expect(result.current).toBe('open'));
+  });
+
+  it.each([
+    ['할 일이 하나도 없으면 연다', { hasTodo: false }, 'open'],
+    ['다른 기기나 전에 적은 할 일이 있으면 열지 않는다', { hasTodo: true }, 'closed'],
+    [
+      '할 일이 있는지 읽지 못하면 열지 않는다',
+      { hasTodo: false, isOverviewReadable: false },
+      'closed',
+    ],
+  ] as const)('다른 날 다시 왔을 때 %s', async (_label, overview, expected) => {
+    // Given
+    const signedUpAt = fromEpochMs(toEpochMs(getNowInstant()) - 2 * DAY_MS);
+
+    // When
+    const { result, queryClient } = await renderWithoutFirstTodo({ signedUpAt, ...overview });
+
+    // Then
+    await waitFor(() =>
+      expect(queryClient.getQueryState(TODO_QUERY_KEYS.overview())?.fetchStatus).toBe('idle'),
+    );
+    await waitFor(() => expect(result.current).toBe(expected));
+  });
 });

@@ -1,22 +1,14 @@
-import appIconImage from '@assets/images/profile-icons/default.webp';
 import { AuthLinkRow } from '@src/features/identity/auth/components/auth-link-row';
+import { LoginHero } from '@src/features/identity/auth/components/login-hero';
 import { SocialLoginButtons } from '@src/features/identity/auth/components/social-login-buttons';
 import { getLegalUrl, type LegalDocument } from '@src/shared/constants/legal-urls';
 import { useOpenInAppBrowser } from '@src/shared/hooks/use-open-in-app-browser';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { Trans, useTranslation } from '@src/shared/i18n';
 import { useLanguage } from '@src/shared/providers/language-provider';
-import {
-  Avatar,
-  HStack,
-  ReadableContent,
-  Spacing,
-  StyledSafeAreaView,
-  Text,
-  TextButton,
-  VStack,
-} from '@src/shared/ui';
+import { Spacing, Text, TextButton } from '@src/shared/ui';
 import { useRouter } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import type { ReactNode } from 'react';
 
 export default function LoginScreen() {
@@ -25,59 +17,37 @@ export default function LoginScreen() {
   const { t } = useTranslation(['auth', 'invite']);
 
   return (
-    <StyledSafeAreaView className="flex-1 bg-white">
-      <ReadableContent flex={1} className="px-4">
-        <VStack flex={1} align="center" justify="center" gap={8}>
-          <Avatar alt={t('login.logoAlt')} size="lg" className="rounded-xl">
-            <Avatar.Image source={appIconImage} />
-          </Avatar>
-          <VStack align="center">
-            <Text size="h1" weight="bold" accessibilityRole="header">
-              {t('login.appName')}
-            </Text>
-            <Text size="b4" color="muted">
-              {t('login.slogan')}
-            </Text>
-          </VStack>
-        </VStack>
+    // 다음 프레임에 내려야 그려진 첫 화면이 스플래시 아래에 있다
+    <LoginHero onReady={() => requestAnimationFrame(() => SplashScreen.hide())}>
+      <SocialLoginButtons />
 
-        <SocialLoginButtons />
+      <Spacing size={12} />
 
-        <Spacing size={12} />
-
-        {/* 소셜 가입은 약관 화면 없이 이어져 버튼 아래에서 동의 내용을 먼저 보여 준다 */}
-        <Text size="e1" color="muted" align="center">
-          <Trans
-            t={t}
-            i18nKey="login.legal"
-            components={{
-              terms: <LegalLink document="terms" />,
-              privacy: <LegalLink document="privacy" />,
-            }}
-          />
-        </Text>
-
-        <Spacing size={24} />
-
-        <AuthLinkRow>
-          <TextButton onPress={() => pushOnce('/sign-up')}>{t('login.signUp')}</TextButton>
-          <TextButton onPress={() => pushOnce('/email-login')} testID="login-email-entry">
-            {t('login.emailLogin')}
-          </TextButton>
-        </AuthLinkRow>
-
-        <Spacing size={12} />
-
+      <AuthLinkRow>
+        <TextButton onPress={() => pushOnce('/email-login')} testID="login-email-entry">
+          {t('login.emailLogin')}
+        </TextButton>
+        <TextButton onPress={() => pushOnce('/sign-up')}>{t('login.signUp')}</TextButton>
         {/* iOS는 설치 전 링크의 코드를 넘길 수 없어 웹에서 본 코드를 여기서 입력한다 */}
-        <HStack justify="center">
-          <TextButton size="sm" variant="underline" onPress={() => pushOnce('/invite')}>
-            {t('invite:entry.haveInviteCode')}
-          </TextButton>
-        </HStack>
+        <TextButton onPress={() => pushOnce('/invite')}>
+          {t('invite:entry.inviteCodeShort')}
+        </TextButton>
+      </AuthLinkRow>
 
-        <Spacing size={48} />
-      </ReadableContent>
-    </StyledSafeAreaView>
+      <Spacing size={12} />
+
+      {/* 소셜 가입은 약관 화면 없이 이어져 동의 내용을 같은 화면에서 보여 준다 */}
+      <Text size="e1" color="muted" align="center">
+        <Trans
+          t={t}
+          i18nKey="login.legal"
+          components={{
+            terms: <LegalLink document="terms" />,
+            privacy: <LegalLink document="privacy" />,
+          }}
+        />
+      </Text>
+    </LoginHero>
   );
 }
 

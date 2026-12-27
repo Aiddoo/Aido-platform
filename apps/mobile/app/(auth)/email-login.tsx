@@ -1,7 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AuthLinkRow } from '@src/features/identity/auth/components/auth-link-row';
 import { PasswordInput } from '@src/features/identity/auth/components/password-input';
-import { isEmailNotVerifiedError } from '@src/features/identity/auth/domains/auth.error';
+import {
+  findPasswordFieldError,
+  isEmailNotVerifiedError,
+  PASSWORD_MISMATCH_FIELD_ERROR,
+} from '@src/features/identity/auth/domains/auth.error';
+import { useCarriedLoginEmail } from '@src/features/identity/auth/hooks/use-carried-login-email';
 import { useEmailLoginMutationOptions } from '@src/features/identity/auth/queries/auth.mutations';
 import { emailLoginFormSchema } from '@src/features/identity/auth/schemas/email-login-form.schema';
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
@@ -34,7 +39,7 @@ export default function EmailLoginScreen() {
   const emailLogin = useMutation(useEmailLoginMutationOptions());
   const form = useForm({
     resolver: zodResolver(emailLoginFormSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: useCarriedLoginEmail(), password: '' },
     mode: 'onTouched',
   });
 
@@ -47,6 +52,10 @@ export default function EmailLoginScreen() {
       if (isEmailNotVerifiedError(error) && navigation.isFocused()) {
         pushOnce({ pathname: '/(auth)/verify-email', params: { email } });
       }
+      const passwordError = findPasswordFieldError(error);
+      if (passwordError != null) {
+        form.setError('password', passwordError, { shouldFocus: true });
+      }
       throw error;
     }
   });
@@ -56,7 +65,7 @@ export default function EmailLoginScreen() {
   });
 
   return (
-    <Box className="flex-1 bg-white">
+    <Box className="flex-1 bg-background">
       <ReadableContent flex={1}>
         <FormScrollView
           contentContainerStyle={{ paddingHorizontal: 16 }}
@@ -141,7 +150,10 @@ export default function EmailLoginScreen() {
                   returnKeyType="done"
                   submitBehavior="submit"
                   isInvalid={error != null}
-                  errorMessage={resolveValidationMessage(error, { default: 'password.required' })}
+                  errorMessage={resolveValidationMessage(error, {
+                    default: 'password.required',
+                    byType: { [PASSWORD_MISMATCH_FIELD_ERROR.type]: 'password.incorrect' },
+                  })}
                   onSubmitEditing={() => {
                     if (!isSubmitting && !isSubmitSuccessful) {
                       handleLoginPress();

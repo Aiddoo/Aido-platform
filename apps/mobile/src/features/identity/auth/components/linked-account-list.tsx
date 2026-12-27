@@ -61,7 +61,7 @@ export function LinkedAccountList() {
               <AppleIcon
                 width={fontScaledSize(18)}
                 height={fontScaledSize(18)}
-                colorClassName="text-white dark:text-black"
+                colorClassName="text-background"
               />
             }
             iconClassName="bg-apple-button"
@@ -77,7 +77,7 @@ export function LinkedAccountList() {
           <NaverIcon
             width={fontScaledSize(18)}
             height={fontScaledSize(18)}
-            colorClassName="text-white"
+            colorClassName="text-naver-foreground"
           />
         }
         iconClassName="bg-naver"

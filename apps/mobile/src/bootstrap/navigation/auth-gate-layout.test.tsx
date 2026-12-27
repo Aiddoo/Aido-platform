@@ -16,6 +16,7 @@ import { renderAppRoute } from '@src/testing/render-route-hook';
 import * as ExpoLinking from 'expo-linking';
 import { router, Stack } from 'expo-router';
 import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import * as SplashScreen from 'expo-splash-screen';
 import { Dimensions, Pressable, Text, View } from 'react-native';
 
 import OAuthCallbackScreen from '../../../app/auth/[provider]';
@@ -94,6 +95,9 @@ function TodoActionsSheet() {
 
   return null;
 }
+
+/** 다음 프레임이 지나기에 넉넉하고, 로그인 첫 화면을 기다리는 상한(3초)보다는 짧은 시간 */
+const NEXT_FRAME_MS = 100;
 
 async function renderAuthRoutes(initialStatus: AuthStatus, initialUrl = '/') {
   mockAuthSessionStore = createAuthSessionStoreStub(initialStatus);
@@ -287,6 +291,44 @@ describe('root 인증 route 전환', () => {
 
     // Then
     await waitFor(() => expect(route.getPathname()).toBe('/feed'));
+  });
+
+  describe('스플래시', () => {
+    it('로그인 첫 화면으로 가면 그 화면이 준비될 때까지 내리지 않는다', async () => {
+      // Given
+      const { route } = await renderAuthRoutes('loading');
+
+      // When
+      await fireEvent.press(screen.getByTestId('boot-unauthenticated'));
+      // renderRouter가 fake timer를 켜 두어 프레임은 시계를 밀어야 온다
+      await act(() => jest.advanceTimersByTimeAsync(NEXT_FRAME_MS));
+
+      // Then
+      expect(route.getPathname()).toBe('/login');
+      expect(SplashScreen.hide).not.toHaveBeenCalled();
+    });
+
+    it.each(['/invite', '/sign-up'])(
+      '로그인하지 않고 %s로 바로 열면 다음 프레임에 내린다',
+      async (url) => {
+        // When
+        await renderAuthRoutes('unauthenticated', url);
+
+        // Then
+        await waitFor(() => expect(SplashScreen.hide).toHaveBeenCalled());
+      },
+    );
+
+    it('로그인한 사람의 첫 화면이 정해지면 다음 프레임에 내린다', async () => {
+      // Given
+      await renderAuthRoutes('loading');
+
+      // When
+      await fireEvent.press(screen.getByTestId('boot-authenticated'));
+
+      // Then
+      await waitFor(() => expect(SplashScreen.hide).toHaveBeenCalled());
+    });
   });
 
   describe('화면 조회', () => {

@@ -10,6 +10,8 @@ import { usePushNotificationResponse } from '@src/features/notification/hooks/us
 import type { feedParamsSchema } from '@src/features/planning/todo/schemas/feed-params.schema';
 import { useInstallReferrerCapture } from '@src/features/social/invite/hooks/use-install-referrer-capture';
 import { useResendVoiceNotePlans } from '@src/features/voice/hooks/use-resend-voice-note-plans';
+import { SECOND_MS } from '@src/shared/constants/time-units';
+import { useScreenName } from '@src/shared/hooks/use-screen-name';
 import { type PaneDetailScreen, useScreenTracking } from '@src/shared/hooks/use-screen-tracking';
 import { useBindSelectedTabPath } from '@src/shared/navigation/selected-tab-path';
 import { useAppTheme } from '@src/shared/providers/theme-provider';
@@ -29,6 +31,19 @@ const ENTRY_REDIRECT_SCREENS: ReadonlySet<ScreenName> = new Set([
   '/loading',
   '/auth/[provider]',
 ]);
+
+/** 로그인하지 않고도 열리는 화면. 여기서 시작하면 로그인 첫 화면을 기다리지 않고 스플래시를 내린다 */
+const SIGNED_OUT_SCREENS: ReadonlySet<ScreenName> = new Set([
+  '/invite',
+  '/invite/[inviteCode]',
+  '/email-login',
+  '/sign-up',
+  '/forgot-password',
+  '/verify-email',
+]);
+
+/** 로그인 첫 화면이 내리지 못해도 스플래시에 갇히지 않게 하는 상한 */
+const LOGIN_SPLASH_HOLD_MAX_MS = 3 * SECOND_MS;
 
 /** 넓은 화면(iPad·폴더블)에서 목록 옆 칸에 여는 상세. 좁은 화면의 상세 route 이름으로 세 두 화면 크기의 조회 수를 견줄 수 있다 */
 const PANE_DETAIL_SCREENS = [
@@ -70,15 +85,6 @@ export function AuthGateLayout() {
   useBindSelectedTabPath();
 
   useEffect(() => {
-    if (!isSplashDone) {
-      return;
-    }
-    // 첫 화면이 그려진 다음 프레임에 내려야 앞 화면이 비치지 않는다
-    const frameId = requestAnimationFrame(() => SplashScreen.hide());
-    return () => cancelAnimationFrame(frameId);
-  }, [isSplashDone]);
-
-  useEffect(() => {
     if (!isEntryPending) {
       return;
     }
@@ -116,6 +122,7 @@ export function AuthGateLayout() {
         </Stack.Protected>
       </Stack>
       <RouteWatchers guardedRoutes={guardedRoutes} />
+      {isSplashDone && <SplashHider isSignedOut={status === 'unauthenticated'} />}
       <WindowWatchers />
       <SessionWatchers />
       <AppEntryWatchers />
@@ -135,6 +142,24 @@ function RouteWatchers({ guardedRoutes }: { guardedRoutes: ReadonlySet<string> }
   });
   useWidgetAppEntry();
   useAppEntrySegmentSync();
+
+  return null;
+}
+
+/** 스플래시의 실타래가 그대로 이어져야 하는 로그인 첫 화면은 그릴 준비가 됐을 때 스스로 내린다(`LoginHero`의 `onReady`) */
+function SplashHider({ isSignedOut }: { isSignedOut: boolean }) {
+  const screenName = useScreenName();
+  const isLoginNext = isSignedOut && !SIGNED_OUT_SCREENS.has(screenName);
+
+  useEffect(() => {
+    if (isLoginNext) {
+      const timer = setTimeout(() => SplashScreen.hide(), LOGIN_SPLASH_HOLD_MAX_MS);
+      return () => clearTimeout(timer);
+    }
+    // 첫 화면이 그려진 다음 프레임에 내려야 앞 화면이 비치지 않는다
+    const frameId = requestAnimationFrame(() => SplashScreen.hide());
+    return () => cancelAnimationFrame(frameId);
+  }, [isLoginNext]);
 
   return null;
 }

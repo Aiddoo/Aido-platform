@@ -9,39 +9,41 @@
 
 ## 색
 
-| 토큰                               | 라이트                        | 다크                       | 쓰는 곳                                                             |
-| ---------------------------------- | ----------------------------- | -------------------------- | ------------------------------------------------------------------- |
-| `background`                       | `#ffffff`                     | `#121212`                  | 화면 바탕                                                           |
-| `overlay`                          | heroui 기본(흰색)             | `#242322`                  | 시트, 팝오버, 토스트                                                |
-| `backdrop`                         | `#1a120d` 48%                 | `#000000` 61%              | 시트·창 뒤 화면을 덮는 색. 투명도까지 토큰이 갖는다                 |
-| `surface`                          | `#f8f7f6`                     | `#242322`                  | 카드, 묶음 목록, 안내 줄                                            |
-| `surface-secondary`                | `default`와 같다              | `default`와 같다           | 시트 위에 놓는 칸                                                   |
-| `default`, `fill`                  | `#f1efed`                     | `#302e2d`                  | 회색 버튼, 칩, 고르는 칸, `Tabs` 바탕                               |
-| `segment`                          | heroui 기본(흰색)             | `#55514e`                  | 고른 탭                                                             |
-| `foreground`                       | `#1f1f1f`                     | `#f7f7f6`                  | 본문과 제목                                                         |
-| `muted`                            | `#6b6965`                     | `#adaaa6`                  | 설명, 시각, 입력 칸의 안내 글자                                     |
-| `accent`                           | `#ff6038`                     | `#ff6038`                  | 주 버튼 면, 켜진 표시, 강조 아이콘                                  |
-| `accent-foreground`                | `#ffffff`                     | `#ffffff`                  | 주황·빨강 버튼 면 위 글자                                           |
-| `accent-soft`                      | `#ffe1d6`                     | `#5b2d1e`                  | 두 번째 버튼 면, 고른 태그                                          |
-| `accent-soft-foreground`           | `#b8330f`                     | `#ff9474`                  | **주황 글자 전부**                                                  |
-| `accent-hero`                      | `#fb5a31`                     | `#d8451f`                  | 할 일 머리, 로그인 머리, 녹음 화면                                  |
-| `danger`                           | `#d92b2b`                     | `#d92b2b`                  | 빨간 버튼 면, 위험한 선택의 테두리                                  |
-| `danger-soft-foreground`           | `#c92424`                     | `#ff8177`                  | **빨간 글자 전부.** 일요일, 입력 오류, 삭제 줄                      |
-| `info`                             | `#126bc0`                     | `#6db8ff`                  | 토요일, 비 소식                                                     |
-| `separator`                        | `#eeece9`                     | `#3a3735`                  | 구분선                                                              |
-| `field-background`, `field-border` | `#f8f7f6`, `#eeece9`          | `#2b2928`, `#3a3735`       | 입력 칸. 클래스는 `bg-field`, `border-field-border`, 테두리는 1.5px |
-| `track`                            | `#e7e4df`                     | `#3d3a38`                  | 막대의 바탕, 누를 수 없는 버튼, 스켈레톤, 발자국 판                 |
-| `outline`                          | `#8d8781`                     | `#99948e`                  | Checkbox와 Radio 테두리, 꺼진 Switch, 도장 테두리                   |
-| `thread`                           | `#dcd8d2`                     | `#4a4744`                  | 하위 할 일과 답글을 잇는 실                                         |
-| `priority-high`                    | `#bd2850`                     | `#ff84a5`                  | 우선순위 P1                                                         |
-| `priority-medium`                  | `#7353b2`                     | `#bc9cfb`                  | 우선순위 P2                                                         |
-| `priority-low`                     | `#146ca9`                     | `#75bcf9`                  | 우선순위 P3                                                         |
-| `on-sky`                           | `#ffffff`                     | `#ffffff`                  | 날씨 장면과 주황 머리 위 글자                                       |
-| `kakao`, `naver`, `apple-button`   | `#fee500`·`#03c75a`·`#000000` | `apple-button`만 `#ffffff` | 소셜 로그인 버튼                                                    |
+| 토큰                                   | 라이트                        | 다크                       | 쓰는 곳                                                             |
+| -------------------------------------- | ----------------------------- | -------------------------- | ------------------------------------------------------------------- |
+| `background`                           | `#ffffff`                     | `#121212`                  | 화면 바탕                                                           |
+| `overlay`                              | heroui 기본(흰색)             | `#242322`                  | 시트, 팝오버, 토스트                                                |
+| `backdrop`                             | `#1a120d` 48%                 | `#000000` 61%              | 시트·창 뒤 화면을 덮는 색. 투명도까지 토큰이 갖는다                 |
+| `surface`                              | `#f8f7f6`                     | `#242322`                  | 카드, 묶음 목록, 안내 줄                                            |
+| `surface-secondary`                    | `default`와 같다              | `default`와 같다           | 시트 위에 놓는 칸                                                   |
+| `default`, `fill`                      | `#f1efed`                     | `#302e2d`                  | 회색 버튼, 칩, 고르는 칸, `Tabs` 바탕                               |
+| `segment`                              | heroui 기본(흰색)             | `#55514e`                  | 고른 탭                                                             |
+| `foreground`                           | `#1f1f1f`                     | `#f7f7f6`                  | 본문과 제목                                                         |
+| `muted`                                | `#6b6965`                     | `#adaaa6`                  | 설명, 시각, 입력 칸의 안내 글자                                     |
+| `accent`                               | `#ff6038`                     | `#ff6038`                  | 주 버튼 면, 켜진 표시, 강조 아이콘                                  |
+| `accent-foreground`                    | `#ffffff`                     | `#ffffff`                  | 주황·빨강 버튼 면 위 글자                                           |
+| `accent-soft`                          | `#ffe1d6`                     | `#5b2d1e`                  | 두 번째 버튼 면, 고른 태그                                          |
+| `accent-soft-foreground`               | `#b8330f`                     | `#ff9474`                  | **주황 글자 전부**                                                  |
+| `accent-hero`                          | `#fb5a31`                     | `#d8451f`                  | 할 일 머리, 로그인 머리, 녹음 화면                                  |
+| `danger`                               | `#d92b2b`                     | `#d92b2b`                  | 빨간 버튼 면, 위험한 선택의 테두리                                  |
+| `danger-soft-foreground`               | `#c92424`                     | `#ff8177`                  | **빨간 글자 전부.** 일요일, 입력 오류, 삭제 줄                      |
+| `info`                                 | `#126bc0`                     | `#6db8ff`                  | 토요일, 비 소식                                                     |
+| `separator`                            | `#eeece9`                     | `#3a3735`                  | 구분선                                                              |
+| `field-background`, `field-border`     | `#f8f7f6`, `#eeece9`          | `#2b2928`, `#3a3735`       | 입력 칸. 클래스는 `bg-field`, `border-field-border`, 테두리는 1.5px |
+| `track`                                | `#e7e4df`                     | `#3d3a38`                  | 막대의 바탕, 누를 수 없는 버튼, 스켈레톤, 발자국 판                 |
+| `outline`                              | `#8d8781`                     | `#99948e`                  | Checkbox와 Radio 테두리, 꺼진 Switch, 도장 테두리                   |
+| `thread`                               | `#dcd8d2`                     | `#4a4744`                  | 하위 할 일과 답글을 잇는 실                                         |
+| `priority-high`                        | `#bd2850`                     | `#ff84a5`                  | 우선순위 P1                                                         |
+| `priority-medium`                      | `#7353b2`                     | `#bc9cfb`                  | 우선순위 P2                                                         |
+| `priority-low`                         | `#146ca9`                     | `#75bcf9`                  | 우선순위 P3                                                         |
+| `on-sky`                               | `#ffffff`                     | `#ffffff`                  | 날씨 장면과 주황 머리 위 글자                                       |
+| `kakao`, `naver`, `apple-button`       | `#fee500`·`#03c75a`·`#000000` | `apple-button`만 `#ffffff` | 소셜 로그인 버튼                                                    |
+| `kakao-foreground`, `naver-foreground` | `#191919`·`#ffffff`           | 같음                       | 소셜 로그인 버튼의 글자와 아이콘                                    |
 
+- 스플래시 바탕은 `accent-hero`와 같은 값을 `app.config.ts`의 `SPLASH_COLORS`에 따로 적는다. 로그인 첫 화면으로 넘어갈 때 바탕이 바뀌지 않는지 `brand-color-contract` 테스트가 본다.
 - 표에 없는 heroui 변수는 기본값이거나 위 값을 따른다. `--white`는 늘 흰색이라 덮지 않는다.
 - `accent-soft`, `accent-soft-foreground`, `danger-soft-foreground`는 heroui가 섞어 만드는 색을 대비를 맞춘 값으로 바꾼 것이다. `@theme inline static`에 있어야 `useThemeColor`가 읽는다(`global-css-contract` 테스트).
-- **앱 안 주황은 `accent`(`#ff6038`), 브랜드 주황은 `#FF6B43`이다.** 브랜드 주황은 앱 아이콘 바탕·스플래시·알림 색(`app.config.ts`의 `BRAND_COLOR`), 위젯, 기본 카테고리 색에만 쓰고, 셋이 같은지는 `src/bootstrap/__tests__/brand-color-contract.test.ts`가 본다.
+- **앱 안 주황은 `accent`(`#ff6038`), 브랜드 주황은 `#FF6B43`이다.** 브랜드 주황은 앱 아이콘 바탕·알림 색(`app.config.ts`의 `BRAND_COLOR`), 위젯, 기본 카테고리 색에만 쓰고, 셋이 같은지는 `src/bootstrap/__tests__/brand-color-contract.test.ts`가 본다.
 - 색을 바꾸면 라이트·다크에서 Switch, Checkbox, Radio, Spinner, Chip, Tabs, Menu·Popover, InputOTP, 구분선을 확인한다.
 
 ## 대비

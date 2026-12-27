@@ -9,7 +9,6 @@ import { signUpFormSchema, type SignUpFormValues } from '../schemas/sign-up-form
 import { TermsAgreementBottomSheet } from './terms-agreement-bottom-sheet';
 
 const SUBMIT = '동의하고 시작하기';
-const AGREEMENT_CHANGE = { shouldDirty: true, shouldValidate: true };
 
 // 가입 화면과 같이 세 동의 칸을 폼에 잇는다
 function Harness({ onValues }: { onValues: (values: SignUpFormValues) => void }) {
@@ -37,9 +36,8 @@ function Harness({ onValues }: { onValues: (values: SignUpFormValues) => void })
       onOpenChange={noop}
       value={{ termsAgreed, privacyAgreed, isMarketingAgreed }}
       onChange={(value) => {
-        form.setValue('termsAgreed', value.termsAgreed, AGREEMENT_CHANGE);
-        form.setValue('privacyAgreed', value.privacyAgreed, AGREEMENT_CHANGE);
-        form.setValue('isMarketingAgreed', value.isMarketingAgreed, AGREEMENT_CHANGE);
+        form.setValues(value, { shouldDirty: true });
+        form.trigger();
       }}
       isSubmitDisabled={!isValid}
       isSubmitting={isSubmitting}

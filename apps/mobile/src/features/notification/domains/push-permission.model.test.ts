@@ -1,9 +1,11 @@
 import { DAY_MS } from '@src/shared/constants/time-units';
 import { fromEpochMs, toEpochMs, toInstant } from '@src/shared/date/instant';
+import { createDateKey } from '@src/testing/date-key';
 
 import { createPushPermission } from '../__tests__/notification.fixtures';
 import {
   isPromptSnoozed,
+  type PushOnboardingTiming,
   type PushPermission,
   PushPermissionPolicy,
 } from './push-permission.model';
@@ -149,41 +151,92 @@ describe('PushPermissionPolicy', () => {
     );
   });
 
-  describe('canAskAfterSignup', () => {
+  describe('getOnboardingTiming', () => {
     const NOT_ASKED = createPushPermission({ status: 'NOT_DETERMINED', canAskAgain: true });
-    const SIGNED_UP_AT = toInstant('2026-11-04T08:00:00.000Z');
+    const SIGNED_UP_DATE = createDateKey('2026-11-04');
+    const NEXT_DATE = createDateKey('2026-11-05');
+    const CONTEXT = {
+      firstTodoCreatedAt: null,
+      deferredAt: null,
+      signedUpDate: SIGNED_UP_DATE,
+      today: SIGNED_UP_DATE,
+      now: NOW,
+    };
 
-    it.each([
-      ['가입 직후 아직 묻지 않았으면 묻는다', NOT_ASKED, SIGNED_UP_AT, null, true],
-      ['묻기를 미뤘으면 다시 묻지 않는다', NOT_ASKED, SIGNED_UP_AT, NOW, false],
+    it.each<
       [
-        '이미 허용했으면 묻지 않는다',
-        createPushPermission({ status: 'GRANTED' }),
-        SIGNED_UP_AT,
-        null,
-        false,
+        string,
+        Partial<Parameters<typeof PushPermissionPolicy.getOnboardingTiming>[1]>,
+        PushOnboardingTiming,
+      ]
+    >([
+      ['가입한 날 아직 할 일을 적지 않았으면 묻지 않는다', {}, 'not-now'],
+      ['첫 할 일을 적은 그 순간 묻는다', { firstTodoCreatedAt: NOW }, 'now'],
+      [
+        '첫 할 일을 적고 하루가 되기 직전까지 묻는다',
+        { firstTodoCreatedAt: shiftedFromNow(-DAY_MS + 1), today: NEXT_DATE },
+        'now',
       ],
       [
-        '이미 거절했으면 묻지 않는다',
-        createPushPermission({ status: 'DENIED', canAskAgain: false }),
-        SIGNED_UP_AT,
-        null,
-        false,
+        '첫 할 일을 적고 하루가 되면 묻지 않는다',
+        { firstTodoCreatedAt: shiftedFromNow(-DAY_MS), today: NEXT_DATE },
+        'not-now',
       ],
-      ['가입한 지 하루가 되기 직전까지 묻는다', NOT_ASKED, shiftedFromNow(-DAY_MS + 1), null, true],
-      ['가입한 지 하루가 되면 묻지 않는다', NOT_ASKED, shiftedFromNow(-DAY_MS), null, false],
-      ['가입 시각이 기기 시각보다 뒤면 묻지 않는다', NOT_ASKED, shiftedFromNow(1), null, false],
-    ] as const)('%s', (_label, permission, signedUpAt, deferredAt, expected) => {
+      [
+        '기기 시계가 첫 할 일보다 앞으로 돌아가 있으면 묻지 않는다',
+        { firstTodoCreatedAt: shiftedFromNow(1) },
+        'not-now',
+      ],
+      [
+        '할 일 없이 다음 날 다시 왔으면 서버에도 할 일이 없을 때만 묻는다',
+        { today: NEXT_DATE },
+        'if-no-todo',
+      ],
+      [
+        '기기 날짜가 가입한 날보다 앞서면 묻지 않는다',
+        { today: createDateKey('2026-11-03') },
+        'not-now',
+      ],
+      [
+        '첫 할 일을 적었어도 전에 닫았으면 다시 묻지 않는다',
+        { firstTodoCreatedAt: NOW, deferredAt: shiftedFromNow(-1) },
+        'not-now',
+      ],
+      [
+        '할 일 없이 다시 왔어도 전에 닫았으면 다시 묻지 않는다',
+        { today: NEXT_DATE, deferredAt: shiftedFromNow(-1) },
+        'not-now',
+      ],
+    ])('%s', (_label, overrides, expected) => {
       // When
-      const result = PushPermissionPolicy.canAskAfterSignup(permission, {
-        signedUpAt,
-        deferredAt,
-        now: NOW,
+      const timing = PushPermissionPolicy.getOnboardingTiming(NOT_ASKED, {
+        ...CONTEXT,
+        ...overrides,
       });
 
       // Then
-      expect(result).toBe(expected);
+      expect(timing).toBe(expected);
     });
+
+    it.each(['GRANTED', 'PROVISIONAL', 'DENIED'] as const)(
+      '1.19.0에서 이미 %s로 답한 사람에게는 첫 할 일 뒤에도, 다른 날에도 묻지 않는다',
+      (status) => {
+        // Given
+        const permission = createPushPermission({ status });
+
+        // When
+        const timings = [
+          PushPermissionPolicy.getOnboardingTiming(permission, {
+            ...CONTEXT,
+            firstTodoCreatedAt: NOW,
+          }),
+          PushPermissionPolicy.getOnboardingTiming(permission, { ...CONTEXT, today: NEXT_DATE }),
+        ];
+
+        // Then
+        expect(timings).toEqual(['not-now', 'not-now']);
+      },
+    );
   });
 
   describe('canReceivePush', () => {

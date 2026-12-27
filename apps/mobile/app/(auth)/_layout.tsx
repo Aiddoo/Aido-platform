@@ -5,7 +5,7 @@ import { useResolveClassNames } from 'uniwind';
 
 export default function AuthLayout() {
   const screenOptions = useStackScreenOptions();
-  const { backgroundColor } = useResolveClassNames('bg-white');
+  const { backgroundColor } = useResolveClassNames('bg-background');
 
   return (
     <Stack
@@ -19,7 +19,8 @@ export default function AuthLayout() {
         contentStyle: { backgroundColor },
       }}
     >
-      <Stack.Screen name="login" />
+      {/* 첫 화면은 위쪽이 주황이라 상태 바 글자가 늘 밝다 */}
+      <Stack.Screen name="login" options={{ statusBarStyle: 'light' }} />
       <Stack.Screen name="email-login" options={{ headerShown: true }} />
       <Stack.Screen name="forgot-password" options={{ headerShown: true }} />
       <Stack.Screen name="sign-up" options={{ headerShown: true }} />

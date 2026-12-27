@@ -10,6 +10,7 @@ import koNativeLocale from './native-locales/ko.json';
 import { version } from './package.json';
 // 설정 파일은 Node가 바로 읽어 확장자를 적어야 하고, 다른 파일을 import하지 않는 src 파일만 가져올 수 있다
 import { APP_ENVIRONMENTS, type AppEnvironment } from './src/shared/config/app-environment.ts';
+import splashYarn from './src/shared/constants/splash-yarn.json';
 
 const appEnvironmentSchema = z.enum(APP_ENVIRONMENTS);
 // APP_ENV가 없을 때만 본다. Jest는 test, expo start는 development, 번들 내보내기는 production을 넣는다
@@ -50,6 +51,8 @@ const GOOGLE_SERVICE_INFO_PLISTS: Record<AppEnvironment, string> = {
 const APPLE_TEAM_ID = '6XKZSBB9HH';
 
 const BRAND_COLOR = '#FF6B43';
+// 로그인 첫 화면의 바탕(global.css의 --accent-hero)과 같은 값
+const SPLASH_COLORS = { light: '#fb5a31', dark: '#d8451f' };
 
 // 초대 링크 https://aido.kr/i/{inviteCode} (AASA·assetlinks는 랜딩이 /i/* 만 연다)
 const INVITE_LINK_HOST = 'aido.kr';
@@ -402,8 +405,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'expo-splash-screen',
         {
           image: SPLASH,
-          imageWidth: 288,
-          backgroundColor: BRAND_COLOR,
+          // 첫 화면이 그리는 실타래와 지름이 같아야 넘어가는 순간이 보이지 않는다
+          imageWidth: splashYarn.diameter,
+          backgroundColor: SPLASH_COLORS.light,
+          dark: { backgroundColor: SPLASH_COLORS.dark },
         },
       ],
 

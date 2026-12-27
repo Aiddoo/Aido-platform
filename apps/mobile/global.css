@@ -107,8 +107,11 @@
   --color-apple-button: var(--apple-button);
   /* 하늘 장면은 테마와 무관하게 어두워 늘 흰색이다 */
   --color-on-sky: #ffffff;
+  /* 공급자가 정한 바탕과 글자색이라 테마를 따르지 않는다 */
   --color-kakao: #fee500;
+  --color-kakao-foreground: #191919;
   --color-naver: #03c75a;
+  --color-naver-foreground: #ffffff;
 }
 
 @theme {

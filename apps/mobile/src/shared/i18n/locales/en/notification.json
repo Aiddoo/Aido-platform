@@ -109,8 +109,8 @@
       "dismiss": "Dismiss notification notice"
     },
     "onboarding": {
-      "title": "We'll remind you right on time",
-      "description": "Never miss a reminder or a cheer from friends"
+      "title": "Want a heads-up?",
+      "description": "We'll send today's to-dos in the morning and what's left in the evening"
     },
     "deviceOff": {
       "title": "Device notifications are off",

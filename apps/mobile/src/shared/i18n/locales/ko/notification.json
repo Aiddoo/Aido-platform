@@ -108,8 +108,8 @@
       "dismiss": "알림 안내 닫기"
     },
     "onboarding": {
-      "title": "할 일 시간에 맞춰 알려드릴게요",
-      "description": "리마인드와 친구 응원을 놓치지 않아요"
+      "title": "시간에 맞춰 알려드릴까요?",
+      "description": "아침엔 오늘 할 일을, 저녁엔 남은 일을 알려드려요"
     },
     "deviceOff": {
       "title": "기기 알림이 꺼져 있어요",

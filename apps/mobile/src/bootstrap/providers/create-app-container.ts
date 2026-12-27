@@ -68,6 +68,7 @@ import { SessionRevocationService } from '@src/features/identity/auth/services/s
 import { SignInService } from '@src/features/identity/auth/services/sign-in.service';
 import { UserDeviceDataService } from '@src/features/identity/auth/services/user-device-data.service';
 import { createAuthSessionStore } from '@src/features/identity/auth/stores/auth-session.store';
+import { createLoginEmailHandoffStore } from '@src/features/identity/auth/stores/login-email-handoff.store';
 import { ConsentApi } from '@src/features/identity/consent/apis/consent.api';
 import { PreferenceApi } from '@src/features/identity/preference/apis/preference.api';
 import { UserApi } from '@src/features/identity/user/apis/user.api';
@@ -358,6 +359,7 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
 
     authApi,
     authSessionStore: createAuthSessionStore(),
+    loginEmailHandoffStore: createLoginEmailHandoffStore(),
     signInService: new SignInService({
       authApi,
       tokenStore,

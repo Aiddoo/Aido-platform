@@ -86,7 +86,8 @@
 | 알림 채널     | `src/shared/infra/notification/expo-push-notification-gateway.ts`(`CHANNEL_LIGHT_COLOR`), `app.config.ts`(`BRAND_COLOR`)                                                                                                           | Android 알림 채널·아이콘 색은 OS가 읽는 값이다                                                  |
 | 카테고리 색   | `src/features/planning/category/constants/todo-category.constants.ts`(`CATEGORY_COLORS`), 직접 고르는 색 `utils/category-color.view-model.ts`(`getCategoryHexColor`)                                                               | 사용자가 고른 값이 서버에 저장되는 데이터다                                                     |
 | 카테고리 그림 | `src/shared/utils/ink-color.ts`(`getInkColor`)                                                                                                                                                                                     | 사용자가 고른 색 위의 그림이라 테마가 아니라 그 색에 맞춰 흰색이나 어두운 톤을 고른다           |
-| 소셜 로그인   | `global.css`의 `--color-kakao`·`--color-naver`·`--color-apple-button`                                                                                                                                                              | 공급자 브랜드 지침                                                                              |
+| 로그인 실     | `src/features/identity/auth/constants/login-hero.constants.ts`                                                                                                                                                                     | 스플래시 그림의 흰 실타래에서 이어지는 실이라 그림의 색을 따른다                                |
+| 소셜 로그인   | `global.css`의 `--color-kakao`·`--color-naver`(글자색 `-foreground` 포함)·`--color-apple-button`                                                                                                                                   | 공급자 브랜드 지침                                                                              |
 
 ## 모션 값
 

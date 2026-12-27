@@ -11,7 +11,7 @@ import { useWhatsNewAutoOpen } from './use-whats-new-auto-open';
 
 interface WhatsNewFeedInput {
   isStable: boolean;
-  /** 가입 직후 안내(알림 화면)를 열 차례가 아니라고 정해졌다. 정해지기 전에 열면 그 화면과 겹치거나 순서가 바뀐다 */
+  /** 첫 할 일 뒤의 안내(알림 화면)를 열 차례가 아니라고 정해졌다. 정해지기 전에 열면 그 화면과 겹치거나 순서가 바뀐다 */
   isOnboardingSettled: boolean;
 }
 

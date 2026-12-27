@@ -49,14 +49,14 @@ export function SocialLoginButtons() {
             <AppleIcon
               width={fontScaledSize(20)}
               height={fontScaledSize(20)}
-              colorClassName="text-white dark:text-black"
+              colorClassName="text-background"
             />
           }
           label={t('login.continueWith', { provider: t(getOAuthProviderLabelKey('APPLE')) })}
           onPress={() => appleLogin.mutate()}
           isLoading={appleLogin.isPending}
           className="bg-apple-button"
-          labelClassName="text-white dark:text-black"
+          labelClassName="text-background"
         />
       )}
       <SocialLoginButton
@@ -65,29 +65,28 @@ export function SocialLoginButtons() {
         onPress={() => kakaoLogin.mutate(undefined, exchangeOnSuccess('kakao'))}
         isLoading={kakaoLogin.isPending || exchangeCode.isPending}
         className="bg-kakao"
-        labelClassName="dark:text-gray-1"
+        labelClassName="text-kakao-foreground"
       />
       <SocialLoginButton
         icon={<GoogleIcon width={fontScaledSize(20)} height={fontScaledSize(20)} />}
         label={t('login.continueWith', { provider: t(getOAuthProviderLabelKey('GOOGLE')) })}
         onPress={() => googleLogin.mutate(undefined, exchangeOnSuccess('google'))}
         isLoading={googleLogin.isPending || exchangeCode.isPending}
-        className="border border-gray-3 bg-white dark:border-gray-2 dark:bg-gray-2"
-        labelClassName="dark:text-gray-9"
+        className="border border-separator bg-background"
       />
       <SocialLoginButton
         icon={
           <NaverIcon
             width={fontScaledSize(16)}
             height={fontScaledSize(16)}
-            colorClassName="text-white"
+            colorClassName="text-naver-foreground"
           />
         }
         label={t('login.continueWith', { provider: t(getOAuthProviderLabelKey('NAVER')) })}
         onPress={() => naverLogin.mutate(undefined, exchangeOnSuccess('naver'))}
         isLoading={naverLogin.isPending || exchangeCode.isPending}
         className="bg-naver"
-        labelClassName="text-white dark:text-gray-9"
+        labelClassName="text-naver-foreground"
       />
     </VStack>
   );

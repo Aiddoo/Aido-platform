@@ -21,9 +21,9 @@ export function PasswordInput(props: PasswordInputProps) {
           accessibilityLabel={t(isSecure ? 'forms.showPassword' : 'forms.hidePassword')}
           icon={
             isSecure ? (
-              <EyeIcon colorClassName="text-gray-5" />
+              <EyeIcon colorClassName="text-muted" />
             ) : (
-              <EyeOffIcon colorClassName="text-gray-5" />
+              <EyeOffIcon colorClassName="text-muted" />
             )
           }
           onPress={() => setIsSecure((value) => !value)}

@@ -6,6 +6,7 @@ import {
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import { CheckmarkIcon, HStack, InfoIcon, Text, VStack } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 
 import { getPasswordRuleChecks } from '../utils/password-rules.view-model';
 
@@ -28,7 +29,7 @@ export function PasswordStrengthIndicator({ password }: PasswordStrengthIndicato
           label={t('passwordRules.minLength', { count: PASSWORD_RULES.MIN_LENGTH })}
         />
       </HStack>
-      {/* 세 규칙이 모두 초록이어도 다음 버튼이 꺼져 있는 유일한 경우라 이유를 따로 보인다 */}
+      {/* 세 규칙이 모두 채워져도 다음 버튼이 꺼져 있는 유일한 경우라 이유를 따로 보인다 */}
       {hasDisallowedPasswordCharacter(password) && <DisallowedCharacterNotice />}
     </VStack>
   );
@@ -36,16 +37,15 @@ export function PasswordStrengthIndicator({ password }: PasswordStrengthIndicato
 
 function RuleItem({ isSatisfied, label }: { isSatisfied: boolean; label: string }) {
   const fontScaledSize = useFontScaledSize();
-  const color = isSatisfied ? 'text-success' : 'text-gray-5';
 
   return (
     <HStack gap={4} className="items-center">
       <CheckmarkIcon
-        colorClassName={color}
+        colorClassName={cn('text-outline', isSatisfied && 'text-foreground')}
         width={fontScaledSize(14)}
         height={fontScaledSize(14)}
       />
-      <Text className={color} size="b4">
+      <Text size="b4" color={isSatisfied ? 'default' : 'muted'}>
         {label}
       </Text>
     </HStack>
@@ -59,7 +59,7 @@ function DisallowedCharacterNotice() {
   return (
     <HStack gap={4} align="center" accessibilityRole="alert" accessibilityLiveRegion="polite">
       <InfoIcon
-        colorClassName="text-error"
+        colorClassName="text-danger-soft-foreground"
         width={fontScaledSize(14)}
         height={fontScaledSize(14)}
       />
