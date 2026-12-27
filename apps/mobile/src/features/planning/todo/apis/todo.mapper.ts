@@ -141,9 +141,12 @@ export function toTodoDetails(dto: TodoDetailsEnvelope): TodoDetails {
     permissions: {
       canEdit: dto.permissions.canEdit,
       canComment: dto.permissions.canComment,
-      canNudge: dto.permissions.canNudge,
       canThank: dto.permissions.canThank,
     },
+    nudgeAvailability:
+      dto.todo.nudgeAvailability == null
+        ? null
+        : nudgeAvailabilitySchema.parse(dto.todo.nudgeAvailability),
     metrics: {
       viewCount: dto.metrics.viewCount,
       commentCount: dto.metrics.commentCount,

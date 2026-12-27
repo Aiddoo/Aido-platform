@@ -747,7 +747,7 @@ export async function invalidateTodoSummaries(
   );
 }
 
-/** 콕은 할 일마다 하나라 그 할 일을 보여 주는 친구 목록 모두에서 상태를 함께 바꾸고, 바꾸기 전 상태를 돌려준다 */
+/** 콕은 할 일마다 하나라 그 할 일을 보여 주는 상세와 친구 목록 모두에서 상태를 함께 바꾸고, 바꾸기 전 상태를 돌려준다 */
 export function setFriendTodoNudgeInCache(
   queryClient: QueryClient,
   { todoId, nudgeAvailability }: { todoId: number; nudgeAvailability: NudgeAvailability },
@@ -755,7 +755,15 @@ export function setFriendTodoNudgeInCache(
   const lists = queryClient.getQueriesData<FriendTodoListResult>(
     listsShowingTodoFilter(TODO_QUERY_KEYS.friendLists(), todoId),
   );
-  let previous: NudgeAvailability | null = null;
+  const detailKey = TODO_QUERY_KEYS.detail({ todoId });
+  const details = queryClient.getQueryData(detailKey);
+  let previous = details?.nudgeAvailability ?? null;
+  if (details != null) {
+    queryClient.setQueryData(
+      detailKey,
+      TodoDetailsPolicy.withNudgeAvailability(details, nudgeAvailability),
+    );
+  }
   for (const [queryKey, list] of lists) {
     if (list != null) {
       previous ??= FriendTodoListPolicy.findNudgeAvailability(list, todoId);
@@ -768,9 +776,15 @@ export function setFriendTodoNudgeInCache(
   return previous;
 }
 
-/** 받는 중이던 친구 목록이 방금 바꾼 콕 상태를 옛 값으로 덮지 않게 멈춘다. 끝날 때 `settleFriendTodoNudge`가 다시 받는다 */
-export function cancelFriendTodoLists(queryClient: QueryClient, { todoId }: { todoId: number }) {
-  return queryClient.cancelQueries(listsShowingTodoFilter(TODO_QUERY_KEYS.friendLists(), todoId));
+/** 받는 중이던 상세와 친구 목록이 방금 바꾼 콕 상태를 옛 값으로 덮지 않게 멈춘다. 끝나면 둘 다 다시 받는다 */
+export async function cancelFriendTodoNudge(
+  queryClient: QueryClient,
+  { todoId }: { todoId: number },
+) {
+  await Promise.all([
+    queryClient.cancelQueries(getTodoDetailsFilter({ todoId })),
+    queryClient.cancelQueries(listsShowingTodoFilter(TODO_QUERY_KEYS.friendLists(), todoId)),
+  ]);
 }
 
 /** 콕을 보내거나 거절된 뒤 그 할 일을 보여 주는 친구 목록만 서버 값으로 맞춘다. 이어 보내는 중이면 낡음만 표시하고 마지막 콕이 다시 받는다 */

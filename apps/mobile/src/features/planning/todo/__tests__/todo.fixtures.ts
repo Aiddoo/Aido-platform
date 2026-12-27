@@ -102,7 +102,8 @@ export function createTodoApiError({
 export const createTodoDetails = defineFixture(todoDetailsSchema, {
   todo: createParentTodo(),
   owner: { id: 'clz7x5p8k0010qz0z8z8z8z8z', name: '친구', profileImage: null },
-  permissions: { canEdit: false, canComment: true, canNudge: true, canThank: false },
+  permissions: { canEdit: false, canComment: true, canThank: false },
+  nudgeAvailability: { state: 'AVAILABLE', availableAt: null },
   metrics: { viewCount: 0, commentCount: 0 },
 });
 

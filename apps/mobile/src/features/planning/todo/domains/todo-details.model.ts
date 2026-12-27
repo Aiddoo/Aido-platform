@@ -1,4 +1,8 @@
 import { entityIdSchema } from '@aido/api/common';
+import {
+  type NudgeAvailability,
+  nudgeAvailabilitySchema,
+} from '@src/shared/domains/nudge-availability.model';
 import { userSummarySchema } from '@src/shared/domains/user-summary.model';
 import { z } from 'zod';
 
@@ -11,9 +15,10 @@ export const todoDetailsSchema = z.object({
   permissions: z.object({
     canEdit: z.boolean(),
     canComment: z.boolean(),
-    canNudge: z.boolean(),
     canThank: z.boolean(),
   }),
+  // 친구의 할 일에만 있다. 내 할 일이면 null
+  nudgeAvailability: nudgeAvailabilitySchema.nullable(),
   metrics: z.object({
     viewCount: z.int().nonnegative(),
     commentCount: z.int().nonnegative(),
@@ -29,5 +34,10 @@ export const TodoDetailsPolicy = {
 
   withTodo(details: TodoDetails, todo: Todo): TodoDetails {
     return { ...details, todo };
+  },
+
+  // 내 할 일에는 콕 상태가 없어 그대로 둔다
+  withNudgeAvailability(details: TodoDetails, nudgeAvailability: NudgeAvailability): TodoDetails {
+    return details.nudgeAvailability == null ? details : { ...details, nudgeAvailability };
   },
 };

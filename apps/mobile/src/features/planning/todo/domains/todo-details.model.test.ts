@@ -7,7 +7,7 @@ describe('TodoDetailsPolicy', () => {
     it('수정할 수 없는 남의 할 일은 신고할 수 있다', () => {
       // Given
       const details = createTodoDetails({
-        permissions: { canEdit: false, canComment: true, canNudge: true, canThank: false },
+        permissions: { canEdit: false, canComment: true, canThank: false },
       });
 
       // When
@@ -20,7 +20,7 @@ describe('TodoDetailsPolicy', () => {
     it('수정할 수 있는 내 할 일은 신고할 수 없다', () => {
       // Given
       const details = createTodoDetails({
-        permissions: { canEdit: true, canComment: true, canNudge: true, canThank: false },
+        permissions: { canEdit: true, canComment: true, canThank: false },
       });
 
       // When

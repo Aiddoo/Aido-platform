@@ -1,6 +1,8 @@
 import '@src/shared/i18n/init';
 import { ErrorCode } from '@aido/api/errors';
 import { fail, ok } from '@src/core/errors/result';
+import { createTodoDetails } from '@src/features/planning/todo/__tests__/todo.fixtures';
+import { TODO_QUERY_KEYS } from '@src/features/planning/todo/queries/todo-query-keys';
 import {
   createFriendDto,
   createFriendsListDto,
@@ -30,6 +32,7 @@ import { TODO_NUDGE_QUERY_KEYS } from './todo-nudge-query-keys';
 import {
   useReplyToNudgeMutationOptions,
   useSendRemindNudgeMutationOptions,
+  useSendTodoNudgeMutationOptions,
 } from './todo-nudge.mutations';
 
 const NUDGE_ID = 1;
@@ -104,6 +107,43 @@ describe('useReplyToNudgeMutationOptions', () => {
     expect(
       isInvalidated(queryClient, TODO_NUDGE_QUERY_KEYS.interaction({ nudgeId: NUDGE_ID })),
     ).toBe(true);
+  });
+});
+
+describe('useSendTodoNudgeMutationOptions', () => {
+  it('보내는 동안 상세의 콕도 보낸 상태로 보이고, 실패하면 되돌린다', async () => {
+    // Given
+    const detailKey = TODO_QUERY_KEYS.detail({ todoId: 1 });
+    const httpClient = createHttpClientStub();
+    const pending = createPendingResponse(
+      fail(createNudgeApiError({ code: ErrorCode.NUDGE_1105, status: 404 })),
+    );
+    httpClient.post.mockReturnValue(pending.response);
+    const queryClient = createTestQueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } },
+    });
+    queryClient.setQueryData(detailKey, createTodoDetails());
+    const { result } = await renderScreenHook(
+      () => useMutation(useSendTodoNudgeMutationOptions()),
+      { di: createTestDi({ ports: { httpClient, queryClient } }) },
+    );
+    const getState = () => queryClient.getQueryData(detailKey)?.nudgeAvailability?.state;
+
+    // When
+    await act(async () => {
+      result.current.mutate({ todoId: 1, receiverId: 'clz7x5p8k0010qz0z8z8z8z8z' });
+    });
+
+    // Then
+    expect(getState()).toBe('SENT');
+
+    // When
+    await act(async () => {
+      pending.settle();
+    });
+
+    // Then
+    await waitFor(() => expect(getState()).toBe('AVAILABLE'));
   });
 });
 

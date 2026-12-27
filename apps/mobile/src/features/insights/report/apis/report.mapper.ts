@@ -25,9 +25,10 @@ export function toAiReport(dto: ReportResponse): AiReport {
       'streakDays',
       'perfectDays',
     ]),
-    categoryBreakdown: dto.categoryBreakdown.map((item) =>
-      pick(item, ['name', 'color', 'total', 'completed', 'rate']),
-    ),
+    categoryBreakdown: dto.categoryBreakdown.map((item) => ({
+      ...pick(item, ['name', 'color', 'total', 'completed', 'rate']),
+      icon: item.icon ?? null,
+    })),
     timePatterns: dto.timePatterns.map((item) => pick(item, ['hour', 'count'])),
     peakHour: dto.peakHour,
     dailyCompletions:

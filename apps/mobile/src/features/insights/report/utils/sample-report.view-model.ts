@@ -244,7 +244,8 @@ function createSampleCategory(
   missed: number,
 ): AiReport['categoryBreakdown'][number] {
   const completed = total - missed;
-  return { name, color, total, completed, rate: completionRate(completed, total) };
+  // 그림은 이름에 어울리는 것으로 정해진다
+  return { name, color, icon: null, total, completed, rate: completionRate(completed, total) };
 }
 
 function createSampleTimePatterns(completedTodos: number): AiReport['timePatterns'] {

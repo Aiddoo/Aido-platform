@@ -5,6 +5,8 @@ import { useIsConfirmingPremium } from '@src/features/billing/subscription/hooks
 import { AiConsentAction } from '@src/features/identity/consent/components/ai-consent-action';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
+import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
+import { getSuggestedCategoryIcon } from '@src/features/planning/category/domains/category-icon.model';
 import { useTrack, useTrackView } from '@src/shared/analytics';
 import { HOURS_PER_DAY } from '@src/shared/constants/time-units';
 import { formatHourLabel } from '@src/shared/date/format/date-format';
@@ -15,7 +17,6 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
   AiIcon,
-  Box,
   Button,
   HStack,
   Meter,
@@ -464,9 +465,10 @@ function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) 
           <HStack justify="between" align="center" gap={12}>
             {/* 이름만 줄여 개수·달성률은 늘 다 보인다 */}
             <HStack align="center" gap={6} className="shrink">
-              <Box
-                className="h-3 w-3 shrink-0 rounded-full"
-                style={{ backgroundColor: item.color }}
+              <CategoryIcon
+                icon={item.icon ?? getSuggestedCategoryIcon(item.name)}
+                color={item.color}
+                size="sm"
               />
               <Text size="b4" numberOfLines={1} className="shrink">
                 {item.name}

@@ -21,10 +21,13 @@ import {
   selectViewCount,
 } from '@src/features/planning/todo/queries/todo-details.queries';
 import { useGetTodoDetailsQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
+import { FriendTodoNudgeAction } from '@src/features/social/nudge/components/friend-todo-nudge-action';
 import { ThanksSummaryRow } from '@src/features/social/nudge/components/thanks-summary-row';
-import { TodoNudgeButton } from '@src/features/social/nudge/components/todo-nudge-button';
+import { useOpenTodoNudge } from '@src/features/social/nudge/hooks/use-open-todo-nudge';
 import { selectCanThank } from '@src/features/social/nudge/queries/todo-nudge.queries';
+import { NudgeAvailabilityPolicy } from '@src/shared/domains/nudge-availability.model';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
@@ -352,6 +355,8 @@ function ViewCount() {
 
 function NudgeButton() {
   const formatUserName = useFormatUserName();
+  const openTodoNudge = useOpenTodoNudge();
+  const now = useMinuteNow();
   const [todoId] = useTodoId();
   const { data: nudge } = useSuspenseQuery({
     ...useGetTodoDetailsQueryOptions({ todoId }),
@@ -363,12 +368,18 @@ function NudgeButton() {
   }
 
   return (
-    <TodoNudgeButton
-      receiver={{
-        id: nudge.owner.id,
-        displayName: formatUserName(nudge.owner.name, 'friend'),
-      }}
-      todo={{ id: todoId, title: nudge.todoTitle }}
+    <FriendTodoNudgeAction
+      todo={nudge}
+      state={NudgeAvailabilityPolicy.getState(nudge.nudgeAvailability, now)}
+      onPress={() =>
+        openTodoNudge({
+          receiver: {
+            id: nudge.owner.id,
+            displayName: formatUserName(nudge.owner.name, 'friend'),
+          },
+          todo: { id: todoId, title: nudge.title },
+        })
+      }
     />
   );
 }

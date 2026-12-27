@@ -50,6 +50,8 @@ export const reorderTodoEnvelopeSchema = reorderTodoResponseSchema.extend({
   todo: lenientTodoSchema,
 });
 export const todoDetailsEnvelopeSchema = todoDetailsResponseSchema.extend({
-  todo: lenientTodoSchema,
+  todo: lenientTodoSchema.extend({
+    nudgeAvailability: todoDetailsResponseSchema.shape.todo.shape.nudgeAvailability,
+  }),
 });
 export type TodoDetailsEnvelope = z.output<typeof todoDetailsEnvelopeSchema>;

@@ -3,7 +3,7 @@ import { emitNotificationsChanged } from '@src/core/events/notifications-changed
 import { isLimitedFeatureError } from '@src/features/billing/subscription/domains/entitlement.error';
 import { invalidateEntitlements } from '@src/features/billing/subscription/queries/entitlement-cache';
 import {
-  cancelFriendTodoLists,
+  cancelFriendTodoNudge,
   invalidateTodoDetails,
   setFriendTodoNudgeInCache,
   settleFriendTodoNudge,
@@ -146,7 +146,7 @@ export function useSendTodoNudgeMutationOptions() {
     networkMode: 'always',
     mutationFn: async (input: CreateNudgeInput) => unwrap(await todoNudgeApi.sendNudge(input)),
     onMutate: async ({ todoId }) => {
-      await cancelFriendTodoLists(queryClient, { todoId });
+      await cancelFriendTodoNudge(queryClient, { todoId });
       const previous = setFriendTodoNudgeInCache(queryClient, {
         todoId,
         nudgeAvailability: createSentNudgeAvailability(),
@@ -165,7 +165,7 @@ export function useSendTodoNudgeMutationOptions() {
         setFriendTodoNudgeInCache(queryClient, { todoId, nudgeAvailability: context.previous });
       }
     },
-    // 다시 보낼 시각과 거절된 까닭(친구가 끝냈거나 지움)은 서버만 안다. 할 일 상세의 콕 버튼도 서버가 준 permissions.canNudge다
+    // 다시 보낼 시각과 거절된 까닭(친구가 끝냈거나 지움)은 서버만 안다
     onSettled: (_data, _error, { todoId }) => {
       invalidateTodoDetails(queryClient, { todoId });
       settleFriendTodoNudge(queryClient, {
