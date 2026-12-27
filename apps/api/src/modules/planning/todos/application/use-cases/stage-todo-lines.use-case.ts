@@ -181,8 +181,8 @@ function toBatchDraft({ index, line }: IndexedLine): TodoBatchDraft {
     endDate: line.endDate ?? null,
     scheduledLocalTime: line.scheduledTime ?? null,
     visibility: line.visibility ?? "PUBLIC",
-    priority: line.priority,
-    reminderMinutes: line.reminderMinutes,
+    priority: line.priority ?? "NONE",
+    reminderMinutes: line.reminderMinutes ?? null,
     items: line.items,
   };
 }

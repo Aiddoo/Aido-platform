@@ -37,7 +37,7 @@ interface BuiltTodoDraft {
   readonly title: TodoTitle;
   readonly schedule: TodoSchedule;
   readonly visibility: TodoVisibility;
-  readonly priority: TodoPriority | undefined;
+  readonly priority: TodoPriority;
   readonly reminderMinutes: TodoReminderMinutes;
   readonly items: readonly { title: string }[];
 }
@@ -185,7 +185,7 @@ function buildDraft(draft: TodoBatchDraft, index: number, timezone: Timezone): D
         }),
         visibility: draft.visibility,
         priority: draft.priority,
-        reminderMinutes: TodoReminderMinutes.create(draft.reminderMinutes ?? null),
+        reminderMinutes: TodoReminderMinutes.create(draft.reminderMinutes),
         items: draft.items ?? [],
       },
     };

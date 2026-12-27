@@ -51,6 +51,8 @@ function createTodo(overrides: { scheduledLocalTime?: string | null } = {}): Tod
       isAllDay: true,
       timezone: "UTC",
     }),
+    priority: "NONE",
+    reminderMinutes: null,
     visibility: "PUBLIC",
     sortOrder: 4,
     now: NOW,

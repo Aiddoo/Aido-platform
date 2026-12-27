@@ -239,6 +239,7 @@ export class InMemoryTodoRepository extends TodoRepositoryPort {
           : [
               {
                 todoId: TodoId.reconstitute(record.id),
+                reminderMinutes: record.reminderMinutes,
                 startDate: record.startDate,
                 scheduledLocalTime: record.scheduledLocalTime,
                 scheduledTime: record.scheduledTime,

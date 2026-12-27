@@ -44,9 +44,9 @@ describe("TodoReminderSchedulerAdapter — 영속 리마인더 스케줄링", ()
   it("새 회차 리마인더는 취소 없이 한 번에 등록하고 지난 시각은 건너뛴다", async () => {
     // Given
     const reminders = [
-      { todoId: todo(1), scheduledTime: at(120), userId: USER },
-      { todoId: todo(2), scheduledTime: at(-60), userId: USER },
-      { todoId: todo(3), scheduledTime: at(180), userId: USER },
+      { todoId: todo(1), scheduledTime: at(120), userId: USER, reminderMinutes: null },
+      { todoId: todo(2), scheduledTime: at(-60), userId: USER, reminderMinutes: null },
+      { todoId: todo(3), scheduledTime: at(180), userId: USER, reminderMinutes: null },
     ];
     // When
     await adapter.scheduleReminders(reminders);
@@ -62,14 +62,18 @@ describe("TodoReminderSchedulerAdapter — 영속 리마인더 스케줄링", ()
 
   it("지난 시각만 있으면 큐를 부르지 않는다", async () => {
     // When
-    await adapter.scheduleReminders([{ todoId: todo(2), scheduledTime: at(-60), userId: USER }]);
+    await adapter.scheduleReminders([
+      { todoId: todo(2), scheduledTime: at(-60), userId: USER, reminderMinutes: null },
+    ]);
     // Then
     expect(jobQueue.jobs).toEqual([]);
   });
 
   it("2시간 뒤 마감은 60분·10분 작업을 고유 키와 단계 시각으로 등록한다", async () => {
     // When
-    await adapter.rescheduleReminders([{ todoId: todo(1), scheduledTime: at(120), userId: USER }]);
+    await adapter.rescheduleReminders([
+      { todoId: todo(1), scheduledTime: at(120), userId: USER, reminderMinutes: null },
+    ]);
     // Then
     expect(jobQueue.jobsIn(TODO_REMINDER_QUEUE)).toEqual([
       {
@@ -103,14 +107,18 @@ describe("TodoReminderSchedulerAdapter — 영속 리마인더 스케줄링", ()
 
   it("30분 뒤 마감은 지난 60분 단계를 건너뛰고 10분 단계만 등록한다", async () => {
     // When
-    await adapter.rescheduleReminders([{ todoId: todo(1), scheduledTime: at(30), userId: USER }]);
+    await adapter.rescheduleReminders([
+      { todoId: todo(1), scheduledTime: at(30), userId: USER, reminderMinutes: null },
+    ]);
     // Then
     expect(keys()).toEqual(["reminder_1_10min"]);
   });
 
   it("5분 뒤 마감은 모든 단계가 지나 아무것도 등록하지 않는다", async () => {
     // When
-    await adapter.rescheduleReminders([{ todoId: todo(1), scheduledTime: at(5), userId: USER }]);
+    await adapter.rescheduleReminders([
+      { todoId: todo(1), scheduledTime: at(5), userId: USER, reminderMinutes: null },
+    ]);
     // Then
     expect(jobQueue.jobs).toHaveLength(0);
     expect(jobQueue.cancelledKeys.flat()).toHaveLength(REMINDER_STAGES.length);
@@ -120,7 +128,7 @@ describe("TodoReminderSchedulerAdapter — 영속 리마인더 스케줄링", ()
     // When
     for (const minutes of [9, 8, 7, 6, 5]) {
       await adapter.rescheduleReminders([
-        { todoId: todo(1), scheduledTime: at(minutes), userId: USER },
+        { todoId: todo(1), scheduledTime: at(minutes), userId: USER, reminderMinutes: null },
       ]);
     }
     // Then
@@ -137,6 +145,7 @@ describe("TodoReminderSchedulerAdapter — 영속 리마인더 스케줄링", ()
         todoId: todo(42),
         scheduledTime: at(120),
         userId: USER,
+        reminderMinutes: null,
       },
     ]);
     // Then
@@ -157,6 +166,7 @@ describe("TodoReminderSchedulerAdapter — 영속 리마인더 스케줄링", ()
         todoId: todo(42),
         scheduledTime: at(120),
         userId: USER,
+        reminderMinutes: null,
       },
     ]);
     // Then
@@ -165,9 +175,13 @@ describe("TodoReminderSchedulerAdapter — 영속 리마인더 스케줄링", ()
 
   it("같은 할 일을 다시 예약하면 옛 작업을 지우고 새 시각의 작업만 남긴다", async () => {
     // Given
-    await adapter.rescheduleReminders([{ todoId: todo(42), scheduledTime: at(120), userId: USER }]);
+    await adapter.rescheduleReminders([
+      { todoId: todo(42), scheduledTime: at(120), userId: USER, reminderMinutes: null },
+    ]);
     // When
-    await adapter.rescheduleReminders([{ todoId: todo(42), scheduledTime: at(300), userId: USER }]);
+    await adapter.rescheduleReminders([
+      { todoId: todo(42), scheduledTime: at(300), userId: USER, reminderMinutes: null },
+    ]);
     // Then
     expect(jobQueue.jobsIn(TODO_REMINDER_QUEUE).map((job) => job.options.startAfter)).toEqual([
       NOW.add({ minutes: 240 }),
@@ -177,7 +191,9 @@ describe("TodoReminderSchedulerAdapter — 영속 리마인더 스케줄링", ()
 
   it("과거 일정은 기존 키를 취소하고 새 작업을 만들지 않는다", async () => {
     // When
-    await adapter.rescheduleReminders([{ todoId: todo(1), scheduledTime: at(-1), userId: USER }]);
+    await adapter.rescheduleReminders([
+      { todoId: todo(1), scheduledTime: at(-1), userId: USER, reminderMinutes: null },
+    ]);
     // Then
     expect(jobQueue.jobs).toHaveLength(0);
     expect(jobQueue.cancelledKeys.flat()).toHaveLength(REMINDER_STAGES.length);

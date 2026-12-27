@@ -4,7 +4,7 @@ import type { TodoId } from "../../domain/todo-id.vo.js";
 
 export interface TodoReminderSchedule {
   readonly todoId: TodoId;
-  readonly reminderMinutes?: readonly number[] | null;
+  readonly reminderMinutes: readonly number[] | null;
   readonly scheduledTime: Temporal.Instant;
   readonly userId: UserId;
 }

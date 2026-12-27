@@ -20,8 +20,8 @@ export interface SingleTodoSpec {
   readonly categoryId: TodoCategoryId;
   readonly title: TodoTitle;
   readonly schedule: TodoSchedule;
-  readonly priority?: TodoPriority;
-  readonly reminderMinutes?: number[] | null;
+  readonly priority: TodoPriority;
+  readonly reminderMinutes: number[] | null;
   readonly visibility: TodoVisibility;
 }
 
@@ -37,8 +37,8 @@ export function toSingleTodoSpec(input: ResolvedCreateTodoData): SingleTodoSpec 
       isAllDay: input.isAllDay ?? true,
       timezone: input.timezone,
     }),
-    priority: input.priority,
-    reminderMinutes: input.reminderMinutes,
+    priority: input.priority ?? "NONE",
+    reminderMinutes: input.reminderMinutes ?? null,
     visibility: input.visibility ?? "PUBLIC",
   };
 }
