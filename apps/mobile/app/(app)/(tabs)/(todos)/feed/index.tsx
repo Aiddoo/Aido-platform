@@ -55,22 +55,18 @@ import {
 } from '@src/features/planning/todo/utils/feed-guide.view-model';
 import { hasRoomForTemperature } from '@src/features/planning/todo/utils/todo-day-summary.geometry';
 import { FriendStrip } from '@src/features/social/friend/components/friend-strip';
-import type { FriendUser } from '@src/features/social/friend/domains/friend.model';
-import {
-  type RouteFriend,
-  useSuspenseRouteFriend,
-} from '@src/features/social/friend/hooks/use-suspense-route-friend';
+import { useRouteFriend } from '@src/features/social/friend/hooks/use-route-friend';
 import { refreshFriends } from '@src/features/social/friend/queries/friend-cache';
-import { useGetFriendsInfiniteQueryOptions } from '@src/features/social/friend/queries/friend.queries';
+import {
+  useGetFriendInfiniteQueryOptions,
+  useGetFriendsInfiniteQueryOptions,
+} from '@src/features/social/friend/queries/friend.queries';
 import { InviteEntryBanner } from '@src/features/social/invite/components/invite-entry-banner';
-import { useIsInviteAvailable } from '@src/features/social/invite/hooks/use-is-invite-available';
 import { useIsInviteOffered } from '@src/features/social/invite/hooks/use-is-invite-offered';
-import { useOpenMyInvite } from '@src/features/social/invite/hooks/use-open-my-invite';
 import { FriendRemindNudgeAction } from '@src/features/social/nudge/components/friend-remind-nudge-action';
 import { FriendTodoNudgeAction } from '@src/features/social/nudge/components/friend-todo-nudge-action';
 import { NudgeLimitBanner } from '@src/features/social/nudge/components/nudge-limit-banner';
-import { useFriendTodoNudgeMenuAction } from '@src/features/social/nudge/hooks/use-friend-todo-nudge-menu-action';
-import { refreshNudges } from '@src/features/social/nudge/queries/todo-nudge-cache';
+import { useOpenTodoNudge } from '@src/features/social/nudge/hooks/use-open-todo-nudge';
 import { QuickVoice } from '@src/features/voice/components/quick-voice';
 import { VoiceNoteDigestNotice } from '@src/features/voice/components/voice-note-digest-notice';
 import { WeatherForecastBadge } from '@src/features/weather/components/weather-forecast-badge';
@@ -86,7 +82,6 @@ import {
   Box,
   QueryErrorBoundary,
   QueryErrorFallback,
-  type QueryErrorFallbackProps,
   SafeAreaScrollView,
   Spacing,
   AUTOMATIC_SCROLL_EDGES,
@@ -117,8 +112,6 @@ import { match, P } from 'ts-pattern';
 
 const SEARCH_ICON = process.env.EXPO_OS === 'ios' ? 'magnifyingglass' : SearchIcon;
 
-type FriendFeedView = Exclude<RouteFriend, { status: 'missing' }>;
-
 export default function FeedScreen() {
   const [friendId] = useFeedFriendId();
   const [selectedTodoId] = useFeedSelectedTodoId();
@@ -127,14 +120,17 @@ export default function FeedScreen() {
   const pushOnce = useSingleTap(router.push);
   const { t } = useTranslation('todoSearch');
 
-  const isInviteAvailable = useIsInviteAvailable();
+  const friendName = useFeedFriendName();
   const { width } = useAppWindow();
-  const hasTemperature = hasRoomForTemperature({ width, fontScaleRatio: useFontScaleRatio() });
+  const hasTemperature = hasRoomForTemperature({
+    width,
+    fontScaleRatio: useFontScaleRatio(),
+    isFriend: friendId != null,
+  });
 
   // 피드를 내리기 시작하면 위에 떠 있는 친구 줄 안내가 내용을 가리지 않게 닫는다
   const [hasScrolledFeed, setHasScrolledFeed] = useState(false);
 
-  const openMyInvite = useOpenMyInvite();
   const shouldShowCoachmarks = useShouldShowCoachmarks();
   const shouldFriendHintGoFirst = useShouldFriendHintGoFirst({ hasScrolledFeed });
 
@@ -155,7 +151,7 @@ export default function FeedScreen() {
           onPress={() => pushOnce('/search')}
         />
       </NotificationBellToolbar>
-      <TodoDaySummary />
+      <TodoDaySummary friendName={friendName} />
       <AdaptivePane
         primary={
           <Box flex={1} className="bg-background" testID="feed-screen">
@@ -165,9 +161,6 @@ export default function FeedScreen() {
                 <FriendStrip
                   empty={
                     <FriendStrip.Empty
-                      onInvite={
-                        isInviteAvailable ? () => openMyInvite('friend_strip_empty') : undefined
-                      }
                       isHintDismissed={hasScrolledFeed}
                       shouldShowHint={shouldShowCoachmarks}
                     />
@@ -180,11 +173,7 @@ export default function FeedScreen() {
               .with(P.string, (id) => (
                 <Fragment key={id}>
                   <FriendTodosPrefetch friendId={id} />
-                  <QueryErrorBoundary fallback={FriendFeed.Error}>
-                    <Suspense fallback={<FriendFeed.Loading />}>
-                      <FriendFeed />
-                    </Suspense>
-                  </QueryErrorBoundary>
+                  <FriendFeed />
                 </Fragment>
               ))
               .with(undefined, () => (
@@ -427,6 +416,17 @@ function useBottomGuide({ isWhatsNewOffered }: { isWhatsNewOffered: boolean }) {
   });
 }
 
+/** 보고 있는 친구의 이름. 내 피드이거나 아직 친구인지 모르면 null이다 */
+function useFeedFriendName(): string | null {
+  const { t } = useTranslation('friend');
+  const [friendId] = useFeedFriendId();
+  const { data: friend } = useInfiniteQuery(
+    useGetFriendInfiniteQueryOptions({ friendId: friendId ?? '' }),
+  );
+
+  return friend == null ? null : (friend.name ?? t('fallbackName'));
+}
+
 /** 이 화면을 보기 시작한 횟수. 다른 화면에 다녀오면 는다 */
 function useVisitCount(): number {
   const isFocused = useIsFocused();
@@ -438,51 +438,42 @@ function useVisitCount(): number {
   return visit.count;
 }
 
+/** 친구의 하루. 뼈대와 콕 안내는 친구를 읽는 동안·실패해도 같은 자리에 그려져 상태가 바뀌어도 칸이 밀리지 않는다 */
 function FriendFeed() {
-  const routeFriend = useSuspenseRouteFriend();
-
-  return match(routeFriend)
-    .with({ status: 'missing' }, () => <ReturnToMyFeed />)
-    .with({ status: P.union('loading', 'error', 'ready') }, (view) => (
-      <FriendFeed.Contents view={view} />
-    ))
-    .exhaustive();
-}
-
-/** 친구 피드 뼈대 하나. 친구를 읽는 동안·실패·다 읽은 뒤가 같은 자리에 그려져 상태가 바뀌어도 칸이 밀리지 않는다 */
-function FriendFeedContents({ view }: { view: FriendFeedView }) {
+  const { t } = useTranslation('friend');
+  const routeFriend = useRouteFriend();
   const [selectedDateKey] = useFeedDateKey();
+  const openTodoNudge = useOpenTodoNudge();
 
   const queryClient = useQueryClient();
-
-  // 콕 남은 횟수는 권한 스냅샷이 원본이라 함께 다시 받는다
+  // 콕 남은 횟수는 권한 스냅샷이, 독촉 콕 상태는 친구 목록이 원본이라 함께 다시 받는다
   const [isRefreshing, handleRefresh] = useRefresh(() =>
     Promise.all([
       refreshFriendTodos(queryClient),
-      refreshNudges(queryClient),
+      refreshFriends(queryClient),
       invalidateEntitlements(queryClient),
     ]),
   );
+
+  if (routeFriend.status === 'missing') {
+    return <ReturnToMyFeed />;
+  }
 
   return (
     <SafeAreaScrollView
       className="flex-1"
       contentContainerClassName="grow"
       refreshControl={
-        view.status === 'ready' ? (
+        routeFriend.status === 'ready' ? (
           <TintedRefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
         ) : undefined
       }
     >
       {/* 친구인지 확인한 뒤에만 친구의 달력을 받는다. 그 전에는 빈 달력이 같은 자리를 잡는다 */}
-      {match(view)
-        .with({ status: 'ready' }, () => <FriendCalendar />)
-        .with({ status: P.union('loading', 'error') }, () => <FriendCalendar.Empty />)
-        .exhaustive()}
+      {routeFriend.status === 'ready' ? <FriendCalendar /> : <FriendCalendar.Empty />}
 
       <Spacing size={8} />
 
-      {/* 콕 한도는 친구와 무관해 친구를 읽는 동안·실패해도 같은 자리에 스스로 그린다 */}
       <Box className="px-4">
         <QueryErrorBoundary fallback={NudgeLimitBanner.Error}>
           <Suspense fallback={<NudgeLimitBanner.Loading />}>
@@ -491,54 +482,45 @@ function FriendFeedContents({ view }: { view: FriendFeedView }) {
         </QueryErrorBoundary>
       </Box>
 
-      <Spacing size={16} />
+      <Spacing size={12} />
 
-      <Box className="grow px-4 pb-6">
-        {match(view)
+      <Box className="grow pb-6">
+        {match(routeFriend)
           .with({ status: 'loading' }, () => <FriendTodoList.Loading />)
           .with({ status: 'error' }, ({ error, reset }) => (
             <FriendTodoList.Error error={error} reset={reset} />
           ))
-          .with({ status: 'ready' }, ({ friend }) => (
-            <QueryErrorBoundary
-              resetKeys={[friend.id, selectedDateKey]}
-              fallback={FriendTodoList.Error}
-            >
-              <Suspense fallback={<FriendTodoList.Loading />}>
-                <FriendNudgeTodoList key={selectedDateKey} friend={friend} />
-              </Suspense>
-            </QueryErrorBoundary>
-          ))
+          .with({ status: 'ready' }, ({ friend }) => {
+            const receiver = { id: friend.id, displayName: friend.name ?? t('fallbackName') };
+            return (
+              <QueryErrorBoundary resetKeys={[selectedDateKey]} fallback={FriendTodoList.Error}>
+                <Suspense fallback={<FriendTodoList.Loading />}>
+                  <FriendTodoList
+                    key={selectedDateKey}
+                    friend={friend}
+                    onNudge={(todo) => openTodoNudge({ receiver, todo })}
+                    emptyAction={
+                      <FriendRemindNudgeAction
+                        receiver={receiver}
+                        availability={friend.remindNudgeAvailability}
+                      />
+                    }
+                  >
+                    {(todo, nudgeState) => (
+                      <FriendTodoNudgeAction
+                        todo={todo}
+                        state={nudgeState}
+                        onPress={() => openTodoNudge({ receiver, todo })}
+                      />
+                    )}
+                  </FriendTodoList>
+                </Suspense>
+              </QueryErrorBoundary>
+            );
+          })
           .exhaustive()}
       </Box>
     </SafeAreaScrollView>
-  );
-}
-FriendFeed.Contents = FriendFeedContents;
-
-function FriendFeedLoading() {
-  return <FriendFeed.Contents view={{ status: 'loading' }} />;
-}
-FriendFeed.Loading = FriendFeedLoading;
-
-function FriendFeedError({ error, reset }: QueryErrorFallbackProps) {
-  return <FriendFeed.Contents view={{ status: 'error', error, reset }} />;
-}
-FriendFeed.Error = FriendFeedError;
-
-/** 콕 버튼·메뉴처럼 친구와 날짜가 필요한 행동을 피드가 한 번 읽어 목록에 넘긴다 */
-function FriendNudgeTodoList({ friend }: { friend: FriendUser }) {
-  const [selectedDateKey] = useFeedDateKey();
-  const getNudgeMenuAction = useFriendTodoNudgeMenuAction({ friend, selectedDateKey });
-
-  return (
-    <FriendTodoList
-      renderRowAction={(todo) => (
-        <FriendTodoNudgeAction todo={todo} friend={friend} selectedDateKey={selectedDateKey} />
-      )}
-      findMenuAction={getNudgeMenuAction}
-      emptyAction={<FriendRemindNudgeAction friend={friend} />}
-    />
   );
 }
 

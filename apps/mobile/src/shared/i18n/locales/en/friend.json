@@ -9,7 +9,7 @@
   },
   "deleteDialog": {
     "title": "Remove {{name}} from friends?",
-    "description": "You'll no longer see each other's to-dos."
+    "description": "You won’t see each other’s to-dos"
   },
   "tabs": {
     "friends": "Friends",
@@ -17,22 +17,24 @@
     "sent": "Sent"
   },
   "list": {
-    "editHintLabel": "Show friend list tip",
-    "friendCount_one": "{{count}} friend total",
-    "friendCount_other": "{{count}} friends total",
-    "requestCount_one": "{{count}} request total",
-    "requestCount_other": "{{count}} requests total",
     "emptyTitle": "Add your friends",
     "emptyReceived": "No received requests yet",
     "emptySent": "No sent requests yet",
-    "editHint": "Tap Edit to reorder or remove\nfriends shown in your feed",
     "accept": "Accept",
     "reject": "Decline",
     "edit": "Edit",
     "loadFailed": "Couldn’t load friends",
     "countValue_one": "{{count}} friend",
     "countValue_other": "{{count}} friends",
-    "openFeed": "View friend feed"
+    "openFeed": "View friend feed",
+    "countWithLimit": "{{count}}/{{limit}}",
+    "friendLabel": "View {{name}}’s to-dos, hashtag {{userTag}}",
+    "moveLabel": "Reorder {{name}}"
+  },
+  "limit": {
+    "title_one": "Your {{count}} friend spot is full",
+    "title_other": "All {{count}} friend spots are full",
+    "description": "Get 1 more spot when a friend you invite finishes to-dos on {{activeDays}} days"
   },
   "add": {
     "title": "Add your friends",
@@ -45,12 +47,13 @@
     "placeholder": "Search by name or hashtag",
     "action": {
       "add": "Add",
-      "cancel": "Cancel"
+      "cancel": "Cancel request"
     },
+    "alreadyFriend": "Friends",
     "empty": {
-      "prompt": "Search for friends by name or hashtag",
+      "prompt": "Find a friend to do things with",
       "addByTag": "Add by hashtag",
-      "noResults": "No results for '{{query}}'"
+      "noResults": "No results for ‘{{query}}’"
     },
     "loadError": "Couldn't load search results"
   },
@@ -63,6 +66,13 @@
     "loadMoreFailedLabel": "Couldn't load more friends. Try again",
     "emptyInvite": "Invite",
     "emptyInviteHint": "Invite friends to see and cheer on each other's to-dos",
-    "emptySearchHint": "Find friends to see and cheer on each other's to-dos"
+    "emptySearchHint": "Find friends to see and cheer on each other's to-dos",
+    "requests": "Requests {{count}}",
+    "requestsLabel_one": "Answer {{count}} friend request",
+    "requestsLabel_other": "Answer {{count}} friend requests"
+  },
+  "requestSheet": {
+    "title": "Friend requests",
+    "seeAll": "See all"
   }
 }

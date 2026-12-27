@@ -1,5 +1,8 @@
 import {
   inviteMilestoneSchema,
+  invitePreviewResponseSchema,
+  inviteRewardProgramSchema,
+  inviterRewardMilestoneSchema,
   invitedFriendResponseSchema,
   invitedFriendsListResponseSchema,
   inviteRewardSchema,
@@ -20,11 +23,27 @@ export const inviteRewardResponseSchema = z
   .catch({ rewardType: REWARD_TYPE_UNKNOWN, quantity: 0 });
 export type InviteRewardResponse = z.output<typeof inviteRewardResponseSchema>;
 
+const inviteRewardProgramResponseSchema = inviteRewardProgramSchema.extend({
+  inviteeRewards: z.array(inviteRewardResponseSchema),
+  inviterRewardMilestones: z.array(
+    inviterRewardMilestoneSchema.extend({ rewards: z.array(inviteRewardResponseSchema) }),
+  ),
+});
+export type InviteRewardProgramResponse = z.output<typeof inviteRewardProgramResponseSchema>;
+
+export const invitePreviewWithRewardsResponseSchema = invitePreviewResponseSchema.extend({
+  rewardProgram: inviteRewardProgramResponseSchema,
+});
+export type InvitePreviewWithRewardsResponse = z.output<
+  typeof invitePreviewWithRewardsResponseSchema
+>;
+
 export const inviteResponseSchema = myInviteResponseSchema.extend({
   nextMilestone: inviteMilestoneSchema
     .extend({ rewards: z.array(inviteRewardResponseSchema) })
     .nullable(),
   rewardsEarned: z.array(inviteRewardResponseSchema),
+  rewardProgram: inviteRewardProgramResponseSchema,
 });
 export type InviteResponse = z.output<typeof inviteResponseSchema>;
 

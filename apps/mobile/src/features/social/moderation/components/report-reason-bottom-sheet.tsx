@@ -173,7 +173,7 @@ export function ReportReasonBottomSheet({
                 isInvalid={error != null}
                 errorMessage={resolveValidationMessage(error, { default: 'reportDetail.tooLong' })}
                 maxLength={USER_REPORT_LIMITS.MAX_DETAIL_LENGTH}
-                className="h-[88px] min-h-0"
+                className="h-22 min-h-0"
                 testID="report-detail-input"
               />
             )}
@@ -186,7 +186,7 @@ export function ReportReasonBottomSheet({
           />
         </VStack>
 
-        <Text size="e1" color="muted">
+        <Text size="b4" color="muted">
           {t('report.notice')}
         </Text>
       </VStack>

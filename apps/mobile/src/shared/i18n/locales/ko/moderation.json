@@ -18,7 +18,7 @@
     },
     "detailLabel": "자세한 내용 (선택)",
     "detailPlaceholder": "어떤 점이 문제인지 알려주세요",
-    "notice": "신고 내용은 운영팀만 보고, 상대에게 알리지 않아요.",
+    "notice": "상대에게 알리지 않아요",
     "submit": "신고하기",
     "toast": "신고했어요",
     "toastDescription": "검토한 뒤 조치할게요",
@@ -26,20 +26,19 @@
   },
   "block": {
     "action": "차단하기",
-    "confirmTitle": "{{name}}님을 차단할까요?",
-    "confirmDescription": "서로 친구에서 삭제되고, 서로의 할 일·콕·댓글이 보이지 않아요. 차단해도 상대에게 알리지 않아요.",
+    "confirmTitle": "{{name}}님을\n차단할까요?",
+    "confirmDescription": "친구에서 삭제되고 서로의 할 일·콕·댓글이 보이지 않아요",
     "confirm": "차단하기",
     "toast": "{{name}}님을 차단했어요"
   },
   "unblock": {
     "action": "차단 해제",
-    "confirmTitle": "{{name}}님 차단을 해제할까요?",
-    "confirmDescription": "친구는 다시 요청해야 해요.",
+    "confirmTitle": "{{name}}님\n차단을 해제할까요?",
+    "confirmDescription": "친구는 다시 요청해야 해요",
     "confirm": "해제하기",
     "toast": "차단을 해제했어요"
   },
   "blockedUsers": {
-    "totalCount": "총 {{count}}명",
     "subtitle": "#{{userTag}} · {{date}} 차단",
     "emptyTitle": "차단한 사용자가 없어요"
   },

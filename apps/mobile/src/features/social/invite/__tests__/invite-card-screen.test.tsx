@@ -125,15 +125,13 @@ describe('InviteCardScreen', () => {
 
       // Then
       expect(await screen.findByTestId('invite-card-redeem')).toHaveTextContent(label);
-      expect(
-        screen.queryByText(
-          '이미 아이두를 쓰고 있어서 바로 친구가 돼요. 프리미엄 보상은 새로 가입한 친구에게 드려요',
-        ) != null,
-      ).toBe(hasNote);
+      expect(screen.queryByText('프리미엄 보상은 새로 가입한 친구에게 드려요') != null).toBe(
+        hasNote,
+      );
     },
   );
 
-  it('수락하면 결과를 남기고 카드를 닫은 뒤 환영 시트를 연다', async () => {
+  it('수락하면 결과를 남기고 카드를 닫은 뒤 환영 화면을 연다', async () => {
     // Given
     const { httpClient, analytics, di } = await renderCard();
 
@@ -157,7 +155,7 @@ describe('InviteCardScreen', () => {
     ]);
   });
 
-  it('이미 받은 초대를 다시 수락하면 환영 시트 없이 알리고 친구 할 일로 간다', async () => {
+  it('이미 받은 초대를 다시 수락하면 환영 화면 없이 알리고 친구 할 일로 간다', async () => {
     // Given
     await renderCard({ redeem: ok(createRedeemResponseDto({ isReplay: true })) });
 
@@ -172,7 +170,7 @@ describe('InviteCardScreen', () => {
     );
   });
 
-  it('이미 친구면 환영 시트 없이 친구 할 일로 간다', async () => {
+  it('이미 친구면 환영 화면 없이 친구 할 일로 간다', async () => {
     // Given
     await renderCard({ redeem: ok(createRedeemResponseDto({ outcome: 'ALREADY_FRIENDS' })) });
 
@@ -239,6 +237,30 @@ describe('InviteCardScreen', () => {
       // Then
       expect(await screen.findByTestId(testID)).toBeOnTheScreen();
       expect(screen.queryByTestId('invite-card-redeem')).toBeNull();
+    },
+  );
+
+  it.each([
+    { status: 'unauthenticated', label: '초대 없이 시작하기', destination: ['/login'] },
+    {
+      status: 'authenticated',
+      label: '할 일로 가기',
+      destination: ['/feed', { withAnchor: true }],
+    },
+  ] satisfies ReadonlyArray<{ status: AuthStatus; label: string; destination: unknown[] }>)(
+    '못 쓰는 초대를 $status로 열면 "$label"로 카드를 닫고 나간다',
+    async ({ status, label, destination }) => {
+      // Given
+      await renderCard({
+        status,
+        preview: fail(createInviteApiError({ code: 'INVITE_2102', status: 404 })),
+      });
+
+      // When
+      await fireEvent.press(await screen.findByRole('button', { name: label }));
+
+      // Then
+      expect(jest.mocked(router.dismissTo).mock.calls).toEqual([destination]);
     },
   );
 

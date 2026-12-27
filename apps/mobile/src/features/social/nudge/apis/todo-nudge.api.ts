@@ -3,7 +3,6 @@ import {
   createRemindNudgeResponseSchema,
   type GetNudgeInteractionsQuery,
   type GetNudgeThanksPreviewQuery,
-  nudgeCooldownInfoSchema,
   nudgeInteractionAvailabilityResponseSchema,
   nudgeInteractionResponseSchema,
   nudgeInteractionsResponseSchema,
@@ -14,7 +13,6 @@ import type { Result } from '@src/core/errors/result';
 import type { HttpClient } from '@src/core/ports/http-client';
 import { parseApiResponse } from '@src/shared/errors/parse-api-response';
 
-import type { NudgeCooldown } from '../domains/nudge-cooldown.model';
 import type { NudgeInteraction, NudgeInteractionPage } from '../domains/nudge-interaction.model';
 import type { NudgeThanksPreview } from '../domains/nudge-thanks-preview.model';
 import type {
@@ -29,11 +27,7 @@ import {
   toNudgeInteractionPage,
   toNudgeThanksPreview,
 } from './nudge-interaction.mapper';
-import {
-  toCreateNudgeRequest,
-  toCreateRemindNudgeRequest,
-  toNudgeCooldown,
-} from './todo-nudge.mapper';
+import { toCreateNudgeRequest, toCreateRemindNudgeRequest } from './todo-nudge.mapper';
 
 export class TodoNudgeApi {
   readonly #httpClient: HttpClient;
@@ -57,17 +51,6 @@ export class TodoNudgeApi {
       createRemindNudgeResponseSchema,
       () => undefined,
       '[TodoNudgeApi] Invalid sendRemindNudge response',
-    );
-
-  getRemindCooldownInfo = async (
-    userId: string,
-    signal?: AbortSignal,
-  ): Promise<Result<NudgeCooldown, ApiError>> =>
-    parseApiResponse(
-      await this.#httpClient.get(`v1/nudges/remind/cooldown/${userId}`, { signal }),
-      nudgeCooldownInfoSchema,
-      toNudgeCooldown,
-      '[TodoNudgeApi] Invalid getRemindCooldownInfo response',
     );
 
   getInteractionAvailability = async (signal?: AbortSignal): Promise<Result<boolean, ApiError>> =>

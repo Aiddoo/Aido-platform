@@ -109,14 +109,14 @@ features/{area}/{feature}/
 
 아래 층은 위 층을 모른다. 고칠 때 영향이 위로만 번진다.
 
-| 층  | 포함                                                                                                                                                                                                                    |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 5   | `app/`, `bootstrap`                                                                                                                                                                                                     |
-| 4   | `planning/composer`, `notes/memo`, `weather`, `notification`, `social/invite`, `device/activation`                                                                                                                      |
-| 3   | `voice`, `planning/todo-import`, `engagement/comment`, `social/friend`, `social/nudge`, `social/moderation`, `assistant/suggestion`, `insights/achievement`, `insights/report`, `app-config/whats-new`, `device/widget` |
-| 2   | `planning/todo`, `planning/category`, `device/coachmark`, `device/store-review`                                                                                                                                         |
-| 1   | `identity/*`, `billing/subscription`, `support/inquiry`, `app-config/app-version`, `device/app-icon`                                                                                                                    |
-| 0   | `shared` → `core`. `core`는 아무것도 import하지 않고 `shared`는 feature·`bootstrap`을 import하지 않는다                                                                                                                 |
+| 층  | 포함                                                                                                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 5   | `app/`, `bootstrap`                                                                                                                                                                                    |
+| 4   | `planning/composer`, `notes/memo`, `weather`, `notification`, `social/friend`, `social/invite`, `device/activation`                                                                                    |
+| 3   | `voice`, `planning/todo-import`, `engagement/comment`, `social/nudge`, `social/moderation`, `assistant/suggestion`, `insights/achievement`, `insights/report`, `app-config/whats-new`, `device/widget` |
+| 2   | `planning/todo`, `planning/category`, `device/coachmark`, `device/store-review`                                                                                                                        |
+| 1   | `identity/*`, `billing/subscription`, `support/inquiry`, `app-config/app-version`, `device/app-icon`                                                                                                   |
+| 0   | `shared` → `core`. `core`는 아무것도 import하지 않고 `shared`는 feature·`bootstrap`을 import하지 않는다                                                                                                |
 
 | 가져오는 쪽에서 본 대상 | 가져와도 되는 것                                                        |
 | ----------------------- | ----------------------------------------------------------------------- |
@@ -126,19 +126,19 @@ features/{area}/{feature}/
 
 - 표에 없는 기능은 층이 정해질 때까지 import하지 않는다. 새 기능은 층 표와 dependency-cruiser 설정에 함께 더한다.
 - `di-context`의 `use{X}` 훅은 돌려주는 값의 주인 기능을 import한 것으로 센다.
-- `device/*`는 묶음일 뿐 한 층이 아니다. 실제로 보는 대상에 맞춰 둔다(`activation`은 할 일·알림·초대를 읽어 4층, `app-icon`은 1층).
+- `device/*`는 묶음일 뿐 한 층이 아니다. 실제로 보는 대상에 맞춰 둔다(`activation`은 할 일·알림·초대를 읽어 4층, `app-icon`은 1층). `social/friend`도 초대를 권하느라 `social/invite`를 읽어 4층이고, 초대는 친구를 import하지 않는다.
 - 다른 기능의 `apis/`는 가져오지 않는다. 순수 변환인 `planning/todo/apis/todo-repeat.mapper.ts`, `planning/todo/apis/todo.mapper.ts`(할 일 고치기 시트의 `toTodoFormValues`), `billing/subscription/apis/entitlement.mapper.ts`만 예외다.
 - `app/` 파일은 모두 route라 공용 파일을 옆에 둘 수 없다. 두 route가 같은 조립을 쓰면 route에서 export하지 않고 컴포넌트로 둔다. 한 기능의 조각만 조립하면 그 기능의 `components/`(`notification/components/weather-notification-settings.tsx`), 여러 기능을 조립하면 `bootstrap/navigation/`(`my-page-stack.tsx`, `subscription-checkout.tsx`)이다.
 - 테스트 도구(`src/testing/`)는 조립을 위해 위층을 볼 수 있다. 층 규칙은 운영 코드에만 걸린다.
 
 위 층이 필요하면 아래 넷 중 하나로 끊는다. 새 방법을 더하지 않는다.
 
-| 위 층이 필요한 이유                          | 끊는 방법                                                                                                                                                                                                                                                                                                                                 |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 화면 조각을 함께 보여 줌                     | **슬롯.** `app/`이 조립해 `ReactNode`나 컴포넌트를 prop으로 넘긴다(`ProfileRow`의 `tierChip`)                                                                                                                                                                                                                                             |
-| 위 층 값이나 동작이 필요함                   | **인자.** 호출한 쪽이 값·콜백을 인자, prop, 생성자 포트로 넘긴다(`useListenRequest`의 `onListen`)                                                                                                                                                                                                                                         |
-| 다른 기능의 캐시를 갱신                      | **캐시 meta.** 대상이 정해졌으면 그 기능이 내보낸 cache helper를 부른다. 대상이 여럿이거나 helper를 부르면 두 기능이 서로 import하게 되면 아래 층이 무효화하고 위 층 쿼리가 `meta.refreshOn*`로 신청한다(`refreshOnTodoChange`, `refreshOnPremiumChange`, AI 동의 → 제안의 `refreshOnAiConsentChange`). 남의 `all` 키는 무효화하지 않는다 |
-| 캐시 밖에서 알리거나 받는 쪽이 정해지지 않음 | **이벤트.** `core/events`(`notifications-changed`, `session-confirmed`, `session-expired`, `todo-created`, `todo-completion-changed`)                                                                                                                                                                                                     |
+| 위 층이 필요한 이유                          | 끊는 방법                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 화면 조각을 함께 보여 줌                     | **슬롯.** `app/`이 조립해 `ReactNode`나 컴포넌트를 prop으로 넘긴다(`ProfileRow`의 `tierChip`)                                                                                                                                                                                                                                                                                    |
+| 위 층 값이나 동작이 필요함                   | **인자.** 호출한 쪽이 값·콜백을 인자, prop, 생성자 포트로 넘긴다(`useListenRequest`의 `onListen`)                                                                                                                                                                                                                                                                                |
+| 다른 기능의 캐시를 갱신                      | **캐시 meta.** 대상이 정해졌으면 그 기능이 내보낸 cache helper를 부른다. 대상이 여럿이거나 helper를 부르면 두 기능이 서로 import하게 되면 아래 층이 무효화하고 위 층 쿼리가 `meta.refreshOn*`로 신청한다(`refreshOnTodoChange`, `refreshOnPremiumChange`, 초대 → 친구의 `refreshOnInviteChange`, AI 동의 → 제안의 `refreshOnAiConsentChange`). 남의 `all` 키는 무효화하지 않는다 |
+| 캐시 밖에서 알리거나 받는 쪽이 정해지지 않음 | **이벤트.** `core/events`(`notifications-changed`, `session-confirmed`, `session-expired`, `todo-created`, `todo-completion-changed`)                                                                                                                                                                                                                                            |
 
 ## DI·포트·수명
 

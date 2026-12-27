@@ -7,7 +7,7 @@ import { useBlockUserMutationOptions } from '../queries/moderation.mutations';
 import { blockUserParamsSchema } from '../schemas/moderation-params.schema';
 
 /** 차단 확인. 차단하는 동안 시트를 남기고, 실패하면 mutation이 토스트로 한 번 알린 뒤 다시 누를 수 있다 */
-export function BlockUserConfirmDialog() {
+export function BlockUserConfirmBottomSheet() {
   const { t } = useTranslation(['moderation', 'common']);
   const [{ userId, name }] = useRouteParams(blockUserParamsSchema);
   const sheet = useSheetRoute('/feed');

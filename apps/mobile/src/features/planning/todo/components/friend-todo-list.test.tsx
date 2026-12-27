@@ -16,10 +16,11 @@ import { createDateKey } from '@src/testing/date-key';
 import { renderScreen } from '@src/testing/render';
 import { stubWindowDimensions } from '@src/testing/window-dimensions';
 import { fireEvent, screen } from '@testing-library/react-native';
+import { noop } from 'es-toolkit';
 import { router } from 'expo-router';
 import { Suspense } from 'react';
 
-import { createParentTodo } from '../__tests__/sub-todo.fixtures';
+import { createFriendTodo } from '../__tests__/sub-todo.fixtures';
 import { TODO_QUERY_KEYS } from '../queries/todo-query-keys';
 import { FriendCalendar } from './calendar/friend-calendar';
 import { FriendTodoList } from './friend-todo-list';
@@ -47,18 +48,20 @@ describe('FriendTodoList', () => {
         <FriendCalendar />
         <QueryErrorBoundary fallback={FriendTodoList.Error}>
           <Suspense fallback={<FriendTodoList.Loading />}>
-            <FriendTodoList
-              renderRowAction={() => null}
-              findMenuAction={() => null}
-              emptyAction={null}
-            />
+            <FriendTodoList friend={{ id: FRIEND_ID }} onNudge={noop} emptyAction={null}>
+              {() => null}
+            </FriendTodoList>
           </Suspense>
         </QueryErrorBoundary>
       </>,
-      { di: createTestDi({ ports: { httpClient, errorReporter } }), withLocalDate: true },
+      {
+        di: createTestDi({ ports: { httpClient, errorReporter } }),
+        withLocalDate: true,
+        withOverlay: true,
+      },
     );
     await screen.findByTestId('friend-feed-unavailable');
-    await fireEvent.press(screen.getByText('내 피드로 가기'));
+    await fireEvent.press(screen.getByText('내 할 일로 가기'));
 
     // Then
     expect(errorReporter.captureException).not.toHaveBeenCalled();
@@ -78,19 +81,21 @@ describe('FriendTodoList', () => {
       defaultOptions: { queries: { staleTime: Infinity } },
     });
     queryClient.setQueryData(TODO_QUERY_KEYS.friendListByDate({ userId: FRIEND_ID, date }), {
-      todos: [createParentTodo({ id: 7, title: '친구 할 일', startDate: date, subTodos: [] })],
+      todos: [createFriendTodo({ id: 7, title: '친구 할 일', startDate: date, subTodos: [] })],
       hasNext: false,
       nextCursor: null,
     });
     await renderScreen(
       <Suspense fallback={null}>
-        <FriendTodoList
-          renderRowAction={() => null}
-          findMenuAction={() => null}
-          emptyAction={null}
-        />
+        <FriendTodoList friend={{ id: FRIEND_ID }} onNudge={noop} emptyAction={null}>
+          {() => null}
+        </FriendTodoList>
       </Suspense>,
-      { di: createTestDi({ ports: { httpClient, queryClient } }), withLocalDate: true },
+      {
+        di: createTestDi({ ports: { httpClient, queryClient } }),
+        withLocalDate: true,
+        withOverlay: true,
+      },
     );
     const row = await screen.findByText('친구 할 일');
 

@@ -495,8 +495,6 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
 
     todoCommentApi: new TodoCommentApi(authHttpClient),
 
-    friendApi: new FriendApi(authHttpClient),
-
     todoNudgeApi: new TodoNudgeApi(authHttpClient),
 
     moderationApi: new ModerationApi(authHttpClient),
@@ -545,6 +543,8 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
     pushNotificationEntryStore: createPushNotificationEntryStore(),
     pushOnboardingGuardStore: createPushOnboardingGuardStore(),
     pushRegistrationService,
+
+    friendApi: new FriendApi(authHttpClient),
 
     inviteApi,
     inviteService: new InviteService({

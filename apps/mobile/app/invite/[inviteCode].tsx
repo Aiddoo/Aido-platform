@@ -1,4 +1,3 @@
-import { InviteBenefitReceipt } from '@src/features/social/invite/components/invite-benefit-receipt';
 import { InviteCardActions } from '@src/features/social/invite/components/invite-card-actions';
 import { InvitePreview } from '@src/features/social/invite/components/invite-preview';
 import { useTrackInviteLinkOpened } from '@src/features/social/invite/hooks/use-track-invite-link-opened';
@@ -6,7 +5,6 @@ import {
   Box,
   QueryErrorBoundary,
   ReadableContent,
-  Spacing,
   AUTOMATIC_SCROLL_EDGES,
   StyledSafeAreaView,
 } from '@src/shared/ui';
@@ -17,8 +15,8 @@ export default function InviteCardScreen() {
   useTrackInviteLinkOpened();
 
   return (
-    <Box flex={1} className="bg-white">
-      {/* 미리보기·받을 혜택·수락 버튼이 모두 같은 미리보기 조회라 실패(없는·바뀐 코드 등)는 화면 하나로 알린다 */}
+    <Box flex={1} className="bg-background">
+      {/* 초대 카드와 수락 버튼이 모두 같은 미리보기 조회라 실패(없는·바뀐 코드 등)는 화면 하나로 알린다 */}
       <QueryErrorBoundary fallback={InvitePreview.Error}>
         <ScrollView
           className="flex-1"
@@ -26,15 +24,9 @@ export default function InviteCardScreen() {
           contentInsetAdjustmentBehavior="automatic"
         >
           <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES} className="grow">
-            <ReadableContent className="grow px-6 pt-1 pb-6">
+            <ReadableContent className="grow px-4 pt-2 pb-5">
               <Suspense fallback={<InvitePreview.Loading />}>
                 <InvitePreview />
-              </Suspense>
-
-              <Spacing size={24} />
-
-              <Suspense fallback={<InviteBenefitReceipt.Loading />}>
-                <InviteBenefitReceipt />
               </Suspense>
             </ReadableContent>
           </StyledSafeAreaView>

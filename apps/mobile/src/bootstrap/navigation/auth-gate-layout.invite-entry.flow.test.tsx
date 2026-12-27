@@ -10,7 +10,6 @@ import {
   createInvitePreviewDto,
   createRedeemResponseDto,
 } from '@src/features/social/invite/__tests__/invite.fixtures';
-import { InviteWelcomeBottomSheet } from '@src/features/social/invite/components/invite-welcome-bottom-sheet';
 import { pendingRedemptionStoredValue } from '@src/features/social/invite/schemas/pending-redemption-storage.schema';
 import { ENV } from '@src/shared/config/env';
 import { DAY_MS } from '@src/shared/constants/time-units';
@@ -34,6 +33,7 @@ import { Pressable, Text } from 'react-native';
 import { unstable_settings as meTabSettings } from '../../../app/(app)/(tabs)/(me)/_layout';
 import { unstable_settings as todosTabSettings } from '../../../app/(app)/(tabs)/(todos)/_layout';
 import { unstable_settings as tabsSettings } from '../../../app/(app)/(tabs)/_layout';
+import InviteWelcomeScreen from '../../../app/(app)/invite-welcome/[friendId]';
 import * as NativeIntent from '../../../app/+native-intent';
 import OAuthCallbackScreen from '../../../app/auth/[provider]';
 import RootIndex from '../../../app/index';
@@ -168,7 +168,7 @@ async function setup({
     '(app)/(tabs)/(me)/mypage/index': createScreen('mypage'),
     '(app)/(tabs)/(me,todos)/friends/index': createScreen('friends'),
     '(app)/(tabs)/(me,todos)/friends/invite/index': createScreen('my-invite'),
-    '(app)/invite-welcome/[friendId]': () => <InviteWelcomeBottomSheet />,
+    '(app)/invite-welcome/[friendId]': InviteWelcomeScreen,
     '(app)/todo/new': createScreen('todo-new'),
   };
 
@@ -307,7 +307,7 @@ describe('초대 링크로 들어온 흐름', () => {
     expect(screenViews()).not.toContain('/feed');
   });
 
-  it('로그인한 채 꺼진 앱을 링크로 열고 수락하면 환영 시트 아래에 할 일 탭이 깔리고 닫으면 피드다', async () => {
+  it('로그인한 채 꺼진 앱을 링크로 열고 수락하면 환영 화면 아래에 할 일 탭이 깔리고 닫으면 피드다', async () => {
     // Given
     const { route, rootStack } = await setup({
       status: 'authenticated',
@@ -330,7 +330,7 @@ describe('초대 링크로 들어온 흐름', () => {
     expect(router.canGoBack()).toBe(false);
   });
 
-  it('켜 둔 앱(친구 목록)에 링크가 들어와 수락하면 카드를 닫고 보던 탭 위에 환영 시트를 띄우고, 닫으면 보던 화면이다', async () => {
+  it('켜 둔 앱(친구 목록)에 링크가 들어와 수락하면 카드를 닫고 보던 탭 위에 환영 화면을 띄우고, 닫으면 보던 화면이다', async () => {
     // Given
     const { route, rootStack } = await setup({ status: 'authenticated', url: '/friends' });
     await openSystemUrl(SHARED_INVITE_LINK);
@@ -402,6 +402,22 @@ describe('초대 링크로 들어온 흐름', () => {
     // Then
     await waitFor(() => expect(route.getPathname()).toBe('/invite'));
     expect(rootStack()).toEqual(['invite[index]']);
+  });
+
+  it('로그인 전에 없는 코드를 열었으면 초대 없이 시작할 때 카드를 닫고 로그인 첫 화면으로 간다', async () => {
+    // Given
+    const { route, rootStack } = await setup({
+      status: 'unauthenticated',
+      systemUrl: SHARED_INVITE_LINK,
+      preview: 'not-found',
+    });
+
+    // When
+    await act(async () => fireEvent.press(await screen.findByTestId('invite-result-start')));
+
+    // Then
+    await waitFor(() => expect(route.getPathname()).toBe('/login'));
+    expect(rootStack()).toEqual(['(auth)[login]']);
   });
 });
 
@@ -530,7 +546,7 @@ describe('켜 둔 앱에 들어온 초대 링크', () => {
 
 type WelcomeExit = 'createFirstTodo' | 'openFriendFeed' | 'dismiss';
 
-/** 환영 시트에서 떠나는 길(시트를 연 곳, 누른 것, 도착 경로와 피드 params, 뒤로 가면 나올 경로). 탭 묶음은 늘 하나다 */
+/** 환영 화면에서 떠나는 길(화면을 연 곳, 누른 것, 도착 경로와 피드 params, 뒤로 가면 나올 경로). 탭 묶음은 늘 하나다 */
 const WELCOME_EXITS: ReadonlyArray<
   readonly [string, WelcomeExit, string, Record<string, string> | null, string | null]
 > = [
@@ -556,11 +572,11 @@ async function leaveWelcome(exit: WelcomeExit) {
     await act(() => router.back());
     return;
   }
-  const label = exit === 'createFirstTodo' ? '첫 할 일 만들기' : '민지님 할 일 먼저 보기';
+  const label = exit === 'createFirstTodo' ? '첫 할 일 만들기' : '친구 할 일 보기';
   await act(async () => fireEvent.press(screen.getByRole('button', { name: label })));
 }
 
-describe('초대 환영 시트에서 떠나는 길', () => {
+describe('초대 환영 화면에서 떠나는 길', () => {
   beforeEach(() => {
     stubWindowDimensions(390);
     stubInitialUrl();

@@ -2,8 +2,8 @@ import { todoDetailsResponseSchema } from '@aido/api/contracts/todo-comment/v1';
 import {
   createTodoBatchResponseSchema,
   createTodoResponseSchema,
+  friendTodoListItemSchema,
   friendTodoListResponseSchema,
-  friendTodoSchema,
   reorderTodoResponseSchema,
   searchTodosResponseSchema,
   todoListResponseSchema,
@@ -26,7 +26,7 @@ export const todoListEnvelopeSchema = todoListResponseSchema.extend({
 });
 export type TodoListEnvelope = z.output<typeof todoListEnvelopeSchema>;
 export const friendTodoListEnvelopeSchema = friendTodoListResponseSchema.extend({
-  items: z.array(friendTodoSchema.required({ scheduledLocalTime: true })),
+  items: z.array(friendTodoListItemSchema.required({ scheduledLocalTime: true })),
 });
 export type FriendTodoListEnvelope = z.output<typeof friendTodoListEnvelopeSchema>;
 export const searchTodosEnvelopeSchema = searchTodosResponseSchema.extend({

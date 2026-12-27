@@ -14,6 +14,7 @@ import { parseApiResponse } from '@src/shared/errors/parse-api-response';
 import { noop } from 'es-toolkit';
 
 import type { DailyCompletionsResult } from '../domains/daily-completion.model';
+import type { FriendTodoListResult } from '../domains/friend-todo.model';
 import type { TodoDetails } from '../domains/todo-details.model';
 import type { TodoListResult } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
@@ -136,7 +137,7 @@ export class TodoApi {
     friendUserId: string,
     params: GetTodosQuery,
     signal?: AbortSignal,
-  ): Promise<Result<TodoListResult, ApiError>> => {
+  ): Promise<Result<FriendTodoListResult, ApiError>> => {
     const result = await this.#httpClient.get(`v1/todos/friends/${friendUserId}`, {
       signal,
       params: {

@@ -15,6 +15,10 @@ export type AppQueryMeta = {
   refreshOnTodoChange?: boolean;
   /** 차단·해제에 따라 서버가 가리는 사람이 달라지는 조회(친구, 댓글, 콕). 차단을 바꾼 뒤 다시 불러온다 */
   refreshOnBlockChange?: boolean;
+  /** 초대로 친구가 되면 달라지는 조회(친구, 요청, 검색). 초대를 수락했거나 초대 알림을 받은 뒤 다시 불러온다 */
+  refreshOnInviteChange?: boolean;
+  /** 사람마다 콕 상태(`id`, `remindNudgeAvailability`)를 싣는 쪽 목록(친구, 초대한 친구). 콕을 보내면 그 사람의 상태를 고치고, 보낸 뒤와 날이 바뀐 뒤 다시 불러온다 */
+  refreshOnRemindNudge?: boolean;
   /** AI 데이터 제공 동의에 따라 서버가 상태를 다르게 주는 조회(AI 제안). 동의를 바꾼 뒤 다시 불러온다 */
   refreshOnAiConsentChange?: boolean;
 };

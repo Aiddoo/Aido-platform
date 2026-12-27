@@ -1,6 +1,6 @@
 import {
-  USER_LIST_CONTENT_STYLE,
   UserList,
+  useUserListContentStyle,
 } from '@src/features/identity/user/components/user-list';
 import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -10,33 +10,24 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   Button,
   InfiniteList,
-  ListRow,
-  SettingsListGroup,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
-  TextSkeleton,
   useConfirmBottomSheet,
-  VStack,
 } from '@src/shared/ui';
 import { useMutation, useSuspenseInfiniteQuery } from '@tanstack/react-query';
-import { range } from 'es-toolkit';
 import { Skeleton } from 'heroui-native';
-import { Fragment } from 'react';
 
 import type { BlockedUser } from '../domains/user-block.model';
 import { useUnblockUserMutationOptions } from '../queries/moderation.mutations';
 import { useGetBlockedUsersInfiniteQueryOptions } from '../queries/moderation.queries';
 
 const LOADING_ROW_COUNT = 6;
-/** `SettingsScreenLayout`과 같은 위아래 여백. 가상 목록이라 내용에 둔다 */
-const BLOCKED_USER_LIST_CONTENT_STYLE = { paddingTop: 20, paddingBottom: 16 };
 
 /** 내가 차단한 사용자. 최근에 차단한 순서로 서버가 준 그대로 보여 준다 */
 export function BlockedUserList() {
-  const { t } = useTranslation('moderation');
   const {
-    data: blockedUserList,
+    data: { blockedUsers },
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -44,25 +35,14 @@ export function BlockedUserList() {
     refetch,
   } = useSuspenseInfiniteQuery(useGetBlockedUsersInfiniteQueryOptions());
   const [isRefreshing, handleRefresh] = useRefresh(refetch);
+  const contentStyle = useUserListContentStyle({ isEmpty: blockedUsers.length === 0 });
 
   return (
     <InfiniteList
-      data={blockedUserList.blockedUsers}
+      data={blockedUsers}
       keyExtractor={(blockedUser) => blockedUser.id}
-      renderItem={({ item, index }) => (
-        <SettingsListGroup.Segment
-          label={t('blockedUsers.totalCount', { count: blockedUserList.totalCount })}
-          isFirst={index === 0}
-          isLast={index === blockedUserList.blockedUsers.length - 1}
-        >
-          <BlockedUserList.Item blockedUser={item} />
-        </SettingsListGroup.Segment>
-      )}
-      contentContainerStyle={
-        blockedUserList.blockedUsers.length === 0
-          ? USER_LIST_CONTENT_STYLE
-          : BLOCKED_USER_LIST_CONTENT_STYLE
-      }
+      renderItem={({ item }) => <BlockedUserList.Item blockedUser={item} />}
+      contentContainerStyle={contentStyle}
       ListEmptyComponent={<BlockedUserList.Empty />}
       hasNextPage={hasNextPage}
       isFetchingNextPage={isFetchingNextPage}
@@ -88,8 +68,7 @@ function BlockedUserListItem({ blockedUser }: { blockedUser: BlockedUser }) {
         date: formatYearAwareDateLabel(blockedUser.blockedAt, todayKey, dateFormatContext),
       })}
       profileImage={blockedUser.profileImage}
-      horizontalPadding="medium"
-      right={
+      actions={
         <BlockedUserList.UnblockButton
           key={blockedUser.id}
           userId={blockedUser.id}
@@ -140,22 +119,11 @@ BlockedUserList.UnblockButton = BlockedUserListUnblockButton;
 
 function BlockedUserListLoading() {
   return (
-    <VStack className="pt-5">
-      <SettingsListGroup>
-        <TextSkeleton size="b2" className="mx-4 mt-4 mb-1 w-16" />
-        {range(LOADING_ROW_COUNT).map((index) => (
-          <Fragment key={index}>
-            {index > 0 && <SettingsListGroup.Separator />}
-            <ListRow
-              left={<Skeleton className="size-10 rounded-full" />}
-              contents={<ListRow.Texts.Loading type="2RowTypeA" />}
-              right={<Skeleton className="h-9 w-[72px] rounded-full" />}
-              horizontalPadding="medium"
-            />
-          </Fragment>
-        ))}
-      </SettingsListGroup>
-    </VStack>
+    <UserList.Loading
+      hasSubtitle
+      rows={LOADING_ROW_COUNT}
+      actions={<Skeleton className="h-9 w-18 rounded-full" />}
+    />
   );
 }
 BlockedUserList.Loading = BlockedUserListLoading;

@@ -28,7 +28,9 @@ describe('MyInviteCode', () => {
       { di: createTestDi({ ports: { httpClient } }), withOverlay: true },
     );
     // 누른 동작은 확인 시트의 답을 기다리는 동안 끝나지 않는다
-    const opening = fireEvent.press(await screen.findByRole('button', { name: '새 링크 만들기' }));
+    const opening = fireEvent.press(
+      await screen.findByRole('button', { name: '초대 링크 새로 만들기' }),
+    );
     await screen.findByText('새 링크를 만들까요?');
 
     // When

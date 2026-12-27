@@ -111,6 +111,23 @@ describe('InvitePolicy', () => {
     );
   });
 
+  describe('isPremiumCapReached', () => {
+    it.each([
+      ['AVAILABLE', false],
+      ['WINDOW_REACHED', true],
+      ['TOTAL_REACHED', true],
+    ] as const)('서버가 상한을 %s로 보내면 %s를 반환한다', (premiumCapState, expected) => {
+      // Given
+      const invite = createInvite({ premiumCapState });
+
+      // When
+      const result = InvitePolicy.isPremiumCapReached(invite);
+
+      // Then
+      expect(result).toBe(expected);
+    });
+  });
+
   describe('getNextFriendSlots', () => {
     it('다음 발자국에서 받는 친구 칸 수를 돌려준다', () => {
       // Given

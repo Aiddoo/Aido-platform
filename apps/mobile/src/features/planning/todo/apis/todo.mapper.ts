@@ -11,12 +11,14 @@ import {
 } from '@aido/api/contracts/todo/v1';
 import { dateKeySchema } from '@src/shared/date/date-key';
 import { toNullableInstant } from '@src/shared/date/instant';
+import { nudgeAvailabilitySchema } from '@src/shared/domains/nudge-availability.model';
 import { pick } from 'es-toolkit';
 
 import {
   type DailyCompletionsResult,
   type DailyCompletionSummary,
 } from '../domains/daily-completion.model';
+import type { FriendTodoListResult } from '../domains/friend-todo.model';
 import type { TodoDetails } from '../domains/todo-details.model';
 import type { TodoListResult } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
@@ -148,10 +150,13 @@ export function toTodoDetails(dto: TodoDetailsEnvelope): TodoDetails {
   };
 }
 
-/** 친구 응답에는 규칙(`repeat`)과 회차 날짜가 없다 */
-export function toFriendTodoListResult(dto: FriendTodoListEnvelope): TodoListResult {
+/** 친구 응답에는 규칙(`repeat`)과 회차 날짜가 없고 콕 상태가 있다 */
+export function toFriendTodoListResult(dto: FriendTodoListEnvelope): FriendTodoListResult {
   return {
-    todos: dto.items.map(toTodo),
+    todos: dto.items.map((item) => ({
+      ...toTodo(item),
+      nudgeAvailability: nudgeAvailabilitySchema.parse(item.nudgeAvailability),
+    })),
     hasNext: dto.pagination.hasNext,
     nextCursor: dto.pagination.nextCursor,
   };

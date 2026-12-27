@@ -9,7 +9,7 @@
   },
   "deleteDialog": {
     "title": "{{name}}님을 친구에서 삭제할까요?",
-    "description": "삭제하면 서로의 할 일이 보이지 않아요."
+    "description": "서로의 할 일이 보이지 않아요"
   },
   "tabs": {
     "friends": "친구 목록",
@@ -17,19 +17,22 @@
     "sent": "보낸 요청"
   },
   "list": {
-    "editHintLabel": "친구 목록 안내 보기",
-    "friendCount": "총 {{count}}명",
-    "requestCount": "총 {{count}}개 요청",
     "emptyTitle": "친구를 추가해보세요",
     "emptyReceived": "아직 받은 요청이 없어요",
     "emptySent": "아직 보낸 요청이 없어요",
-    "editHint": "편집을 눌러 피드에 보이는\n친구 순서를 변경하거나 삭제할 수 있어요",
     "accept": "수락",
     "reject": "거절",
     "edit": "편집",
     "loadFailed": "친구 목록을 불러오지 못했어요",
     "countValue": "{{count}}명",
-    "openFeed": "친구 피드 보기"
+    "openFeed": "친구 피드 보기",
+    "countWithLimit": "{{count}}/{{limit}}명",
+    "friendLabel": "{{name}}님의 할 일 보기, 해시태그 {{userTag}}",
+    "moveLabel": "{{name}}님 순서 변경"
+  },
+  "limit": {
+    "title": "친구 {{count}}명이 모두 찼어요",
+    "description": "초대한 친구가 {{activeDays}}일 동안 할 일을 끝내면 1명 늘어요"
   },
   "add": {
     "title": "친구를 추가해보세요",
@@ -44,10 +47,11 @@
       "add": "추가",
       "cancel": "요청 취소"
     },
+    "alreadyFriend": "이미 친구",
     "empty": {
-      "prompt": "이름이나 해시태그로 친구를 찾아보세요",
+      "prompt": "함께할 친구를 찾아보세요",
       "addByTag": "해시태그로 추가",
-      "noResults": "'{{query}}' 검색 결과가 없어요"
+      "noResults": "‘{{query}}’ 검색 결과가 없어요"
     },
     "loadError": "검색 결과를 불러오지 못했어요"
   },
@@ -58,8 +62,14 @@
     "findFriends": "친구 찾기",
     "findFriendsLabel": "친구 찾기",
     "loadMoreFailedLabel": "친구를 더 불러오지 못했어요. 다시 시도",
-    "emptyInvite": "초대하기",
+    "emptyInvite": "친구 초대",
     "emptyInviteHint": "친구를 초대하면 서로의 할 일을 보고 응원할 수 있어요",
-    "emptySearchHint": "친구를 찾아 서로의 할 일을 보고 응원해보세요"
+    "emptySearchHint": "친구를 찾아 서로의 할 일을 보고 응원해보세요",
+    "requests": "요청 {{count}}",
+    "requestsLabel": "받은 친구 요청 {{count}}개에 답하기"
+  },
+  "requestSheet": {
+    "title": "받은 요청",
+    "seeAll": "모두 보기"
   }
 }

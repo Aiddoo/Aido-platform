@@ -42,7 +42,7 @@ onFlowComplete:
 - tapOn:
     id: ${output.ids.invite.redeemButton}
 
-# Then: 환영 시트가 열리고 두 사람이 친구가 된다
+# Then: 환영 화면이 열리고 두 사람이 친구가 된다
 - extendedWaitUntil:
     visible:
       id: ${output.ids.invite.welcomeSheet}

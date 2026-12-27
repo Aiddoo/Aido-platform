@@ -3,6 +3,7 @@ import aidoBannerImage from '@assets/images/aido_banner.webp';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useHaptics } from '@src/bootstrap/providers/di-context';
 import { useEntitlementGate } from '@src/features/billing/subscription/hooks/use-entitlement-gate';
+import { useQuotaStatus } from '@src/features/billing/subscription/hooks/use-quota-status';
 import { useRouteParams } from '@src/shared/hooks/use-route-params';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
@@ -50,14 +51,16 @@ export function NudgeBottomSheet({ receiver, todo, ...sheetProps }: NudgeBottomS
   const { t } = useTranslation('todo');
   const haptics = useHaptics();
   const gate = useEntitlementGate('NUDGE', { surface: 'todo_nudge' });
+  const { status: quota } = useQuotaStatus('NUDGE');
   const sendNudge = useMutation(useSendTodoNudgeMutationOptions());
 
   return (
-    <NudgeMessageSheet
+    <NudgeMessageBottomSheet
       {...sheetProps}
       receiver={receiver}
       caption={t('nudge.whenTodo', { title: todo.title })}
       placeholder={t('nudge.placeholder')}
+      notice={quota.type === 'remaining' ? t('nudge.remaining', { count: quota.count }) : undefined}
       onSend={(message) =>
         sendNudge.mutateAsync({ receiverId: receiver.id, todoId: todo.id, message })
       }
@@ -80,7 +83,7 @@ export function RemindNudgeBottomSheet({ receiver, ...sheetProps }: RemindNudgeB
   const sendRemindNudge = useMutation(useSendRemindNudgeMutationOptions());
 
   return (
-    <NudgeMessageSheet
+    <NudgeMessageBottomSheet
       {...sheetProps}
       receiver={receiver}
       caption={t('nudge.remindTitle')}
@@ -106,24 +109,27 @@ function RemindNudgeBottomSheetRoute() {
 }
 RemindNudgeBottomSheet.Route = RemindNudgeBottomSheetRoute;
 
-interface NudgeMessageSheetProps extends SheetProps {
+interface NudgeMessageBottomSheetProps extends SheetProps {
   receiver: NudgeReceiver;
   caption: string;
   placeholder: string;
+  /** 보내기 버튼 바로 위의 한 줄. 독촉 콕은 횟수를 쓰지 않아 없다 */
+  notice?: string;
   onSend: (message: string | undefined) => Promise<unknown>;
   /** 보내지 못했을 때. 시트와 적은 글은 그대로 남는다 */
   onSendFailed: (error: unknown) => void;
 }
 
-function NudgeMessageSheet({
+function NudgeMessageBottomSheet({
   receiver,
   caption,
   placeholder,
+  notice,
   onSend,
   onSendFailed,
   onOpenChange,
   ...sheetProps
-}: NudgeMessageSheetProps) {
+}: NudgeMessageBottomSheetProps) {
   const { t } = useTranslation('todo');
   const form = useForm({
     resolver: zodResolver(nudgeFormSchema),
@@ -149,15 +155,22 @@ function NudgeMessageSheet({
         <FormState
           control={form.control}
           render={({ isSubmitting, isSubmitSuccessful, isValid }) => (
-            <Button
-              onPress={handleSavePress}
-              testID="nudge-send"
-              isDisabled={!isValid}
-              // 보내면 시트가 내려가는 동안에도 적은 글이 남는다. 그동안 다시 보내지 않는다
-              isLoading={isSubmitting || isSubmitSuccessful}
-            >
-              {t('nudge.send')}
-            </Button>
+            <VStack gap={8}>
+              {notice != null && (
+                <Text size="b4" color="muted" align="center">
+                  {notice}
+                </Text>
+              )}
+              <Button
+                onPress={handleSavePress}
+                testID="nudge-send"
+                isDisabled={!isValid}
+                // 보내면 시트가 내려가는 동안에도 적은 글이 남는다. 그동안 다시 보내지 않는다
+                isLoading={isSubmitting || isSubmitSuccessful}
+              >
+                {t('nudge.send')}
+              </Button>
+            </VStack>
           )}
         />
       }
@@ -174,7 +187,7 @@ function NudgeMessageSheet({
         <Box>
           <Image
             source={aidoBannerImage}
-            className="absolute right-4 size-[72px] -translate-y-11"
+            className="absolute right-4 size-18 -translate-y-11"
             contentFit="contain"
           />
           <Controller
@@ -188,7 +201,7 @@ function NudgeMessageSheet({
                 placeholder={placeholder}
                 value={field.value ?? ''}
                 onChange={field.onChange}
-                className="z-10 h-[80px] min-h-0"
+                className="z-10 h-20 min-h-0"
                 errorMessage={
                   fieldState.error == null
                     ? undefined

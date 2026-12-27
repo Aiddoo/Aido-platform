@@ -141,8 +141,6 @@ export interface DIContainer extends SharedDependencies {
 
   todoCommentApi: TodoCommentApi;
 
-  friendApi: FriendApi;
-
   todoNudgeApi: TodoNudgeApi;
 
   moderationApi: ModerationApi;
@@ -175,6 +173,8 @@ export interface DIContainer extends SharedDependencies {
   /** 앱 화면 묶음이 그린 알림 화면 guard 값 */
   pushOnboardingGuardStore: PushOnboardingGuardStore;
   pushRegistrationService: PushRegistrationService;
+
+  friendApi: FriendApi;
 
   inviteApi: InviteApi;
   inviteService: InviteService;
@@ -368,10 +368,6 @@ export function useTodoCommentApi() {
   return useDI().todoCommentApi;
 }
 
-export function useFriendApi() {
-  return useDI().friendApi;
-}
-
 export function useTodoNudgeApi() {
   return useDI().todoNudgeApi;
 }
@@ -441,6 +437,10 @@ export function usePushOnboardingGuardStore() {
 }
 export function usePushRegistrationService() {
   return useDI().pushRegistrationService;
+}
+
+export function useFriendApi() {
+  return useDI().friendApi;
 }
 
 export function useInviteApi() {

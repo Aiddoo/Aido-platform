@@ -75,7 +75,7 @@ export default function VoiceNoteRoute() {
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `feedParamsSchema`         | `useFeedDateKey` → `[dateKey, setDateKey]`, `useFeedFriendId` → `[friendId, setFriendId]`, `useFeedYearView`(달력 보기는 저장 값과 합친 `useCalendarView`로 읽는다), `useFeedAction`, `useFeedSelectedTodoId` → `[selectedTodoId, setSelectedTodoId]`                                       |
 | `friendListParamsSchema`   | `useFriendListView` → `[view, setView]`, `useFriendListIsEditing` → `[isEditing, setIsEditing]`(파일 하나)                                                                                                                                                                                  |
-| `friendParamsSchema`       | 친구 피드의 `useSuspenseRouteFriend()`가 안의 `useRouteFriendId` → `[friendId]`로 찾음·읽는 중·실패·친구 아님 유니온을 준다                                                                                                                                                                 |
+| `friendParamsSchema`       | 친구 피드의 `useRouteFriend()`가 안의 `useRouteFriendId` → `[friendId]`로 찾음·읽는 중·실패·친구 아님 유니온을 준다                                                                                                                                                                         |
 | `invitedFriendsViewSchema` | `useInvitedFriendsView` → `[view, setView]`                                                                                                                                                                                                                                                 |
 | 그 밖                      | `useTodoSheetDateKey`·`useTodoCategoryId`·`useNudgeId`·`useVoiceNoteDraftId` → `[id]`, `useCheckoutRoute` → `[pathname, leaveTo]`, `useIsVoiceNoteDigestReady` → `[isDigestReady]`(완료 알림으로 열었다), `useAchievementYear(achievementYears)` → `[year, setYear]`(기록 있는 해로 좁힌다) |
 
@@ -157,7 +157,7 @@ app/(app)/(tabs)/
 
 | 들어온 것                                                             | 여는 곳                                                                                                                                               | 끝난 뒤                                                                                                                                                                       |
 | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 초대 링크(`+native-intent`가 `/invite/[inviteCode]`로 바꾼다)         | 루트 Stack의 초대 카드. 로그인 전이면 가입·로그인, 로그인했으면 수락 버튼이다                                                                         | 수락 결과(환영 시트·친구 피드·내 초대)는 카드를 닫고 연다. 켜진 앱이면 있던 탭 묶음으로, 카드로 앱을 열었으면 목적지 탭 첫 화면을 깔고 연다. 뒤로 가도 카드로 돌아오지 않는다 |
+| 초대 링크(`+native-intent`가 `/invite/[inviteCode]`로 바꾼다)         | 루트 Stack의 초대 카드. 로그인 전이면 가입·로그인, 로그인했으면 수락 버튼이다                                                                         | 수락 결과(환영 화면·친구 피드·내 초대)는 카드를 닫고 연다. 켜진 앱이면 있던 탭 묶음으로, 카드로 앱을 열었으면 목적지 탭 첫 화면을 깔고 연다. 뒤로 가도 카드로 돌아오지 않는다 |
 | 없어진 메모 주소(`aido://memo…`)                                      | `+native-intent`의 `findMemoSystemPath`가 `/feed`로, 녹음 시작 요청(`?startVoiceNote=1`)은 `/voice-notes/record`로 바꾼다                             | 뒤로 가면 할 일 화면이다                                                                                                                                                      |
 | 말로 추가하는 옛 주소(`/todo/new?startVoice=1`)                       | `todo/new` route가 시트를 그리지 않고 `dismissToTab`으로 `/feed?action=add-voice-todo`에 보낸다. 고양이가 바로 듣는다                                 | 할 일 화면이다. 뒤로 가도 빈 시트로 돌아오지 않는다                                                                                                                           |
 | 로그인 전에 받은 초대(가입·로그인을 누른 카드, Android 설치 referrer) | `pendingRedemptionStoredValue`에 남겼다가 로그인 뒤 Index가 피드를 깔 때 그 위에 카드를 한 번 연다(`useOpenPendingInvite`). 피드가 먼저 보이지 않는다 | 꺼낸 초대는 바로 지운다. 로그인 전에 보던 카드는 초대 route가 `dangerouslySingular`라 새 카드가 대신한다                                                                      |
@@ -165,7 +165,7 @@ app/(app)/(tabs)/
 | Android OAuth 콜백(`/auth/[provider]`)                                | 그리지 않는다. `useCloseOAuthCallback`이 브라우저 세션을 끝내고 로그인·계정 연결을 시작한 화면으로 돌아간다. 그 화면이 없으면 `/`다                   | 로그인은 Index가 이어 받아 남은 푸시·콜드 링크·초대를 연다. 계정 연결은 같은 연결 화면에 남는다                                                                               |
 
 - 루트 Stack(초대 카드)에서 앱 화면으로 나갈 때는 `dismissToTab(href, { withAnchor: true })`다. 켜진 앱이면 카드 아래 보던 탭에 열고(내 코드 → 보던 탭의 내 초대), 카드로 앱을 열었으면 화면을 가진 탭에 첫 화면을 깔고 연다. `replace`는 켜진 앱 위에 탭 묶음을 하나 더 쌓고, 앵커 없이 열면 시트 아래에 탭이 없다. 같은 Stack 안의 끝난 흐름(코드 입력 → 카드, 없는 코드 → 코드 입력)은 `replace`다.
-- 탭 위 시트(환영 시트)에서 탭 화면으로 떠날 때는 `{ type: 'dismiss-to' }`이고, 볼 것이 없는 링크는 `exit()`(뒤로, 없으면 피드)다.
+- 탭 위 화면(초대 환영)에서 탭 화면으로 떠날 때는 `dismissToTab(href)`, 탭 위 시트에서는 `{ type: 'dismiss-to' }`다. 볼 것이 없는 링크는 뒤로, 없으면 피드로 닫는다(화면은 `useGoBack`, 시트는 `exit()`).
 - Index가 첫 화면을 고르는 차례는 눌린 푸시 → 콜드 링크(`cold-start-link`) → 로그인 전 초대(피드 위) → 피드다. 로그인 화면·OAuth 콜백(`auth`)은 앱 입구라 이 차례를 건너뛰지 않는다(`useAppEntrySegmentSync`).
 
 **새 진입 더하기.** 진입 하나는 스키마 하나와 처리 한 줄이다.
@@ -180,7 +180,7 @@ app/(app)/(tabs)/
 - 시트도 route다. heroui-native 네이티브 시트를 `transparentModal` route(`SHEET_ROUTE_SCREEN_OPTIONS`, `shared/ui/bottom-sheet/sheet-route.ts`)에서 띄운다. 등장·퇴장·키보드는 네이티브 시트가 맡는다.
 - 시트 route도 params 검증은 [params 튜플](#params-튜플)의 규칙과 같다.
 - route 시트의 껍데기는 `RouteBottomSheet`(`fallbackHref`, `loading`) 하나다. 딥링크로 바로 열려 돌아갈 화면이 없으면 `fallbackHref`로 바꾼다. 입력이 있는 시트처럼 폼이 시트와 `footer`를 함께 가져 경계가 시트 밖인 시트만 `useSheetRoute`를 직접 쓴다. route가 아닌 시트는 `useOpenSheet`(입력 시트는 `useOpenKeyboardSheet`)로 연다([ui-catalog](./ui-catalog.md)). 같은 시트에 route가 있으면 overlay로 다시 띄우지 않고 route로 간다(친구 독촉 콕).
-- 여는 버튼이 한도(entitlement)로 막는 시트 route는 링크로 바로 열려도 진입할 때 같은 한도 확인을 다시 한다. 카테고리 추가는 한도에 막혔으면 이름 시트 대신 한도 안내만 띄우고 끝나면 떠난다([design](../design.md#한도프리미엄ai-안내)). 한도가 아닌 확인은 이 규칙 밖이다. 독촉 콕 route는 여는 버튼이 쿨다운으로 꺼지지만 진입 때 다시 묻지 않고, 보낼 때 서버가 쿨다운으로 거절하면 오류 안내가 뜬다.
+- 여는 버튼이 한도(entitlement)로 막는 시트 route는 링크로 바로 열려도 진입할 때 같은 한도 확인을 다시 한다. 카테고리 추가는 한도에 막혔으면 이름 시트 대신 한도 안내만 띄우고 끝나면 떠난다([design](../design.md#한도프리미엄ai-안내)). 한도가 아닌 확인은 이 규칙 밖이다. 독촉 콕 route는 여는 버튼이 서버의 콕 상태로 꺼지지만 진입 때 다시 묻지 않고, 보낼 때 서버가 거절하면 오류 안내가 뜬다.
 
 ### Link
 

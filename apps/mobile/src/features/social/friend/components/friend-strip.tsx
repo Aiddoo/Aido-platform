@@ -4,6 +4,8 @@ import { CoachmarkPopover } from '@src/features/device/coachmark/components/coac
 import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useFeedFriendId } from '@src/features/planning/todo/hooks/use-feed-params';
+import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
+import { useGetInviteAvailabilityQueryOptions } from '@src/features/social/invite/queries/invite.queries';
 import { useTrack } from '@src/shared/analytics';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
@@ -15,6 +17,7 @@ import {
   PlusIcon,
   type QueryErrorFallbackProps,
   RefreshIcon,
+  type StyledIcon,
   Text,
   TextSkeleton,
   useAdaptivePaneLayoutKey,
@@ -25,7 +28,9 @@ import {
 import { getTextMetrics } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import {
+  useInfiniteQuery,
   usePrefetchInfiniteQuery,
+  usePrefetchQuery,
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
 } from '@tanstack/react-query';
@@ -37,18 +42,23 @@ import { I18nManager } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { FriendUser } from '../domains/friend.model';
-import { useGetFriendsInfiniteQueryOptions } from '../queries/friend.queries';
+import { useOpenFriendRequests } from '../hooks/use-open-friend-requests';
+import {
+  useGetFriendsInfiniteQueryOptions,
+  useGetReceivedRequestsInfiniteQueryOptions,
+} from '../queries/friend.queries';
 import { findFriendStripRevealOffset } from '../utils/friend-strip-scroll.geometry';
 
-/** 아바타 40 + 양쪽 선택 링 2 + 링 안쪽 여백 2. 선택 여부와 관계없이 늘 같은 크기다 */
-const AVATAR_FRAME_SIZE = 48;
+/** 얼굴 44 + 양쪽 선택 테두리 2.5 + 테두리 안쪽 여백 1.5. 선택 여부와 관계없이 늘 같은 크기다 */
+const AVATAR_FRAME_SIZE = 52;
 const LABEL_GAP = 4;
-const ITEM_GAP = 8;
-const MIN_ITEM_WIDTH = 56;
+const MIN_ITEM_WIDTH = 64;
 /** 이름 칸은 글자 배율이 커져도 한글 네 글자 정도가 보이게 넓힌다 */
 const LABEL_WIDTH_IN_EM = 4.5;
 const DIVIDER_HEIGHT = 32;
-const STRIP_PADDING = 16;
+/** 칸이 얼굴보다 넓어 첫 얼굴은 화면 끝에서 16에 놓인다 */
+const STRIP_PADDING = 6;
+const ACTION_ICON_SIZE = 20;
 const LOADING_ITEM_COUNT = 8;
 /** 가로 목록이라 1은 목록 폭 한 번. 끝에서 두 화면 앞에서 다음 페이지를 미리 부른다 */
 const END_REACHED_THRESHOLD = 2;
@@ -56,7 +66,7 @@ const END_REACHED_THRESHOLD = 2;
 const DRAW_DISTANCE = 600;
 
 interface FriendStripProps {
-  /** 친구가 없을 때 "나" 옆에 두는 칸. 초대·안내의 조건은 화면이 알아 `FriendStrip.Empty`를 조립해 넘긴다 */
+  /** 친구가 없을 때 "나" 옆에 두는 칸. 안내 말풍선을 언제 띄울지는 화면이 알아 `FriendStrip.Empty`를 조립해 넘긴다 */
   empty: ReactNode;
 }
 
@@ -70,6 +80,8 @@ export function FriendStrip({ empty }: FriendStripProps) {
   const friendsQueryOptions = useGetFriendsInfiniteQueryOptions();
   // 아래에서 내 정보를 기다리며 멈추기 전에 친구 목록도 함께 받기 시작한다
   usePrefetchInfiniteQuery(friendsQueryOptions);
+  // 빈 안내가 초대를 권할지 친구와 함께 받아 두어, 뜬 뒤에 모양이 바뀌지 않게 한다
+  usePrefetchQuery(useGetInviteAvailabilityQueryOptions());
   const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
   const [selectedFriendId, selectFriend] = useFeedFriendId();
   const {
@@ -91,18 +103,21 @@ export function FriendStrip({ empty }: FriendStripProps) {
 
   return (
     <HStack align="start" style={{ height }}>
-      <Box style={{ paddingLeft: STRIP_PADDING + edgeInsets.start, paddingRight: ITEM_GAP }}>
+      <Box style={{ paddingLeft: STRIP_PADDING + edgeInsets.start }}>
         <FriendStrip.Item
           name={t('friendStrip.me')}
           profileImage={user.profileImage}
           width={width}
           isSelected={selectedFriendId == null}
-          onSelect={selectFriend}
+          onPress={selectFriend}
         />
       </Box>
       <Divider />
       {friends.length === 0 ? (
-        empty
+        <>
+          <ReceivedRequestsCell />
+          {empty}
+        </>
       ) : (
         <>
           <FlashList
@@ -118,10 +133,10 @@ export function FriendStrip({ empty }: FriendStripProps) {
                 profileImage={friend.profileImage}
                 width={width}
                 isSelected={selectedFriendId === friend.id}
-                onSelect={selectFriend}
+                onPress={selectFriend}
               />
             )}
-            ItemSeparatorComponent={ItemGap}
+            ListHeaderComponent={<ReceivedRequestsCell />}
             ListFooterComponent={
               <ListEnd
                 hasNextPage={hasNextPage}
@@ -158,7 +173,7 @@ interface FriendStripItemProps {
   width: number;
   /** 피드 route의 선택을 친구 줄이 한 번 읽어 넘긴다. 칸마다 route 훅을 부르지 않는다 */
   isSelected: boolean;
-  onSelect: (friendId: string | undefined) => void;
+  onPress: (friendId: string | undefined) => void;
 }
 
 /** 원시 값만 받아 페이지가 붙거나 부모가 다시 그려져도 같은 친구 칸은 다시 그리지 않는다 */
@@ -168,13 +183,13 @@ FriendStrip.Item = memo(function Item({
   profileImage,
   width,
   isSelected,
-  onSelect,
+  onPress,
 }: FriendStripItemProps) {
   const haptics = useHaptics();
   const { t } = useTranslation('friend');
-  const selectFriend = useSingleTap((nextFriendId: string | undefined) => {
+  const pressOnce = useSingleTap((pressedFriendId: string | undefined) => {
     haptics.selection();
-    onSelect(nextFriendId);
+    onPress(pressedFriendId);
   });
 
   return (
@@ -189,24 +204,24 @@ FriendStrip.Item = memo(function Item({
         if (isSelected) {
           return;
         }
-        selectFriend(friendId);
+        pressOnce(friendId);
       }}
     >
       <StripCell
         width={width}
         avatar={
           <AvatarRing isSelected={isSelected}>
-            <UserAvatar size="sm" alt={name} profileImage={profileImage} />
+            <UserAvatar className="size-11" alt={name} profileImage={profileImage} />
           </AvatarRing>
         }
         label={
           <Text
             size="e1"
             color={isSelected ? 'default' : 'muted'}
-            weight={isSelected ? 'semibold' : 'medium'}
+            weight={isSelected ? 'bold' : 'medium'}
             align="center"
             numberOfLines={1}
-            className="w-full"
+            className="w-full px-0.5"
           >
             {name}
           </Text>
@@ -222,11 +237,11 @@ function FriendStripLoading() {
 
   return (
     <HStack align="start" className="overflow-hidden" style={{ height }}>
-      <Box style={{ paddingLeft: STRIP_PADDING + edgeInsets.start, paddingRight: ITEM_GAP }}>
+      <Box style={{ paddingLeft: STRIP_PADDING + edgeInsets.start }}>
         <SkeletonCell />
       </Box>
       <Divider />
-      <HStack gap={ITEM_GAP}>
+      <HStack>
         {range(LOADING_ITEM_COUNT).map((index) => (
           <SkeletonCell key={index} />
         ))}
@@ -258,26 +273,20 @@ function FriendStripError({ reset }: QueryErrorFallbackProps) {
 FriendStrip.Error = FriendStripError;
 
 interface FriendStripEmptyProps {
-  /** 초대를 쓸 수 있을 때 친구가 없는 줄에서 초대로 데려가는 동작. 없으면 친구 찾기로 보낸다 */
-  onInvite?: () => void;
   /** 사용자가 피드를 내리는 등 다른 일을 시작해 안내를 닫아야 할 때 */
   isHintDismissed?: boolean;
   /** 먼저 뜰 자동 화면(알림 화면·새로운 기능)이 남았으면 false라 안내를 미룬다 */
   shouldShowHint?: boolean;
 }
 
-/** 말풍선은 첫 탭이 칸에 닿도록 통과시키고, 닫으면 계정마다 저장돼 다시 보이지 않는다 */
-function FriendStripEmpty({
-  onInvite,
-  isHintDismissed,
-  shouldShowHint = true,
-}: FriendStripEmptyProps) {
+/** 초대를 쓸 수 있으면 초대로, 없으면 친구 찾기로 보낸다. 말풍선은 첫 탭이 칸에 닿도록 통과시키고, 닫으면 계정마다 저장돼 다시 보이지 않는다 */
+function FriendStripEmpty({ isHintDismissed, shouldShowHint = true }: FriendStripEmptyProps) {
   const { t } = useTranslation('friend');
-  const fontScaledSize = useFontScaledSize();
   const { trackEvent } = useTrack();
   const router = useRouter();
   const push = useSingleTap(router.push);
-  const isInviteAvailable = onInvite != null;
+  const openInvite = useInviteEntry('friend_strip_empty');
+  const isInviteAvailable = openInvite != null;
   const layoutKey = useAdaptivePaneLayoutKey();
   const label = isInviteAvailable ? t('friendStrip.emptyInvite') : t('friendStrip.findFriends');
   const hint = isInviteAvailable
@@ -307,23 +316,14 @@ function FriendStripEmpty({
         accessibilityLabel={label}
         accessibilityHint={hint}
         onPress={() => {
-          if (onInvite != null) {
-            onInvite();
+          if (openInvite != null) {
+            openInvite();
             return;
           }
           push('/friends/search');
         }}
       >
-        <ActionCell
-          icon={
-            <PlusIcon
-              width={fontScaledSize(16)}
-              height={fontScaledSize(16)}
-              colorClassName="text-gray-6"
-            />
-          }
-          label={label}
-        />
+        <ActionCell Icon={PlusIcon} label={label} />
       </PressableFeedback>
     </CoachmarkPopover>
   );
@@ -340,60 +340,80 @@ function ListEnd({
   onRetry: () => void;
 }) {
   const { t } = useTranslation(['friend', 'common']);
-  const fontScaledSize = useFontScaledSize();
   const router = useRouter();
   const push = useSingleTap(router.push);
 
   if (isFetchNextPageError) {
     return (
-      <Box style={{ paddingLeft: ITEM_GAP }}>
-        <PressableFeedback
-          accessibilityRole="button"
-          accessibilityLabel={t('friendStrip.loadMoreFailedLabel')}
-          onPress={onRetry}
-        >
-          <ActionCell
-            icon={
-              <RefreshIcon
-                width={fontScaledSize(16)}
-                height={fontScaledSize(16)}
-                colorClassName="text-gray-6"
-              />
-            }
-            label={t('common:actions.retry')}
-          />
-        </PressableFeedback>
-      </Box>
+      <PressableFeedback
+        accessibilityRole="button"
+        accessibilityLabel={t('friendStrip.loadMoreFailedLabel')}
+        onPress={onRetry}
+      >
+        <ActionCell Icon={RefreshIcon} label={t('common:actions.retry')} />
+      </PressableFeedback>
     );
   }
 
   if (hasNextPage) {
-    return (
-      <Box style={{ paddingLeft: ITEM_GAP }}>
-        <SkeletonCell />
-      </Box>
-    );
+    return <SkeletonCell />;
   }
 
   return (
-    <Box style={{ paddingLeft: ITEM_GAP }}>
-      <PressableFeedback
-        accessibilityRole="button"
-        accessibilityLabel={t('friendStrip.findFriendsLabel')}
-        onPress={() => push('/friends/search')}
-      >
-        <ActionCell
-          icon={
-            <PlusIcon
-              width={fontScaledSize(16)}
-              height={fontScaledSize(16)}
-              colorClassName="text-gray-6"
+    <PressableFeedback
+      accessibilityRole="button"
+      accessibilityLabel={t('friendStrip.findFriendsLabel')}
+      onPress={() => push('/friends/search')}
+    >
+      <ActionCell Icon={PlusIcon} label={t('friendStrip.findFriends')} />
+    </PressableFeedback>
+  );
+}
+
+/** 답을 기다리는 친구 요청. 목록을 옮기지 않고 여기서 바로 답한다. 받기 전이거나 없으면 자리도 없다 */
+function ReceivedRequestsCell() {
+  const { t } = useTranslation('friend');
+  const { width } = useFriendStripItemSize();
+  const { data: requests } = useInfiniteQuery(useGetReceivedRequestsInfiniteQueryOptions());
+  const openFriendRequests = useSingleTap(useOpenFriendRequests());
+  const firstRequest = requests?.items[0];
+
+  if (requests == null || firstRequest == null) {
+    return null;
+  }
+
+  return (
+    <PressableFeedback
+      testID="friend-strip-requests"
+      accessibilityRole="button"
+      accessibilityLabel={t('friendStrip.requestsLabel', { count: requests.totalCount })}
+      onPress={openFriendRequests}
+    >
+      <StripCell
+        width={width}
+        avatar={
+          <AvatarRing>
+            <UserAvatar
+              className="size-11"
+              alt={firstRequest.name ?? firstRequest.userTag}
+              profileImage={firstRequest.profileImage}
             />
-          }
-          label={t('friendStrip.findFriends')}
-        />
-      </PressableFeedback>
-    </Box>
+          </AvatarRing>
+        }
+        label={
+          <Text
+            size="e1"
+            weight="bold"
+            color="accent"
+            align="center"
+            numberOfLines={1}
+            className="w-full px-0.5 tabular-nums"
+          >
+            {t('friendStrip.requests', { count: requests.totalCount })}
+          </Text>
+        }
+      />
+    </PressableFeedback>
   );
 }
 
@@ -479,8 +499,8 @@ function AvatarRing({
   return (
     <Box
       className={cn(
-        'items-center justify-center rounded-full border-2',
-        isSelected ? 'border-main' : 'border-transparent',
+        'items-center justify-center rounded-full border-[2.5px]',
+        isSelected ? 'border-accent' : 'border-transparent',
       )}
       style={{ width: AVATAR_FRAME_SIZE, height: AVATAR_FRAME_SIZE }}
     >
@@ -489,19 +509,30 @@ function AvatarRing({
   );
 }
 
-function ActionCell({ icon, label }: { icon: ReactNode; label: string }) {
+function ActionCell({ Icon, label }: { Icon: StyledIcon; label: string }) {
+  const fontScaledSize = useFontScaledSize();
   const { width } = useFriendStripItemSize();
+  const iconSize = fontScaledSize(ACTION_ICON_SIZE);
 
   return (
     <StripCell
       width={width}
       avatar={
         <AvatarRing>
-          <Box className="size-10 items-center justify-center rounded-full bg-gray-2">{icon}</Box>
+          <Box className="size-11 items-center justify-center rounded-full bg-default">
+            <Icon width={iconSize} height={iconSize} colorClassName="text-accent-soft-foreground" />
+          </Box>
         </AvatarRing>
       }
       label={
-        <Text size="e1" color="muted" align="center" numberOfLines={1} className="w-full">
+        <Text
+          size="e1"
+          weight="medium"
+          color="muted"
+          align="center"
+          numberOfLines={1}
+          className="w-full px-0.5"
+        >
           {label}
         </Text>
       }
@@ -517,7 +548,7 @@ function SkeletonCell() {
       width={width}
       avatar={
         <AvatarRing>
-          <Skeleton className="size-10 rounded-full" />
+          <Skeleton className="size-11 rounded-full" />
         </AvatarRing>
       }
       label={<TextSkeleton size="e1" className="w-8" />}
@@ -525,21 +556,13 @@ function SkeletonCell() {
   );
 }
 
-function ItemGap() {
-  return <Box style={{ width: ITEM_GAP }} />;
-}
-
 function Divider() {
   return (
     <Separator
       orientation="vertical"
       thickness={1}
-      className="bg-gray-2"
-      style={{
-        height: DIVIDER_HEIGHT,
-        marginTop: (AVATAR_FRAME_SIZE - DIVIDER_HEIGHT) / 2,
-        marginRight: ITEM_GAP,
-      }}
+      className="bg-separator"
+      style={{ height: DIVIDER_HEIGHT, marginTop: (AVATAR_FRAME_SIZE - DIVIDER_HEIGHT) / 2 }}
     />
   );
 }

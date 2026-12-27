@@ -13,14 +13,10 @@ const FIRST_PAGE_CURSOR: string | undefined = undefined;
 function selectItemsWithTotal<TItem>(data: {
   pages: ReadonlyArray<{ items: readonly TItem[]; totalCount: number }>;
 }) {
-  return { items: selectPageItems(data), totalCount: data.pages[0]?.totalCount ?? 0 };
+  return { items: selectPageItems(data), totalCount: selectTotalCount(data) };
 }
 
 type FriendPages = InfiniteData<FriendUserPage, string | undefined>;
-
-function selectHasFriends(data: FriendPages): boolean {
-  return (data.pages[0]?.totalCount ?? 0) > 0;
-}
 
 export function selectFriendById(
   data: { pages: ReadonlyArray<Pick<FriendUserPage, 'items'>> },
@@ -46,13 +42,13 @@ export function useGetFriendsInfiniteQueryOptions() {
     getNextPageParam: getNextCursor,
     select: selectItemsWithTotal,
     ...PERSISTED_QUERY_OPTIONS,
-    meta: { ...PERSISTED_QUERY_OPTIONS.meta, refreshOnBlockChange: true },
+    meta: {
+      ...PERSISTED_QUERY_OPTIONS.meta,
+      refreshOnBlockChange: true,
+      refreshOnRemindNudge: true,
+      refreshOnInviteChange: true,
+    },
   });
-}
-
-/** 옮기거나 지울 친구가 있을 때만 편집을 보인다 */
-export function useGetHasFriendsInfiniteQueryOptions() {
-  return infiniteQueryOptions({ ...useGetFriendsInfiniteQueryOptions(), select: selectHasFriends });
 }
 
 /** 친구 목록 캐시에서 한 사람을 읽는다. 아직 불러오지 않은 페이지에 있으면 null이다 */
@@ -72,7 +68,19 @@ export function useGetReceivedRequestsInfiniteQueryOptions() {
     initialPageParam: FIRST_PAGE_CURSOR,
     getNextPageParam: getNextCursor,
     select: selectItemsWithTotal,
-    meta: { refreshOnBlockChange: true },
+    meta: { refreshOnBlockChange: true, refreshOnInviteChange: true },
+  });
+}
+
+function selectTotalCount(data: { pages: ReadonlyArray<{ totalCount: number }> }): number {
+  return data.pages[0]?.totalCount ?? 0;
+}
+
+/** 답을 기다리는 받은 요청 수 */
+export function useGetReceivedRequestCountInfiniteQueryOptions() {
+  return infiniteQueryOptions({
+    ...useGetReceivedRequestsInfiniteQueryOptions(),
+    select: selectTotalCount,
   });
 }
 
@@ -86,7 +94,7 @@ export function useGetSentRequestsInfiniteQueryOptions() {
     initialPageParam: FIRST_PAGE_CURSOR,
     getNextPageParam: getNextCursor,
     select: selectItemsWithTotal,
-    meta: { refreshOnBlockChange: true },
+    meta: { refreshOnBlockChange: true, refreshOnInviteChange: true },
   });
 }
 
@@ -102,6 +110,6 @@ export function useGetUserSearchInfiniteQueryOptions({ query }: { query: string 
     enabled: isValidSearchQuery(trimmed),
     getNextPageParam: getNextCursor,
     select: selectPageItems,
-    meta: { refreshOnBlockChange: true },
+    meta: { refreshOnBlockChange: true, refreshOnInviteChange: true },
   });
 }

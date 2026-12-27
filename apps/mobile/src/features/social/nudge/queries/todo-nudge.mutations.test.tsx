@@ -1,19 +1,36 @@
 import '@src/shared/i18n/init';
 import { ErrorCode } from '@aido/api/errors';
 import { fail, ok } from '@src/core/errors/result';
-import { createHttpClientStub, createTestQueryClient, createTestDi } from '@src/testing/core';
+import {
+  createFriendDto,
+  createFriendsListDto,
+} from '@src/features/social/friend/__tests__/friend.fixtures';
+import type { FriendUser } from '@src/features/social/friend/domains/friend.model';
+import { useGetFriendsInfiniteQueryOptions } from '@src/features/social/friend/queries/friend.queries';
+import {
+  createHttpClientStub,
+  createPendingResponse,
+  createTestDi,
+  createTestQueryClient,
+} from '@src/testing/core';
 import { renderScreenHook } from '@src/testing/render';
-import { useMutation } from '@tanstack/react-query';
-import { act } from '@testing-library/react-native';
+import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
+import { act, waitFor } from '@testing-library/react-native';
 import { noop } from 'es-toolkit';
 
 import {
   createNudgeInteraction,
   createNudgeInteractionDto,
 } from '../__tests__/nudge-interaction.fixtures';
-import { createNudgeApiError } from '../__tests__/todo-nudge.fixtures';
+import {
+  createNudgeApiError,
+  createSendRemindNudgeResponseDto,
+} from '../__tests__/todo-nudge.fixtures';
 import { TODO_NUDGE_QUERY_KEYS } from './todo-nudge-query-keys';
-import { useReplyToNudgeMutationOptions } from './todo-nudge.mutations';
+import {
+  useReplyToNudgeMutationOptions,
+  useSendRemindNudgeMutationOptions,
+} from './todo-nudge.mutations';
 
 const NUDGE_ID = 1;
 
@@ -87,5 +104,71 @@ describe('useReplyToNudgeMutationOptions', () => {
     expect(
       isInvalidated(queryClient, TODO_NUDGE_QUERY_KEYS.interaction({ nudgeId: NUDGE_ID })),
     ).toBe(true);
+  });
+});
+
+describe('useSendRemindNudgeMutationOptions', () => {
+  const FIRST_ID = 'clz7x5p8k0005qz0z8z8z8z8z';
+  const SECOND_ID = 'clz7x5p8k0007qz0z8z8z8z8z';
+
+  async function renderRemindNudge() {
+    const httpClient = createHttpClientStub();
+    const queryClient = createTestQueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } },
+    });
+    httpClient.get.mockResolvedValue(
+      ok(
+        createFriendsListDto({
+          friends: [createFriendDto({ id: FIRST_ID }), createFriendDto({ id: SECOND_ID })],
+        }),
+      ),
+    );
+    const { result } = await renderScreenHook(
+      () => ({
+        friends: useInfiniteQuery(useGetFriendsInfiniteQueryOptions()).data?.items ?? [],
+        sendRemindNudge: useMutation(useSendRemindNudgeMutationOptions()),
+      }),
+      { di: createTestDi({ ports: { httpClient, queryClient } }) },
+    );
+    await waitFor(() => expect(result.current.friends).toHaveLength(2));
+
+    return { result, httpClient };
+  }
+
+  function getStates(friends: readonly FriendUser[]) {
+    return friends.map((friend) => friend.remindNudgeAvailability.state);
+  }
+
+  it('누르면 응답 전에 그 친구만 보낸 상태가 된다', async () => {
+    // Given
+    const { result, httpClient } = await renderRemindNudge();
+    const sent = createPendingResponse(ok(createSendRemindNudgeResponseDto()));
+    httpClient.post.mockReturnValue(sent.response);
+
+    // When
+    await act(async () => result.current.sendRemindNudge.mutate({ receiverId: FIRST_ID }));
+
+    // Then
+    await waitFor(() => expect(getStates(result.current.friends)).toEqual(['SENT', 'AVAILABLE']));
+  });
+
+  it('거절되면 그 친구만 되돌리고 함께 보낸 친구는 그대로 두며 목록을 한 번 다시 받는다', async () => {
+    // Given
+    const { result, httpClient } = await renderRemindNudge();
+    const rejected = createPendingResponse(
+      fail(createNudgeApiError({ code: ErrorCode.NUDGE_1107 })),
+    );
+    const sent = createPendingResponse(ok(createSendRemindNudgeResponseDto()));
+    httpClient.post.mockReturnValueOnce(rejected.response).mockReturnValueOnce(sent.response);
+    await act(async () => result.current.sendRemindNudge.mutate({ receiverId: FIRST_ID }));
+    await act(async () => result.current.sendRemindNudge.mutate({ receiverId: SECOND_ID }));
+    httpClient.get.mockReturnValue(createPendingResponse(ok(createFriendsListDto())).response);
+
+    // When
+    await act(async () => rejected.settle());
+
+    // Then
+    expect(getStates(result.current.friends)).toEqual(['AVAILABLE', 'SENT']);
+    expect(httpClient.get).toHaveBeenCalledTimes(2);
   });
 });

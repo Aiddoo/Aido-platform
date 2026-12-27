@@ -22,13 +22,14 @@ import {
   getCompletionMonthsCovering,
   getCompletionYearRange,
 } from '../domains/daily-completion.model';
+import {
+  type FriendTodoCategoryGroup,
+  FriendTodoListPolicy,
+  type FriendTodoListResult,
+} from '../domains/friend-todo.model';
 import { type TodoDeletion, TodoDeletionPolicy } from '../domains/todo-deletion.model';
 import { type TodoDetails, TodoDetailsPolicy } from '../domains/todo-details.model';
-import {
-  type TodoCategoryGroup,
-  TodoListPolicy,
-  type TodoListResult,
-} from '../domains/todo-list.model';
+import { TodoListPolicy, type TodoListResult } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
 import type { TodoSummary } from '../domains/todo-summary.model';
 import { createTodoUnavailableError } from '../domains/todo.error';
@@ -268,10 +269,8 @@ export function useGetFriendDailyCompletionsQueryOptions({
   });
 }
 
-export function selectTodoCategoryGroups(
-  list: TodoListResult,
-): TodoCategoryGroup<Todo['category']>[] {
-  return TodoListPolicy.groupByCategory(list);
+export function selectFriendTodoGroups(list: FriendTodoListResult): FriendTodoCategoryGroup[] {
+  return FriendTodoListPolicy.groupByCategory(list);
 }
 
 export function useGetFriendTodosQueryOptions({

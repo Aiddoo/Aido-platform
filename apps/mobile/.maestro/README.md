@@ -42,8 +42,8 @@
 | `category/delete-removes-todos`                | regression                                                   | 할 일과 함께 삭제                                                 |
 | `category/edit-changes-icon`                   | regression                                                   | 수정 시트에서 그림을 골라 저장 → 서버에 남음                      |
 | `friend/add-double-tap-sends-once`             | regression, needs-second-account                             | 친구 추가 연타에도 중복 요청 안내 없이 요청 하나                  |
-| `invite/already-friend-skips-reward`           | regression, needs-second-account                             | 이미 친구면 환영 시트·수락 기록 없이 친구 피드                    |
-| `invite/code-redeem-makes-friends`             | regression, needs-second-account                             | 코드 입력 → 초대 카드 → 수락 → 환영 시트, 친구가 됨               |
+| `invite/already-friend-skips-reward`           | regression, needs-second-account                             | 이미 친구면 환영 화면·수락 기록 없이 친구 피드                    |
+| `invite/code-redeem-makes-friends`             | regression, needs-second-account                             | 코드 입력 → 초대 카드 → 수락 → 환영 화면, 친구가 됨               |
 | `notification/inbox-item-opens-once`           | regression, needs-second-account                             | 알림함 친구 요청 → 받은 요청 화면 한 번, 읽음                     |
 | `notification/permission-off-shows-guide`      | regression                                                   | 기기 알림 꺼짐 안내 + 켜는 버튼, iOS 거절 뒤 설정 열기            |
 | `notification/push-background-opens-once`      | regression, push, ios-only, needs-second-account             | 뒤에 있는 앱에 시뮬레이터 푸시 → 받은 요청 화면 한 번, 읽음       |

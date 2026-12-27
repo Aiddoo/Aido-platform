@@ -21,3 +21,5 @@ import { ScallopedShape } from '@src/shared/ui';
 
 색은 사용자가 고른 카테고리 색처럼 실행 중에 정해지는 값이라 클래스가 아니라 문자열로 받는다.
 토큰 색은 `useResolvedColor('text-outline')`로 읽어 넘긴다. 스크린리더는 읽지 않으므로 뜻은 감싸는 버튼의 이름이 말한다.
+
+점선 테두리처럼 `lineColor`로 못 그리는 선은 `getScallopedPath()`가 준 같은 둘레를 `children`의 `Path`에 넘긴다.

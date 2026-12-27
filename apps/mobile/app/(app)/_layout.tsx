@@ -8,6 +8,7 @@ import { useOfferMarketingPushAfterCompletion } from '@src/features/notification
 import { useMarkPushOnboardingGuardRendered } from '@src/features/notification/hooks/use-push-onboarding-guard';
 import { useRefreshWhenTodoImportFinishes } from '@src/features/planning/todo-import/hooks/use-refresh-when-todo-import-finishes';
 import { useResumeTodoImportUpload } from '@src/features/planning/todo-import/hooks/use-resume-todo-import-upload';
+import { useRefreshNudgesOnNewDay } from '@src/features/social/nudge/hooks/use-refresh-nudges-on-new-day';
 import { classifyError, getErrorReportTags } from '@src/shared/errors';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -42,7 +43,6 @@ const SHEET_ROUTES = [
   'todo-categories/new',
   'todo-categories/[categoryId]/edit',
   'todo-categories/[categoryId]/delete',
-  'invite-welcome/[friendId]',
   'users/[userId]/block',
   'users/[userId]/report',
   'users/[userId]/nudge',
@@ -102,6 +102,16 @@ export default function AppLayout() {
             animation: 'slide_from_bottom',
           }}
         />
+        {/* 받은 보상을 못 보고 밀려 내려가지 않게 시트가 아니라 닫기가 있는 화면이다 */}
+        <Stack.Screen
+          name="invite-welcome/[friendId]"
+          options={{
+            ...headerOptions,
+            title: '',
+            headerBackVisible: false,
+            animation: 'slide_from_bottom',
+          }}
+        />
         {/* 녹음을 실수로 잃지 않게 스와이프로 닫지 않는다. 시스템 모달은 쓰지 않는다(토스트·한도 안내가 그 뒤로 가려진다) */}
         <Stack.Screen
           name="voice-notes"
@@ -126,6 +136,7 @@ export default function AppLayout() {
       </Stack>
       <TodoEventWatchers />
       <TodoImportWatchers />
+      <NudgeWatcher />
     </>
   );
 }
@@ -143,6 +154,13 @@ function TodoEventWatchers() {
 function TodoImportWatchers() {
   useResumeTodoImportUpload();
   useRefreshWhenTodoImportFinishes();
+
+  return null;
+}
+
+/** 자정에 콕 상태를 다시 받는 감시. 날짜가 바뀔 때 레이아웃이 다시 그려지지 않게 null을 그리는 형제에 둔다 */
+function NudgeWatcher() {
+  useRefreshNudgesOnNewDay();
 
   return null;
 }

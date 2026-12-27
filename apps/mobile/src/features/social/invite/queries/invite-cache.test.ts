@@ -1,10 +1,9 @@
 import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
-import { FRIEND_QUERY_KEYS } from '@src/features/social/friend/queries/friend-query-keys';
 import { createTestQueryClient } from '@src/testing/core';
 import type { QueryClient } from '@tanstack/react-query';
 
-import { createInvite } from '../__tests__/invite.fixtures';
+import { createInvite, createInvitePreview } from '../__tests__/invite.fixtures';
 import {
   invalidateAfterRedeem,
   invalidateOnInviteNotification,
@@ -12,8 +11,18 @@ import {
 } from './invite-cache';
 import { INVITE_QUERY_KEYS } from './invite-query-keys';
 
+const INVITE_DEPENDENT_KEY = ['other-feature', 'depends-on-invite'];
+const INDEPENDENT_KEY = ['other-feature', 'independent'];
+
 function createQueryClient() {
-  return createTestQueryClient();
+  const queryClient = createTestQueryClient();
+  queryClient.getQueryCache().build(queryClient, {
+    queryKey: INVITE_DEPENDENT_KEY,
+    meta: { refreshOnInviteChange: true },
+  });
+  queryClient.setQueryData(INVITE_DEPENDENT_KEY, []);
+  queryClient.setQueryData(INDEPENDENT_KEY, []);
+  return queryClient;
 }
 
 describe('invite-cache', () => {
@@ -27,9 +36,10 @@ describe('invite-cache', () => {
     it('새 요약을 바로 넣고 이전 코드 미리보기를 지운다', () => {
       // Given
       const myInvite = createInvite({ code: 'B7TZ2N' });
-      queryClient.setQueryData(INVITE_QUERY_KEYS.preview({ inviteCode: 'K7M2QX' }), {
-        inviter: { name: null, profileImage: null },
-      });
+      queryClient.setQueryData(
+        INVITE_QUERY_KEYS.preview({ inviteCode: 'K7M2QX' }),
+        createInvitePreview(),
+      );
 
       // When
       setMyInviteInCache(queryClient, myInvite);
@@ -43,19 +53,20 @@ describe('invite-cache', () => {
   });
 
   describe('invalidateAfterRedeem', () => {
-    it('친구·요청 목록과 내 정보를 다시 불러오고 쓴 코드의 미리보기를 지운다', async () => {
+    it('refreshOnInviteChange로 밝힌 조회와 내 정보를 다시 불러오고 쓴 코드의 미리보기를 지운다', async () => {
       // Given
-      queryClient.setQueryData(INVITE_QUERY_KEYS.preview({ inviteCode: 'K7M2QX' }), {
-        inviter: { name: null, profileImage: null },
-      });
-      queryClient.setQueryData(FRIEND_QUERY_KEYS.all, []);
+      queryClient.setQueryData(
+        INVITE_QUERY_KEYS.preview({ inviteCode: 'K7M2QX' }),
+        createInvitePreview(),
+      );
       queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser());
 
       // When
       await invalidateAfterRedeem(queryClient, { inviteCode: 'K7M2QX' });
 
       // Then
-      expect(queryClient.getQueryState(FRIEND_QUERY_KEYS.all)?.isInvalidated).toBe(true);
+      expect(queryClient.getQueryState(INVITE_DEPENDENT_KEY)?.isInvalidated).toBe(true);
+      expect(queryClient.getQueryState(INDEPENDENT_KEY)?.isInvalidated).toBe(false);
       expect(queryClient.getQueryState(USER_QUERY_KEYS.me())?.isInvalidated).toBe(true);
       expect(
         queryClient.getQueryData(INVITE_QUERY_KEYS.preview({ inviteCode: 'K7M2QX' })),
@@ -64,11 +75,10 @@ describe('invite-cache', () => {
   });
 
   describe('invalidateOnInviteNotification', () => {
-    it('초대 요약·초대한 친구 목록, 친구 목록과 내 정보를 다시 불러오게 한다', async () => {
+    it('초대 요약·초대한 친구 목록, refreshOnInviteChange로 밝힌 조회와 내 정보를 다시 불러오게 한다', async () => {
       // Given
       queryClient.setQueryData(INVITE_QUERY_KEYS.me(), createInvite());
       queryClient.setQueryData(INVITE_QUERY_KEYS.invitees({}), { pages: [], pageParams: [] });
-      queryClient.setQueryData(FRIEND_QUERY_KEYS.all, []);
       queryClient.setQueryData(USER_QUERY_KEYS.me(), createUser());
 
       // When
@@ -78,7 +88,7 @@ describe('invite-cache', () => {
       const keys = [
         INVITE_QUERY_KEYS.me(),
         INVITE_QUERY_KEYS.invitees({}),
-        FRIEND_QUERY_KEYS.all,
+        INVITE_DEPENDENT_KEY,
         USER_QUERY_KEYS.me(),
       ];
       expect(keys.map((key) => queryClient.getQueryState(key)?.isInvalidated)).toEqual([

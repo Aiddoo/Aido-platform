@@ -18,7 +18,6 @@ const TOOLBAR_ICONS = {
   block: 'ic_block',
   check: 'ic_checkmark',
   close: 'ic_close',
-  edit: 'ic_pen',
   flag: 'ic_flag',
   more: 'ic_more',
   refresh: 'ic_refresh',

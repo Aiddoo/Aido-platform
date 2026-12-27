@@ -246,6 +246,15 @@
     "completeOn": "All done on {{date}}",
     "empty": "Nothing planned"
   },
+  "friendDaySummary": {
+    "remaining": "<name/><lead>:</lead><count/><tail>left</tail>",
+    "remainingLabel_one": "{{name}}: {{count}} to-do left",
+    "remainingLabel_other": "{{name}}: {{count}} to-dos left",
+    "complete": "<name/><lead>:</lead><unit>all done</unit>",
+    "completeLabel": "{{name}}: all done",
+    "day": "<name/><unit>'s day</unit>",
+    "dayLabel": "{{name}}'s day"
+  },
   "carryOver": {
     "title_one": "{{count}} to-do left from yesterday",
     "title_other": "{{count}} to-dos left from yesterday",
@@ -257,15 +266,27 @@
     "emptyTitle": "Your friend has no to-dos yet",
     "nudge": "Nudge",
     "alreadyNudged": "Already nudged",
+    "nudgeAgainAt": "You can nudge again from {{time}}",
     "unavailableTitle": "This feed isn't available right now",
-    "unavailableDescription": "Your friendship may have changed",
-    "backToMyFeed": "Go to my feed"
+    "backToMyFeed": "Go to my to-dos",
+    "nudgeLabel": {
+      "AVAILABLE": "{{title}}, nudge",
+      "SENT": "{{title}}, already nudged"
+    }
+  },
+  "remindNudge": {
+    "send": "Nudge",
+    "sent": "Sent",
+    "label": {
+      "AVAILABLE": "Nudge {{name}}",
+      "SENT": "Nudge sent to {{name}}",
+      "UNAVAILABLE": "Pick one of {{name}}’s to-dos to nudge"
+    }
   },
   "nudge": {
     "limitSpentTitle": "You've used all your nudges today",
-    "prompt": "Send a friend a <highlight>nudge</highlight> to cheer them on?",
-    "hintPrefix": "To share a little support, tap",
-    "hintSuffix": "and cheer them on",
+    "hint": "<label>Tap</label><paw/><label>to send a nudge</label>",
+    "hintLabel": "Tap the paw to send a nudge",
     "remaining_one": "{{count}} nudge left today",
     "remaining_other": "{{count}} nudges left today",
     "sheetTitle": "A little encouragement for a friend",
@@ -394,8 +415,8 @@
     "unavailable": "You can’t reply to this nudge right now",
     "unavailableDescription": "Your friendship or this to-do’s visibility may have changed",
     "unavailableTodo": "This to-do is no longer available",
-    "from": "Encouragement from {{name}}",
-    "to": "Encouragement for {{name}}",
+    "from": "{{name}} · {{time}}",
+    "to": "To {{name}} · {{time}}",
     "openTodo": "View to-do",
     "completed": "This to-do is complete",
     "replyTitle": "What would you like to say?",
@@ -427,7 +448,6 @@
     "alreadyThanked": "You’ve already sent your thanks",
     "thanksLoadError": "Couldn’t load the friends who cheered you on",
     "encouragementTitle": "Cheering you on, at your own pace!",
-    "replyCompletionHint": "Sending a reply doesn't complete your to-do",
     "completedThanksHint": "You did it! Send a little thanks to the friends who cheered you on",
     "thanksSelectionHint": "Your thanks will go to everyone in this list. Any nudges that arrive later can be thanked separately.",
     "thanksSendCount_one": "Thank {{count}} friend",

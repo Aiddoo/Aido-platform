@@ -37,7 +37,7 @@ onFlowComplete:
 - tapOn:
     id: ${output.ids.invite.redeemButton}
 
-# Then: 환영 시트 없이 주 계정의 피드가 열리고 수락 기록은 남지 않는다
+# Then: 환영 화면 없이 주 계정의 피드가 열리고 수락 기록은 남지 않는다
 - extendedWaitUntil:
     visible:
       id: ${output.ids.feed.screen}

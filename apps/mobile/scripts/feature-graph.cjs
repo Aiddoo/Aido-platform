@@ -37,7 +37,6 @@ const FEATURE_LAYERS = {
   voice: 3,
   'planning/todo-import': 3,
   'engagement/comment': 3,
-  'social/friend': 3,
   'social/nudge': 3,
   'social/moderation': 3,
   'assistant/suggestion': 3,
@@ -49,6 +48,7 @@ const FEATURE_LAYERS = {
   'notes/memo': 4,
   weather: 4,
   notification: 4,
+  'social/friend': 4,
   'social/invite': 4,
   'device/activation': 4,
 };

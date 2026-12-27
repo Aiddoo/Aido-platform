@@ -17,24 +17,25 @@ import {
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { PressableFeedback, Skeleton, Surface } from 'heroui-native';
-import { type ComponentProps, Fragment } from 'react';
+import { PressableFeedback } from 'heroui-native';
+import type { ComponentProps } from 'react';
 import { match, P } from 'ts-pattern';
 
 import { InvitePolicy } from '../domains/invite.model';
 import { useOpenMyInvite } from '../hooks/use-open-my-invite';
 import { useGetInviteQueryOptions } from '../queries/invite.queries';
 import { createPawPrintBoard } from '../utils/invite-paw-print-board.geometry';
-import { InvitePawPrintBoard } from './invite-paw-print-board';
+import { PawPrintStrip } from './paw-print-strip';
 
 type InviteRewardButtonProps = Omit<
   ComponentProps<typeof PressableFeedback>,
   'onPress' | 'children'
 >;
 
-// 마이페이지 카드에는 지금 판의 첫 줄 네 칸만 줄여 보여 준다
-const PREVIEW_COLUMNS = 4;
-const PREVIEW_CELL_SIZE = 44;
+/** 마이페이지 카드에는 지금 판의 첫 네 칸만 줄여 보여 준다 */
+const PREVIEW = { count: 4, cellSize: 44 } as const;
+const CARD_CLASS_NAME = 'rounded-3xl bg-surface p-4';
+const ARROW_ICON_SIZE = 20;
 
 /** 마이페이지의 친구 초대 카드. 사용 가능 여부와 경계는 마이페이지가 정한다 */
 export function InviteRewardButton({ className, ...props }: InviteRewardButtonProps) {
@@ -45,21 +46,15 @@ export function InviteRewardButton({ className, ...props }: InviteRewardButtonPr
   const navigate = useMyPageMenuNavigate();
   const isSelected = useIsMyPageMenuItemSelected('/friends/invite');
   const remaining = InvitePolicy.findRemainingToNextMilestone(invite);
-  const [firstRow] = createPawPrintBoard(invite, {
-    columns: PREVIEW_COLUMNS,
-    celebratedCount: invite.qualifiedCount,
-  }).rows;
+  const { cells } = createPawPrintBoard(invite, { celebratedCount: invite.qualifiedCount });
+  const arrowSize = fontScaledSize(ARROW_ICON_SIZE);
 
   return (
     <PressableFeedback
       testID="mypage-invite-card"
       accessibilityRole="button"
       onPress={() => openMyInvite('mypage_card', navigate)}
-      className={cn(
-        'rounded-2xl p-4',
-        isSelected ? 'bg-gray-3 dark:bg-gray-2' : 'bg-gray-1',
-        className,
-      )}
+      className={cn(CARD_CLASS_NAME, isSelected && 'bg-default', className)}
       {...props}
     >
       <VStack gap={12}>
@@ -78,31 +73,15 @@ export function InviteRewardButton({ className, ...props }: InviteRewardButtonPr
                 .exhaustive()}
             </Text>
           </VStack>
-          <ArrowRightIcon
-            width={fontScaledSize(20)}
-            height={fontScaledSize(20)}
-            colorClassName="text-gray-5"
-          />
+          <ArrowRightIcon width={arrowSize} height={arrowSize} colorClassName="text-muted" />
         </HStack>
 
-        <HStack
-          align="center"
+        <PawPrintStrip
+          cells={cells.slice(0, PREVIEW.count)}
+          cellSize={PREVIEW.cellSize}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-        >
-          {firstRow?.cells.map((cell) => (
-            <Fragment key={cell.index}>
-              {cell.connectorBefore != null && (
-                <InvitePawPrintBoard.Connector isFilled={cell.connectorBefore.isFilled} />
-              )}
-              <InvitePawPrintBoard.PawPrint
-                cell={cell}
-                size={PREVIEW_CELL_SIZE}
-                newPawPrintOrder={0}
-              />
-            </Fragment>
-          ))}
-        </HStack>
+        />
       </VStack>
     </PressableFeedback>
   );
@@ -110,13 +89,13 @@ export function InviteRewardButton({ className, ...props }: InviteRewardButtonPr
 
 function InviteRewardButtonLoading({ className }: { className?: string }) {
   return (
-    <Surface className={cn('gap-3 p-4', className)} accessibilityState={{ busy: true }}>
+    <VStack gap={12} className={cn(CARD_CLASS_NAME, className)} accessibilityState={{ busy: true }}>
       <VStack gap={2}>
         <TextSkeleton size="b2" className="w-40" />
         <TextSkeleton size="b4" className="w-32" />
       </VStack>
-      <Skeleton className="h-11 rounded-full" />
-    </Surface>
+      <PawPrintStrip.Loading {...PREVIEW} />
+    </VStack>
   );
 }
 InviteRewardButton.Loading = InviteRewardButtonLoading;
@@ -126,7 +105,7 @@ function InviteRewardButtonError({ error, reset }: QueryErrorFallbackProps) {
   const { t } = useTranslation(['invite', 'common']);
 
   return (
-    <Surface className="gap-3 p-4">
+    <VStack gap={12} className={CARD_CLASS_NAME}>
       <VStack gap={2}>
         <Text size="b2" weight="bold">
           {t('invite:result.loadFailed.title')}
@@ -141,7 +120,7 @@ function InviteRewardButtonError({ error, reset }: QueryErrorFallbackProps) {
         </TextButton>
         <QueryErrorActions.Inquiry />
       </HStack>
-    </Surface>
+    </VStack>
   );
 }
 InviteRewardButton.Error = InviteRewardButtonError;

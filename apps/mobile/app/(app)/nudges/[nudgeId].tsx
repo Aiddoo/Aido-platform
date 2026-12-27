@@ -1,7 +1,6 @@
 import { NudgeModerationToolbar } from '@src/features/social/nudge/components/nudge-moderation-toolbar';
 import { NudgeResponse } from '@src/features/social/nudge/components/nudge-response';
 import { NudgeSummary } from '@src/features/social/nudge/components/nudge-summary';
-import { NudgeTodoButton } from '@src/features/social/nudge/components/nudge-todo-button';
 import { isNudgeUnavailableError } from '@src/features/social/nudge/domains/todo-nudge.error';
 import { useNudgeId } from '@src/features/social/nudge/hooks/use-nudge-params';
 import { nudgeParamsSchema } from '@src/features/social/nudge/schemas/nudge-params.schema';
@@ -35,27 +34,23 @@ function NudgeDetailScreen() {
   const [nudgeId] = useNudgeId();
 
   return (
-    <StyledSafeAreaView edges={['bottom']} className="flex-1 bg-white">
+    <StyledSafeAreaView edges={['bottom']} className="flex-1 bg-background">
       <ReadableContent flex={1}>
         <QueryErrorBoundary resetKeys={[nudgeId]} fallback={NudgeDetailScreen.Error}>
           <Suspense fallback={<NudgeDetailScreen.Loading />}>
             <NudgeModerationToolbar />
 
             <ScrollView contentContainerClassName="grow">
-              <StyledSafeAreaView
-                edges={['left', 'right']}
-                className="px-4 py-6"
-                testID="nudge-detail"
-              >
+              <StyledSafeAreaView edges={['left', 'right']} className="px-4" testID="nudge-detail">
+                <Spacing size={12} />
+
                 <NudgeSummary />
 
-                <Spacing size={24} />
-
-                <NudgeTodoButton />
-
-                <Spacing size={24} />
+                <Spacing size={20} />
 
                 <NudgeResponse />
+
+                <Spacing size={24} />
               </StyledSafeAreaView>
             </ScrollView>
           </Suspense>
@@ -69,12 +64,10 @@ function NudgeDetailScreen() {
 function NudgeDetailScreenLoading() {
   return (
     <ScrollView contentContainerClassName="grow">
-      <StyledSafeAreaView edges={['left', 'right']} className="px-4 py-6">
+      <StyledSafeAreaView edges={['left', 'right']} className="px-4">
+        <Spacing size={12} />
+
         <NudgeSummary.Loading />
-
-        <Spacing size={24} />
-
-        <NudgeTodoButton.Loading />
       </StyledSafeAreaView>
     </ScrollView>
   );

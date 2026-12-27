@@ -9,18 +9,22 @@ import { clamp } from 'es-toolkit';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { ComponentProps } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { match, P } from 'ts-pattern';
 
 import { useDayCompletion } from '../../hooks/use-day-completion';
 import { useFeedDateKey, useFeedFriendId } from '../../hooks/use-feed-params';
+import { useFriendDayCompletion } from '../../hooks/use-friend-day-completion';
 import {
   getCountFontSize,
   getDaySummaryLayout,
+  getFriendSentenceScale,
   getToolsWidth,
 } from '../../utils/todo-day-summary.geometry';
 import {
   formatTodoDaySummary,
   getTodoDaySummary,
   getYarnProgress,
+  type TodoDaySummary as DaySummary,
 } from '../../utils/todo-day-summary.view-model';
 import { AnimatedCount } from './animated-count';
 import { TodoDaySummaryBackground } from './todo-day-summary-background';
@@ -33,8 +37,13 @@ const MAX_SENTENCE_SCALE = 1.15;
 const MIN_WORD_SHRINK = 0.6;
 const START_PADDING = 16;
 
+interface TodoDaySummaryProps {
+  /** 보고 있는 친구의 이름. 내 하루이거나 아직 친구인지 모르면 비운다 */
+  friendName?: string | null;
+}
+
 /** 네이티브 헤더 아래에 까는 주황 바탕과, 헤더 왼쪽에 놓이는 그날의 남은 할 일. 헤더를 투명하게 둔 화면의 맨 위에 둔다 */
-export function TodoDaySummary() {
+export function TodoDaySummary({ friendName }: TodoDaySummaryProps) {
   const [friendId] = useFeedFriendId();
   const [date] = useFeedDateKey();
   const todayKey = useTodayKey();
@@ -43,18 +52,29 @@ export function TodoDaySummary() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const fontScaleRatio = useFontScaleRatio();
-  const isMine = friendId == null;
-  const { completion, isLoaded } = useDayCompletion(date, { isEnabled: isMine });
+  const formatFriendDay = useFormatFriendDay();
+  const isFriend = friendId != null;
+  const myDay = useDayCompletion(date, { isEnabled: !isFriend });
+  const friendDay = useFriendDayCompletion(date, {
+    friendId: friendName == null ? undefined : friendId,
+  });
   // 친구의 피드에서는 저장된 내 수도 보이지 않는다
-  const reading = { completion, isLoaded: isMine && isLoaded };
+  const reading = isFriend ? friendDay : myDay;
   const summary = getTodoDaySummary(reading);
-  const label = formatTodoDaySummary(summary, { date, todayKey, dateFormat });
+  const label = match({ isFriend, friendName })
+    .with({ isFriend: false }, () => formatTodoDaySummary(summary, { date, todayKey, dateFormat }))
+    .with({ friendName: P.string }, ({ friendName: name }) => formatFriendDay(summary, name))
+    .otherwise(() => null);
+  const left = insets.left + START_PADDING;
+  const right = insets.right + getToolsWidth({ width, fontScaleRatio, isFriend });
+  // 헤더 한 줄에 놓여 글자 크기 설정을 조금만 따른다
+  const scale = clamp(fontScaleRatio, 1, MAX_SENTENCE_SCALE);
 
   return (
     <Box style={{ height: getDaySummaryLayout(headerHeight).height }}>
       <TodoDaySummaryBackground
         headerHeight={headerHeight}
-        date={date}
+        dayKey={`${friendId ?? 'me'}:${date}`}
         progress={getYarnProgress(reading)}
       />
       {label != null && (
@@ -65,17 +85,16 @@ export function TodoDaySummary() {
           accessibilityLabel={label}
           align="center"
           className="absolute"
-          style={{
-            top: insets.top,
-            height: headerHeight - insets.top,
-            left: insets.left + START_PADDING,
-            right: insets.right + getToolsWidth({ width, fontScaleRatio }),
-          }}
+          style={{ top: insets.top, height: headerHeight - insets.top, left, right }}
         >
-          {summary.status === 'remaining' ? (
-            <RemainingSentence count={summary.remainingCount} />
+          {friendName == null ? (
+            <MySentence summary={summary} label={label} scale={scale} />
           ) : (
-            <SentenceText className="shrink">{label}</SentenceText>
+            <FriendSentence
+              summary={summary}
+              name={friendName}
+              scale={getFriendSentenceScale({ sentenceWidth: width - left - right, scale })}
+            />
           )}
         </HStack>
       )}
@@ -83,38 +102,102 @@ export function TodoDaySummary() {
   );
 }
 
-/** 수와 말의 순서는 언어마다 달라 한 문장 안에서 조각마다 모양만 정한다 */
-function RemainingSentence({ count }: { count: number }) {
+/** 친구의 하루를 읽어 주는 한 문장. 모르거나 빈 날에도 누구의 하루인지는 말한다 */
+function useFormatFriendDay() {
   const { t } = useTranslation('todo');
-  const scale = useSentenceScale();
-  const shownCount = formatCappedCount(count, MAX_SHOWN_COUNT);
-  const fontSize = getCountFontSize(shownCount) * scale;
+
+  return (summary: DaySummary, name: string): string =>
+    match(summary)
+      .with({ status: P.union('unknown', 'empty') }, () => t('friendDaySummary.dayLabel', { name }))
+      .with({ status: 'complete' }, () => t('friendDaySummary.completeLabel', { name }))
+      .with({ status: 'remaining' }, ({ remainingCount }) =>
+        t('friendDaySummary.remainingLabel', { name, count: remainingCount }),
+      )
+      .exhaustive();
+}
+
+interface SentenceProps {
+  summary: DaySummary;
+  scale: number;
+}
+
+function MySentence({ summary, label, scale }: SentenceProps & { label: string }) {
+  const { t } = useTranslation('todo');
+
+  if (summary.status !== 'remaining') {
+    return (
+      <SentenceText scale={scale} className="shrink">
+        {label}
+      </SentenceText>
+    );
+  }
 
   return (
     <HStack align="baseline" className="min-w-0 shrink">
       <Trans
         t={t}
         i18nKey="daySummary.remaining"
-        count={count}
+        count={summary.remainingCount}
         components={{
-          lead: <SentenceText className="mr-1.5 shrink" />,
-          count: (
-            <AnimatedCount
-              value={shownCount}
-              style={{ fontSize, lineHeight: fontSize * COUNT_LINE_HEIGHT_RATIO }}
-            />
-          ),
-          unit: <SentenceText />,
-          tail: <SentenceText className="ml-1.5 shrink" />,
+          lead: <SentenceText scale={scale} className="mr-1.5 shrink" />,
+          count: <SentenceCount count={summary.remainingCount} scale={scale} />,
+          unit: <SentenceText scale={scale} />,
+          tail: <SentenceText scale={scale} className="ml-1.5 shrink" />,
         }}
       />
     </HStack>
   );
 }
 
-function SentenceText(props: ComponentProps<typeof Text>) {
-  const scale = useSentenceScale();
+/** 이름은 스무 자까지 길 수 있다. 이름만 끝을 줄이고 남은 수는 늘 그대로 보인다 */
+function FriendSentence({ summary, name, scale }: SentenceProps & { name: string }) {
+  const { t } = useTranslation('todo');
+  const i18nKey = match(summary.status)
+    .with('unknown', 'empty', () => 'friendDaySummary.day' as const)
+    .with('complete', () => 'friendDaySummary.complete' as const)
+    .with('remaining', () => 'friendDaySummary.remaining' as const)
+    .exhaustive();
 
+  return (
+    <HStack align="baseline" className="min-w-0 shrink">
+      <Trans
+        t={t}
+        i18nKey={i18nKey}
+        components={{
+          name: (
+            <SentenceText scale={scale} adjustsFontSizeToFit={false} className="min-w-0 shrink">
+              {name}
+            </SentenceText>
+          ),
+          lead: <SentenceText scale={scale} className="mr-1.5" />,
+          count: (
+            <SentenceCount
+              count={summary.status === 'remaining' ? summary.remainingCount : 0}
+              scale={scale}
+            />
+          ),
+          unit: <SentenceText scale={scale} />,
+          tail: <SentenceText scale={scale} className="ml-1.5" />,
+        }}
+      />
+    </HStack>
+  );
+}
+
+/** 수와 말의 순서는 언어마다 달라 한 문장 안에서 조각마다 모양만 정한다 */
+function SentenceCount({ count, scale }: { count: number; scale: number }) {
+  const shownCount = formatCappedCount(count, MAX_SHOWN_COUNT);
+  const fontSize = getCountFontSize(shownCount) * scale;
+
+  return (
+    <AnimatedCount
+      value={shownCount}
+      style={{ fontSize, lineHeight: fontSize * COUNT_LINE_HEIGHT_RATIO }}
+    />
+  );
+}
+
+function SentenceText({ scale, ...props }: ComponentProps<typeof Text> & { scale: number }) {
   return (
     <Text
       color="onSky"
@@ -126,9 +209,4 @@ function SentenceText(props: ComponentProps<typeof Text>) {
       {...props}
     />
   );
-}
-
-/** 헤더 한 줄에 놓여 글자 크기 설정을 조금만 따른다 */
-function useSentenceScale(): number {
-  return clamp(useFontScaleRatio(), 1, MAX_SENTENCE_SCALE);
 }

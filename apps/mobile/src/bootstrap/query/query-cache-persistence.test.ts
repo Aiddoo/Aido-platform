@@ -308,7 +308,7 @@ describe('createQueryPersistOptions', () => {
     const restored = await saveAndRestore(legacyBuster, currentBuster);
 
     // Then
-    expect(currentBuster.startsWith('8:')).toBe(true);
+    expect(currentBuster.startsWith('9:')).toBe(true);
     expect(restored).toBeUndefined();
   });
 

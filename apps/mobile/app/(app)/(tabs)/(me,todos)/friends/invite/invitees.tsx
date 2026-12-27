@@ -7,7 +7,13 @@ import {
   useGetInvitedFriendCountInfiniteQueryOptions,
 } from '@src/features/social/invite/queries/invite.queries';
 import { useTranslation } from '@src/shared/i18n';
-import { QueryErrorBoundary, ReadableContent, StyledSafeAreaView } from '@src/shared/ui';
+import {
+  Box,
+  PILL_TABS_HEIGHT,
+  QueryErrorBoundary,
+  ReadableContent,
+  StyledSafeAreaView,
+} from '@src/shared/ui';
 import { usePrefetchInfiniteQuery, usePrefetchQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { Suspense } from 'react';
@@ -33,26 +39,28 @@ export default function InvitedFriendsScreen() {
             </Suspense>
           </QueryErrorBoundary>
 
-          <QueryErrorBoundary resetKeys={[view]} fallback={InvitedFriendList.Error}>
-            <Suspense fallback={<InvitedFriendList.Loading />}>
-              {match(view)
-                .with('all', () => (
-                  <InvitedFriendList ListEmptyComponent={<InvitedFriendList.Empty />} />
-                ))
-                .with('waiting', () => (
-                  <InvitedFriendList
-                    status={REDEMPTION_STATUS.JOINED}
-                    ListEmptyComponent={
-                      <InvitedFriendList.Empty
-                        title={t('friendList.emptyWaitingTitle')}
-                        description={t('friendList.emptyWaitingDescription')}
-                      />
-                    }
-                  />
-                ))
-                .exhaustive()}
-            </Suspense>
-          </QueryErrorBoundary>
+          <Box flex={1} className="px-4">
+            <QueryErrorBoundary resetKeys={[view]} fallback={InvitedFriendList.Error}>
+              <Suspense fallback={<InvitedFriendList.Loading />}>
+                {match(view)
+                  .with('all', () => (
+                    <InvitedFriendList ListEmptyComponent={<InvitedFriendList.Empty />} />
+                  ))
+                  .with('waiting', () => (
+                    <InvitedFriendList
+                      status={REDEMPTION_STATUS.JOINED}
+                      ListEmptyComponent={
+                        <InvitedFriendList.Empty
+                          offsetTop={PILL_TABS_HEIGHT}
+                          title={t('friendList.emptyWaitingTitle')}
+                        />
+                      }
+                    />
+                  ))
+                  .exhaustive()}
+              </Suspense>
+            </QueryErrorBoundary>
+          </Box>
         </ReadableContent>
       </StyledSafeAreaView>
     </>

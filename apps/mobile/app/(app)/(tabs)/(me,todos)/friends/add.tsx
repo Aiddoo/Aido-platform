@@ -6,7 +6,6 @@ import {
   EMPTY_ADD_FRIEND_FORM_VALUES,
   USER_TAG_MAX_LENGTH,
 } from '@src/features/social/friend/schemas/add-friend-form.schema';
-import { useFriendLimitInvite } from '@src/features/social/invite/hooks/use-friend-limit-invite';
 import { ASCII_CODE_TEXT_INPUT_PROPS } from '@src/shared/constants/text-input-props';
 import { useGoBack } from '@src/shared/hooks/use-go-back';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
@@ -26,14 +25,11 @@ import { useMutation } from '@tanstack/react-query';
 import { useNavigation } from 'expo-router';
 import { Controller, FormState, useForm } from 'react-hook-form';
 
-export default function AddFriendScreen() {
+export default function FriendAddScreen() {
   const { t } = useTranslation('friend');
   const navigation = useNavigation();
   const goBack = useGoBack({ fallbackHref: '/friends' });
-  const openFriendLimitInvite = useFriendLimitInvite();
-  const promptIfFriendLimitError = useFriendLimitPrompt({
-    onFriendLimitInvite: openFriendLimitInvite,
-  });
+  const promptIfFriendLimitError = useFriendLimitPrompt();
   const sendRequest = useMutation(useSendRequestByTagMutationOptions());
   const form = useForm({
     resolver: zodResolver(addFriendFormSchema),
@@ -56,7 +52,7 @@ export default function AddFriendScreen() {
   });
 
   return (
-    <Box className="flex-1 bg-white">
+    <Box className="flex-1 bg-background">
       <FormScrollView
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16 }}
         bounces={false}

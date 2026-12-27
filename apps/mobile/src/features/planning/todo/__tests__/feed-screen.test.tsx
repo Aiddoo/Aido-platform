@@ -17,8 +17,12 @@ import {
 } from '@src/features/notification/stores/push-onboarding-guard.store';
 import { createTodoCategoryListDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { todoImportFeedEntryStoredValue } from '@src/features/planning/todo-import/schemas/todo-import-feed-entry-storage.schema';
-import { createFriendsListDto } from '@src/features/social/friend/__tests__/friend.fixtures';
-import { createNudgeCooldownInfoDto } from '@src/features/social/nudge/__tests__/todo-nudge.fixtures';
+import {
+  createAcceptFriendRequestDto,
+  createFriendsListDto,
+  createReceivedRequestsDto,
+} from '@src/features/social/friend/__tests__/friend.fixtures';
+import { invalidateAfterBlockChange } from '@src/features/social/moderation/queries/moderation-cache';
 import { MINUTE_MS } from '@src/shared/constants/time-units';
 import type { DateKey } from '@src/shared/date/date-key';
 import { ServerError } from '@src/shared/errors/infra-error';
@@ -95,7 +99,6 @@ const FRIEND_ID = 'clz7x5p8k0005qz0z8z8z8z8z';
 const FORMER_FRIEND_ID = 'clz7x5p8k0009qz0z8z8z8z8z';
 const FRIEND_TODOS_PATH = `v1/todos/friends/${FRIEND_ID}`;
 const FRIEND_COMPLETIONS_PATH = `v1/daily-completions/friends/${FRIEND_ID}`;
-const FRIEND_COOLDOWN_PATH = `v1/nudges/remind/cooldown/${FRIEND_ID}`;
 const LOAD_ERROR = '할 일을 불러오지 못했어요';
 /** 말풍선은 포커스 뒤 450ms를 기다렸다가 연다 */
 const POPOVER_WAIT = { timeout: 2_000 };
@@ -117,7 +120,13 @@ const FRIEND_SERVER = {
     createFriendTodoListResponseDto({
       items: [
         createFriendTodoDto({ id: 31, title: '친구 독서', startDate: TODAY }),
-        createFriendTodoDto({ id: 32, title: '친구 산책', startDate: TODAY, completed: true }),
+        createFriendTodoDto({
+          id: 32,
+          title: '친구 산책',
+          startDate: TODAY,
+          completed: true,
+          nudgeAvailability: { state: 'UNAVAILABLE', availableAt: null },
+        }),
       ],
     }),
   ),
@@ -126,7 +135,6 @@ const FRIEND_SERVER = {
     totalCompleteDays: 0,
     dateRange: { startDate: '2026-11-01', endDate: '2026-12-05' },
   }),
-  [FRIEND_COOLDOWN_PATH]: ok(createNudgeCooldownInfoDto()),
 };
 
 /** 할 일 둘이 있는 하루의 달력 응답 */
@@ -297,6 +305,7 @@ describe('FeedScreen', () => {
           'v1/notifications/inbox/unread-count': 1,
           'v1/invites/availability': 1,
           'v1/follows/friends': 1,
+          'v1/follows/requests/received': 1,
           'v1/memos': 1,
           'v1/todo-categories': 1,
           'v1/todos': 1,
@@ -358,6 +367,21 @@ describe('FeedScreen', () => {
       // Then
       expect(await screen.findByText('친구 독서')).toBeOnTheScreen();
       expect(screen.queryByRole('header', { name: /남은 할 일/ })).toBeNull();
+    });
+
+    it('친구의 피드에서는 그 친구의 이름과 그날 남은 수를 말한다', async () => {
+      // When
+      await renderFeed({
+        params: { friendId: FRIEND_ID },
+        server: {
+          get: { ...FRIEND_SERVER, [FRIEND_COMPLETIONS_PATH]: createDayCompletions(TODAY, 1) },
+        },
+      });
+
+      // Then
+      expect(
+        await screen.findByRole('header', { name: '홍길동님, 남은 할 일 1개' }),
+      ).toBeOnTheScreen();
     });
   });
 
@@ -1254,7 +1278,8 @@ describe('FeedScreen', () => {
       for (const checkbox of screen.getAllByRole('checkbox')) {
         expect(checkbox).toBeDisabled();
       }
-      expect(screen.getAllByLabelText('콕 찌르기')).toHaveLength(1);
+      expect(screen.getAllByLabelText(/콕 찌르기$/u)).toHaveLength(1);
+      expect(screen.getByLabelText('친구 독서, 콕 찌르기')).toBeOnTheScreen();
       expect(httpClient.get).toHaveBeenCalledWith(
         FRIEND_TODOS_PATH,
         expect.objectContaining({
@@ -1280,6 +1305,7 @@ describe('FeedScreen', () => {
           'v1/notifications/inbox/unread-count': 1,
           'v1/invites/availability': 1,
           'v1/follows/friends': 1,
+          'v1/follows/requests/received': 1,
           [FRIEND_TODOS_PATH]: 1,
           [FRIEND_COMPLETIONS_PATH]: 3,
           // 헤더의 날씨는 친구의 피드에서도 보인다
@@ -1309,6 +1335,36 @@ describe('FeedScreen', () => {
       expect(screen.getByText('친구가 아직 할 일을 만들지 않았어요')).toBeOnTheScreen();
     });
 
+    it('받은 친구 요청에 친구 줄에서 바로 답하고, 마지막 요청까지 답하면 시트와 요청 칸이 사라진다', async () => {
+      // Given
+      let isPending = true;
+      const { httpClient } = await renderFeed({
+        server: {
+          get: {
+            'v1/follows/requests/received': async () =>
+              ok(createReceivedRequestsDto(isPending ? {} : { requests: [], totalCount: 0 })),
+          },
+        },
+      });
+      httpClient.patch.mockImplementation(async () => {
+        isPending = false;
+        return ok(createAcceptFriendRequestDto());
+      });
+
+      // When
+      await fireEvent.press(
+        await screen.findByRole('button', { name: '받은 친구 요청 1개에 답하기' }),
+      );
+      await fireEvent.press(await screen.findByRole('button', { name: '수락' }));
+
+      // Then
+      await waitFor(() => expect(screen.queryByRole('button', { name: '수락' })).toBeNull());
+      await waitFor(() => expect(screen.queryByTestId('friend-strip-requests')).toBeNull());
+      expect(httpClient.patch.mock.calls.map(([path]) => path)).toEqual([
+        `v1/follows/${createReceivedRequestsDto().requests[0]?.id}/accept`,
+      ]);
+    });
+
     it('친구 피드에서 나를 누르면 내 피드로 돌아온다', async () => {
       // Given
       await renderFeed({ params: { friendId: FRIEND_ID }, server: { get: FRIEND_SERVER } });
@@ -1331,6 +1387,32 @@ describe('FeedScreen', () => {
       expect(router.setParams).toHaveBeenCalledWith(
         expect.objectContaining({ friendId: undefined }),
       );
+    });
+
+    it('보고 있던 친구를 차단하면 친구 줄에서 빠지고 내 피드로 돌아온다', async () => {
+      // Given
+      let friends = createFriendsListDto();
+      const { queryClient } = await renderFeed({
+        params: { friendId: FRIEND_ID },
+        server: {
+          get: { ...FRIEND_SERVER, 'v1/follows/friends': () => Promise.resolve(ok(friends)) },
+        },
+      });
+      await screen.findByText('친구 독서');
+      friends = createFriendsListDto({
+        friends: friends.friends.filter((friend) => friend.id !== FRIEND_ID),
+        totalCount: 1,
+      });
+
+      // When
+      await act(async () => {
+        await invalidateAfterBlockChange(queryClient);
+      });
+
+      // Then
+      expect(await screen.findByText('운동')).toBeOnTheScreen();
+      expect(screen.queryByText('친구 독서')).toBeNull();
+      expect(screen.queryByTestId(`friend-strip-item-${FRIEND_ID}`)).toBeNull();
     });
 
     it('친구인지 확인하는 동안에도 달력을 보이고 그날 할 일을 함께 받기 시작한다', async () => {
