@@ -25,6 +25,9 @@ export const PLAN_IN_PROGRESS_RETRY = { maxCount: 3, delayMs: 2 * SECOND_MS } as
 /** 휴대폰이 대신 읽을 수 있는 말은 이만큼만 AI를 기다린다. 평가 기록에서 가장 느린 답이 5초 남짓이었다 */
 export const PHONE_READABLE_PLAN_TIMEOUT_MS = 10 * SECOND_MS;
 
+/** 들은 말을 다시 열지 묻는 시간. 앱을 켜는 동안에도 흘러 되돌리기보다 길게 둔다 */
+export const REOPEN_OFFER_MS = 10 * SECOND_MS;
+
 /** 듣는 동안 들은 말을 기기에 쓰는 간격. 앱이 갑자기 꺼져도 이만큼만 잃는다 */
 export const QUICK_VOICE_DRAFT_SAVE_INTERVAL_MS = SECOND_MS;
 

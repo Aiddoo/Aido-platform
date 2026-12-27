@@ -12,6 +12,7 @@ import { useEffect, useEffectEvent, useReducer, useRef } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 import { match, P } from 'ts-pattern';
 
+import { REOPEN_OFFER_MS } from '../constants/voice.constants';
 import type { PlanReviewDraft } from '../domains/plan-review-draft.model';
 import { type QuickVoiceDraft, QuickVoiceDraftPolicy } from '../domains/quick-voice-draft.model';
 import {
@@ -232,7 +233,9 @@ function useNoticeTimeout({
   onTimeout: () => void;
 }) {
   const isAppInBackground = useIsAppInBackground();
-  const durationMs = useActionToastDurationMs();
+  const undoDurationMs = useActionToastDurationMs();
+  const durationMs =
+    state.status === 'reopenable' ? Math.max(REOPEN_OFFER_MS, undoDurationMs) : undoDurationMs;
   const undo = state.status === 'added' ? state.undo : null;
   // 되돌리기는 고양이가 가려지면 위쪽 알림이 이어 보이므로 다른 화면에서도 같은 시간을 센다
   const isNoticeShown = state.status === 'reopenable' ? isHere : undo != null && undo !== 'sending';
