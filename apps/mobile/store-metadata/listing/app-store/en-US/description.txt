@@ -1,92 +1,69 @@
-Keep putting off your to-dos? Get them done with friends.
+Just say it, and it’s a to-do. Then finish it with friends.
 
-Aido is a social to-do app that helps you follow through, with AI to plan and friends to keep you going.
-Just say it and it becomes a to-do. With friends by your side, sticking with it gets easier.
+Try “Dentist tomorrow at 3 and buy milk.” Aido turns it into two to-dos and fills in the date and time. On days you’d rather put things off, a friend can give you a nudge.
 
-[ Invite friends and earn Premium ]
-- Share your invite link on KakaoTalk or any app, or a 6-character invite code
-- Your friend: 7 days of Premium right when they accept, if they joined within the last 7 days
-- You: 7 days of Premium + 1 more friend once they complete to-dos on 2 days within 14 days of joining
-- Track paw prints and rewards in “Collect paw prints”
-- Rewards are in-app Premium with no cash value, once per device and account
-- Up to 30 days of Premium per 30 days, 90 days in total (see Terms of Use)
+[ Say it to add it ]
+- Tap the cat in To-dos and talk. AI turns it into to-dos
+- Say several at once, then add only the ones you check
+- Say or type “work out every Mon, Wed, and Fri” for a repeating to-do
+- “Next Friday” and “in 3 days” land on the right date
+- Record longer thoughts and get a summary with to-dos, even if you close the screen
 
-[ Smart to-dos with AI ]
-- Type or say it, and Aido fills in the date and time, even “next Friday”
-- Say “work out every Mon, Wed, and Fri” for a repeating to-do
-- Tap the cat and talk to add several at once
-- Routine suggestions from to-dos you repeat (Premium)
-- Weekly and monthly AI reports on your completion rate and patterns (Premium)
+[ Better with friends ]
+- See your friends’ to-dos for today and keep each other going
+- Nudge a friend who’s putting things off, with a few words of encouragement
+- Cheer each other on in comments
+- Choose which to-dos friends can see
 
 [ Plan around the weather ]
-- Hourly and 10-day forecasts, anywhere in the world
-- Minute-by-minute rain for the next hour (supported areas)
-- Aido briefing matches today’s to-dos with the weather
-- Move to-dos that clash with rain or heat, and undo anytime
-- Morning and evening weather notifications
-- UV, wind, sunrise and sunset, and air quality in Korea
+- Spot to-dos that clash with rain or heat, and move them to a better time
+- Current, hourly, and 10-day forecasts, plus rain in the next hour (supported areas)
+- Feels-like temperature, UV, and wind, and air quality in Korea
 
-[ Stay motivated with friends ]
-- Find friends by user tag (#) and see their to-dos in the feed
-- Nudge a friend who’s slacking off
-- Add a few words of encouragement to a nudge
+[ See today without opening the app ]
+- Today, Calendar, and This year widgets for your Home Screen and Lock Screen
+- Tap a to-do to open it, or “+” to add one
+- Looks right in light and dark
 
-[ See your progress ]
-- Weekly to yearly calendars wind what you finish into yarn
-- Collect nine cat badges
-- Build streaks and stay consistent
+[ Watch your days add up ]
+- What you finish each day winds into yarn in your category colors
+- Weekly, monthly, and yearly calendars
+- Nine cat badges to collect as you keep going
+- AI reports on your week and month (Premium after your first weekly report)
 
-[ Stay organized ]
-- Sort to-dos with color-coded categories
-- Add dates and times to plan your day like a calendar
-- Break big to-dos into subtasks
-- Set up repeating to-dos for your weekly routine
-- Move yesterday’s leftovers to today
-- Drag and drop to prioritize
-- Choose what’s public and what stays private
+[ Organize it your way ]
+- Categories, priority, dates and times, and subtasks
+- Repeat daily, weekly, or monthly, on the days you pick
+- Drag to reorder, and move yesterday’s leftovers to today in one tap
+- Import events from your calendar as to-dos
 - See your last-viewed to-dos and weather offline
 
-[ Reminders that fit your day ]
-- Morning and evening reminders to start and wrap up your day
-- Automatic alerts 60 and 10 minutes before a to-do starts
-- Set your own reminder times (Premium)
-
-[ Home Screen widgets ]
-- Today’s to-dos on your Home and Lock Screen, soonest first
-- Calendar and This year widgets for the days you finished
-- Tap a to-do to open it, or “+” to add one
-- After midnight, widgets switch to the new day without opening the app
-
-[ Make it yours ]
-- Light, dark, or system theme
-- 8 cat-themed Premium app icons
+[ Reminders at the right time ]
+- Today’s to-dos and weather in the morning, what’s left in the evening
+- Alerts 60 and 10 minutes before a to-do starts
 
 [ Made for bigger screens ]
-- Unfold iPhone Duo to see your list and details side by side
+- Your list and details side by side on iPad and an unfolded iPhone Duo
 
-[ Easy to start ]
-- Sign in with Kakao, Google, Naver, or Apple
-- Or sign up with email
-- Have an invite code? Enter it on the sign-in screen
+[ Invite friends ]
+- Your friend gets 7 days of Premium when they accept within 7 days of joining
+- You get 7 days of Premium and 1 more friend once they complete to-dos on 2 days within 14 days of joining
+- Rewards are in-app Premium with no cash value, once per device and account, up to 30 days per 30 days and 90 days in total. See the Terms of Use.
 
-Start with today’s to-dos on Aido.
+[ Getting started ]
+- Sign up with Kakao, Google, Naver, Apple, or email
 
 [ Subscription ]
+Aido’s core features are free, with limits on AI to-dos, recording summaries, friends, and categories.
 
-Aido’s core features are free.
+Aido Premium includes:
+- More AI to-dos and recording summaries
+- Weekly and monthly AI reports, and routine suggestions
+- Your own reminder times
+- Unlimited friends and nudges, and up to 30 categories
+- 8 cat app icons
 
-Subscribe to Aido Premium to unlock:
-- More AI to-dos
-- Weekly and monthly AI reports
-- Routine suggestions
-- Custom reminder times
-- Unlimited friends and nudges
-- Up to 30 categories
-- Premium app icons (8 cat themes)
-
-Premium from invites includes the same features. Rewards earned while subscribed start after your subscription ends.
-
-- Aido Premium is a monthly or yearly auto-renewing subscription. Price and period are shown in the app before you buy.
+- Aido Premium is a monthly or yearly auto-renewing subscription. The price and period are shown in the app before you buy.
 - Payment is charged to your Apple Account at confirmation of purchase.
 - It renews automatically unless auto-renew is turned off at least 24 hours before the current period ends.
 - Manage your subscription in your device settings after purchase.
@@ -94,6 +71,7 @@ Premium from invites includes the same features. Rewards earned while subscribed
 Terms of Use: https://aido.kr/en/terms
 Privacy Policy: https://aido.kr/en/privacy
 
-[ Data sources ]
+[ AI and data ]
+- AI features work only after you agree. The text you type or say is sent to Anthropic, Google, and OpenAI for processing. You can withdraw consent in the app anytime.
 - Weather: Apple Weather (https://weatherkit.apple.com/legal-attribution.html)
 - Air quality in Korea: AirKorea via data.go.kr
