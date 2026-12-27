@@ -10,17 +10,8 @@ import { FieldMessage } from '../input/field-message';
 import { type FocusedFieldNode, useReportFocusedField } from '../input/focused-field';
 import { fieldBoxVariants } from '../input/input.variants';
 import { TextHighlighter } from '../text-highlighter/text-highlighter';
-import type { TextAreaProps, TextAreaVariant } from './text-area.types';
+import type { TextAreaProps } from './text-area.types';
 import { textAreaContainerVariants, textAreaTextVariants } from './text-area.variants';
-
-// 내용만큼 늘어나는 칸이 스스로 스크롤하면 줄이 늘 때 앞줄이 밀려 가려진다
-function getScrollEnabled(variant: TextAreaVariant, shouldGrowWithContent: boolean) {
-  if (variant === 'title' || variant === 'row') {
-    return false;
-  }
-
-  return shouldGrowWithContent ? true : undefined;
-}
 
 export function TextArea({
   ref,
@@ -31,52 +22,19 @@ export function TextArea({
   errorMessage,
   counter,
   shouldPreserveErrorSpace = true,
-  shouldGrowWithContent = false,
   highlights = [],
   className,
   value,
   onChange,
   onFocus,
   onBlur,
-  onLayout,
-  onContentSizeChange,
   ...props
 }: TextAreaProps) {
   const [isFocused, setIsFocused] = useState(false);
   const fieldRef = useRef<FocusedFieldNode | null>(null);
   const reportFocusedField = useReportFocusedField(fieldRef);
-  const [contentHeight, setContentHeight] = useState<number | null>(null);
-  const [verticalChromeHeight, setVerticalChromeHeight] = useState<number | null>(null);
-  const layoutMeasurementsRef = useRef<{
-    containerHeight?: number;
-    inputHeight?: number;
-  }>({});
-  const hasMeasuredVerticalChromeRef = useRef(false);
   const { fontScale } = useFontScale();
   const textClassName = textAreaTextVariants({ variant });
-  const growingContainerStyle =
-    shouldGrowWithContent && contentHeight != null && verticalChromeHeight != null
-      ? {
-          height: Math.ceil(contentHeight + verticalChromeHeight),
-        }
-      : undefined;
-
-  const recordLayoutMeasurement = (
-    measurement: { containerHeight: number } | { inputHeight: number },
-  ) => {
-    if (!shouldGrowWithContent || hasMeasuredVerticalChromeRef.current) {
-      return;
-    }
-
-    layoutMeasurementsRef.current = { ...layoutMeasurementsRef.current, ...measurement };
-    const { containerHeight, inputHeight } = layoutMeasurementsRef.current;
-    if (containerHeight == null || inputHeight == null) {
-      return;
-    }
-
-    hasMeasuredVerticalChromeRef.current = true;
-    setVerticalChromeHeight(Math.max(containerHeight - inputHeight, 0));
-  };
 
   return (
     <Box
@@ -96,15 +54,11 @@ export function TextArea({
           </FieldLabel>
         )}
         <Box
-          style={growingContainerStyle}
           className={cn(
             variant === 'filled' && fieldBoxVariants({ isFocused, isInvalid }),
             textAreaContainerVariants({ variant, isDisabled }),
             className,
           )}
-          onLayout={(event) => {
-            recordLayoutMeasurement({ containerHeight: event.nativeEvent.layout.height });
-          }}
         >
           {highlights.length > 0 && (
             <TextHighlighter
@@ -122,7 +76,8 @@ export function TextArea({
             allowFontScaling={false}
             editable={!isDisabled}
             multiline
-            scrollEnabled={getScrollEnabled(variant, shouldGrowWithContent)}
+            // 내용만큼 늘어나는 칸이 스스로 스크롤하면 줄이 늘 때 앞줄이 밀려 가려진다
+            scrollEnabled={variant === 'filled' ? undefined : false}
             textAlignVertical="top"
             className={textClassName}
             {...FIELD_COLOR_PROPS}
@@ -137,16 +92,6 @@ export function TextArea({
               setIsFocused(false);
               reportFocusedField(false);
               onBlur?.(event);
-            }}
-            onLayout={(event) => {
-              recordLayoutMeasurement({ inputHeight: event.nativeEvent.layout.height });
-              onLayout?.(event);
-            }}
-            onContentSizeChange={(event) => {
-              if (shouldGrowWithContent) {
-                setContentHeight(event.nativeEvent.contentSize.height);
-              }
-              onContentSizeChange?.(event);
             }}
           />
         </Box>

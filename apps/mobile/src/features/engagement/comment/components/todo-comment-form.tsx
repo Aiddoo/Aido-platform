@@ -410,21 +410,20 @@ function CommentField({
           onFocus={onFocus}
           isDisabled={isSubmitting}
           isInvalid={error != null}
-          variant="plain"
+          variant="row"
           shouldPreserveErrorSpace={false}
           errorMessage={resolveValidationMessage(error, {
             default: 'comment.required',
             byType: { too_big: 'comment.tooLong' },
           })}
-          shouldGrowWithContent
           placeholder={match({ isChain: index > 0, type: mode.type })
             .with({ isChain: true }, () => t('form.chainPlaceholder'))
             .with({ type: 'edit' }, () => t('input.editPlaceholder'))
             .with({ type: 'reply' }, () => t('input.replyPlaceholder'))
             .otherwise(() => t('input.placeholder'))}
           accessibilityLabel={t('form.inputLabel', { index: index + 1, count: fieldCount })}
-          // 네 줄까지 커지고 그 뒤로는 안에서 스크롤한다
-          className="max-h-28 min-h-11"
+          // 쓴 만큼 커지고, 화면의 40%를 넘으면 작성 칸 전체가 스크롤한다
+          className="min-h-11 justify-center py-2"
         />
       )}
     />
