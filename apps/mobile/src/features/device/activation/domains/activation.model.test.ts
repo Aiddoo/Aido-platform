@@ -63,7 +63,7 @@ describe('ActivationPolicy', () => {
       ['가입한 순간(0일)', '2026-08-01T09:00:00.000Z', true],
       ['7일이 되기 1ms 전(6.99일)', '2026-08-08T08:59:59.999Z', true],
       ['7일이 되는 순간', '2026-08-08T09:00:00.000Z', false],
-      ['기기 시계가 가입보다 앞섬', '2026-08-01T08:59:59.999Z', false],
+      ['분 단위 시계가 가입한 분의 시작을 가리킬 때', '2026-08-01T08:59:00.000Z', true],
     ])('아직 활성화하지 않은 계정을 %s에 기다리는지는 %s다', (_label, now, expected) => {
       // When
       const result = ActivationPolicy.isActivationPending(createProgress(), {

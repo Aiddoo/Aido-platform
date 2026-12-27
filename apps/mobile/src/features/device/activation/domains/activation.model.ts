@@ -23,12 +23,11 @@ interface SignupClock {
 }
 
 /** 가입하고 이 기간 동안만 활성화를 세고 시작 체크리스트를 권한다 */
-const ACTIVATION_WINDOW_MS = 7 * DAY_MS;
+const ACTIVATION_WINDOW_DAYS = 7;
 
-/** 서버 캠페인과 상관없이 가입 시각만 본다. 기기 시계가 가입보다 앞서면 창 밖이다 */
-export function isInActivationWindow({ signedUpAt, now }: SignupClock): boolean {
-  const elapsedMs = diffMs(now, signedUpAt);
-  return 0 <= elapsedMs && elapsedMs < ACTIVATION_WINDOW_MS;
+/** 서버 캠페인과 상관없이 가입 시각만 본다. 분 단위 시계나 느린 기기 시계는 갓 가입한 순간을 앞설 수 있어 0일로 본다 */
+export function isInActivationWindow(signupClock: SignupClock): boolean {
+  return calculateDaysSinceSignup(signupClock) < ACTIVATION_WINDOW_DAYS;
 }
 
 /** 달력 날짜가 아니라 지난 시간으로 세고, 기기 시계가 가입보다 앞서도 0일이다 */
