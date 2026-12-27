@@ -12,7 +12,7 @@ export interface AppEventMap {
   feature_action_success: { campaign_id: CampaignId; feature: FeatureKey };
   /** 진단용 날짜 값은 Sentry breadcrumb에만 남긴다 */
   local_day_changed: { trigger: LocalDateChangeTrigger };
-  /** 오프라인 배너가 뜨는 전환(오프라인 구간)마다 한 번 */
+  /** 오프라인 배너가 실제로 뜬 오프라인 구간마다 한 번 */
   offline_banner_shown: undefined;
   /** URL로 바뀌는 탭(`ViewTabs`)을 다른 탭으로 바꿨을 때. 같은 탭을 다시 누르면 보내지 않는다 */
   view_tab_changed: { screen_name: ScreenName; view: AnalyticsViewTab };

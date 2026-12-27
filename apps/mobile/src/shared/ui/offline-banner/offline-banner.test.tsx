@@ -1,7 +1,12 @@
 import '@src/shared/i18n/init';
-import { createAppLifecycleGatewayStub, createTestDi } from '@src/testing/core';
+import {
+  createAnalyticsStub,
+  createAppLifecycleGatewayStub,
+  createTestDi,
+} from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
+import { getTrackedEvents } from '@src/testing/tracked-events';
 import { onlineManager } from '@tanstack/react-query';
 import { act, screen } from '@testing-library/react-native';
 
@@ -11,8 +16,11 @@ const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 
 async function renderBanner() {
   const appLifecycle = createAppLifecycleGatewayStub();
-  await renderScreen(<OfflineBanner />, { di: createTestDi({ ports: { appLifecycle } }) });
-  return appLifecycle;
+  const analytics = createAnalyticsStub();
+  await renderScreen(<OfflineBanner />, {
+    di: createTestDi({ ports: { analytics, appLifecycle } }),
+  });
+  return { appLifecycle, analytics };
 }
 
 describe('OfflineBanner', () => {
@@ -41,7 +49,7 @@ describe('OfflineBanner', () => {
 
   it('뒤에서 오래 끊겨 있었어도 돌아와 곧 연결되면 알리지 않는다', async () => {
     // Given
-    const appLifecycle = await renderBanner();
+    const { appLifecycle, analytics } = await renderBanner();
     await act(async () => appLifecycle.emit('background'));
     await act(async () => onlineManager.setOnline(false));
     await wait(60_000);
@@ -59,5 +67,26 @@ describe('OfflineBanner', () => {
 
     // Then
     expect(screen.queryByTestId('offline-banner')).not.toBeOnTheScreen();
+    expect(analytics.trackEvent).not.toHaveBeenCalled();
+  });
+
+  it('떠 있는 채로 앱을 나갔다 와도 그대로 있고 노출은 한 번만 센다', async () => {
+    // Given
+    const { appLifecycle, analytics } = await renderBanner();
+    await act(async () => onlineManager.setOnline(false));
+    await wait(2_000);
+
+    // When
+    await act(async () => appLifecycle.emit('background'));
+    await act(async () => appLifecycle.emit('active'));
+
+    // Then
+    expect(screen.getByTestId('offline-banner')).toBeOnTheScreen();
+
+    // When
+    await wait(5_000);
+
+    // Then
+    expect(getTrackedEvents(analytics, 'offline_banner_shown')).toHaveLength(1);
   });
 });

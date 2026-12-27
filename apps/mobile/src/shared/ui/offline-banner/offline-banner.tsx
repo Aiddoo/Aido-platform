@@ -1,3 +1,4 @@
+import { useTrack } from '@src/shared/analytics';
 import { ANIMATION } from '@src/shared/constants/animation';
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { useAppLifecycleState } from '@src/shared/hooks/use-app-lifecycle-state';
@@ -5,7 +6,7 @@ import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
 import { useTranslation } from '@src/shared/i18n';
 import { Surface } from 'heroui-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,9 +22,8 @@ const SHOW_DELAY_MS = 2 * SECOND_MS;
 /** 루트에 한 번만 두고 화면 위에 겹친다. 헤더 버튼을 가리지 않게 토스트와 같은 자리를 쓰고, 아래 화면이 눌리게 누름은 받지 않는다 */
 export function OfflineBanner() {
   const isOnline = useIsOnline();
-  const isInBackground = useAppLifecycleState() === 'background';
 
-  if (isOnline || isInBackground) {
+  if (isOnline) {
     return null;
   }
 
@@ -35,14 +35,25 @@ function OfflineMessage() {
   const fontScaledSize = useFontScaledSize();
   const safeArea = useSafeAreaInsets();
   const { insets } = useToastPlacement();
+  const { trackEvent } = useTrack();
+  const isInBackground = useAppLifecycleState() === 'background';
   const [isShown, setIsShown] = useState(false);
   const message = t('offlineBanner.message');
 
+  const show = useEffectEvent(() => {
+    setIsShown(true);
+    trackEvent('offline_banner_shown');
+  });
+
   useEffect(() => {
-    const timer = setTimeout(() => setIsShown(true), SHOW_DELAY_MS);
+    if (isInBackground || isShown) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => show(), SHOW_DELAY_MS);
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [isInBackground, isShown]);
 
   useEffect(() => {
     if (isShown) {
