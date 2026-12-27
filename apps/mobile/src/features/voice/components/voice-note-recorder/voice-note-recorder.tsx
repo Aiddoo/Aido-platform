@@ -81,7 +81,8 @@ import { RecordButton, RecordButtonRow } from './record-button';
 import { VoiceNoteMarkControl } from './voice-note-mark-control';
 import { VoiceYarn } from './voice-yarn';
 
-const MARK_HINT_HEIGHT = 124;
+/** 처음 안내가 고양이 버튼 위로 나와 자막을 덮는 높이. 영어 세 줄까지 담는다 */
+const MARK_HINT_OVERLAP = 72;
 /** 이보다 낮은 화면(SE·가로 휴대폰)에서는 자막 자리를 남기려고 시계와 실을 줄인다 */
 const SHORT_WINDOW_HEIGHT = 700;
 const HERO_SIZE = {
@@ -479,7 +480,7 @@ function RecordCaptions(
       {...props}
       isLive
       // 처음 안내가 조작 줄 위로 떠 자막 맨 아래를 덮는다. 방금 말한 문장이 그 위에 오게 한다
-      contentBottomInset={isCompact && isMarkHintPending ? fontScaledSize(MARK_HINT_HEIGHT) : 0}
+      contentBottomInset={isCompact && isMarkHintPending ? fontScaledSize(MARK_HINT_OVERLAP) : 0}
       className="min-h-24 flex-1"
     />
   );
