@@ -4,8 +4,10 @@ import {
   useVoiceNoteDraftRepository,
   useVoiceNoteStorageService,
 } from '@src/bootstrap/providers/di-context';
+import { useQuotaStatus } from '@src/features/billing/subscription/hooks/use-quota-status';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
 import { useTrack } from '@src/shared/analytics';
+import { SECONDS_PER_MINUTE } from '@src/shared/constants/time-units';
 import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
@@ -31,7 +33,7 @@ import {
   MemoIllustration,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { formatFileSize } from '@src/shared/utils/number-format';
+import { formatCount, formatFileSize } from '@src/shared/utils/number-format';
 import { range } from 'es-toolkit';
 import { Link, useRouter } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
@@ -45,6 +47,7 @@ import { useDeleteVoiceNote } from '../hooks/use-delete-voice-note';
 import { useOpenVoiceNoteMenu } from '../hooks/use-open-voice-note-menu';
 import { useRemoveVoiceNoteSound } from '../hooks/use-remove-voice-note-sound';
 import { useStartVoiceNote } from '../hooks/use-start-voice-note';
+import { useVoiceNoteMaxSeconds } from '../hooks/use-voice-note-max-seconds';
 import { useVoiceNotes } from '../hooks/use-voice-notes';
 import { formatMediaTime } from '../utils/media-time.view-model';
 
@@ -260,7 +263,7 @@ function VoiceNoteListEmpty() {
     <Result
       icon={<MemoIllustration />}
       title={t('list.empty')}
-      description={t('list.retention', { count: VOICE_RECORDING_RETENTION_DAYS })}
+      description={t('list.emptyDescription')}
       button={<RecordLink variant="primary" />}
       testID="voice-storage-empty"
     />
@@ -280,15 +283,42 @@ function RecordLink({ variant }: { variant: 'primary' | 'secondary' }) {
   );
 
   return (
-    <Button
-      size="md"
-      variant={variant}
-      className="min-w-32"
-      onPress={start}
-      testID="voice-note-list-record"
-    >
-      {t('list.record')}
-    </Button>
+    <VStack gap={8}>
+      <Button
+        size="md"
+        variant={variant}
+        className="min-w-32"
+        onPress={start}
+        testID="voice-note-list-record"
+      >
+        {t('list.record')}
+      </Button>
+      <RecordAllowance />
+    </VStack>
+  );
+}
+
+/** 무료가 누르기 전에 아는 이번 달 남은 횟수와 한 번의 길이. 제한이 없으면 적지 않는다 */
+function RecordAllowance() {
+  const { t } = useTranslation('voiceNote');
+  const { locale } = useDateFormatContext();
+  const { status, label, isPending } = useQuotaStatus('VOICE_NOTE');
+  const maxSeconds = useVoiceNoteMaxSeconds();
+
+  if (isPending) {
+    return <TextSkeleton size="e1" className="w-40 self-center" />;
+  }
+  return (
+    label != null && (
+      <Text size="e1" color="muted" align="center" testID="voice-note-allowance">
+        {status.type === 'remaining' && maxSeconds != null
+          ? t('list.allowance', {
+              amount: formatCount(status.count, locale),
+              minutes: Math.round(maxSeconds / SECONDS_PER_MINUTE),
+            })
+          : label}
+      </Text>
+    )
   );
 }
 

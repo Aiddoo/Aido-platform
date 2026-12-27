@@ -467,7 +467,7 @@ describe('QuickVoice', () => {
       await startSpeaking(speechRecognizer, ONE_TODO);
 
       // Then
-      expect(screen.getByText('AI 1번 사용 · 1번 남음')).toBeOnTheScreen();
+      expect(screen.getByText('AI 1번 사용 · 지금 1번 남음')).toBeOnTheScreen();
     });
 
     it('프리미엄이면 횟수를 보이지 않는다', async () => {

@@ -57,7 +57,7 @@
     "earlier": "We kept what you said earlier"
   },
   "credit": {
-    "use": "1 AI credit · {{amount}} left",
+    "use": "Uses 1 AI credit · {{amount}} left",
     "confirming": "Checking your subscription"
   },
   "note": {

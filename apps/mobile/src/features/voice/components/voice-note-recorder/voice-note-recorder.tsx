@@ -252,7 +252,7 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
                 />
                 {hasHeard ? (
                   <RecordButton.Finish
-                    label={t('record.summarize')}
+                    label={t('record.finish')}
                     onPress={recorder.finish}
                     testID="voice-note-summarize"
                   />
@@ -410,9 +410,8 @@ function RecordClock({ state }: { state: VoiceCaptureState }) {
   const timeLeft = findRecordTimeLeft(elapsedMs, toLimitMs(maxSeconds));
   const status = match(state)
     .with({ status: 'paused' }, () => t('record.pausedTitle'))
-    .with({ status: 'failed' }, () => t('record.failedTitle'))
-    // 다 들은 뒤다. 더 들을 것처럼 남은 시간을 말하지 않는다
-    .with({ status: P.union('finalizing', 'captured') }, () => null)
+    // 멈춘 까닭은 아래 쪽지가 말하고, 다 들은 뒤에는 더 들을 것처럼 남은 시간을 말하지 않는다
+    .with({ status: P.union('failed', 'finalizing', 'captured') }, () => null)
     .otherwise(() =>
       match(timeLeft)
         .with(null, () => null)
@@ -560,7 +559,7 @@ function EndButton({ hasHeard, onFinish, onClose, variant }: EndButtonProps) {
 
   return hasHeard ? (
     <Button variant={variant} onPress={onFinish} testID="voice-note-summarize">
-      {t('record.summarize')}
+      {t('record.finish')}
     </Button>
   ) : (
     <Button variant={variant} onPress={onClose} testID="voice-note-stopped-close">

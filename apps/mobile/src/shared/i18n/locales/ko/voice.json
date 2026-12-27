@@ -55,7 +55,7 @@
     "earlier": "아까 들은 말이 있어요"
   },
   "credit": {
-    "use": "AI 1번 사용 · {{amount}}번 남음",
+    "use": "AI 1번 사용 · 지금 {{amount}}번 남음",
     "confirming": "구독을 확인하고 있어요"
   },
   "note": {

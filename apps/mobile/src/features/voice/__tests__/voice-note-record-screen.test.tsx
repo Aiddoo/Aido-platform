@@ -147,7 +147,7 @@ describe('VoiceNoteRecordScreen', () => {
       expect(screen.getByText('첫 문장.')).toBeTruthy();
     });
 
-    it('일시정지하면 들은 내용이 남아 있다고 알리고 이어서 녹음과 여기까지 정리를 보인다', async () => {
+    it('일시정지하면 들은 내용이 남아 있다고 알리고 이어서 녹음과 끝내기를 보인다', async () => {
       // Given
       const { speechRecognizer } = await renderRecordScreen();
       await say(speechRecognizer, '첫 문장.');
@@ -197,6 +197,7 @@ describe('VoiceNoteRecordScreen', () => {
       await act(async () => speechRecognizer.emit({ type: 'error', code: 'audio-capture' }));
 
       // Then
+      expect(screen.getAllByText('녹음이 멈췄어요')).toHaveLength(1);
       expect(screen.getByText(/아직 들은 내용은 없어요/)).toBeTruthy();
       expect(screen.queryByText(/모두 남아 있어요/)).toBeNull();
       expect(screen.getByTestId('voice-note-stopped-close')).toBeTruthy();
