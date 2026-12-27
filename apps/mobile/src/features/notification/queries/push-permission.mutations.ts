@@ -4,6 +4,7 @@ import { useOpenAppSettings } from '@src/shared/hooks/use-open-app-settings';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
 
 import type { PushPermissionPromptSource } from '../constants/notification.events';
+import { NOTIFICATION_MUTATION_KEYS } from './notification-mutation-keys';
 import { setPushPermissionInCache } from './push-permission-cache';
 
 interface RequestPushPermissionVariables {
@@ -22,6 +23,7 @@ export function useOpenPushSettingsMutationOptions() {
   const { trackEvent } = useTrack();
 
   return mutationOptions({
+    mutationKey: NOTIFICATION_MUTATION_KEYS.openPushSettings(),
     // 열지 못한 원래 오류를 그대로 던져 전역 오류 피드백이 알린다
     mutationFn: async (_variables: OpenPushSettingsVariables) => {
       const result = await appSettings.open();
@@ -50,6 +52,7 @@ export function useRequestPushPermissionMutationOptions() {
   const { trackEvent } = useTrack();
 
   return mutationOptions({
+    mutationKey: NOTIFICATION_MUTATION_KEYS.requestPushPermission(),
     mutationFn: (_variables: RequestPushPermissionVariables) =>
       pushRegistrationService.requestPermission(),
     // 권한 창은 기기 안에서 뜨므로 오프라인에서도 멈추지 않는다

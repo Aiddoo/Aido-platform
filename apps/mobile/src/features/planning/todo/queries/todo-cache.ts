@@ -3,12 +3,7 @@ import {
   invalidateTodoCategories,
 } from '@src/features/planning/category/queries/todo-category-cache';
 import { SECOND_MS } from '@src/shared/constants/time-units';
-import {
-  addDaysToDateKey,
-  type DateKey,
-  diffDateKeysInMonths,
-  getIsoWeekYear,
-} from '@src/shared/date/date-key';
+import { addDaysToDateKey, type DateKey, diffDateKeysInMonths } from '@src/shared/date/date-key';
 import type { NudgeAvailability } from '@src/shared/domains/nudge-availability.model';
 import { mapInfiniteItems } from '@src/shared/query/cursor-page';
 import { interruptQueries } from '@src/shared/query/interrupt-queries';
@@ -583,7 +578,7 @@ export function settleTodoEdit(
   { before, after }: { before: Todo | null; after: Todo },
 ) {
   if (before == null) {
-    return invalidateTodos(queryClient);
+    return settleTodoSeriesWrite(queryClient);
   }
   // 이 쓰기들은 하위 할 일을 바꾸지 않는다. 지우기로 하고 기다리는 하위 할 일이 응답에서 돌아오지 않게 보이던 것을 지킨다
   updateTodoInDetailsAndSearches(queryClient, { todoId: after.id }, ({ subTodos }) => ({
@@ -639,17 +634,6 @@ function isTodoDependentQuery(query: Pick<Query, 'meta'>) {
 /** 할 일이 바뀌면 보이는 값이 달라지는 다른 피처의 조회(콕 상태 등)를 다시 불러온다. */
 export function invalidateTodoDependentQueries(queryClient: QueryClient) {
   return queryClient.invalidateQueries({ predicate: isTodoDependentQuery });
-}
-
-/** 지난 날의 체크를 바꾸면 그 주가 든 해의 주간 기록만 다시 불러온다. 오늘 이후의 체크로는 달라지지 않는다 */
-export function invalidatePastCompletionQueries(
-  queryClient: QueryClient,
-  { date }: { date: DateKey },
-) {
-  const year = getIsoWeekYear(date);
-  return queryClient.invalidateQueries({
-    predicate: (query) => query.meta?.refreshOnPastCompletionInYear === year,
-  });
 }
 
 /** 반복 묶음·일정 이동·다른 피처의 일괄 생성처럼 바뀐 날짜를 모를 때 내 할 일을 다시 맞춘다. 친구 조회는 내 할 일과 무관하다 */

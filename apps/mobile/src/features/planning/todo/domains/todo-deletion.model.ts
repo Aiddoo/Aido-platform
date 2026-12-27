@@ -21,6 +21,11 @@ export function createUndoTarget(todo: Todo): TodoDeletionTarget {
     : { kind: 'todo', todo };
 }
 
+/** 서버는 옮긴 회차도 원래 회차 날짜로 앞뒤를 가른다 */
+function getOccurrenceDate({ occurrenceDate, startDate }: Todo) {
+  return occurrenceDate ?? startDate;
+}
+
 export const TodoDeletionPolicy = {
   // 서버가 함께 지우는 할 일인가. 이후 모두는 끝내지 않은 회차만 지운다. 규칙을 고쳐 나뉜 다른 구간은 묶음 id가 달라 서버만 안다
   isDeleted(deletion: TodoDeletionTarget, todo: Todo): boolean {
@@ -35,7 +40,8 @@ export const TodoDeletionPolicy = {
       .with(P.nullish, 'THIS_ONLY', () => isTarget)
       .with(
         'THIS_AND_FOLLOWING',
-        () => isSameSeries && target.startDate <= todo.startDate && !todo.completed,
+        () =>
+          isSameSeries && getOccurrenceDate(target) <= getOccurrenceDate(todo) && !todo.completed,
       )
       .with('ALL', () => isTarget || isSameSeries)
       .exhaustive();

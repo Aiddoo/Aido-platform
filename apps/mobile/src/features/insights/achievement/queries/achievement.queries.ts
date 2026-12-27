@@ -56,7 +56,6 @@ export function useGetWeeklyAchievementsInfiniteQueryOptions({ year }: { year: n
     initialPageParam: FIRST_PAGE_CURSOR,
     getNextPageParam: getNextCursor,
     select: selectWeeklyAchievements,
-    meta: { refreshOnPastCompletionInYear: year },
   });
 }
 

@@ -23,12 +23,19 @@ export function createSelectTitle(todayKey: DateKey) {
   });
 }
 
-export function createSelectFacts({ todayKey, timezone }: { todayKey: DateKey; timezone: string }) {
+interface SelectFactsOptions {
+  todayKey: DateKey;
+  timezone: string;
+  isPushOff: boolean;
+}
+
+export function createSelectFacts({ todayKey, timezone, isPushOff }: SelectFactsOptions) {
   return ({ todo, permissions }: TodoDetails) => ({
     category: todo.category,
     period: { startDate: todo.startDate, endDate: todo.endDate },
     localTime: TodoPolicy.findLocalTime(todo, timezone),
-    isReminderSilent: TodoPolicy.isReminderTurnedOff(todo),
+    // 내 기기의 알림 설정은 친구의 할 일과 무관하다
+    isReminderSilent: permissions.canEdit && TodoPolicy.isReminderSilent(todo, isPushOff),
     isRepeating: TodoPolicy.isRecurringTodo(todo),
     priority: todo.priority,
     isPrivate: TodoPolicy.isPrivateTodo(todo),
