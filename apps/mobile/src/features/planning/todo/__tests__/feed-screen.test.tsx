@@ -1582,6 +1582,33 @@ describe('FeedScreen', () => {
       expect(await screen.findByText('첫 할 일을 만들고 완료해보세요')).toBeOnTheScreen();
     });
 
+    it('시작 체크리스트의 첫 할 일 만들기를 누르면 보는 날짜로 추가 시트를 한 번 연다', async () => {
+      // Given
+      await renderFeed({
+        server: {
+          todosByDate: {},
+          get: {
+            'v1/auth/me': ok(createCurrentUserDto({ createdAt: SIGNED_UP_TODAY })),
+            'v1/todos/overview': ok(NO_TODO_OVERVIEW),
+          },
+        },
+      });
+      const createStep = await screen.findByRole('button', { name: '첫 할 일 만들기, 미완료' });
+
+      // When
+      await act(async () => {
+        await fireEvent.press(createStep);
+        await fireEvent.press(createStep);
+      });
+
+      // Then
+      await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/todo/new',
+        params: expect.objectContaining({ date: TODAY }),
+      });
+    });
+
     it('알림을 거절했고 오늘 알림이 갈 할 일이 남아 있으면 알림 안내를 보이고 닫으면 사라진다', async () => {
       // Given
       const pushNotification = createPushNotificationGatewayStub();
@@ -2187,6 +2214,29 @@ describe('FeedScreen', () => {
       // Then
       expect(screen.queryByTestId('hint-popover')).toBeNull();
       expect(getShownCoachmarks()).toEqual([]);
+    });
+
+    it('가입한 날 체크리스트에 친구 초대가 있으면 친구 줄 안내 대신 고양이 안내부터 띄우고, 내려도 본 것으로 남기지 않는다', async () => {
+      // Given
+      const { records, getShownCoachmarks } = await renderFeedWithCoachmarks({
+        guard: 'closed',
+        server: {
+          get: {
+            'v1/auth/me': ok(createCurrentUserDto({ createdAt: SIGNED_UP_TODAY })),
+            'v1/todos/overview': ok(NO_TODO_OVERVIEW),
+            'v1/invites/availability': ok({ enabled: true }),
+          },
+        },
+      });
+      await screen.findByRole('button', { name: /친구 1명 초대하기/ });
+      await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
+
+      // When
+      await fireEvent(getFeedScroll(), 'scrollBeginDrag');
+
+      // Then
+      expect(getShownCoachmarks()).toEqual([{ kind: 'quick-voice' }]);
+      expect(records.hasSeen({ accountId: ME_ID, kind: 'friend-strip' })).toBe(false);
     });
 
     it('친구 줄 안내가 남은 동안에는 고양이 안내를 띄우지 않고, 닫은 뒤에 띄운다', async () => {

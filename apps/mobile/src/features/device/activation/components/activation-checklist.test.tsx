@@ -83,13 +83,13 @@ describe('ActivationChecklist', () => {
     jest.mocked(router.push).mockClear();
   });
 
-  it('서버에 만든 할 일만 있으면 만들기 단계만 끝낸 것으로 보인다', async () => {
+  it('서버에 만든 할 일만 있으면 만들기 단계만 끝낸 것으로 보이고 더 눌리지 않는다', async () => {
     // When
     await renderChecklist({ todoRecord: { ...NO_TODO_RECORD, hasTodo: true } });
 
     // Then
     expect(await screen.findByText(TITLE)).toBeOnTheScreen();
-    expect(screen.getByLabelText('첫 할 일 만들기, 완료')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '첫 할 일 만들기, 완료' })).toBeDisabled();
     expect(screen.getByLabelText('만든 할 일 완료하기, 미완료')).toBeOnTheScreen();
   });
 

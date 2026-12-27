@@ -65,6 +65,7 @@ import {
   useGetFriendsInfiniteQueryOptions,
 } from '@src/features/social/friend/queries/friend.queries';
 import { InviteEntryBanner } from '@src/features/social/invite/components/invite-entry-banner';
+import { useIsInviteAvailable } from '@src/features/social/invite/hooks/use-is-invite-available';
 import { useIsInviteOffered } from '@src/features/social/invite/hooks/use-is-invite-offered';
 import { FriendRemindNudgeAction } from '@src/features/social/nudge/components/friend-remind-nudge-action';
 import { FriendTodoNudgeAction } from '@src/features/social/nudge/components/friend-todo-nudge-action';
@@ -133,7 +134,10 @@ export default function FeedScreen() {
   const [hasScrolledFeed, setHasScrolledFeed] = useState(false);
 
   const shouldShowCoachmarks = useShouldShowCoachmarks();
-  const shouldFriendHintGoFirst = useShouldFriendHintGoFirst({ hasScrolledFeed });
+  const inviteStep = useChecklistInviteStep();
+  const shouldShowFriendHint = shouldShowCoachmarks && inviteStep === 'hidden';
+  const shouldFriendHintGoFirst =
+    useShouldFriendHintGoFirst({ hasScrolledFeed }) && inviteStep !== 'visible';
 
   // 펼친 화면에서 고른 할 일이 있는 채로 접히면 그 할 일과 댓글 위치를 상세 화면으로 넘긴다
   useFeedTodoDetailHandoff();
@@ -154,8 +158,8 @@ export default function FeedScreen() {
                   <FriendStrip
                     empty={
                       <FriendStrip.Empty
-                        isHintDismissed={hasScrolledFeed}
-                        shouldShowHint={shouldShowCoachmarks}
+                        isHintDismissed={shouldShowFriendHint && hasScrolledFeed}
+                        shouldShowHint={shouldShowFriendHint}
                       />
                     }
                   />
@@ -605,6 +609,17 @@ function useShouldShowCoachmarks(): boolean {
   });
 
   return shouldShowCoachmarks;
+}
+
+/** 시작 체크리스트에 친구 초대 줄이 있는지. 있는 동안에는 같은 초대를 친구 줄 말풍선으로 또 권하지 않는다 */
+function useChecklistInviteStep(): 'deciding' | 'visible' | 'hidden' {
+  const { isVisible, isDeciding } = useActivationChecklist();
+  const isInviteAvailable = useIsInviteAvailable();
+
+  if (isDeciding) {
+    return 'deciding';
+  }
+  return isVisible && isInviteAvailable ? 'visible' : 'hidden';
 }
 
 /** 말풍선은 한 번에 하나다. 친구가 없어 친구 줄 안내가 남았으면 그 안내를 닫거나 피드를 내린 뒤에 다음 안내를 연다 */
