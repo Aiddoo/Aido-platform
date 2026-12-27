@@ -10,8 +10,8 @@ export interface TodoSeriesReadModel {
   readonly id: string;
   readonly title: string;
   readonly categoryId: number;
-  readonly priority?: TodoPriority;
-  readonly reminderMinutes?: number[] | null;
+  readonly priority: TodoPriority;
+  readonly reminderMinutes: number[] | null;
   readonly visibility: TodoVisibility;
   readonly scheduledLocalTime: string | null;
   readonly timezone: string;

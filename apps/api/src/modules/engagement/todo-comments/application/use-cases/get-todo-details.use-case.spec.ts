@@ -1,4 +1,5 @@
 import { ErrorCode } from "@aido/api/errors";
+import { NUDGE_LIMITS } from "@aido/api/vocabulary";
 
 import {
   TODO_COMMENT_FIXTURE_FRIEND_ID,
@@ -23,6 +24,7 @@ describe("GetTodoDetailsUseCase — 할 일 상세와 조회 수", () => {
     fixture = createTodoCommentsFixture();
     fixture.reader.details.set(TODO_ID, {
       todo: createTodoReadModelFixture({ id: TODO_ID, userId: TODO_COMMENT_FIXTURE_OWNER_ID }),
+      ownerPreferences: null,
       owner: { id: TODO_COMMENT_FIXTURE_OWNER_ID, name: "작성자", profileImage: null },
       viewCount: 3,
       commentCount: 2,
@@ -97,6 +99,7 @@ describe("GetTodoDetailsUseCase — 할 일 상세와 조회 수", () => {
         userId: TODO_COMMENT_FIXTURE_OWNER_ID,
         startDate: "2026-08-26",
       }),
+      ownerPreferences: null,
       owner: { id: TODO_COMMENT_FIXTURE_OWNER_ID, name: "작성자", profileImage: null },
       viewCount: 3,
       commentCount: 2,
@@ -142,6 +145,7 @@ describe("GetTodoDetailsUseCase — 할 일 상세와 조회 수", () => {
           userId: TODO_COMMENT_FIXTURE_OWNER_ID,
           ...todo,
         }),
+        ownerPreferences: null,
         owner: { id: TODO_COMMENT_FIXTURE_OWNER_ID, name: "작성자", profileImage: null },
         viewCount: 3,
         commentCount: 2,
@@ -165,6 +169,72 @@ describe("GetTodoDetailsUseCase — 할 일 상세와 조회 수", () => {
     },
   );
 
+  describe("콕 상태", () => {
+    function givenTodo(startDate: string) {
+      fixture.reader.details.set(TODO_ID, {
+        todo: createTodoReadModelFixture({
+          id: TODO_ID,
+          userId: TODO_COMMENT_FIXTURE_OWNER_ID,
+          startDate,
+        }),
+        ownerPreferences: null,
+        owner: { id: TODO_COMMENT_FIXTURE_OWNER_ID, name: "작성자", profileImage: null },
+        viewCount: 3,
+        commentCount: 2,
+        isOwner: false,
+      });
+    }
+
+    function open(viewerId: string) {
+      return new GetTodoDetailsUseCase(fixture).execute({
+        todoId: TODO_ID,
+        viewerId,
+        timezone: "UTC",
+      });
+    }
+
+    it("오늘 할 일은 콕을 보낸 친구에게만 SENT이고 다른 친구에게는 AVAILABLE이다", async () => {
+      // Given
+      givenTodo("2026-08-26");
+      const sentAt = fixture.clock.now().subtract({ hours: 1 });
+      fixture.nudgeAvailabilityReader.recordSent(TODO_COMMENT_FIXTURE_VIEWER_ID, TODO_ID, sentAt);
+
+      // When
+      const sender = await open(TODO_COMMENT_FIXTURE_VIEWER_ID);
+      const other = await open(TODO_COMMENT_FIXTURE_FRIEND_ID);
+
+      // Then
+      expect(sender.nudgeAvailability).toEqual({
+        state: "SENT",
+        availableAt: sentAt.add({ hours: NUDGE_LIMITS.COOLDOWN_HOURS }),
+      });
+      expect(other.nudgeAvailability).toEqual({ state: "AVAILABLE", availableAt: null });
+    });
+
+    it("콕을 찌를 수 없는 할 일은 보낸 콕을 읽지 않고 UNAVAILABLE이다", async () => {
+      // Given
+      givenTodo("2026-08-27");
+
+      // When
+      const details = await open(TODO_COMMENT_FIXTURE_VIEWER_ID);
+
+      // Then
+      expect(details.nudgeAvailability).toEqual({ state: "UNAVAILABLE", availableAt: null });
+      expect(fixture.nudgeAvailabilityReader.readCount).toBe(0);
+    });
+
+    it("주인에게는 콕 상태를 주지 않는다", async () => {
+      // Given
+      givenTodo("2026-08-26");
+
+      // When
+      const details = await open(TODO_COMMENT_FIXTURE_OWNER_ID);
+
+      // Then
+      expect(details.nudgeAvailability).toBeNull();
+    });
+  });
+
   it.each([
     { name: "끝낸 공개 할 일", todo: { completed: true }, canThank: true },
     { name: "끝내지 않은 할 일", todo: { completed: false }, canThank: false },
@@ -183,6 +253,7 @@ describe("GetTodoDetailsUseCase — 할 일 상세와 조회 수", () => {
           userId: TODO_COMMENT_FIXTURE_OWNER_ID,
           ...todo,
         }),
+        ownerPreferences: null,
         owner: { id: TODO_COMMENT_FIXTURE_OWNER_ID, name: "작성자", profileImage: null },
         viewCount: 3,
         commentCount: 2,

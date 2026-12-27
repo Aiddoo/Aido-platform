@@ -145,6 +145,7 @@ describe("카테고리의 할 일을 한꺼번에 지운다 (실제 PostgreSQL·
         todoId: TodoId.reconstitute(scheduled.todoId),
         scheduledTime: scheduled.scheduledTime,
         userId: UserId.reconstitute(ownerId),
+        reminderMinutes: null,
       })),
     );
   });

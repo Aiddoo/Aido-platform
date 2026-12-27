@@ -62,7 +62,7 @@ interface ApplyActionPlanDependencies {
   readonly contextReader: Pick<PlanningContextReaderPort, "listOwnedCategoryIds">;
   readonly timezoneResolver: Pick<ResolveTodoTimezoneUseCase, "execute">;
   readonly stageTodoLines: Pick<StageTodoLinesUseCase, "execute">;
-  readonly todoReader: Pick<TodoPlanReaderPort, "listByIds" | "listInIdOrder">;
+  readonly todoReader: Pick<TodoPlanReaderPort, "listInIdOrder">;
   readonly memoWriter: Pick<PlanMemoWriterPort, "create" | "findById" | "delete">;
   readonly clock: ClockPort;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
@@ -199,7 +199,7 @@ export class ApplyActionPlanUseCase {
     const { todoReader, memoWriter } = this.#dependencies;
     const { memoId } = application;
 
-    const todos = await todoReader.listByIds(application.userId, application.todoIds);
+    const todos = await todoReader.listInIdOrder(application.userId, application.todoIds);
     const memo = memoId == null ? null : await memoWriter.findById(memoId, application.userId);
     return { todos, memo };
   }

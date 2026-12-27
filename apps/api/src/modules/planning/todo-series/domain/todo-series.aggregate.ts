@@ -34,8 +34,8 @@ export interface TodoSeriesPrimitives {
   readonly userId: string;
   readonly categoryId: number;
   readonly title: string;
-  readonly priority?: TodoPriority;
-  readonly reminderMinutes?: number[] | null;
+  readonly priority: TodoPriority;
+  readonly reminderMinutes: number[] | null;
   readonly visibility: TodoVisibility;
   readonly scheduledLocalTime: string | null;
   readonly timezone: string;
@@ -73,8 +73,8 @@ interface CreateTodoSeriesParams extends Pick<
 > {
   readonly id: TodoSeriesId;
   readonly originSeriesId?: TodoSeriesId;
-  readonly priority?: TodoPriority;
-  readonly reminderMinutes?: number[] | null;
+  readonly priority: TodoPriority;
+  readonly reminderMinutes: number[] | null;
   readonly checklistTemplate: readonly ChecklistTemplateItem[];
   readonly now: Temporal.Instant;
 }
@@ -91,8 +91,8 @@ export class TodoSeries extends AggregateRoot<TodoSeriesId, TodoSeriesProps, Tod
       userId: params.userId,
       categoryId: params.categoryId,
       title: params.title,
-      priority: params.priority ?? "NONE",
-      reminders: TodoReminderMinutes.create(params.reminderMinutes ?? null),
+      priority: params.priority,
+      reminders: TodoReminderMinutes.create(params.reminderMinutes),
       visibility: params.visibility,
       scheduledLocalTime: params.scheduledLocalTime,
       timezone: params.timezone,
@@ -112,8 +112,8 @@ export class TodoSeries extends AggregateRoot<TodoSeriesId, TodoSeriesProps, Tod
       userId: UserId.reconstitute(primitives.userId),
       categoryId: primitives.categoryId,
       title: TodoTitle.reconstitute(primitives.title),
-      priority: primitives.priority ?? "NONE",
-      reminders: TodoReminderMinutes.reconstitute(primitives.reminderMinutes ?? null),
+      priority: primitives.priority,
+      reminders: TodoReminderMinutes.reconstitute(primitives.reminderMinutes),
       visibility: primitives.visibility,
       scheduledLocalTime: primitives.scheduledLocalTime,
       timezone: primitives.timezone,

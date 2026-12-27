@@ -55,6 +55,8 @@ describe("복귀 회차 채우기", () => {
         userId: UserId.reconstitute(fixture.userId),
         categoryId: 1,
         title: TodoTitle.create("물 마시기"),
+        priority: "NONE",
+        reminderMinutes: null,
         visibility: "PUBLIC",
         scheduledLocalTime: null,
         timezone: "UTC",

@@ -247,6 +247,7 @@ describe("할 일 리마인더를 같은 트랜잭션에서 예약·취소한다
         todoId: TodoId.reconstitute(todoId),
         scheduledTime: wallClockInstant(FUTURE_DATE, "10:00", SEOUL),
         userId: UserId.reconstitute(userId),
+        reminderMinutes: null,
       },
     ]);
     publisher.failsOnPublish = true;
@@ -274,6 +275,7 @@ describe("할 일 리마인더를 같은 트랜잭션에서 예약·취소한다
         todoId: TodoId.reconstitute(todoId),
         scheduledTime: wallClockInstant(FUTURE_DATE, "10:00", SEOUL),
         userId: UserId.reconstitute(userId),
+        reminderMinutes: null,
       },
     ]);
 
@@ -310,6 +312,7 @@ describe("할 일 리마인더를 같은 트랜잭션에서 예약·취소한다
           todoId: TodoId.reconstitute(todoId),
           scheduledTime,
           userId: UserId.reconstitute(userId),
+          reminderMinutes: null,
         })),
       );
       return todoIds;

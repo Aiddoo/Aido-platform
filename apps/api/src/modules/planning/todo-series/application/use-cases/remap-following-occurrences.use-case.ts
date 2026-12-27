@@ -34,7 +34,7 @@ interface RemapFollowingOccurrencesDependencies {
 }
 
 // 이후 모두 고치기에서 규칙이 바뀌면 이후 회차 행을 새 규칙 날짜에 맞춘다. 뒤 구간의 행도 같은 기준으로 합친다.
-// 활성 UoW 안에서 UpdateFollowingTodosUseCase가 부른다
+// 활성 UoW 안에서 ApplyFollowingTodosUpdateUseCase가 부른다
 export class RemapFollowingOccurrencesUseCase {
   readonly #dependencies: RemapFollowingOccurrencesDependencies;
 
@@ -76,7 +76,9 @@ export class RemapFollowingOccurrencesUseCase {
 
     const movedTodoIds: number[] = [];
     const reminders: TodoReminderSchedule[] = [];
-    if (plan.pivotMoveDate != null) {
+    // 이 회차만 따로 고른 알림이 있으므로 규칙이 아니라 행의 값으로 예약한다
+    const pivotRow = rows.find((row) => row.todoId === pivotTodoId);
+    if (plan.pivotMoveDate != null && pivotRow != null) {
       const localTime = target.scheduledLocalTime;
       const scheduledTime = resolveScheduledInstant(plan.pivotMoveDate, localTime, target.timezone);
       const pivotId = TodoId.reconstitute(pivotTodoId);
@@ -91,7 +93,7 @@ export class RemapFollowingOccurrencesUseCase {
           todoId: pivotId,
           scheduledTime,
           userId: target.userId,
-          reminderMinutes: target.reminderMinutes,
+          reminderMinutes: pivotRow.reminderMinutes,
         });
       }
     }

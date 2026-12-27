@@ -190,7 +190,8 @@ export class TodoFieldController {
 - \`startDate\`: 시작일 (YYYY-MM-DD)
 - \`endDate\`: 종료일 (YYYY-MM-DD)
 - \`scheduledTime\`: 예정 시간 (HH:mm, 24시간 형식). 어디서든 그 시각입니다. 순간은 \`X-Timezone\`(없으면 저장된 사용자 시간대)으로 만듭니다.
-- \`isAllDay\`: 종일 여부`,
+- \`isAllDay\`: 종일 여부
+- \`reminderMinutes\`: 시작 전 알림(분, 최대 2개). 생략하면 그대로, null이면 기본값, 빈 배열이면 끕니다.`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })

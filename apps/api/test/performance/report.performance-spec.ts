@@ -121,7 +121,12 @@ it("같은 PostgreSQL·pool·데이터에서 기존 8쿼리와 준비된 ORM 집
           .where(and(inRange(startDate, endDate), eq(todo.completed, true)))
           .groupBy(todo.categoryId),
         client
-          .select({ id: todoCategory.id, name: todoCategory.name, color: todoCategory.color })
+          .select({
+            id: todoCategory.id,
+            name: todoCategory.name,
+            color: todoCategory.color,
+            icon: todoCategory.icon,
+          })
           .from(todoCategory)
           .where(eq(todoCategory.userId, userId)),
         client

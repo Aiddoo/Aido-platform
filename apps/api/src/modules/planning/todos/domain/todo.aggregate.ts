@@ -79,8 +79,8 @@ interface CreateTodoParams extends Pick<
   "userId" | "categoryId" | "title" | "schedule" | "visibility" | "sortOrder"
 > {
   readonly id: TodoId;
-  readonly priority?: TodoPriority;
-  readonly reminderMinutes?: number[] | null;
+  readonly priority: TodoPriority;
+  readonly reminderMinutes: number[] | null;
   readonly now: Temporal.Instant;
 }
 
@@ -95,8 +95,8 @@ export class Todo extends AggregateRoot<TodoId, TodoProps, TodoEvent> {
       completed: false,
       completedAt: null,
       schedule: params.schedule,
-      priority: params.priority ?? "NONE",
-      reminders: TodoReminderMinutes.create(params.reminderMinutes ?? null),
+      priority: params.priority,
+      reminders: TodoReminderMinutes.create(params.reminderMinutes),
       visibility: params.visibility,
       seriesId: null,
       occurrenceDate: null,

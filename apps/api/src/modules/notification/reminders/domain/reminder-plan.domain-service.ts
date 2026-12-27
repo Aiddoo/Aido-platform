@@ -21,7 +21,7 @@ export interface PlannedReminderJob {
 export function planReminderJobs(
   scheduledMs: number,
   nowMs: number,
-  reminderMinutes?: readonly number[] | null,
+  reminderMinutes: readonly number[] | null,
 ): PlannedReminderJob[] {
   return (reminderMinutes ?? DEFAULT_TODO_REMINDER_MINUTES).flatMap((minutes, index) => {
     const reminder = Reminder.create(scheduledMs, minutes);
@@ -36,7 +36,7 @@ export function planReminderJobs(
 /** 예약한 뒤에도 그 단계가 그대로 골라져 있고 할 일 시각이 같으며 울릴 시각이 되었는지 */
 export function isReminderStillPlanned(params: {
   readonly reminder: Reminder;
-  readonly reminderMinutes: readonly number[] | null | undefined;
+  readonly reminderMinutes: readonly number[] | null;
   readonly scheduledAt: Temporal.Instant;
   /** 예약할 때의 할 일 시각. 이 값이 없던 때 예약한 작업은 견주지 않는다 */
   readonly plannedAtMs: number | undefined;

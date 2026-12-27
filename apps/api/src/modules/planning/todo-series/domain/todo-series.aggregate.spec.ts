@@ -18,6 +18,7 @@ interface StartOverrides {
   readonly timezone?: string;
   readonly scheduledLocalTime?: string | null;
   readonly checklistTemplate?: readonly ChecklistTemplateItem[];
+  readonly reminderMinutes?: number[] | null;
   readonly now?: Temporal.Instant;
 }
 
@@ -27,8 +28,10 @@ function start(overrides: StartOverrides = {}): TodoSeries {
     userId: UserId.reconstitute("user-1"),
     categoryId: 1,
     title: TodoTitle.create("물 마시기"),
+    priority: "NONE",
     visibility: "PUBLIC",
     scheduledLocalTime: overrides.scheduledLocalTime ?? null,
+    reminderMinutes: overrides.reminderMinutes ?? null,
     timezone: overrides.timezone ?? "Asia/Seoul",
     rule: overrides.rule ?? RepeatRule.create({ frequency: "DAILY", end: { type: "NEVER" } }),
     startDate: day(overrides.startDate ?? "2026-11-05"),
@@ -125,6 +128,19 @@ describe("TodoSeries — 반복 할 일", () => {
       // Then
       expect(drafts).toEqual([]);
       expect(series.nextOccurrenceDate?.toString()).toBe("2026-11-30");
+    });
+
+    it.each([
+      { reminderMinutes: [30, 5], name: "고른 시각" },
+      { reminderMinutes: [], name: "알림 끄기" },
+      { reminderMinutes: null, name: "기본값" },
+    ])("회차는 규칙의 알림을 물려받는다 — $name", ({ reminderMinutes }) => {
+      // Given
+      const series = start({ scheduledLocalTime: "10:00", reminderMinutes });
+      // When
+      const [first] = series.planOccurrences(day("2026-11-05"));
+      // Then
+      expect(first?.reminderMinutes).toEqual(reminderMinutes);
     });
 
     it("회차는 규칙의 createdAt을 물려받고 종일이면 시간이 없다", () => {

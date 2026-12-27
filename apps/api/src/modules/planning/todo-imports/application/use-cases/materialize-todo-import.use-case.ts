@@ -256,6 +256,8 @@ function toDraft(
     // 날짜만 가져오면 시각을 버려 리마인드 알림이 예약되지 않는다
     scheduledLocalTime: timeMode === "TIME" ? item.value.localTime : null,
     visibility,
+    priority: "NONE",
+    reminderMinutes: null,
   };
 }
 

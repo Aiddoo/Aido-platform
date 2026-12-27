@@ -97,8 +97,8 @@ describe("카테고리별 집계", () => {
     ];
     const completedGroups = [{ categoryId: 2, _count: { id: 1 } }];
     const categories = [
-      { id: 1, name: "업무", color: "#111111" },
-      { id: 2, name: "운동", color: "#222222" },
+      { id: 1, name: "업무", color: "#111111", icon: "paw" as const },
+      { id: 2, name: "운동", color: "#222222", icon: null },
     ];
 
     // When
@@ -110,9 +110,9 @@ describe("카테고리별 집계", () => {
 
     // Then
     expect(breakdown).toEqual([
-      { name: "운동", color: "#222222", total: 4, completed: 1, rate: 25 },
-      { name: "업무", color: "#111111", total: 2, completed: 0, rate: 0 },
-      { name: "기타", color: "#808080", total: 2, completed: 0, rate: 0 },
+      { name: "운동", color: "#222222", icon: null, total: 4, completed: 1, rate: 25 },
+      { name: "업무", color: "#111111", icon: "paw", total: 2, completed: 0, rate: 0 },
+      { name: "기타", color: "#808080", icon: null, total: 2, completed: 0, rate: 0 },
     ]);
   });
 
@@ -132,7 +132,14 @@ describe("카테고리별 집계", () => {
 
     // Then
     expect(breakdown).toEqual([
-      { name: fallbackName, color: FALLBACK_CATEGORY_COLOR, total: 2, completed: 0, rate: 0 },
+      {
+        name: fallbackName,
+        color: FALLBACK_CATEGORY_COLOR,
+        icon: null,
+        total: 2,
+        completed: 0,
+        rate: 0,
+      },
     ]);
   });
 });

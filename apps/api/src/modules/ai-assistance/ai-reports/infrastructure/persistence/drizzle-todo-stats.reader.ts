@@ -55,7 +55,12 @@ function selectCategoryCounts(db: Database, period: ReportPeriod) {
 function selectCategories(db: Database, userId: UserId) {
   const categories = todoCategoriesOf(userId);
   return db
-    .select({ id: categories.id, name: categories.name, color: categories.color })
+    .select({
+      id: categories.id,
+      name: categories.name,
+      color: categories.color,
+      icon: categories.icon,
+    })
     .from(categories);
 }
 

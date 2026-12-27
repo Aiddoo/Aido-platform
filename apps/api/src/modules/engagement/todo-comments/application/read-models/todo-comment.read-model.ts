@@ -1,4 +1,8 @@
-import type { FriendTodoReadModel } from "#api/modules/planning/todos/planning-todos.public";
+import type {
+  FriendTodoReadModel,
+  TodoPreferencesReadModel,
+} from "#api/modules/planning/todos/planning-todos.public";
+import type { NudgeAvailabilityReadModel } from "#api/modules/social/nudges/social-nudges-queries.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
@@ -153,15 +157,19 @@ interface TodoDetailsOwnerReadModel {
 
 export interface TodoDetailsReadModel {
   readonly todo: FriendTodoReadModel;
+  /** 주인에게만 준다. 친구가 보면 null */
+  readonly ownerPreferences: TodoPreferencesReadModel | null;
   readonly owner: TodoDetailsOwnerReadModel;
   readonly viewCount: number;
   readonly commentCount: number;
   readonly isOwner: boolean;
 }
 
-/** 보는 사람의 오늘(X-Timezone)로 판단한 권한까지 담은 상세 */
+/** 보는 사람의 오늘(X-Timezone)로 판단한 권한과 콕 상태까지 담은 상세 */
 export interface ViewerTodoDetailsReadModel extends TodoDetailsReadModel {
   readonly permissions: TodoDetailsPermissions;
+  /** 친구에게만 준다. 주인이 보면 null */
+  readonly nudgeAvailability: NudgeAvailabilityReadModel | null;
 }
 
 export function listCommentIds(comments: readonly TodoCommentReadModel[]): TodoCommentId[] {

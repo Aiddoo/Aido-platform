@@ -138,6 +138,8 @@ describe("회차 채우기 작업 (실제 PostgreSQL)", () => {
       userId: UserId.reconstitute(overrides.userId ?? userId),
       categoryId: overrides.categoryId ?? categoryId,
       title: TodoTitle.create("매일 반복"),
+      priority: "NONE",
+      reminderMinutes: null,
       visibility: "PUBLIC",
       scheduledLocalTime: "09:00",
       timezone: "UTC",

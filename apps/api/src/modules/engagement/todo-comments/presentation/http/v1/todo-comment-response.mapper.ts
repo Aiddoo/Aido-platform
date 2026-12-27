@@ -13,7 +13,9 @@ import type {
 import type * as v2 from "@aido/api/contracts/todo-comment/v2";
 
 import { toFriendTodoResponse } from "#api/modules/planning/todos/planning-todos.public";
+import type { NudgeAvailabilityReadModel } from "#api/modules/social/nudges/social-nudges-queries.public";
 import { resolveProfileImage } from "#api/platform/http/profile/profile-image.resolver";
+import { toIsoString } from "#api/shared/domain/time/instant";
 
 import type {
   TodoCommentLikeStateReadModel,
@@ -206,12 +208,25 @@ export function toTodoCommentLikeResponse(
   return { commentId: state.commentId, isLiked: state.isLiked, likeCount: state.likeCount };
 }
 
+function toNudgeAvailabilityResponse({
+  state,
+  availableAt,
+}: NudgeAvailabilityReadModel): NonNullable<TodoDetailsResponse["todo"]["nudgeAvailability"]> {
+  return { state, availableAt: availableAt == null ? null : toIsoString(availableAt) };
+}
+
 export function toTodoDetailsResponse(
   details: ViewerTodoDetailsReadModel,
   appVersion?: string,
 ): TodoDetailsResponse {
   return {
-    todo: toFriendTodoResponse(details.todo),
+    todo: {
+      ...toFriendTodoResponse(details.todo),
+      ...details.ownerPreferences,
+      ...(details.nudgeAvailability == null
+        ? {}
+        : { nudgeAvailability: toNudgeAvailabilityResponse(details.nudgeAvailability) }),
+    },
     owner: {
       id: details.owner.id,
       name: details.owner.name,

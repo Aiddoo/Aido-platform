@@ -4,6 +4,8 @@ import { datetimeSchema, nullableDatetimeSchema } from "../../../common/datetime
 import { entityIdSchema } from "../../../common/entity-id.js";
 import { USER_TAG_LENGTH } from "../../../vocabulary/follow.constants.js";
 import { TODO_COMMENT_LIMITS } from "../../../vocabulary/todo-comment.constants.js";
+import { nudgeAvailabilitySchema } from "../../nudge/v1/nudge.common.js";
+import { todoPreferenceFields } from "../../todo/v1/todo.common.js";
 import { friendTodoSchema } from "../../todo/v1/todo.response.js";
 
 export const todoCommentAuthorSchema = z
@@ -238,7 +240,19 @@ export const todoConversationResponseSchema = z
 
 export const todoDetailsResponseSchema = z
   .object({
-    todo: friendTodoSchema.meta({ description: "댓글 화면에 표시할 할 일" }),
+    todo: friendTodoSchema
+      .extend({
+        ...todoPreferenceFields,
+        nudgeAvailability: nudgeAvailabilitySchema.optional().meta({
+          description:
+            "친구가 볼 때만 주는 콕 상태. permissions.canNudge가 false면 UNAVAILABLE이고, true면 내가 보낸 콕의 쿨다운으로 AVAILABLE·SENT를 가른다. 하루 횟수는 담지 않는다",
+        }),
+      })
+      .meta({
+        description:
+          "댓글 화면에 표시할 할 일. priority·reminderMinutes는 주인에게만, nudgeAvailability는 친구에게만 준다",
+        example: friendTodoSchema.meta()?.example,
+      }),
     owner: todoCommentAuthorSchema
       .omit({ isTodoOwner: true })
       .meta({ description: "할 일 작성자" }),

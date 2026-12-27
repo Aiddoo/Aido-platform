@@ -114,12 +114,12 @@ describe("리마인더 재예약 (실제 pg-boss)", () => {
     const first = nowInstant().add({ milliseconds: 5 * HOUR_MS });
     const moved = nowInstant().add({ milliseconds: 8 * HOUR_MS });
     await scheduler.rescheduleReminders([
-      { todoId: todo(todoId), scheduledTime: first, userId: USER },
+      { todoId: todo(todoId), scheduledTime: first, userId: USER, reminderMinutes: null },
     ]);
 
     // When
     await scheduler.rescheduleReminders([
-      { todoId: todo(todoId), scheduledTime: moved, userId: USER },
+      { todoId: todo(todoId), scheduledTime: moved, userId: USER, reminderMinutes: null },
     ]);
 
     // Then
@@ -137,13 +137,23 @@ describe("리마인더 재예약 (실제 pg-boss)", () => {
     const first = nowInstant().add({ milliseconds: 5 * HOUR_MS });
     const moved = nowInstant().add({ milliseconds: 8 * HOUR_MS });
     await scheduler.scheduleReminders(
-      todoIds.map((todoId) => ({ todoId: todo(todoId), scheduledTime: first, userId: USER })),
+      todoIds.map((todoId) => ({
+        todoId: todo(todoId),
+        scheduledTime: first,
+        userId: USER,
+        reminderMinutes: null,
+      })),
     );
 
     // When
     await scheduler.cancelReminders(todoIds.map(todo));
     await scheduler.scheduleReminders(
-      todoIds.map((todoId) => ({ todoId: todo(todoId), scheduledTime: moved, userId: USER })),
+      todoIds.map((todoId) => ({
+        todoId: todo(todoId),
+        scheduledTime: moved,
+        userId: USER,
+        reminderMinutes: null,
+      })),
     );
 
     // Then
@@ -165,6 +175,7 @@ describe("리마인더 재예약 (실제 pg-boss)", () => {
         todoId: todo(todoId),
         scheduledTime: nowInstant().add({ milliseconds: 10 * MINUTE_MS + 500 }),
         userId: USER,
+        reminderMinutes: null,
       },
     ]);
     await jobQueue.work(FAST_TODO_REMINDER_QUEUE, vi.fn().mockResolvedValue(undefined));
@@ -182,6 +193,7 @@ describe("리마인더 재예약 (실제 pg-boss)", () => {
         todoId: todo(todoId),
         scheduledTime: nowInstant().add({ milliseconds: 10 * MINUTE_MS + 500 }),
         userId: USER,
+        reminderMinutes: null,
       },
     ]);
     // Then
@@ -226,7 +238,7 @@ describe("리마인더 재예약 (실제 pg-boss)", () => {
     const todoId = nextTodoId;
     const first = nowInstant().add({ milliseconds: 5 * HOUR_MS });
     await scheduler.rescheduleReminders([
-      { todoId: todo(todoId), scheduledTime: first, userId: USER },
+      { todoId: todo(todoId), scheduledTime: first, userId: USER, reminderMinutes: null },
     ]);
     const before = await queuedStarts(todoId, "60min");
 
@@ -238,6 +250,7 @@ describe("리마인더 재예약 (실제 pg-boss)", () => {
           todoId: todo(todoId),
           scheduledTime: nowInstant().add({ milliseconds: 8 * HOUR_MS }),
           userId: USER,
+          reminderMinutes: null,
         },
       ]);
       throw new Error("force rollback");

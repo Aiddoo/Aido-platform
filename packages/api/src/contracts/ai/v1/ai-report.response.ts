@@ -7,6 +7,7 @@ import {
   AI_REPORT_TYPES,
   FIRST_REPORT_STATES,
 } from "../../../vocabulary/ai.constants.js";
+import { todoCategoryIconSchema } from "../../todo-category/v1/todo-category.response.js";
 import { dayOfWeekSchema } from "../../todo/v1/todo.common.js";
 
 export const reportStatsSchema = z.object({
@@ -20,6 +21,10 @@ export const reportStatsSchema = z.object({
 export const categoryBreakdownItemSchema = z.object({
   name: z.string(),
   color: z.string(),
+  icon: todoCategoryIconSchema.optional().meta({
+    description:
+      "리포트를 만들 때의 카테고리 그림 key. 고르지 않았거나 지운 카테고리, 2.0.0 전에 만든 리포트는 null",
+  }),
   total: z.int().nonnegative(),
   completed: z.int().nonnegative(),
   rate: z.number().min(0).max(100),

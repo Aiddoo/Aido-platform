@@ -28,7 +28,7 @@ export class Reminder extends AggregateRoot<null, ReminderProps> {
     return `${this.props.leadMinutes}min`;
   }
 
-  isSelected(minutes: readonly number[] | null | undefined): boolean {
+  isSelected(minutes: readonly number[] | null): boolean {
     const selected: readonly number[] = minutes ?? DEFAULT_TODO_REMINDER_MINUTES;
     return selected.includes(this.props.leadMinutes);
   }

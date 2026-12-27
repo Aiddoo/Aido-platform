@@ -25,7 +25,7 @@ describe("리마인더 예약 계획", () => {
     // Given
     const scheduledMs = NOW + minutes * MINUTE_MS;
     // When
-    const jobs = planReminderJobs(scheduledMs, NOW);
+    const jobs = planReminderJobs(scheduledMs, NOW, null);
     // Then
     expect(jobs.map(({ label }) => label)).toEqual(labels);
     expect(jobs.every(({ delay }) => delay > 0)).toBe(true);
@@ -35,7 +35,7 @@ describe("리마인더 예약 계획", () => {
     // Given
     const scheduledMs = NOW + 120 * MINUTE_MS;
     // When
-    const jobs = planReminderJobs(scheduledMs, NOW);
+    const jobs = planReminderJobs(scheduledMs, NOW, null);
     // Then
     expect(jobs.map(({ delay }) => delay)).toEqual(
       REMINDER_STAGES.map(({ leadTimeMs }) => 120 * MINUTE_MS - leadTimeMs),

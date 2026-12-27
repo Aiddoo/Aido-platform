@@ -296,6 +296,7 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
         todoId: TodoId.reconstitute(id),
         scheduledTime,
         userId: UserId.reconstitute(userId),
+        reminderMinutes: null,
       },
     ]);
     return id;

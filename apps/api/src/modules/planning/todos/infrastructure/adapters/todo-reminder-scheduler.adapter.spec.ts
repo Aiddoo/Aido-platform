@@ -32,6 +32,7 @@ describe("ReminderSchedulerAdapter — scheduler 경계 위임", () => {
         todoId: TodoId.reconstitute(42),
         scheduledTime: Temporal.Instant.from("2026-03-01T06:00:00Z"),
         userId: UserId.reconstitute("user-123"),
+        reminderMinutes: null,
       },
     ]);
 

@@ -15,8 +15,8 @@ export interface TodoBatchDraft {
   readonly endDate: Temporal.PlainDate | null;
   readonly scheduledLocalTime: string | null;
   readonly visibility: TodoVisibility;
-  readonly priority?: TodoPriority;
-  readonly reminderMinutes?: readonly number[] | null;
+  readonly priority: TodoPriority;
+  readonly reminderMinutes: readonly number[] | null;
   readonly items?: readonly { title: string }[];
 }
 
