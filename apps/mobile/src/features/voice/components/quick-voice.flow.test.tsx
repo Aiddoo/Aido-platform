@@ -751,6 +751,21 @@ describe('QuickVoice', () => {
       expect(second).toEqual(first);
     });
 
+    it('횟수를 세지 않는 프리미엄에게는 차감하지 않았다고 말하지 않는다', async () => {
+      // Given
+      const { httpClient, speechRecognizer } = await renderQuickVoice({
+        entitlements: { tier: 'PREMIUM' },
+      });
+      httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([], false)));
+
+      // When
+      await speak(speechRecognizer, ONE_TODO);
+
+      // Then
+      expect(await screen.findByText('할 일을 찾지 못했어요')).toBeOnTheScreen();
+      expect(screen.queryByText('횟수는 차감되지 않았어요')).toBeNull();
+    });
+
     it('할 일을 하나도 찾지 못하면 하나로 읽히는 말도 말없이 적지 않고, 차감하지 않았다고 알린다', async () => {
       // When
       const { httpClient } = await renderFailedSplit((post) => {

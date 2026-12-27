@@ -1,5 +1,6 @@
 import { TODO_SERIES_LIMITS } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuotaStatus } from '@src/features/billing/subscription/hooks/use-quota-status';
 import { AiConsentPrompt } from '@src/features/identity/consent/components/ai-consent-prompt';
 import { useRetainedValue } from '@src/shared/hooks/use-retained-value';
 import { useTranslation } from '@src/shared/i18n';
@@ -290,8 +291,14 @@ export function QuickVoiceNoteBottomSheet({
   );
 }
 
+/** 횟수를 세지 않는 사람에게는 차감 이야기를 하지 않는다 */
 function NotChargedDescription() {
   const { t } = useTranslation('subscription');
+  const { type } = useQuotaStatus('AI_PARSE');
 
-  return <BottomSheet.Description>{t('gate.notCharged')}</BottomSheet.Description>;
+  return (
+    type !== 'untracked' && (
+      <BottomSheet.Description>{t('gate.notCharged')}</BottomSheet.Description>
+    )
+  );
 }

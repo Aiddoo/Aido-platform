@@ -44,6 +44,7 @@ export function VoiceNoteDigest() {
   const { digest, isUnsaved } = useVoiceNoteDigest({ accountId, draftId });
   const { player, sound } = useCurrentVoiceNotePlayer(accountId);
   const choice = useDigestChoice(note, { isUnsaved });
+  const { type: quotaType } = useQuotaStatus('VOICE_NOTE');
   const openRecordings = useNavigationTap(() => router.navigate('/voice-notes'));
   const continueRecording = useNavigationTap(() =>
     router.replace({ pathname: '/voice-notes/record', params: { draftId } }),
@@ -58,7 +59,9 @@ export function VoiceNoteDigest() {
         .with('too-long', () => <DigestFailure reason="too-long" />)
         .with('retry', () => (
           <DigestFailure reason={note.digestRequest?.failure ?? 'no-answer'}>
-            {note.digestRequest?.isFreeOfCharge === true && t('digest.notCharged')}
+            {quotaType !== 'untracked' &&
+              note.digestRequest?.isFreeOfCharge === true &&
+              t('digest.notCharged')}
           </DigestFailure>
         ))
         .with('continue', 'used-up', 'start', () => <HeardDuration durationMs={note.durationMs} />)
