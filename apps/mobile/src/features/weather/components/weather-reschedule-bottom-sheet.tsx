@@ -400,7 +400,7 @@ interface RescheduleSubmitButtonProps {
 
 /** 고른 시각이 아직 남았는지 확인해 옮긴다. 옮긴 결과와 되돌리기는 `useRescheduleTodos`가 알린다 */
 function RescheduleSubmitButton({ form, onClose }: RescheduleSubmitButtonProps) {
-  const { t } = useTranslation('weather');
+  const { t } = useTranslation(['weather', 'common']);
   const toast = useAppToast();
   const rescheduleTodos = useRescheduleTodos();
   const reportUnexpectedError = useReportUnexpectedError('weather');
@@ -466,6 +466,17 @@ function RescheduleSubmitButton({ form, onClose }: RescheduleSubmitButtonProps) 
     submitReschedule().catch(reportUnexpectedError);
   });
 
+  // 옮기는 중이나 옮긴 뒤에는 목록이 비어도 버튼을 바꾸지 않는다. 시트가 닫히는 동안 버튼이 깜빡인다
+  const hasNothingToMove =
+    reschedule != null && movableTodoIds.length === 0 && !isSubmitting && !isSubmitSuccessful;
+
+  if (hasNothingToMove) {
+    return (
+      <Button variant="tertiary" onPress={onClose}>
+        {t('common:actions.close')}
+      </Button>
+    );
+  }
   return (
     <Button
       isLoading={isSubmitting}

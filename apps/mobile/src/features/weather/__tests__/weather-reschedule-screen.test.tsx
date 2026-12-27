@@ -344,7 +344,7 @@ describe('WeatherRescheduleSheetRoute', () => {
       expect(await findSubmitButton(1)).toBeEnabled();
     });
 
-    it('지금 날씨와 겹치는 할 일이 없으면 옮길 할 일을 찾지 못했다고 알린다', async () => {
+    it('지금 날씨와 겹치는 할 일이 없으면 옮길 할 일을 찾지 못했다고 알리고 닫기만 둔다', async () => {
       // When
       await openSheet({
         link: 'todoIds=7,8&reason=rain',
@@ -353,7 +353,8 @@ describe('WeatherRescheduleSheetRoute', () => {
 
       // Then
       expect(await screen.findByText('옮길 할 일을 찾지 못했어요')).toBeOnTheScreen();
-      expect(await findSubmitButton(0)).toBeDisabled();
+      expect(await screen.findByRole('button', { name: '닫기' })).toBeEnabled();
+      expect(screen.queryByRole('button', { name: '0개 옮기기' })).not.toBeOnTheScreen();
     });
 
     it('할 일 id가 없는 링크는 시트를 열지 않고 날씨 화면으로 돌린다', async () => {
