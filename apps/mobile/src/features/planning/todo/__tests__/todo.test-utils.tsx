@@ -10,6 +10,7 @@ import {
   createTodoCategorySummaryDto,
 } from '@src/features/planning/category/__tests__/todo-category.fixtures';
 import { createFriendsListDto } from '@src/features/social/friend/__tests__/friend.fixtures';
+import { createWeatherReportDto } from '@src/features/weather/__tests__/weather-report.fixtures';
 import { createHttpClientStub, respondByPath } from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
 import { screen } from '@testing-library/react-native';
@@ -54,6 +55,7 @@ export function createTodoServer({ todosByDate = {}, get = {} }: TodoServerOptio
         totalCompleteDays: 0,
         dateRange: { startDate: params.startDate, endDate: params.endDate },
       }),
+      'v2/weather': ok(createWeatherReportDto()),
       ...get,
     })(path);
   });

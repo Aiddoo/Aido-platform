@@ -5,8 +5,13 @@ import { createHttpClientStub, createTestDi, createTestQueryClient } from '@src/
 import { createDateKey } from '@src/testing/date-key';
 import { noop } from 'es-toolkit';
 
-import { createParentTodo, createTodoListResult } from '../__tests__/sub-todo.fixtures';
+import {
+  createParentTodo,
+  createSubTodo,
+  createTodoListResult,
+} from '../__tests__/sub-todo.fixtures';
 import { getCompletionMonthRange } from '../domains/daily-completion.model';
+import type { Todo } from '../domains/todo.model';
 import { TODO_QUERY_KEYS } from './todo-query-keys';
 
 const DAY_1 = createDateKey('2026-03-08');
@@ -17,7 +22,15 @@ const LIST_DAY_2 = TODO_QUERY_KEYS.listByDate({ date: DAY_2 });
 const MONTH_KEY = TODO_QUERY_KEYS.completionsByMonth({ month: createDateKey('2026-03-01') });
 const SEARCH_KEY = TODO_QUERY_KEYS.search({ term: '짐' });
 
-const MULTI_DAY = createParentTodo({ id: 1, startDate: DAY_1, endDate: DAY_3 });
+const FIRST_ITEM = createSubTodo({ id: 11 });
+const MIDDLE_ITEM = createSubTodo({ id: 12 });
+const LAST_ITEM = createSubTodo({ id: 13 });
+const MULTI_DAY = createParentTodo({
+  id: 1,
+  startDate: DAY_1,
+  endDate: DAY_3,
+  subTodos: [FIRST_ITEM, MIDDLE_ITEM, LAST_ITEM],
+});
 const DAY_1_TODO = createParentTodo({ id: 2, startDate: DAY_1 });
 const DAY_2_TODO = createParentTodo({ id: 3, startDate: DAY_2, completed: true });
 
@@ -91,7 +104,7 @@ describe('기다리는 할 일 삭제와 조회 캐시', () => {
     const { session, getShown } = createDeletion();
 
     // When
-    session.hold({ todo: MULTI_DAY }, { holdMs: MINUTE_MS });
+    session.hold({ kind: 'todo', todo: MULTI_DAY }, { holdMs: MINUTE_MS });
 
     // Then
     expect(getShown()).toEqual({
@@ -109,7 +122,7 @@ describe('기다리는 할 일 삭제와 조회 캐시', () => {
   it('되돌리면 목록의 원래 자리와 달력 숫자가 돌아오고 검색 결과는 다시 받을 값이 된다', () => {
     // Given
     const { session, queryClient, getShown, undo } = createDeletion();
-    session.hold({ todo: MULTI_DAY }, { holdMs: MINUTE_MS });
+    session.hold({ kind: 'todo', todo: MULTI_DAY }, { holdMs: MINUTE_MS });
 
     // When
     undo();
@@ -128,8 +141,8 @@ describe('기다리는 할 일 삭제와 조회 캐시', () => {
     // Given
     const { session, httpClient, getShown } = createDeletion();
     httpClient.delete.mockRejectedValue(new NetworkError());
-    session.hold({ todo: MULTI_DAY }, { holdMs: MINUTE_MS });
-    session.hold({ todo: DAY_1_TODO }, { holdMs: MINUTE_MS });
+    session.hold({ kind: 'todo', todo: MULTI_DAY }, { holdMs: MINUTE_MS });
+    session.hold({ kind: 'todo', todo: DAY_1_TODO }, { holdMs: MINUTE_MS });
     expect(getShown().day1).toEqual([]);
 
     // When
@@ -150,7 +163,7 @@ describe('기다리는 할 일 삭제와 조회 캐시', () => {
     expect(isStale(LIST_DAY_1)).toBe(false);
 
     // When
-    session.hold({ todo: MULTI_DAY }, { holdMs: MINUTE_MS });
+    session.hold({ kind: 'todo', todo: MULTI_DAY }, { holdMs: MINUTE_MS });
 
     // Then
     expect(isStale(LIST_DAY_1)).toBe(true);
@@ -164,12 +177,81 @@ describe('기다리는 할 일 삭제와 조회 캐시', () => {
     const detailKey = TODO_QUERY_KEYS.detail({ todoId: DAY_1_TODO.id });
     queryClient.setQueryData<unknown>(detailKey, { todo: DAY_1_TODO });
     httpClient.delete.mockResolvedValue(ok({ message: '할 일이 삭제되었습니다.' }));
-    session.hold({ todo: DAY_1_TODO }, { holdMs: MINUTE_MS });
+    session.hold({ kind: 'todo', todo: DAY_1_TODO }, { holdMs: MINUTE_MS });
 
     // When
     await session.flush();
 
     // Then
     expect(queryClient.getQueryState(detailKey)).toBeUndefined();
+  });
+
+  describe('하위 할 일', () => {
+    const DETAIL_KEY = TODO_QUERY_KEYS.detail({ todoId: MULTI_DAY.id });
+
+    function createSubTodoDeletion() {
+      const deletion = createDeletion();
+      const { queryClient } = deletion;
+      queryClient.setQueryData<unknown>(DETAIL_KEY, { todo: MULTI_DAY });
+      const getItemIds = (todos: readonly Todo[] | undefined) =>
+        todos?.find(({ id }) => id === MULTI_DAY.id)?.subTodos.map(({ id }) => id);
+
+      return {
+        ...deletion,
+        getItems: () => ({
+          day1: getItemIds(queryClient.getQueryData(LIST_DAY_1)?.todos),
+          day2: getItemIds(queryClient.getQueryData(LIST_DAY_2)?.todos),
+          detail: queryClient.getQueryData(DETAIL_KEY)?.todo.subTodos.map(({ id }) => id),
+          search: getItemIds(
+            queryClient.getQueryData(SEARCH_KEY)?.pages.flatMap(({ items }) => items),
+          ),
+        }),
+      };
+    }
+
+    it('그 할 일이 보이는 모든 곳에서 바로 빠지고 할 일과 달력 숫자는 그대로다', () => {
+      // Given
+      const { session, getItems, getShown } = createSubTodoDeletion();
+      const before = getShown();
+
+      // When
+      session.hold(
+        { kind: 'sub-todo', todo: MULTI_DAY, subTodo: MIDDLE_ITEM },
+        { holdMs: MINUTE_MS },
+      );
+
+      // Then
+      const remaining = [11, 13];
+      expect(getItems()).toEqual({
+        day1: remaining,
+        day2: remaining,
+        detail: remaining,
+        search: remaining,
+      });
+      expect(getShown()).toEqual(before);
+      session.dispose();
+    });
+
+    it('되돌리거나 지우지 못하면 원래 자리에 돌아온다', async () => {
+      // Given
+      const { session, httpClient, getItems, undo } = createSubTodoDeletion();
+      const target = { kind: 'sub-todo', todo: MULTI_DAY, subTodo: MIDDLE_ITEM } as const;
+      const all = [11, 12, 13];
+      session.hold(target, { holdMs: MINUTE_MS });
+
+      // When
+      undo();
+
+      // Then
+      expect(getItems()).toEqual({ day1: all, day2: all, detail: all, search: all });
+
+      // When
+      httpClient.delete.mockRejectedValue(new NetworkError());
+      session.hold(target, { holdMs: MINUTE_MS });
+      await session.flush();
+
+      // Then
+      expect(getItems()).toEqual({ day1: all, day2: all, detail: all, search: all });
+    });
   });
 });

@@ -6,6 +6,7 @@ import { COACHMARK_KEY_PREFIX } from '../schemas/coachmark-storage.schema';
 const RETIRED_COACHMARK_KINDS: ReadonlySet<string> = new Set([
   'ai-consent-notice',
   'voice-note-start',
+  'ai-feature-update',
 ]);
 
 export interface CoachmarkRepository {

@@ -1,4 +1,4 @@
-import { WeatherForecastBadge } from '@src/features/weather/components/weather-forecast-badge';
+import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { PaneArea, useStackScreenOptions } from '@src/shared/ui';
 import { Stack } from 'expo-router';
 
@@ -9,6 +9,7 @@ export const unstable_settings = {
 
 export default function TodoTabLayout() {
   const screenOptions = useStackScreenOptions({ hasContentBackground: true });
+  const onColorTint = useResolvedColor('text-on-sky');
 
   // 할 일 목록·상세 칸은 탭 사이드바를 뺀 폭으로 나눈다
   return (
@@ -19,13 +20,16 @@ export default function TodoTabLayout() {
           title: '',
         }}
       >
-        <Stack.Screen name="feed/index">
-          <Stack.Toolbar placement="left">
-            <Stack.Toolbar.View hidesSharedBackground>
-              <WeatherForecastBadge />
-            </Stack.Toolbar.View>
-          </Stack.Toolbar>
-        </Stack.Screen>
+        {/* 할 일 목록은 헤더 밑까지 주황 바탕(`TodoDaySummary`)을 깐다 */}
+        <Stack.Screen
+          name="feed/index"
+          options={{
+            headerTransparent: true,
+            headerStyle: { backgroundColor: 'transparent' },
+            headerTintColor: onColorTint,
+            statusBarStyle: 'light',
+          }}
+        />
       </Stack>
     </PaneArea>
   );

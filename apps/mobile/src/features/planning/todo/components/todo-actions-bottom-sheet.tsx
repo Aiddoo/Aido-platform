@@ -1,4 +1,3 @@
-import { useTodoDeletionSession } from '@src/bootstrap/providers/di-context';
 import { addDaysToDateKey } from '@src/shared/date/date-key';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
@@ -15,7 +14,6 @@ import {
   TodayDuoIcon,
   TomorrowDuoIcon,
   TrashDuoIcon,
-  useActionToastDurationMs,
   useConfirmBottomSheet,
   VStack,
 } from '@src/shared/ui';
@@ -24,8 +22,8 @@ import { range } from 'es-toolkit';
 import { Skeleton } from 'heroui-native';
 import type { ComponentProps, ComponentType } from 'react';
 
-import type { TodoDeletionTarget } from '../domains/todo-deletion.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
+import { useDeleteTodo } from '../hooks/use-delete-todo';
 import { useMoveTodoMutationOptions } from '../hooks/use-move-todo-mutation-options';
 import { useSelectTodoScope } from '../hooks/use-select-todo-scope';
 import { useSuspenseSheetTodo } from '../hooks/use-suspense-sheet-todo';
@@ -114,7 +112,7 @@ function TodoActionsBottomSheetActionList({ summary: Summary, onClose }: TodoAct
       if (TodoPolicy.isMultiDayTodo(todo) && !(await confirmMultiDayDelete())) {
         return;
       }
-      deleteTodo({ todo });
+      deleteTodo({ kind: 'todo', todo });
       onClose();
 
       return;
@@ -124,7 +122,7 @@ function TodoActionsBottomSheetActionList({ summary: Summary, onClose }: TodoAct
     if (scope == null) {
       return;
     }
-    deleteTodo({ todo, scope });
+    deleteTodo({ kind: 'todo', todo, scope });
     onClose();
   };
 
@@ -241,11 +239,3 @@ function TodoActionsBottomSheetLoading() {
   );
 }
 TodoActionsBottomSheet.Loading = TodoActionsBottomSheetLoading;
-
-/** 화면에서 바로 빼고 되돌리기 토스트가 떠 있는 동안 기다렸다 보낸다. 결과 안내는 `TodoDeletionFeedback`이 한다 */
-function useDeleteTodo() {
-  const todoDeletionSession = useTodoDeletionSession();
-  const holdMs = useActionToastDurationMs();
-
-  return (target: TodoDeletionTarget) => todoDeletionSession.hold(target, { holdMs });
-}

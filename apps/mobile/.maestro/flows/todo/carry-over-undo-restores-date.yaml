@@ -1,0 +1,65 @@
+appId: ${MAESTRO_APP_ID}
+name: 어제 남은 할 일을 오늘로 가져오고 되돌리면 서버의 날짜도 어제로 돌아간다
+tags:
+  - regression
+  - todo
+onFlowStart:
+  - runFlow: ../../subflows/app/load-helpers.yaml
+  - evalScript: ${output.main = output.api.signIn('main')}
+  - evalScript: ${output.main.removeE2eCategories()}
+  - evalScript: ${output.category = output.main.createCategory('carry ' + output.config.runId)}
+  - evalScript: ${output.yesterday = output.api.dateKeyFromToday(-1)}
+  - evalScript: ${output.todoTitle = 'E2E carry ' + output.config.runId}
+  - evalScript: ${output.todo = output.main.createTodo(output.category.id, output.todoTitle, output.yesterday)}
+  - runFlow: ../../subflows/app/launch-fresh.yaml
+onFlowComplete:
+  - evalScript: ${output.main && output.main.removeE2eCategories()}
+---
+# 지키는 것: 가져오기와 되돌리기가 요청 하나로 날짜를 옮기고 돌려놓는다
+# (src/features/planning/todo/hooks/use-move-carry-over-todos-mutation-options.ts)
+
+# Given: 어제 끝내지 못한 할 일이 있어 오늘 피드에 가져오기 카드가 있다
+- runFlow:
+    file: ../../subflows/auth/sign-in.yaml
+    env:
+      EMAIL: ${output.main.email}
+      PASSWORD: ${output.main.password}
+- extendedWaitUntil:
+    visible:
+      id: ${output.ids.todo.carryOverMove}
+    timeout: 5000
+    optional: true
+- runFlow:
+    label: 할 일보다 늦게 알면 줄을 밀지 않으려고 카드를 띄우지 않는다. 당겨서 새로고침하면 뜬다
+    when:
+      notVisible:
+        id: ${output.ids.todo.carryOverMove}
+    commands:
+      - swipe:
+          from:
+            id: ${output.ids.feed.screen}
+          direction: DOWN
+      - extendedWaitUntil:
+          visible:
+            id: ${output.ids.todo.carryOverMove}
+          timeout: 10000
+
+# When: 오늘로 가져온다
+- tapOn:
+    id: ${output.ids.todo.carryOverMove}
+
+# Then: 되돌리기가 있는 안내가 뜨고 서버의 날짜가 오늘이다
+- extendedWaitUntil:
+    visible: ${output.labels.todo.undo}
+    timeout: 10000
+- evalScript: ${output.main.waitForTodoDate(output.todo.id, output.api.dateKeyFromToday(0))}
+
+# When: 되돌린다
+- tapOn: ${output.labels.todo.undo}
+
+# Then: 서버의 날짜가 어제로 돌아가고 카드가 다시 뜬다
+- evalScript: ${output.main.waitForTodoDate(output.todo.id, output.yesterday)}
+- extendedWaitUntil:
+    visible:
+      id: ${output.ids.todo.carryOverMove}
+    timeout: 10000

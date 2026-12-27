@@ -139,5 +139,10 @@
     "timeout": "응답이 늦어지고 있어요. 잠시 뒤 다시 시도해주세요",
     "server": "서버에 문제가 생겼어요",
     "invalidResponse": "문제가 생겼어요. 잠시 뒤 다시 시도해주세요"
+  },
+  "reorder": {
+    "moveUp": "위로 옮기기",
+    "moveDown": "아래로 옮기기",
+    "moved": "{{position}}번째, 모두 {{count}}개"
   }
 }

@@ -243,7 +243,7 @@ describe('TodoActionsSheetRoute', () => {
     // 둘째 할 일의 시트에서 지운 것과 같다
     await act(async () =>
       di.todoDeletionSession.hold(
-        { todo: createParentTodo({ id: MEETING.id, startDate: TODAY }) },
+        { kind: 'todo', todo: createParentTodo({ id: MEETING.id, startDate: TODAY }) },
         { holdMs: ACTION_TOAST_MS },
       ),
     );

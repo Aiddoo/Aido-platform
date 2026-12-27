@@ -4,6 +4,7 @@ import {
   createParentTodo,
   createSubTodo,
 } from '@src/features/planning/todo/__tests__/sub-todo.fixtures';
+import { createTodoDto } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import type { TodoListResult } from '@src/features/planning/todo/domains/todo-list.model';
 import { TODO_QUERY_KEYS } from '@src/features/planning/todo/queries/todo-query-keys';
 import {
@@ -27,7 +28,9 @@ const LIST_KEY = TODO_QUERY_KEYS.listByDate({ date: DATE });
 async function renderEditRoute() {
   const httpClient = createHttpClientStub();
   const pendingPatch = createPendingResponse(ok(undefined));
-  const pendingDelete = createPendingResponse(ok(undefined));
+  const pendingDelete = createPendingResponse(
+    ok({ message: '삭제', todo: createTodoDto({ id: 7, startDate: DATE }) }),
+  );
   httpClient.patch.mockReturnValue(pendingPatch.response);
   httpClient.delete.mockReturnValue(pendingDelete.response);
   const todo = createParentTodo({
@@ -44,7 +47,7 @@ async function renderEditRoute() {
     .mockReturnValue({ todoId: String(todo.id), subTodoId: '3', date: DATE });
   const speechRecognizer = createSpeechRecognizerStub();
 
-  await renderScreen(<SubTodoEditSheetRoute />, {
+  const { di } = await renderScreen(<SubTodoEditSheetRoute />, {
     withLocalDate: true,
     di: createTestDi({ ports: { httpClient, speechRecognizer, queryClient } }),
   });
@@ -53,6 +56,7 @@ async function renderEditRoute() {
 
   return {
     httpClient,
+    di,
     readSubTodoTitles: () =>
       queryClient
         .getQueryData<TodoListResult>(LIST_KEY)
@@ -104,18 +108,24 @@ describe('SubTodoEditSheetRoute', () => {
     settleRequests();
   });
 
-  it('지우면 그 항목을 지우는 요청을 보내고 목록에서 바로 빠진다', async () => {
+  it('지우면 목록에서 바로 빠지고, 되돌릴 시간이 지난 뒤 그 항목을 지우는 요청을 한 번 보낸다', async () => {
     // Given
-    const { httpClient, readSubTodoTitles, settleRequests } = await renderEditRoute();
+    const { httpClient, di, readSubTodoTitles, settleRequests } = await renderEditRoute();
 
     // When
     await userEvent.press(screen.getByTestId('sub-todo-delete'));
 
     // Then
-    await waitFor(() => expect(httpClient.delete).toHaveBeenCalledTimes(1));
-    expect(httpClient.delete.mock.calls[0]?.[0]).toBe('v1/todos/7/items/3');
     expect(readSubTodoTitles()).toEqual(['요리']);
+    expect(httpClient.delete).not.toHaveBeenCalled();
+
+    // When
     settleRequests();
+    await act(async () => di.todoDeletionSession.flush());
+
+    // Then
+    expect(httpClient.delete.mock.calls).toEqual([['v1/todos/7/items/3']]);
+    expect(readSubTodoTitles()).toEqual(['요리']);
   });
 
   it('받아쓴 제목이 한도를 넘으면 한도에서 자르고, 한도에 걸친 이모지는 반으로 자르지 않고 뺀다', async () => {

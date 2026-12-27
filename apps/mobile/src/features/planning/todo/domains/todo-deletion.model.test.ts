@@ -1,7 +1,7 @@
 import { createDateKey } from '@src/testing/date-key';
 
-import { createParentTodo } from '../__tests__/sub-todo.fixtures';
-import { TodoDeletionPolicy } from './todo-deletion.model';
+import { createParentTodo, createSubTodo } from '../__tests__/sub-todo.fixtures';
+import { TodoDeletionPolicy, type TodoDeletionTarget } from './todo-deletion.model';
 
 const TARGET = createParentTodo({
   id: 10,
@@ -30,6 +30,10 @@ const OTHER_SERIES = createParentTodo({
   startDate: createDateKey('2026-03-16'),
   recurrenceGroupId: 'series-2',
 });
+const MILK = createSubTodo({ id: 11 });
+const BREAD = createSubTodo({ id: 12 });
+const SHOPPING = createParentTodo({ id: 5, subTodos: [MILK, BREAD] });
+const MILK_DELETION: TodoDeletionTarget = { kind: 'sub-todo', todo: SHOPPING, subTodo: MILK };
 const ALL_TODOS = [SINGLE, EARLIER, TARGET, LATER, LATER_COMPLETED, OTHER_SERIES];
 
 describe('TodoDeletionPolicy', () => {
@@ -41,7 +45,10 @@ describe('TodoDeletionPolicy', () => {
       ['모두면 끝낸 회차까지 같은 반복 전체를', 'ALL' as const, [1, 20]],
     ])('%s 뺀다', (_name, scope, remainingIds) => {
       // When
-      const remaining = TodoDeletionPolicy.withoutDeleted([{ todo: TARGET, scope }], ALL_TODOS);
+      const remaining = TodoDeletionPolicy.withoutDeleted(
+        [{ kind: 'todo', todo: TARGET, scope }],
+        ALL_TODOS,
+      );
 
       // Then
       expect(remaining.map((todo) => todo.id)).toEqual(remainingIds);
@@ -53,7 +60,7 @@ describe('TodoDeletionPolicy', () => {
 
       // When
       const remaining = TodoDeletionPolicy.withoutDeleted(
-        [{ todo: SINGLE, scope: 'ALL' }],
+        [{ kind: 'todo', todo: SINGLE, scope: 'ALL' }],
         [SINGLE, otherSingle],
       );
 
@@ -64,12 +71,58 @@ describe('TodoDeletionPolicy', () => {
     it('이어서 지운 것은 어느 하나에라도 걸리면 뺀다', () => {
       // When
       const remaining = TodoDeletionPolicy.withoutDeleted(
-        [{ todo: SINGLE }, { todo: OTHER_SERIES }],
+        [
+          { kind: 'todo', todo: SINGLE },
+          { kind: 'todo', todo: OTHER_SERIES },
+        ],
         ALL_TODOS,
       );
 
       // Then
       expect(remaining.map((todo) => todo.id)).toEqual([9, 10, 11, 12]);
+    });
+
+    it('하위 할 일은 그 할 일을 남기고 그 항목만 뺀다', () => {
+      // Given
+      const other = createParentTodo({ id: 2, subTodos: [createSubTodo({ id: 13 })] });
+
+      // When
+      const remaining = TodoDeletionPolicy.withoutDeleted([MILK_DELETION], [SHOPPING, other]);
+
+      // Then
+      expect(
+        remaining.map(({ id, subTodos }) => [id, subTodos.map((subTodo) => subTodo.id)]),
+      ).toEqual([
+        [5, [12]],
+        [2, [13]],
+      ]);
+      expect(remaining[1]).toBe(other);
+    });
+  });
+
+  describe('coversSubTodo', () => {
+    it.each<{ name: string; deletion: TodoDeletionTarget; expected: boolean }>([
+      {
+        name: '그 할 일을 지우면 하위 할 일도 지워진다',
+        deletion: { kind: 'todo', todo: SHOPPING },
+        expected: true,
+      },
+      {
+        name: '다른 할 일을 지우면 그대로다',
+        deletion: { kind: 'todo', todo: SINGLE },
+        expected: false,
+      },
+      {
+        name: '같은 할 일의 다른 하위 할 일을 지우면 그대로다',
+        deletion: { kind: 'sub-todo', todo: SHOPPING, subTodo: BREAD },
+        expected: false,
+      },
+    ])('$name', ({ deletion, expected }) => {
+      // When
+      const isCovered = TodoDeletionPolicy.coversSubTodo(deletion, MILK_DELETION);
+
+      // Then
+      expect(isCovered).toBe(expected);
     });
   });
 });

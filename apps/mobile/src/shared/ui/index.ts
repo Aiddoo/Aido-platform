@@ -44,6 +44,7 @@ export { FormStepLayout } from './form-step-layout/form-step-layout';
 export { Grid } from './grid/grid';
 export { GridItem } from './grid/grid-item';
 export { HStack } from './h-stack/h-stack';
+export { HeightReveal } from './height-reveal/height-reveal';
 export { HintPopoverContent, type HintPopoverContentProps } from './hint-popover/hint-popover';
 export { IconButton, type IconButtonProps } from './icon-button/icon-button';
 export { IconCircle } from './icon-circle/icon-circle';
@@ -107,6 +108,7 @@ export {
   CategoryIcon,
   ChatBubbleIcon,
   CheckIcon,
+  ChecklistIcon,
   CheckmarkIcon,
   ClockIcon,
   CloseIcon,
@@ -170,6 +172,7 @@ export type { ResultProps } from './result/result.types';
 export { RouteBottomSheet } from './route-bottom-sheet/route-bottom-sheet';
 export { SafeAreaScrollView } from './safe-area-scroll-view/safe-area-scroll-view';
 export { ScallopedContainer } from './scalloped-container/scalloped-container';
+export { ScallopedShape } from './scalloped-shape/scalloped-shape';
 export { ScreenSearchInput } from './screen-search-input/screen-search-input';
 export { ScrollFade } from './scroll-fade/scroll-fade';
 export { SearchField } from './search-field/search-field';
@@ -197,6 +200,7 @@ export { TextSkeleton } from './text/text-skeleton';
 export { getTextMetrics } from './text/text-metrics';
 export type { TextColor } from './text/text.types';
 export { H3, H4 } from './text/typography';
+export { ThreadLine } from './thread-line/thread-line';
 export { openAndroidTimePicker, TimeSpinner } from './time-picker/time-picker';
 export { TintedRefreshControl } from './tinted-refresh-control/tinted-refresh-control';
 export { AppToast } from './toast/app-toast';

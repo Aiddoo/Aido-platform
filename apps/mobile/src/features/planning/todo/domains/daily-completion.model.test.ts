@@ -147,6 +147,34 @@ describe('DailyCompletionPolicy', () => {
     );
   });
 
+  describe('getRemainingCount', () => {
+    it.each([
+      { title: '할 일이 없던 날', categoryBreakdown: [], expected: 0 },
+      {
+        title: '모두 끝낸 날',
+        categoryBreakdown: [createCategoryCompletion({ totalTodos: 2, completedTodos: 2 })],
+        expected: 0,
+      },
+      {
+        title: '카테고리 하나에 하나 남은 날',
+        categoryBreakdown: [
+          createCategoryCompletion({ categoryId: 1, totalTodos: 2, completedTodos: 2 }),
+          createCategoryCompletion({ categoryId: 2, totalTodos: 3, completedTodos: 2 }),
+        ],
+        expected: 1,
+      },
+    ])('$title은 $expected개 남았다', ({ categoryBreakdown, expected }) => {
+      // Given
+      const completion = createDailyCompletion({ date: '2026-11-05', categoryBreakdown });
+
+      // When
+      const remainingCount = DailyCompletionPolicy.getRemainingCount(completion);
+
+      // Then
+      expect(remainingCount).toBe(expected);
+    });
+  });
+
   describe('getCategoriesByTodoCount', () => {
     it('할 일이 많은 순서이고, 같으면 categoryId 순서다. 하나도 못 끝낸 카테고리도 센다', () => {
       // Given
@@ -164,6 +192,28 @@ describe('DailyCompletionPolicy', () => {
 
       // Then
       expect(categories.map((category) => category.categoryId)).toEqual([9, 10, 2]);
+    });
+  });
+
+  describe('findCategory', () => {
+    it.each([
+      { name: '그날 할 일이 있는 카테고리는 그 수를', categoryId: 2, expected: 3 },
+      { name: '할 일이 없는 카테고리는 없음을', categoryId: 9, expected: null },
+    ])('$name 돌려준다', ({ categoryId, expected }) => {
+      // Given
+      const completion = createDailyCompletion({
+        date: '2026-11-05',
+        categoryBreakdown: [
+          createCategoryCompletion({ categoryId: 1 }),
+          createCategoryCompletion({ categoryId: 2, totalTodos: 3 }),
+        ],
+      });
+
+      // When
+      const category = DailyCompletionPolicy.findCategory(completion, categoryId);
+
+      // Then
+      expect(category?.totalTodos ?? null).toBe(expected);
     });
   });
 
@@ -360,7 +410,7 @@ describe('DailyCompletionPolicy', () => {
 
       // When
       const next = DailyCompletionPolicy.withoutDeletedTodos(result, [
-        { todo, removedTodos: [todo] },
+        { kind: 'todo', todo, removedTodos: [todo] },
       ]);
 
       // Then
@@ -375,7 +425,7 @@ describe('DailyCompletionPolicy', () => {
 
       // When
       const next = DailyCompletionPolicy.withoutDeletedTodos(counted, [
-        { todo, removedTodos: [todo] },
+        { kind: 'todo', todo, removedTodos: [todo] },
       ]);
 
       // Then
@@ -388,7 +438,7 @@ describe('DailyCompletionPolicy', () => {
 
       // When
       const next = DailyCompletionPolicy.withoutDeletedTodos(result, [
-        { todo, removedTodos: [todo] },
+        { kind: 'todo', todo, removedTodos: [todo] },
       ]);
 
       // Then
@@ -417,7 +467,7 @@ describe('DailyCompletionPolicy', () => {
           ...result,
           completions: [createDailyCompletion({ date: FIRST_DAY, categoryBreakdown: [red, blue] })],
         },
-        removedTodos.map((todo) => ({ todo, removedTodos: [todo] })),
+        removedTodos.map((todo) => ({ kind: 'todo', todo, removedTodos: [todo] })),
       );
 
       // Then

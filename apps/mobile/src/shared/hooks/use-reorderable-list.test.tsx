@@ -1,3 +1,4 @@
+import { setupFakeTimersPerTest } from '@src/testing/core';
 import { renderScreenHook } from '@src/testing/render';
 import { act } from '@testing-library/react-native';
 
@@ -23,6 +24,7 @@ async function renderReorderableList({
   isOptimistic?: (item: Item) => boolean;
 }) {
   const onReorder = jest.fn();
+  const onHeldChange = jest.fn();
   const initialProps: ReorderableListProps = { ...initial, isPending: false };
   const view = await renderScreenHook(
     (props: ReorderableListProps) =>
@@ -31,11 +33,12 @@ async function renderReorderableList({
         getItemId: (item: Item) => item.id,
         isOptimistic,
         onReorder,
+        onHeldChange,
       }),
     { initialProps },
   );
 
-  return { ...view, onReorder };
+  return { ...view, onReorder, onHeldChange };
 }
 
 describe('useReorderableList', () => {
@@ -175,7 +178,7 @@ describe('useReorderableList', () => {
 
     // Then
     expect(result.current.data).toEqual([A, B, C]);
-    expect(result.current.dragEnabled).toBe(true);
+    expect(result.current.isHolding).toBe(false);
   });
 
   it('한 번 실패한 뒤 다시 옮기면 앞 실패의 오류가 남아 있어도 새 순서를 붙잡는다', async () => {
@@ -239,5 +242,136 @@ describe('useReorderableList', () => {
 
     // Then
     expect(result.current.data).toEqual([C, B, A]);
+  });
+
+  describe('moveItem', () => {
+    it.each([
+      { id: 1, offset: 1 as const, expected: [B, A, C] },
+      { id: 3, offset: -1 as const, expected: [A, C, B] },
+    ])('$id번을 $offset칸 옮기면 끌기와 같은 길로 저장한다', async ({ id, offset, expected }) => {
+      // Given
+      const { result, onReorder } = await renderReorderableList({
+        items: [A, B, C],
+        updatedAt: 1,
+      });
+
+      // When
+      await act(async () => {
+        result.current.moveItem(id, offset);
+      });
+
+      // Then
+      expect(onReorder).toHaveBeenCalledWith(expect.objectContaining({ items: expected }));
+      expect(result.current.data).toEqual(expected);
+    });
+
+    it.each([
+      { name: '첫 줄을 위로', id: 1, offset: -1 as const },
+      { name: '마지막 줄을 아래로', id: 3, offset: 1 as const },
+      { name: '목록에 없는 줄을', id: 9, offset: 1 as const },
+    ])('$name 옮기면 그대로 둔다', async ({ id, offset }) => {
+      // Given
+      const { result, onReorder } = await renderReorderableList({
+        items: [A, B, C],
+        updatedAt: 1,
+      });
+
+      // When
+      await act(async () => {
+        result.current.moveItem(id, offset);
+      });
+
+      // Then
+      expect(onReorder).not.toHaveBeenCalled();
+      expect(result.current.data).toEqual([A, B, C]);
+    });
+
+    it('앞 순서를 저장하는 중이거나 끄는 중이면 그대로 둔다', async () => {
+      // Given
+      const { result, rerender, onReorder } = await renderReorderableList({
+        items: [A, B, C],
+        updatedAt: 1,
+      });
+      await rerender({ items: [A, B, C], updatedAt: 1, isPending: true });
+
+      // When
+      await act(async () => {
+        result.current.moveItem(1, 1);
+      });
+      await rerender({ items: [A, B, C], updatedAt: 1, isPending: false });
+      await act(async () => {
+        result.current.onDragStart();
+      });
+      await act(async () => {
+        result.current.moveItem(1, 1);
+      });
+
+      // Then
+      expect(onReorder).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('onHeldChange', () => {
+    setupFakeTimersPerTest();
+
+    // 가짜 타이머에서는 worklet이 JS로 넘긴 일도 시계를 돌려야 실행된다
+    const runWorklet = (worklet: () => void) =>
+      act(async () => {
+        worklet();
+        await jest.advanceTimersByTimeAsync(0);
+      });
+
+    it('집으면 알리고 옮겨 놓으면 제자리에 내려앉은 뒤에 풀린다', async () => {
+      // Given
+      const { result, onHeldChange } = await renderReorderableList({
+        items: [A, B],
+        updatedAt: 1,
+      });
+
+      // When
+      await runWorklet(() => result.current.onDragStart());
+      await act(async () => {
+        result.current.onDragEnd({ from: 0, to: 1 });
+        await jest.advanceTimersByTimeAsync(199);
+      });
+      const callsBeforeLanding = [...onHeldChange.mock.calls];
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1);
+      });
+
+      // Then
+      expect(callsBeforeLanding).toEqual([[true]]);
+      expect(onHeldChange.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it('제자리에 놓으면 바로 풀린다', async () => {
+      // Given
+      const { result, onHeldChange } = await renderReorderableList({
+        items: [A, B],
+        updatedAt: 1,
+      });
+      await runWorklet(() => result.current.onDragStart());
+
+      // When
+      await runWorklet(() => result.current.onDragEnd({ from: 0, to: 0 }));
+
+      // Then
+      expect(onHeldChange.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it('끄는 도중 목록이 사라지면 풀린다', async () => {
+      // Given
+      const { result, unmount, onHeldChange } = await renderReorderableList({
+        items: [A, B],
+        updatedAt: 1,
+      });
+      await runWorklet(() => result.current.onDragStart());
+
+      // When
+      await unmount();
+
+      // Then
+      expect(onHeldChange.mock.calls).toEqual([[true], [false]]);
+    });
   });
 });

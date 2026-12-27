@@ -24,6 +24,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { MemoExportNotice } from '../components/memo-export-notice';
 import { MemoExportRow } from '../components/memo-export-row';
+import { useIsMemoExportOffered } from '../hooks/use-is-memo-export-offered';
 import { createMemoDto, createMemoListDto } from './memo.fixtures';
 
 const ME = createCurrentUserDto();
@@ -112,13 +113,20 @@ describe('MemoExportRow', () => {
   });
 });
 
+/** 메모 안내가 첫 차례인 피드 자리 */
+function FeedNotice() {
+  const isOffered = useIsMemoExportOffered();
+
+  return isOffered && <MemoExportNotice />;
+}
+
 describe('MemoExportNotice', () => {
   it('메모가 없으면 알리지 않는다', async () => {
     // Given
     const httpClient = createServer(NO_MEMOS);
 
     // When
-    await render(<MemoExportNotice />, { httpClient });
+    await render(<FeedNotice />, { httpClient });
     await waitFor(() => expect(countMemoRequests(httpClient)).toBe(1));
 
     // Then
@@ -138,7 +146,7 @@ describe('MemoExportNotice', () => {
     );
 
     // When
-    await render(<MemoExportNotice />, { httpClient: createServer(NO_MEMOS), draftStorage });
+    await render(<FeedNotice />, { httpClient: createServer(NO_MEMOS), draftStorage });
 
     // Then
     expect(await screen.findByText('메모 탭이 없어졌어요')).toBeOnTheScreen();
@@ -147,7 +155,7 @@ describe('MemoExportNotice', () => {
   it('메모가 있던 사람에게 알리고, 닫으면 로그아웃했다 돌아와도 다시 묻거나 띄우지 않는다', async () => {
     // Given
     const syncStorage = createMemoryObservableSyncStorage();
-    const first = await render(<MemoExportNotice />, {
+    const first = await render(<FeedNotice />, {
       httpClient: createServer(MEMOS),
       syncStorage,
     });
@@ -163,7 +171,7 @@ describe('MemoExportNotice', () => {
     await first.unmount();
     first.di.sessionCleanupService.afterSignedOut();
     const httpClient = createServer(MEMOS);
-    await render(<MemoExportNotice />, { httpClient, syncStorage });
+    await render(<FeedNotice />, { httpClient, syncStorage });
     await waitFor(() =>
       expect(httpClient.get).toHaveBeenCalledWith('v1/auth/me', expect.anything()),
     );

@@ -1,16 +1,13 @@
-import { AI_SUGGESTION_LIMITS } from '@aido/api/vocabulary';
 import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
-import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
-import { formatDayCountLabel } from '@src/shared/date/format/date-labels';
-import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
-import { AiFilledIcon, ListRow, type QueryErrorFallbackProps } from '@src/shared/ui';
+import { type QueryErrorFallbackProps, RepeatIcon, Text } from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter, useIsFocused } from 'expo-router';
 import { Chip, PressableFeedback } from 'heroui-native';
-import { type ComponentProps, type ReactNode, Suspense } from 'react';
+import { Suspense } from 'react';
 import { match } from 'ts-pattern';
 
 import { isSuggestionsPremiumRequiredError } from '../domains/suggestion.error';
@@ -20,18 +17,13 @@ import {
   useGetSuggestionsQueryOptions,
 } from '../queries/suggestion.queries';
 
-interface SuggestionEntryProps {
-  /** 먼저 뜰 자동 화면(알림 화면·새로운 기능)이 남았거나 피드가 움직이는 중이면 false라 AI 개편 안내를 미룬다 */
-  shouldShowHint?: boolean;
-  /** 입구가 놓인 자리. 바뀌면 안내를 닫고 새 자리에서 다시 잰다 */
-  hintDismissKey?: string;
-}
+const ICON_SIZE = 18;
 
-export function SuggestionEntry({ shouldShowHint = true, hintDismissKey }: SuggestionEntryProps) {
-  const { t } = useTranslation(['todo', 'ai']);
+/** 목록 맨 아래에 늘 있는 AI 제안 한 줄. 카드가 아니라 줄이고, 찾은 제안이 있을 때만 글자가 짙다 */
+export function SuggestionEntry() {
+  const { t } = useTranslation('todo');
   const router = useRouter();
   const push = useSingleTap(router.push);
-  const dateFormatContext = useDateFormatContext();
   const { data: canUseSuggestions } = useSuspenseQuery({
     ...useGetEntitlementsQueryOptions(),
     select: selectCanUseSuggestions,
@@ -39,39 +31,23 @@ export function SuggestionEntry({ shouldShowHint = true, hintDismissKey }: Sugge
 
   if (!canUseSuggestions) {
     return (
-      <AiUpdateCoachmark
-        description={t('ai:updateHint.freeDescription')}
-        shouldShowHint={shouldShowHint}
-        dismissKey={hintDismissKey}
-      >
-        <InfoCard
-          label={t('todo:feed.suggestionFree')}
-          isPremiumOnly
-          onPress={() => push('/suggestions')}
-        />
-      </AiUpdateCoachmark>
+      <SuggestionRow
+        label={t('feed.suggestionFree')}
+        isPremiumOnly
+        onPress={() => push('/suggestions')}
+      />
     );
   }
 
-  // 제안만 늦게 오면 "불러오는 중" 대신 제안을 기다린다는 문구를 보인다. 안내는 상태 줄이 그려진 뒤에 연다
+  // 제안만 늦게 오면 "불러오는 중" 대신 제안을 기다린다는 문구를 보인다
   return (
-    <Suspense fallback={<InfoCard label={t('todo:feed.suggestionsLoading')} />}>
-      <AiUpdateCoachmark
-        description={t('ai:updateHint.premiumDescription', {
-          period: formatDayCountLabel(AI_SUGGESTION_LIMITS.ANALYSIS_PERIOD_DAYS, dateFormatContext),
-        })}
-        shouldShowHint={shouldShowHint}
-        dismissKey={hintDismissKey}
-      >
-        <SuggestionEntry.Contents />
-      </AiUpdateCoachmark>
+    <Suspense fallback={<SuggestionRow label={t('feed.suggestionsLoading')} />}>
+      <SuggestionEntry.Contents />
     </Suspense>
   );
 }
 
-type SuggestionEntryContentsProps = Omit<InfoCardProps, 'label' | 'isPremiumOnly'>;
-
-function SuggestionEntryContents({ onPress, ...props }: SuggestionEntryContentsProps) {
+function SuggestionEntryContents() {
   const { t } = useTranslation(['todo', 'ai']);
   const router = useRouter();
   const push = useSingleTap(router.push);
@@ -97,15 +73,10 @@ function SuggestionEntryContents({ onPress, ...props }: SuggestionEntryContentsP
     .exhaustive();
 
   return (
-    <InfoCard
-      {...props}
+    <SuggestionRow
       label={label}
-      onPress={(event) => {
-        push('/suggestions');
-        if (typeof onPress === 'function') {
-          onPress(event);
-        }
-      }}
+      hasSuggestions={0 < entry.count}
+      onPress={() => push('/suggestions')}
     />
   );
 }
@@ -113,7 +84,7 @@ SuggestionEntry.Contents = SuggestionEntryContents;
 
 function SuggestionEntryLoading() {
   const { t } = useTranslation('todo');
-  return <InfoCard label={t('feed.loading')} />;
+  return <SuggestionRow label={t('feed.loading')} />;
 }
 SuggestionEntry.Loading = SuggestionEntryLoading;
 
@@ -125,88 +96,62 @@ function SuggestionEntryError({ error, reset }: QueryErrorFallbackProps) {
   // 한도 스냅샷이 늦어 프리미엄으로 보였지만 서버는 거절했다. 다시 시도 대신 결제 화면으로 보낸다
   if (isSuggestionsPremiumRequiredError(error)) {
     return (
-      <InfoCard
+      <SuggestionRow
         label={t('ai:suggestions.toasts.premiumOnly')}
         onPress={() => push({ pathname: '/paywall', params: { feature: 'AI_SUGGESTION' } })}
       />
     );
   }
 
-  return <InfoCard label={t('todo:feed.suggestionsRetry')} onPress={reset} />;
+  return <SuggestionRow label={t('todo:feed.suggestionsRetry')} onPress={reset} />;
 }
 SuggestionEntry.Error = SuggestionEntryError;
 
-interface AiUpdateCoachmarkProps {
-  /** 무료와 프리미엄(체험·유예·관리자 포함)은 쓸 수 있는 것이 달라 입구가 고른 문구를 받는다 */
-  description: string;
-  shouldShowHint: boolean;
-  dismissKey?: string;
-  children: ReactNode;
-}
-
-/** 1.16.0 AI 제안·리포트 개편을 계정마다 한 번 알린다. 피드 맨 아래라 입구가 다 보일 때만 연다 */
-function AiUpdateCoachmark({
-  description,
-  shouldShowHint,
-  dismissKey,
-  children,
-}: AiUpdateCoachmarkProps) {
-  const { t } = useTranslation('ai');
-
-  return (
-    <CoachmarkPopover
-      kind="ai-feature-update"
-      title={t('updateHint.title')}
-      description={description}
-      Icon={AiFilledIcon}
-      placement="top"
-      align="center"
-      shouldAutoOpen={shouldShowHint}
-      dismissKey={dismissKey}
-      shouldWaitUntilOnScreen
-      isPassThrough
-    >
-      {children}
-    </CoachmarkPopover>
-  );
-}
-
-interface InfoCardProps extends Omit<ComponentProps<typeof PressableFeedback>, 'children'> {
+interface SuggestionRowProps {
   label: string;
+  /** 볼 제안이 있다. 있을 때만 글자가 짙다 */
+  hasSuggestions?: boolean;
   /** 무료 사용자가 눌러 보기 전에 프리미엄 기능임을 알린다 */
   isPremiumOnly?: boolean;
+  onPress?: () => void;
 }
 
-function InfoCard({ label, isPremiumOnly = false, ...props }: InfoCardProps) {
+function SuggestionRow({
+  label,
+  hasSuggestions = false,
+  isPremiumOnly = false,
+  onPress,
+}: SuggestionRowProps) {
   const { t } = useTranslation('subscription');
   const fontScaledSize = useFontScaledSize();
 
   return (
-    <PressableFeedback className="rounded-xl bg-gray-1 px-4" {...props}>
-      <ListRow
-        left={
-          <AiFilledIcon
-            width={fontScaledSize(24)}
-            height={fontScaledSize(24)}
-            colorClassName="text-main"
-          />
-        }
-        contents={
-          <ListRow.Texts
-            type="1RowTypeA"
-            top={label}
-            topProps={{ size: 'b3', textBreakStrategy: 'highQuality' }}
-          />
-        }
-        right={
-          isPremiumOnly && (
-            // Chip도 Pressable이라 그대로 두면 칩 자리 탭을 가로채 카드가 눌리지 않는다
-            <Chip size="sm" variant="soft" pointerEvents="none">
-              <Chip.Label numberOfLines={1}>{t('tier.premium')}</Chip.Label>
-            </Chip>
-          )
-        }
+    <PressableFeedback
+      className="min-h-12 flex-row items-center gap-3 px-4 py-2"
+      accessibilityRole="button"
+      isDisabled={onPress == null}
+      onPress={onPress}
+    >
+      <RepeatIcon
+        width={fontScaledSize(ICON_SIZE)}
+        height={fontScaledSize(ICON_SIZE)}
+        colorClassName={cn(hasSuggestions ? 'text-accent' : 'text-muted')}
       />
+      <Text
+        size="b3"
+        weight="semibold"
+        color={hasSuggestions ? 'default' : 'muted'}
+        className="flex-1"
+        textBreakStrategy="highQuality"
+      >
+        {label}
+      </Text>
+      {isPremiumOnly && (
+        // Chip도 Pressable이라 그대로 두면 칩 자리 탭을 가로채 줄이 눌리지 않는다
+        <Chip size="sm" variant="soft" pointerEvents="none">
+          <Chip.Label numberOfLines={1}>{t('tier.premium')}</Chip.Label>
+        </Chip>
+      )}
     </PressableFeedback>
   );
 }

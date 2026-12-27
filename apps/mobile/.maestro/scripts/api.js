@@ -60,11 +60,13 @@ function poll(read, description) {
   }
 }
 
-function todayKey() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return now.getFullYear() + '-' + month + '-' + day;
+// 오늘에서 며칠 떨어진 날(기기 시간대의 YYYY-MM-DD). 어제는 -1이다
+function dateKeyFromToday(dayOffset) {
+  const date = new Date();
+  date.setDate(date.getDate() + dayOffset);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return date.getFullYear() + '-' + month + '-' + day;
 }
 
 // 샌드박스에 crypto가 없어 Math.random으로 v4 모양만 맞춘다. 테스트 데이터 멱등 키라 예측 가능해도 된다
@@ -123,7 +125,7 @@ function signIn(role) {
       categories().find((category) => !category.name.startsWith(E2E_PREFIX)) || null,
     hasCategory: (categoryId) => categories().some((category) => category.id === categoryId),
 
-    createTodo: (categoryId, title, startDate = todayKey()) =>
+    createTodo: (categoryId, title, startDate = dateKeyFromToday(0)) =>
       call('POST', '/v1/todos', token, {
         title: title,
         categoryId: categoryId,
@@ -134,6 +136,11 @@ function signIn(role) {
     hasTodo: (todoId) => call('GET', '/v1/todos/' + todoId, token, undefined, [404]) != null,
     hasTodoIn: (categoryId, todoId) => todosIn(categoryId).some((todo) => todo.id === todoId),
     isTodoCompleted: (todoId) => call('GET', '/v1/todos/' + todoId, token).completed,
+    waitForTodoDate: (todoId, startDate) =>
+      poll(
+        () => call('GET', '/v1/todos/' + todoId, token).startDate === startDate,
+        '할 일 ' + todoId + '의 날짜가 ' + startDate + '인 것',
+      ),
     // 연타가 같은 할 일을 두 번 만들지 않았는지 본다
     countTodos: (categoryId, title) =>
       todosIn(categoryId).filter((todo) => todo.title === title).length,
@@ -227,4 +234,8 @@ function pushToSimulator(template, notification) {
   }
 }
 
-output.api = { signIn: signIn, pushToSimulator: pushToSimulator };
+output.api = {
+  signIn: signIn,
+  dateKeyFromToday: dateKeyFromToday,
+  pushToSimulator: pushToSimulator,
+};

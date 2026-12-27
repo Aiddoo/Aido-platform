@@ -80,69 +80,6 @@ export function useToggleSubTodoMutationOptions() {
   });
 }
 
-interface DeleteSubTodoVariables {
-  todoId: number;
-  subTodoId: number;
-  date: DateKey;
-}
-
-export function useDeleteSubTodoMutationOptions() {
-  const subTodoApi = useSubTodoApi();
-  const { trackEvent } = useTrack();
-  const queryClient = useQueryClient();
-
-  return mutationOptions({
-    // 오프라인에 멈춰 두면 삭제 중 표시가 끝나지 않는다. 바로 실패해 안내하고 낙관 삭제를 되돌린다
-    networkMode: 'always',
-    mutationKey: TODO_MUTATION_KEYS.listWrites(),
-    mutationFn: async ({ todoId, subTodoId }: DeleteSubTodoVariables) => {
-      const result = await subTodoApi.deleteSubTodo(todoId, subTodoId);
-      return unwrap(result);
-    },
-    onMutate: async ({ todoId, subTodoId, date }) => {
-      const ticket = await beginTodoWrite(queryClient, {
-        date,
-        todoId,
-        isCompletionAffected: false,
-      });
-      const cachedTodo = findCachedTodo(queryClient, { date, todoId });
-      const removed =
-        cachedTodo == null ? null : TodoPolicy.findSubTodoSnapshot(cachedTodo, subTodoId);
-      updateCachedTodo(queryClient, { date, todoId }, (todo) =>
-        TodoPolicy.withSubTodoRemoved(todo, subTodoId),
-      );
-
-      return {
-        removed,
-        ticket,
-        span: getCachedTodoDateSpan(queryClient, { date, todoId }),
-      };
-    },
-    onSuccess: (_data, { todoId, subTodoId }) => {
-      trackEvent('todo_item_deleted', { todo_id: todoId, item_id: subTodoId });
-    },
-    onError: (_error, { todoId, date }, context) => {
-      if (context?.removed != null) {
-        const { removed } = context;
-        updateCachedTodo(queryClient, { date, todoId }, (todo) =>
-          TodoPolicy.withSubTodoRestored(todo, removed),
-        );
-      }
-    },
-    onSettled: (_data, error, { todoId, date }, context) => {
-      settleTodoWrite(queryClient, {
-        date,
-        todoId,
-        span: context?.span ?? { startDate: date, endDate: date },
-        isCompletionAffected: false,
-        hasFailed: error != null,
-        ticket: context?.ticket,
-      });
-    },
-    meta: { errorFeedback: { feature: 'todo', fallbackKey: 'todo:toast.subTodoDeleteFailed' } },
-  });
-}
-
 interface ReorderSubTodosVariables {
   todoId: number;
   subTodoIds: number[];

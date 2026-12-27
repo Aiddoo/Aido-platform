@@ -8,6 +8,11 @@ export function isTodoUnavailableError(error: unknown) {
   return isApiError(error) && error.hasCode(ErrorCode.TODO_0801);
 }
 
+/** 할 일은 있는데 그 하위 할 일이 없다. 다른 기기에서 먼저 지웠다 */
+export function isSubTodoUnavailableError(error: unknown) {
+  return isApiError(error) && error.hasCode(ErrorCode.TODO_0822);
+}
+
 /** 지우기로 했지만 아직 보내지 않은 할 일의 상세. 서버가 지운 뒤에 줄 답과 같아 화면이 지운 할 일을 한 가지로 다룬다 */
 export function createTodoUnavailableError(message: string) {
   return new ApiError(ErrorCode.TODO_0801, message, HttpStatus.NOT_FOUND);

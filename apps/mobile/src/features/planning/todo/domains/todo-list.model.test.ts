@@ -26,6 +26,73 @@ describe('TodoListPolicy', () => {
     });
   });
 
+  describe('getCarryOverTodos', () => {
+    const YESTERDAY = createDateKey('2026-12-25');
+    const TODAY = createDateKey('2026-12-26');
+
+    it.each([
+      { title: '할 일이 없던 날은 비어 있다', todos: [], expected: [] },
+      {
+        title: '끝낸 일·반복·오늘까지 걸친 일을 빼고 목록 순서대로 남긴다',
+        todos: [
+          createParentTodo({ id: 5, startDate: YESTERDAY }),
+          createParentTodo({ id: 4, startDate: YESTERDAY, completed: true }),
+          createParentTodo({ id: 3, startDate: YESTERDAY, recurrenceGroupId: 'group-1' }),
+          createParentTodo({ id: 2, startDate: YESTERDAY, endDate: TODAY }),
+          createParentTodo({ id: 1, startDate: YESTERDAY }),
+        ],
+        expected: [5, 1],
+      },
+    ])('$title', ({ todos, expected }) => {
+      // Given
+      const list = createTodoListResult({ todos });
+
+      // When
+      const carryOverTodos = TodoListPolicy.getCarryOverTodos(list, TODAY);
+
+      // Then
+      expect(carryOverTodos.map(({ id }) => id)).toEqual(expected);
+    });
+  });
+
+  describe('withTodosMoved', () => {
+    const YESTERDAY = createDateKey('2026-12-25');
+    const TODAY = createDateKey('2026-12-26');
+    const moved = createParentTodo({ id: 1, startDate: TODAY });
+    const kept = createParentTodo({ id: 2, startDate: TODAY });
+
+    it.each([
+      {
+        title: '새로 온 할 일은 앞에 넣는다',
+        date: TODAY,
+        todos: [kept],
+        expected: [1, 2],
+      },
+      {
+        title: '이미 있던 할 일은 그 자리에서 값만 바꾼다',
+        date: TODAY,
+        todos: [kept, createParentTodo({ id: 1, startDate: YESTERDAY, endDate: TODAY })],
+        expected: [2, 1],
+      },
+      {
+        title: '다른 날로 간 할 일은 뺀다',
+        date: YESTERDAY,
+        todos: [createParentTodo({ id: 1, startDate: YESTERDAY }), kept],
+        expected: [2],
+      },
+    ])('$title', ({ date, todos, expected }) => {
+      // Given
+      const list = createTodoListResult({ todos });
+
+      // When
+      const result = TodoListPolicy.withTodosMoved(list, { date, movedTodos: [moved] });
+
+      // Then
+      expect(result.todos.map(({ id }) => id)).toEqual(expected);
+      expect(TodoListPolicy.findTodo(result, 1)).toEqual(date === TODAY ? moved : null);
+    });
+  });
+
   describe('isLastOpenTodo', () => {
     it('할 일이 하나뿐인 날도 그 하나를 끝내면 다 끝낸 날이다', () => {
       // Given
@@ -112,6 +179,7 @@ describe('TodoListPolicy', () => {
         ids: [3, 1, 2],
         expected: [3, 11, 1, 12, 2],
       },
+      { name: '첫 할 일을 끝으로 옮긴다', ids: [2, 3, 1], expected: [2, 11, 3, 12, 1] },
       { name: '목록에 없는 할 일은 건너뛴다', ids: [3, 9, 1, 2], expected: [3, 11, 1, 12, 2] },
       { name: '받지 않은 할 일은 자리를 지킨다', ids: [3, 1], expected: [3, 11, 2, 12, 1] },
       { name: '받은 것이 없으면 그대로다', ids: [], expected: [1, 11, 2, 12, 3] },

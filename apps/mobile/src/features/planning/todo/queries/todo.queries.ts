@@ -23,13 +23,14 @@ import {
   getCompletionYearRange,
 } from '../domains/daily-completion.model';
 import { type TodoDeletion, TodoDeletionPolicy } from '../domains/todo-deletion.model';
-import type { TodoDetails } from '../domains/todo-details.model';
+import { type TodoDetails, TodoDetailsPolicy } from '../domains/todo-details.model';
 import {
   type TodoCategoryGroup,
   TodoListPolicy,
   type TodoListResult,
 } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
+import type { TodoSummary } from '../domains/todo-summary.model';
 import { createTodoUnavailableError } from '../domains/todo.error';
 import type { Todo } from '../domains/todo.model';
 import type { TodoDeletionSession } from '../services/todo-deletion.session';
@@ -112,6 +113,17 @@ export function useGetTodosByDateQueryOptions({ date }: { date: DateKey }) {
   const todayKey = useTodayKey();
 
   return todosByDateQueryOptions(ports, { date, todayKey });
+}
+
+/** 어제 목록에서 오늘로 가져올 할 일만 고른다. 어제 목록과 같은 키이고, 권하는 카드라 읽지 못해도 경계로 보내지 않는다 */
+export function useGetCarryOverTodosQueryOptions() {
+  const todayKey = useTodayKey();
+
+  return queryOptions({
+    ...useGetTodosByDateQueryOptions({ date: addDaysToDateKey(todayKey, -1) }),
+    throwOnError: false,
+    select: (list: TodoListResult) => TodoListPolicy.getCarryOverTodos(list, todayKey),
+  });
 }
 
 /** 날짜가 누를 때 정해지는 곳(달력 칸)의 목록 조회 옵션. 화면의 목록 조회와 같은 옵션이다 */
@@ -284,12 +296,15 @@ export function useGetFriendTodosQueryOptions({
   });
 }
 
-/** 지우기로 한 할 일의 상세는 서버가 지운 뒤처럼 볼 수 없음으로 답한다. 보던 상세의 값은 캐시에 남는다 */
+/** 지우기로 한 할 일의 상세는 서버가 지운 뒤처럼 볼 수 없음으로 답하고, 지우기로 한 하위 할 일은 뺀다. 보던 상세의 값은 캐시에 남는다 */
 function requireUndeletedDetails(details: TodoDetails, deletions: readonly TodoDeletion[]) {
   if (deletions.some((deletion) => TodoDeletionPolicy.isDeleted(deletion, details.todo))) {
     throw createTodoUnavailableError(t('errors:TODO_0801'));
   }
-  return details;
+  return TodoDetailsPolicy.withTodo(
+    details,
+    TodoDeletionPolicy.withoutDeletedSubTodos(deletions, details.todo),
+  );
 }
 
 function todoDetailsQueryOptions({ todoApi, todoDeletionSession }: TodoReadPorts, todoId: number) {
@@ -351,6 +366,11 @@ export function useGetTodoResourceLimitQueryOptionsFactory() {
       // 할 일 하나를 쓸 때마다 무효화하지 않는 대신 넣을 곳을 볼 때마다 서버 수로 다시 맞춘다
       staleTime: 0,
     });
+}
+
+/** 그날 할 일을 다 끝냈는지만 고른다. 하나를 끝낼 때마다 수가 바뀌어도 다시 그리지 않는다 */
+export function selectIsDayComplete(summary: TodoSummary): boolean {
+  return summary.isComplete;
 }
 
 interface TodoSummaryQueryInput {

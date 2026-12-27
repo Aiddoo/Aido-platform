@@ -32,7 +32,7 @@ output.ids = {
   whatsNew: {
     screen: 'whats-new-screen',
   },
-  // src/features/planning/todo/components/todo-list.tsx(행·추가),
+  // src/features/planning/todo/components/my-todo-row.tsx(행), todo-group.tsx(추가),
   // src/features/planning/composer/components/todo-create-bottom-sheet.tsx(추가 시트),
   // src/features/planning/todo/components/todo-actions-bottom-sheet.tsx(더보기),
   // app/(app)/todo/[todoId]/index.tsx(상세)
@@ -44,6 +44,8 @@ output.ids = {
     checkbox: (todoId) => 'todo-checkbox-' + todoId,
     moreButton: (todoId) => 'todo-more-' + todoId,
     deleteAction: 'todo-action-delete',
+    // src/features/planning/todo/components/todo-carry-over-card.tsx
+    carryOverMove: 'todo-carry-over-move',
     detail: 'todo-detail',
     // src/features/planning/todo/components/todo-search-list.tsx
     searchResult: (todoId) => 'todo-search-result-' + todoId,

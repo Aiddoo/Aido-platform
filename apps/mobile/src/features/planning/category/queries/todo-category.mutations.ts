@@ -65,6 +65,8 @@ export function useCreateTodoCategoryMutationOptions() {
         id: createOptimisticId(),
         name: input.name,
         color: input.color,
+        // 고르는 화면이 아직 없어 서버도 고르지 않은 카테고리로 만든다
+        icon: null,
         sortOrder: TodoCategoryPolicy.calculateNextSortOrder(
           getCachedTodoCategories(queryClient)?.categories ?? [],
         ),

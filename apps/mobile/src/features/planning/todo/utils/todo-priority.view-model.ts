@@ -1,20 +1,12 @@
 import type { TodoPriority } from '@aido/api/vocabulary';
 
+/** stampLine은 끝내지 않은 도장의 테두리 색이다 */
 export const TODO_PRIORITY_STYLE = {
-  NONE: { code: '', foreground: 'text-gray-5', checkbox: '' },
-  HIGH: {
-    code: 'P1',
-    foreground: 'text-priority-high',
-    checkbox: 'border-2 border-priority-high bg-priority-high/10',
-  },
-  MEDIUM: {
-    code: 'P2',
-    foreground: 'text-priority-medium',
-    checkbox: 'border-2 border-priority-medium bg-priority-medium/10',
-  },
-  LOW: {
-    code: 'P3',
-    foreground: 'text-priority-low',
-    checkbox: 'border-2 border-priority-low bg-priority-low/10',
-  },
-} as const satisfies Record<TodoPriority, { code: string; foreground: string; checkbox: string }>;
+  NONE: { code: '', foreground: 'text-muted', stampLine: 'text-outline' },
+  HIGH: { code: 'P1', foreground: 'text-priority-high', stampLine: 'text-priority-high' },
+  MEDIUM: { code: 'P2', foreground: 'text-priority-medium', stampLine: 'text-priority-medium' },
+  LOW: { code: 'P3', foreground: 'text-priority-low', stampLine: 'text-priority-low' },
+} as const satisfies Record<
+  TodoPriority,
+  { code: string; foreground: string; stampLine: `text-${string}` }
+>;

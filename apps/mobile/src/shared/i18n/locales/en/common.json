@@ -144,5 +144,10 @@
     "timeout": "This is taking too long. Please try again shortly",
     "server": "There's a problem with the server",
     "invalidResponse": "Something went wrong. Please try again in a moment"
+  },
+  "reorder": {
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moved": "Position {{position}} of {{count}}"
   }
 }

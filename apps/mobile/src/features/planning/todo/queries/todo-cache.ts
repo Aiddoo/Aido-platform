@@ -197,6 +197,28 @@ export function updateCachedTodo(
     TODO_QUERY_KEYS.listByDate({ date }),
     (old) => old && TodoListPolicy.withTodoUpdated(old, todoId, update),
   );
+  updateTodoInDetailsAndSearches(queryClient, { todoId }, update);
+}
+
+/** 보고 있는 날짜를 모르는 곳이 쓴다. 그 할 일이 보이는 모든 날짜 목록·상세·검색을 고치고, 고친 목록의 키를 돌려준다 */
+export function updateCachedTodoEverywhere(
+  queryClient: QueryClient,
+  { todoId }: { todoId: number },
+  update: (todo: Todo) => Todo,
+): QueryKey[] {
+  const changedLists = queryClient.setQueriesData<TodoListResult>(
+    listsShowingTodoFilter(TODO_QUERY_KEYS.lists(), todoId),
+    (old) => old && TodoListPolicy.withTodoUpdated(old, todoId, update),
+  );
+  updateTodoInDetailsAndSearches(queryClient, { todoId }, update);
+  return changedLists.map(([queryKey]) => queryKey);
+}
+
+function updateTodoInDetailsAndSearches(
+  queryClient: QueryClient,
+  { todoId }: { todoId: number },
+  update: (todo: Todo) => Todo,
+) {
   queryClient.setQueryData(
     TODO_QUERY_KEYS.detail({ todoId }),
     (old) => old && TodoDetailsPolicy.withTodo(old, update(old.todo)),
@@ -261,6 +283,27 @@ export function removeTodoFromList(
     TODO_QUERY_KEYS.listByDate({ date }),
     (old) => old && TodoListPolicy.withTodoRemoved(old, todoId),
   );
+}
+
+/** 일정을 옮긴 할 일을 받아 둔 날짜 목록과 달력에 바로 반영한다. 순서는 뒤이어 서버 값으로 맞춘다 */
+export function moveCachedTodos(queryClient: QueryClient, movedTodos: readonly Todo[]) {
+  const lists = queryClient.getQueriesData<TodoListResult>({ queryKey: TODO_QUERY_KEYS.lists() });
+  for (const [queryKey, list] of lists) {
+    const date = getKeyDate(queryKey);
+    if (date == null || list == null) {
+      continue;
+    }
+    const isAffected = movedTodos.some(
+      (todo) =>
+        TodoPolicy.isTodoOnDate(todo, date) || TodoListPolicy.findTodo(list, todo.id) != null,
+    );
+    if (isAffected) {
+      updateCachedTodoList(queryClient, { date }, (old) =>
+        TodoListPolicy.withTodosMoved(old, { date, movedTodos }),
+      );
+      syncDailyCompletionWithList(queryClient, { date });
+    }
+  }
 }
 
 export function setTodoOverviewInCache(
@@ -514,11 +557,11 @@ export function settleTodoEdit(
   if (before == null) {
     return invalidateTodos(queryClient);
   }
-  queryClient.setQueryData(
-    TODO_QUERY_KEYS.detail({ todoId: after.id }),
-    (old) => old && TodoDetailsPolicy.withTodo(old, after),
-  );
-  updateTodoInSearches(queryClient, { todoId: after.id }, () => after);
+  // 이 쓰기들은 하위 할 일을 바꾸지 않는다. 지우기로 하고 기다리는 하위 할 일이 응답에서 돌아오지 않게 보이던 것을 지킨다
+  updateTodoInDetailsAndSearches(queryClient, { todoId: after.id }, ({ subTodos }) => ({
+    ...after,
+    subTodos,
+  }));
   const beforeSpan = TodoPolicy.getDateSpan(before);
   const afterSpan = TodoPolicy.getDateSpan(after);
   const spans = isSameSpan(beforeSpan, afterSpan) ? [afterSpan] : [beforeSpan, afterSpan];
@@ -612,18 +655,23 @@ export function settleTodoBatchWrite(queryClient: QueryClient) {
  * 반복 범위를 지웠으면 바뀐 날짜를 몰라 넓게 맞춘다
  */
 export function settleTodoDeletions(queryClient: QueryClient, deletions: readonly TodoDeletion[]) {
-  for (const { removedTodos } of deletions) {
+  // 하위 할 일은 지우기로 한 때 뺀 것으로 끝이다. 달력·개수·다른 조회가 바뀌지 않는다
+  const todoDeletions = deletions.filter((deletion) => deletion.kind === 'todo');
+  if (todoDeletions.length === 0) {
+    return;
+  }
+  for (const { removedTodos } of todoDeletions) {
     for (const todo of removedTodos) {
       removeTodoPage(queryClient, { todoId: todo.id });
     }
   }
-  if (deletions.some(({ scope }) => scope != null)) {
+  if (todoDeletions.some(({ scope }) => scope != null)) {
     return settleTodoBatchWrite(queryClient);
   }
-  for (const { todo } of deletions) {
+  for (const { todo } of todoDeletions) {
     changeCachedCategoryTodoCount(queryClient, { categoryId: todo.category.id, delta: -1 });
   }
-  const spans = deletions.map(({ todo }) => TodoPolicy.getDateSpan(todo));
+  const spans = todoDeletions.map(({ todo }) => TodoPolicy.getDateSpan(todo));
   return Promise.all([
     settleTodoQueries(
       queryClient,

@@ -1,0 +1,111 @@
+import {
+  getCountFontSize,
+  getLooseYarn,
+  getWaveCurves,
+  getYarnBall,
+  hasRoomForTemperature,
+} from './todo-day-summary.geometry';
+
+const WIDTH = 393;
+
+describe('getWaveCurves', () => {
+  it('쉴 때는 같은 물결이 위아래로 번갈아 화면 끝까지 이어진다', () => {
+    // When
+    const curves = getWaveCurves(WIDTH, 1);
+
+    // Then
+    expect(curves.at(-1)?.end).toEqual({ x: WIDTH, y: 0 });
+    const depths = curves.map(({ control }) => Math.abs(control.y));
+    expect(Math.max(...depths) - Math.min(...depths)).toBeLessThan(1);
+    expect(curves.every(({ control }, index) => control.y > 0 === (index % 2 === 0))).toBe(true);
+  });
+
+  it('지나가는 동안 큰 물결 하나가 왼쪽에서 오른쪽으로 옮겨 간다', () => {
+    // When
+    const peaks = [0.2, 0.5, 0.8].map((passage) => {
+      const depths = getWaveCurves(WIDTH, passage).map(({ control }) => Math.abs(control.y));
+      return depths.indexOf(Math.max(...depths));
+    });
+
+    // Then
+    expect(peaks).toEqual([...peaks].sort((a, b) => a - b));
+    expect(new Set(peaks).size).toBe(3);
+  });
+});
+
+describe('getYarnBall', () => {
+  it('감을수록 오른쪽으로 가고 커지며, 용수철이 넘쳐도 화면 밖으로 나가지 않는다', () => {
+    // When
+    const [start, half, end, overshot] = [0, 0.5, 1, 1.5].map((rate) => getYarnBall(WIDTH, rate));
+
+    // Then
+    expect([start?.x, end?.x]).toEqual([32, WIDTH - 34]);
+    expect(half?.scale).toBeGreaterThan(start?.scale ?? Infinity);
+    expect(end?.scale).toBeGreaterThan(half?.scale ?? Infinity);
+    expect(overshot?.x).toBeLessThan(WIDTH);
+    expect(overshot?.scale).toBe(end?.scale);
+  });
+});
+
+describe('getLooseYarn', () => {
+  const START = { startX: 32, width: WIDTH };
+  /** 실은 고리의 꼭대기에서만 이만큼 올라간다 */
+  const countLoops = (points: readonly { y: number }[]) =>
+    points.filter(
+      ({ y }, index) =>
+        y < -5 && y <= (points[index - 1]?.y ?? 0) && y < (points[index + 1]?.y ?? 0),
+    ).length;
+
+  it('남은 할 일마다 고리가 하나이고, 열둘을 넘으면 더 그리지 않는다', () => {
+    // When
+    const loops = [1, 3, 12, 40].map((loopCount) =>
+      countLoops(getLooseYarn({ ...START, loopCount })),
+    );
+
+    // Then
+    expect(loops).toEqual([1, 3, 12, 12]);
+  });
+
+  it('실뭉치에서 시작해 화면 오른쪽 밖에서 끝난다', () => {
+    // When
+    const points = getLooseYarn({ ...START, loopCount: 2 });
+
+    // Then
+    expect(points[0]).toEqual({ x: 32, y: 0 });
+    expect(points.at(-1)?.x).toBeGreaterThan(WIDTH);
+  });
+
+  it.each([0, 0.01, -0.3])('남은 것이 없으면(%p) 풀린 실도 없다', (loopCount) => {
+    // When
+    const points = getLooseYarn({ ...START, loopCount });
+
+    // Then
+    expect(points).toEqual([]);
+  });
+});
+
+describe('hasRoomForTemperature', () => {
+  it.each([
+    { name: '390pt 보통 글자', width: 390, fontScaleRatio: 1, expected: true },
+    { name: '360pt 보통 글자', width: 360, fontScaleRatio: 1, expected: true },
+    { name: '320pt', width: 320, fontScaleRatio: 1, expected: false },
+    { name: '390pt 가장 큰 글자', width: 390, fontScaleRatio: 1.25, expected: false },
+    { name: '넓은 화면 가장 큰 글자', width: 820, fontScaleRatio: 1.25, expected: true },
+  ])('$name → $expected', ({ width, fontScaleRatio, expected }) => {
+    // When
+    const hasRoom = hasRoomForTemperature({ width, fontScaleRatio });
+
+    // Then
+    expect(hasRoom).toBe(expected);
+  });
+});
+
+describe('getCountFontSize', () => {
+  it('자릿수가 늘수록 작아져 문장이 한 줄에 남는다', () => {
+    // When
+    const sizes = ['2', '42', '420', '999+'].map(getCountFontSize);
+
+    // Then
+    expect(sizes).toEqual([35, 35, 32, 28]);
+  });
+});

@@ -2,13 +2,19 @@ import { createEventChannel } from '@src/core/events/event-channel';
 import type { AppLifecycleGateway } from '@src/core/ports/app-lifecycle-gateway';
 import type { SessionEpoch } from '@src/core/session/session-epoch';
 import { createTimerSlots } from '@src/shared/utils/create-timer-slots';
-import { groupBy, partition, union } from 'es-toolkit';
+import { groupBy, partition, union, uniq } from 'es-toolkit';
+import { match } from 'ts-pattern';
 
+import type { SubTodoApi } from '../apis/sub-todo.api';
 import type { TodoApi } from '../apis/todo.api';
-import type { TodoDeletion, TodoDeletionTarget } from '../domains/todo-deletion.model';
-import { isTodoUnavailableError } from '../domains/todo.error';
+import {
+  type TodoDeletion,
+  TodoDeletionPolicy,
+  type TodoDeletionTarget,
+} from '../domains/todo-deletion.model';
+import { isSubTodoUnavailableError, isTodoUnavailableError } from '../domains/todo.error';
 
-/** 화면에서 뺀 할 일. 되돌리면 뺀 자리에 다시 넣는다 */
+/** 화면에서 뺀 것. 되돌리면 뺀 자리에 다시 넣는다 */
 interface HiddenTodos {
   readonly removedTodos: TodoDeletion['removedTodos'];
   restore(): void;
@@ -25,20 +31,21 @@ export interface TodoDeletionQueryCache {
 
 interface TodoDeletionSessionPorts {
   todoApi: Pick<TodoApi, 'deleteTodo'>;
+  subTodoApi: Pick<SubTodoApi, 'deleteSubTodo'>;
   queryCache: TodoDeletionQueryCache;
   appLifecycle: Pick<AppLifecycleGateway, 'subscribe'>;
   sessionEpoch: Pick<SessionEpoch, 'current'>;
 }
 
 export type TodoDeletionEvent =
-  /** 지우기로 한 할 일이 더해졌다. `undo`는 이 묶음을 보내기 전까지만 되살린다 */
-  | { type: 'held'; count: number; undo: () => void }
+  /** 지우기로 한 것이 더해졌다. `undo`는 이 묶음을 보내기 전까지만 되살린다 */
+  | { type: 'held'; deletions: readonly TodoDeletion[]; undo: () => void }
   /** 더는 되돌릴 수 없다(보내기 시작했거나 버렸다) */
   | { type: 'released' }
-  | { type: 'undone'; count: number }
+  | { type: 'undone'; deletions: readonly TodoDeletion[] }
   | { type: 'deleted'; deletion: TodoDeletion }
   /** 지우지 못해 되살렸다. 함께 보낸 것이 여럿 실패해도 한 번만 알린다 */
-  | { type: 'failed'; error: unknown };
+  | { type: 'failed'; deletion: TodoDeletion; error: unknown };
 
 interface HeldDeletion {
   readonly deletion: TodoDeletion;
@@ -56,6 +63,7 @@ interface HeldBatch {
 /** 지우기를 화면에만 먼저 보이고 되돌릴 시간이 지나면 보낸다. 시트·화면이 닫혀도 이어지게 앱에 하나다 */
 export class TodoDeletionSession {
   readonly #todoApi: TodoDeletionSessionPorts['todoApi'];
+  readonly #subTodoApi: TodoDeletionSessionPorts['subTodoApi'];
   readonly #queryCache: TodoDeletionSessionPorts['queryCache'];
   readonly #appLifecycle: TodoDeletionSessionPorts['appLifecycle'];
   readonly #sessionEpoch: TodoDeletionSessionPorts['sessionEpoch'];
@@ -67,8 +75,15 @@ export class TodoDeletionSession {
   readonly #sending = new Map<HeldBatch, Promise<void>>();
   #unsubscribeLifecycle: (() => void) | null = null;
 
-  constructor({ todoApi, queryCache, appLifecycle, sessionEpoch }: TodoDeletionSessionPorts) {
+  constructor({
+    todoApi,
+    subTodoApi,
+    queryCache,
+    appLifecycle,
+    sessionEpoch,
+  }: TodoDeletionSessionPorts) {
     this.#todoApi = todoApi;
+    this.#subTodoApi = subTodoApi;
     this.#queryCache = queryCache;
     this.#appLifecycle = appLifecycle;
     this.#sessionEpoch = sessionEpoch;
@@ -79,8 +94,8 @@ export class TodoDeletionSession {
 
   /** 화면에서 바로 빼고 `holdMs` 뒤에 보낸다. 그 안에 또 지우면 한 묶음이 되고 시간을 다시 잰다 */
   hold = (target: TodoDeletionTarget, { holdMs }: { holdMs: number }): void => {
-    const isAlreadyHeld = this.#getUnsettled().some(
-      ({ deletion }) => deletion.todo.id === target.todo.id,
+    const isAlreadyHeld = this.#getUnsettled().some(({ deletion }) =>
+      TodoDeletionPolicy.isSameTarget(deletion, target),
     );
     if (isAlreadyHeld) {
       return;
@@ -103,7 +118,7 @@ export class TodoDeletionSession {
     this.#timers.set('send', this.flush, holdMs);
     this.#events.emit({
       type: 'held',
-      count: batch.held.length,
+      deletions: batch.held.map(({ deletion }) => deletion),
       undo: () => this.#undo(batch),
     });
   };
@@ -118,7 +133,7 @@ export class TodoDeletionSession {
     await Promise.all(this.#sending.values());
   };
 
-  /** 지우기로 했거나 보내는 중인 할 일을 응답에서 뺀다. 요청하는 사이 지워진 것도 늦은 응답에 남아 있어 시작할 때의 것까지 본다 */
+  /** 지우기로 했거나 보내는 중인 것을 응답에서 뺀다. 요청하는 사이 지워진 것도 늦은 응답에 남아 있어 시작할 때의 것까지 본다 */
   read = async <T>(
     request: () => Promise<T>,
     withoutDeleted: (data: T, deletions: readonly TodoDeletion[]) => T,
@@ -144,7 +159,10 @@ export class TodoDeletionSession {
     this.#release();
     this.#restore(batch.held);
     this.#queryCache.settleRestored();
-    this.#events.emit({ type: 'undone', count: batch.held.length });
+    this.#events.emit({
+      type: 'undone',
+      deletions: batch.held.map(({ deletion }) => deletion),
+    });
   };
 
   #send = async (batch: HeldBatch): Promise<void> => {
@@ -153,9 +171,14 @@ export class TodoDeletionSession {
     if (!isSameSession()) {
       return;
     }
+    // 할 일을 지우면 하위 할 일도 지워진다. 따로 보내지 않고 그 할 일의 결과를 따른다
+    const getRequest = (each: HeldDeletion) =>
+      held.find(({ deletion }) => TodoDeletionPolicy.coversSubTodo(deletion, each.deletion)) ??
+      each;
+    const requests = uniq(held.map(getRequest));
     // 같은 반복 묶음은 앞 요청이 뒤 요청의 회차를 지울 수 있어 지운 순서대로 보낸다
     const groups = Object.values(
-      groupBy(held, ({ deletion: { todo } }) => todo.recurrenceGroupId ?? `todo-${todo.id}`),
+      groupBy(requests, ({ deletion: { todo } }) => todo.recurrenceGroupId ?? `todo-${todo.id}`),
     );
     const failures = new Map<HeldDeletion, unknown>();
     await Promise.all(
@@ -178,26 +201,36 @@ export class TodoDeletionSession {
     if (!isSameSession()) {
       return;
     }
-    const [failed, deleted] = partition(held, (each) => failures.has(each));
+    const [failed, deleted] = partition(held, (each) => failures.has(getRequest(each)));
     if (deleted.length > 0) {
       this.#queryCache.settleDeleted(deleted.map(({ deletion }) => deletion));
     }
     for (const { deletion } of deleted) {
       this.#events.emit({ type: 'deleted', deletion });
     }
-    const [firstFailed] = failed;
-    if (firstFailed != null) {
+    const [firstFailure] = failures;
+    if (firstFailure != null) {
+      const [{ deletion }, error] = firstFailure;
       this.#restore(failed);
       this.#queryCache.settleRestored();
-      this.#events.emit({ type: 'failed', error: failures.get(firstFailed) });
+      this.#events.emit({ type: 'failed', deletion, error });
     }
   };
 
   /** 다른 기기에서 이미 지웠으면 지운 것이다 */
-  #findDeleteError = async ({ todo, scope }: TodoDeletion): Promise<unknown> => {
+  #findDeleteError = async (deletion: TodoDeletion): Promise<unknown> => {
     try {
-      const result = await this.#todoApi.deleteTodo(todo.id, scope);
-      return result.ok || isTodoUnavailableError(result.error) ? null : result.error;
+      const result = await match(deletion)
+        .with({ kind: 'todo' }, async ({ todo, scope }) => this.#todoApi.deleteTodo(todo.id, scope))
+        .with({ kind: 'sub-todo' }, async ({ todo, subTodo }) =>
+          this.#subTodoApi.deleteSubTodo(todo.id, subTodo.id),
+        )
+        .exhaustive();
+      const isDeleted =
+        result.ok ||
+        isTodoUnavailableError(result.error) ||
+        isSubTodoUnavailableError(result.error);
+      return isDeleted ? null : result.error;
     } catch (error) {
       return error;
     }

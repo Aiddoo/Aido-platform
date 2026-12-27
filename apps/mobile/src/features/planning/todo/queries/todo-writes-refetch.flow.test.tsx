@@ -45,11 +45,12 @@ import {
 } from '../__tests__/todo.fixtures';
 import { getCompletionMonthRange } from '../domains/daily-completion.model';
 import { SubTodoPolicy } from '../domains/sub-todo.model';
+import type { TodoDeletionTarget } from '../domains/todo-deletion.model';
 import type { TodoEditScope, TodoRepeat } from '../domains/todo-repeat.model';
+import { TodoPolicy } from '../domains/todo.model';
 import type { TodoResponse } from '../schemas/todo-response.schema';
 import {
   useAddSubTodoMutationOptions,
-  useDeleteSubTodoMutationOptions,
   useReorderSubTodosMutationOptions,
   useToggleSubTodoMutationOptions,
   useUpdateSubTodoMutationOptions,
@@ -341,27 +342,43 @@ function DetailProbe() {
 }
 
 /** 되돌릴 시간이 지나 보낸 삭제. 요청과 다시 받기는 응답이 와야 끝난다 */
-function useSendTodoDeletion() {
+function useSendDeletion() {
   const queryClient = useQueryClient();
   const todoDeletionSession = useTodoDeletionSession();
 
-  return (todoId: number, scope?: TodoEditScope) => {
+  const requireTodo = (todoId: number) => {
     const todo = findCachedTodo(queryClient, { todoId });
     if (todo == null) {
       throw new Error(`할 일 ${todoId}이 목록에 없다`);
     }
-    todoDeletionSession.hold({ todo, scope }, { holdMs: MINUTE_MS });
+    return todo;
+  };
+  const send = (target: TodoDeletionTarget) => {
+    todoDeletionSession.hold(target, { holdMs: MINUTE_MS });
     return todoDeletionSession.flush();
+  };
+
+  return {
+    deleteTodo: (todoId: number, scope?: TodoEditScope) =>
+      send({ kind: 'todo', todo: requireTodo(todoId), scope }),
+    deleteSubTodo: (todoId: number, subTodoId: number) => {
+      const todo = requireTodo(todoId);
+      const subTodo = TodoPolicy.findSubTodo(todo, subTodoId);
+      if (subTodo == null) {
+        throw new Error(`하위 할 일 ${subTodoId}이 목록에 없다`);
+      }
+      return send({ kind: 'sub-todo', todo, subTodo });
+    },
   };
 }
 
 function useTodoWrites() {
   return {
+    ...useSendDeletion(),
     createTodo: useMutation(useCreateTodoMutationOptions()),
     createRecurringTodo: useMutation(useCreateRecurringTodoMutationOptions()),
     stopTodoSeries: useMutation(useStopTodoSeriesMutationOptions()),
     toggleTodo: useMutation(useToggleTodoMutationOptions()),
-    deleteTodo: useSendTodoDeletion(),
     reorderTodo: useMutation(useReorderTodoMutationOptions()),
     updateTodo: useMutation(useUpdateTodoMutationOptions()),
     updateSchedule: useMutation(useUpdateTodoScheduleMutationOptions()),
@@ -369,7 +386,6 @@ function useTodoWrites() {
     addSubTodo: useMutation(useAddSubTodoMutationOptions()),
     toggleSubTodo: useMutation(useToggleSubTodoMutationOptions()),
     updateSubTodo: useMutation(useUpdateSubTodoMutationOptions()),
-    deleteSubTodo: useMutation(useDeleteSubTodoMutationOptions()),
     reorderSubTodos: useMutation(useReorderSubTodosMutationOptions()),
   };
 }
@@ -587,7 +603,7 @@ describe('할 일 쓰기 뒤 다시 받는 조회', () => {
     },
     {
       path: '하위 항목 지우기',
-      start: (w) => w.deleteSubTodo.mutateAsync({ todoId: 1, subTodoId: 12, date: DAY }),
+      start: (w) => w.deleteSubTodo(1, 12),
       expected: [],
     },
     {
@@ -721,7 +737,9 @@ describe('할 일 쓰기와 한 해 완료 기록', () => {
     const totalBefore = yearDay()?.totalTodos ?? 0;
 
     // When
-    await act(async () => di.todoDeletionSession.hold({ todo }, { holdMs: MINUTE_MS }));
+    await act(async () =>
+      di.todoDeletionSession.hold({ kind: 'todo', todo }, { holdMs: MINUTE_MS }),
+    );
 
     // Then
     expect(yearDay()?.totalTodos).toBe(totalBefore - 1);
@@ -738,7 +756,9 @@ describe('할 일 쓰기의 되돌리기와 겹친 쓰기', () => {
       throw new Error('할 일 1이 목록에 없다');
     }
     const totalBefore = calendarDay()?.totalTodos ?? 0;
-    await act(async () => di.todoDeletionSession.hold({ todo }, { holdMs: MINUTE_MS }));
+    await act(async () =>
+      di.todoDeletionSession.hold({ kind: 'todo', todo }, { holdMs: MINUTE_MS }),
+    );
 
     // When
     await act(async () => {
@@ -752,6 +772,41 @@ describe('할 일 쓰기의 되돌리기와 겹친 쓰기', () => {
     expect(listTodo(2)).toBeDefined();
     expect(calendarDay()?.totalTodos).toBe(totalBefore - 1);
     expect(queryClient.getQueryState(TODO_QUERY_KEYS.detail({ todoId: 1 }))?.status).toBe('error');
+    di.todoDeletionSession.dispose();
+  });
+
+  it('하위 할 일을 지우고 보내기 전에 제목을 고치거나 다시 받아도 그 항목이 돌아오지 않는다', async () => {
+    // Given
+    const { di, queryClient, tap, settleWrites, listTodo, detailTodo } = await renderFeed();
+    const todo = listTodo(1);
+    const subTodo = todo?.subTodos.find(({ id }) => id === 12);
+    if (todo == null || subTodo == null) {
+      throw new Error('하위 할 일 12가 목록에 없다');
+    }
+    const getShownIds = () => ({
+      row: listTodo(1)?.subTodos.map(({ id }) => id),
+      detail: detailTodo()?.subTodos.map(({ id }) => id),
+    });
+    await act(async () =>
+      di.todoDeletionSession.hold({ kind: 'sub-todo', todo, subTodo }, { holdMs: MINUTE_MS }),
+    );
+
+    // When
+    await tap((w) => w.updateTodo.mutateAsync({ todoId: 1, fields: { title: '새 제목' } }));
+    await settleWrites();
+
+    // Then
+    expect(detailTodo()?.title).toBe('새 제목');
+    expect(getShownIds()).toEqual({ row: [11], detail: [11] });
+
+    // When
+    await act(async () => {
+      await queryClient.invalidateQueries();
+      await deliverQueryNotifications();
+    });
+
+    // Then
+    expect(getShownIds()).toEqual({ row: [11], detail: [11] });
     di.todoDeletionSession.dispose();
   });
 
