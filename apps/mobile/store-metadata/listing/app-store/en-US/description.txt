@@ -21,7 +21,7 @@ Try “Dentist tomorrow at 3 and buy milk.” Aido turns it into two to-dos and 
 - Feels-like temperature, UV, and wind, and air quality in Korea
 
 [ See today without opening the app ]
-- Today, Calendar, and This year widgets for your Home Screen and Lock Screen
+- Today, Calendar, and This year widgets for your Home Screen, plus Today and Calendar for your Lock Screen
 - Tap a to-do to open it, or “+” to add one
 - Looks right in light and dark
 

@@ -116,7 +116,7 @@
     "widgets": {
       "title": "Right on your home screen",
       "description": "Choose from Today, Calendar and This year widgets.",
-      "descriptionWithLockScreen": "Choose from Today, Calendar and This year widgets. They fit on your Lock Screen too.",
+      "descriptionWithLockScreen": "Choose from Today, Calendar and This year widgets. Today and Calendar fit on your Lock Screen too.",
       "addAgainNote": "This update removes the Aido widgets you already placed. Please add them again."
     },
     "carryOver": {

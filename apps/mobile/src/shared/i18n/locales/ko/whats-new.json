@@ -116,7 +116,7 @@
     "widgets": {
       "title": "홈 화면에서 바로 보세요",
       "description": "오늘 할 일, 달력, 올해 위젯이 있어요.",
-      "descriptionWithLockScreen": "오늘 할 일, 달력, 올해 위젯이 있어요. 잠금 화면에도 둘 수 있어요.",
+      "descriptionWithLockScreen": "오늘 할 일, 달력, 올해 위젯이 있어요. 오늘 할 일과 달력은 잠금 화면에도 둘 수 있어요.",
       "addAgainNote": "쓰던 위젯은 업데이트하면 홈 화면에서 사라져요. 다시 추가해주세요."
     },
     "carryOver": {
