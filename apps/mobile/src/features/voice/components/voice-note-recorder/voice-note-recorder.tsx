@@ -471,7 +471,6 @@ function useHeroSize() {
 function RecordCaptions(
   props: Pick<ComponentProps<typeof SentenceCaptionList>, 'sentences' | 'interimText'>,
 ) {
-  const isCompact = useWindowSizeClass() === 'compact';
   const fontScaledSize = useFontScaledSize();
   const [isMarkHintPending] = useMyPendingCoachmark('voice-note-mark');
 
@@ -480,7 +479,7 @@ function RecordCaptions(
       {...props}
       isLive
       // 처음 안내가 조작 줄 위로 떠 자막 맨 아래를 덮는다. 방금 말한 문장이 그 위에 오게 한다
-      contentBottomInset={isCompact && isMarkHintPending ? fontScaledSize(MARK_HINT_OVERLAP) : 0}
+      contentBottomInset={isMarkHintPending ? fontScaledSize(MARK_HINT_OVERLAP) : 0}
       className="min-h-24 flex-1"
     />
   );
