@@ -88,6 +88,29 @@ describe('getProgressView', () => {
     expect(view.stage).toBe(expectedStage);
   });
 
+  it('옮기기부터 만들기까지 막대가 뒤로 가지 않는다', () => {
+    // Given
+    const context = { hasStoredSession: true, isOnline: true };
+    const steps: [Parameters<typeof createTodoImport>[0], TodoImportUploadSnapshot][] = [
+      [{ status: 'UPLOADING' }, { ...UPLOADING, uploadedChunkCount: 0 }],
+      [{ status: 'UPLOADING' }, UPLOADING],
+      [{ status: 'UPLOADING' }, { ...UPLOADING, uploadedChunkCount: 2 }],
+      [{ status: 'UPLOADING' }, { stage: 'committing', importId: IMPORT_ID }],
+      [{ status: 'QUEUED', processedItemCount: 0 }, IDLE],
+      [{ status: 'RUNNING', processedItemCount: 0 }, IDLE],
+      [{ status: 'COMPLETED' }, IDLE],
+    ];
+
+    // When
+    const ratios = steps.map(
+      ([overrides, snapshot]) =>
+        getProgressView(createTodoImport(overrides), snapshot, context).ratio,
+    );
+
+    // Then
+    expect(ratios).toEqual([0, 0.25, 0.5, 0.5, 0.5, 0.5, 1]);
+  });
+
   it('서버가 확정한 뒤에는 이 기기 상태와 상관없이 멈출 수 없다', () => {
     // Given
     const todoImport = createTodoImport({ status: 'RUNNING' });
