@@ -14,9 +14,9 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
-import { sumBy } from "es-toolkit";
+import { alias } from "drizzle-orm/pg-core";
+import { sortBy, sumBy } from "es-toolkit";
 
-import { requireRecord } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { tupleGreaterThan } from "#api/platform/database/keyset";
 import { todo, todoCategory } from "#api/platform/database/schema/index";
@@ -39,8 +39,11 @@ import type { UpcomingTodoReadModel } from "../../application/read-models/upcomi
 import type { TodoId } from "../../domain/todo-id.vo.js";
 import { toFriendTodoReadModel, toTodoReadModel } from "./todo-read-model.mapper.js";
 
+const pageAnchor = alias(todo, "page_anchor");
+const anchorCategory = alias(todoCategory, "anchor_category");
+
 // 종료일 유무로 갈라야 두 갈래가 각각 `Todo_userId_startDate_endDate_idx` 범위 조회가 된다
-/** Inclusive overlap. A single supplied boundary selects that exact calendar date. */
+// 한쪽 경계만 들어오면 그 날짜와 하루라도 겹치는 할 일을 고른다.
 export function todoDateCondition(
   startDate?: Temporal.PlainDate,
   endDate?: Temporal.PlainDate,
@@ -85,6 +88,11 @@ const todoWith = {
   series: { columns: todoSeriesRuleColumns },
 } as const;
 
+// IN 하위 쿼리의 정렬은 바깥 조회에 이어지지 않는다.
+function orderPage<Row extends FriendTodoReadModel>(rows: Row[]): Row[] {
+  return sortBy(rows, [(row) => row.category.sortOrder, (row) => row.sortOrder, (row) => row.id]);
+}
+
 function orderByIds<Row extends { id: number }>(rows: Row[], ids: readonly number[]): Row[] {
   const rowById = new Map(rows.map((row) => [row.id, row]));
   return ids.flatMap((id) => {
@@ -119,30 +127,19 @@ export class DrizzleTodoReadRepository implements TodoReadRepositoryPort, TodoPl
   }
 
   async listByUserId(params: ListTodosParams): Promise<TodoReadModel[]> {
-    const ids = await this.#findPageIds(params, { publicOnly: false });
-    if (ids.length === 0) {
-      return [];
-    }
     const rows = await this.#db.query.todo.findMany({
-      where: { id: { in: ids } },
+      where: this.#pageWhere(params, { publicOnly: false }),
       with: todoWith,
     });
-    return orderByIds(rows, ids).map(toTodoReadModel);
+    return orderPage(rows.map(toTodoReadModel));
   }
 
   async listPublicTodosByUserId(params: ListFriendTodosParams): Promise<FriendTodoReadModel[]> {
-    const ids = await this.#findPageIds(
-      { ...params, userId: params.friendUserId },
-      { publicOnly: true },
-    );
-    if (ids.length === 0) {
-      return [];
-    }
     const rows = await this.#db.query.todo.findMany({
-      where: { id: { in: ids } },
+      where: this.#pageWhere({ ...params, userId: params.friendUserId }, { publicOnly: true }),
       with: friendTodoWith,
     });
-    return orderByIds(rows, ids).map(toFriendTodoReadModel);
+    return orderPage(rows.map(toFriendTodoReadModel));
   }
 
   async countCompletedByUser(userId: UserId, limit: number): Promise<number> {
@@ -288,35 +285,35 @@ export class DrizzleTodoReadRepository implements TodoReadRepositoryPort, TodoPl
     return this.#transactionHost.tx;
   }
 
-  async #findPageAnchor(
-    cursor: number,
-    userId: UserId,
-  ): Promise<[categoryOrder: number, sortOrder: number, id: number] | null> {
-    const anchor = await this.#db.query.todo.findFirst({
-      columns: { id: true, sortOrder: true },
-      where: { id: cursor, userId: userId.value },
-      with: { category: { columns: { sortOrder: true } } },
-    });
-    return anchor == null
-      ? null
-      : [requireRecord(anchor.category).sortOrder, anchor.sortOrder, anchor.id];
-  }
-
-  async #findPageIds(
-    params: ListTodosParams,
-    { publicOnly }: { readonly publicOnly: boolean },
-  ): Promise<number[]> {
+  #pageWhere(params: ListTodosParams, { publicOnly }: { readonly publicOnly: boolean }) {
     const { userId, cursor, size, completed, categoryId, startDate, endDate } = params;
-    const anchor = cursor == null ? null : await this.#findPageAnchor(cursor, userId);
-    // 다른 사용자의 할 일 id는 없는 커서와 같게 빈 페이지다
-    if (cursor != null && anchor == null) {
-      return [];
-    }
-
-    const ids = await this.#db
+    const candidates = this.#db
       .select({ id: todo.id })
       .from(todo)
-      .innerJoin(todoCategory, eq(todo.categoryId, todoCategory.id))
+      .innerJoin(todoCategory, eq(todo.categoryId, todoCategory.id));
+
+    // 타인의 커서와 사라진 커서는 기준 행이 없어 빈 페이지가 된다.
+    const page =
+      cursor == null
+        ? candidates
+        : candidates
+            .innerJoin(
+              pageAnchor,
+              and(eq(pageAnchor.id, cursor), eq(pageAnchor.userId, todo.userId)),
+            )
+            .innerJoin(
+              anchorCategory,
+              and(
+                eq(anchorCategory.id, pageAnchor.categoryId),
+                tupleGreaterThan(
+                  [todoCategory.sortOrder, todo.sortOrder, todo.id],
+                  [anchorCategory.sortOrder, pageAnchor.sortOrder, pageAnchor.id],
+                ),
+              ),
+            );
+
+    // 커서와 공개 범위, 본문이 같은 스냅샷을 보게 한다.
+    const pageIds = page
       .where(
         and(
           eq(todo.userId, userId.value),
@@ -324,13 +321,10 @@ export class DrizzleTodoReadRepository implements TodoReadRepositoryPort, TodoPl
           categoryId == null ? undefined : eq(todo.categoryId, categoryId.value),
           publicOnly ? eq(todo.visibility, "PUBLIC") : undefined,
           todoDateCondition(startDate, endDate),
-          anchor == null
-            ? undefined
-            : tupleGreaterThan([todoCategory.sortOrder, todo.sortOrder, todo.id], anchor),
         ),
       )
       .orderBy(asc(todoCategory.sortOrder), asc(todo.sortOrder), asc(todo.id))
       .limit(size + 1);
-    return ids.map((row) => row.id);
+    return { RAW: (table: typeof todo) => inArray(table.id, pageIds) };
   }
 }
