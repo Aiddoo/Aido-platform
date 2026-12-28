@@ -1,3 +1,4 @@
+import { withJobSignal } from "#api/shared/application/job-cancellation";
 import {
   FakePushChannel,
   pushChannelRegistryOf,
@@ -22,6 +23,20 @@ function message(token: string): PushMessage {
 }
 
 describe("SendPushMessagesUseCase", () => {
+  it("전송 준비 중 작업이 취소되면 채널을 호출하지 않는다", async () => {
+    // Given
+    const expo = new FakePushChannel();
+    const useCase = new SendPushMessagesUseCase({ channels: pushChannelRegistryOf(expo) });
+    const signal = AbortSignal.abort();
+
+    // When
+    const result = withJobSignal(signal, () => useCase.execute([message("phone")]));
+
+    // Then
+    await expect(result).rejects.toBe(signal.reason);
+    expect(expo.sentBatches).toEqual([]);
+  });
+
   it("메시지를 토큰의 채널 구현으로 보내고 결과를 입력 순서로 돌려준다", async () => {
     // Given
     const expo = new FakePushChannel();

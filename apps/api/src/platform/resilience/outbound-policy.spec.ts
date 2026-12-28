@@ -1,4 +1,5 @@
 import { defineAlerts } from "#api/shared/application/alerts/define-alerts";
+import { withJobSignal } from "#api/shared/application/job-cancellation";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
 import { recordNestLogs } from "#test/setup/record-nest-logs";
 
@@ -198,6 +199,26 @@ describe("OutboundPolicy — 회로·bulkhead·시도별 timeout", () => {
     // Then
     expect(again).toBe(policy);
     expect(Object.keys(registry.getStates())).toEqual(["vendor"]);
+  });
+
+  it("대기열에서 작업이 취소되면 자리가 나도 외부 요청을 시작하지 않는다", async () => {
+    // Given
+    const { policy } = createPolicy({ name: "queued", bulkhead: { limit: 1, queue: 1 } });
+    const controller = new AbortController();
+    const gate = Promise.withResolvers<void>();
+    const running = policy.execute(() => gate.promise);
+    const send = vi.fn(async () => "sent");
+    const queued = withJobSignal(controller.signal, () => policy.execute(send));
+
+    // When
+    controller.abort();
+    gate.resolve();
+    await running;
+
+    // Then
+    await expect(queued).rejects.toBe(controller.signal.reason);
+    expect(send).not.toHaveBeenCalled();
+    await expect(policy.execute(send)).resolves.toBe("sent");
   });
 
   it("동시 호출과 대기열이 가득 차면 호출하지 않고 bulkhead-full로 거절한다", async () => {

@@ -1,4 +1,5 @@
 import { SECURITY_EVENT } from "#api/modules/identity/users/domain/users.constants";
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
@@ -50,6 +51,7 @@ export class PurgeDeletedAccountsUseCase {
     const outcomes: Record<PurgeOutcome, number> = { purged: 0, skipped: 0, failed: 0 };
     let candidateCount = 0;
     for await (const candidate of this.#purgeCandidates(at)) {
+      currentJobSignal()?.throwIfAborted();
       candidateCount += 1;
       outcomes[await this.#purge(candidate.id, at)] += 1;
     }
@@ -78,6 +80,7 @@ export class PurgeDeletedAccountsUseCase {
     const batchSize = this.#dependencies.batchSize ?? ACCOUNT_PURGE_BATCH_SIZE;
     let afterId: UserId | null = null;
     for (;;) {
+      currentJobSignal()?.throwIfAborted();
       const batch: readonly User[] = await this.#dependencies.userRepository.listPurgeEligible({
         now: at,
         afterId,

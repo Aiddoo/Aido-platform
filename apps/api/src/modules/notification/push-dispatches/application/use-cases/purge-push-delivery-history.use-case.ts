@@ -1,3 +1,4 @@
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { DAY_MS } from "#api/shared/domain/time/time-units";
@@ -79,6 +80,7 @@ export class PurgePushDeliveryHistoryUseCase {
   ): Promise<{ readonly deletedCount: number; readonly completed: boolean }> {
     let deletedCount = 0;
     while (this.#beforeDeadline(command.deadline)) {
+      currentJobSignal()?.throwIfAborted();
       const deleted = await this.#dependencies.history.deleteRateLimitReservations({
         reservedBefore,
         limit: command.batchSize,
@@ -99,6 +101,7 @@ export class PurgePushDeliveryHistoryUseCase {
     let deletedCount = 0;
     let scheduledFrom: Temporal.Instant | null = null;
     while (this.#beforeDeadline(command.deadline)) {
+      currentJobSignal()?.throwIfAborted();
       const batch = await this.#dependencies.history.deleteFinishedDispatches({
         status,
         finishedBefore,

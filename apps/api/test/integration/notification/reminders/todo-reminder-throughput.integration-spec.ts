@@ -32,6 +32,7 @@ import {
 import { JobQueueRegistry } from "#api/platform/jobs/job-queue.registry";
 import { PgBossJobQueueAdapter } from "#api/platform/jobs/pg-boss-job-queue.adapter";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
+import { processTodoReminder } from "#test/doubles/notification/process-todo-reminder";
 import { StubNotificationRecipientLocaleReader } from "#test/doubles/notification/stub-notification-recipient-locale.reader";
 import { StubTodoSeriesOwnerDormancy } from "#test/doubles/notification/stub-todo-series-owner-dormancy";
 import { DateClock } from "#test/doubles/platform/date-clock";
@@ -206,7 +207,7 @@ describe("할 일 리마인더 처리량 (실제 PostgreSQL + pg-boss)", () => {
     const now = new DateClock().now();
     const todoIds = await seedTodos(now.add({ minutes: 10 }));
     for (const todoId of todoIds.slice(0, ALREADY_SENT_COUNT)) {
-      await processor.process(tenMinuteStage(todoId));
+      await processTodoReminder(processor, tenMinuteStage(todoId));
     }
     await jobQueue.enqueueMany(
       TODO_REMINDER_QUEUE,

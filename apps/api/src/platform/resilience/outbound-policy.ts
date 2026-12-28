@@ -21,6 +21,7 @@ import {
 } from "cockatiel";
 
 import type { AlertDefinition } from "#api/shared/application/alerts/define-alerts";
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 
 import { OutboundRejectedError, OutboundTimeoutError } from "./outbound-policy.errors.js";
 
@@ -126,8 +127,12 @@ export class OutboundPolicy {
    * OutboundRejectedError, 시도별 제한 시간이 지나면 OutboundTimeoutError를 던진다. signal은 호출부 취소다.
    */
   async execute<T>(call: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T> {
+    // 대기열을 비우는 호출과 실제로 실행될 작업의 취소 신호는 서로 다를 수 있다.
+    const jobSignal = currentJobSignal();
+    jobSignal?.throwIfAborted();
     try {
       return await this.#admission.execute(({ signal: admitted }) => {
+        jobSignal?.throwIfAborted();
         // cockatiel은 시험 호출이 끝날 때까지 다른 호출을 취소 신호 없이 세워 두므로 먼저 거절한다.
         if (this.#isProbing()) {
           throw new OutboundRejectedError(this.name, "circuit-open");

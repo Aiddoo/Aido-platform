@@ -4,6 +4,7 @@ import {
   NotifyEndingPremiumGrantsUseCase,
   SweepPremiumGrantsUseCase,
 } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
@@ -71,6 +72,7 @@ export class PremiumGrantSweepProcessor implements OnModuleInit {
     ] as const;
     const failures: unknown[] = [];
     for (const { step, useCase } of steps) {
+      currentJobSignal()?.throwIfAborted();
       try {
         await useCase.execute({ now });
       } catch (error) {

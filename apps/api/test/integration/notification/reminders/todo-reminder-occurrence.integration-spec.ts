@@ -62,6 +62,7 @@ import { PgBossJobQueueAdapter } from "#api/platform/jobs/pg-boss-job-queue.adap
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
+import { processTodoReminder } from "#test/doubles/notification/process-todo-reminder";
 import { StubNotificationRecipientLocaleReader } from "#test/doubles/notification/stub-notification-recipient-locale.reader";
 import { StubTodoSeriesOwnerDormancy } from "#test/doubles/notification/stub-todo-series-owner-dormancy";
 import { DateClock } from "#test/doubles/platform/date-clock";
@@ -321,7 +322,7 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
     }
     processingTime = Temporal.Instant.fromEpochMilliseconds(job.startAfter.getTime());
     for (let attempt = 0; attempt < times; attempt++) {
-      await processor.process(todoReminderJobSchema.parse(job.data));
+      await processTodoReminder(processor, todoReminderJobSchema.parse(job.data));
     }
     // 꺼내지 않은 작업은 includeQueued로만 끝낼 수 있다. 끝난 행이 남아 같은 id의 재예약이 무시되는 운영과 같아진다
     await boss.complete(TODO_REMINDER_QUEUE, job.id, null, { includeQueued: true });
@@ -668,8 +669,12 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
       data: { todoId: id, userId, stageLabel: "60min" },
     } as const;
     // When
-    await Promise.all([processor.process(job), processor.process(job), processor.process(job)]);
-    await processor.process(job);
+    await Promise.all([
+      processTodoReminder(processor, job),
+      processTodoReminder(processor, job),
+      processTodoReminder(processor, job),
+    ]);
+    await processTodoReminder(processor, job);
     // Then
     expect(await readSent(id)).toEqual({ sent: ["D0 60min"], dispatches: 1 });
   });
@@ -679,8 +684,8 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
     const id = await seedTodo(0, "10:00");
     const paused = { name: "send-series-paused-notice", data: { todoId: id, userId } } as const;
     // When
-    await processor.process(paused);
-    await processor.process(paused);
+    await processTodoReminder(processor, paused);
+    await processTodoReminder(processor, paused);
     await fireStage(id, "60min");
     // Then
     expect((await readSent(id)).sent).toEqual(["D0 series-paused", "D0 60min"]);

@@ -1,3 +1,4 @@
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 
@@ -48,6 +49,7 @@ export class DeliverEmailUseCase {
       return;
     }
 
+    currentJobSignal()?.throwIfAborted();
     const outcome = await this.#dependencies.sender.send(message);
 
     if (outcome.status === "sent") {

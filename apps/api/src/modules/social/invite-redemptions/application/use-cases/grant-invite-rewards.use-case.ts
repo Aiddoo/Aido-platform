@@ -3,6 +3,7 @@ import { REDEMPTION_STATUS, REWARD_TYPE, type RewardType } from "@aido/api/vocab
 import { sumBy } from "es-toolkit";
 
 import type { InviteConfigPort } from "#api/modules/social/invites/social-invites.public";
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
@@ -92,6 +93,7 @@ export class GrantInviteRewardsUseCase {
     let failedCount = 0;
     // 한 수락의 지급은 보상 종류 수만큼이라 순서대로 적용한다
     for (const grant of grants.filter((candidate) => candidate.isRetryable())) {
+      currentJobSignal()?.throwIfAborted();
       const outcome = await this.#apply(grant, now, command.countsAttempt);
       if (outcome === "applied") {
         appliedCount += 1;

@@ -1,3 +1,4 @@
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -71,6 +72,7 @@ export class DeliverBroadcastGroupUseCase {
         groupKey: firstUserId.value,
         deliveredAt: clock.now(),
       });
+      currentJobSignal()?.throwIfAborted();
       return isFirstDelivery ? notifier.sendBatch(messages) : null;
     });
     if (delivered == null) {

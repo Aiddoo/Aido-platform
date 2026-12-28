@@ -1,5 +1,6 @@
 import { chunk, groupBy } from "es-toolkit";
 
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -60,6 +61,7 @@ export class PublishPushDeliveryOutboxUseCase {
 
     let publishedCount = 0;
     for (const dispatchIds of chunk(input.dispatchIds, PUSH_DELIVERY_JOB_MAX_PUBLICATIONS)) {
+      currentJobSignal()?.throwIfAborted();
       const claimed = await this.#dependencies.unitOfWork.run(() =>
         this.#dependencies.outbox.claimByDispatchIds(
           dispatchIds.map((dispatchId) => PushDispatchId.reconstitute(dispatchId)),
@@ -94,6 +96,7 @@ export class PublishPushDeliveryOutboxUseCase {
     }
     try {
       // 큐의 null(동일 idempotency key)은 이미 발행된 동일 generation으로 성공이다.
+      currentJobSignal()?.throwIfAborted();
       await this.#dependencies.enqueuer.enqueueDeliveries(publications, lane);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

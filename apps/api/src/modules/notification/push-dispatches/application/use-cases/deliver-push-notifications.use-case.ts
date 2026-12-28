@@ -1,3 +1,4 @@
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -51,8 +52,10 @@ export class DeliverPushNotificationsUseCase {
 
     try {
       for (const delivery of claimed.filter((item) => item.deliveryMode === "SINGLE")) {
+        currentJobSignal()?.throwIfAborted();
         await this.#dependencies.deliverSingle.execute(delivery);
       }
+      currentJobSignal()?.throwIfAborted();
       await this.#dependencies.deliverBatch.execute(
         claimed.filter((item) => item.deliveryMode === "BATCH"),
       );

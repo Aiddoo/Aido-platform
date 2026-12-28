@@ -102,6 +102,7 @@ describe("PushDeliveryQueueProcessor — 영속 Push 큐 라우팅", () => {
         name: PUSH_DELIVERY_QUEUE.name,
         data: { name: PushDeliveryJobName.DELIVER_DISPATCHES, data: publications },
         attempt: 3,
+        signal: new AbortController().signal,
       },
     ]);
 
@@ -143,6 +144,7 @@ describe("PushDeliveryQueueProcessor — 영속 Push 큐 라우팅", () => {
         name: PUSH_DELIVERY_QUEUE.name,
         data: { name: PushDeliveryJobName.DELIVER_DISPATCHES, data: publications },
         attempt: 6,
+        signal: new AbortController().signal,
       },
     ]);
 

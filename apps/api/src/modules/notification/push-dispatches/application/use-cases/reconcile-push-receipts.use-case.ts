@@ -1,5 +1,6 @@
 import { countBy, maxBy, uniqBy } from "es-toolkit";
 
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
@@ -68,6 +69,7 @@ export class ReconcilePushReceiptsUseCase {
       providerFailures: [],
     };
     for (const channel of PUSH_CHANNELS) {
+      currentJobSignal()?.throwIfAborted();
       await this.#reconcileChannel(this.#dependencies.channels.forChannel(channel), run);
     }
     this.#dependencies.logger.log({
@@ -88,6 +90,7 @@ export class ReconcilePushReceiptsUseCase {
       }),
     );
     for (;;) {
+      currentJobSignal()?.throwIfAborted();
       const elapsedMs = this.#dependencies.clock.now().since(run.startedAt).total("milliseconds");
       if (elapsedMs >= PUSH_RECEIPT_POLICY.runBudgetMs) {
         return;
@@ -132,6 +135,7 @@ export class ReconcilePushReceiptsUseCase {
     readonly invalidCount: number;
     readonly providerFailures: readonly PushFailureKind[];
   }> {
+    currentJobSignal()?.throwIfAborted();
     const receipts = await channel.readReceipts(ticketIds);
     // 비활성화 실패 시 terminal receipt도 롤백되어 다음 실행에서 다시 처리할 수 있다.
     const { invalidCount, userIds } = await this.#dependencies.unitOfWork.run(async () => {

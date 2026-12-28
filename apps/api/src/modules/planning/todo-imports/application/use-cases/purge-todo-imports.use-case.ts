@@ -1,3 +1,4 @@
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -54,6 +55,7 @@ export class PurgeTodoImportsUseCase {
     const limit = TODO_IMPORT_RETENTION.PURGE_BATCH_SIZE;
     let total = 0;
     for (;;) {
+      currentJobSignal()?.throwIfAborted();
       const deleted = await this.#dependencies.unitOfWork.run(() => deleteBatch(limit));
       total += deleted;
       if (deleted < limit) {

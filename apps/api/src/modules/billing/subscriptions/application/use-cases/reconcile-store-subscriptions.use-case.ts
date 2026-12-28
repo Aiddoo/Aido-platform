@@ -5,6 +5,7 @@ import type {
   ProjectPremiumAccessUseCase,
 } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
 import type { UserMutationLockPort } from "#api/modules/identity/users/identity-users.public";
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { compareTemporal } from "#api/shared/domain/model/value-object";
@@ -69,6 +70,7 @@ export class ReconcileStoreSubscriptionsUseCase {
     const beforeReadById = new Map(
       candidates.map((candidate) => [candidate.id.value, chainStateOf(candidate)]),
     );
+    currentJobSignal()?.throwIfAborted();
     const states = await statusReader.read(
       candidates.map((candidate) => candidate.storeSubscriptionId),
     );
@@ -77,6 +79,7 @@ export class ReconcileStoreSubscriptionsUseCase {
     }
     const stateByChain = new Map(states.map((state) => [state.storeSubscriptionId, state]));
 
+    currentJobSignal()?.throwIfAborted();
     const corrections = await this.#dependencies.unitOfWork.run(async () => {
       if (!(await this.#dependencies.userLock.lockById(userId))) {
         return [];

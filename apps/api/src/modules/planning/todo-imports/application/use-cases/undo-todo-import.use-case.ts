@@ -1,5 +1,6 @@
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 import type { RemoveTodosUseCase } from "#api/modules/planning/todos/planning-todos.public";
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
@@ -74,6 +75,7 @@ export class UndoTodoImportUseCase {
     let afterTodoId = command.afterTodoId == null ? null : TodoId.reconstitute(command.afterTodoId);
     let processedCount = 0;
     for (;;) {
+      currentJobSignal()?.throwIfAborted();
       const progress: UndoProgress = { ...round, afterTodoId, processedCount };
       const result = await unitOfWork.run(() => this.#runBatch(found.userId, progress), {
         statementTimeoutMs: BATCH_STATEMENT_TIMEOUT_MS,

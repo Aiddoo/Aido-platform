@@ -1,3 +1,4 @@
+import { withJobSignal } from "#api/shared/application/job-cancellation";
 import { InMemorySweepCursor } from "#test/doubles/notification/in-memory-sweep-cursor";
 import { RecordingNotificationPublisher } from "#test/doubles/notification/recording-notification-publisher";
 import {
@@ -33,11 +34,13 @@ const translator = await createTestMessageTranslator();
 
 // 시간대 묶음마다 받은 컨텍스트를 남긴다. failures에 넣은 오류는 그 순서대로 한 번씩 던진다
 class RecordingDueReminders {
+  onDispatch?: () => void;
   readonly contexts: TimezoneContext[] = [];
   readonly failures: Error[] = [];
 
   async execute(context: TimezoneContext): Promise<void> {
     this.contexts.push(context);
+    this.onDispatch?.();
     const failure = this.failures.shift();
     if (failure != null) {
       throw failure;
@@ -187,6 +190,23 @@ const localTimes = (contexts: readonly TimezoneContext[]) =>
 
 describe("타임존 리마인더 — 매분 sweep·시각 변경 따라잡기·지연 소셜 다이제스트", () => {
   describe("SweepTimezoneRemindersUseCase", () => {
+    it("시간대 처리 도중 취소되면 잠금은 풀고 완료 커서는 옮기지 않는다", async () => {
+      // Given
+      const { orchestrator, dueReminders, sweepCursor, exclusiveRunner } =
+        createHarness("2024-01-16T23:00:00Z");
+      const controller = new AbortController();
+      const reason = new Error("cancelled");
+      dueReminders.onDispatch = () => controller.abort(reason);
+
+      // When
+      const result = withJobSignal(controller.signal, () => orchestrator.execute());
+
+      // Then
+      await expect(result).rejects.toBe(reason);
+      expect(sweepCursor.marked).toEqual([]);
+      expect(exclusiveRunner.heldKeys.size).toBe(0);
+    });
+
     it("활성 시간대를 조회해 그 현지 시각으로 보내기를 부른다", async () => {
       // Given
       // KST 08:00 (화요일)

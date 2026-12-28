@@ -1,5 +1,6 @@
 import { uniqBy } from "es-toolkit";
 
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
@@ -63,6 +64,7 @@ export class ProcessRetentionStagesUseCase {
     const dueAt = this.#now();
     let after: RetentionStageCursorReadModel | undefined;
     for (let batch = 0; batch < RETENTION_STAGE_SWEEP.MAX_BATCHES_PER_RUN; batch++) {
+      currentJobSignal()?.throwIfAborted();
       const candidates = await this.#dependencies.repository.listDueStages({
         dueAt,
         ...(after != null && { after }),
@@ -74,6 +76,7 @@ export class ProcessRetentionStagesUseCase {
         ),
       );
       for (const candidate of candidates) {
+        currentJobSignal()?.throwIfAborted();
         const assignment = assignments.get(candidate.assignmentId);
         if (assignment != null) {
           await this.#processSafely(candidate, assignment);

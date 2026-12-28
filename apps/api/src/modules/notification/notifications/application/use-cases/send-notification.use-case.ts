@@ -1,3 +1,4 @@
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import { type AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -38,6 +39,7 @@ export class SendNotificationUseCase {
   }
 
   async execute(data: CreateNotificationData): Promise<InboxNotificationReadModel | null> {
+    currentJobSignal()?.throwIfAborted();
     try {
       return await this.#dependencies.unitOfWork.run(async () => {
         const notification = await this.#dependencies.notificationRepository.createNotification(

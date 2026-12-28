@@ -1,6 +1,7 @@
 import type { TodoImportStatus } from "@aido/api/vocabulary";
 import { match } from "ts-pattern";
 
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
@@ -69,6 +70,7 @@ export class ReconcileTodoImportsUseCase {
     });
     const outcomes: StalledOutcome[] = [];
     for (const candidate of stalled) {
+      currentJobSignal()?.throwIfAborted();
       outcomes.push(await this.#recover(candidate, stalledBefore));
     }
     const abandonedCount = await this.#abandonStalledUploads(
@@ -145,6 +147,7 @@ export class ReconcileTodoImportsUseCase {
     });
     let abandonedCount = 0;
     for (const candidate of uploads) {
+      currentJobSignal()?.throwIfAborted();
       const isAbandoned = await unitOfWork.run(async () => {
         await mutationLock.acquire([TodoImportLockKeys.userImports(candidate.userId)]);
         const todoImport = await todoImportRepository.findById(candidate.id);

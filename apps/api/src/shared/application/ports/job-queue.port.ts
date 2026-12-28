@@ -5,6 +5,8 @@ export interface JobEnvelope<T extends object = object> {
   readonly name: string;
   readonly data: Readonly<T>;
   readonly attempt: number;
+  // 실행마다 새로 받는 신호다. 큐에 저장하는 payload에는 넣지 않는다.
+  readonly signal: AbortSignal;
 }
 
 export interface JobRetryPolicy {

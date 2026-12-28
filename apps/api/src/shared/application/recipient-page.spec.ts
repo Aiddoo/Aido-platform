@@ -1,3 +1,4 @@
+import { withJobSignal } from "./job-cancellation.js";
 import { readRecipientPages, sendRecipientPages } from "./recipient-page.js";
 
 describe("readRecipientPages", () => {
@@ -20,6 +21,47 @@ describe("readRecipientPages", () => {
 });
 
 describe("sendRecipientPages — 묶음 발송", () => {
+  it("페이지를 읽는 동안 작업이 취소되면 해당 묶음을 발송하지 않는다", async () => {
+    // Given
+    const controller = new AbortController();
+    const reason = new Error("cancelled");
+    const pages = readRecipientPages(
+      async () => {
+        controller.abort(reason);
+        return ["one"];
+      },
+      (userId) => userId,
+    );
+    const send = vi.fn().mockResolvedValue(1);
+
+    // When
+    const result = withJobSignal(controller.signal, () => sendRecipientPages(pages, send));
+
+    // Then
+    await expect(result).rejects.toBe(reason);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("한 묶음을 보낸 직후 취소되면 다음 페이지를 요청하지 않는다", async () => {
+    // Given
+    const controller = new AbortController();
+    const reason = new Error("cancelled");
+    const read = vi.fn(async () => ["one"]);
+    const pages = readRecipientPages(read, (userId) => userId, 1);
+
+    // When
+    const result = withJobSignal(controller.signal, () =>
+      sendRecipientPages(pages, async () => {
+        controller.abort(reason);
+        return 1;
+      }),
+    );
+
+    // Then
+    await expect(result).rejects.toBe(reason);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
   it("앞 묶음을 다 보낸 뒤 다음 묶음을 읽고 보낸 수를 더한다", async () => {
     // Given
     const steps: string[] = [];

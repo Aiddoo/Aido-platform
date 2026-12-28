@@ -3,6 +3,7 @@ import type { PushDispatchSkipReason } from "@aido/api/vocabulary";
 import { PushDeliveryJobId } from "#api/modules/notification/push-dispatches/domain/push-delivery-job-id.vo";
 import { PushTicketId } from "#api/modules/notification/push-dispatches/domain/push-ticket-id.vo";
 // Provider accept와 DB finalize 사이에는 외부 트랜잭션 경계가 있어 전달 보장은 at-least-once다. 재시도 때 stale worker가 상태를 덮어쓰지 않도록 모든 상태 변경이 claimed fence와 UOW를 거치는지 고정한다
+import { withJobSignal } from "#api/shared/application/job-cancellation";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { StubMarketingPushOptOutToken } from "#test/doubles/notification/stub-marketing-push-opt-out-token";
@@ -462,6 +463,33 @@ function createDeliverPushNotificationsUseCase() {
 }
 
 describe("DeliverPushNotificationsUseCase — 저장된 Push 발송 처리", () => {
+  it("claim 도중 취소되면 발송하지 않고 기존 fence로 lease를 반납한다", async () => {
+    // Given
+    const fixture = createDeliverPushNotificationsUseCase();
+    const claimed = createClaimedDelivery({
+      dispatchId: 11,
+      deliveryMode: "SINGLE",
+      userId: "single-user",
+    });
+    fixture.lifecycle.claimed = [claimed];
+    const controller = new AbortController();
+
+    // When
+    const result = withJobSignal(controller.signal, () =>
+      fixture.useCase.execute(createExecutionInput([claimed])),
+    );
+    controller.abort(new Error("cancelled"));
+
+    // Then
+    await expect(result).rejects.toBe(controller.signal.reason);
+    expect(fixture.delivery.deliverSingleInputs).toEqual([]);
+    expect(fixture.lifecycle.operations).toEqual(["claim", "release"]);
+    expect(fixture.lifecycle.released).toEqual([
+      [{ fence: claimed.fence, error: "cancelled", reopenOutbox: false, availableAt: NOW }],
+    ]);
+    fixture.expectPersistenceInsideUnitOfWork();
+  });
+
   it("claim 결과가 없으면 delivery나 불필요한 finalize를 수행하지 않는다", async () => {
     // Given
     const {
