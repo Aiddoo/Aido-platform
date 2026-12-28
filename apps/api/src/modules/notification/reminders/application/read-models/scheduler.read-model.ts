@@ -81,9 +81,10 @@ export interface WeeklyAchievementRecipientReadModel {
   readonly lastSeenAppVersion: string | null;
 }
 
-export interface UserTodoCountReadModel {
+export interface WeeklyTodoDaysReadModel {
   readonly userId: string;
-  readonly count: number;
+  readonly totalTodos: number;
+  readonly completedTodos: number;
 }
 
 interface FollowRelationUser {

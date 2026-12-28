@@ -3,7 +3,7 @@ import {
   type WeeklyStatsParams,
 } from "#api/modules/notification/reminders/application/ports/weekly-achievement-stats.reader.port";
 import type {
-  UserTodoCountReadModel,
+  WeeklyTodoDaysReadModel,
   WeeklyAchievementRecipientReadModel,
 } from "#api/modules/notification/reminders/application/read-models/scheduler.read-model";
 import type { RecipientPage } from "#api/shared/application/recipient-page";
@@ -51,25 +51,34 @@ export class InMemoryWeeklyAchievementStatsReader extends WeeklyAchievementStats
     return id;
   }
 
-  async groupTotalTodosByUser(
+  async groupTodoDaysByUser(
     params: WeeklyStatsParams,
     page: RecipientPage,
-  ): Promise<UserTodoCountReadModel[]> {
-    return recipientPageOf(
-      this.#countTodoDaysByUser(params, () => true),
-      page,
-      ({ userId }) => userId,
-    );
-  }
-
-  async groupCompletedTodosByUser(
-    params: WeeklyStatsParams,
-    userIds: readonly UserId[],
-  ): Promise<UserTodoCountReadModel[]> {
-    const askedUserIds = new Set(userIds.map(({ value }) => value));
-    return this.#countTodoDaysByUser(params, (todo) => todo.completed).filter(({ userId }) =>
-      askedUserIds.has(userId),
-    );
+  ): Promise<WeeklyTodoDaysReadModel[]> {
+    const firstDay = dayNumberOf(params.periodStart);
+    const lastDay = dayNumberOf(params.periodEnd) - 1;
+    const totals: WeeklyTodoDaysReadModel[] = [];
+    for (const user of this.#users.values()) {
+      if (!params.timezones.includes(user.timezone)) {
+        continue;
+      }
+      let totalTodos = 0;
+      let completedTodos = 0;
+      for (const todo of user.todos) {
+        const days = Math.max(
+          0,
+          Math.min(todo.lastDay, lastDay) - Math.max(todo.firstDay, firstDay) + 1,
+        );
+        totalTodos += days;
+        if (todo.completed) {
+          completedTodos += days;
+        }
+      }
+      if (totalTodos > 0) {
+        totals.push({ userId: user.userId, totalTodos, completedTodos });
+      }
+    }
+    return recipientPageOf(totals, page, ({ userId }) => userId);
   }
 
   async listFreeRecipients(
@@ -80,31 +89,6 @@ export class InMemoryWeeklyAchievementStatsReader extends WeeklyAchievementStats
       return user?.isFree === true
         ? [{ userId: user.userId, lastSeenAppVersion: user.lastSeenAppVersion }]
         : [];
-    });
-  }
-
-  #countTodoDaysByUser(
-    params: WeeklyStatsParams,
-    include: (todo: StoredTodo) => boolean,
-  ): UserTodoCountReadModel[] {
-    const firstDay = dayNumberOf(params.periodStart);
-    const lastDay = dayNumberOf(params.periodEnd) - 1;
-    return [...this.#users.values()].flatMap((user) => {
-      if (!params.timezones.includes(user.timezone)) {
-        return [];
-      }
-      const overlapping = user.todos.filter(
-        (todo) => include(todo) && todo.firstDay <= lastDay && todo.lastDay >= firstDay,
-      );
-      if (overlapping.length === 0) {
-        return [];
-      }
-      const count = overlapping.reduce(
-        (sum, todo) =>
-          sum + Math.min(todo.lastDay, lastDay) - Math.max(todo.firstDay, firstDay) + 1,
-        0,
-      );
-      return [{ userId: user.userId, count }];
     });
   }
 }

@@ -15,13 +15,10 @@ import type { TimezoneContext } from "../../domain/local-clock.domain-service.js
 import { previousIsoWeekOf } from "../../domain/reminder-day.domain-service.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
-import type {
-  WeeklyAchievementStatsReaderPort,
-  WeeklyStatsParams,
-} from "../ports/weekly-achievement-stats.reader.port.js";
+import type { WeeklyAchievementStatsReaderPort } from "../ports/weekly-achievement-stats.reader.port.js";
 import type { WeeklyAchievementWriterPort } from "../ports/weekly-achievement-writer.port.js";
 import type {
-  UserTodoCountReadModel,
+  WeeklyTodoDaysReadModel,
   WeeklyAchievementRecipientReadModel,
 } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
@@ -31,18 +28,9 @@ interface AchievementWeek {
   readonly isoWeek: number;
 }
 
-interface WeeklyAchievementTally {
-  readonly userId: string;
-  readonly totalTodos: number;
-  readonly completedTodos: number;
-}
-
 interface WeeklyAchievementStrategyDependencies {
   readonly translator: Pick<MessageTranslatorPort, "translate">;
-  readonly reader: Pick<
-    WeeklyAchievementStatsReaderPort,
-    "listFreeRecipients" | "groupCompletedTodosByUser" | "groupTotalTodosByUser"
-  >;
+  readonly reader: WeeklyAchievementStatsReaderPort;
   readonly preferenceReader: Pick<SchedulerPreferenceReaderPort, "getUserLocales">;
   readonly notificationPublisher: Pick<PublishNotificationBatchUseCase, "execute">;
   readonly notificationHistoryReader: Pick<
@@ -70,12 +58,21 @@ export class SendWeeklyAchievementUseCase implements TimezoneReminderStrategyPor
 
     let recordCount = 0;
     let sent = 0;
-    // A. DB 집계 (모든 유저, pushEnabled 무관)
-    for await (const totals of readRecipientPages(
-      (page) => this.#dependencies.reader.groupTotalTodosByUser(params, page),
+    for await (const records of readRecipientPages(
+      (page) => this.#dependencies.reader.groupTodoDaysByUser(params, page),
       ({ userId }) => userId,
     )) {
-      const records = await this.#recordWeeklyAchievements(totals, { params, week, today });
+      // 푸시를 받지 않는 사용자도 주간 달성 기록은 남긴다.
+      await this.#dependencies.weeklyAchievementWriter.execute({
+        records: records.map(({ userId, totalTodos, completedTodos }) => ({
+          userId: UserId.reconstitute(userId),
+          year: week.isoYear,
+          week: week.isoWeek,
+          totalTodos,
+          completedTodos,
+          achievedAt: today,
+        })),
+      });
       recordCount += records.length;
       sent += await this.#sendPage(records, { week, today });
     }
@@ -91,18 +88,17 @@ export class SendWeeklyAchievementUseCase implements TimezoneReminderStrategyPor
   }
 
   async #sendPage(
-    records: readonly WeeklyAchievementTally[],
+    records: readonly WeeklyTodoDaysReadModel[],
     { week, today }: { readonly week: AchievementWeek; readonly today: Temporal.PlainDate },
   ): Promise<number> {
-    // C. 알림 발송 (completed > 0 + dedup)
-    const completedUserIds = records.filter((r) => r.completedTodos > 0).map((r) => r.userId);
+    const completedUserIds = records
+      .filter(({ completedTodos }) => completedTodos > 0)
+      .map(({ userId }) => UserId.reconstitute(userId));
 
     if (completedUserIds.length === 0) {
       return 0;
     }
-    const freeRecipients = await this.#dependencies.reader.listFreeRecipients(
-      completedUserIds.map((userId) => UserId.reconstitute(userId)),
-    );
+    const freeRecipients = await this.#dependencies.reader.listFreeRecipients(completedUserIds);
     if (freeRecipients.length === 0) {
       return 0;
     }
@@ -124,25 +120,25 @@ export class SendWeeklyAchievementUseCase implements TimezoneReminderStrategyPor
 
     const [localeOf, newCatBadgeUserIds] = await Promise.all([
       this.#dependencies.preferenceReader.getUserLocales(
-        finalRecords.map((r) => UserId.reconstitute(r.userId)),
+        finalRecords.map((record) => UserId.reconstitute(record.userId)),
       ),
       this.#listNewCatBadgeUserIds(recipients, week),
     ]);
-    const notifications = finalRecords.map((r) => {
+    const notifications = finalRecords.map((record) => {
       const message = createWeeklyAchievementNotificationMessage({
         translator: this.#dependencies.translator,
-        completedCount: r.completedTodos,
-        totalCount: r.totalTodos,
-        hasNewCatBadge: newCatBadgeUserIds.has(r.userId),
-        locale: localeOf(r.userId),
+        completedCount: record.completedTodos,
+        totalCount: record.totalTodos,
+        hasNewCatBadge: newCatBadgeUserIds.has(record.userId),
+        locale: localeOf(record.userId),
         variantContext: {
           campaignKey: SCHEDULER_CAMPAIGN_KEY.WEEKLY_ACHIEVEMENT,
-          recipientId: r.userId,
+          recipientId: record.userId,
           occurrenceKey: today.toString(),
         },
       });
       return {
-        userId: r.userId,
+        userId: record.userId,
         type: "WEEKLY_ACHIEVEMENT" as const,
         purpose: "SCHEDULED_SERVICE" as const,
         campaignKey: SCHEDULER_CAMPAIGN_KEY.WEEKLY_ACHIEVEMENT,
@@ -175,39 +171,5 @@ export class SendWeeklyAchievementUseCase implements TimezoneReminderStrategyPor
       year: isoYear,
       week: isoWeek,
     });
-  }
-
-  async #recordWeeklyAchievements(
-    totals: readonly UserTodoCountReadModel[],
-    {
-      params,
-      week,
-      today,
-    }: {
-      readonly params: WeeklyStatsParams;
-      readonly week: AchievementWeek;
-      readonly today: Temporal.PlainDate;
-    },
-  ): Promise<WeeklyAchievementTally[]> {
-    const completedByUser = await this.#dependencies.reader.groupCompletedTodosByUser(
-      params,
-      totals.map(({ userId }) => UserId.reconstitute(userId)),
-    );
-    const completedMap = new Map(completedByUser.map((g) => [g.userId, g.count]));
-
-    const records = totals.map((g) => ({
-      userId: g.userId,
-      year: week.isoYear,
-      week: week.isoWeek,
-      totalTodos: g.count,
-      completedTodos: completedMap.get(g.userId) ?? 0,
-      achievedAt: today,
-    }));
-
-    // B. 기록 저장 (모든 유저 — pushEnabled/dedup 무관)
-    await this.#dependencies.weeklyAchievementWriter.execute({
-      records: records.map((record) => ({ ...record, userId: UserId.reconstitute(record.userId) })),
-    });
-    return records;
   }
 }

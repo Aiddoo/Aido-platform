@@ -16,7 +16,7 @@ import type {
   WeeklyStatsParams,
 } from "../../application/ports/weekly-achievement-stats.reader.port.js";
 import type {
-  UserTodoCountReadModel,
+  WeeklyTodoDaysReadModel,
   WeeklyAchievementRecipientReadModel,
 } from "../../application/read-models/scheduler.read-model.js";
 import { afterRecipient, userInTimezones } from "./scheduler.query-fragment.js";
@@ -31,47 +31,18 @@ export class DrizzleWeeklyAchievementStatsReader implements WeeklyAchievementSta
     this.#clock = clock;
   }
 
-  groupTotalTodosByUser(
+  groupTodoDaysByUser(
     params: WeeklyStatsParams,
     page: RecipientPage,
-  ): Promise<UserTodoCountReadModel[]> {
+  ): Promise<WeeklyTodoDaysReadModel[]> {
     const { timezones, periodStart, periodEnd } = params;
     const days = todoDaysInPeriodByUser({
       periodStart,
       periodEnd,
-      completedOnly: false,
       ownerCondition: (userId) =>
         and(afterRecipient(userId, page), userInTimezones(userId, timezones)),
     });
-    return this.#db
-      .select({ userId: days.userId, count: days.count })
-      .from(days)
-      .orderBy(asc(days.userId))
-      .limit(page.limit);
-  }
-
-  async groupCompletedTodosByUser(
-    params: WeeklyStatsParams,
-    userIds: readonly UserId[],
-  ): Promise<UserTodoCountReadModel[]> {
-    if (userIds.length === 0) {
-      return [];
-    }
-    const { timezones, periodStart, periodEnd } = params;
-    const days = todoDaysInPeriodByUser({
-      periodStart,
-      periodEnd,
-      completedOnly: true,
-      ownerCondition: (userId) =>
-        and(
-          inArray(
-            userId,
-            userIds.map(({ value }) => value),
-          ),
-          userInTimezones(userId, timezones),
-        ),
-    });
-    return this.#db.select({ userId: days.userId, count: days.count }).from(days);
+    return this.#db.select().from(days).orderBy(asc(days.userId)).limit(page.limit);
   }
 
   async listFreeRecipients(

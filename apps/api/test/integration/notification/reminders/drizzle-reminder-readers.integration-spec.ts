@@ -773,7 +773,7 @@ describe("리마인더 Drizzle reader 주간 달성 집계·설정 조회 (실�
       {
         name: "주간 달성 집계",
         read: async ({ weeklyAchievementStats }, page) =>
-          (await weeklyAchievementStats.groupTotalTodosByUser(period, page)).map(
+          (await weeklyAchievementStats.groupTodoDaysByUser(period, page)).map(
             ({ userId }) => userId,
           ),
       },

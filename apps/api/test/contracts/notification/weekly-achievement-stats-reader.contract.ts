@@ -32,18 +32,7 @@ const PERIOD = {
 // 집계 결과는 순서를 약속하지 않아(GROUP BY) 사용자 ID 순으로 맞춰 비교한다
 async function countsFor(reader: WeeklyAchievementStatsReaderPort, timezone: string) {
   const params = { timezones: [timezone], ...PERIOD };
-  const total = await reader.groupTotalTodosByUser(params, { afterUserId: null, limit: 100 });
-  const completed = await reader.groupCompletedTodosByUser(
-    params,
-    total.map(({ userId }) => UserId.reconstitute(userId)),
-  );
-  const byUserId = (rows: readonly { userId: string; count: number }[]) =>
-    new Map(
-      rows
-        .toSorted((left, right) => left.userId.localeCompare(right.userId))
-        .map((row) => [row.userId, row.count]),
-    );
-  return { total: byUserId(total), completed: byUserId(completed) };
+  return reader.groupTodoDaysByUser(params, { afterUserId: null, limit: 100 });
 }
 
 export function describeWeeklyAchievementStatsReaderContract(
@@ -105,8 +94,9 @@ export function describeWeeklyAchievementStatsReaderContract(
       const counts = await countsFor(subject.reader, SEOUL);
 
       // Then
-      expect(counts.total.get(userId) ?? 0).toBe(days);
-      expect(counts.completed.get(userId) ?? 0).toBe(days);
+      expect(counts).toEqual(
+        days === 0 ? [] : [{ userId, totalTodos: days, completedTodos: days }],
+      );
     });
 
     it("한 사용자의 할 일들을 날마다 더하고 완료는 완료한 할 일의 날만 더한다", async () => {
@@ -126,8 +116,7 @@ export function describeWeeklyAchievementStatsReaderContract(
       const counts = await countsFor(subject.reader, SEOUL);
 
       // Then
-      expect(counts.total.get(userId)).toBe(2 + 3 + 2 + 1);
-      expect(counts.completed.get(userId)).toBe(2 + 3);
+      expect(counts).toEqual([{ userId, totalTodos: 2 + 3 + 2 + 1, completedTodos: 2 + 3 }]);
     });
 
     it("서울과 로스앤젤레스 사용자는 각자의 시간대 집계에만 들어가고 같은 날짜 규칙을 쓴다", async () => {
@@ -147,13 +136,11 @@ export function describeWeeklyAchievementStatsReaderContract(
       const losAngeles = await countsFor(subject.reader, LOS_ANGELES);
 
       // Then
-      expect([...seoul.total]).toEqual([[seoulUserId, 1]]);
-      expect([...seoul.completed]).toEqual([]);
-      expect([...losAngeles.total]).toEqual([[laUserId, 1]]);
-      expect([...losAngeles.completed]).toEqual([[laUserId, 1]]);
+      expect(seoul).toEqual([{ userId: seoulUserId, totalTodos: 1, completedTodos: 0 }]);
+      expect(losAngeles).toEqual([{ userId: laUserId, totalTodos: 1, completedTodos: 1 }]);
     });
 
-    it("집계는 사용자 ID 순으로 나눠 읽고 완료 집계는 물어본 사용자만 준다", async () => {
+    it("사용자 ID 순으로 나눠 읽어도 전체와 완료 일수가 같은 사용자에게 속한다", async () => {
       // Given
       const subject = await createSubject();
       const seeds = Array.from({ length: 3 }, () => ({
@@ -168,24 +155,18 @@ export function describeWeeklyAchievementStatsReaderContract(
       const [first = "", second = "", third = ""] = userIds.toSorted();
 
       // When
-      const firstPage = await subject.reader.groupTotalTodosByUser(params, {
+      const firstPage = await subject.reader.groupTodoDaysByUser(params, {
         afterUserId: null,
         limit: 2,
       });
-      const lastPage = await subject.reader.groupTotalTodosByUser(params, {
+      const lastPage = await subject.reader.groupTodoDaysByUser(params, {
         afterUserId: UserId.reconstitute(second),
         limit: 2,
       });
-      const completed = await subject.reader.groupCompletedTodosByUser(params, [
-        UserId.reconstitute(third),
-      ]);
-      const none = await subject.reader.groupCompletedTodosByUser(params, []);
 
       // Then
       expect(firstPage.map(({ userId }) => userId)).toEqual([first, second]);
-      expect(lastPage.map(({ userId }) => userId)).toEqual([third]);
-      expect(completed).toEqual([{ userId: third, count: 1 }]);
-      expect(none).toEqual([]);
+      expect(lastPage).toEqual([{ userId: third, totalTodos: 1, completedTodos: 1 }]);
     });
 
     it("주간 달성 푸시 대상은 물어본 사용자 중 무료 사용자뿐이고 마지막으로 쓴 앱 버전을 함께 준다", async () => {

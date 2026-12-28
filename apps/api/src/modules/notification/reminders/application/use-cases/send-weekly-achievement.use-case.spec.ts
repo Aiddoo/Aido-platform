@@ -246,7 +246,7 @@ type WeeklyAchievementStrategyDependencies = ConstructorParameters<
   typeof SendWeeklyAchievementUseCase
 >[0];
 type WeeklyStatsQuery = Parameters<
-  WeeklyAchievementStrategyDependencies["reader"]["groupTotalTodosByUser"]
+  WeeklyAchievementStrategyDependencies["reader"]["groupTodoDaysByUser"]
 >[0];
 type WeeklyAchievementRecords = Parameters<
   WeeklyAchievementStrategyDependencies["weeklyAchievementWriter"]["execute"]
@@ -259,17 +259,16 @@ describe.each(SUPPORTED_LOCALES)("%s 주간 성취 문구의 기간", (locale) =
   it("월요일 실제 전략의 이전 주 집계를 이번 주 성과로 안내하지 않는다", async () => {
     // Given
     const userId = "synthetic-notification-user";
-    const totalQueries: WeeklyStatsQuery[] = [];
+    const statsQueries: WeeklyStatsQuery[] = [];
     const writtenRecords: WeeklyAchievementRecords[] = [];
     const publishedBatches: PublishedBatch[] = [];
     const dependencies: WeeklyAchievementStrategyDependencies = {
       translator,
       reader: {
-        groupTotalTodosByUser: async (query) => {
-          totalQueries.push(query);
-          return [{ userId, count: 8 }];
+        groupTodoDaysByUser: async (query) => {
+          statsQueries.push(query);
+          return [{ userId, totalTodos: 8, completedTodos: 3 }];
         },
-        groupCompletedTodosByUser: async () => [{ userId, count: 3 }],
         listFreeRecipients: async () => [{ userId, lastSeenAppVersion: null }],
       },
       preferenceReader: { getUserLocales: async () => () => locale },
@@ -300,7 +299,7 @@ describe.each(SUPPORTED_LOCALES)("%s 주간 성취 문구의 기간", (locale) =
     };
     // When
     await strategy.execute(context);
-    const params = totalQueries[0];
+    const params = statsQueries[0];
     const record = writtenRecords[0]?.[0];
     const message = publishedBatches[0]?.[0];
 
