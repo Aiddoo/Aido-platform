@@ -122,8 +122,12 @@ export interface EnqueueManyJob<TPayload extends object> {
 
 interface QueueHealth {
   readonly waiting: number;
+  readonly ready: number;
+  readonly deferred: number;
+  readonly blocked: number;
   readonly active: number;
   readonly failed: number;
+  // 예약 대기는 빼고, 실행 가능한 가장 오래된 작업이 기다린 시간이다. 집계 전에는 null이다.
   readonly oldestAgeSeconds: number | null;
 }
 
@@ -131,6 +135,12 @@ export interface JobQueueHealth {
   readonly backend: string;
   readonly degraded: boolean;
   readonly reason?: string;
+  readonly pool: {
+    readonly max: number;
+    readonly totalCount: number;
+    readonly idleCount: number;
+    readonly waitingCount: number;
+  } | null;
   readonly queues: Readonly<Record<string, QueueHealth>>;
 }
 

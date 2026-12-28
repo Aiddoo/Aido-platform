@@ -124,19 +124,31 @@ export class InMemoryJobQueue extends JobQueuePort {
   }
 
   async health(): Promise<JobQueueHealth> {
+    const now = Temporal.Now.instant();
     return {
       backend: "postgres",
       degraded: false,
+      pool: null,
       queues: Object.fromEntries(
-        [...this.#queueNames].map((name) => [
-          name,
-          {
-            waiting: this.jobs.filter((job) => job.queue === name).length,
-            active: 0,
-            failed: 0,
-            oldestAgeSeconds: null,
-          },
-        ]),
+        [...this.#queueNames].map((name) => {
+          const jobs = this.jobs.filter((job) => job.queue === name);
+          const deferred = jobs.filter(
+            ({ options }) =>
+              options.startAfter != null && Temporal.Instant.compare(options.startAfter, now) > 0,
+          ).length;
+          return [
+            name,
+            {
+              waiting: jobs.length,
+              ready: jobs.length - deferred,
+              deferred,
+              blocked: 0,
+              active: 0,
+              failed: 0,
+              oldestAgeSeconds: null,
+            },
+          ];
+        }),
       ),
     };
   }

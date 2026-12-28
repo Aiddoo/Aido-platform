@@ -9,8 +9,17 @@ import { JobQueueHealthIndicator } from "./job-queue.health.js";
 const HEALTHY: JobQueueHealth = {
   backend: "postgres",
   degraded: false,
+  pool: null,
   queues: {
-    "ai-report-generation.v1": { waiting: 2, active: 1, failed: 0, oldestAgeSeconds: null },
+    "ai-report-generation.v1": {
+      waiting: 2,
+      ready: 1,
+      deferred: 1,
+      blocked: 0,
+      active: 1,
+      failed: 0,
+      oldestAgeSeconds: null,
+    },
   },
 };
 
@@ -43,6 +52,7 @@ describe("JobQueueHealthIndicator — 작업 큐 상태 확인", () => {
       backend: "postgres",
       degraded: true,
       reason: "job_runtime_unavailable",
+      pool: null,
       queues: {},
     }));
 

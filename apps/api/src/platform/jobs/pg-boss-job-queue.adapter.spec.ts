@@ -202,7 +202,10 @@ class FakePgBossClient implements PgBossClient {
   }
 
   getDb(): Db {
-    return { executeSql: async () => ({ rows: [] }) };
+    return {
+      executeSql: async () => ({ rows: [] }),
+      poolCounts: () => ({ max: 3, total: 3, idle: 0, waiting: 2 }),
+    };
   }
 }
 
@@ -598,10 +601,40 @@ describe("PgBossJobQueueAdapter — PostgreSQL 영속 큐", () => {
     expect(registry.queueNames()).toEqual(expect.arrayContaining([QUEUE, DEAD_LETTER_QUEUE]));
   });
 
-  it("정의로 쓴 큐와 그 DLQ의 상태를 공통 health 모델로 정규화한다", async () => {
+  it("등록한 큐가 없으면 상태 조회만으로 지연 시작하는 풀을 열지 않는다", async () => {
+    // Given
+    const unopened = new LazyPgBossClient(() => {
+      throw new Error("작업이 없는 서버에서 풀을 열었다");
+    });
+    const emptyQueue = new PgBossJobQueueAdapter(
+      unopened,
+      { tx: createFakeDatabase().database },
+      registry,
+      { shutdownTimeoutMs: 90_000, workerEnabled: false },
+    );
+
+    // When
+    const health = await emptyQueue.health();
+
+    // Then
+    expect(health).toEqual({ backend: "postgres", degraded: false, pool: null, queues: {} });
+  });
+
+  it("예약과 선행 작업 대기는 전체에만 포함하고 실행 가능한 작업의 대기 시간과 풀 대기를 구분한다", async () => {
     // Given
     registry.register(DOCUMENT_QUEUE);
-    boss.queues = [{ name: QUEUE, queuedCount: 3, activeCount: 1, failedCount: 2 }];
+    boss.queues = [
+      {
+        name: QUEUE,
+        queuedCount: 8,
+        readyCount: 2,
+        deferredCount: 5,
+        blockedCount: 1,
+        readyOldestSeconds: 17,
+        activeCount: 1,
+        failedCount: 2,
+      },
+    ];
 
     // When
     const health = await jobQueue.health();
@@ -610,9 +643,26 @@ describe("PgBossJobQueueAdapter — PostgreSQL 영속 큐", () => {
     expect(health).toEqual({
       backend: "postgres",
       degraded: false,
+      pool: { max: 3, totalCount: 3, idleCount: 0, waitingCount: 2 },
       queues: {
-        [QUEUE]: { waiting: 3, active: 1, failed: 2, oldestAgeSeconds: null },
-        [DEAD_LETTER_QUEUE]: { waiting: 0, active: 0, failed: 0, oldestAgeSeconds: null },
+        [QUEUE]: {
+          waiting: 8,
+          ready: 2,
+          deferred: 5,
+          blocked: 1,
+          active: 1,
+          failed: 2,
+          oldestAgeSeconds: 17,
+        },
+        [DEAD_LETTER_QUEUE]: {
+          waiting: 0,
+          ready: 0,
+          deferred: 0,
+          blocked: 0,
+          active: 0,
+          failed: 0,
+          oldestAgeSeconds: null,
+        },
       },
     });
   });

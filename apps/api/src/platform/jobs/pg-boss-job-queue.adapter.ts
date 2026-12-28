@@ -29,7 +29,7 @@ import {
   queueBackloggedAlert,
   reportFailedJobAttempt,
 } from "./jobs.alerts.js";
-import { PG_BOSS_CLIENT, type PgBossClient } from "./pg-boss-client.js";
+import { PG_BOSS_CLIENT, type PgBossClient, type PgBossQueueCounts } from "./pg-boss-client.js";
 import { PgBossErrorLogSampler } from "./pg-boss-error-log-sampler.js";
 import { deterministicJobId, toPgBossJobOptions } from "./pg-boss-job-options.js";
 import {
@@ -46,6 +46,18 @@ const DELETE_JOB_BATCH_SIZE = 10_000;
 interface JobTransactionSource {
   // oxlint-disable-next-line aido/no-abbreviation -- @nestjs-cls/transactional TransactionHost.tx 속성 이름을 따른다
   readonly tx: Database;
+}
+
+function queueHealth(queue?: PgBossQueueCounts): JobQueueHealth["queues"][string] {
+  return {
+    waiting: queue?.queuedCount ?? 0,
+    ready: queue?.readyCount ?? 0,
+    deferred: queue?.deferredCount ?? 0,
+    blocked: queue?.blockedCount ?? 0,
+    active: queue?.activeCount ?? 0,
+    failed: queue?.failedCount ?? 0,
+    oldestAgeSeconds: queue != null && queue.readyCount > 0 ? queue.readyOldestSeconds : null,
+  };
 }
 
 @Injectable()
@@ -207,26 +219,26 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
 
   async health(): Promise<JobQueueHealth> {
     const queueNames = this.#registry.queueNames();
+    if (queueNames.length === 0) {
+      return { backend: "postgres", degraded: false, pool: null, queues: {} };
+    }
     try {
       const queues = await this.#boss.getQueues([...queueNames]);
       const byName = new Map(queues.map((queue) => [queue.name, queue]));
+      const counts = (await this.#boss.getDb()).poolCounts?.();
       return {
         backend: "postgres",
         degraded: false,
-        queues: Object.fromEntries(
-          queueNames.map((name) => {
-            const queue = byName.get(name);
-            return [
-              name,
-              {
-                waiting: queue?.queuedCount ?? 0,
-                active: queue?.activeCount ?? 0,
-                failed: queue?.failedCount ?? 0,
-                oldestAgeSeconds: null,
+        pool:
+          counts == null
+            ? null
+            : {
+                max: counts.max,
+                totalCount: counts.total,
+                idleCount: counts.idle,
+                waitingCount: counts.waiting,
               },
-            ];
-          }),
-        ),
+        queues: Object.fromEntries(queueNames.map((name) => [name, queueHealth(byName.get(name))])),
       };
     } catch (error) {
       this.#logger.error({
@@ -238,12 +250,8 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
         backend: "postgres",
         degraded: true,
         reason: "job_runtime_unavailable",
-        queues: Object.fromEntries(
-          queueNames.map((name) => [
-            name,
-            { waiting: 0, active: 0, failed: 0, oldestAgeSeconds: null },
-          ]),
-        ),
+        pool: null,
+        queues: Object.fromEntries(queueNames.map((name) => [name, queueHealth()])),
       };
     }
   }

@@ -14,15 +14,17 @@ const upIndicator = { isHealthy: (key: string) => ({ [key]: { status: "up" } }) 
 async function createController(
   instanceId: string | undefined,
   exposeHealthDetails = true,
+  detailIndicator = upIndicator,
+  databaseIndicator = upIndicator,
 ): Promise<HealthController> {
   const module = await Test.createTestingModule({
     imports: [TerminusModule],
     controllers: [HealthController],
     providers: [
-      { provide: DatabaseHealthIndicator, useValue: upIndicator },
-      { provide: JobQueueHealthIndicator, useValue: upIndicator },
-      { provide: OutboundHealthIndicator, useValue: upIndicator },
-      { provide: RuntimeStatsHealthIndicator, useValue: upIndicator },
+      { provide: DatabaseHealthIndicator, useValue: databaseIndicator },
+      { provide: JobQueueHealthIndicator, useValue: detailIndicator },
+      { provide: OutboundHealthIndicator, useValue: detailIndicator },
+      { provide: RuntimeStatsHealthIndicator, useValue: detailIndicator },
       { provide: appConfig.KEY, useValue: { instanceId, exposeHealthDetails } },
     ],
   }).compile();
@@ -59,12 +61,29 @@ describe("HealthController — 헬스 체크 컨트롤러", () => {
 
   it("운영은 큐·런타임 상세와 식별자 없이 전체 상태만 공개한다", async () => {
     // Given
-    const controller = await createController("api-1", false);
+    const controller = await createController("api-1", false, {
+      isHealthy() {
+        throw new Error("운영 상태 확인에서 상세 지표를 불렀습니다");
+      },
+    });
 
     // When
     const result = await controller.check();
 
     // Then
     expect(result).toEqual({ status: "ok" });
+  });
+
+  it("운영도 DB가 준비되지 않으면 503으로 응답한다", async () => {
+    // Given
+    const controller = await createController("api-1", false, upIndicator, {
+      isHealthy: (key) => ({ [key]: { status: "down" } }),
+    });
+
+    // When
+    const result = controller.check();
+
+    // Then
+    await expect(result).rejects.toMatchObject({ status: 503 });
   });
 });
