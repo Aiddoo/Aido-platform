@@ -278,7 +278,7 @@ export class DrizzleTodoRepository implements TodoRepositoryPort {
     if (ids.length === 0) {
       return new Map();
     }
-    const todoCounts = await this.#db
+    const todoCounts = this.#db
       .select({ categoryId: todo.categoryId, usage: count() })
       .from(todo)
       .where(
@@ -290,7 +290,7 @@ export class DrizzleTodoRepository implements TodoRepositoryPort {
         ),
       )
       .groupBy(todo.categoryId);
-    const seriesCounts = await this.#db
+    const seriesCounts = this.#db
       .select({ categoryId: todoSeries.categoryId, usage: count() })
       .from(todoSeries)
       .where(
@@ -301,10 +301,8 @@ export class DrizzleTodoRepository implements TodoRepositoryPort {
         ),
       )
       .groupBy(todoSeries.categoryId);
-    const countsByCategory = groupBy([...todoCounts, ...seriesCounts], (row) => row.categoryId);
-    return new Map(
-      ids.map((id) => [id, sumBy(countsByCategory[id] ?? [], (row) => row.usage)] as const),
-    );
+    const counts = groupBy(await todoCounts.unionAll(seriesCounts), (row) => row.categoryId);
+    return new Map(ids.map((id) => [id, sumBy(counts[id] ?? [], (row) => row.usage)] as const));
   }
 
   async lockRebaseCandidates(query: RebaseCandidateQuery): Promise<readonly RebaseCandidate[]> {
