@@ -15,6 +15,10 @@ const ENTITLEMENTS_STALE_TIME_MS = MINUTE_MS;
 /** 초기화 순간에 다시 받되, 한 달 뒤 초기화는 타이머 상한을 넘지 않게 하루마다 다시 잰다 */
 const ENTITLEMENTS_REFETCH_INTERVAL_MS = { min: MINUTE_MS, max: DAY_MS } as const;
 
+export function selectVoiceNoteMaxSeconds(snapshot: EntitlementSnapshot): number | null {
+  return EntitlementPolicy.findMaxSeconds(snapshot, 'VOICE_NOTE');
+}
+
 export function selectHasFullAccess(snapshot: EntitlementSnapshot): boolean {
   return EntitlementPolicy.hasFullAccess(snapshot);
 }

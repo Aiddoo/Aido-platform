@@ -7,6 +7,7 @@ import {
   useVoiceNoteStorageService,
   useVoiceRecordingRepository,
 } from '@src/bootstrap/providers/di-context';
+import { createEventChannel } from '@src/core/events/event-channel';
 import type { SpeechLocale } from '@src/core/ports/speech-recognizer';
 import { getNowInstant } from '@src/shared/date/clock';
 import { useIsUnmountedRef } from '@src/shared/hooks/use-is-unmounted-ref';
@@ -22,12 +23,13 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
 import type { VoiceNoteEntry } from '../constants/voice.events';
-import { VoiceCapturePolicy, type VoiceCaptureState } from '../domains/voice-capture.model';
+import { VoiceCapturePolicy, type VoiceCaptureProgress } from '../domains/voice-capture.model';
 import {
   VoiceNoteCaptionsPolicy,
   type CaptionResult,
@@ -45,7 +47,6 @@ import { VoiceRecordingIntakeSession } from '../services/voice-recording-intake.
 import { useHoldRecordings } from './use-hold-recordings';
 import { useSpeechEvent } from './use-speech-event';
 import { type VoiceCaptureControls, useVoiceCaptureSession } from './use-voice-capture-session';
-import { useVoiceCaptureState } from './use-voice-capture-state';
 import { useVoiceCaptureTelemetry } from './use-voice-capture-telemetry';
 
 /** 초안을 바로 쓸지(`now`), 잦은 변화를 모아 쓸지(`later`) */
@@ -68,15 +69,12 @@ interface UseVoiceNoteRecordingOptions {
   onNoSpace: () => void;
 }
 
-/** 녹음 화면이 그리는 값. 글자가 올 때마다 바뀐다 */
 interface VoiceNoteRecordingView {
-  state: VoiceCaptureState;
+  state: VoiceCaptureProgress;
   /** 파형이 UI 스레드에서 읽는 음량 */
   level: SharedValue<number>;
   draftId: string;
-  /** 카드로 그릴 문장. 아직 바뀔 수 있는 마지막 문장은 `interimText`로 따로 그린다 */
-  sentences: readonly VoiceNoteSentence[];
-  interimText: string;
+  captions: VoiceNoteCaptionSource;
   /** 이어 받은 글자까지 포함해 들은 글자가 있다. 있으면 묻지 않고 지우면 안 된다 */
   hasText: boolean;
   bookmarksMs: readonly number[];
@@ -135,7 +133,7 @@ export function useVoiceNoteRecording({
         onHandedOff: () => onFinished(baseNote.draftId),
       }),
   });
-  const state = useVoiceCaptureState(capture.store, (current) => current);
+  const state = useSyncExternalStore(capture.store.subscribe, capture.store.getProgress);
   const captions = useVoiceNoteCaptions({
     seedNote,
     getElapsedMs: session.getElapsedMs,
@@ -181,8 +179,7 @@ export function useVoiceNoteRecording({
     state,
     level: capture.level,
     draftId: baseNote.draftId,
-    sentences: captions.sentences,
-    interimText: captions.interimText,
+    captions: captions.source,
     hasText: captions.hasText,
     bookmarksMs: captions.bookmarksMs,
     markCount: captions.markCount,
@@ -315,9 +312,21 @@ interface UseVoiceNoteCaptionsOptions {
   onChange: () => void;
 }
 
+export interface VoiceNoteCaptionSource {
+  getSnapshot: () => VoiceNoteCaptions;
+  subscribe: (listener: () => void) => () => void;
+}
+
+export function useLiveVoiceNoteCaptions(source: VoiceNoteCaptionSource) {
+  const captions = useSyncExternalStore(source.subscribe, source.getSnapshot);
+  return {
+    sentences: VoiceNoteCaptionsPolicy.getSettledSentences(captions),
+    interimText: VoiceNoteCaptionsPolicy.getCaptionInterimText(captions),
+  };
+}
+
 interface VoiceNoteCaptionsView {
-  sentences: readonly VoiceNoteSentence[];
-  interimText: string;
+  source: VoiceNoteCaptionSource;
   hasText: boolean;
   bookmarksMs: readonly number[];
   markCount: number;
@@ -333,43 +342,52 @@ function useVoiceNoteCaptions({
   onChange,
 }: UseVoiceNoteCaptionsOptions): VoiceNoteCaptionsView {
   const haptics = useHaptics();
-  const [captions, setCaptions] = useState<VoiceNoteCaptions>(() =>
-    seedNote == null ? createVoiceNoteCaptions() : createVoiceNoteCaptions(seedNote.sentences),
-  );
-  const captionsRef = useRef(captions);
-
-  const update = (next: VoiceNoteCaptions) => {
-    if (next === captionsRef.current) {
-      return;
-    }
-    captionsRef.current = next;
-    setCaptions(next);
-    onChange();
-  };
-
+  const [source] = useState(() => {
+    const changed = createEventChannel('voice-note-captions');
+    let current = createVoiceNoteCaptions(seedNote?.sentences);
+    let markCount = VoiceNoteCaptionsPolicy.getMarkedSentenceCount(current);
+    return {
+      subscribe: changed.subscribe,
+      getSnapshot: () => current,
+      getMarkCount: () => markCount,
+      getBookmarks: () => current.bookmarksMs,
+      hasText: () => VoiceNoteCaptionsPolicy.hasCaptionText(current),
+      update: (next: VoiceNoteCaptions) => {
+        if (next === current) {
+          return;
+        }
+        current = next;
+        markCount = VoiceNoteCaptionsPolicy.getMarkedSentenceCount(current);
+        changed.emit();
+        onChange();
+      },
+    };
+  });
+  const { update, getSnapshot, subscribe } = source;
+  const hasText = useSyncExternalStore(subscribe, source.hasText);
+  const bookmarksMs = useSyncExternalStore(subscribe, source.getBookmarks);
+  const markCount = useSyncExternalStore(subscribe, source.getMarkCount);
   return {
-    sentences: VoiceNoteCaptionsPolicy.getSettledSentences(captions),
-    interimText: VoiceNoteCaptionsPolicy.getCaptionInterimText(captions),
-    hasText: VoiceNoteCaptionsPolicy.hasCaptionText(captions),
-    bookmarksMs: captions.bookmarksMs,
-    markCount: VoiceNoteCaptionsPolicy.getMarkedSentenceCount(captions),
+    source,
+    hasText,
+    bookmarksMs,
+    markCount,
     mark: () => {
       haptics.selection();
-      update(VoiceNoteCaptionsPolicy.withBookmark(captionsRef.current, getElapsedMs()));
+      update(VoiceNoteCaptionsPolicy.withBookmark(getSnapshot(), getElapsedMs()));
     },
     applyResult: (result, segmentStartMs) => {
       update(
-        VoiceNoteCaptionsPolicy.applyCaptionResult(captionsRef.current, result, {
+        VoiceNoteCaptionsPolicy.applyCaptionResult(getSnapshot(), result, {
           nowMs: getElapsedMs(),
           segmentStartMs,
         }),
       );
     },
     commitProvisional: () => {
-      update(VoiceNoteCaptionsPolicy.commitProvisional(captionsRef.current, getElapsedMs()));
+      update(VoiceNoteCaptionsPolicy.commitProvisional(getSnapshot(), getElapsedMs()));
     },
-    getSentencesAt: (nowMs) =>
-      VoiceNoteCaptionsPolicy.getCaptionSentences(captionsRef.current, nowMs),
+    getSentencesAt: (nowMs) => VoiceNoteCaptionsPolicy.getCaptionSentences(getSnapshot(), nowMs),
   };
 }
 
@@ -493,7 +511,7 @@ function useNoteSpeechEvents({ getElapsedMs, captions, intake }: UseNoteSpeechEv
 }
 
 interface UseFlushDraftWhenStoppedOptions {
-  status: VoiceCaptureState['status'];
+  status: VoiceCaptureProgress['status'];
   onStopped: () => void;
 }
 
@@ -509,7 +527,7 @@ function useFlushDraftWhenStopped({ status, onStopped }: UseFlushDraftWhenStoppe
 }
 
 interface UseSettleWordlessOptions {
-  state: VoiceCaptureState;
+  state: VoiceCaptureProgress;
   intake: VoiceRecordingIntakeSession;
   persist: PersistDraft;
   onSoundKept: () => void;
@@ -592,6 +610,7 @@ function useStartRecording({
       hintWords,
       recordingDirectory: recordingRepository.prepareDirectory(accountId),
       seed: seedNote == null ? undefined : VoiceNotePolicy.toCaptureSeed(seedNote),
+      canOpen: () => !isAbandoned(),
     });
   };
 }

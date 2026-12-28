@@ -40,11 +40,16 @@ const captureBaseSchema = z.object({
   pauseCount: z.int().nonnegative(),
 });
 
+const listeningProgressSchema = captureBaseSchema.omit({ transcript: true }).extend({
+  status: z.literal('listening'),
+  listeningSince: z.number(),
+});
+
 // 어느 상태에서도 들은 글자(transcript)는 지우지 않는다
 export const voiceCaptureStateSchema = z.discriminatedUnion('status', [
   captureBaseSchema.extend({ status: z.literal('idle') }),
   captureBaseSchema.extend({ status: z.literal('preparing') }),
-  captureBaseSchema.extend({ status: z.literal('listening'), listeningSince: z.number() }),
+  listeningProgressSchema.extend({ transcript: voiceTranscriptSchema }),
   captureBaseSchema.extend({ status: z.literal('paused'), cause: voicePauseCauseSchema }),
   captureBaseSchema.extend({ status: z.literal('finalizing') }),
   // 마지막 글자까지 받았다. 들은 쪽이 글자를 가져갈 때까지 들고 있다
@@ -55,6 +60,11 @@ export const voiceCaptureStateSchema = z.discriminatedUnion('status', [
   }),
 ]);
 export type VoiceCaptureState = z.infer<typeof voiceCaptureStateSchema>;
+
+// 듣는 중에는 자막만 바뀐다. 멈춘 뒤에는 늦게 도착한 글자도 끝내기 가능 여부에 반영한다.
+export type VoiceCaptureProgress =
+  | z.infer<typeof listeningProgressSchema>
+  | Exclude<VoiceCaptureState, { status: 'listening' }>;
 
 /** 마이크를 쓰지 못한 까닭 */
 export type MicProblem = 'permission-off' | 'recognizer-missing' | 'language-missing' | 'offline';
@@ -178,7 +188,10 @@ export const VoiceCapturePolicy = {
   },
 
   // 열려 있던 세션이 글자를 넘기지 않고 처음으로 돌아왔다. 넘긴 끝내기는 captured를 거치므로 들은 글자 없이 끝난 것이다
-  hasEndedEmpty(state: VoiceCaptureState, { previous }: { previous: VoiceCaptureState }): boolean {
+  hasEndedEmpty(
+    state: VoiceCaptureProgress,
+    { previous }: { previous: VoiceCaptureProgress },
+  ): boolean {
     return state.status === 'idle' && previous.status !== 'idle' && previous.status !== 'captured';
   },
 
@@ -196,7 +209,7 @@ export const VoiceCapturePolicy = {
       .otherwise(() => null);
   },
 
-  getElapsedMs(state: VoiceCaptureState, now: number): number {
+  getElapsedMs(state: VoiceCaptureProgress, now: number): number {
     return state.status === 'listening'
       ? state.elapsedMs + Math.max(0, now - state.listeningSince)
       : state.elapsedMs;
@@ -207,90 +220,88 @@ export const VoiceCapturePolicy = {
   },
 
   reduceVoiceCapture(state: VoiceCaptureState, event: VoiceCaptureEvent): VoiceCaptureState {
-    return (
-      match([state, event] as const)
-        .returnType<VoiceCaptureState>()
-        .with([{ status: 'idle' }, { type: 'prepare' }], ([current, { seed }]) => ({
-          ...current,
-          ...seed,
-          status: 'preparing',
-        }))
-        .with([{ status: P.union('paused', 'failed') }, { type: 'resume' }], ([current]) => ({
-          transcript: VoiceTranscriptPolicy.withInterimFinalized(current.transcript),
-          elapsedMs: current.elapsedMs,
-          pauseCount: current.pauseCount,
-          status: 'preparing',
-        }))
-        .with([{ status: 'preparing' }, { type: 'start' }], ([current, { at }]) => ({
-          transcript: current.transcript,
-          elapsedMs: current.elapsedMs,
-          pauseCount: current.pauseCount,
-          status: 'listening',
-          listeningSince: at,
-        }))
-        .with(
-          [{ status: P.union('listening', 'paused', 'finalizing') }, { type: 'result' }],
-          ([current, { result }]) => {
-            const transcript = VoiceTranscriptPolicy.applyResult(current.transcript, result);
-            return transcript === current.transcript ? current : { ...current, transcript };
-          },
-        )
-        // 여는 사이에 떠나도 멈춘다. 그대로 두면 떠난 뒤에 마이크가 열린다
-        .with(
-          [{ status: P.union('preparing', 'listening') }, { type: 'pause' }],
-          ([current, { cause, at }]) => ({
-            ...toFinishedSegment(current, at),
-            pauseCount: current.pauseCount + 1,
-            status: 'paused',
-            cause,
-          }),
-        )
-        .with(
-          [{ status: P.union('preparing', 'listening') }, { type: 'finish' }],
-          ([current, { at }]) => ({
-            ...toFinishedSegment(current, at),
-            status: 'finalizing',
-          }),
-        )
-        // final 없이 구간이 끝나면 다음 구간의 글자가 덮지 않게 듣던 글자를 먼저 확정한다
-        .with([{ status: 'listening' }, { type: 'end' }], ([current]) => ({
-          ...current,
-          transcript: VoiceTranscriptPolicy.withInterimFinalized(current.transcript),
-        }))
-        .with([{ status: 'paused' }, { type: 'finish' }], ([current]) => toFinalized(current))
-        .with([{ status: 'failed' }, { type: 'finish' }], ([current]) => toFinalized(current))
-        .with([{ status: 'finalizing' }, { type: 'end' }], ([current]) => toFinalized(current))
-        .with(
-          [{ status: P.union('preparing', 'listening', 'finalizing') }, { type: 'error' }],
-          ([current, { code, at, isStopRequested }]) =>
-            match(code)
-              .returnType<VoiceCaptureState>()
-              .with('no-speech', 'speech-timeout', 'aborted', () => current)
-              .with('client', () =>
-                isStopAcknowledgement(current, { code, isStopRequested })
-                  ? current
-                  : toFailed(current, code, at),
-              )
-              .with('interrupted', () =>
-                current.status === 'listening'
-                  ? {
-                      ...toFinishedSegment(current, at),
-                      pauseCount: current.pauseCount + 1,
-                      status: 'paused',
-                      cause: 'interrupted',
-                    }
-                  : toFailed(current, code, at),
-              )
-              .otherwise(() => toFailed(current, code, at)),
-        )
-        .with(
-          [{ status: P.union('preparing', 'listening') }, { type: 'unresponsive' }],
-          ([current, { reason, at }]) => toFailed(current, reason, at),
-        )
-        .with([{ status: 'captured' }, { type: 'taken' }], () => createVoiceCaptureState())
-        .with([P._, { type: 'cancel' }], () => createVoiceCaptureState())
-        .otherwise(([current]) => current)
-    );
+    return match([state, event] as const)
+      .returnType<VoiceCaptureState>()
+      .with([{ status: 'idle' }, { type: 'prepare' }], ([current, { seed }]) => ({
+        ...current,
+        ...seed,
+        status: 'preparing',
+      }))
+      .with([{ status: P.union('paused', 'failed') }, { type: 'resume' }], ([current]) => ({
+        transcript: VoiceTranscriptPolicy.withInterimFinalized(current.transcript),
+        elapsedMs: current.elapsedMs,
+        pauseCount: current.pauseCount,
+        status: 'preparing',
+      }))
+      .with([{ status: 'preparing' }, { type: 'start' }], ([current, { at }]) => ({
+        transcript: current.transcript,
+        elapsedMs: current.elapsedMs,
+        pauseCount: current.pauseCount,
+        status: 'listening',
+        listeningSince: at,
+      }))
+      .with(
+        [{ status: P.union('listening', 'paused', 'finalizing') }, { type: 'result' }],
+        ([current, { result }]) => {
+          const transcript = VoiceTranscriptPolicy.applyResult(current.transcript, result);
+          return transcript === current.transcript ? current : { ...current, transcript };
+        },
+      )
+      // 여는 사이에 떠나도 멈춘다. 그대로 두면 떠난 뒤에 마이크가 열린다
+      .with(
+        [{ status: P.union('preparing', 'listening') }, { type: 'pause' }],
+        ([current, { cause, at }]) => ({
+          ...toFinishedSegment(current, at),
+          pauseCount: current.pauseCount + 1,
+          status: 'paused',
+          cause,
+        }),
+      )
+      .with(
+        [{ status: P.union('preparing', 'listening') }, { type: 'finish' }],
+        ([current, { at }]) => ({
+          ...toFinishedSegment(current, at),
+          status: 'finalizing',
+        }),
+      )
+      // final 없이 구간이 끝나면 다음 구간의 글자가 덮지 않게 듣던 글자를 먼저 확정한다
+      .with([{ status: 'listening' }, { type: 'end' }], ([current]) => ({
+        ...current,
+        transcript: VoiceTranscriptPolicy.withInterimFinalized(current.transcript),
+      }))
+      .with([{ status: 'paused' }, { type: 'finish' }], ([current]) => toFinalized(current))
+      .with([{ status: 'failed' }, { type: 'finish' }], ([current]) => toFinalized(current))
+      .with([{ status: 'finalizing' }, { type: 'end' }], ([current]) => toFinalized(current))
+      .with(
+        [{ status: P.union('preparing', 'listening', 'finalizing') }, { type: 'error' }],
+        ([current, { code, at, isStopRequested }]) =>
+          match(code)
+            .returnType<VoiceCaptureState>()
+            .with('no-speech', 'speech-timeout', 'aborted', () => current)
+            .with('client', () =>
+              isStopAcknowledgement(current, { code, isStopRequested })
+                ? current
+                : toFailed(current, code, at),
+            )
+            .with('interrupted', () =>
+              current.status === 'listening'
+                ? {
+                    ...toFinishedSegment(current, at),
+                    pauseCount: current.pauseCount + 1,
+                    status: 'paused',
+                    cause: 'interrupted',
+                  }
+                : toFailed(current, code, at),
+            )
+            .otherwise(() => toFailed(current, code, at)),
+      )
+      .with(
+        [{ status: P.union('preparing', 'listening') }, { type: 'unresponsive' }],
+        ([current, { reason, at }]) => toFailed(current, reason, at),
+      )
+      .with([{ status: 'captured' }, { type: 'taken' }], () => createVoiceCaptureState())
+      .with([P._, { type: 'cancel' }], () => createVoiceCaptureState())
+      .otherwise(([current]) => current);
   },
 
   // 듣기가 끝났는데 사용자가 끝내지 않았다면(침묵·인식기 제한 시간) 같은 세션을 다시 연다
@@ -307,7 +318,7 @@ export const VoiceCapturePolicy = {
     );
   },
 
-  isWrappingUp(state: VoiceCaptureState): boolean {
+  isWrappingUp(state: VoiceCaptureProgress): boolean {
     return state.status === 'finalizing' || state.status === 'captured';
   },
 

@@ -1,7 +1,9 @@
 import { useLogger } from '@src/bootstrap/providers/di-context';
 import type { SpeechLocale } from '@src/core/ports/speech-recognizer';
-import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
-import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
+import {
+  useGetEntitlementsQueryOptions,
+  selectHasFullAccess,
+} from '@src/features/billing/subscription/queries/entitlement.queries';
 import { getPremiumGateAnalyticsFeature } from '@src/features/billing/subscription/utils/subscription-analytics';
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
@@ -57,15 +59,17 @@ import { match, P } from 'ts-pattern';
 
 import { VOICE_LOG_EVENT } from '../../constants/voice-log-events';
 import { VOICE_CLOCK_TICK_MS } from '../../constants/voice.constants';
-import { VoiceCapturePolicy, type VoiceCaptureState } from '../../domains/voice-capture.model';
+import { VoiceCapturePolicy, type VoiceCaptureProgress } from '../../domains/voice-capture.model';
 import { useEnsureMicrophonePermission } from '../../hooks/use-ensure-microphone-permission';
 import { useOpenSpeechSettings } from '../../hooks/use-open-speech-settings';
 import { useReadSpeechContext } from '../../hooks/use-read-speech-context';
 import { useRecognitionLanguage } from '../../hooks/use-recognition-language';
 import { useVoiceNoteMaxSeconds } from '../../hooks/use-voice-note-max-seconds';
 import {
+  useLiveVoiceNoteCaptions,
   useVoiceNoteRecording,
   type VoiceNoteRecordingControls,
+  type VoiceNoteCaptionSource,
 } from '../../hooks/use-voice-note-recording';
 import { voiceNoteRecordParamsSchema } from '../../schemas/voice-note-params.schema';
 import { formatMediaTime } from '../../utils/media-time.view-model';
@@ -111,8 +115,11 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
   const [locale] = useRecognitionLanguage();
   const [{ draftId: seedDraftId, entry }] = useRouteParams(voiceNoteRecordParamsSchema);
   const maxSeconds = useVoiceNoteMaxSeconds();
-  const hasFullAccess = useHasFullAccess();
-  const trackLimitReached = useTrackLimitReached();
+  const { data: hasFullAccess = false } = useQuery({
+    ...useGetEntitlementsQueryOptions(),
+    select: selectHasFullAccess,
+  });
+  const trackLimitReached = useTrackLimitReached(hasFullAccess);
   const [deadEnd, setDeadEnd] = useState<RecordDeadEnd | null>(null);
 
   const router = useRouter();
@@ -145,7 +152,6 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
     finish: recorder.finish,
     goBack,
   });
-  // 글자를 받을 때마다 동작 함수가 새로 만들어진다. 헤더 옵션이 그때마다 바뀌면 내비게이터까지 다시 그려져 정체성을 고정한다
   const close = useSingleTap(requestClose);
   const changeLocaleRef = useRef(recorder.changeLocale);
   useLayoutEffect(() => {
@@ -173,7 +179,7 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
       {/* 폴드를 접고 펴도 실과 자막이 다시 마운트되지 않게 같은 트리에서 방향만 바꾼다 */}
       <Flex direction={isCompact ? 'column' : 'row'} flex={1}>
         <RecordHero>
-          <RecordClock state={state} />
+          <RecordClock state={state} maxSeconds={maxSeconds} />
           <VoiceYarn
             level={recording.level}
             isActive={state.status === 'listening'}
@@ -182,7 +188,7 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
           />
         </RecordHero>
         <RecordPaper>
-          <RecordCaptions sentences={recording.sentences} interimText={recording.interimText} />
+          <RecordCaptions source={recording.captions} />
           {match({ deadEnd, step })
             .with({ deadEnd: 'empty' }, () => (
               <RecordSlip title={t('record.emptyTitle')}>
@@ -402,10 +408,15 @@ function RecordPaper({ children }: PropsWithChildren) {
 }
 
 /** 1초마다 다시 그리는 것은 여기와 아래 안내 한 줄뿐이다 */
-function RecordClock({ state }: { state: VoiceCaptureState }) {
+function RecordClock({
+  state,
+  maxSeconds,
+}: {
+  state: VoiceCaptureProgress;
+  maxSeconds: number | null;
+}) {
   const { t } = useTranslation('voiceNote');
   const { clockFontSize } = useHeroSize();
-  const maxSeconds = useVoiceNoteMaxSeconds();
   const elapsedMs = useCaptureElapsedMs(state);
   const elapsed = formatMediaTime(elapsedMs);
   const timeLeft = findRecordTimeLeft(elapsedMs, toLimitMs(maxSeconds));
@@ -456,7 +467,7 @@ function RecordClock({ state }: { state: VoiceCaptureState }) {
   );
 }
 
-function useCaptureElapsedMs(state: VoiceCaptureState): number {
+function useCaptureElapsedMs(state: VoiceCaptureProgress): number {
   const now = useNow({ tickMs: VOICE_CLOCK_TICK_MS, isEnabled: state.status === 'listening' });
 
   return VoiceCapturePolicy.getElapsedMs(state, toEpochMs(now));
@@ -468,15 +479,15 @@ function useHeroSize() {
   return height < SHORT_WINDOW_HEIGHT ? HERO_SIZE.short : HERO_SIZE.regular;
 }
 
-function RecordCaptions(
-  props: Pick<ComponentProps<typeof SentenceCaptionList>, 'sentences' | 'interimText'>,
-) {
+function RecordCaptions({ source }: { source: VoiceNoteCaptionSource }) {
+  const { sentences, interimText } = useLiveVoiceNoteCaptions(source);
   const fontScaledSize = useFontScaledSize();
   const [isMarkHintPending] = useMyPendingCoachmark('voice-note-mark');
 
   return (
     <SentenceCaptionList
-      {...props}
+      sentences={sentences}
+      interimText={interimText}
       isLive
       // 처음 안내가 조작 줄 위로 떠 자막 맨 아래를 덮는다. 방금 말한 문장이 그 위에 오게 한다
       contentBottomInset={isMarkHintPending ? fontScaledSize(MARK_HINT_OVERLAP) : 0}
@@ -501,7 +512,7 @@ function RecordControls({ hint, children }: RecordControlsProps) {
   );
 }
 
-function ListeningHint({ state }: { state: VoiceCaptureState }) {
+function ListeningHint({ state }: { state: VoiceCaptureProgress }) {
   const { t } = useTranslation('voiceNote');
   const elapsedMs = useCaptureElapsedMs(state);
 
@@ -706,7 +717,7 @@ function useStartOnOpen({ start, onDenied }: UseStartOnOpenOptions) {
 }
 
 interface RecordCloseOptions {
-  state: VoiceCaptureState;
+  state: VoiceCaptureProgress;
   hasText: boolean;
   isUnsaved: boolean;
   discard: () => void;
@@ -787,16 +798,9 @@ function toLimitMs(maxSeconds: number | null) {
   return maxSeconds == null ? null : maxSeconds * SECOND_MS;
 }
 
-function useHasFullAccess() {
-  const { data: snapshot } = useQuery(useGetEntitlementsQueryOptions());
-
-  return snapshot != null && EntitlementPolicy.hasFullAccess(snapshot);
-}
-
 /** 프리미엄은 넘어갈 요금제가 없어 한도 안내로 세지 않는다 */
-function useTrackLimitReached() {
+function useTrackLimitReached(hasFullAccess: boolean) {
   const { trackEvent } = useTrack();
-  const hasFullAccess = useHasFullAccess();
 
   return () => {
     if (hasFullAccess) {

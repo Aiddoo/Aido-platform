@@ -19,7 +19,11 @@ import { Pressable } from 'react-native';
 
 import { createSpokenVoiceNote, createVoiceNoteSentence } from '../__tests__/voice-note.fixtures';
 import { offlineModelDeclinedStoredValue } from '../schemas/offline-model-declined-storage.schema';
-import { useVoiceNoteRecording } from './use-voice-note-recording';
+import {
+  useVoiceNoteRecording,
+  useLiveVoiceNoteCaptions,
+  type VoiceNoteCaptionSource,
+} from './use-voice-note-recording';
 
 const ACCOUNT_ID = 'user-1';
 const RECORDING_DIRECTORY = ['voice-notes', ACCOUNT_ID];
@@ -38,7 +42,18 @@ interface ProbeProps {
   onNoSpace: () => void;
 }
 
-function RecordingProbe(props: ProbeProps) {
+function CaptionProbe({ source }: { source: VoiceNoteCaptionSource }) {
+  const { sentences, interimText } = useLiveVoiceNoteCaptions(source);
+  return (
+    <>
+      <Text testID="captions">{sentences.map(({ text }) => text).join('|')}</Text>
+      <Text testID="interim">{interimText}</Text>
+    </>
+  );
+}
+
+function RecordingProbe({ onRender, ...props }: ProbeProps & { onRender?: () => void }) {
+  onRender?.();
   const [recording, recorder] = useVoiceNoteRecording({
     accountId: ACCOUNT_ID,
     locale: 'ko-KR',
@@ -68,8 +83,7 @@ function RecordingProbe(props: ProbeProps) {
       <Text testID="status">{recording.state.status}</Text>
       <Text testID="unsaved">{String(recording.isUnsaved)}</Text>
       <Text testID="draft-id">{recording.draftId}</Text>
-      <Text testID="captions">{recording.sentences.map(({ text }) => text).join('|')}</Text>
-      <Text testID="interim">{recording.interimText}</Text>
+      <CaptionProbe source={recording.captions} />
     </>
   );
 }
@@ -116,6 +130,7 @@ async function renderRecording({
     },
   });
   const handlers = {
+    onRender: jest.fn(),
     onLimitReached: jest.fn(),
     onFinished: jest.fn(),
     onEmpty: jest.fn(),
@@ -143,6 +158,22 @@ const say = (
 
 describe('useVoiceNoteRecording', () => {
   setupFakeTimersPerTest({ advanceTimers: true });
+
+  it('이미 말하는 동안에는 중간 글자가 길어져도 자막만 바뀌고 녹음 조작부를 다시 그리지 않는다', async () => {
+    // Given
+    const { speechRecognizer, onRender } = await renderRecording();
+    await start(speechRecognizer);
+    await say(speechRecognizer, '내일', false);
+    onRender.mockClear();
+
+    // When
+    await say(speechRecognizer, '내일 장', false);
+    await say(speechRecognizer, '내일 장보기', false);
+
+    // Then
+    expect(screen.getByTestId('interim')).toHaveTextContent('내일 장보기');
+    expect(onRender).not.toHaveBeenCalled();
+  });
 
   it('기기 인식과 녹음 파일 저장으로 시작하고 말을 끝내도 알아서 끝나지 않는다', async () => {
     // Given

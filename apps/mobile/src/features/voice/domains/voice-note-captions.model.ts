@@ -151,9 +151,16 @@ function applyInterim(
     ? VoiceNoteCaptionsPolicy.commitProvisional(captions, nowMs)
     : captions;
 
+  const pieces = splitIntoCaptionSentences(transcript);
+  if (
+    pieces.length === base.provisional.length &&
+    pieces.every((text, index) => text === base.provisional[index]?.text)
+  ) {
+    return base;
+  }
   return {
     ...base,
-    provisional: splitIntoCaptionSentences(transcript).map((text, index) => ({
+    provisional: pieces.map((text, index) => ({
       text,
       startMs: base.provisional[index]?.startMs ?? nowMs,
     })),
@@ -259,10 +266,8 @@ export const VoiceNoteCaptionsPolicy = {
     return sentences.map((sentence, index) => {
       const rangeStart = index === 0 ? Number.NEGATIVE_INFINITY : sentence.startMs;
       const nextStart = sentences[index + 1]?.startMs ?? Number.POSITIVE_INFINITY;
-      return {
-        ...sentence,
-        isBookmarked: captions.bookmarksMs.some((ms) => rangeStart <= ms && ms < nextStart),
-      };
+      const isBookmarked = captions.bookmarksMs.some((ms) => rangeStart <= ms && ms < nextStart);
+      return sentence.isBookmarked === isBookmarked ? sentence : { ...sentence, isBookmarked };
     });
   },
 
@@ -278,6 +283,9 @@ export const VoiceNoteCaptionsPolicy = {
 
   // 중요 표시한 문장 수. 같은 문장을 여러 번 눌러도 하나고, 아직 문장이 없으면 곧 나올 첫 문장 하나에 붙는다
   getMarkedSentenceCount(captions: VoiceNoteCaptions): number {
+    if (captions.bookmarksMs.length <= 1) {
+      return captions.bookmarksMs.length;
+    }
     const sentences = this.getCaptionSentences(captions, 0);
     if (sentences.length === 0) {
       return Math.min(captions.bookmarksMs.length, 1);
