@@ -17,7 +17,7 @@ describe("invite-qualification — 사용 시작 판정", () => {
     { at: "2028-02-29T15:00:00.000Z", seoul: "2028-03-01", losAngeles: "2028-02-29" },
     { at: "2028-03-01T07:59:59.999Z", seoul: "2028-03-01", losAngeles: "2028-02-29" },
     { at: "2028-03-01T08:00:00.000Z", seoul: "2028-03-01", losAngeles: "2028-03-01" },
-  ])("$at의 활동일은 서울 $seoul, 로스앤젤레스 $losAngeles다", ({ at, seoul, losAngeles }) => {
+  ])("[$at]의 활동일은 서울 $seoul, 로스앤젤레스 [$losAngeles]다", ({ at, seoul, losAngeles }) => {
     // Given
     const occurredAt = Temporal.Instant.from(at);
 
@@ -45,7 +45,7 @@ describe("invite-qualification — 사용 시작 판정", () => {
   it.each([
     { count: 1, expected: false },
     { count: 2, expected: true },
-  ])("서로 다른 날짜 $count일이면 사용 시작 여부는 $expected다", ({ count, expected }) => {
+  ])("서로 다른 날짜 [$count]일이면 사용 시작 여부는 [$expected]다", ({ count, expected }) => {
     // When
     const result = hasEnoughActiveDays(count);
 
@@ -71,7 +71,7 @@ describe("invite-qualification — 사용 시작 판정", () => {
     { status: "QUALIFIED", isWaiting: false },
     { status: "REWARDED", isWaiting: false },
     { status: "REJECTED", isWaiting: false },
-  ] as const)("$status 수락의 마감이 남아 있는지는 $isWaiting다", ({ status, isWaiting }) => {
+  ] as const)("$status 수락의 마감이 남아 있는지는 [$isWaiting]다", ({ status, isWaiting }) => {
     // Given
     const expiresAt = Temporal.Instant.from("2028-03-13T03:00:00Z");
 

@@ -140,7 +140,7 @@ describe("반복 할 일 생성 E2E", () => {
         status: 400,
         code: ErrorCode.SYS_0002,
       },
-    ])("$name이면 $code다", async ({ body, status, code }) => {
+    ])("[$name]이면 [$code]다", async ({ body, status, code }) => {
       // When
       const response = await post("/v1/todos", { title: "잘못된 반복", categoryId, ...body() });
       // Then
@@ -152,7 +152,7 @@ describe("반복 할 일 생성 E2E", () => {
       { tier: "FREE", patch: {} },
       { tier: "PREMIUM", patch: { subscriptionStatus: "ACTIVE" } },
       { tier: "ADMIN", patch: { role: "ADMIN" } },
-    ] as const)("$tier도 진행 중 반복 30개 상한이 같다", async ({ patch }) => {
+    ] as const)("[$tier]도 진행 중 반복 30개 상한이 같다", async ({ patch }) => {
       // Given
       const client = testContext.testDatabase.getClient();
       if (Object.keys(patch).length > 0) {
@@ -297,7 +297,7 @@ describe("반복 할 일 생성 E2E", () => {
       },
       { name: "PATCH repeat null", call: (id: number) => patch(id, { repeat: null }) },
       { name: "DELETE ALL", call: (id: number) => remove(id, "?scope=ALL") },
-    ])("반복이 아닌 할 일에 $name이면 TODO_0844다", async ({ call }) => {
+    ])("반복이 아닌 할 일에 [$name]이면 TODO_0844다", async ({ call }) => {
       // Given
       const created = await post("/v1/todos", {
         title: "단일",
@@ -323,7 +323,7 @@ describe("반복 할 일 생성 E2E", () => {
         body: { scope: "THIS_ONLY", checklist: [{ title: "x" }] },
         field: "checklist",
       },
-    ])("회차에 $name이면 TODO_0845다", async ({ body }) => {
+    ])("회차에 [$name]이면 TODO_0845다", async ({ body }) => {
       // Given
       const { ids } = await createSeries();
       // When

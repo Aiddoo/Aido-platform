@@ -80,7 +80,7 @@ describe("resolveAiFailureRule", () => {
       code: ErrorCode.AI_1301,
     },
   ] as const)(
-    "$kind는 폴백 $shouldFallback·재질문 $retry·회로 $breaker·응답 $code다",
+    "[$kind]는 폴백 [$shouldFallback]·재질문 [$retry]·회로 [$breaker]·응답 [$code]다",
     ({ kind, shouldFallback, retry, breaker, code }) => {
       // When
       const rule = resolveAiFailureRule(kind);

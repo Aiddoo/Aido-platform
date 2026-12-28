@@ -123,7 +123,7 @@ describe("DrizzleNudgeAvailabilityReader (실제 PostgreSQL)", () => {
   });
 
   it.each([{ count: 1 }, { count: 50 }])(
-    "할 일이 $count개여도 한 문장으로 읽는다",
+    "할 일이 [$count]개여도 한 문장으로 읽는다",
     async ({ count }) => {
       // Given
       const todos = await givenTodayTodos(count);

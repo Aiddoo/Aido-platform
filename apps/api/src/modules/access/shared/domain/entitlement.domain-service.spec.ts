@@ -22,7 +22,7 @@ describe("isExemptFromDormancy", () => {
   it.each([
     { plan: "free", exempt: false },
     { plan: "premium", exempt: true },
-  ] as const)("$plan 요금제의 휴면 제외는 $exempt다", ({ plan, exempt }) => {
+  ] as const)("$plan 요금제의 휴면 제외는 [$exempt]다", ({ plan, exempt }) => {
     // When
     const result = isExemptFromDormancy(plan);
     // Then
@@ -87,7 +87,7 @@ describe("권한 주체와 요금제", () => {
       },
       expected: { tier: "ADMIN", plan: "premium", isPremium: true },
     },
-  ] as const)("$case는 $expected.tier·$expected.plan이다", ({ state, expected }) => {
+  ] as const)("[$case]는 [$expected.tier]·[$expected.plan]이다", ({ state, expected }) => {
     // When
     const subject = resolveAccessSubject({ state, now: AT });
 
@@ -157,7 +157,7 @@ describe("요금제별 기능", () => {
       expected: { limit: PLAN_CATALOG.VOICE_NOTE.fairUse.premium, isFairUse: true },
     },
     { plan: "premium", feature: "CHEER", expected: { limit: null, isFairUse: false } },
-  ] as const)("$plan $feature 집행 한도는 $expected.limit이다", ({ plan, feature, expected }) => {
+  ] as const)("$plan $feature 집행 한도는 [$expected.limit]이다", ({ plan, feature, expected }) => {
     // When
     const limit = resolveQuotaLimit({ plan, feature });
 

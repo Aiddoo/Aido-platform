@@ -54,7 +54,7 @@ describe("InviteMaintenanceProcessor — 초대 정비 큐 소비", () => {
   it.each([
     { label: "등록된 일정", data: { name: INVITE_MAINTENANCE_JOB_NAME } },
     { label: "name이 없는 옛 payload", data: {} },
-  ] as const)("$label은 서울 날짜로 마감 처리한 뒤 알림을 예약한다", async ({ data }) => {
+  ] as const)("[$label]은 서울 날짜로 마감 처리한 뒤 알림을 예약한다", async ({ data }) => {
     // Given
     const { processor, calls } = createProcessor();
 

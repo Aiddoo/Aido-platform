@@ -140,7 +140,7 @@ describe("AirkoreaAirQualityAdapter — 측정소 캐시와 측정값 없음·�
       name: "호출 한도 초과 결과 코드(22)",
       response: jsonResponse({ response: { header: { resultCode: "22" } } }),
     },
-  ])("측정소 조회가 $name이면 예외로 알리고 측정소를 기억하지 않는다", async ({ response }) => {
+  ])("측정소 조회가 [$name]이면 예외로 알리고 측정소를 기억하지 않는다", async ({ response }) => {
     // Given
     const { adapter, requests } = createAdapter([response]);
 

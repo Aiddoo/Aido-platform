@@ -33,7 +33,7 @@ describe("GetNudgeCooldownUseCase", () => {
     { name: "끝나기 1초 전", secondsBeforeEnd: 1, isActive: true },
     { name: "끝나는 시각", secondsBeforeEnd: 0, isActive: false },
   ])(
-    "$name에는 그 친구에게 마지막으로 보낸 콕 기준 활성 여부와 끝나는 시각을 준다",
+    "[$name]에는 그 친구에게 마지막으로 보낸 콕 기준 활성 여부와 끝나는 시각을 준다",
     async ({ secondsBeforeEnd, isActive }) => {
       // Given
       const createdAt = NUDGE_FIXTURE_NOW.subtract({ hours: 24 }).add({

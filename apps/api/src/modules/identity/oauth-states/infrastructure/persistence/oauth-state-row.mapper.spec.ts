@@ -57,7 +57,7 @@ describe("toOAuthState", () => {
       overrides: { exchangeCode: null, exchangedAt: AUTH_FIXTURE_NOW },
       kind: "pending",
     },
-  ])("$description: $kind로 읽는다", ({ overrides, kind }) => {
+  ])("$description: [$kind]로 읽는다", ({ overrides, kind }) => {
     // Given
     const row = createOAuthStateRowFixture(overrides);
 

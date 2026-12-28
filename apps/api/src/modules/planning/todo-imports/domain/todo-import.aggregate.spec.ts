@@ -169,7 +169,7 @@ describe("TodoImport", () => {
       label: "만든 할 일을 모두 지운 실패",
       fields: { status: "FAILED", createdCount: 5, undoneCount: 5 },
     },
-  ] as const)("$label는 되돌릴 것이 없어 2305이고 마감도 없다", ({ fields }) => {
+  ] as const)("[$label]는 되돌릴 것이 없어 2305이고 마감도 없다", ({ fields }) => {
     // Given
     const todoImport = createTodoImportFixture({ ...fields, completedAt: TODO_IMPORT_FIXTURE_NOW });
 

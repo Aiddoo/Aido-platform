@@ -69,7 +69,7 @@ describe("PushQuietHoursReaderAdapter", () => {
     { at: "2028-11-05T16:00:00.000Z", quiet: false },
     { at: "2028-11-06T04:59:59.999Z", quiet: false },
     { at: "2028-11-06T05:00:00.000Z", quiet: true },
-  ])("로스앤젤레스 서머타임 전환일 $at의 야간 여부는 $quiet다", async ({ at, quiet }) => {
+  ])("로스앤젤레스 서머타임 전환일 [$at]의 야간 여부는 [$quiet]다", async ({ at, quiet }) => {
     // Given
     const reader = createReader({ losAngeles: "America/Los_Angeles" });
 

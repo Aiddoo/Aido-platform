@@ -296,7 +296,7 @@ describe("ParseTodoUseCase", () => {
     { error: createAiGenerationError("INVALID_OUTPUT"), errorCode: "AI_1302" },
     { error: new Error("invalid output"), errorCode: "AI_1302" },
   ])(
-    "공급자 오류 $error.message는 $errorCode를 반환하고 예약 사용량을 보상한다",
+    "공급자 오류 [$error.message]는 [$errorCode]를 반환하고 예약 사용량을 보상한다",
     async ({ error, errorCode }) => {
       // Given
       const fixture = createFixture();

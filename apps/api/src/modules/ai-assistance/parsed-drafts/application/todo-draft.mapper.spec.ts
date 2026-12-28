@@ -38,7 +38,7 @@ describe("normalizeMemoDraft — 이번 주말", () => {
       sunday: "2026-11-08",
     },
   ])(
-    "$name에 말한 이번 주말은 새 앱 repeat에서 토요일 한 번이고 출시 앱 recurrence는 그대로다",
+    "[$name]에 말한 이번 주말은 새 앱 repeat에서 토요일 한 번이고 출시 앱 recurrence는 그대로다",
     ({ clock, saturday, sunday }) => {
       // When
       const todo = normalizeMemo({ repeat: { pattern: "THIS_WEEKEND" } }, clock);

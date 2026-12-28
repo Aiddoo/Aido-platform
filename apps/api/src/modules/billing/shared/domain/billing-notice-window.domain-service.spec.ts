@@ -19,7 +19,7 @@ describe("BillingNoticeWindowDomainService", () => {
     { startedAt: "2026-11-01T00:00:00Z", endsAt: "2026-11-04T00:00:00Z", expected: false },
     { startedAt: "2026-11-01T00:00:00Z", endsAt: "2026-11-02T00:00:00Z", expected: false },
   ])(
-    "$startedAt에 시작해 $endsAt에 끝나는 기간의 3일 전 안내 여부는 $expected다",
+    "[$startedAt]에 시작해 [$endsAt]에 끝나는 기간의 3일 전 안내 여부는 [$expected]다",
     ({ startedAt, endsAt, expected }) => {
       // Given
       const days = 3;

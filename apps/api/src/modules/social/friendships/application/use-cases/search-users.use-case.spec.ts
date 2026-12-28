@@ -117,7 +117,7 @@ describe("SearchUsersUseCase — 사용자 검색", () => {
     { query: "  ", cursor: undefined, code: ErrorCode.FOLLOW_0911 },
     { query: "존", cursor: "broken", code: ErrorCode.FOLLOW_0912 },
     { query: "  ", cursor: "broken", code: ErrorCode.FOLLOW_0911 },
-  ])("잘못된 검색 입력은 $code로 거절하고 검색하지 않는다", async ({ query, cursor, code }) => {
+  ])("잘못된 검색 입력은 [$code]로 거절하고 검색하지 않는다", async ({ query, cursor, code }) => {
     // Given
     const { useCase, searchReader } = setup();
 

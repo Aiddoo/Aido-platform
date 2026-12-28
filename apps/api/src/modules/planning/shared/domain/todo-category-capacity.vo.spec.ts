@@ -7,7 +7,7 @@ describe("카테고리에 남은 자리", () => {
     { activeCount: 3, remaining: 0, full: true },
     { activeCount: 4, remaining: 0, full: true },
   ])(
-    "한도가 3이고 활성 할 일이 $activeCount개면 $remaining개를 더 넣을 수 있다",
+    "한도가 3이고 활성 할 일이 [$activeCount]개면 [$remaining]개를 더 넣을 수 있다",
     ({ activeCount, remaining, full }) => {
       // Given
       const limit = 3;

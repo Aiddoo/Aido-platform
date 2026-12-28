@@ -32,7 +32,7 @@ describe("MarkNudgeReadUseCase — 콕 읽음", () => {
   it.each([
     { name: "없는 콕", userId: NUDGE_FIXTURE_RECEIVER_ID, nudgeId: 2 },
     { name: "남이 받은 콕", userId: NUDGE_FIXTURE_OTHER_USER_ID, nudgeId: 1 },
-  ])("$name은 NUDGE_1105로 거절하고 읽음 상태를 바꾸지 않는다", async ({ userId, nudgeId }) => {
+  ])("[$name]은 NUDGE_1105로 거절하고 읽음 상태를 바꾸지 않는다", async ({ userId, nudgeId }) => {
     // Given
     const nudgeRepository = new InMemoryNudgeRepository([createNudgeFixture()]);
     const useCase = new MarkNudgeReadUseCase({

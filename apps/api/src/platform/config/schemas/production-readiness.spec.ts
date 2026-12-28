@@ -97,7 +97,7 @@ describe("운영 시작 검증 — 위험한 조합 거부", () => {
       change: { APPLE_JWKS_URL: "https://jwks.example.com/auth/keys" },
       key: "APPLE_JWKS_URL",
     },
-  ])("$name이면 키 이름으로 시작을 거부하고 값은 싣지 않는다", ({ change, key }) => {
+  ])("[$name]이면 키 이름으로 시작을 거부하고 값은 싣지 않는다", ({ change, key }) => {
     // Given
     const env = { ...PRODUCTION, ...change };
 
@@ -118,7 +118,7 @@ describe("운영 시작 검증 — 위험한 조합 거부", () => {
     })),
     { name: "Apple 공식 JWKS 주소", change: { APPLE_JWKS_URL } },
     { name: "DB 인증서 검증 켬", change: { DATABASE_SSL_ALLOW_UNVERIFIED: "false" } },
-  ])("$name이면 운영 시작을 허용한다", ({ change }) => {
+  ])("[$name]이면 운영 시작을 허용한다", ({ change }) => {
     // Given
     const env = { ...PRODUCTION, ...change };
 
@@ -143,7 +143,7 @@ describe("운영 시작 검증 — 위험한 조합 거부", () => {
   it.each([
     { name: "스테이징", appEnv: "staging" },
     { name: "배포된 개발서버", appEnv: "development" },
-  ])("$name은 운영 전용 규칙을 적용하지 않는다", ({ appEnv }) => {
+  ])("[$name]은 운영 전용 규칙을 적용하지 않는다", ({ appEnv }) => {
     // Given
     const env = {
       ...PRODUCTION,
@@ -167,7 +167,7 @@ describe("운영 시작 경고", () => {
     { environment: "production", sentryDsn: "https://key@sentry.example/1", warnings: [] },
     { environment: "staging", sentryDsn: undefined, warnings: [] },
   ] as const)(
-    "$environment·DSN $sentryDsn이면 경고 $warnings를 남기고 시작은 막지 않는다",
+    "[$environment]·DSN [$sentryDsn]이면 경고 [$warnings]를 남기고 시작은 막지 않는다",
     ({ environment, sentryDsn, warnings }) => {
       // When
       const result = productionConfigWarnings({ environment, sentryDsn });

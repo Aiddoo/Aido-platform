@@ -156,7 +156,7 @@ describe("translateRevenueCatWebhook — RevenueCat 웹훅을 스토어 구독 �
     { store: "RC_BILLING", expected: "WEB_BILLING" },
     { store: "APP_STORE", expected: "APP_STORE" },
     { store: "FUTURE_STORE", expected: null },
-  ])("스토어 $store는 $expected다", ({ store, expected }) => {
+  ])("스토어 [$store]는 [$expected]다", ({ store, expected }) => {
     // Given
     const body = sampleEvent({ store });
 
@@ -241,7 +241,7 @@ describe("translateRevenueCatWebhook — RevenueCat 웹훅을 스토어 구독 �
       body: { event: { type: "INITIAL_PURCHASE", store: "TEST_STORE" } },
       expected: { status: "skipped", reason: "TEST_STORE", eventType: "INITIAL_PURCHASE" },
     },
-  ])("Test Store를 받지 않으면 $name도 구독 이벤트로 바꾸지 않는다", ({ body, expected }) => {
+  ])("Test Store를 받지 않으면 [$name]도 구독 이벤트로 바꾸지 않는다", ({ body, expected }) => {
     // Given
     const raw = body;
 

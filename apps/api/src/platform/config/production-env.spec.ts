@@ -237,7 +237,7 @@ describe("env 예시에 운영 값을 넣어 시작하는 설정", () => {
       key: "INVITE_CLAIM_HASH_SECRET",
       change: { INVITE_ENABLED: "true", INVITE_CLAIM_HASH_SECRET: "short-invite-secret" },
     },
-  ])("운영에서 $rule이면 키 이름만 적고 값 없이 시작을 거부한다", ({ key, change }) => {
+  ])("운영에서 [$rule]이면 키 이름만 적고 값 없이 시작을 거부한다", ({ key, change }) => {
     // Given
     const env = { ...productionEnv(), ...change };
     const values = Object.values(env).filter((value) => value != null && value.length >= 12);

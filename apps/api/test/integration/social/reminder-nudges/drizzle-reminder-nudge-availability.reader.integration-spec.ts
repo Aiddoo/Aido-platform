@@ -145,7 +145,7 @@ describe("DrizzleReminderNudgeAvailabilityReader (실제 PostgreSQL)", () => {
   });
 
   it.each([{ count: 1 }, { count: 50 }])(
-    "친구가 $count명이어도 두 문장으로 읽는다",
+    "친구가 [$count]명이어도 두 문장으로 읽는다",
     async ({ count }) => {
       // Given
       const friends = await givenFriends(count);

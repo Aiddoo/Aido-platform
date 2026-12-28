@@ -272,7 +272,7 @@ describe("반복 할 일 범위 수정·삭제 (실제 PostgreSQL)", () => {
       },
       { tier: "ADMIN", patch: { role: "ADMIN" }, dormantCount: 0, dormantSince: null },
     ] as const)(
-      "$tier은 61일 넘게 안 열었을 때 휴면 $dormantCount건이다",
+      "[$tier]은 61일 넘게 안 열었을 때 휴면 [$dormantCount]건이다",
       async ({ patch, dormantCount, dormantSince }) => {
         // Given
         await start();

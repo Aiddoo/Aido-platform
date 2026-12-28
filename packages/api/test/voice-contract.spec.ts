@@ -71,7 +71,7 @@ describe("voice 계약", () => {
     { source: "QUICK_VOICE", sourceMemoId: 7, valid: false },
     { source: "VOICE_NOTE", sourceMemoId: 7, valid: false },
   ])(
-    "source $source에 sourceMemoId $sourceMemoId는 유효=$valid다",
+    "source [$source]에 sourceMemoId [$sourceMemoId]는 유효=[$valid]다",
     ({ source, sourceMemoId, valid }) => {
       // Given
       const request = { source, sourceMemoId, actions: [todoAction("todo-0")] };
@@ -162,7 +162,7 @@ describe("voice 계약", () => {
       valid: false,
     },
     { name: "말한 시각에 날짜만 있으면", extra: { spokenAt: "2026-12-26" }, valid: false },
-  ])("녹음 정리 요청은 $name 유효=$valid다", ({ extra, valid }) => {
+  ])("녹음 정리 요청은 $name 유효=[$valid]다", ({ extra, valid }) => {
     // Given
     const request = { text: "회의", durationSeconds: 60, segments: [], ...extra };
     // When

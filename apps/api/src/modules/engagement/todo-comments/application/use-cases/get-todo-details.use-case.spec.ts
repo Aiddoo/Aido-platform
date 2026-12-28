@@ -135,7 +135,7 @@ describe("GetTodoDetailsUseCase — 할 일 상세와 조회 수", () => {
     },
     { name: "내일 할 일", todo: { startDate: "2026-08-27" }, canNudge: false },
   ])(
-    "친구가 보는 $name은 콕 보내기와 같은 규칙으로 canNudge가 $canNudge다",
+    "친구가 보는 [$name]은 콕 보내기와 같은 규칙으로 canNudge가 [$canNudge]다",
     async ({ todo, canNudge }) => {
       // Given
       // 고정 시계는 UTC 2026-08-26 01:00이다
@@ -244,7 +244,7 @@ describe("GetTodoDetailsUseCase — 할 일 상세와 조회 수", () => {
       canThank: false,
     },
   ])(
-    "주인이 보는 $name은 감사 보내기와 같은 규칙으로 canThank가 $canThank다",
+    "주인이 보는 [$name]은 감사 보내기와 같은 규칙으로 canThank가 [$canThank]다",
     async ({ todo, canThank }) => {
       // Given
       fixture.reader.details.set(TODO_ID, {

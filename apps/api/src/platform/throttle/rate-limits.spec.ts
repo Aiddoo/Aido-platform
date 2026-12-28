@@ -40,7 +40,7 @@ describe("RateLimit — 라우트 요청 한도", () => {
   it.each([
     { name: "분 한도", handler: Routes.prototype.perMinuteAndDay, limit: 4, windowSeconds: 60 },
     { name: "시간 한도", handler: Routes.prototype.perHour, limit: 3, windowSeconds: 3600 },
-  ])("$name는 그 길이의 창에서 기본 한도를 바꾼다", async ({ handler, limit, windowSeconds }) => {
+  ])("[$name]는 그 길이의 창에서 기본 한도를 바꾼다", async ({ handler, limit, windowSeconds }) => {
     // Given
     const { context, headers } = contextRecordingHeaders(handler);
     // When
@@ -53,7 +53,7 @@ describe("RateLimit — 라우트 요청 한도", () => {
   it.each([
     { name: "하루 한도를 정한 라우트", handler: Routes.prototype.perMinuteAndDay, daily: 30 },
     { name: "하루 한도가 없는 라우트", handler: Routes.prototype.perHour, daily: undefined },
-  ])("$name의 하루 한도는 $daily이다", async ({ handler, daily }) => {
+  ])("[$name]의 하루 한도는 [$daily]이다", async ({ handler, daily }) => {
     // Given
     const { context, headers } = contextRecordingHeaders(handler);
     // When

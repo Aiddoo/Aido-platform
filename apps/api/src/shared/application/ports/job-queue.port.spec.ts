@@ -20,7 +20,7 @@ describe("큐 대기 경고 기준", () => {
       expected: JOB_BACKLOG_WARNING_SIZE.BACKGROUND,
     },
   ])(
-    "정의에 없으면 $pollingIntervalSeconds초 폴링 종류의 기본값이다",
+    "정의에 없으면 [$pollingIntervalSeconds]초 폴링 종류의 기본값이다",
     ({ pollingIntervalSeconds, expected }) => {
       // When
       const size = resolveBacklogWarningSize({

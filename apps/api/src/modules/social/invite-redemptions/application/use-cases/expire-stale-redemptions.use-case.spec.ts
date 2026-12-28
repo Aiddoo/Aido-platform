@@ -34,7 +34,7 @@ describe("ExpireStaleRedemptionsUseCase — 초대 정비", () => {
     { isEnabled: true, expectedRetried: ["c0000000000000000000rdm0a"] },
     { isEnabled: false, expectedRetried: [] },
   ])(
-    "기능 사용 여부가 $isEnabled이면 마감 거절은 하고 재시도 작업은 $expectedRetried만 실행 날짜 키로 만든다",
+    "기능 사용 여부가 [$isEnabled]이면 마감 거절은 하고 재시도 작업은 [$expectedRetried]만 실행 날짜 키로 만든다",
     async ({ isEnabled, expectedRetried }) => {
       // Given
       const inviteRedemptionRepository = new InMemoryInviteRedemptionRepository([

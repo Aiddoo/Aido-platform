@@ -113,7 +113,7 @@ describe("TodoCategory", () => {
   it.each([
     { title: "고른 그림과 같은 그림", icon: "paw" },
     { title: "그림이 없는데 지우기", icon: null },
-  ] as const)("$title이면 false이고 시각이 그대로다", ({ icon }) => {
+  ] as const)("[$title]이면 false이고 시각이 그대로다", ({ icon }) => {
     // Given
     const category = createTodoCategoryFixture({ icon });
 

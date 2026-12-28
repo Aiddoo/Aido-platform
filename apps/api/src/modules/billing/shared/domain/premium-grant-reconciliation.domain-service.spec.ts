@@ -194,7 +194,7 @@ describe("PremiumGrantReconciliationDomainService", () => {
         startsAt: "2028-02-26T12:00:00.000Z",
       },
     ])(
-      "스토어 뒤에 쌓아 둔 기간은 sweep이 늦어도 $name부터 시작한다",
+      "스토어 뒤에 쌓아 둔 기간은 sweep이 늦어도 [$name]부터 시작한다",
       ({ subscription, startsAt }) => {
         // Given
         const entitlements = {
@@ -349,7 +349,7 @@ describe("PremiumGrantReconciliationDomainService", () => {
       { endsAt: "2028-02-26T12:00:00.000Z", split: [], ended: ["current"] },
       { endsAt: "2028-02-26T12:00:00.001Z", split: ["current"], ended: [] },
     ])(
-      "구독을 산 시각에 $endsAt에 끝나는 기간은 끊기 $split, 끝내기 $ended다",
+      "구독을 산 시각에 [$endsAt]에 끝나는 기간은 끊기 $split, 끝내기 [$ended]다",
       ({ endsAt, split, ended }) => {
         // Given
         const entitlements = {

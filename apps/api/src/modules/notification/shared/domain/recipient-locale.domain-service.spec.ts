@@ -7,7 +7,7 @@ describe("resolveRecipientLocale — 알림 수신 언어", () => {
     { storedLocale: "en-US", expected: "en" },
     { storedLocale: "ja", expected: "en" },
     { storedLocale: "zh_TW", expected: "en" },
-  ])("저장된 언어 $storedLocale은 $expected로 보낸다", ({ storedLocale, expected }) => {
+  ])("저장된 언어 [$storedLocale]은 [$expected]로 보낸다", ({ storedLocale, expected }) => {
     // Given
     const params = { storedLocale, lastRequestLocale: null };
 

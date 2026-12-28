@@ -102,7 +102,7 @@ describe("SuggestionAnalysisProcessor", () => {
     { trigger: "SCHEDULED", outcome: "NOT_PREMIUM", notified: 0 },
     { trigger: "SCHEDULED", outcome: "NO_PATTERN_FOUND", notified: 0 },
   ] as const)(
-    "$trigger 분석의 결과가 $outcome이면 푸시를 $notified번 보낸다",
+    "$trigger 분석의 결과가 [$outcome]이면 푸시를 [$notified]번 보낸다",
     async ({ trigger, outcome, notified }) => {
       // Given
       const { processor, publisher } = setup(outcome);

@@ -66,7 +66,7 @@ describe("친구 할 일 목록 조회", () => {
     // 2026-05-15T03:00Z는 서울 5월 15일, 로스앤젤레스 5월 14일이다
     { timezone: "Asia/Seoul", state: "AVAILABLE" },
     { timezone: "America/Los_Angeles", state: "UNAVAILABLE" },
-  ])("$timezone에서 보면 5월 15일 할 일의 콕 상태는 $state다", async ({ timezone, state }) => {
+  ])("[$timezone]에서 보면 5월 15일 할 일의 콕 상태는 [$state]다", async ({ timezone, state }) => {
     // Given
     fixture.friendIds.add("friend-user");
     fixture.todoReadRepository.queryResults = [

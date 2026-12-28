@@ -135,7 +135,7 @@ describe("시간대 이름 해석", () => {
     { raw: "Asia/Seoul", expected: false },
     { raw: "Mars/Olympus", expected: false },
     { raw: null, expected: false },
-  ])("isUtcOffsetTimezone($raw)는 $expected다", ({ raw, expected }) => {
+  ])("isUtcOffsetTimezone($raw)는 [$expected]다", ({ raw, expected }) => {
     // When
     const isOffset = isUtcOffsetTimezone(raw);
 
@@ -151,7 +151,7 @@ describe("시간대 이름 해석", () => {
     { left: "Mars/Olympus", right: "Asia/Seoul", expected: false },
     { left: "+09:00", right: "Asia/Seoul", expected: false },
     { left: null, right: "Asia/Seoul", expected: false },
-  ])("isSameTimezone($left, $right)는 $expected다", ({ left, right, expected }) => {
+  ])("isSameTimezone($left, $right)는 [$expected]다", ({ left, right, expected }) => {
     // When
     const isSame = isSameTimezone(left, right);
 

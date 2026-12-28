@@ -146,7 +146,7 @@ describe("toAiSettings — 킬 스위치·비용 예산", () => {
     { mode: "on", expected: { interactive: true, background: true } },
     { mode: "interactive-only", expected: { interactive: true, background: false } },
     { mode: "off", expected: { interactive: false, background: false } },
-  ])("AI_GENERATION_MODE=$mode이면 분류별 생성 허용이 $expected이다", ({ mode, expected }) => {
+  ])("AI_GENERATION_MODE=[$mode]이면 분류별 생성 허용이 [$expected]이다", ({ mode, expected }) => {
     // Given
     const env = aiSchema.parse({ AI_GENERATION_MODE: mode });
 

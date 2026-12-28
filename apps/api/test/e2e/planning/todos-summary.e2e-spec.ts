@@ -310,7 +310,7 @@ describe("오늘의 할 일 요약 E2E", () => {
     it.each([
       { name: "어제", offsetDays: -1 },
       { name: "모레", offsetDays: 2 },
-    ])("date로 $name를 요청하면 400 SYS_0002를 반환한다", async ({ offsetDays }) => {
+    ])("date로 [$name]를 요청하면 400 SYS_0002를 반환한다", async ({ offsetDays }) => {
       // Given
       const user = await testContext.helpers.createVerifiedUser(
         `todo-summary-range-${offsetDays}@test.com`,

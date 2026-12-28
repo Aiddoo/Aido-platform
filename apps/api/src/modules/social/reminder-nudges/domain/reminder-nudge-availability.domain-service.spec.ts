@@ -33,7 +33,7 @@ describe("resolveReminderNudgeAvailability — 친구 줄의 리마인드 콕 �
       now: AVAILABLE_AT.add({ seconds: 1 }),
       expected: { state: "AVAILABLE", availableAt: null },
     },
-  ])("$name에는 $expected.state다", ({ now, expected }) => {
+  ])("[$name]에는 [$expected.state]다", ({ now, expected }) => {
     // When
     const availability = resolveReminderNudgeAvailability({
       isFriend: true,
@@ -49,7 +49,7 @@ describe("resolveReminderNudgeAvailability — 친구 줄의 리마인드 콕 �
   it.each([
     { name: "오늘 할 일이 하나 있는 친구", isFriend: true, todayTodoCount: 1 },
     { name: "친구가 아닌 사람", isFriend: false, todayTodoCount: 0 },
-  ])("$name는 방금 콕을 보냈어도 보낼 대상이 아니다", ({ isFriend, todayTodoCount }) => {
+  ])("[$name]는 방금 콕을 보냈어도 보낼 대상이 아니다", ({ isFriend, todayTodoCount }) => {
     // When
     const availability = resolveReminderNudgeAvailability({
       isFriend,

@@ -47,7 +47,7 @@ describe("VoiceTranscript", () => {
     { sentenceIndex: 1, startMs: 2000 },
     { sentenceIndex: 2, startMs: null },
     { sentenceIndex: null, startMs: null },
-  ])("문장 번호 $sentenceIndex의 시각은 $startMs다", ({ sentenceIndex, startMs }) => {
+  ])("문장 번호 [$sentenceIndex]의 시각은 [$startMs]다", ({ sentenceIndex, startMs }) => {
     // Given
     const value = transcript("첫 문장 다음 문장", [
       { startMs: 0, text: "첫 문장" },

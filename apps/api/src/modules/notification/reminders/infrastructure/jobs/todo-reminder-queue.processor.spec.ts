@@ -400,7 +400,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
     it.each([
       { name: "시간 일정은 날짜와 벽시계", scheduledLocalTime: "10:00", key: "2026-11-05T10:00" },
       { name: "벽시계가 빈 행은 날짜만", scheduledLocalTime: null, key: "2026-11-05" },
-    ])("$name로 회차를 넘긴다", async ({ scheduledLocalTime, key }) => {
+    ])("[$name]로 회차를 넘긴다", async ({ scheduledLocalTime, key }) => {
       // Given
       reader.todos.set(1, activeTodo({ scheduledLocalTime }));
       // When
@@ -609,7 +609,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
         copyKey: "scheduler.TODO_REMINDER_SNOOZED_BEFORE_START.default",
       },
     ] as const)(
-      "시작 $minutesLeft분 전에 울리면 $locale 문구는 $body이다",
+      "시작 [$minutesLeft]분 전에 울리면 $locale 문구는 [$body]이다",
       async ({ locale, minutesLeft, body, copyKey }) => {
         // Given
         reader.todos.set(1, activeTodo({ scheduledAt: NOW.add({ minutes: minutesLeft }) }));

@@ -125,7 +125,7 @@ describe("CreateFirstReportUseCase", () => {
     { kind: "RATE_LIMITED" as const, errorCode: ErrorCode.AI_1310 },
     { kind: "USER_SPEND_LIMITED" as const, errorCode: ErrorCode.AI_1310 },
   ])(
-    "AI가 $kind로 실패하면 $errorCode이고 기회가 남아 다시 누르면 만들어진다",
+    "AI가 [$kind]로 실패하면 [$errorCode]이고 기회가 남아 다시 누르면 만들어진다",
     async ({ kind, errorCode }) => {
       // Given
       const f = useReportActivity(createFreeFixture());

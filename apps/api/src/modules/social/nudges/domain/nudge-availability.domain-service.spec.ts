@@ -39,7 +39,7 @@ describe("resolveNudgeAvailability — 할 일 줄의 콕 상태", () => {
       now: AVAILABLE_AT.add({ seconds: 1 }),
       expected: { state: "AVAILABLE", availableAt: null },
     },
-  ])("$name에는 $expected.state다", ({ now, expected }) => {
+  ])("[$name]에는 [$expected.state]다", ({ now, expected }) => {
     // When
     const availability = resolveNudgeAvailability({
       todo: todo(),
@@ -62,7 +62,7 @@ describe("resolveNudgeAvailability — 할 일 줄의 콕 상태", () => {
         endDate: TODAY.subtract({ days: 1 }),
       }),
     },
-  ])("$name은 방금 콕을 보냈어도 보낼 대상이 아니다", ({ target }) => {
+  ])("[$name]은 방금 콕을 보냈어도 보낼 대상이 아니다", ({ target }) => {
     // When
     const availability = resolveNudgeAvailability({
       todo: target,

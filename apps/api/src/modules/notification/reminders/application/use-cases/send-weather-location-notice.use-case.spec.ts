@@ -35,7 +35,7 @@ describe("SendWeatherLocationNoticeUseCase — 날씨 위치 설정 안내", () 
   it.each([
     { type: "WEATHER_MORNING", templateKey: "weather.morning.fallback" },
     { type: "WEATHER_EVENING", templateKey: "weather.evening.fallback" },
-  ] as const)("$type은 $templateKey 문구로 안내한다", async ({ type, templateKey }) => {
+  ] as const)("[$type]은 $templateKey 문구로 안내한다", async ({ type, templateKey }) => {
     // Given
     const users = [unlocatedUser("u1")];
 
@@ -77,7 +77,7 @@ describe("SendWeatherLocationNoticeUseCase — 날씨 위치 설정 안내", () 
     { noticedOn: "2026-10-04", sentCount: 0 },
     { noticedOn: "2026-10-03", sentCount: 1 },
   ])(
-    "저녁에 $noticedOn에 안내받은 사람에게 11월 2일 아침에는 $sentCount건을 보낸다",
+    "저녁에 [$noticedOn]에 안내받은 사람에게 11월 2일 아침에는 [$sentCount]건을 보낸다",
     async ({ noticedOn, sentCount }) => {
       // Given
       history.copySent({

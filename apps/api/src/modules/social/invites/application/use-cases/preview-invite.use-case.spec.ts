@@ -45,7 +45,7 @@ describe("PreviewInviteUseCase — 초대 미리보기", () => {
     { name: "없는 코드", code: "B2C3D4", isEnabled: true, errorCode: ErrorCode.INVITE_2101 },
     { name: "기능 꺼짐", code: "K7M2QX", isEnabled: false, errorCode: ErrorCode.INVITE_2105 },
     { name: "형식이 틀린 코드", code: "K7M2Q0", isEnabled: true, errorCode: ErrorCode.SYS_0002 },
-  ])("$name이면 $errorCode로 거절한다", async ({ code, isEnabled, errorCode }) => {
+  ])("[$name]이면 [$errorCode]로 거절한다", async ({ code, isEnabled, errorCode }) => {
     // Given
     const useCase = createPreviewInviteUseCase({ inviteConfig: { isEnabled } });
 

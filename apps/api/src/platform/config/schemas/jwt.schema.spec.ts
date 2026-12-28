@@ -16,7 +16,7 @@ describe("JWT 수명 환경 설정", () => {
     { access: "24h", refresh: "8760h" },
     { access: "01h", refresh: "2d" },
   ])(
-    "예전 정수+단위 값 access $access·refresh $refresh는 범위 안이라 받는다",
+    "예전 정수+단위 값 access [$access]·refresh [$refresh]는 범위 안이라 받는다",
     ({ access, refresh }) => {
       // Given
       const environment = {
@@ -43,7 +43,7 @@ describe("JWT 수명 환경 설정", () => {
     { name: "JWT_REFRESH_EXPIRES_IN", value: "366d" },
     { name: "JWT_REFRESH_EXPIRES_IN", value: "100000000d" },
     { name: "JWT_REFRESH_EXPIRES_IN", value: "1.5d" },
-  ])("$name=$value는 시작을 거부한다", ({ name, value }) => {
+  ])("$name=[$value]는 시작을 거부한다", ({ name, value }) => {
     // Given
     const environment = { ...requiredEnvironment, [name]: value };
 
@@ -58,23 +58,26 @@ describe("JWT 수명 환경 설정", () => {
   it.each([
     { access: "1d", refresh: "1d" },
     { access: "1d", refresh: "12h" },
-  ])("access $access가 refresh $refresh보다 짧지 않으면 시작을 거부한다", ({ access, refresh }) => {
-    // Given
-    const environment = {
-      ...requiredEnvironment,
-      JWT_EXPIRES_IN: access,
-      JWT_REFRESH_EXPIRES_IN: refresh,
-    };
+  ])(
+    "access [$access]가 refresh [$refresh]보다 짧지 않으면 시작을 거부한다",
+    ({ access, refresh }) => {
+      // Given
+      const environment = {
+        ...requiredEnvironment,
+        JWT_EXPIRES_IN: access,
+        JWT_REFRESH_EXPIRES_IN: refresh,
+      };
 
-    // When
-    const fromEnvironment = envSchema.safeParse(environment);
-    const fromNamespace = () => jwtConfig.parse(environment);
+      // When
+      const fromEnvironment = envSchema.safeParse(environment);
+      const fromNamespace = () => jwtConfig.parse(environment);
 
-    // Then
-    expect(fromEnvironment.success).toBe(false);
-    expect(fromEnvironment.error?.issues.map((issue) => issue.path.join("."))).toEqual([
-      "JWT_EXPIRES_IN",
-    ]);
-    expect(fromNamespace).toThrow("JWT_EXPIRES_IN must be shorter than JWT_REFRESH_EXPIRES_IN");
-  });
+      // Then
+      expect(fromEnvironment.success).toBe(false);
+      expect(fromEnvironment.error?.issues.map((issue) => issue.path.join("."))).toEqual([
+        "JWT_EXPIRES_IN",
+      ]);
+      expect(fromNamespace).toThrow("JWT_EXPIRES_IN must be shorter than JWT_REFRESH_EXPIRES_IN");
+    },
+  );
 });

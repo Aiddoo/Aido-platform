@@ -38,19 +38,26 @@ describe("GetCheerCooldownUseCase — 친구별 응원 쿨다운", () => {
   it.each([
     { name: "끝나기 1초 전", secondsBeforeEnd: 1, isActive: true },
     { name: "끝나는 시각", secondsBeforeEnd: 0, isActive: false },
-  ])("$name에는 활성 여부와 끝나는 시각을 정확히 준다", async ({ secondsBeforeEnd, isActive }) => {
-    // Given
-    const createdAt = CHEER_FIXTURE_NOW.subtract({ hours: 24 }).add({ seconds: secondsBeforeEnd });
-    const useCase = createUseCase(new InMemoryCheerRepository([createCheerFixture({ createdAt })]));
+  ])(
+    "[$name]에는 활성 여부와 끝나는 시각을 정확히 준다",
+    async ({ secondsBeforeEnd, isActive }) => {
+      // Given
+      const createdAt = CHEER_FIXTURE_NOW.subtract({ hours: 24 }).add({
+        seconds: secondsBeforeEnd,
+      });
+      const useCase = createUseCase(
+        new InMemoryCheerRepository([createCheerFixture({ createdAt })]),
+      );
 
-    // When
-    const cooldown = await useCase.execute(QUERY);
+      // When
+      const cooldown = await useCase.execute(QUERY);
 
-    // Then
-    expect(cooldown).toEqual({
-      isActive,
-      remainingSeconds: secondsBeforeEnd,
-      endsAt: isActive ? CHEER_FIXTURE_NOW.add({ seconds: secondsBeforeEnd }) : null,
-    });
-  });
+      // Then
+      expect(cooldown).toEqual({
+        isActive,
+        remainingSeconds: secondsBeforeEnd,
+        endsAt: isActive ? CHEER_FIXTURE_NOW.add({ seconds: secondsBeforeEnd }) : null,
+      });
+    },
+  );
 });

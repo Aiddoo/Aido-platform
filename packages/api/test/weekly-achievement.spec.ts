@@ -9,7 +9,7 @@ describe("weeklyAchievementBadge", () => {
     { name: "반올림해도 89%인 주", completed: 17, total: 19, expected: "completed" },
     { name: "하나도 끝내지 않은 주", completed: 0, total: 5, expected: "completed" },
     { name: "할 일이 없는 주", completed: 0, total: 0, expected: "completed" },
-  ])("$name($completed/$total)은 $expected다", ({ completed, total, expected }) => {
+  ])("$name($completed/$total)은 [$expected]다", ({ completed, total, expected }) => {
     // When
     const badge = weeklyAchievementBadge(completed, total);
 
@@ -36,7 +36,7 @@ describe("calculateWeeklyBadgeRemaining", () => {
     { name: "모두 끝내야만 90%가 되는 주", completed: 8, total: 9, almost: null, perfect: 1 },
     { name: "할 일이 없는 주", completed: 0, total: 0, almost: null, perfect: null },
   ])(
-    "$name($completed/$total)은 almost까지 $almost개, perfect까지 $perfect개다",
+    "$name($completed/$total)은 almost까지 [$almost]개, perfect까지 [$perfect]개다",
     ({ completed, total, almost, perfect }) => {
       // When
       const remaining = calculateWeeklyBadgeRemaining({

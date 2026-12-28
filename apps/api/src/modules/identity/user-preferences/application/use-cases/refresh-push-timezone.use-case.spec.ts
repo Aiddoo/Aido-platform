@@ -99,7 +99,7 @@ describe("RefreshPushTimezone — 실제 변경에만 설정 캐시 갱신", () 
     { stored: "Asia/Calcutta", requested: "Asia/Kolkata" },
     { stored: "Europe/Kiev", requested: "Europe/Kyiv" },
   ])(
-    "$stored 저장값에 $requested가 오면 같은 시간대라 쓰지 않고 작업도 넣지 않는다",
+    "$stored 저장값에 [$requested]가 오면 같은 시간대라 쓰지 않고 작업도 넣지 않는다",
     async ({ stored, requested }) => {
       // Given
       const fixture = createUserSettingsFixture({ preference: { timezone: stored } });

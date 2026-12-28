@@ -249,7 +249,7 @@ describe("Access AI quota HTTP 계약과 사용량 경쟁 (실제 PostgreSQL)", 
     { kind: "HALTED", status: 503, code: ErrorCode.AI_1301 },
     { kind: "USER_SPEND_LIMITED", status: 429, code: ErrorCode.AI_1310 },
   ] as const)(
-    "킬 스위치·비용 예산으로 멈춘 생성($kind)은 $status $code와 차감 없음 상세를 주고 예약을 되돌린다",
+    "킬 스위치·비용 예산으로 멈춘 생성($kind)은 $status [$code]와 차감 없음 상세를 주고 예약을 되돌린다",
     async ({ kind, status, code }) => {
       // Given
       await setQuota({ count: 2, resetAt: oldMonthAt });

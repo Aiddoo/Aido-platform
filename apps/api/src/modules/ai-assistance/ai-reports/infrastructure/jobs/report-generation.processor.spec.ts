@@ -49,7 +49,7 @@ describe("ReportGenerationProcessor", () => {
     { attempt: 3, isFinalAttempt: false },
     { attempt: 4, isFinalAttempt: true },
   ])(
-    "$attempt번째 시도는 마지막 시도 여부 $isFinalAttempt로 생성한다",
+    "[$attempt]번째 시도는 마지막 시도 여부 [$isFinalAttempt]로 생성한다",
     async ({ attempt, isFinalAttempt }) => {
       // Given
       const generateReport = new RecordingGenerateReport();

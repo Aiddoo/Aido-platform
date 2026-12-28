@@ -659,7 +659,7 @@ describe("계획 사용량·멱등 적용 (실제 PostgreSQL)", () => {
           ],
           error: { errorCode: ErrorCode.TODO_0845, details: { field: "endDate" } },
         },
-      ])("$name이고 하나도 남지 않는다", async ({ lines, error }) => {
+      ])("[$name]이고 하나도 남지 않는다", async ({ lines, error }) => {
         // Given
         const existing = TODO_LIMITS.MAX_PER_CATEGORY - 1;
         await seedOpenTodos(existing);

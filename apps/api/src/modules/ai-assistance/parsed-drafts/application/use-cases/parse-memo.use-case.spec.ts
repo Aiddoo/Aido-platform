@@ -277,7 +277,7 @@ describe("ParseMemoUseCase", () => {
     { error: createAiGenerationError("INVALID_OUTPUT"), errorCode: "AI_1302" },
     { error: new Error("invalid output"), errorCode: "AI_1302" },
   ])(
-    "공급자 오류 $error.message는 $errorCode를 반환하고 예약 사용량을 보상한다",
+    "공급자 오류 [$error.message]는 [$errorCode]를 반환하고 예약 사용량을 보상한다",
     async ({ error, errorCode }) => {
       // Given
       const fixture = createFixture();
@@ -421,7 +421,7 @@ describe("ParseMemoUseCase", () => {
     { draftCount: 6, keptCount: 5, omittedTodoCount: 1 },
     { draftCount: 12, keptCount: 5, omittedTodoCount: 7 },
   ])(
-    "할 일 $draftCount개는 합치지 않고 입력 순서대로 $keptCount개만 만들며 남은 $omittedTodoCount개를 알린다",
+    "할 일 [$draftCount]개는 합치지 않고 입력 순서대로 [$keptCount]개만 만들며 남은 [$omittedTodoCount]개를 알린다",
     async ({ draftCount, keptCount, omittedTodoCount }) => {
       // Given
       const fixture = createFixture();

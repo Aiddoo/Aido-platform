@@ -148,7 +148,7 @@ describe("SendReminderNudgeUseCase", () => {
       },
     },
   ])(
-    "$expected.errorCode이면 리마인드와 알림을 남기지 않는다",
+    "[$expected.errorCode]이면 리마인드와 알림을 남기지 않는다",
     async ({ receiverId, expected }) => {
       // Given
       const reminderNudgeRepository = new InMemoryReminderNudgeRepository();

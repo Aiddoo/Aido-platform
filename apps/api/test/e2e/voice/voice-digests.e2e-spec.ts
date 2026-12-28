@@ -201,7 +201,7 @@ describe("녹음 정리 E2E", () => {
       limit: PLAN_CATALOG.VOICE_NOTE.fairUse.premium,
     },
   ] as const)(
-    "$tier은 할 일 없는 정리도 1회를 쓰고 같은 키의 재요청은 같은 결과에 한 번만 센다",
+    "[$tier]은 할 일 없는 정리도 1회를 쓰고 같은 키의 재요청은 같은 결과에 한 번만 센다",
     async ({ tier, values, limit }) => {
       // Given
       const { accessToken } = await createUser(
@@ -259,7 +259,7 @@ describe("녹음 정리 E2E", () => {
     },
     { tier: "ADMIN", values: { role: "ADMIN" }, maxLength: maxCharacters.premium },
   ] as const)(
-    "$tier은 $maxLength자를 넘으면 422 AI_1312다",
+    "[$tier]은 [$maxLength]자를 넘으면 422 AI_1312다",
     async ({ tier, values, maxLength }) => {
       // Given
       const { accessToken } = await createUser(

@@ -24,7 +24,7 @@ describe("recipientActivityStatusOf — 유저 상태", () => {
     { joined: 100, lastUsed: 8, state: "resting" },
     { joined: 100, lastUsed: 9, state: "resting" },
   ])(
-    "가입 뒤 $joined일, 마지막 활동 뒤 $lastUsed일이면 $state다",
+    "가입 뒤 [$joined]일, 마지막 활동 뒤 [$lastUsed]일이면 [$state]다",
     ({ joined, lastUsed, state }) => {
       // When
       const status = recipientActivityStatusOf(
@@ -87,14 +87,17 @@ describe("hasUsedAppRecently — 방금 쓴 사람", () => {
     { lastActiveAt: "2026-12-26T10:00:00Z", isRecent: false },
     { lastActiveAt: "2026-12-26T10:00:01Z", isRecent: true },
     { lastActiveAt: null, isRecent: false },
-  ])("10시 30분에 마지막 활동이 $lastActiveAt이면 $isRecent다", ({ lastActiveAt, isRecent }) => {
-    // When
-    const result = hasUsedAppRecently(
-      lastActiveAt == null ? null : Temporal.Instant.from(lastActiveAt),
-      Temporal.Instant.from("2026-12-26T10:30:00Z"),
-    );
+  ])(
+    "10시 30분에 마지막 활동이 [$lastActiveAt]이면 [$isRecent]다",
+    ({ lastActiveAt, isRecent }) => {
+      // When
+      const result = hasUsedAppRecently(
+        lastActiveAt == null ? null : Temporal.Instant.from(lastActiveAt),
+        Temporal.Instant.from("2026-12-26T10:30:00Z"),
+      );
 
-    // Then
-    expect(result).toBe(isRecent);
-  });
+      // Then
+      expect(result).toBe(isRecent);
+    },
+  );
 });

@@ -71,7 +71,7 @@ describe("카테고리 재정렬", () => {
       details: { categoryId: 9 },
     },
   ] as const)(
-    "$name가 없으면 TODO_CATEGORY_0851이고 순서를 바꾸지 않는다",
+    "[$name]가 없으면 TODO_CATEGORY_0851이고 순서를 바꾸지 않는다",
     async ({ command, details }) => {
       // Given
       const { repository, cache, useCase } = setUp();

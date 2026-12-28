@@ -21,7 +21,7 @@ describe("isWithinQuietHours — 푸시 방해 금지 시간", () => {
     { label: "KST 00:00", iso: "2024-01-15T15:00:00Z" },
     { label: "KST 03:00", iso: "2024-01-15T18:00:00Z" },
     { label: "KST 07:59", iso: "2024-01-15T22:59:00Z" },
-  ])("$label은 야간이다", ({ iso }) => {
+  ])("[$label]은 야간이다", ({ iso }) => {
     // Given
     const timezone = "Asia/Seoul";
 
@@ -37,7 +37,7 @@ describe("isWithinQuietHours — 푸시 방해 금지 시간", () => {
     { label: "KST 12:00", iso: "2024-01-15T03:00:00Z" },
     { label: "KST 20:00", iso: "2024-01-15T11:00:00Z" },
     { label: "KST 20:59", iso: "2024-01-15T11:59:00Z" },
-  ])("$label은 주간이다", ({ iso }) => {
+  ])("[$label]은 주간이다", ({ iso }) => {
     // Given
     const timezone = "Asia/Seoul";
 
@@ -51,7 +51,7 @@ describe("isWithinQuietHours — 푸시 방해 금지 시간", () => {
   it.each([
     { iso: "2024-01-15T21:00:00Z", quiet: true },
     { iso: "2024-01-15T12:00:00Z", quiet: false },
-  ])("UTC 시간대에서 $iso의 야간 여부는 $quiet다", ({ iso, quiet }) => {
+  ])("UTC 시간대에서 [$iso]의 야간 여부는 [$quiet]다", ({ iso, quiet }) => {
     // Given
     const timezone = "UTC";
 

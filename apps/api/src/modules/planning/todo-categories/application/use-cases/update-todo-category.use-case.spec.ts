@@ -75,7 +75,7 @@ describe("카테고리 수정", () => {
       command: { id: 1, data: { name: "개인" } },
       error: { errorCode: ErrorCode.TODO_CATEGORY_0853, details: { name: "개인" } },
     },
-  ])("$name이고 저장·캐시·이벤트가 없다", async ({ command, error }) => {
+  ])("[$name]이고 저장·캐시·이벤트가 없다", async ({ command, error }) => {
     // Given
     const { repository, cache, eventPublisher, useCase } = setUp();
 

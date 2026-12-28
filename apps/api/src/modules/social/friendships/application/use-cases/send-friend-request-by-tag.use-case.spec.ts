@@ -38,7 +38,7 @@ describe("SendFriendRequestByTagUseCase — 태그로 친구 요청", () => {
     { tag: "ZZZZZZZZ", code: ErrorCode.FOLLOW_0905, details: { userTag: "ZZZZZZZZ" } },
     { tag: "GONE0003", code: ErrorCode.FOLLOW_0905, details: { userTag: "GONE0003" } },
   ])(
-    "$tag 태그가 형식이 틀리거나 활성 사용자가 없으면 $code로 거절한다",
+    "$tag 태그가 형식이 틀리거나 활성 사용자가 없으면 [$code]로 거절한다",
     async ({ tag, code, details }) => {
       // Given
       const { useCase, requests } = setup();

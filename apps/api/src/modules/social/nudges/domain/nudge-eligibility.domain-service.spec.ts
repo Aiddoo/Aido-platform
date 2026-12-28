@@ -35,7 +35,7 @@ describe("canNudgeTodoOn — 콕을 찌를 수 있는 할 일", () => {
       date: TODAY.add({ days: 1 }),
       expected: false,
     },
-  ])("$name은 찌를 수 있는지가 $expected다", ({ todo: target, date, expected }) => {
+  ])("[$name]은 찌를 수 있는지가 [$expected]다", ({ todo: target, date, expected }) => {
     // When
     const canNudge = canNudgeTodoOn(target, date);
 

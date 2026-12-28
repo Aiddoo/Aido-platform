@@ -156,7 +156,7 @@ describe("SendNudgeThanksUseCase — 완료한 할 일의 콕에 감사", () => 
     },
     { name: "완료하지 않은 할 일", todo: { completed: false }, code: ErrorCode.NUDGE_1110 },
     { name: "비공개 할 일", todo: { visibility: "PRIVATE" as const }, code: ErrorCode.NUDGE_1109 },
-  ])("$name이면 $code로 거절한다", async ({ todo, code }) => {
+  ])("[$name]이면 [$code]로 거절한다", async ({ todo, code }) => {
     // Given
     const nudgeRepository = new InMemoryNudgeRepository();
     const todoId = await seedCompletedTodo(nudgeRepository, [], todo);

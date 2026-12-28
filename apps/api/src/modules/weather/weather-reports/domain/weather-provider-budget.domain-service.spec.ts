@@ -10,7 +10,7 @@ describe("assessWeatherProviderBudget — 날씨 공급자 월 호출 예산", (
     { usedCalls: 499_999, expected: "saving" },
     { usedCalls: 500_000, expected: "exhausted" },
     { usedCalls: 500_001, expected: "exhausted" },
-  ])("$usedCalls회를 쓰면 $expected다", ({ usedCalls, expected }) => {
+  ])("[$usedCalls]회를 쓰면 [$expected]다", ({ usedCalls, expected }) => {
     // When
     const state = assessWeatherProviderBudget({ usedCalls, monthlyCallLimit });
 

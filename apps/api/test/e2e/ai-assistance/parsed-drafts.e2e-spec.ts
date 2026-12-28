@@ -919,7 +919,7 @@ describe("AI E2E", () => {
     { locale: "ko", route: "parse-memo" },
     { locale: "en", route: "parse-memo" },
   ] as const)(
-    "$locale $route는 혼합 지시 원문을 보존하고 납부 정답 fixture를 HTTP로 반환한다",
+    "$locale [$route]는 혼합 지시 원문을 보존하고 납부 정답 fixture를 HTTP로 반환한다",
     async ({ locale, route }) => {
       // Given
       const item = parsingIntentCases.find((candidate) => candidate.id === "mixed-command");
@@ -987,7 +987,7 @@ describe("AI E2E", () => {
     { input: "매일 러닝", title: "러닝" },
     { input: "매일 러닝 30분", title: "러닝 30분" },
   ])(
-    "$input의 원문과 반환 분량을 보존하고 매일 반복·시간 null·quota 한 회를 유지한다",
+    "[$input]의 원문과 반환 분량을 보존하고 매일 반복·시간 null·quota 한 회를 유지한다",
     async ({ input, title }) => {
       // Given
       const categoryId = await testContext.helpers.getDefaultCategoryId(accessToken);

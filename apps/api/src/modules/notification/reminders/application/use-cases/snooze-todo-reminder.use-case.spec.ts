@@ -123,7 +123,7 @@ describe("SnoozeTodoReminderUseCase — 리마인드 알림 다시 받기", () =
   it.each([
     { name: "없는 할 일", todoId: 999, userId: OWNER_ID },
     { name: "남의 할 일", todoId: TODO_ID, userId: "user-other" },
-  ])("$name은 TODO_0801로 거절하고 예약하지 않는다", async ({ todoId, userId }) => {
+  ])("[$name]은 TODO_0801로 거절하고 예약하지 않는다", async ({ todoId, userId }) => {
     // Given
     const { jobQueue, useCase } = setup();
 
@@ -151,7 +151,7 @@ describe("SnoozeTodoReminderUseCase — 리마인드 알림 다시 받기", () =
       name: "하루 넘게 지난 알림",
       notification: reminderNotification({ createdAt: NOW.subtract({ hours: 24, seconds: 1 }) }),
     },
-  ])("$name으로는 NOTIFICATION_1004로 거절하고 예약하지 않는다", async ({ notification }) => {
+  ])("[$name]으로는 NOTIFICATION_1004로 거절하고 예약하지 않는다", async ({ notification }) => {
     // Given
     const { notificationReader, jobQueue, useCase } = setup();
     notificationReader.notifications.delete(NOTIFICATION_ID);
