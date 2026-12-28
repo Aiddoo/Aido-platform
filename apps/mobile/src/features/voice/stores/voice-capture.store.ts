@@ -1,11 +1,11 @@
 import { createEventChannel } from '@src/core/events/event-channel';
 
+import type { VoiceCaptureProgress } from '../domains/voice-capture-progress.model';
 import {
   createVoiceCaptureState,
   type VoiceCaptureEvent,
   VoiceCapturePolicy,
   type VoiceCaptureState,
-  type VoiceCaptureProgress,
 } from '../domains/voice-capture.model';
 
 interface VoiceCaptureTransition {

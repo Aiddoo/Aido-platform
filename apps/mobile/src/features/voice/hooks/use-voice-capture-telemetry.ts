@@ -11,12 +11,12 @@ import { getErrorMessage, toError } from '@src/shared/errors';
 
 import { VOICE_LOG_EVENT } from '../constants/voice-log-events';
 import type { VoiceCaptureEntry, VoiceCaptureOutcome } from '../constants/voice.events';
-import {
-  type RecognizerUnresponsiveReason,
-  VoiceCapturePolicy,
-  type VoiceCaptureFailureReason,
-  type VoiceCaptureState,
-  type VoicePauseCause,
+import { VoiceCaptureProgressPolicy } from '../domains/voice-capture-progress.model';
+import type {
+  RecognizerUnresponsiveReason,
+  VoiceCaptureFailureReason,
+  VoiceCaptureState,
+  VoicePauseCause,
 } from '../domains/voice-capture.model';
 import { getDurationBucket } from '../utils/voice-analytics';
 
@@ -74,7 +74,8 @@ export function useVoiceCaptureTelemetry({
       addBreadcrumb('capture.started', { mode, locale, on_device: isOnDevice });
     },
     finished: (outcome, state) => {
-      const durationBucket = getDurationBucket(VoiceCapturePolicy.getElapsedMs(state, Date.now()));
+      const elapsedMs = VoiceCaptureProgressPolicy.getElapsedMs(state, Date.now());
+      const durationBucket = getDurationBucket(elapsedMs);
       trackEvent('voice_capture_finished', {
         mode,
         outcome,

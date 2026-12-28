@@ -46,15 +46,6 @@ const widgetSnapshotSchema = z.object({
 });
 export type WidgetSnapshot = z.infer<typeof widgetSnapshotSchema>;
 
-/** 위젯이 그대로 적는 가장 큰 남은 수. 세 자리부터는 제목과 시각의 자리를 밀어낸다 */
-const REMAINING_COUNT_LIMIT = 99;
-
-interface WidgetRemaining {
-  /** 한도까지만 센 수 */
-  count: number;
-  isOverLimit: boolean;
-}
-
 interface WidgetDaySelection<Day extends WidgetSnapshotDay> {
   day: Day;
   status: WidgetSnapshotStatus;
@@ -84,16 +75,12 @@ export const WidgetSnapshotPolicy = {
 };
 
 export const WidgetSnapshotDayPolicy = {
-  getRemaining(day: WidgetSnapshotDay): WidgetRemaining {
-    const count = Math.max(0, day.totalTodos - day.completedTodos);
-    return {
-      count: Math.min(count, REMAINING_COUNT_LIMIT),
-      isOverLimit: REMAINING_COUNT_LIMIT < count,
-    };
+  getRemainingCount(day: WidgetSnapshotDay): number {
+    return Math.max(0, day.totalTodos - day.completedTodos);
   },
 
   isAllDone(day: WidgetSnapshotDay): boolean {
-    return 0 < day.totalTodos && this.getRemaining(day).count === 0;
+    return 0 < day.totalTodos && this.getRemainingCount(day) === 0;
   },
 
   /** 끝내지 않은 것이 먼저이고 그 안에서 시각이 이른 순서다. 시각이 없으면 뒤이고 받은 순서를 지킨다 */

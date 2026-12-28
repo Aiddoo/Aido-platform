@@ -94,29 +94,37 @@ export function createVoiceRecognizerLink(): VoiceRecognizerLink {
   };
 }
 
-function getQuickEndCount(
-  { lastStartedAt, quickEndCount }: Pick<VoiceRecognizerLink, 'lastStartedAt' | 'quickEndCount'>,
-  now: number,
-): number {
-  return now - lastStartedAt < VOICE_RESTART_LOOP.windowMs ? quickEndCount + 1 : 0;
+function getQuickEndCount(link: VoiceRecognizerLink, now: number): number {
+  return now - link.lastStartedAt < VOICE_RESTART_LOOP.windowMs ? link.quickEndCount + 1 : 0;
 }
 
 export const VoiceRecognizerLinkPolicy = {
-  withVolumeSample(watch: VoiceStallWatch, { level, at }: VolumeSample): VoiceStallWatch {
+  withVolumeSample(link: VoiceRecognizerLink, { level, at }: VolumeSample): VoiceRecognizerLink {
+    const watch = link.stallWatch;
     const isVoiceAudible = level >= SPEAKING_VOLUME_THRESHOLD;
     const gapMs = watch.lastSampleAt == null ? 0 : Math.max(0, at - watch.lastSampleAt);
+    const voicedGapMs = isVoiceAudible && gapMs <= VOICE_STALL_RESTART.maxSampleGapMs ? gapMs : 0;
     return {
-      ...watch,
-      voicedMs:
-        watch.voicedMs +
-        (isVoiceAudible && gapMs <= VOICE_STALL_RESTART.maxSampleGapMs ? gapMs : 0),
-      lastSampleAt: at,
-      isVoiceAudible,
+      ...link,
+      stallWatch: {
+        ...watch,
+        voicedMs: watch.voicedMs + voicedGapMs,
+        lastSampleAt: at,
+        isVoiceAudible,
+      },
     };
   },
 
-  withTextHeard(watch: VoiceStallWatch, now: number): VoiceStallWatch {
-    return { ...createVoiceStallWatch(now), lastSampleAt: watch.lastSampleAt };
+  withTextHeard(link: VoiceRecognizerLink, transcript: string, at: number): VoiceRecognizerLink {
+    return {
+      ...link,
+      lastTranscript: transcript,
+      lastTextAt: transcript === link.lastTranscript ? link.lastTextAt : at,
+      // stop 뒤에 온 마지막 결과는 살아 있다는 뜻이 아니다. 다시 연 간격을 지우지 않는다
+      stallWatch: link.isStopRequested
+        ? link.stallWatch
+        : { ...createVoiceStallWatch(at), lastSampleAt: link.stallWatch.lastSampleAt },
+    };
   },
 
   // 파형은 움직이는데 글자가 오지 않으면 구간을 다시 연다. 앱이 stop을 부른 구간은 곧 end가 와서 열지 않는다
@@ -200,19 +208,10 @@ export const VoiceRecognizerLinkPolicy = {
           ? link
           : { ...link, isRunning: false, isStopRequested: false, isAbortEndPending: false },
       )
-      .with({ type: 'text-heard' }, ({ transcript, at }) => ({
-        ...link,
-        lastTranscript: transcript,
-        lastTextAt: transcript === link.lastTranscript ? link.lastTextAt : at,
-        // stop 뒤에 온 마지막 결과는 살아 있다는 뜻이 아니다. 다시 연 간격을 지우지 않는다
-        stallWatch: link.isStopRequested
-          ? link.stallWatch
-          : this.withTextHeard(link.stallWatch, at),
-      }))
-      .with({ type: 'volume-sampled' }, ({ level, at }) => ({
-        ...link,
-        stallWatch: this.withVolumeSample(link.stallWatch, { level, at }),
-      }))
+      .with({ type: 'text-heard' }, ({ transcript, at }) =>
+        this.withTextHeard(link, transcript, at),
+      )
+      .with({ type: 'volume-sampled' }, (sample) => this.withVolumeSample(link, sample))
       .exhaustive();
   },
 };

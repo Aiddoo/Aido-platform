@@ -32,7 +32,7 @@ import { Controller, FormState, useForm } from 'react-hook-form';
 import { ScrollView } from 'react-native';
 import { match } from 'ts-pattern';
 
-import { createDraftVoicePlan, type PlanReviewDraft } from '../../domains/plan-review-draft.model';
+import type { PlanReviewDraft } from '../../domains/plan-review-draft.model';
 import { type VoiceNote, VoiceNotePolicy } from '../../domains/voice-note.model';
 import { voicePlanIdSchema } from '../../domains/voice-plan.model';
 import { useCurrentVoiceNote } from '../../hooks/use-current-voice-note';
@@ -150,10 +150,7 @@ function VoiceNotePlanTodosForm({
     }
   };
   const planApply = usePlanApply({
-    plan: createDraftVoicePlan(
-      { planId: voicePlanIdSchema.parse(draftId), source: 'voice-note' },
-      planDraft,
-    ),
+    plan: { planId: voicePlanIdSchema.parse(draftId), source: 'voice-note' },
     fallbackCategoryId,
     requestStore: {
       find: () => drafts.find(accountId, draftId)?.planApplyRequest ?? null,
@@ -199,7 +196,7 @@ function VoiceNotePlanTodosForm({
     clearDraft: noop,
   });
 
-  const submitPlan = form.handleSubmit(({ actions }) => planApply.apply(actions));
+  const submitPlan = form.handleSubmit((values) => planApply.apply({ ...planDraft, form: values }));
   // 저장 중 표시는 다음 렌더에야 켜져 같은 프레임의 두 번째 탭이 같은 계획을 한 번 더 보낸다
   const handleApplyPress = useSingleTap(() => {
     submitPlan().catch(reportUnexpectedError);

@@ -1,8 +1,14 @@
 import { ErrorCode, HttpStatus } from '@aido/api/errors';
-import { isFreeOfChargeError } from '@src/features/billing/subscription/domains/entitlement.error';
+import { isApiError } from '@src/core/errors/api-error';
+import {
+  isFreeOfChargeError,
+  isLimitedFeatureError,
+} from '@src/features/billing/subscription/domains/entitlement.error';
 import { findTodoSeriesFailure } from '@src/features/planning/todo/domains/todo-series.error';
-import { isApiError, isConnectivityError, ServerError } from '@src/shared/errors';
+import { isConnectivityError, ServerError } from '@src/shared/errors/infra-error';
 
+import type { AiMiss } from './ai-miss.model';
+import type { AddingProblem } from './quick-voice.model';
 import type { DigestStopReason } from './voice-note.model';
 
 export type VoicePlanFailure =
@@ -30,9 +36,6 @@ export function isPlanInProgressError(error: unknown) {
 export function isPlanCategoryMissingError(error: unknown) {
   return isApiError(error) && error.hasCode(ErrorCode.AI_1315);
 }
-
-/** `not-sent`는 보내지도 못했고, `unconfirmed`는 답을 받지 못해 저장됐는지 모른다 */
-export type AddingProblem = 'not-sent' | 'refused' | 'unconfirmed' | 'repeat-limit';
 
 export function getAddingProblem(error: unknown): AddingProblem {
   if (findTodoSeriesFailure(error) === 'limit') {
@@ -90,9 +93,28 @@ export function getVoicePlanFailure(error: unknown): VoicePlanFailure {
   return 'unknown';
 }
 
-/** 같은 글자를 다시 보내도 소용없는 실패인지. 너무 긴 글은 서버가 다시 받아 주지 않는다 */
-export function canRetryPlanFailure(cause: VoicePlanFailure) {
-  return cause !== 'too-long';
+interface QuickPlanFailure {
+  miss: AiMiss;
+  shouldClearRequest: boolean;
+}
+
+export function getQuickPlanFailure(error: unknown): QuickPlanFailure {
+  // 한도에 걸린 요청은 서버가 받지 않았다. 구독한 뒤에는 새 키로 보낸다
+  if (isLimitedFeatureError(error)) {
+    return { miss: { cause: 'quota-used-up' }, shouldClearRequest: true };
+  }
+  const failure = getVoicePlanFailure(error);
+  if (failure === 'network') {
+    return { miss: { cause: 'offline' }, shouldClearRequest: false };
+  }
+  return {
+    miss: {
+      cause: 'failed',
+      isFreeOfCharge: isFreeOfChargeError(error),
+      canRetry: failure !== 'too-long',
+    },
+    shouldClearRequest: failure === 'key-conflict',
+  };
 }
 
 type DigestFailure =

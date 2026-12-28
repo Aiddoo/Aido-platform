@@ -14,6 +14,9 @@ import type { TodayWidgetProps, WidgetTodoProps } from '../schemas/widget-props-
 /** 쓰기 시점에 굽는 문구에서 수가 들어갈 자리 */
 const COUNT_PLACEHOLDER = '{count}';
 
+// 세 자리부터는 제목과 시각의 자리를 밀어낸다
+const REMAINING_COUNT_LIMIT = 99;
+
 /** 할 일 시각은 벽시계 값이라 시간대와 상관없이 같은 글자다 */
 const WALL_CLOCK_TIMEZONE = 'UTC';
 
@@ -75,8 +78,8 @@ function toWidgetTodoProps(
 }
 
 function toRemaining(day: WidgetDay): TodayWidgetProps['remaining'] {
-  const remaining = WidgetSnapshotDayPolicy.getRemaining(day);
-  const count = remaining.isOverLimit ? `${remaining.count}+` : String(remaining.count);
+  const remaining = WidgetSnapshotDayPolicy.getRemainingCount(day);
+  const count = REMAINING_COUNT_LIMIT < remaining ? `${REMAINING_COUNT_LIMIT}+` : String(remaining);
   const [lead = '', tail = ''] = day.strings.remaining.split(COUNT_PLACEHOLDER);
 
   return {
