@@ -27,7 +27,7 @@ describe("evaluateSendCooldown — 같은 대상 재전송 대기", () => {
       remainingSeconds: 1,
     },
     { name: "방금 보낸 직후", elapsed: { milliseconds: 1 }, remainingSeconds: 86_400 },
-  ])("$name에는 남은 시간을 초 단위로 올려 준다", ({ elapsed, remainingSeconds }) => {
+  ])("[$name]에는 남은 시간을 초 단위로 올려 준다", ({ elapsed, remainingSeconds }) => {
     // When
     const cooldown = evaluateSendCooldown({
       lastSentAt: LAST_SENT_AT,

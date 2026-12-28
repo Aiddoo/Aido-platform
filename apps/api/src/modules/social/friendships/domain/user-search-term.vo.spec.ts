@@ -12,7 +12,7 @@ describe("UserSearchTerm — 검색어 정규화", () => {
       upperTag: "HONG GIL DONG",
     },
     { name: "분해형(NFD) 한글", raw: "홍".normalize("NFD"), value: "홍", upperTag: "홍" },
-  ])("$name을 정리하고 태그 비교용 대문자를 만든다", ({ raw, value, upperTag }) => {
+  ])("[$name]을 정리하고 태그 비교용 대문자를 만든다", ({ raw, value, upperTag }) => {
     // When
     const term = UserSearchTerm.create(raw);
 

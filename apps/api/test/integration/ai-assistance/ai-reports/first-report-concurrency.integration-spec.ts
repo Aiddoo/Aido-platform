@@ -13,7 +13,9 @@ import { GenerateReportUseCase } from "#api/modules/ai-assistance/ai-reports/app
 import { DrizzleAiReportRepository } from "#api/modules/ai-assistance/ai-reports/infrastructure/persistence/drizzle-ai-report.repository";
 import { DrizzleTodoStatsReader } from "#api/modules/ai-assistance/ai-reports/infrastructure/persistence/drizzle-todo-stats.reader";
 import { DrizzleUserRepository } from "#api/modules/identity/users/infrastructure/persistence/drizzle-user.repository";
+import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { requireRecord } from "#api/platform/database/database-error.util";
+import { PostgresTimezoneReader } from "#api/platform/database/postgres-timezone.reader";
 import { aiReport, todo, todoCategory, user } from "#api/platform/database/schema/index";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
 import { FakeAiGenerator } from "#test/doubles/ai-assistance/fake-ai.generator";
@@ -90,7 +92,13 @@ describe("첫 리포트를 만드는 요청이 겹칠 때 (실제 PostgreSQL)", 
     const userMutationLock = new DrizzleUserRepository(transactionHost, clock);
     const draftReport = new DraftReportUseCase({
       aiReportRepository,
-      todoStatsReader: new DrizzleTodoStatsReader(transactionHost),
+      todoStatsReader: new DrizzleTodoStatsReader(
+        transactionHost,
+        new PostgresTimezoneReader(
+          transactionHost,
+          new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 10 }),
+        ),
+      ),
       generator,
       scheduledAiConsent: { execute: async () => ({ allowed: true, agreedVersion: null }) },
       clock,

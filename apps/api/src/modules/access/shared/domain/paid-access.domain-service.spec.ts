@@ -8,7 +8,7 @@ describe("유료 접근 판단 — 프리미엄 종료 시각", () => {
   it.each([
     { now: "2028-03-03T23:59:59.999Z", expected: true },
     { now: "2028-03-04T00:00:00.000Z", expected: false },
-  ])("보상 기간만 있으면 $now의 유료 접근은 $expected다", ({ now, expected }) => {
+  ])("보상 기간만 있으면 [$now]의 유료 접근은 [$expected]다", ({ now, expected }) => {
     // Given
     const accessDeadline = resolvePaidAccessDeadline({
       subscriptionExpiresAt: ENDS_AT,

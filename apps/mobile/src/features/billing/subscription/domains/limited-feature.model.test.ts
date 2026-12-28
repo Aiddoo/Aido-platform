@@ -1,5 +1,4 @@
-import { createFeatureQuotaDto } from '../__tests__/entitlement.fixtures';
-import { toFeatureQuota } from '../apis/entitlement.mapper';
+import { createFeatureQuota } from '../__tests__/entitlement.fixtures';
 import { LimitedFeaturePolicy } from './limited-feature.model';
 
 describe('LimitedFeaturePolicy', () => {
@@ -11,8 +10,7 @@ describe('LimitedFeaturePolicy', () => {
       ['한도 정보가 없는 켜고 끄는 기능이면', 'APP_ICON', null, 'locked'],
     ] as const)('%s %s는 %s다', (_label, feature, allowed, expected) => {
       // Given
-      const featureQuota =
-        allowed == null ? null : { ...toFeatureQuota(createFeatureQuotaDto(feature)), allowed };
+      const featureQuota = allowed == null ? null : createFeatureQuota(feature, { allowed });
       const limited = { feature, featureQuota };
 
       // When

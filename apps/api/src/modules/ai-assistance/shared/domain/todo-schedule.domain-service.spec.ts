@@ -522,7 +522,7 @@ describe("resolveTodoSchedule — 지난 날짜를 만들지 않는다", () => {
   it.each([
     { weekOffset: 1, expected: "2026-11-13" },
     { weekOffset: 2, expected: "2026-11-20" },
-  ])("주를 말한 weekOffset $weekOffset은 그대로 $expected 이다", ({ weekOffset, expected }) => {
+  ])("주를 말한 weekOffset [$weekOffset]은 그대로 $expected 이다", ({ weekOffset, expected }) => {
     // Given
     const input = draft({ date: { kind: "WEEKDAY", weekday: "FRI", weekOffset } });
     // When
@@ -785,7 +785,7 @@ describe("resolveTodoSchedule — 반복 할 일 전용 표현", () => {
     { pattern: "BIWEEKLY_DAYS", daysOfWeek: ["TUE"] },
     { pattern: "MONTHLY_DAY", monthDay: 15 },
   ] as const)(
-    "$pattern은 출시 parse 응답의 요일 반복으로 바꾸지 않고 지원하지 않는 반복으로 알린다",
+    "[$pattern]은 출시 parse 응답의 요일 반복으로 바꾸지 않고 지원하지 않는 반복으로 알린다",
     (repeat) => {
       // Given
       const input = draft({ date: { kind: "OFFSET_DAYS", amount: 1 }, repeat });
@@ -916,7 +916,7 @@ describe("resolveTodoSchedule — 반복 규칙 (서울 수 2026-10-28)", () => 
       why: "기간이 하루뿐인 forDuration",
       repeat: { pattern: "DAILY", forDuration: { unit: "DAY", amount: 1 } },
     },
-  ] as const)("$why이면 말하지 않은 것으로 보고 계속 반복한다", ({ repeat }) => {
+  ] as const)("[$why]이면 말하지 않은 것으로 보고 계속 반복한다", ({ repeat }) => {
     // Given
     const input = draft({ repeat });
     // When

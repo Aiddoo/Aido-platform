@@ -13,7 +13,10 @@ onFlowStart:
 - runFlow: ../../subflows/auth/sign-in.yaml
 
 # When: 페이월을 연다
-- openLink: ${output.config.appScheme}://paywall
+- runFlow:
+    file: ../../subflows/app/open-link.yaml
+    env:
+      APP_LINK: ${output.config.appScheme}://paywall
 # Then: 요금제 화면이 보인다
 - extendedWaitUntil:
     visible:

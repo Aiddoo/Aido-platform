@@ -26,7 +26,7 @@ function setup(
   if (options.hasLastWeekTodo) {
     todoStatsReader.inputs = {
       ...todoStatsReader.inputs,
-      dailyTotalGroups: [{ startDate: new Date("2026-03-02T00:00:00Z"), _count: { id: 1 } }],
+      dailyCounts: [{ date: Temporal.PlainDate.from("2026-03-02"), total: 1, completed: 0 }],
     };
   }
   const localePreferenceReader = new StubUserLocalePreferenceReader();
@@ -83,7 +83,7 @@ describe("GetReportStatusUseCase", () => {
   it.each([
     { label: "서울 일요일 23:59", at: "2026-03-08T14:59:00Z", start: "2026-02-22T15:00:00.000Z" },
     { label: "서울 월요일 00:00", at: "2026-03-08T15:00:00Z", start: "2026-03-01T15:00:00.000Z" },
-  ])("$label에는 그 순간의 지난주에 할 일이 있는지 본다", async ({ at, start }) => {
+  ])("[$label]에는 그 순간의 지난주에 할 일이 있는지 본다", async ({ at, start }) => {
     // Given
     const { useCase, todoStatsReader } = setup(at, { entitled: false, reports: [] });
 

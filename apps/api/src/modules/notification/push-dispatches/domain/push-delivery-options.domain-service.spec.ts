@@ -45,16 +45,19 @@ describe("resolvePushExpiry — 받는 사람 기준 푸시 보관 시간", () =
       { stage: "10분 전", minutesBefore: 10, ttlSeconds: 600 },
       { stage: "시작 30초 전", minutesBefore: 0.5, ttlSeconds: 60 },
       { stage: "이미 시작", minutesBefore: -5, ttlSeconds: 60 },
-    ])("$stage 발송은 $ttlSeconds초다(최소 60초, 최대 1시간)", ({ minutesBefore, ttlSeconds }) => {
-      // Given
-      const now = startsAt.subtract({ seconds: minutesBefore * 60 });
+    ])(
+      "$stage 발송은 [$ttlSeconds]초다(최소 60초, 최대 1시간)",
+      ({ minutesBefore, ttlSeconds }) => {
+        // Given
+        const now = startsAt.subtract({ seconds: minutesBefore * 60 });
 
-      // When
-      const expiry = expiryOf({ type: "TODO_REMINDER", now, reminderEndsAt: startsAt });
+        // When
+        const expiry = expiryOf({ type: "TODO_REMINDER", now, reminderEndsAt: startsAt });
 
-      // Then
-      expect(expiry).toEqual({ status: "deliverable", ttlSeconds });
-    });
+        // Then
+        expect(expiry).toEqual({ status: "deliverable", ttlSeconds });
+      },
+    );
 
     it("90분 뒤 시작이어도 종류 상한 1시간을 넘지 않는다", () => {
       // When

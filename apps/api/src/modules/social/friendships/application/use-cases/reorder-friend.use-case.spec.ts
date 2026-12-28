@@ -72,7 +72,7 @@ describe("ReorderFriendUseCase — 친구 목록 순서 변경", () => {
   it.each([
     { name: "남의 관계", userId: FRIEND_IDS[0], target: undefined, missingId: "mine" },
     { name: "없는 기준 관계", userId: ME, target: "missing", missingId: "missing" },
-  ])("$name이면 FOLLOW_0910으로 거절하고 순서를 둔다", async ({ userId, target, missingId }) => {
+  ])("[$name]이면 FOLLOW_0910으로 거절하고 순서를 둔다", async ({ userId, target, missingId }) => {
     // Given
     const { useCase, friendshipRepository, mine } = setup();
     const [first] = mine;

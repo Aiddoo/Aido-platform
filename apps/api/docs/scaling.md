@@ -6,11 +6,13 @@
 
 - 운영은 서버 한 대(EC2 2 vCPU·RAM 1.8GB)의 API 컨테이너 하나(512MB, 힙 384MiB)와 RDS `db.t4g.micro` 하나다. 한 프로세스가 HTTP·worker·정기 작업을 모두 돌린다.
 - DB 연결은 프로세스당 앱 풀 `DATABASE_POOL_MAX` 10 + pg-boss `JOB_POOL_MAX` 3 = 최대 13이고 `max_connections`는 79다. 배포 중에는 두 컨테이너가 겹쳐 최대 26 + migrate다.
-- worker 슬롯(`defineQueue`의 `worker.localConcurrency`를 `work` 호출마다 더한 값)은 49개로 앱 풀 10보다 크다(DLQ 4개, 거래성 푸시·AI 지금 받기 전용 worker 포함). handler의 DB 작업은 HTTP와 같은 앱 풀을 나눠 쓰고, pg-boss 풀 3은 작업 꺼내기·완료 표시·유지보수에 쓴다. 몰리면 handler가 연결을 기다리다 `DATABASE_POOL_CONNECTION_TIMEOUT_MS`(5초)에 실패해 재시도되고 HTTP는 503이 된다. 지금은 이 한계를 알고 둔다.
+- worker 슬롯(`defineQueue`의 `worker.localConcurrency`를 `work` 호출마다 더한 값)은 50개로 앱 풀 10보다 크다(DLQ 4개, 거래성 푸시·AI 지금 받기·시간대 재시도 worker 포함). handler의 DB 작업은 HTTP와 같은 앱 풀을 나눠 쓰고, pg-boss 풀 3은 작업 꺼내기·완료 표시·유지보수에 쓴다. 몰리면 handler가 연결을 기다리다 `DATABASE_POOL_CONNECTION_TIMEOUT_MS`(5초)에 실패해 재시도되고 HTTP는 503이 된다. 지금은 이 한계를 알고 둔다.
 - 앱 풀 대기는 [runtime-stats](../src/platform/observability/runtime-stats.ts)가 60초마다 재고 30초 넘게 이어지면 `runtime.pool.waiting.sustained` 경보다. 상세 상태에서 앱 풀은 `runtime.pool`, 작업 전용 풀은 `queues.pool`의 `waitingCount`로 나눠 본다. 풀을 열지 않았거나 수집을 지원하지 않으면 `null`이다. worker 동시성·프로세스 수를 바꿀 때는 (프로세스 수 × 13)이 79 안에 드는지와 함께 본다.
 - 병목은 연결 수가 아니라 RDS 메모리다. 연결 하나가 수 MB를 쓰므로 풀을 키우지 않는다.
 - `CACHE_TYPE=memory`이고 운영 env에 `REDIS_URL`을 두지 않는다. 프로세스가 상시 둘 이상이 될 때 아래 체크리스트대로 켠다.
 - 실제 연결 수는 `SELECT application_name, state, count(*) FROM pg_stat_activity WHERE backend_type = 'client backend' GROUP BY 1, 2`로 본다(`aido-api`·`aido-pg-boss`).
+
+시간대별 알림은 한 번에 최대 세 그룹을 처리한다. 실패한 그룹만 `notification.timezone-reminder-retry.v1`에 넣고 완료 시각도 같은 트랜잭션에서 기록한다. 재시도 워커 하나가 최대 다섯 건씩 꺼내 순서대로 처리한다. 원래 시각부터 15분을 넘으면 보내지 않는다. 매분 실행하는 스케줄은 기존 하나다.
 
 ## 대기 작업 읽기
 
@@ -105,4 +107,6 @@
 - `setInterval`·`setTimeout`·`EventEmitter.on`·`monitorEventLoopDelay`는 `OnModuleInit`에서 만들고 `OnModuleDestroy`·`beforeApplicationShutdown`에서 해제한다.
 - CLS 값·요청 객체를 클로저·모듈 상수에 붙잡아 두지 않는다. after-commit 작업은 UoW가 끝나면 비운다.
 - 대상자는 `readRecipientPages`로 사용자 ID 순서대로 읽는다. 리마인더는 500명, AI 리포트와 제안은 50명씩 처리한다. 앞 묶음의 발송이나 작업 등록이 끝난 뒤 다음 묶음을 읽는다.
+- 리포트 통계는 연결 하나에서 날짜·완료 시각, 직전 기간, 카테고리별 수, 카테고리 정보를 차례로 읽는다. 독립 조회는 읽기 전용 `REPEATABLE READ`로 시점을 맞추고 이미 열린 트랜잭션이 있으면 참여한다. AI 호출은 이 조회가 끝난 뒤에 한다.
+- 리포트와 알림 대상 조회는 PostgreSQL의 시간대 이름 목록을 하루 동안 공유한다. DB에는 UTC나 지역 이름만 넘긴다. 고정 약어와 겹칠 수 있는 `CET` 등은 서버의 ICU로 지역 이름을 찾고 사용자 설정에는 저장한 이름을 유지한다. 지역 이름을 DB에서 쓸 수 없으면 리포트는 UTC 밀리초별로 받은 뒤 서버에서 환산한다. 이 경우 완료 시각이 다양할수록 전송량이 커진다. 리텐션 후보는 기존대로 UTC를 쓴다.
 - 검증: `performance` 프로젝트의 소크 테스트(수동, 주요 경로 반복 호출·큐 처리 뒤 `global.gc()` 힙 증가), `app.close()` 뒤 남은 handle 0, 운영은 힙·RSS 추세 경보([관측](observability.md#지연포화도-신호)).

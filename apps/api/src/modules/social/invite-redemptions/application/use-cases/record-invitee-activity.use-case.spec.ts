@@ -164,7 +164,7 @@ describe("RecordInviteeActivityUseCase — 초대받은 사람 활동일 기록"
         label: "초대한 사람이 탈퇴함",
         arrange: () => createRecorder({ redemption: joinedRedemption({ inviterId: null }) }),
       },
-    ])("$label이면 첫날을 기록하되 알리지 않는다", async ({ arrange }) => {
+    ])("[$label]이면 첫날을 기록하되 알리지 않는다", async ({ arrange }) => {
       // Given
       const { useCase, notifier, inviteRedemptionRepository } = arrange();
 

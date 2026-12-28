@@ -3,6 +3,7 @@ import { SECOND_MS } from '@src/shared/constants/time-units';
 import { match, P } from 'ts-pattern';
 import { z } from 'zod';
 
+import { VoiceCaptureProgressPolicy } from './voice-capture-progress.model';
 import {
   createVoiceTranscript,
   type SpeechResult,
@@ -44,6 +45,7 @@ const listeningProgressSchema = captureBaseSchema.omit({ transcript: true }).ext
   status: z.literal('listening'),
   listeningSince: z.number(),
 });
+export type ListeningProgress = z.infer<typeof listeningProgressSchema>;
 
 // 어느 상태에서도 들은 글자(transcript)는 지우지 않는다
 export const voiceCaptureStateSchema = z.discriminatedUnion('status', [
@@ -60,11 +62,6 @@ export const voiceCaptureStateSchema = z.discriminatedUnion('status', [
   }),
 ]);
 export type VoiceCaptureState = z.infer<typeof voiceCaptureStateSchema>;
-
-// 듣는 중에는 자막만 바뀐다. 멈춘 뒤에는 늦게 도착한 글자도 끝내기 가능 여부에 반영한다.
-export type VoiceCaptureProgress =
-  | z.infer<typeof listeningProgressSchema>
-  | Exclude<VoiceCaptureState, { status: 'listening' }>;
 
 /** 마이크를 쓰지 못한 까닭 */
 export type MicProblem = 'permission-off' | 'recognizer-missing' | 'language-missing' | 'offline';
@@ -100,7 +97,7 @@ export function createVoiceCaptureState(): VoiceCaptureState {
 
 function toFinishedSegment(state: VoiceCaptureState, at: number) {
   const { transcript, pauseCount } = state;
-  return { transcript, elapsedMs: VoiceCapturePolicy.getElapsedMs(state, at), pauseCount };
+  return { transcript, elapsedMs: VoiceCaptureProgressPolicy.getElapsedMs(state, at), pauseCount };
 }
 
 function toFailed(
@@ -187,14 +184,6 @@ export const VoiceCapturePolicy = {
     return state.status !== 'idle' && state.status !== 'captured';
   },
 
-  // 열려 있던 세션이 글자를 넘기지 않고 처음으로 돌아왔다. 넘긴 끝내기는 captured를 거치므로 들은 글자 없이 끝난 것이다
-  hasEndedEmpty(
-    state: VoiceCaptureProgress,
-    { previous }: { previous: VoiceCaptureProgress },
-  ): boolean {
-    return state.status === 'idle' && previous.status !== 'idle' && previous.status !== 'captured';
-  },
-
   /** 마이크를 쓰지 못한 까닭 가운데 사용자에게 알릴 것. 잠깐의 오류와 침묵은 null이다 */
   findProblem(state: VoiceCaptureState): MicProblem | null {
     if (state.status !== 'failed') {
@@ -207,12 +196,6 @@ export const VoiceCapturePolicy = {
       .with('language-not-supported', () => 'language-missing')
       .with('network', () => 'offline')
       .otherwise(() => null);
-  },
-
-  getElapsedMs(state: VoiceCaptureProgress, now: number): number {
-    return state.status === 'listening'
-      ? state.elapsedMs + Math.max(0, now - state.listeningSince)
-      : state.elapsedMs;
   },
 
   isRecognizerFailure(state: VoiceCaptureState, error: RecognizerError): boolean {
@@ -318,10 +301,6 @@ export const VoiceCapturePolicy = {
     );
   },
 
-  isWrappingUp(state: VoiceCaptureProgress): boolean {
-    return state.status === 'finalizing' || state.status === 'captured';
-  },
-
   canFinish(state: VoiceCaptureState): boolean {
     return (
       (state.status === 'listening' || state.status === 'paused' || state.status === 'failed') &&
@@ -367,6 +346,7 @@ export const VoiceCapturePolicy = {
     state: VoiceCaptureState,
     { maxSeconds, now }: { maxSeconds: number; now: number },
   ): number {
-    return Math.max(0, maxSeconds * SECOND_MS - this.getElapsedMs(state, now));
+    const elapsedMs = VoiceCaptureProgressPolicy.getElapsedMs(state, now);
+    return Math.max(0, maxSeconds * SECOND_MS - elapsedMs);
   },
 };

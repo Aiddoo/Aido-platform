@@ -2,13 +2,14 @@ import { fromEpochMs, toInstant } from '@src/shared/date/instant';
 import { range } from 'es-toolkit';
 
 import {
+  createAffectedTodo,
   createBriefingTodo,
   createForecastTodo,
-  createWeatherReportWithHours,
+  createHourlyForecasts,
+  createRescheduleOption,
 } from '../__tests__/weather-report.fixtures';
 import {
   createWeatherForecastTodos,
-  type WeatherAffectedTodo,
   type WeatherBriefing,
   WeatherBriefingPolicy,
 } from './weather-briefing.model';
@@ -17,22 +18,9 @@ import {
 const NOW = toInstant('2026-11-02T06:26:00.000Z');
 const DRY_HOURS = range(9).map(() => ({ precipitationChance: 10 }));
 
-function createAffectedTodo(overrides: Partial<WeatherAffectedTodo> = {}): WeatherAffectedTodo {
-  return { ...createForecastTodo(), rescheduleOptions: [], ...overrides };
-}
-
-function createOption(startsAt: string) {
-  return {
-    startsAt: toInstant(startsAt),
-    precipitationChance: 10,
-    apparentTemperature: 9.1,
-    isRecommended: false,
-  };
-}
-
 describe('createWeatherForecastTodos', () => {
   /** 06:00Z부터 4시간 예보 */
-  const { hourly } = createWeatherReportWithHours(DRY_HOURS.slice(0, 4));
+  const hourly = createHourlyForecasts(DRY_HOURS.slice(0, 4));
 
   it('시각이 정한 할 일을 그 시각이 속한 시간 예보와 묶는다', () => {
     // Given
@@ -186,8 +174,8 @@ describe('WeatherBriefingPolicy', () => {
         createAffectedTodo({
           todoId: 1,
           rescheduleOptions: [
-            createOption('2026-11-02T10:00:00.000Z'),
-            createOption('2026-11-02T12:00:00.000Z'),
+            createRescheduleOption(),
+            createRescheduleOption({ startsAt: toInstant('2026-11-02T12:00:00.000Z') }),
           ],
         }),
         createAffectedTodo({ todoId: 2 }),

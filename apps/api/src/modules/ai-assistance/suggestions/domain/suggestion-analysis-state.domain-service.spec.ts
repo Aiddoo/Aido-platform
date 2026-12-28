@@ -151,7 +151,7 @@ describe("canRequestAnalysisNow", () => {
       expected: false,
     },
   ])(
-    "현지 11-15에 끝난 분석은 $name에 다시 받을 수 있는지: $expected",
+    "현지 11-15에 끝난 분석은 [$name]에 다시 받을 수 있는지: $expected",
     ({ now, timezone, onDemandEnabled = true, expected }) => {
       // Given
       const run = createSuggestionAnalysisRunFixture({

@@ -55,6 +55,7 @@ export {
   createPurchasesGatewayStub,
   type PurchasesGatewayStub,
 } from './ports/purchases-gateway.stub';
+export { createRouteFocusFake } from './fakes/route-focus.fake';
 export { createRouteParamsFake } from './fakes/route-params.fake';
 export { createScreenOrientationGatewayStub } from './ports/screen-orientation-gateway.stub';
 export { createSocialAuthGatewayStub } from './ports/social-auth-gateway.stub';

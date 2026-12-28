@@ -157,7 +157,7 @@ describe("로그 형식과 기본 레벨 — 실행 방식별", () => {
     { nodeEnv: "test", pretty: false, level: "silent" },
     { nodeEnv: "production", pretty: false, level: "info" },
   ] as const)(
-    "NODE_ENV=$nodeEnv는 pretty=$pretty·레벨 $level로 기록한다",
+    "NODE_ENV=[$nodeEnv]는 pretty=[$pretty]·레벨 [$level]로 기록한다",
     ({ nodeEnv, pretty, level }) => {
       // When
       const options = createLoggerOptions({ nodeEnv, level: undefined });

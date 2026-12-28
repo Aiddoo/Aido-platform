@@ -60,7 +60,7 @@ describe("WeatherReportCache — 리포트 보관 시간과 만료 시각", () =
     { name: "3분 뒤 만료되면 하한", validUntil: NOW.add({ minutes: 3 }), expected: 10 },
     { name: "이미 만료됐으면 하한", validUntil: NOW.subtract({ minutes: 5 }), expected: 10 },
     { name: "2시간 뒤 만료되면 상한", validUntil: NOW.add({ hours: 2 }), expected: 30 },
-  ])("곧 강수가 아니고 $name $expected분 둔다", async ({ validUntil, expected }) => {
+  ])("곧 강수가 아니고 $name [$expected]분 둔다", async ({ validUntil, expected }) => {
     // Given
     const report = createWeatherReportFixture({ fetchedAt: NOW, validUntil });
 

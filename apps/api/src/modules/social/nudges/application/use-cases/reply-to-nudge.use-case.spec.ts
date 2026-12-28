@@ -200,7 +200,7 @@ describe("ReplyToNudgeUseCase — 받은 콕에 답장", () => {
     { state: "친구 관계 해제", code: ErrorCode.NUDGE_1109 },
     { state: "비공개 할 일", code: ErrorCode.NUDGE_1109 },
     { state: "지운 할 일", code: ErrorCode.NUDGE_1105 },
-  ])("$state이면 $code로 거절하고 답장을 저장하지 않는다", async ({ state, code }) => {
+  ])("[$state]이면 [$code]로 거절하고 답장을 저장하지 않는다", async ({ state, code }) => {
     // Given
     const nudgeRepository = await seedReceivedNudge();
     const mutualFriendReader = createFollowReader();

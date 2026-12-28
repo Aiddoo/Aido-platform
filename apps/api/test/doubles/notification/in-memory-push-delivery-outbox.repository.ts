@@ -23,6 +23,16 @@ export interface InMemoryPushDeliveryOutboxRow {
   readonly lastError: string | null;
 }
 
+function comparePublications(
+  left: InMemoryPushDeliveryOutboxRow,
+  right: InMemoryPushDeliveryOutboxRow,
+) {
+  return (
+    Temporal.Instant.compare(left.availableAt, right.availableAt) ||
+    left.dispatchId - right.dispatchId
+  );
+}
+
 // Drizzle처럼 claim은 availableAt·dispatchId 순으로 PENDING만 가져가며 publishAttempts를 올린다(새 generation)
 export class InMemoryPushDeliveryOutboxRepository extends PushDeliveryOutboxRepositoryPort {
   readonly #rows = new Map<number, InMemoryPushDeliveryOutboxRow>();
@@ -98,13 +108,16 @@ export class InMemoryPushDeliveryOutboxRepository extends PushDeliveryOutboxRepo
     }));
   }
 
-  async recoverStaleProcessing(lockedBefore: Temporal.Instant): Promise<number> {
-    const stale = [...this.#rows.values()].filter(
-      (row) =>
-        row.status === "PROCESSING" &&
-        row.lockedAt != null &&
-        Temporal.Instant.compare(row.lockedAt, lockedBefore) < 0,
-    );
+  async recoverStaleProcessing(lockedBefore: Temporal.Instant, limit: number): Promise<number> {
+    const stale = [...this.#rows.values()]
+      .filter(
+        (row) =>
+          row.status === "PROCESSING" &&
+          row.lockedAt != null &&
+          Temporal.Instant.compare(row.lockedAt, lockedBefore) < 0,
+      )
+      .toSorted(comparePublications)
+      .slice(0, Math.max(0, limit));
     for (const row of stale) {
       this.#rows.set(row.dispatchId, { ...row, status: "PENDING", lockedAt: null });
     }
@@ -121,11 +134,7 @@ export class InMemoryPushDeliveryOutboxRepository extends PushDeliveryOutboxRepo
         (row) =>
           row.status === "PENDING" && Temporal.Instant.compare(row.availableAt, lockedAt) <= 0,
       )
-      .toSorted(
-        (left, right) =>
-          Temporal.Instant.compare(left.availableAt, right.availableAt) ||
-          left.dispatchId - right.dispatchId,
-      )
+      .toSorted(comparePublications)
       .slice(0, limit);
     return claimable.map((row) => {
       const claimed: InMemoryPushDeliveryOutboxRow = {

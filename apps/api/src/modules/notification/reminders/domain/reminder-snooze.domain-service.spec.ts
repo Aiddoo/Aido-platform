@@ -15,7 +15,7 @@ describe("늦게 꺼낸 다시 알림", () => {
       now: REMIND_AT.add({ minutes: 15, milliseconds: 1 }),
       reason: "late-over-15m",
     },
-  ])("$name 사유는 $reason이다", ({ now, reason }) => {
+  ])("$name 사유는 [$reason]이다", ({ now, reason }) => {
     // When
     const result = snoozedReminderLateSkipReason({
       remindAt: REMIND_AT,

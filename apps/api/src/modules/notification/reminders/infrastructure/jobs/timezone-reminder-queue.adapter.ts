@@ -2,6 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
+import { toIsoString } from "#api/shared/domain/time/instant";
 
 import { NotificationJobLogEvent } from "../../../shared/application/notification-job.log-events.js";
 import { SOCIAL_DIGEST_DELAY_MS } from "../../../shared/domain/notification-campaign.constants.js";
@@ -9,9 +10,12 @@ import {
   type ReminderHourChangedRequest,
   type SocialDigestEnqueueRequest,
   TimezoneReminderEnqueuerPort,
+  type TimezoneReminderRetry,
 } from "../../application/ports/timezone-reminder-enqueuer.port.js";
+import { timezoneReminderRetryJobKey } from "./reminder-job-keys.constants.js";
 import {
   TIMEZONE_REMINDER_QUEUE,
+  TIMEZONE_REMINDER_RETRY_QUEUE,
   TimezoneReminderJobName,
   type TimezoneReminderRuntimeJob,
 } from "./timezone-reminder.queue.js";
@@ -45,6 +49,16 @@ export class TimezoneReminderQueueAdapter extends TimezoneReminderEnqueuerPort {
         },
       },
       this.#clock.now().add({ milliseconds: SOCIAL_DIGEST_DELAY_MS }),
+    );
+  }
+
+  enqueueRetries(groups: readonly TimezoneReminderRetry[]): Promise<void> {
+    return this.#jobQueue.enqueueMany(
+      TIMEZONE_REMINDER_RETRY_QUEUE,
+      groups.map((group) => ({
+        payload: { minute: toIsoString(group.minute), timezones: [...group.timezones] },
+        idempotencyKey: timezoneReminderRetryJobKey(group),
+      })),
     );
   }
 

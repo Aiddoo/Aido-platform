@@ -1,0 +1,18 @@
+appId: ${MAESTRO_APP_ID}
+name: 개발 앱에서 딥링크를 연다
+---
+- openLink: ${APP_LINK}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # 새 시뮬레이터에서 첫 딥링크에만 뜨고 앱 데이터를 비워도 선택이 유지된다
+      - extendedWaitUntil:
+          visible: ${output.labels.system.openAppPrompt}
+          timeout: 1500
+          optional: true
+      - runFlow:
+          when:
+            visible: ${output.labels.system.openAppPrompt}
+          commands:
+            - tapOn: ${output.labels.system.openApp}

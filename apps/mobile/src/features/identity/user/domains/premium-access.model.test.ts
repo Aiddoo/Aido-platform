@@ -1,8 +1,6 @@
 import { toInstant } from '@src/shared/date/instant';
 
-import { createPremiumAccess, PREMIUM_ME_EXAMPLES } from '../__tests__/premium-access.fixtures';
-import { createCurrentUserDto } from '../__tests__/user.fixtures';
-import { toUser } from '../apis/user.mapper';
+import { createPremiumAccess, PREMIUM_ACCESS_EXAMPLES } from '../__tests__/premium-access.fixtures';
 import { PremiumAccessPolicy } from './premium-access.model';
 
 const SEOUL = 'Asia/Seoul';
@@ -320,7 +318,7 @@ describe('PremiumAccessPolicy', () => {
   describe('findRecentGrantEndedAt', () => {
     it('보상이 끝나 무료로 돌아왔으면 서버가 준 끝난 시각을 반환한다', () => {
       // Given
-      const { premiumAccess } = toUser(PREMIUM_ME_EXAMPLES.endedReward);
+      const premiumAccess = PREMIUM_ACCESS_EXAMPLES.endedReward;
 
       // When
       const result = PremiumAccessPolicy.findRecentGrantEndedAt(premiumAccess);
@@ -506,56 +504,56 @@ describe('PremiumAccessPolicy', () => {
     it.each([
       [
         'A. 자동 갱신 중이면 기간 끝에 결제된다',
-        PREMIUM_ME_EXAMPLES.buyDuringReward,
+        PREMIUM_ACCESS_EXAMPLES.buyDuringReward,
         RECEIPT_NOW,
         { type: 'renews', date: RENEWS_AT },
       ],
       [
         '결제 예정 1분 전에는 기간 끝 결제 그대로다',
-        PREMIUM_ME_EXAMPLES.buyDuringReward,
+        PREMIUM_ACCESS_EXAMPLES.buyDuringReward,
         toInstant('2028-03-10T03:59:00Z'),
         { type: 'renews', date: RENEWS_AT },
       ],
       [
         '결제 예정이 지났는데 갱신이 반영되지 않았으면 갱신 확인 중이다',
-        PREMIUM_ME_EXAMPLES.buyDuringReward,
+        PREMIUM_ACCESS_EXAMPLES.buyDuringReward,
         toInstant('2028-03-10T05:00:00Z'),
         { type: 'renewalPending' },
       ],
       [
         'E. 구독을 취소했으면 기간 끝에 끝난다',
-        PREMIUM_ME_EXAMPLES.cancelledWithBanked,
+        PREMIUM_ACCESS_EXAMPLES.cancelledWithBanked,
         RECEIPT_NOW,
         { type: 'ends', date: RENEWS_AT },
       ],
       [
         'G. 자동 갱신 체험은 체험 끝에 첫 결제가 된다',
-        PREMIUM_ME_EXAMPLES.trialDuringReward,
+        PREMIUM_ACCESS_EXAMPLES.trialDuringReward,
         RECEIPT_NOW,
         { type: 'renews', date: TRIAL_ENDS_AT },
       ],
       [
         '해지한 체험은 체험 끝에 끝난다',
-        { ...PREMIUM_ME_EXAMPLES.trialDuringReward, willRenew: false },
+        { ...PREMIUM_ACCESS_EXAMPLES.trialDuringReward, willRenew: false },
         RECEIPT_NOW,
         { type: 'ends', date: TRIAL_ENDS_AT },
       ],
       [
         '체험 끝이 지났는데 결제가 반영되지 않았으면 갱신 확인 중이다',
-        PREMIUM_ME_EXAMPLES.trialDuringReward,
+        PREMIUM_ACCESS_EXAMPLES.trialDuringReward,
         toInstant('2028-03-26T05:00:00Z'),
         { type: 'renewalPending' },
       ],
       [
         'H. 결제가 실패해 유예 중이면 갱신·종료보다 결제 확인이 먼저다',
-        PREMIUM_ME_EXAMPLES.billingGrace,
+        PREMIUM_ACCESS_EXAMPLES.billingGrace,
         RECEIPT_NOW,
         { type: 'unconfirmed', date: toInstant('2028-03-20T04:00:00.000Z') },
       ],
-      ['기간을 모르면 결제 행이 없다', createCurrentUserDto(), RECEIPT_NOW, null],
-    ] as const)('%s', (_case, me, now, expected) => {
+      ['기간을 모르면 결제 행이 없다', PREMIUM_ACCESS_EXAMPLES.free, RECEIPT_NOW, null],
+    ] as const)('%s', (_case, premiumAccess, now, expected) => {
       // When
-      const billing = PremiumAccessPolicy.findBilling(toUser(me).premiumAccess, now);
+      const billing = PremiumAccessPolicy.findBilling(premiumAccess, now);
 
       // Then
       expect(billing).toEqual(expected);
@@ -566,74 +564,72 @@ describe('PremiumAccessPolicy', () => {
     it.each([
       [
         'A. 보상 중에 구독했으면 자동 갱신되고 쌓아 둔 5일은 구독 뒤로 밀린다',
-        PREMIUM_ME_EXAMPLES.buyDuringReward,
+        PREMIUM_ACCESS_EXAMPLES.buyDuringReward,
         { type: 'renews', bankedDays: 5 },
       ],
       [
         'C. 자동 갱신 구독 중에 보상을 받았으면 7일이 구독 뒤로 밀린다',
-        PREMIUM_ME_EXAMPLES.rewardDuringRenewingSubscription,
+        PREMIUM_ACCESS_EXAMPLES.rewardDuringRenewingSubscription,
         { type: 'renews', bankedDays: 7 },
       ],
       [
         'F. 쌓아 둔 보상이 시작된 뒤 다시 구독했으면 5일이 구독 뒤로 밀린다',
-        PREMIUM_ME_EXAMPLES.resubscribedAfterBankedStarted,
+        PREMIUM_ACCESS_EXAMPLES.resubscribedAfterBankedStarted,
         { type: 'renews', bankedDays: 5 },
       ],
       [
         'G. 자동 갱신 체험이면 체험 뒤 결제된다',
-        PREMIUM_ME_EXAMPLES.trialDuringReward,
+        PREMIUM_ACCESS_EXAMPLES.trialDuringReward,
         { type: 'renews', bankedDays: 5 },
       ],
       [
         'E. 구독을 취소했고 보상이 쌓여 있으면 구독이 끝나는 날부터 7일이 이어진다',
-        PREMIUM_ME_EXAMPLES.cancelledWithBanked,
+        PREMIUM_ACCESS_EXAMPLES.cancelledWithBanked,
         { type: 'reward', days: 7, startsAt: toInstant('2028-03-10T04:00:00.000Z') },
       ],
       [
         '취소했고 쌓아 둔 보상이 없으면 무료로 돌아간다',
-        createCurrentUserDto({
-          subscriptionStatus: 'ACTIVE',
-          premiumSource: 'STORE',
-          premiumPeriodEndsAt: '2028-03-10T04:00:00.000Z',
-          premiumEndsAt: '2028-03-10T04:00:00.000Z',
+        createPremiumAccess({
+          source: 'STORE',
+          periodEndsAt: toInstant('2028-03-10T04:00:00.000Z'),
+          endsAt: toInstant('2028-03-10T04:00:00.000Z'),
           willRenew: false,
-          bankedPremiumDays: 0,
-          premiumGrantEndedAt: null,
+          bankedDays: 0,
+          grantEndedAt: null,
         }),
         { type: 'free', date: toInstant('2028-03-10T04:00:00.000Z') },
       ],
       [
         '해지한 체험에 쌓아 둔 보상이 없으면 체험 끝에 무료로 돌아간다',
         {
-          ...PREMIUM_ME_EXAMPLES.trialDuringReward,
+          ...PREMIUM_ACCESS_EXAMPLES.trialDuringReward,
           willRenew: false,
-          bankedPremiumDays: 0,
-          premiumEndsAt: '2028-03-26T04:00:00.000Z',
+          bankedDays: 0,
+          endsAt: toInstant('2028-03-26T04:00:00.000Z'),
         },
         { type: 'free', date: toInstant('2028-03-26T04:00:00.000Z') },
       ],
       [
         '구독을 취소했고 보상이 있는데 기간 끝을 모르면 보상은 구독 뒤에 이어진다(시작일 없음)',
-        createCurrentUserDto({
-          subscriptionStatus: 'ACTIVE',
-          premiumSource: 'STORE',
-          premiumPeriodEndsAt: null,
-          premiumEndsAt: '2028-03-17T04:00:00.000Z',
+        createPremiumAccess({
+          source: 'STORE',
+          periodEndsAt: null,
+          endsAt: toInstant('2028-03-17T04:00:00.000Z'),
           willRenew: false,
-          bankedPremiumDays: 7,
-          premiumGrantEndedAt: null,
+          bankedDays: 7,
+          grantEndedAt: null,
         }),
         { type: 'reward', days: 7, startsAt: null },
       ],
       [
         '체험을 해지했고 보상이 쌓여 있으면 체험이 끝나는 날부터 보상이 이어진다',
-        { ...PREMIUM_ME_EXAMPLES.trialDuringReward, willRenew: false },
+        { ...PREMIUM_ACCESS_EXAMPLES.trialDuringReward, willRenew: false },
         { type: 'reward', days: 5, startsAt: toInstant('2028-03-26T04:00:00.000Z') },
       ],
-      ['끝을 모르면 없다', createCurrentUserDto(), null],
-    ] as const)('%s', (_case, me, expected) => {
+      ['끝을 모르면 없다', PREMIUM_ACCESS_EXAMPLES.free, null],
+    ] as const)('%s', (_case, premiumAccess, expected) => {
       // When
-      const afterPeriod = PremiumAccessPolicy.findAfterPeriod(toUser(me).premiumAccess);
+      const afterPeriod = PremiumAccessPolicy.findAfterPeriod(premiumAccess);
 
       // Then
       expect(afterPeriod).toEqual(expected);
@@ -644,12 +640,12 @@ describe('PremiumAccessPolicy', () => {
     it.each([
       [
         'A. 자동 갱신 중이면 시작·끝이 밀려 일수만 안다',
-        PREMIUM_ME_EXAMPLES.buyDuringReward,
+        PREMIUM_ACCESS_EXAMPLES.buyDuringReward,
         { days: 5, startsAt: null, endsAt: null },
       ],
       [
         'E. 구독을 취소했으면 구독 끝부터 전체 끝까지 이어진다',
-        PREMIUM_ME_EXAMPLES.cancelledWithBanked,
+        PREMIUM_ACCESS_EXAMPLES.cancelledWithBanked,
         {
           days: 7,
           startsAt: toInstant('2028-03-10T04:00:00.000Z'),
@@ -658,21 +654,20 @@ describe('PremiumAccessPolicy', () => {
       ],
       [
         '자동 갱신이 꺼졌는데 기간 끝을 모르면 시작일 없이 전체 끝까지다',
-        createCurrentUserDto({
-          subscriptionStatus: 'ACTIVE',
-          premiumSource: 'STORE',
-          premiumPeriodEndsAt: null,
-          premiumEndsAt: '2028-03-17T04:00:00.000Z',
+        createPremiumAccess({
+          source: 'STORE',
+          periodEndsAt: null,
+          endsAt: toInstant('2028-03-17T04:00:00.000Z'),
           willRenew: false,
-          bankedPremiumDays: 7,
-          premiumGrantEndedAt: null,
+          bankedDays: 7,
+          grantEndedAt: null,
         }),
         { days: 7, startsAt: null, endsAt: toInstant('2028-03-17T04:00:00.000Z') },
       ],
-      ['쌓아 둔 보상이 없으면 없다', PREMIUM_ME_EXAMPLES.newRewardAfterEnded, null],
-    ] as const)('%s', (_case, me, expected) => {
+      ['쌓아 둔 보상이 없으면 없다', PREMIUM_ACCESS_EXAMPLES.newRewardAfterEnded, null],
+    ] as const)('%s', (_case, premiumAccess, expected) => {
       // When
-      const banked = PremiumAccessPolicy.findBankedReward(toUser(me).premiumAccess);
+      const banked = PremiumAccessPolicy.findBankedReward(premiumAccess);
 
       // Then
       expect(banked).toEqual(expected);
@@ -681,27 +676,23 @@ describe('PremiumAccessPolicy', () => {
 
   describe('getInviteRewardStart', () => {
     it.each([
-      ['무료였다가 보상을 받았으면 바로', PREMIUM_ME_EXAMPLES.newRewardAfterEnded, 'now'],
+      ['무료였다가 보상을 받았으면 바로', PREMIUM_ACCESS_EXAMPLES.newRewardAfterEnded, 'now'],
       [
         '자동 갱신 구독 중이면 구독이 끝난 뒤로',
-        PREMIUM_ME_EXAMPLES.rewardDuringRenewingSubscription,
+        PREMIUM_ACCESS_EXAMPLES.rewardDuringRenewingSubscription,
         'after-subscription',
       ],
       [
         '취소한 구독이 남아 있어도 구독이 끝난 뒤로',
-        PREMIUM_ME_EXAMPLES.cancelledWithBanked,
+        PREMIUM_ACCESS_EXAMPLES.cancelledWithBanked,
         'after-subscription',
       ],
       [
         '다른 보상 기간 중이면 그 보상 뒤로',
-        PREMIUM_ME_EXAMPLES.rewardDuringReward,
+        PREMIUM_ACCESS_EXAMPLES.rewardDuringReward,
         'after-current-reward',
       ],
-    ] as const)('%s 시작한다', (_case, me, expected) => {
-      // Given
-      // 수락 뒤 다시 불러온 내 정보(서버 /me 그대로)
-      const { premiumAccess } = toUser(me);
-
+    ] as const)('%s 시작한다', (_case, premiumAccess, expected) => {
       // When
       const result = PremiumAccessPolicy.getInviteRewardStart(premiumAccess);
 

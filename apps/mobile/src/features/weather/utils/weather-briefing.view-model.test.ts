@@ -1,38 +1,39 @@
 import { toInstant } from '@src/shared/date/instant';
 
 import {
-  createBriefingDto,
+  createBriefingHours,
   createBriefingTodo,
-  createHourlySeries,
-  createRescheduleOptionDto,
+  createReportBriefing,
+  createRescheduleOption,
   createWeatherReport,
 } from '../__tests__/weather-report.fixtures';
 import type { WeatherBriefingTodo } from '../domains/weather-briefing.model';
 import { type WeatherReport, WeatherReportPolicy } from '../domains/weather-report.model';
 import { type BriefingViewPorts, getBriefingView } from './weather-briefing.view-model';
 
-/** 서울 15:26. 16~17시(07:00Z~09:00Z) 비, 나머지는 맑다. */
+/** 서울 15:26 */
 const NOW = toInstant('2026-11-02T06:26:00.000Z');
-const HOURLY = createHourlySeries('2026-11-02T06:00:00.000Z', [10, 70, 80, 20, 10, 30, 10, 10, 60]);
-/** 서버가 16:30 할 일 1이 비와 겹친다고 보고 19시를 추천한다 */
+const HOURLY = createBriefingHours();
+const TODO_WINDOW = {
+  startsAt: toInstant('2026-11-02T07:00:00.000Z'),
+  endsAt: toInstant('2026-11-02T09:00:00.000Z'),
+};
 const rainyReport = createWeatherReport({
-  fetchedAt: '2026-11-02T06:20:00.000Z',
   hourly: HOURLY,
-  briefing: createBriefingDto({
+  briefing: createReportBriefing({
     reason: 'rain',
     affectedTodoIds: [1],
     rescheduleOptions: [
       {
         todoId: 1,
-        options: [createRescheduleOptionDto('2026-11-02T10:00:00.000Z', { isRecommended: true })],
+        options: [createRescheduleOption({ isRecommended: true })],
       },
     ],
   }),
   headline: {
     kind: 'todoWet',
     hazard: 'rain',
-    precipitationChance: 70,
-    window: { startsAt: '2026-11-02T07:00:00.000Z', endsAt: '2026-11-02T09:00:00.000Z' },
+    window: TODO_WINDOW,
   },
 });
 
@@ -74,12 +75,11 @@ describe('getBriefingView', () => {
     // 서머타임 시작일처럼 없는 02:30이 전환 뒤 순간(16:30 칸)으로 밀린 할 일
     const snowyReport = createWeatherReport({
       hourly: HOURLY,
-      briefing: createBriefingDto({ reason: 'rain', affectedTodoIds: [1] }),
+      briefing: createReportBriefing({ reason: 'rain', affectedTodoIds: [1] }),
       headline: {
         kind: 'todoWet',
         hazard: 'snow',
-        precipitationChance: 70,
-        window: { startsAt: '2026-11-02T07:00:00.000Z', endsAt: '2026-11-02T09:00:00.000Z' },
+        window: TODO_WINDOW,
       },
     });
     const shiftedTodo = createBriefingTodo({
@@ -112,7 +112,11 @@ describe('getBriefingView', () => {
     // Given
     const report = createWeatherReport({
       hourly: HOURLY,
-      headline: { kind: 'wetLater', startsAt: '2026-11-02T09:00:00.000Z', isSnow: false },
+      headline: {
+        kind: 'wetLater',
+        startsAt: toInstant('2026-11-02T09:00:00.000Z'),
+        isSnow: false,
+      },
     });
 
     // When
@@ -151,7 +155,11 @@ describe('getBriefingView', () => {
     // Given
     const report = createWeatherReport({
       hourly: HOURLY,
-      headline: { kind: 'wetLater', startsAt: '2026-11-02T07:00:00.000Z', isSnow: false },
+      headline: {
+        kind: 'wetLater',
+        startsAt: toInstant('2026-11-02T07:00:00.000Z'),
+        isSnow: false,
+      },
     });
 
     // When
@@ -176,7 +184,7 @@ describe('getBriefingView', () => {
     const { startsAt, isSnow, key } = scenario;
     const report = createWeatherReport({
       hourly: HOURLY,
-      headline: { kind: 'wetLater', startsAt, isSnow },
+      headline: { kind: 'wetLater', startsAt: toInstant(startsAt), isSnow },
     });
 
     // When

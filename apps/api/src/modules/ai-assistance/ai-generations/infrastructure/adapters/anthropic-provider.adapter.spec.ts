@@ -57,7 +57,7 @@ describe("AnthropicProviderAdapter — 설치된 SDK·기록된 오류 본문, �
     { fixture: "api-error.500.json", kind: "UPSTREAM" },
     { fixture: "invalid-request-error.400.json", kind: "BAD_REQUEST" },
     { fixture: "not-found-error.404.json", kind: "UPSTREAM" },
-  ] as const)("Claude $fixture 응답은 $kind로 분류한다", async ({ fixture, kind }) => {
+  ] as const)("Claude $fixture 응답은 [$kind]로 분류한다", async ({ fixture, kind }) => {
     // Given
     fetchSpy.mockResolvedValue(aiProviderErrorResponse("anthropic", fixture));
     const adapter = new AnthropicProviderAdapter(createAiTestConfig());
@@ -124,7 +124,7 @@ describe("AnthropicProviderAdapter — 설치된 SDK·기록된 오류 본문, �
     { length: 511, cached: false },
     { length: 512, cached: true },
   ])(
-    "고정 지시문이 $length자면 Haiku 5.5 최소 512토큰 기준으로 캐시 표시 $cached다",
+    "고정 지시문이 [$length]자면 Haiku 5.5 최소 512토큰 기준으로 캐시 표시 [$cached]다",
     ({ length, cached }) => {
       // Given
       const adapter = new AnthropicProviderAdapter(createAiTestConfig());
@@ -139,14 +139,17 @@ describe("AnthropicProviderAdapter — 설치된 SDK·기록된 오류 본문, �
     { thinking: "minimal", expected: { effort: "low", thinking: { type: "disabled" } } },
     { thinking: "low", expected: { effort: "low" } },
     { thinking: "medium", expected: { effort: "medium" } },
-  ] as const)("추론 단계 $thinking은 JSON 도구와 $expected로 보낸다", ({ thinking, expected }) => {
-    // Given
-    const adapter = new AnthropicProviderAdapter(createAiTestConfig());
-    // When
-    const options = adapter.getProviderOptions({ ...POLICY, thinking });
-    // Then
-    expect(options["anthropic"]).toEqual({ structuredOutputMode: "jsonTool", ...expected });
-  });
+  ] as const)(
+    "추론 단계 [$thinking]은 JSON 도구와 [$expected]로 보낸다",
+    ({ thinking, expected }) => {
+      // Given
+      const adapter = new AnthropicProviderAdapter(createAiTestConfig());
+      // When
+      const options = adapter.getProviderOptions({ ...POLICY, thinking });
+      // Then
+      expect(options["anthropic"]).toEqual({ structuredOutputMode: "jsonTool", ...expected });
+    },
+  );
 
   it("JSON 도구 입력의 배열 칸을 문자열로 보낸 응답은 다시 묻지 않고 그대로 받는다", async () => {
     // Given

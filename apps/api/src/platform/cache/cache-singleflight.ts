@@ -34,7 +34,6 @@ export class CacheSingleflight {
 
   async coalesce<T>(key: string, schema: CacheValueSchema<T>, load: () => Promise<T>): Promise<T> {
     const { factory, value } = await this.#load(key, load);
-    // 다른 호출의 결과를 받을 때만 소비자의 스키마로 확인한다.
     return factory === load ? value : schema.parse(value);
   }
 }

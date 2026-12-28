@@ -122,7 +122,7 @@ describe("decideInviteRedemption — 초대 수락 판정", () => {
       params: paramsOf(),
       expected: { kind: "redeem", rewardEligible: true },
     },
-  ])("$name이면 $expected.kind로 판정한다", ({ params, expected }) => {
+  ])("[$name]이면 [$expected.kind]로 판정한다", ({ params, expected }) => {
     // When
     const decision = decideInviteRedemption(params);
 

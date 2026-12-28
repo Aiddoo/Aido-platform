@@ -22,7 +22,7 @@ describe("알림 클라이언트 호환성", () => {
     { version: "1.11.0", expected: true },
     { version: "1.11.0+12", expected: true },
     { version: "2.0.0", expected: true },
-  ])("앱 버전 $version의 콕 답장 지원 여부는 $expected이다", ({ version, expected }) => {
+  ])("앱 버전 [$version]의 콕 답장 지원 여부는 [$expected]이다", ({ version, expected }) => {
     // Given
     const appVersion = version;
 
@@ -61,13 +61,16 @@ describe("알림 클라이언트 호환성", () => {
     { version: "1.99.99", expected: false },
     { version: "2.0.0", expected: true },
     { version: "2.0.1", expected: true },
-  ])("앱 버전 $version에 고양이 배지 화면이 있는지는 $expected이다", ({ version, expected }) => {
-    // When
-    const result = supportsCatBadges(version);
+  ])(
+    "앱 버전 [$version]에 고양이 배지 화면이 있는지는 [$expected]이다",
+    ({ version, expected }) => {
+      // When
+      const result = supportsCatBadges(version);
 
-    // Then
-    expect(result).toBe(expected);
-  });
+      // Then
+      expect(result).toBe(expected);
+    },
+  );
 
   it("녹음 정리 완료는 1.19.0에는 숨기고 2.0.0부터 보인다", () => {
     // Given

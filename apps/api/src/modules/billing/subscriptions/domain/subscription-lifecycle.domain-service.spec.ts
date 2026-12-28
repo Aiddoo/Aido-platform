@@ -114,7 +114,7 @@ describe("SubscriptionLifecycleDomainService", () => {
       { type: "EXPIRED", periodType: "TRIAL", conversion: false, expected: undefined },
       { type: "UNCANCELLED", periodType: "TRIAL", conversion: false, expected: undefined },
     ] as const)(
-      "$type · $periodType · 전환 $conversion이면 저장할 유형은 $expected다",
+      "$type · $periodType · 전환 [$conversion]이면 저장할 유형은 [$expected]다",
       ({ type, periodType, conversion, expected }) => {
         // Given
         const input = event({ ...kindOf(type), periodType, isTrialConversion: conversion });

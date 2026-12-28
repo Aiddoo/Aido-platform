@@ -61,7 +61,10 @@ onFlowComplete:
       - runFlow: ../../subflows/auth/sign-in.yaml
 
       # When: 가져오기를 열어 기본 기간·기본 캘린더·기본 넣을 곳(첫 카테고리)·기본 옵션으로 가져온다
-      - openLink: ${output.config.appScheme}://todo-import
+      - runFlow:
+          file: ../../subflows/app/open-link.yaml
+          env:
+            APP_LINK: ${output.config.appScheme}://todo-import
       - extendedWaitUntil:
           visible:
             id: ${output.ids.todoImport.calendarsStep}
@@ -98,7 +101,12 @@ onFlowComplete:
       - extendedWaitUntil:
           visible: ${output.labels.todoImport.completedTitle}
           timeout: 60000
-      - evalScript: ${output.main.waitForTodoTitled(output.eventTitle)}
+      - retry:
+          maxRetries: 3
+          commands:
+            - assertTrue:
+                condition: ${output.main.hasTodoTitled(output.eventTitle)}
+                label: 가져온 일정이 저장됐다
 
       # When: 결과 화면에서 되돌리기를 누르고 확인한다
       - tapOn:
@@ -116,6 +124,11 @@ onFlowComplete:
       - extendedWaitUntil:
           visible: ${output.labels.todoImport.undoneTitle}
           timeout: 60000
-      - evalScript: ${output.main.waitForTodoTitledGone(output.eventTitle)}
+      - retry:
+          maxRetries: 3
+          commands:
+            - assertTrue:
+                condition: ${!output.main.hasTodoTitled(output.eventTitle)}
+                label: 가져온 일정이 지워졌다
       - assertNotVisible:
           id: ${output.ids.app.rootError}

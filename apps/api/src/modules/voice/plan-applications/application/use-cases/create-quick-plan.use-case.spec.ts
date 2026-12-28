@@ -464,7 +464,7 @@ describe("CreateQuickPlanUseCase", () => {
         blocked: true,
       },
     ] as const)(
-      "$tier: 사용량 $usedBefore에서 막힘=$blocked, 사용량은 등급과 상관없이 기록한다",
+      "$tier: 사용량 [$usedBefore]에서 막힘=$blocked, 사용량은 등급과 상관없이 기록한다",
       async ({ input, usedBefore, limit, blocked }) => {
         // Given
         const { aiGenerator, execute, used } = setup({ ...input, aiUsageCount: usedBefore });

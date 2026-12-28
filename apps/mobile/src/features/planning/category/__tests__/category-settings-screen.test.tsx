@@ -1,7 +1,7 @@
 import '@src/shared/i18n/init';
 import { PLAN_CATALOG } from '@aido/api/vocabulary';
 import { fail, ok } from '@src/core/errors/result';
-import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
+import { createEntitlementSnapshot } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import {
@@ -9,6 +9,7 @@ import {
   createHttpClientStub,
   createRouteParamsFake,
   createTestDi,
+  createTestQueryClient,
   getTrackedEvents,
   respondByPath,
 } from '@src/testing/core';
@@ -33,24 +34,22 @@ async function renderCategorySettings({
   httpClient.get.mockImplementation(
     respondByPath({
       'v1/auth/me': ok(createCurrentUserDto()),
-      'v1/entitlements': ok(
-        createEntitlementSnapshotDto({ used: { TODO_CATEGORY: usedCategories } }),
-      ),
       'v1/todo-categories': ok(createTodoCategoryListDto()),
     }),
   );
   const analytics = createAnalyticsStub();
   createRouteParamsFake(params);
-  const { di } = await renderScreen(<TodoCategorySettingsScreen />, {
-    di: createTestDi({ ports: { httpClient, analytics } }),
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(
+    ENTITLEMENT_QUERY_KEYS.snapshot(),
+    createEntitlementSnapshot({ used: { TODO_CATEGORY: usedCategories } }),
+  );
+  await renderScreen(<TodoCategorySettingsScreen />, {
+    di: createTestDi({ ports: { httpClient, analytics, queryClient } }),
     withLocalDate: true,
     withOverlay: true,
   });
   await screen.findByText('업무');
-  // 요금제를 받기 전에는 막지 않는다. 받은 뒤에 누른다
-  await waitFor(() =>
-    expect(di.queryClient.getQueryData(ENTITLEMENT_QUERY_KEYS.snapshot())).toBeDefined(),
-  );
 
   return { analytics, httpClient };
 }

@@ -277,7 +277,7 @@ describe("ParseMemoUseCase", () => {
     { error: createAiGenerationError("INVALID_OUTPUT"), errorCode: "AI_1302" },
     { error: new Error("invalid output"), errorCode: "AI_1302" },
   ])(
-    "공급자 오류 $error.message는 $errorCode를 반환하고 예약 사용량을 보상한다",
+    "공급자 오류 [$error.message]는 [$errorCode]를 반환하고 예약 사용량을 보상한다",
     async ({ error, errorCode }) => {
       // Given
       const fixture = createFixture();
@@ -291,6 +291,25 @@ describe("ParseMemoUseCase", () => {
       );
     },
   );
+
+  it("초안이 유효해도 공급자가 음수 토큰을 반환하면 사용량을 환불한다", async () => {
+    // Given
+    const fixture = createFixture();
+    fixture.generator.setRawResponse({ todos: [draftTodo("우유 사기")] });
+    fixture.generator.setTokenUsage({ input: -1 });
+
+    // When
+    const execution = fixture.useCase.execute(fixture.input);
+
+    // Then
+    await expect(execution).rejects.toMatchObject({
+      errorCode: ErrorCode.AI_1302,
+      details: { charged: false },
+    });
+    expect((await fixture.quota.read(UserId.reconstitute(fixture.userId), "AI_PARSE")).used).toBe(
+      0,
+    );
+  });
 
   it("스키마에 맞지 않는 모델 출력은 AI_1302로 거절하고 사용량을 돌려준다", async () => {
     // Given
@@ -358,7 +377,7 @@ describe("ParseMemoUseCase", () => {
         errorType: "INVALID_OUTPUT",
         errorCode: ErrorCode.AI_1302,
         quotaCharged: false,
-        validationIssues: [{ path: ["todos", 0, "categoryId"], code: "too_small" }],
+        validationIssues: [{ path: ["data", "todos", 0, "categoryId"], code: "too_small" }],
       }),
     );
     const logged = JSON.stringify(fixture.logger.callsAt("error"));
@@ -421,7 +440,7 @@ describe("ParseMemoUseCase", () => {
     { draftCount: 6, keptCount: 5, omittedTodoCount: 1 },
     { draftCount: 12, keptCount: 5, omittedTodoCount: 7 },
   ])(
-    "할 일 $draftCount개는 합치지 않고 입력 순서대로 $keptCount개만 만들며 남은 $omittedTodoCount개를 알린다",
+    "할 일 [$draftCount]개는 합치지 않고 입력 순서대로 [$keptCount]개만 만들며 남은 [$omittedTodoCount]개를 알린다",
     async ({ draftCount, keptCount, omittedTodoCount }) => {
       // Given
       const fixture = createFixture();

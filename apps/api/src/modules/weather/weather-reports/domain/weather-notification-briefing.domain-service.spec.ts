@@ -255,7 +255,7 @@ describe("날씨 브리핑 정책 — 저녁", () => {
     { precipitationType: "NONE", precipitationChance: 21, isDry: false },
     { precipitationType: "RAIN", precipitationChance: 10, isDry: false },
   ] as const)(
-    "내일 강수가 $precipitationType $precipitationChance%면 우산이 필요 없는지는 $isDry다",
+    "내일 강수가 $precipitationType $precipitationChance%면 우산이 필요 없는지는 [$isDry]다",
     ({ isDry, ...tomorrow }) => {
       // Given
       const report = eveningForecast({}, tomorrow);

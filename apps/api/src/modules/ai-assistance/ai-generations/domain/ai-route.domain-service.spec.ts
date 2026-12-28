@@ -14,7 +14,7 @@ describe("resolveConsentedAiProviders", () => {
     { version: "2026-10-26", expected: ["google"] },
     { version: "2026-11-04", expected: ["anthropic", "google", "openai"] },
     { version: null, expected: ["google"] },
-  ] as const)("동의 버전 $version은 $expected만 허용한다", ({ version, expected }) => {
+  ] as const)("동의 버전 [$version]은 [$expected]만 허용한다", ({ version, expected }) => {
     // When
     const providers = resolveConsentedAiProviders(version);
     // Then

@@ -58,7 +58,7 @@ describe("OpenAiProviderAdapter — 설치된 SDK·기록된 오류 본문, 외�
     { fixture: "invalid-request.400.json", kind: "BAD_REQUEST" },
     { fixture: "not-found.404.json", kind: "UPSTREAM" },
     { fixture: "refusal.200.json", kind: "BLOCKED" },
-  ] as const)("OpenAI $fixture 응답은 $kind로 분류한다", async ({ fixture, kind }) => {
+  ] as const)("OpenAI $fixture 응답은 [$kind]로 분류한다", async ({ fixture, kind }) => {
     // Given
     fetchSpy.mockResolvedValue(aiProviderErrorResponse("openai", fixture));
     const adapter = new OpenAiProviderAdapter(createAiTestConfig());
@@ -73,7 +73,7 @@ describe("OpenAiProviderAdapter — 설치된 SDK·기록된 오류 본문, 외�
     { thinking: "low", effort: "low" },
     { thinking: "medium", effort: "medium" },
   ] as const)(
-    "추론 단계 $thinking은 gpt-6-luna가 받는 $effort로 보낸다",
+    "추론 단계 [$thinking]은 gpt-6-luna가 받는 [$effort]로 보낸다",
     ({ thinking, effort }) => {
       // Given
       const adapter = new OpenAiProviderAdapter(createAiTestConfig());

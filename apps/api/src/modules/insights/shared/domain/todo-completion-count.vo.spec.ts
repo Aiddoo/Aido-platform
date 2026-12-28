@@ -8,7 +8,7 @@ describe("TodoCompletionCount", () => {
     { total: 3, completed: 2, rate: 67, isAllCompleted: false },
     { total: 0, completed: 0, rate: 0, isAllCompleted: false },
   ])(
-    "$completed/$total은 완료율 $rate, 모두 끝냄 $isAllCompleted",
+    "$completed/[$total]은 완료율 $rate, 모두 끝냄 $isAllCompleted",
     ({ total, completed, rate, isAllCompleted }) => {
       // Given
       const count = TodoCompletionCount.create(total, completed);

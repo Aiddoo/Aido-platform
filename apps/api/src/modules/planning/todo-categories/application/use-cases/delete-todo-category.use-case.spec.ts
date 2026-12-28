@@ -154,7 +154,7 @@ describe("카테고리 삭제", () => {
       command: { categoryId: 1, moveToCategoryId: 9, todoHandling: "move" as const },
       error: { errorCode: ErrorCode.TODO_CATEGORY_0851, details: { categoryId: 9 } },
     },
-  ])("$name이고 아무것도 바꾸지 않는다", async ({ categoryIds, todos, command, error }) => {
+  ])("[$name]이고 아무것도 바꾸지 않는다", async ({ categoryIds, todos, command, error }) => {
     // Given
     const { repository, todoRecords, cache, eventPublisher, useCase } = setUp({
       categoryIds,
@@ -197,7 +197,7 @@ describe("카테고리 삭제", () => {
   it.each([
     { name: "출시 앱 요청", todoHandling: undefined },
     { name: "move", todoHandling: "move" as const },
-  ])("$name은 할 일과 반복 규칙을 대상 카테고리로 옮긴 뒤 삭제한다", async ({ todoHandling }) => {
+  ])("[$name]은 할 일과 반복 규칙을 대상 카테고리로 옮긴 뒤 삭제한다", async ({ todoHandling }) => {
     // Given
     const { repository, todoRecords, seriesStore, cache, eventPublisher, useCase } = setUp({
       todos: [todoIn(10, 1), todoIn(11, 1, { completed: true }), todoIn(12, 1)],
@@ -296,7 +296,7 @@ describe("카테고리 삭제", () => {
     { name: "출시 앱 요청", command: {} },
     { name: "delete", command: { todoHandling: "delete" as const } },
     { name: "move", command: { todoHandling: "move" as const, moveToCategoryId: 9 } },
-  ])("할 일이 없으면 $name도 옮길 곳을 보지 않고 바로 삭제한다", async ({ command }) => {
+  ])("할 일이 없으면 [$name]도 옮길 곳을 보지 않고 바로 삭제한다", async ({ command }) => {
     // Given
     const { repository, useCase } = setUp();
 

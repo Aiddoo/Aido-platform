@@ -57,7 +57,7 @@ describe("EntitlementReaderAdapter — 세 주체 × 기능 종류 권한 매트
       isPremium: false,
     },
   ] as const)(
-    "$subject는 AI 파싱 한도 $aiParse·친구 한도 $friend·AI 리포트 $aiReport·isPremium $isPremium이다",
+    "[$subject]는 AI 파싱 한도 [$aiParse]·친구 한도 [$friend]·AI 리포트 [$aiReport]·isPremium [$isPremium]이다",
     async ({ subject, aiParse, friend, aiReport, isPremium }) => {
       // Given
       const fixture = entitlementAt(SUBJECTS[subject]);
@@ -125,7 +125,7 @@ describe("EntitlementReaderAdapter — 세 주체 × 기능 종류 권한 매트
     { label: "만료 1ms 전", offsetMs: 1, expected: true },
     { label: "만료 시각 정각", offsetMs: 0, expected: false },
     { label: "만료 1초 뒤", offsetMs: -SECOND_MS, expected: false },
-  ])("$label에는 프리미엄 여부가 $expected다", async ({ offsetMs, expected }) => {
+  ])("[$label]에는 프리미엄 여부가 [$expected]다", async ({ offsetMs, expected }) => {
     // Given
     const fixture = entitlementAt({
       subscriptionStatus: "ACTIVE",
@@ -146,16 +146,19 @@ describe("assertEntitled — 기능별 기존 거부 코드", () => {
     { feature: "AI_REPORT", errorCode: ErrorCode.AI_1308 },
     { feature: "AI_SUGGESTION", errorCode: ErrorCode.AI_1309 },
     { feature: "CUSTOM_REMINDER_TIME", errorCode: ErrorCode.PREFERENCE_1701 },
-  ] as const)("무료 사용자의 $feature는 $errorCode로 거부한다", async ({ feature, errorCode }) => {
-    // Given
-    const fixture = entitlementAt(SUBJECTS.FREE);
+  ] as const)(
+    "무료 사용자의 [$feature]는 [$errorCode]로 거부한다",
+    async ({ feature, errorCode }) => {
+      // Given
+      const fixture = entitlementAt(SUBJECTS.FREE);
 
-    // When
-    const denied = assertEntitled(fixture.reader, fixture.userId, feature);
+      // When
+      const denied = assertEntitled(fixture.reader, fixture.userId, feature);
 
-    // Then
-    await expect(denied).rejects.toEqual(new ApplicationException(errorCode));
-  });
+      // Then
+      await expect(denied).rejects.toEqual(new ApplicationException(errorCode));
+    },
+  );
 
   it("ADMIN과 프리미엄은 거부하지 않는다", async () => {
     // Given

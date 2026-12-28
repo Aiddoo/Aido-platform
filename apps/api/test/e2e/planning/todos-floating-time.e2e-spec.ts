@@ -226,7 +226,7 @@ describe("떠 있는 시각 E2E", () => {
   it.each([
     { name: "완료 토글", path: (id: number) => `/v1/todos/${id}/complete` },
     { name: "일반 PATCH", path: (id: number) => `/v1/todos/${id}` },
-  ])("$name로 완료를 되돌려도 순간은 재계산에 맡기고 따로 고치지 않는다", async ({ path }) => {
+  ])("[$name]로 완료를 되돌려도 순간은 재계산에 맡기고 따로 고치지 않는다", async ({ path }) => {
     // Given
     const created = await createTimed(SEOUL);
     await send("patch", path(created.id), SEOUL, { completed: true }).expect(200);

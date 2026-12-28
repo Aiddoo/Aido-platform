@@ -259,7 +259,7 @@ describe("인증 소비와 credential 저장 (실제 PostgreSQL)", () => {
     { description: "만료 시각", overrides: { expiresAt: atInstant }, errorCode: "VERIFY_0751" },
     { description: "시도 한도", overrides: { attempts: 5 }, errorCode: "VERIFY_0754" },
   ])(
-    "$description에 도달한 코드는 DB 조건과 서비스에서 소비를 거부한다",
+    "[$description]에 도달한 코드는 DB 조건과 서비스에서 소비를 거부한다",
     async ({ overrides, errorCode }) => {
       // Given
       const verification = await givenVerification(overrides);

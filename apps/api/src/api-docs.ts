@@ -27,6 +27,7 @@ const ADMIN_DOC_ERROR_CODES = [
   ErrorCode.ADMIN_1403,
   ErrorCode.ADMIN_1404,
   ErrorCode.ADMIN_1405,
+  ErrorCode.ADMIN_1406,
   ErrorCode.REPORT_2255,
 ] as const;
 

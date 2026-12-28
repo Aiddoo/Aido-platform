@@ -52,7 +52,7 @@ describe("UserAwareThrottlerGuard — 요청을 세는 기준", () => {
   it.each([
     { name: "같은 IP", secondIp: "198.51.100.1", throttled: true },
     { name: "다른 IP", secondIp: "198.51.100.2", throttled: false },
-  ])("인증 전 요청은 IP로 세어 $name는 막힘=$throttled", async ({ secondIp, throttled }) => {
+  ])("인증 전 요청은 IP로 세어 [$name]는 막힘=$throttled", async ({ secondIp, throttled }) => {
     // Given
     await guard.canActivate(requestContext("198.51.100.1"));
     // When

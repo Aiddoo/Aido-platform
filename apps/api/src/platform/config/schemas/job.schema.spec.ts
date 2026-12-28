@@ -1,3 +1,4 @@
+import { jobConfig } from "../job.config.js";
 import { jobSchema } from "./job.schema.js";
 
 describe("jobSchema — 작업 런타임 설정", () => {
@@ -10,8 +11,24 @@ describe("jobSchema — 작업 런타임 설정", () => {
       JOB_SCHEMA: "pgboss",
       JOB_SHUTDOWN_TIMEOUT_MS: 90_000,
       JOB_WORKER_ENABLED: true,
+      JOB_WORKER_HANDOFF: false,
       JOB_POOL_MAX: 3,
       JOB_LISTEN_NOTIFY_ENABLED: false,
+    });
+  });
+
+  it("슬롯 전환 중에는 worker 기본값이 켜져 있어도 큐를 소비하지 않는다", () => {
+    // Given
+    const env = { JOB_WORKER_HANDOFF: "true" };
+
+    // When
+    const config = jobConfig.parse(env);
+
+    // Then
+    expect(config).toMatchObject({ workerEnabled: false, workerHandoff: true });
+    expect(jobConfig.parse({ JOB_WORKER_ENABLED: "false" })).toMatchObject({
+      workerEnabled: false,
+      workerHandoff: false,
     });
   });
 

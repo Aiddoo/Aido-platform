@@ -107,7 +107,7 @@ describe("toPublicErrorDetails", () => {
       code: ErrorCode.AI_1303,
       details: { charged: true, featureQuota },
     },
-  ])("$name은 상세를 싣지 않는다", ({ code, details }) => {
+  ])("[$name]은 상세를 싣지 않는다", ({ code, details }) => {
     // Given
     const input = details;
 
@@ -125,7 +125,7 @@ describe("hasPublicErrorDetails", () => {
     { code: ErrorCode.FOLLOW_0909, expected: true },
     { code: ErrorCode.FOLLOW_0905, expected: false },
     { code: "toString", expected: false },
-  ])("$code의 운영 details 공개 여부는 $expected다", ({ code, expected }) => {
+  ])("[$code]의 운영 details 공개 여부는 [$expected]다", ({ code, expected }) => {
     // When
     const result = hasPublicErrorDetails(code);
 

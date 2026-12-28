@@ -160,6 +160,7 @@
   "ADMIN_1403": "Invalid search criteria",
   "ADMIN_1404": "Campaign not found",
   "ADMIN_1405": "This request was already received",
+  "ADMIN_1406": "Promotional notifications are temporarily unavailable. Try again shortly.",
   "INQUIRY_1501": "Failed to send your inquiry email. Please try again later.",
   "SUBSCRIPTION_1601": "There was a problem processing your subscription. Please try again later.",
   "SUBSCRIPTION_1602": "Subscription user not found",

@@ -1,3 +1,4 @@
+import { createEventChannel } from '@src/core/events/event-channel';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 
@@ -7,16 +8,10 @@ import { useSyncExternalStore } from 'react';
  */
 export function createRouteParamsFake(initial: Record<string, string> = {}) {
   let params = initial;
-  const listeners = new Set<() => void>();
-  jest.mocked(useLocalSearchParams).mockImplementation(() =>
-    useSyncExternalStore(
-      (listener) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
-      () => params,
-    ),
-  );
+  const changes = createEventChannel('route-params');
+  jest
+    .mocked(useLocalSearchParams)
+    .mockImplementation(() => useSyncExternalStore(changes.subscribe, () => params));
   jest.mocked(router.setParams).mockImplementation((next) => {
     const nextParams = new Map(Object.entries(params));
     for (const [key, value] of Object.entries(next ?? {})) {
@@ -27,8 +22,6 @@ export function createRouteParamsFake(initial: Record<string, string> = {}) {
       }
     }
     params = Object.fromEntries(nextParams);
-    for (const listener of listeners) {
-      listener();
-    }
+    changes.emit();
   });
 }

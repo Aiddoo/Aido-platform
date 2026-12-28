@@ -31,7 +31,7 @@ describe("MarkCheerReadUseCase — 응원 읽음", () => {
   it.each([
     { name: "없는 응원", userId: CHEER_FIXTURE_RECEIVER_ID, cheerId: 2 },
     { name: "남이 받은 응원", userId: CHEER_FIXTURE_OTHER_USER_ID, cheerId: 1 },
-  ])("$name은 CHEER_1205로 거절하고 읽음 상태를 바꾸지 않는다", async ({ userId, cheerId }) => {
+  ])("[$name]은 CHEER_1205로 거절하고 읽음 상태를 바꾸지 않는다", async ({ userId, cheerId }) => {
     // Given
     const cheerRepository = new InMemoryCheerRepository([createCheerFixture({ id: 1 })]);
     const useCase = new MarkCheerReadUseCase({

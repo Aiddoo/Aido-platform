@@ -56,8 +56,8 @@ interface DueRetentionStagesQuery {
   readonly dueAt: Temporal.Instant;
   readonly after?: RetentionStageCursorReadModel;
   readonly limit: number;
-  /** AT TIME ZONE에 넘겨도 되는 저장 시간대. 목록 밖 값은 UTC로 계산한다 */
-  readonly validTimezones: readonly string[];
+  /** 저장한 이름은 응답에 보존하고 DB에서 날짜를 계산할 때만 지역 이름을 쓴다. */
+  readonly validTimezones: readonly { storedName: string; databaseName: string }[];
 }
 
 // isRetentionStageDue와 같은 기준이다. 아직 기다리는 단계가 묶음 자리를 차지하지 않게 한다
@@ -78,16 +78,20 @@ function dueStages(query: DueRetentionStagesQuery): SQL {
 					stage."assignmentId",
 					stage."stage",
 					stage."createdAt",
-					stage_clock.timezone
+					stage_clock.timezone,
+					COALESCE(valid_timezone.stored_name, 'UTC') AS stored_timezone
 				FROM ${retentionExperimentStage} AS stage
 				INNER JOIN ${retentionExperimentAssignment} AS assignment
 					ON assignment."id" = stage."assignmentId"
 				LEFT JOIN ${stagePreference}
 					ON ${stagePreference.userId} = assignment."userId"
-				LEFT JOIN unnest(${sql.param(query.validTimezones)}::TEXT[]) AS valid_timezone(name)
-					ON valid_timezone.name = ${stagePreference.timezone}
+				LEFT JOIN unnest(
+					${sql.param(query.validTimezones.map((zone) => zone.storedName))}::TEXT[],
+					${sql.param(query.validTimezones.map((zone) => zone.databaseName))}::TEXT[]
+				) AS valid_timezone(stored_name, database_name)
+					ON valid_timezone.stored_name = ${stagePreference.timezone}
 				CROSS JOIN LATERAL (
-					SELECT COALESCE(valid_timezone.name, 'UTC') AS timezone
+					SELECT COALESCE(valid_timezone.database_name, 'UTC') AS timezone
 				) AS stage_clock
 				CROSS JOIN LATERAL (
 					SELECT
@@ -137,7 +141,7 @@ export function dueRetentionStageCandidates(query: DueRetentionStagesQuery): SQL
 				assignment."variant",
 				due."stage",
 				assignment."startedAt" AT TIME ZONE 'UTC' AS "startedAt",
-				due.timezone AS "timezone",
+				due.stored_timezone AS "timezone",
 				${preference.locale} AS "locale",
 				COALESCE(${preference.pushEnabled}, FALSE) AS "pushEnabled",
 				COALESCE(${preference.nightPushEnabled}, FALSE) AS "nightPushEnabled",

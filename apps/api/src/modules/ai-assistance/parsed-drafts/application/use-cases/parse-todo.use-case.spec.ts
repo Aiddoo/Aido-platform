@@ -1,3 +1,4 @@
+import { ErrorCode } from "@aido/api/errors";
 import { PLAN_CATALOG } from "@aido/api/vocabulary";
 
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -160,6 +161,47 @@ describe("ParseTodoUseCase", () => {
     expect(requested.draft.todos[0].categoryId).toBe(3);
   });
 
+  it("모델 출력이 정규화 뒤 공개 계약을 어기면 AI_1302로 거절하고 예약을 환불한다", async () => {
+    // Given
+    const fixture = createFixture();
+    fixture.categoryReader.categories.set(fixture.userId, [{ id: 0, name: "업무" }]);
+    fixture.generator.setResponse({ categoryId: 0 });
+
+    // When
+    const execution = fixture.useCase.execute(fixture.input);
+
+    // Then
+    await expect(execution).rejects.toMatchObject({
+      errorCode: ErrorCode.AI_1302,
+      details: { charged: false },
+    });
+    expect([...fixture.quotaChargeRepository.all]).toMatchObject([
+      { status: "REFUNDED", refundReason: "FAILED" },
+    ]);
+    expect((await fixture.quota.read(UserId.reconstitute(fixture.userId), "AI_PARSE")).used).toBe(
+      0,
+    );
+  });
+
+  it("초안이 유효해도 공급자가 음수 토큰을 반환하면 사용량을 환불한다", async () => {
+    // Given
+    const fixture = createFixture();
+    fixture.generator.setResponse({ title: "우유 사기" });
+    fixture.generator.setTokenUsage({ input: -1 });
+
+    // When
+    const execution = fixture.useCase.execute(fixture.input);
+
+    // Then
+    await expect(execution).rejects.toMatchObject({
+      errorCode: ErrorCode.AI_1302,
+      details: { charged: false },
+    });
+    expect((await fixture.quota.read(UserId.reconstitute(fixture.userId), "AI_PARSE")).used).toBe(
+      0,
+    );
+  });
+
   it("스키마에 맞지 않는 모델 출력은 AI_1302로 거절하고 사용량을 돌려준다", async () => {
     // Given
     const fixture = createFixture();
@@ -296,7 +338,7 @@ describe("ParseTodoUseCase", () => {
     { error: createAiGenerationError("INVALID_OUTPUT"), errorCode: "AI_1302" },
     { error: new Error("invalid output"), errorCode: "AI_1302" },
   ])(
-    "공급자 오류 $error.message는 $errorCode를 반환하고 예약 사용량을 보상한다",
+    "공급자 오류 [$error.message]는 [$errorCode]를 반환하고 예약 사용량을 보상한다",
     async ({ error, errorCode }) => {
       // Given
       const fixture = createFixture();

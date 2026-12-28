@@ -83,7 +83,7 @@ describe("Friendship 상태 전이", () => {
   it.each([
     { name: "같은 자리", sortOrder: 2, isChanged: false, updatedAt: CREATED_AT },
     { name: "다른 자리", sortOrder: 5, isChanged: true, updatedAt: LATER },
-  ])("$name로 옮기면 바뀜=$isChanged", ({ sortOrder, isChanged, updatedAt }) => {
+  ])("[$name]로 옮기면 바뀜=$isChanged", ({ sortOrder, isChanged, updatedAt }) => {
     // Given
     const friendship = createRequest();
     friendship.accept(2, CREATED_AT);

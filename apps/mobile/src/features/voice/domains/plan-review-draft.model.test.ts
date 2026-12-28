@@ -200,9 +200,25 @@ describe('PlanReviewDraftPolicy', () => {
   });
 
   describe('getPlannedActions', () => {
+    it('선택을 끈 카드까지 고친 순서대로 복원하고 선택 표시는 빼 둔다', () => {
+      // Given
+      const first = createPlannedTodo({ actionId: 'a2', title: '청소하기' });
+      const second = createPlannedTodo({ actionId: 'a1', title: '장보기' });
+      const draft = createDraft([
+        { ...first, isSelected: false },
+        { ...second, isSelected: true },
+      ]);
+
+      // When
+      const actions = PlanReviewDraftPolicy.getPlannedActions(draft);
+
+      // Then
+      expect(actions).toEqual([first, second]);
+    });
+
     it('끝 날짜가 시작 날짜보다 앞선 카드는 계획으로 되돌리지 않고 던진다', () => {
       // Given
-      const actions: SelectablePlannedTodo[] = [
+      const draft = createDraft([
         {
           ...createPlannedTodo({
             startDate: createDateKey('2026-11-05'),
@@ -210,26 +226,44 @@ describe('PlanReviewDraftPolicy', () => {
           }),
           isSelected: true,
         },
-      ];
+      ]);
 
       // When
-      const toPlannedActions = () => PlanReviewDraftPolicy.getPlannedActions(actions);
+      const toPlannedActions = () => PlanReviewDraftPolicy.getPlannedActions(draft);
 
       // Then
       expect(toPlannedActions).toThrow(ZodError);
     });
   });
 
+  describe('getSelectedActions', () => {
+    it('고른 카드만 계획으로 바꾸고 다시 고를 초안은 그대로 둔다', () => {
+      // Given
+      const chosen = createPlannedTodo({ actionId: 'a2', title: '화장실 청소' });
+      const draft = createDraft([
+        { ...createPlannedTodo({ actionId: 'a1' }), isSelected: false },
+        { ...chosen, isSelected: true },
+      ]);
+
+      // When
+      const actions = PlanReviewDraftPolicy.getSelectedActions(draft);
+
+      // Then
+      expect(actions).toEqual([chosen]);
+      expect(draft.form.actions.map((todo) => todo.isSelected)).toEqual([false, true]);
+    });
+  });
+
   describe('getSelection', () => {
     it('카드마다 고른 여부를 행동 id로 돌려준다', () => {
       // Given
-      const actions: SelectablePlannedTodo[] = [
+      const draft = createDraft([
         { ...createPlannedTodo({ actionId: 'a1' }), isSelected: false },
         { ...createPlannedTodo({ actionId: 'a2' }), isSelected: true },
-      ];
+      ]);
 
       // When
-      const selection = PlanReviewDraftPolicy.getSelection(actions);
+      const selection = PlanReviewDraftPolicy.getSelection(draft);
 
       // Then
       expect(selection).toEqual({ a1: false, a2: true });

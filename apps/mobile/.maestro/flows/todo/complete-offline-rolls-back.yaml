@@ -69,4 +69,9 @@ onFlowComplete:
       - assertVisible:
           id: ${output.ids.todo.checkbox(output.todo.id)}
           checked: true
-      - evalScript: ${output.main.waitForTodo(output.category.id, output.todoTitle, true)}
+      - retry:
+          maxRetries: 3
+          commands:
+            - assertTrue:
+                condition: ${output.main.isTodoCompleted(output.todo.id) === true}
+                label: 서버에서 같은 할 일이 완료됐다

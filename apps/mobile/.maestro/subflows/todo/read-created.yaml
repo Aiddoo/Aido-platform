@@ -1,0 +1,10 @@
+appId: ${MAESTRO_APP_ID}
+name: 카테고리와 제목으로 저장된 미완료 할 일을 읽는다
+---
+- retry:
+    maxRetries: 3
+    commands:
+      - evalScript: ${output.todo = output.main.findOpenTodo(CATEGORY_ID, TODO_TITLE)}
+      - assertTrue:
+          condition: ${output.todo != null}
+          label: 미완료 할 일이 저장됐다

@@ -25,7 +25,10 @@ onFlowComplete:
 
 # Given: 친구가 댓글을 단 친구의 할 일 상세를 연다
 - runFlow: ../../subflows/auth/sign-in.yaml
-- openLink: ${output.config.appScheme}://todo/${output.friendTodo.id}
+- runFlow:
+    file: ../../subflows/app/open-link.yaml
+    env:
+      APP_LINK: ${output.config.appScheme}://todo/${output.friendTodo.id}
 - extendedWaitUntil:
     visible:
       id: ${output.ids.comment.body(output.friendComment.id)}
@@ -38,7 +41,13 @@ onFlowComplete:
 - tapOn:
     id: ${output.ids.comment.submitButton}
 # Then: 서버에 남고 목록에 보인다
-- evalScript: ${output.myComment = output.main.waitForComment(output.friendTodo.id, output.myCommentText)}
+- retry:
+    maxRetries: 3
+    commands:
+      - evalScript: ${output.myComment = output.main.findComment(output.friendTodo.id, output.myCommentText)}
+      - assertTrue:
+          condition: ${output.myComment != null}
+          label: 방금 쓴 댓글이 저장됐다
 - extendedWaitUntil:
     visible:
       id: ${output.ids.comment.body(output.myComment.id)}
@@ -56,6 +65,11 @@ onFlowComplete:
 - assertVisible:
     id: ${output.ids.comment.likeButton(output.friendComment.id)}
     selected: true
-- evalScript: ${output.main.waitForCommentLike(output.friendTodo.id, output.friendComment.id, true)}
+- retry:
+    maxRetries: 3
+    commands:
+      - assertTrue:
+          condition: ${output.main.isCommentLiked(output.friendTodo.id, output.friendComment.id)}
+          label: 친구 댓글에 누른 좋아요가 반영됐다
 - assertNotVisible:
     id: ${output.ids.app.rootError}

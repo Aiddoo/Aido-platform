@@ -17,13 +17,14 @@ import { createPreparedPlanRequest } from '../domains/plan-request.model';
 import { type PlanReviewDraft, PlanReviewDraftPolicy } from '../domains/plan-review-draft.model';
 import { PlannedActionPolicy, type PlannedTodo } from '../domains/planned-action.model';
 import { QuickVoiceDraftPolicy } from '../domains/quick-voice-draft.model';
-import type { Adding, QuickVoiceEvent, QuickVoiceState } from '../domains/quick-voice.model';
+import type {
+  Adding,
+  AddingProblem,
+  QuickVoiceEvent,
+  QuickVoiceState,
+} from '../domains/quick-voice.model';
 import type { AppliedPlanResult } from '../domains/voice-plan.model';
-import {
-  type AddingProblem,
-  getAddingProblem,
-  isPlanCategoryMissingError,
-} from '../domains/voice.error';
+import { getAddingProblem, isPlanCategoryMissingError } from '../domains/voice.error';
 import { useAddSpokenTodosMutationOptions } from '../queries/voice.mutations';
 import { sortPlanActionsByGroup } from '../utils/plan-action-group.view-model';
 import { useMatchCategory } from './use-match-category';
@@ -56,12 +57,11 @@ export function useQuickVoiceAdd({ state, send, draft, timeZone }: UseQuickVoice
       return true;
     },
     addChosen: (plan: PlanReviewDraft) => {
-      const chosen = plan.form.actions.filter(({ isSelected }) => isSelected);
       draft.update((current) => QuickVoiceDraftPolicy.withReviewedPlan(current, plan));
       send({
         type: 'add-chosen',
         plan,
-        actions: PlanReviewDraftPolicy.getPlannedActions(chosen),
+        actions: PlanReviewDraftPolicy.getSelectedActions(plan),
       });
     },
   };

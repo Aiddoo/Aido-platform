@@ -10,6 +10,7 @@ import { ExclusiveRunnerPort } from "#api/shared/application/ports/exclusive-run
 import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { SweepCursorPort } from "#api/shared/application/ports/sweep-cursor.port";
+import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
 import { WeatherReportReaderPort } from "../../weather/weather-reports/weather-weather-reports.public.js";
 import {
@@ -35,6 +36,7 @@ import { CatchUpChangedReminderHourUseCase } from "./application/use-cases/catch
 import { DeliverQueuedSocialDigestUseCase } from "./application/use-cases/deliver-queued-social-digest.use-case.js";
 import { DispatchDueRemindersUseCase } from "./application/use-cases/dispatch-due-reminders.use-case.js";
 import { RecordReminderLateSkipUseCase } from "./application/use-cases/record-reminder-late-skip.use-case.js";
+import { RetryTimezoneReminderGroupUseCase } from "./application/use-cases/retry-timezone-reminder-group.use-case.js";
 import { SendEveningReminderUseCase } from "./application/use-cases/send-evening-reminder.use-case.js";
 import { SendLunchNudgeUseCase } from "./application/use-cases/send-lunch-nudge.use-case.js";
 import { SendMonthlyReportUseCase } from "./application/use-cases/send-monthly-report.use-case.js";
@@ -248,11 +250,19 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
   provideUseCase(SweepTimezoneRemindersUseCase, {
     preferenceReader: SchedulerPreferenceReaderPort,
     dueReminders: DispatchDueRemindersUseCase,
+    enqueuer: TimezoneReminderEnqueuerPort,
+    unitOfWork: UnitOfWorkPort,
     sweepCursor: SweepCursorPort,
     exclusiveRunner: ExclusiveRunnerPort,
     clock: ClockPort,
     logger: loggerFor(SweepTimezoneRemindersUseCase),
     alert: OperationalAlertPort,
+  }),
+  provideUseCase(RetryTimezoneReminderGroupUseCase, {
+    dueReminders: DispatchDueRemindersUseCase,
+    exclusiveRunner: ExclusiveRunnerPort,
+    clock: ClockPort,
+    logger: loggerFor(RetryTimezoneReminderGroupUseCase),
   }),
   provideUseCase(RecordReminderLateSkipUseCase, {
     logger: loggerFor(RecordReminderLateSkipUseCase),

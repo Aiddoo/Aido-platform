@@ -1,82 +1,56 @@
-import type {
-  WeatherAlert as WeatherAlertDto,
-  WeatherNextHourPeriod,
-} from '@aido/api/contracts/weather/v2';
-import { fromEpochMs, toEpochMs, toInstant } from '@src/shared/date/instant';
+import { fromEpochMs, toEpochMs, toInstant, toNullableInstant } from '@src/shared/date/instant';
+import { createDateKey } from '@src/testing/date-key';
 import { range } from 'es-toolkit';
 
 import {
-  createBriefingDto,
+  createBriefingHours,
   createBriefingTodo,
+  createForecastDay,
   createHourlyForecasts,
-  createHourlySeries,
-  createRescheduleOptionDto,
-  createSeoulReportDto,
-  createTokyoReportDto,
+  createNextHour,
+  createNextHourPeriod,
+  createReportBriefing,
+  createRescheduleOption,
+  createSeoulReport,
+  createTokyoReport,
+  createWeatherAlert,
   createWeatherReport,
-  createWeatherReportDto,
-  createWeatherReportWithHours,
 } from '../__tests__/weather-report.fixtures';
-import { toWeatherReport } from '../apis/weather.mapper';
 import { WeatherAlertPolicy } from './weather-alert.model';
 import { WeatherReportPolicy } from './weather-report.model';
 
-/** 서울 15:26 */
 const NOW = toInstant('2026-11-02T06:26:00.000Z');
 
-function createPeriod(overrides: Partial<WeatherNextHourPeriod> = {}): WeatherNextHourPeriod {
-  return {
-    condition: 'PRECIPITATION',
-    precipitationType: 'RAIN',
-    startsAt: '2026-11-02T06:43:00.000Z',
-    endsAt: null,
-    precipitationChance: 80,
-    precipitationIntensity: 2.4,
-    ...overrides,
-  };
+function createDays(...dates: string[]) {
+  return dates.map((date) => createForecastDay({ date: createDateKey(date) }));
 }
 
-const NEXT_HOUR_MINUTES = [
-  { startsAt: '2026-11-02T06:26:00.000Z', precipitationChance: 10, precipitationIntensity: 0 },
-  { startsAt: '2026-11-02T07:25:00.000Z', precipitationChance: 80, precipitationIntensity: 2 },
-];
-
-function createAlert(overrides: Partial<WeatherAlertDto>): WeatherAlertDto {
-  return {
-    id: 'alert',
-    title: '호우주의보',
-    severity: 'MODERATE',
-    source: '기상청',
-    areaName: '서울',
-    effectiveAt: '2026-11-02T05:00:00.000Z',
-    expiresAt: '2026-11-02T12:00:00.000Z',
-    detailsUrl: 'https://example.com/alert',
-    ...overrides,
-  };
+function rain(precipitationChance: number) {
+  return { precipitationChance, precipitationType: 'RAIN' } as const;
 }
 
 const DRY_CLOUDY = { condition: 'CLOUDY', precipitationChance: 10 } as const;
-const RAIN = { condition: 'RAIN', precipitationChance: 80, precipitationType: 'RAIN' } as const;
+const RAIN = { condition: 'RAIN', ...rain(80) } as const;
 
-/** 16~18시(07:00Z~09:00Z) 비, 나머지는 맑다. */
-const HOURLY = createHourlySeries('2026-11-02T06:00:00.000Z', [10, 70, 80, 20, 10, 30, 10, 10, 60]);
+const HOURLY = createBriefingHours();
 /** 서버가 16:30(07:30Z) 할 일 1이 비와 겹친다고 보고 19시를 추천한다 */
-const RAIN_ON_TODO_1 = createBriefingDto({
+const RAIN_ON_TODO_1 = createReportBriefing({
   reason: 'rain',
   affectedTodoIds: [1],
   rescheduleOptions: [
     {
       todoId: 1,
-      options: [createRescheduleOptionDto('2026-11-02T10:00:00.000Z', { isRecommended: true })],
+      options: [createRescheduleOption({ isRecommended: true })],
     },
   ],
 });
-/** 서버가 고른 16~17시(07:00Z~09:00Z) 날씨 시간 */
-const TODO_WINDOW = { startsAt: '2026-11-02T07:00:00.000Z', endsAt: '2026-11-02T09:00:00.000Z' };
+const TODO_WINDOW = {
+  startsAt: toInstant('2026-11-02T07:00:00.000Z'),
+  endsAt: toInstant('2026-11-02T09:00:00.000Z'),
+};
 const RAINY_HEADLINE = {
   kind: 'todoWet',
   hazard: 'rain',
-  precipitationChance: 70,
   window: TODO_WINDOW,
 } as const;
 const rainyReport = createWeatherReport({
@@ -87,15 +61,15 @@ const rainyReport = createWeatherReport({
 const DRY_HOURS = range(9).map(() => ({ precipitationChance: 10 }));
 
 /** 서버가 16:30 할 일 1만 비와 겹친다고 보고 19시·21시를 후보로 고른다 */
-const SERVER_BRIEFING = createBriefingDto({
+const SERVER_BRIEFING = createReportBriefing({
   reason: 'rain',
   affectedTodoIds: [1],
   rescheduleOptions: [
     {
       todoId: 1,
       options: [
-        createRescheduleOptionDto('2026-11-02T10:00:00.000Z', { isRecommended: true }),
-        createRescheduleOptionDto('2026-11-02T12:00:00.000Z'),
+        createRescheduleOption({ isRecommended: true }),
+        createRescheduleOption({ startsAt: toInstant('2026-11-02T12:00:00.000Z') }),
       ],
     },
   ],
@@ -106,7 +80,7 @@ describe('WeatherReportPolicy', () => {
   describe('getTimezone', () => {
     it('예보 위치의 시간대를 돌려준다', () => {
       // Given
-      const tokyo = toWeatherReport(createTokyoReportDto());
+      const tokyo = createTokyoReport();
 
       // When
       const timezone = WeatherReportPolicy.getTimezone(tokyo);
@@ -188,8 +162,6 @@ describe('WeatherReportPolicy', () => {
   });
 
   describe('findToday', () => {
-    const createDays = (...dates: string[]) =>
-      dates.flatMap((date) => createWeatherReportDto().daily.map((day) => ({ ...day, date })));
     const report = createWeatherReport({ daily: createDays('2026-11-01', '2026-11-02') });
 
     it('위치 시간대의 오늘 예보를 고른다', () => {
@@ -246,12 +218,12 @@ describe('WeatherReportPolicy', () => {
       },
       { at: '2026-11-02T06:49:30.000Z', expiresAt: '2026-11-02T06:50:00.000Z', expected: 30_000 },
       { at: '2026-11-02T06:55:00.000Z', expiresAt: '2026-11-02T06:50:00.000Z', expected: 0 },
-      { at: '2026-11-02T06:20:00.000Z', expiresAt: undefined, expected: 0 },
+      { at: '2026-11-02T06:20:00.000Z', expiresAt: null, expected: 0 },
     ])(
       '$at에 만료 $expiresAt 리포트는 $expected ms 동안 같은 리포트다',
       ({ at, expiresAt, expected }) => {
         // Given
-        const report = createWeatherReport({ expiresAt });
+        const report = createWeatherReport({ expiresAt: toNullableInstant(expiresAt) });
 
         // When
         const freshForMs = WeatherReportPolicy.getFreshForMs(report, toInstant(at));
@@ -266,8 +238,8 @@ describe('WeatherReportPolicy', () => {
     it('예산 절약으로 서버가 2시간 둔 리포트는 받은 지 1시간이 지나도 만료 전이라 안내하지 않는다', () => {
       // Given
       const report = createWeatherReport({
-        fetchedAt: '2026-11-02T06:20:00.000Z',
-        expiresAt: '2026-11-02T08:20:00.000Z',
+        fetchedAt: toInstant('2026-11-02T06:20:00.000Z'),
+        expiresAt: toInstant('2026-11-02T08:20:00.000Z'),
       });
 
       // When
@@ -285,7 +257,7 @@ describe('WeatherReportPolicy', () => {
       '06:50 만료 리포트는 다시 받는 동안(2분)은 두고 $now에 오래됨 $expected다',
       ({ now, expected }) => {
         // Given
-        const report = createWeatherReport({ expiresAt: '2026-11-02T06:50:00.000Z' });
+        const report = createWeatherReport({ expiresAt: toInstant('2026-11-02T06:50:00.000Z') });
 
         // When
         const stale = WeatherReportPolicy.isStale(report, toInstant(now));
@@ -297,7 +269,7 @@ describe('WeatherReportPolicy', () => {
 
     it('공급자 장애로 받은 마지막 리포트(만료 없음)는 받자마자 오래된 정보로 안내한다', () => {
       // Given
-      const report = createWeatherReport({ expiresAt: undefined });
+      const report = createWeatherReport({ expiresAt: null });
 
       // When
       const stale = WeatherReportPolicy.isStale(report, toInstant('2026-11-02T06:21:00.000Z'));
@@ -315,7 +287,7 @@ describe('WeatherReportPolicy', () => {
       '받은 지 6시간 경계에서 $now에는 곧 올 비 안내를 숨기는지가 $expected다',
       ({ now, expected }) => {
         // Given
-        const report = createWeatherReport({ fetchedAt: '2026-11-02T06:20:00.000Z' });
+        const report = createWeatherReport({ fetchedAt: toInstant('2026-11-02T06:20:00.000Z') });
 
         // When
         const expired = WeatherReportPolicy.isNowcastExpired(report, toInstant(now));
@@ -327,7 +299,7 @@ describe('WeatherReportPolicy', () => {
 
     it('7시간 전에 받은 리포트를 다시 열면 곧 올 비 안내도 만료된다', () => {
       // Given
-      const restored = createWeatherReport({ fetchedAt: '2026-11-02T06:00:00.000Z' });
+      const restored = createWeatherReport({ fetchedAt: toInstant('2026-11-02T06:00:00.000Z') });
       const reopenedAt = toInstant('2026-11-02T13:10:00.000Z');
 
       // When
@@ -342,7 +314,7 @@ describe('WeatherReportPolicy', () => {
     it('지금이 속한 시간부터 남기고 이미 지난 시간은 뺀다', () => {
       // Given
       const report = createWeatherReport({
-        hourly: createHourlySeries('2026-11-02T05:00:00.000Z', [10, 10, 10]),
+        hourly: createHourlyForecasts(DRY_HOURS.slice(0, 3), '2026-11-02T05:00:00.000Z'),
       });
 
       // When
@@ -359,7 +331,7 @@ describe('WeatherReportPolicy', () => {
       // Given
       // 06:00~13:00 시간별 예보를 13:10에 다시 연다
       const restored = createWeatherReport({
-        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [10, 10, 10, 10, 10, 10, 10, 10]),
+        hourly: createHourlyForecasts(DRY_HOURS.slice(0, 8)),
       });
       const reopenedAt = toInstant('2026-11-02T13:10:00.000Z');
 
@@ -376,13 +348,13 @@ describe('WeatherReportPolicy', () => {
       // Given
       const report = createWeatherReport({
         alerts: [
-          createAlert({
+          createWeatherAlert({
             id: 'expired',
             severity: 'EXTREME',
-            expiresAt: '2026-11-02T06:00:00.000Z',
+            expiresAt: toInstant('2026-11-02T06:00:00.000Z'),
           }),
-          createAlert({ id: 'severe', severity: 'SEVERE' }),
-          createAlert({ id: 'minor', severity: 'MINOR' }),
+          createWeatherAlert({ id: 'severe', severity: 'SEVERE' }),
+          createWeatherAlert({ id: 'minor', severity: 'MINOR' }),
         ],
       });
 
@@ -396,7 +368,12 @@ describe('WeatherReportPolicy', () => {
     it('발효 전인 특보는 남기되 아직 발효되지 않은 것으로 구분한다', () => {
       // Given
       const report = createWeatherReport({
-        alerts: [createAlert({ id: 'upcoming', effectiveAt: '2026-11-02T09:00:00.000Z' })],
+        alerts: [
+          createWeatherAlert({
+            id: 'upcoming',
+            effectiveAt: toInstant('2026-11-02T09:00:00.000Z'),
+          }),
+        ],
       });
 
       // When
@@ -409,7 +386,7 @@ describe('WeatherReportPolicy', () => {
 
     it('국내처럼 특보가 없는 지역은 빈 목록이다', () => {
       // Given
-      const report = toWeatherReport(createSeoulReportDto());
+      const report = createSeoulReport();
 
       // When
       const alerts = WeatherReportPolicy.getActiveAlerts(report, NOW);
@@ -420,7 +397,7 @@ describe('WeatherReportPolicy', () => {
 
     it('도쿄 리포트의 유효한 특보는 남긴다', () => {
       // Given
-      const report = toWeatherReport(createTokyoReportDto());
+      const report = createTokyoReport();
 
       // When
       const alerts = WeatherReportPolicy.getActiveAlerts(report, NOW);
@@ -434,8 +411,13 @@ describe('WeatherReportPolicy', () => {
     it('분 단위 예보에서 비가 시작되면 시작 시각과 시간별 예보로 찾은 그침 시각을 함께 반환한다', () => {
       // Given
       const report = createWeatherReport({
-        nextHour: { periods: [createPeriod()], minutes: NEXT_HOUR_MINUTES },
-        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [80, 80, 20, 10]),
+        nextHour: createNextHour(),
+        hourly: createHourlyForecasts([
+          rain(80),
+          rain(80),
+          { precipitationChance: 20 },
+          DRY_CLOUDY,
+        ]),
       });
 
       // When
@@ -456,15 +438,14 @@ describe('WeatherReportPolicy', () => {
     it('비 구간이 이미 시작됐으면 지금 오는 비로 보고 구간 끝 시각을 그침 시각으로 쓴다', () => {
       // Given
       const report = createWeatherReport({
-        nextHour: {
+        nextHour: createNextHour({
           periods: [
-            createPeriod({
-              startsAt: '2026-11-02T06:20:00.000Z',
-              endsAt: '2026-11-02T06:50:00.000Z',
+            createNextHourPeriod({
+              startsAt: toInstant('2026-11-02T06:20:00.000Z'),
+              endsAt: toInstant('2026-11-02T06:50:00.000Z'),
             }),
           ],
-          minutes: NEXT_HOUR_MINUTES,
-        },
+        }),
       });
 
       // When
@@ -483,8 +464,8 @@ describe('WeatherReportPolicy', () => {
     it('비가 예보 범위 끝까지 이어지면 그침 시각 없이 시작 시각만 반환한다', () => {
       // Given
       const report = createWeatherReport({
-        nextHour: { periods: [createPeriod()], minutes: NEXT_HOUR_MINUTES },
-        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [80, 80, 80, 80]),
+        nextHour: createNextHour(),
+        hourly: createHourlyForecasts([rain(80), rain(80), rain(80), rain(80)]),
       });
 
       // When
@@ -497,16 +478,15 @@ describe('WeatherReportPolicy', () => {
     it('이미 끝난 비 구간은 건너뛰고 분 단위 예보 이후의 시간별 예보를 본다', () => {
       // Given
       const report = createWeatherReport({
-        nextHour: {
+        nextHour: createNextHour({
           periods: [
-            createPeriod({
-              startsAt: '2026-11-02T06:00:00.000Z',
-              endsAt: '2026-11-02T06:20:00.000Z',
+            createNextHourPeriod({
+              startsAt: toInstant('2026-11-02T06:00:00.000Z'),
+              endsAt: toInstant('2026-11-02T06:20:00.000Z'),
             }),
           ],
-          minutes: NEXT_HOUR_MINUTES,
-        },
-        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [80, 10, 10, 10]),
+        }),
+        hourly: createHourlyForecasts([rain(80), ...DRY_HOURS.slice(0, 3)]),
       });
 
       // When
@@ -519,8 +499,8 @@ describe('WeatherReportPolicy', () => {
     it('분 단위 강수가 끝나는 바로 그 순간에는 지난 비로 본다', () => {
       // Given
       const report = createWeatherReport({
-        nextHour: { periods: [createPeriod({ endsAt: NOW })], minutes: NEXT_HOUR_MINUTES },
-        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [10, 10, 10]),
+        nextHour: createNextHour({ periods: [createNextHourPeriod({ endsAt: NOW })] }),
+        hourly: createHourlyForecasts(DRY_HOURS.slice(0, 3)),
       });
 
       // When
@@ -535,7 +515,7 @@ describe('WeatherReportPolicy', () => {
       // 08:00Z에 시작하는 칸이 비다
       const report = createWeatherReport({
         nextHour: { periods: [], minutes: [] },
-        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [80, 10, 80, 10]),
+        hourly: createHourlyForecasts([rain(80), DRY_CLOUDY, rain(80), DRY_CLOUDY]),
       });
 
       // When
@@ -554,7 +534,7 @@ describe('WeatherReportPolicy', () => {
       // Given
       const report = createWeatherReport({
         nextHour: null,
-        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [10, 80, 80, 10]),
+        hourly: createHourlyForecasts([DRY_CLOUDY, rain(80), rain(80), DRY_CLOUDY]),
       });
 
       // When
@@ -576,7 +556,7 @@ describe('WeatherReportPolicy', () => {
       // Given
       const report = createWeatherReport({
         nextHour: null,
-        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [80, 10]),
+        hourly: createHourlyForecasts([rain(80), DRY_CLOUDY]),
       });
 
       // When
@@ -593,7 +573,9 @@ describe('WeatherReportPolicy', () => {
       // Given
       const report = createWeatherReport({
         nextHour: null,
-        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [10, 20, 30, 40]),
+        hourly: createHourlyForecasts(
+          [10, 20, 30, 40].map((precipitationChance) => ({ precipitationChance })),
+        ),
       });
 
       // When
@@ -615,7 +597,7 @@ describe('WeatherReportPolicy', () => {
         const report = createWeatherReport({
           location: { latitude: 0, longitude: 0, timezone },
           nextHour: null,
-          hourly: createHourlySeries('2026-11-02T14:00:00.000Z', [80, 10]),
+          hourly: createHourlyForecasts([rain(80), DRY_CLOUDY], '2026-11-02T14:00:00.000Z'),
         });
 
         // When
@@ -632,7 +614,7 @@ describe('WeatherReportPolicy', () => {
 
     it('국내처럼 분 단위 예보가 없으면 시간별 예보로 정시 기준 강수를 안내한다', () => {
       // Given
-      const report = toWeatherReport(createSeoulReportDto());
+      const report = createSeoulReport();
 
       // When
       const window = WeatherReportPolicy.getPrecipitationWindow(report, NOW);
@@ -651,7 +633,7 @@ describe('WeatherReportPolicy', () => {
 
     it('도쿄처럼 분 단위 예보가 있으면 분 단위로 시작을 안내하고 도쿄 시간대 기준으로 날짜를 판단한다', () => {
       // Given
-      const report = toWeatherReport(createTokyoReportDto());
+      const report = createTokyoReport();
 
       // When
       const window = WeatherReportPolicy.getPrecipitationWindow(report, NOW);
@@ -669,7 +651,7 @@ describe('WeatherReportPolicy', () => {
     it('6시간 안에 비 오는 시간이 있으면 그 첫 시간과 확률을 돌려준다', () => {
       // Given
       const report = createWeatherReport({
-        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [10, 70, 60]),
+        hourly: createHourlyForecasts([DRY_CLOUDY, rain(70), rain(60)]),
       });
 
       // When
@@ -684,7 +666,7 @@ describe('WeatherReportPolicy', () => {
     it('지금 시간이 비 오는 시간이면 지금 오고 있다고 본다', () => {
       // Given
       const report = createWeatherReport({
-        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [80, 10]),
+        hourly: createHourlyForecasts([rain(80), DRY_CLOUDY]),
       });
 
       // When
@@ -697,7 +679,7 @@ describe('WeatherReportPolicy', () => {
     it('6시간 안에 비 소식이 없으면 null이다', () => {
       // Given
       const report = createWeatherReport({
-        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [10, 10, 10, 10, 10, 10, 10, 90]),
+        hourly: createHourlyForecasts([...DRY_HOURS.slice(0, 7), rain(90)]),
       });
 
       // When
@@ -872,9 +854,6 @@ describe('WeatherReportPolicy', () => {
   });
 
   describe('findNextSunEvent', () => {
-    const createDays = (...dates: string[]) =>
-      dates.flatMap((date) => createWeatherReportDto().daily.map((day) => ({ ...day, date })));
-
     it('오늘 해가 모두 졌으면 내일 예보의 일출을 고른다', () => {
       // Given
       // 기본 예보의 일몰은 08:28Z(서울 17:28)이다
@@ -902,7 +881,7 @@ describe('WeatherReportPolicy', () => {
 
   describe('canBriefTodos', () => {
     const STATE_REPORT = createWeatherReport({
-      fetchedAt: '2026-11-02T06:20:00.000Z',
+      fetchedAt: toInstant('2026-11-02T06:20:00.000Z'),
       hourly: HOURLY,
     });
 
@@ -983,7 +962,7 @@ describe('WeatherReportPolicy', () => {
       // 3·1은 남았고, 2는 14:30이라 지났고, 9는 목록에 없다
       const serverReport = createWeatherReport({
         hourly: HOURLY,
-        briefing: createBriefingDto({ reason: 'rain', affectedTodoIds: [3, 2, 1, 9] }),
+        briefing: createReportBriefing({ reason: 'rain', affectedTodoIds: [3, 2, 1, 9] }),
         headline: RAINY_HEADLINE,
       });
       const todos = [
@@ -1053,28 +1032,25 @@ describe('WeatherReportPolicy', () => {
       });
       const hotReport = createWeatherReport({
         hourly: HOURLY,
-        briefing: createBriefingDto({ reason: 'heat', affectedTodoIds: [1] }),
+        briefing: createReportBriefing({ reason: 'heat', affectedTodoIds: [1] }),
         headline: { kind: 'todoHot', peakApparentTemperature: 39, window: TODO_WINDOW },
       });
-      const serverWindow = {
-        startsAt: toInstant(TODO_WINDOW.startsAt),
-        endsAt: toInstant(TODO_WINDOW.endsAt),
-      };
 
       // When
       const stormy = WeatherReportPolicy.findBriefing(stormReport, [createBriefingTodo()], NOW);
       const hot = WeatherReportPolicy.findBriefing(hotReport, [createBriefingTodo()], NOW);
 
       // Then
-      expect(stormy).toMatchObject({ kind: 'stormy', range: serverWindow });
-      expect(hot).toMatchObject({ kind: 'hot', range: serverWindow, peakApparentTemperature: 39 });
+      expect(stormy).toMatchObject({ kind: 'stormy', range: TODO_WINDOW });
+      expect(hot).toMatchObject({ kind: 'hot', range: TODO_WINDOW, peakApparentTemperature: 39 });
     });
 
     it('서버가 오늘 비가 지금부터 온다고 하면 지금 비 시간에 할 일이 없어도 그 시각으로 알린다', () => {
       // Given
       // 지금 시간(15시)이 흐리고 비가 온다
-      const wetNowReport = createWeatherReportWithHours([{ precipitationChance: 80 }], {
-        headline: { kind: 'wetLater', startsAt: '2026-11-02T06:26:00.000Z', isSnow: false },
+      const wetNowReport = createWeatherReport({
+        hourly: createHourlyForecasts([{ precipitationChance: 80 }]),
+        headline: { kind: 'wetLater', startsAt: NOW, isSnow: false },
       });
 
       // When
@@ -1091,7 +1067,8 @@ describe('WeatherReportPolicy', () => {
 
     it('서버가 내일 비를 알리면 서버가 고른 하루 구분으로 알린다', () => {
       // Given
-      const tomorrowRainReport = createWeatherReportWithHours(DRY_HOURS, {
+      const tomorrowRainReport = createWeatherReport({
+        hourly: createHourlyForecasts(DRY_HOURS),
         headline: { kind: 'wetTomorrow', dayPart: 'afternoon', isSnow: true },
       });
 
@@ -1108,7 +1085,8 @@ describe('WeatherReportPolicy', () => {
 
     it('맑은 날은 서버가 고른 가장 좋은 시간대를 그대로 알린다', () => {
       // Given
-      const clearReport = createWeatherReportWithHours(DRY_HOURS, {
+      const clearReport = createWeatherReport({
+        hourly: createHourlyForecasts(DRY_HOURS),
         headline: { kind: 'clear', window: TODO_WINDOW },
       });
 
@@ -1119,15 +1097,16 @@ describe('WeatherReportPolicy', () => {
       expect(briefing).toEqual({
         kind: 'clear',
         todos: [],
-        range: { startsAt: toInstant(TODO_WINDOW.startsAt), endsAt: toInstant(TODO_WINDOW.endsAt) },
+        range: TODO_WINDOW,
         // 16~18시 추천을 15:26에 고르면 그 안의 첫 예보 칸은 16시다
-        suggestedStartAt: toInstant(TODO_WINDOW.startsAt),
+        suggestedStartAt: TODO_WINDOW.startsAt,
       });
     });
 
     it('저녁 내일 기온은 오늘 줄이 없을 때만 보이고 끝낸 할 일 줄이 남아 있으면 그 목록을 보인다', () => {
       // Given
-      const tomorrowReport = createWeatherReportWithHours(DRY_HOURS, {
+      const tomorrowReport = createWeatherReport({
+        hourly: createHourlyForecasts(DRY_HOURS),
         headline: { kind: 'tomorrow', temperatureMin: 3, temperatureMax: 16, isChilly: true },
       });
       const completedTodo = createBriefingTodo({ completed: true });
@@ -1192,7 +1171,7 @@ describe('WeatherReportPolicy', () => {
       // Given
       const emptyReport = createWeatherReport({
         hourly: HOURLY,
-        briefing: createBriefingDto({ reason: null, affectedTodoIds: [], rescheduleOptions: [] }),
+        briefing: createReportBriefing(),
       });
 
       // When
@@ -1208,7 +1187,7 @@ describe('WeatherReportPolicy', () => {
 
     it('서버가 판단하지 못한 리포트로는 할 일을 다시 고르지 않는다', () => {
       // Given
-      const noBriefing = createWeatherReport({ hourly: HOURLY, briefing: undefined });
+      const noBriefing = createWeatherReport({ hourly: HOURLY, briefing: null });
 
       // When
       const { todos: affected } = WeatherReportPolicy.getReschedule(noBriefing, todos, {
@@ -1263,7 +1242,7 @@ describe('WeatherReportPolicy', () => {
 
     it('서버가 판단하지 못한 리포트는 링크의 이유로 옮길 할 일 없이 연다', () => {
       // Given
-      const noBriefing = createWeatherReport({ hourly: HOURLY, briefing: undefined });
+      const noBriefing = createWeatherReport({ hourly: HOURLY, briefing: null });
 
       // When
       const reschedule = WeatherReportPolicy.getReschedule(noBriefing, todos, {

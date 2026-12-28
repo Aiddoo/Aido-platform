@@ -196,7 +196,7 @@ describe("invitedFriendResponseSchema", () => {
   it.each([
     { name: "구버전 서버처럼 사유를 생략한", rejectionReason: undefined, expected: true },
     { name: "기한이 지나 제외된", rejectionReason: "EXPIRED", expected: true },
-  ])("$name 항목의 허용 여부는 $expected다", ({ rejectionReason, expected }) => {
+  ])("$name 항목의 허용 여부는 [$expected]다", ({ rejectionReason, expected }) => {
     // Given
     const response = { ...friend, rejectionReason };
 

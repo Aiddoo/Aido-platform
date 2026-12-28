@@ -161,7 +161,7 @@ describe("computeCatBadgeProgress", () => {
       achievedWeek: "2026-W3",
     },
   ])(
-    "$goalType: $name. 목표에 닿은 주에 만나고 하나 모자라면 아직이다",
+    "$goalType: [$name]. 목표에 닿은 주에 만나고 하나 모자라면 아직이다",
     ({ goalType, completedTodosByWeek, counts: [reached, notReached], achievedWeek }) => {
       // Given
       const achievements = createAchievements(completedTodosByWeek);

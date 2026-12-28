@@ -21,7 +21,10 @@ onFlowComplete:
 
       # When: 비행기 모드를 켜고 아직 불러오지 않은 알림함을 연다
       - setAirplaneMode: enabled
-      - openLink: ${output.config.appScheme}://notifications
+      - runFlow:
+          file: ../../subflows/app/open-link.yaml
+          env:
+            APP_LINK: ${output.config.appScheme}://notifications
       # Then: 앱 오류 화면 없이 오프라인 안내와 알림함 자리가 보인다
       - extendedWaitUntil:
           visible:

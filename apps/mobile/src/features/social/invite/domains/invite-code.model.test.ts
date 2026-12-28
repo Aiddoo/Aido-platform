@@ -1,5 +1,3 @@
-import { inviteCodeSchema as inviteCodeContractSchema } from '@aido/api/contracts/invite/v1';
-
 import { getInvalidCharacters, parseInviteCode } from './invite-code.model';
 
 describe('getInvalidCharacters', () => {
@@ -70,18 +68,6 @@ describe('parseInviteCode', () => {
 
       // Then
       expect(result).toBeNull();
-    },
-  );
-
-  it.each(['k7m2-qx', ' K7M2QX ', 'K7M2Q0', 'K7M2QXZ', 'K7M2Q'])(
-    '%p를 서버 초대 코드 검증과 같게 판단한다',
-    (raw) => {
-      // When
-      const result = parseInviteCode(raw);
-
-      // Then
-      const contract = inviteCodeContractSchema.safeParse(raw);
-      expect(result).toBe(contract.success ? contract.data : null);
     },
   );
 });

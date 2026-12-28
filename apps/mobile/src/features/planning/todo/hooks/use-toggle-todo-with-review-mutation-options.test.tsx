@@ -72,7 +72,8 @@ async function renderToggle() {
   };
 }
 
-const respondWithTodo = (id: number) => ok({ message: 'ok', todo: createTodoDto({ id }) });
+const respondWithTodo = (id: number, completed: boolean) =>
+  ok({ message: 'ok', todo: createTodoDto({ id, completed }) });
 
 describe('useToggleTodoWithReviewMutationOptions', () => {
   it('할 일 체크 옵션의 묶음 키와 오류 안내를 그대로 이어받는다', async () => {
@@ -100,7 +101,7 @@ describe('useToggleTodoWithReviewMutationOptions', () => {
       createParentTodo({ id: 41, completed: true }),
       createParentTodo({ id: 42, completed: false }),
     ]);
-    httpClient.patch.mockResolvedValue(respondWithTodo(42));
+    httpClient.patch.mockResolvedValue(respondWithTodo(42, true));
 
     // When
     await toggle(42, true, TODAY);
@@ -124,7 +125,7 @@ describe('useToggleTodoWithReviewMutationOptions', () => {
     });
     givenList(YESTERDAY, [multiDay]);
     givenList(TODAY, [createParentTodo({ id: 41, completed: true }), multiDay]);
-    httpClient.patch.mockResolvedValue(respondWithTodo(7));
+    httpClient.patch.mockResolvedValue(respondWithTodo(7, true));
 
     // When
     await toggle(7, true, YESTERDAY);
@@ -146,7 +147,7 @@ describe('useToggleTodoWithReviewMutationOptions', () => {
     });
     givenList(YESTERDAY, [multiDay]);
     givenList(TODAY, [createParentTodo({ id: 41, completed: false }), multiDay]);
-    httpClient.patch.mockResolvedValue(respondWithTodo(7));
+    httpClient.patch.mockResolvedValue(respondWithTodo(7, true));
 
     // When
     await toggle(7, true, YESTERDAY);
@@ -157,12 +158,28 @@ describe('useToggleTodoWithReviewMutationOptions', () => {
     expect(appStoreReview.requestReview).not.toHaveBeenCalled();
   });
 
+  it('완료를 요청해도 서버가 미완료로 저장하면 활동일과 리뷰 요청을 남기지 않는다', async () => {
+    // Given
+    const { httpClient, givenList, toggle, settleReviewWait, getActiveDays, appStoreReview } =
+      await renderToggle();
+    givenList(TODAY, [createParentTodo({ id: 42, completed: false })]);
+    httpClient.patch.mockResolvedValueOnce(respondWithTodo(42, false));
+
+    // When
+    await toggle(42, true, TODAY);
+    await settleReviewWait();
+
+    // Then
+    expect(getActiveDays()).toEqual(PAST_ACTIVE_DAYS);
+    expect(appStoreReview.requestReview).not.toHaveBeenCalled();
+  });
+
   it('미완료로 되돌리거나 요청이 실패하면 아무것도 남기지 않는다', async () => {
     // Given
     const { httpClient, givenList, toggle, settleReviewWait, getActiveDays, appStoreReview } =
       await renderToggle();
     givenList(TODAY, [createParentTodo({ id: 42, completed: true })]);
-    httpClient.patch.mockResolvedValueOnce(respondWithTodo(42));
+    httpClient.patch.mockResolvedValueOnce(respondWithTodo(42, false));
 
     // When
     await toggle(42, false, TODAY);

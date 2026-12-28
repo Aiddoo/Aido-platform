@@ -21,6 +21,5 @@ export interface TextFieldProps extends Omit<
 export interface InputProps extends TextFieldProps {
   /** 오류 문장 줄을 둘지. 칸 아래 다른 안내가 오류를 대신 알리면 끈다 */
   hasErrorMessage?: boolean;
-  /** 칸 안 오른쪽. 비밀번호 보기 버튼 */
   right?: ReactNode;
 }

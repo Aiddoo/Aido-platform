@@ -43,7 +43,7 @@ describe("IsoWeek", () => {
     { previous: [2026, 53], next: [2027, 1], expected: true },
     { previous: [2020, 53], next: [2021, 1], expected: true },
     { previous: [2026, 10], next: [2027, 11], expected: false },
-  ] as const)("$previous 다음 주가 $next인지는 $expected", ({ previous, next, expected }) => {
+  ] as const)("$previous 다음 주가 [$next]인지는 $expected", ({ previous, next, expected }) => {
     // Given
     const before = IsoWeek.create(previous[0], previous[1]);
     const after = IsoWeek.create(next[0], next[1]);
@@ -69,7 +69,7 @@ describe("IsoWeek", () => {
     { year: 0, week: 1 },
     { year: 10_000, week: 1 },
     { year: 2026.5, week: 1 },
-  ])("그해에 없는 주($year년 $week주)는 SYS_0002로 거절한다", ({ year, week }) => {
+  ])("그해에 없는 주([$year]년 [$week]주)는 SYS_0002로 거절한다", ({ year, week }) => {
     // When
     const creating = () => IsoWeek.create(year, week);
 
@@ -84,7 +84,7 @@ describe("IsoWeek", () => {
     { year: 2027, week: 52, expected: true },
     { year: 2027, week: 53, expected: false },
     { year: 2028, week: 53, expected: false },
-  ])("$year년에 $week주가 있는지는 $expected", ({ year, week, expected }) => {
+  ])("[$year]년에 [$week]주가 있는지는 $expected", ({ year, week, expected }) => {
     // When
     const exists = IsoWeek.exists(year, week);
 

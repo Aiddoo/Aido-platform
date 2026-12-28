@@ -21,6 +21,7 @@ import {
 } from "#api/shared/application/ports/job-queue.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
+import { instantFromDate } from "#api/shared/domain/time/instant";
 
 import { JobQueueRegistry } from "./job-queue.registry.js";
 import {
@@ -277,7 +278,10 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
         pollingIntervalSeconds: worker.pollingIntervalSeconds,
         // LISTEN이 살아 있을 때만 느린 안전 폴링을 쓴다. 신호가 끊기면 pg-boss가 원래 주기로 돌아간다.
         ...(worker.wakeOnEnqueue && {
-          notifyPollingIntervalSeconds: JOB_POLLING_SECONDS.SCHEDULED,
+          notifyPollingIntervalSeconds: Math.max(
+            worker.pollingIntervalSeconds,
+            JOB_POLLING_SECONDS.SCHEDULED,
+          ),
         }),
         ...(worker.batchSize != null && { batchSize: worker.batchSize }),
         ...(worker.burstWhenBatchFull != null && {
@@ -316,6 +320,7 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
         name: job.name,
         data: parsed.data,
         attempt: job.retryCount + 1,
+        enqueuedAt: instantFromDate(job.createdOn),
         signal: job.signal,
       });
     }

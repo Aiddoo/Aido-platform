@@ -6,7 +6,16 @@ import {
   PLAN_CATALOG,
   type SupportedLocale,
 } from "@aido/api/vocabulary";
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UseGuards,
+  UseInterceptors,
+} from "@nestjs/common";
 import { ApiBearerAuth, ApiHeader, ApiTags } from "@nestjs/swagger";
 
 import {
@@ -30,6 +39,7 @@ import { GetAiUsageUseCase } from "../../../application/use-cases/get-ai-usage.u
 import { ParseMemoUseCase } from "../../../application/use-cases/parse-memo.use-case.js";
 import { ParseTodoUseCase } from "../../../application/use-cases/parse-todo.use-case.js";
 import { AiDataSharingConsentGuard } from "../guards/ai-data-sharing-consent.guard.js";
+import { ParseQuotaInterceptor } from "../interceptors/parse-quota.interceptor.js";
 import { ParsedDraftRateLimits } from "../parsed-drafts.rate-limits.js";
 import { toAiUsageResponse } from "./ai-usage-response.mapper.js";
 import {
@@ -66,8 +76,8 @@ export class AiController {
 
   @Post("parse-todo")
   @HttpCode(HttpStatus.OK)
-  // 데코레이터는 아래부터 붙으므로 동의 확인이 남은 횟수 확인보다 먼저 돈다
   @UseGuards(AiDataSharingConsentGuard)
+  @UseInterceptors(ParseQuotaInterceptor)
   @RateLimit(ParsedDraftRateLimits.parseTodo)
   @ApiAppVersionHeader("설치된 앱 버전. 1.13.0 이상이면 AI 데이터 처리 동의가 있어야 처리합니다.")
   @ApiHeader({
@@ -214,8 +224,8 @@ if (confirmed) {
 
   @Post("parse-memo")
   @HttpCode(HttpStatus.OK)
-  // 데코레이터는 아래부터 붙으므로 동의 확인이 남은 횟수 확인보다 먼저 돈다
   @UseGuards(AiDataSharingConsentGuard)
+  @UseInterceptors(ParseQuotaInterceptor)
   @RateLimit(ParsedDraftRateLimits.parseMemo)
   @ApiAppVersionHeader("설치된 앱 버전. 1.13.0 이상이면 AI 데이터 처리 동의가 있어야 처리합니다.")
   @ApiHeader({

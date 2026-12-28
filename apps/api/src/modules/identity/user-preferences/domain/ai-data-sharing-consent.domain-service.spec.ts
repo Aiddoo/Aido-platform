@@ -41,7 +41,7 @@ describe("resolveAiDataSharingConsent", () => {
       consent: { aiDataSharingAgreedAt: null, aiDataSharingVersion: "2026-01-01" },
       expected: { decision: "DECLINED", agreedVersion: null },
     },
-  ] as const)("$name $expected.decision다", ({ consent, expected }) => {
+  ] as const)("$name [$expected.decision]다", ({ consent, expected }) => {
     // When
     const status = resolveAiDataSharingConsent(consent);
 

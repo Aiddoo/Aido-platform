@@ -1,0 +1,9 @@
+appId: ${MAESTRO_APP_ID}
+name: 열었던 알림이 서버에서 읽음이 됐다
+---
+- retry:
+    maxRetries: 3
+    commands:
+      - assertTrue:
+          condition: ${output.main.isNotificationRead(output.notification.id)}
+          label: 해당 알림이 읽음이다

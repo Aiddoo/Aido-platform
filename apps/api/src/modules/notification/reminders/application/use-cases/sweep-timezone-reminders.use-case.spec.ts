@@ -5,9 +5,11 @@ import {
   RecordingEveningReminderSender,
   RecordingReminderSender,
 } from "#test/doubles/notification/recording-reminder-senders";
+import { RecordingTimezoneReminderEnqueuer } from "#test/doubles/notification/recording-timezone-reminder-enqueuer";
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
 import { StubScheduledReminderReader } from "#test/doubles/notification/stub-scheduled-reminder.reader";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
+import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
 import { InMemoryExclusiveRunner } from "#test/doubles/platform/in-memory-exclusive-runner";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
@@ -88,6 +90,8 @@ function createHarness(nowIso: string) {
     socialDigest: new RecordingSocialDigestStrategy(),
   };
   const dueReminders = new RecordingDueReminders();
+  const enqueuer = new RecordingTimezoneReminderEnqueuer();
+  const unitOfWork = new ImmediateUnitOfWork();
   const preferenceReader = new StubPreferenceReader();
   preferenceReader.timezones = ["Asia/Seoul"];
   const sweepCursor = new InMemorySweepCursor();
@@ -97,6 +101,8 @@ function createHarness(nowIso: string) {
   const orchestrator = new SweepTimezoneRemindersUseCase({
     preferenceReader,
     dueReminders,
+    enqueuer,
+    unitOfWork,
     sweepCursor,
     exclusiveRunner,
     clock,
@@ -118,6 +124,8 @@ function createHarness(nowIso: string) {
     clock,
     strategies,
     dueReminders,
+    enqueuer,
+    unitOfWork,
     preferenceReader,
     sweepCursor,
     exclusiveRunner,
@@ -190,21 +198,23 @@ const localTimes = (contexts: readonly TimezoneContext[]) =>
 
 describe("타임존 리마인더 — 매분 sweep·시각 변경 따라잡기·지연 소셜 다이제스트", () => {
   describe("SweepTimezoneRemindersUseCase", () => {
-    it("시간대 처리 도중 취소되면 잠금은 풀고 완료 커서는 옮기지 않는다", async () => {
+    it("처리 도중 취소되면 다음 묶음을 보내지 않고 커서를 그대로 둔 채 잠금을 푼다", async () => {
       // Given
-      const { orchestrator, dueReminders, sweepCursor, exclusiveRunner } =
-        createHarness("2024-01-16T23:00:00Z");
+      const harness = createHarness("2024-01-16T23:00:00Z");
+      harness.preferenceReader.timezones = FIFTY_TIMEZONES_IN_FIVE_OFFSETS;
       const controller = new AbortController();
       const reason = new Error("cancelled");
-      dueReminders.onDispatch = () => controller.abort(reason);
+      harness.dueReminders.onDispatch = () => controller.abort(reason);
 
       // When
-      const result = withJobSignal(controller.signal, () => orchestrator.execute());
+      const result = withJobSignal(controller.signal, () => harness.orchestrator.execute());
 
       // Then
       await expect(result).rejects.toBe(reason);
-      expect(sweepCursor.marked).toEqual([]);
-      expect(exclusiveRunner.heldKeys.size).toBe(0);
+      expect(harness.dueReminders.contexts).toHaveLength(1);
+      expect(harness.enqueuer.retries).toEqual([]);
+      expect(harness.sweepCursor.marked).toEqual([]);
+      expect(harness.exclusiveRunner.heldKeys.size).toBe(0);
     });
 
     it("활성 시간대를 조회해 그 현지 시각으로 보내기를 부른다", async () => {
@@ -316,6 +326,42 @@ describe("타임존 리마인더 — 매분 sweep·시각 변경 따라잡기·�
       expect(dueReminders.contexts).toEqual([]);
     });
 
+    it("동시에 세 묶음까지만 보내고 앞뒤에 실패한 묶음을 모두 남긴다", async () => {
+      // Given
+      const harness = createHarness("2024-01-16T23:00:00Z");
+      harness.preferenceReader.timezones = FIFTY_TIMEZONES_IN_FIVE_OFFSETS;
+      const active = new Set<TimezoneContext>();
+      const concurrency: number[] = [];
+      const sweep = new SweepTimezoneRemindersUseCase({
+        ...harness,
+        dueReminders: {
+          execute: async (context) => {
+            active.add(context);
+            concurrency.push(active.size);
+            await Promise.resolve();
+            active.delete(context);
+            if (
+              context.timezones.includes("Asia/Seoul") ||
+              context.timezones.includes("America/Los_Angeles")
+            ) {
+              throw new Error("발송 실패");
+            }
+          },
+        },
+      });
+
+      // When
+      await sweep.execute();
+
+      // Then
+      expect(concurrency).toHaveLength(5);
+      expect(Math.max(...concurrency)).toBeLessThanOrEqual(3);
+      expect(harness.enqueuer.retries.map(({ timezones }) => timezones[0])).toEqual([
+        "Asia/Seoul",
+        "America/Los_Angeles",
+      ]);
+    });
+
     describe("놓친 분 따라잡기", () => {
       it("처음 실행하면 지금 분만 처리하고 커서에 그 분을 남긴다", async () => {
         // Given
@@ -424,6 +470,24 @@ describe("타임존 리마인더 — 매분 sweep·시각 변경 따라잡기·�
         ]);
       });
 
+      it("다음 분 작업이 최초 작업의 재시도보다 빨라도 원래 분을 한 번만 보낸다", async () => {
+        // Given
+        const { orchestrator, dueReminders, preferenceReader, clock } =
+          createHarness("2024-01-16T23:00:57Z");
+        const enqueuedAt = clock.now();
+        preferenceReader.failWith = new Error("DB Error");
+        await expect(orchestrator.execute(enqueuedAt)).rejects.toBe(preferenceReader.failWith);
+        preferenceReader.failWith = null;
+        clock.advanceBy({ minutes: 1 });
+
+        // When
+        await orchestrator.execute(clock.now());
+        await orchestrator.execute(enqueuedAt);
+
+        // Then
+        expect(localTimes(dueReminders.contexts)).toEqual(["Asia/Seoul 8:0", "Asia/Seoul 8:1"]);
+      });
+
       it("시간대 목록을 읽지 못하면 커서를 옮기지 않아 다음 실행이 같은 분부터 처리한다", async () => {
         // Given
         // 07:59는 끝냈고 08:00 실행은 조회 실패로 멈췄다
@@ -432,7 +496,7 @@ describe("타임존 리마인더 — 매분 sweep·시각 변경 따라잡기·�
         await orchestrator.execute();
         clock.advanceBy({ minutes: 1 });
         preferenceReader.failWith = new Error("DB Error");
-        await orchestrator.execute();
+        await expect(orchestrator.execute()).rejects.toBe(preferenceReader.failWith);
         preferenceReader.failWith = null;
         clock.advanceBy({ minutes: 1 });
 
@@ -454,7 +518,7 @@ describe("타임존 리마인더 — 매분 sweep·시각 변경 따라잡기·�
     });
 
     describe("에러 처리", () => {
-      it("시간대 조회가 실패하면 던지지 않고 오류 종류를 남긴다", async () => {
+      it("시간대 조회가 실패하면 오류 종류를 기록하고 작업을 재시도한다", async () => {
         // Given
         const { orchestrator, preferenceReader, logger } = createHarness("2024-01-16T23:00:00Z");
         preferenceReader.failWith = new Error("DB Error");
@@ -463,33 +527,94 @@ describe("타임존 리마인더 — 매분 sweep·시각 변경 따라잡기·�
         const result = orchestrator.execute();
 
         // Then
-        await expect(result).resolves.toBeUndefined();
+        await expect(result).rejects.toBe(preferenceReader.failWith);
         expect(logger.messages).toContainEqual({
           event: ReminderLogEvent.TIMEZONE_AWARE_REMINDER_SWEEP_FAILED,
           errorType: "Error",
         });
       });
 
-      it("한 시간대 묶음이 실패해도 다른 묶음은 보내고 실패한 묶음의 오류 종류를 남긴다", async () => {
+      it("실패한 묶음만 원래 분으로 재시도에 맡기고 다른 묶음과 다음 분을 처리한다", async () => {
         // Given
-        const { orchestrator, dueReminders, preferenceReader, logger } =
-          createHarness("2024-01-16T23:00:00Z");
-        preferenceReader.timezones = ["Asia/Seoul", "America/New_York"];
+        const { orchestrator, dueReminders, preferenceReader, logger, enqueuer, sweepCursor } =
+          createHarness("2024-01-16T23:01:37Z");
+        await sweepCursor.markCompleted(
+          TIMEZONE_REMINDER_SWEEP_CURSOR_KEY,
+          Temporal.Instant.from("2024-01-16T22:59:00Z"),
+        );
+        preferenceReader.timezones = ["Asia/Seoul", "America/New_York", "Asia/Tokyo"];
         dueReminders.failures.push(new TypeError("보내기 실패"));
 
         // When
-        await expect(orchestrator.execute()).resolves.toBeUndefined();
+        await orchestrator.execute();
 
         // Then
         expect(localTimes(dueReminders.contexts)).toEqual([
-          "Asia/Seoul 8:0",
+          "Asia/Seoul,Asia/Tokyo 8:0",
           "America/New_York 18:0",
+          "Asia/Seoul,Asia/Tokyo 8:1",
+          "America/New_York 18:1",
+        ]);
+        const scheduled = enqueuer.retries.map(({ minute, timezones }) => [
+          minute.toString(),
+          timezones,
+        ]);
+        expect(scheduled).toEqual([["2024-01-16T23:00:00Z", ["Asia/Seoul", "Asia/Tokyo"]]]);
+        expect(sweepCursor.marked.map(String)).toEqual([
+          "2024-01-16T22:59:00Z",
+          "2024-01-16T23:00:00Z",
+          "2024-01-16T23:01:00Z",
         ]);
         expect(logger.messages).toContainEqual({
           event: ReminderLogEvent.TIMEZONE_AWARE_REMINDER_TIMEZONE_FAILED,
-          timezones: ["Asia/Seoul"],
+          timezones: ["Asia/Seoul", "Asia/Tokyo"],
           errorType: "TypeError",
         });
+      });
+
+      it("재시도 등록에 실패하면 커서를 그대로 두고 다음 실행에서 놓친 분부터 처리한다", async () => {
+        // Given
+        const { orchestrator, dueReminders, enqueuer, clock, sweepCursor } =
+          createHarness("2024-01-16T22:59:00Z");
+        await orchestrator.execute();
+        clock.advanceBy({ minutes: 2 });
+        dueReminders.failures.push(new Error("보내기 실패"));
+        enqueuer.onEnqueueRetries = () => {
+          throw new Error("큐 쓰기 실패");
+        };
+
+        // When
+        await expect(orchestrator.execute()).rejects.toThrow("큐 쓰기 실패");
+        const beforeRetry = [...sweepCursor.marked];
+        await orchestrator.execute();
+
+        // Then
+        expect(beforeRetry.map(String)).toEqual(["2024-01-16T22:59:00Z"]);
+        expect(localTimes(dueReminders.contexts)).toEqual([
+          "Asia/Seoul 7:59",
+          "Asia/Seoul 8:0",
+          "Asia/Seoul 8:0",
+          "Asia/Seoul 8:1",
+        ]);
+        expect(enqueuer.retries).toEqual([]);
+      });
+
+      it("재시도 등록 도중 취소되면 완료를 기록하지 않고 잠금을 푼다", async () => {
+        // Given
+        const { orchestrator, dueReminders, enqueuer, sweepCursor, exclusiveRunner } =
+          createHarness("2024-01-16T23:00:00Z");
+        const controller = new AbortController();
+        const reason = new Error("cancelled");
+        dueReminders.failures.push(new Error("보내기 실패"));
+        enqueuer.onEnqueueRetries = () => controller.abort(reason);
+
+        // When
+        const result = withJobSignal(controller.signal, () => orchestrator.execute());
+
+        // Then
+        await expect(result).rejects.toBe(reason);
+        expect(sweepCursor.marked).toEqual([]);
+        expect(exclusiveRunner.heldKeys.size).toBe(0);
       });
     });
   });
@@ -539,7 +664,7 @@ describe("타임존 리마인더 — 매분 sweep·시각 변경 따라잡기·�
     it.each([
       { name: "시", at: "2024-01-16T01:00:00Z", hour: 9, minute: undefined },
       { name: "분", at: "2024-01-16T00:15:00Z", hour: 9, minute: 30 },
-    ])("변경된 $name이 현재와 불일치하면 Strategy 미호출", async ({ at, hour, minute }) => {
+    ])("변경된 [$name]이 현재와 불일치하면 Strategy 미호출", async ({ at, hour, minute }) => {
       // Given
       const { catchUpReminderHour, strategies } = createHarness(at);
 

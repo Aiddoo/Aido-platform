@@ -26,6 +26,7 @@ import {
   VOICE_PREPARING_TIMEOUT_MS,
 } from '../constants/voice.constants';
 import type { VoiceCaptureEntry, VoiceCaptureMode } from '../constants/voice.events';
+import { VoiceCaptureProgressPolicy } from '../domains/voice-capture-progress.model';
 import {
   VoiceCapturePolicy,
   type VoiceCaptureSeed,
@@ -210,7 +211,7 @@ export function useVoiceCaptureSession({
     handOff: () => reset('upgraded'),
     handOverAgain,
     changeLocale,
-    getElapsedMs: () => VoiceCapturePolicy.getElapsedMs(store.getSnapshot(), Date.now()),
+    getElapsedMs: () => VoiceCaptureProgressPolicy.getElapsedMs(store.getSnapshot(), Date.now()),
   };
 
   return [capture, controls] as const;

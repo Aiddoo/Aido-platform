@@ -29,7 +29,10 @@ import type { SharedValue } from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
 import type { VoiceNoteEntry } from '../constants/voice.events';
-import { VoiceCapturePolicy, type VoiceCaptureProgress } from '../domains/voice-capture.model';
+import {
+  type VoiceCaptureProgress,
+  VoiceCaptureProgressPolicy,
+} from '../domains/voice-capture-progress.model';
 import {
   VoiceNoteCaptionsPolicy,
   type CaptionResult,
@@ -591,7 +594,7 @@ function useSettleWordless({
   const settleIfEndedEmpty = useEffectEvent(() => {
     const previous = previousStateRef.current;
     previousStateRef.current = state;
-    if (VoiceCapturePolicy.hasEndedEmpty(state, { previous }) && !intake.isDiscarded()) {
+    if (VoiceCaptureProgressPolicy.hasEndedEmpty(state, { previous }) && !intake.isDiscarded()) {
       settle();
     }
   });

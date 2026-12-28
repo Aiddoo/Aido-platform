@@ -28,6 +28,7 @@
 - CI는 `main`을 향한 PR과 `main` push에서만 돈다([CI](../../apps/api/docs/ci.md#실행-범위)). 위층의 누적 tree는 tip을 push할 때 pre-push가 검증하고, 합친 뒤 `main` CI가 이미지 발행 전에 다시 검증한다. 각 PR은 혼자 빌드·테스트를 통과하도록 나눈다.
 - 아래 층을 고치면 그 브랜치에서 커밋하고 `gh stack rebase --upstack`으로 위층을 다시 쌓는다. 공유 브랜치의 이력을 바꾸는 rebase·force push는 그 stack의 담당 범위에서만 한다.
 - 합칠 때는 `gh stack merge --yes`로 stack 전체를 한 번에 `main`에 합친다. `main` push가 한 번이라 운영 배포도 한 번이다(`deploy.yml`은 main CI 성공마다 배포한다).
+- PR 수 제한으로 stack을 나눴다면 맨 위 stack부터 바로 아래 stack의 마지막 브랜치에 합친다. 아래 stack을 합치기 전에 `git diff --exit-code <검증한-tip-SHA> <합친-브랜치>`로 내용이 같은지 확인한다. 중간 브랜치를 먼저 `main`에 합치면 호환 수정이 빠진 이미지가 배포될 수 있다.
 - 다 합친 뒤 `gh issue list --state open`으로 stack 이슈가 모두 닫혔는지 확인한다. 남은 이슈는 PR 머지 커밋이 `main`에 있는지(`git merge-base --is-ancestor`) 확인하고 PR 링크와 함께 닫는다. 부모 브랜치를 향한 PR의 `Closes #N`은 GitHub가 처리하지 않는다([GitHub 문서](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue)).
 
 ## 버전

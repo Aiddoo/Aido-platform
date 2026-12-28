@@ -38,7 +38,7 @@ describe("UpsertPushTimezone — 토큰 등록의 timezone 동기화", () => {
     { stored: "Asia/Calcutta", reported: "Asia/Kolkata" },
     { stored: "Europe/Kiev", reported: "Europe/Kyiv" },
   ])(
-    "$stored 저장값에 같은 시간대 $reported를 보고하면 쓰지 않고 재계산 작업을 등록하지 않는다",
+    "$stored 저장값에 같은 시간대 [$reported]를 보고하면 쓰지 않고 재계산 작업을 등록하지 않는다",
     async ({ stored, reported }) => {
       // Given
       const fixture = createUserSettingsFixture({ preference: { timezone: stored } });

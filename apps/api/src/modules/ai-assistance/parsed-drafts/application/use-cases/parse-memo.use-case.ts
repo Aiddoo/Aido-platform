@@ -27,6 +27,7 @@ import {
 } from "../messages/parse-memo-prompt.messages.js";
 import { toParseMeta } from "../parse-meta.mapper.js";
 import type { ChargedGenerationPort } from "../ports/charged-generation.port.js";
+import type { ParsedDraftValidatorPort } from "../ports/parsed-draft-validator.port.js";
 import type { UpcomingTodoReaderPort } from "../ports/upcoming-todo.reader.port.js";
 import type { UserCategoryReaderPort } from "../ports/user-category.reader.port.js";
 import type { ParsedDraftReadModel } from "../read-models/parsed-draft.read-model.js";
@@ -60,6 +61,7 @@ interface ParseMemoDependencies {
   readonly upcomingTodoReader: Pick<UpcomingTodoReaderPort, "listByUserId">;
   readonly quota: Pick<QuotaLedgerPort, "reserve" | "reopen">;
   readonly chargedGeneration: Pick<ChargedGenerationPort, "settle">;
+  readonly draftValidator: Pick<ParsedDraftValidatorPort, "validateMemo">;
   readonly clock: ClockPort;
   readonly requestLocaleResolver: Pick<ResolveRequestLocaleUseCase, "execute">;
   readonly logger: Pick<ApplicationLoggerPort, "log" | "warn" | "error">;
@@ -147,6 +149,12 @@ export class ParseMemoUseCase {
         signal: command.signal,
       });
       const { draft } = value;
+      const processingTimeMs = this.#dependencies.clock.now().epochMilliseconds - startTime;
+      const parsed = {
+        draft,
+        meta: toParseMeta(meta, { promptVersion: definition.version, processingTimeMs }),
+      };
+      this.#dependencies.draftValidator.validateMemo(parsed);
       const charge = draft.hasAction();
       this.#dependencies.logger.log({
         ...buildGenerationCompletedLog(
@@ -159,11 +167,7 @@ export class ParseMemoUseCase {
         warnings: value.warnings,
         dateRefs: value.dateRefs,
       });
-      const processingTimeMs = this.#dependencies.clock.now().epochMilliseconds - startTime;
-      return {
-        draft,
-        meta: toParseMeta(meta, { promptVersion: definition.version, processingTimeMs }),
-      };
+      return parsed;
     } catch (error) {
       this.#logFailure(error, { ...logBase, latencyMs: this.#elapsedSince(startTime) });
       throw generationFailed(describeGenerationFailure(error).errorCode, error);

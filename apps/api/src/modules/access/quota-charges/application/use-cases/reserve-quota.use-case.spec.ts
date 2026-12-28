@@ -127,7 +127,7 @@ describe("ReserveQuotaUseCase — 횟수 예약", () => {
         },
       },
     ] as const)(
-      "$case도 프리미엄과 같은 AI·녹음 공정 사용 상한에서 같은 오류로 막힌다",
+      "[$case]도 프리미엄과 같은 AI·녹음 공정 사용 상한에서 같은 오류로 막힌다",
       async ({ user }) => {
         // Given
         const voiceFairUse = PLAN_CATALOG.VOICE_NOTE.fairUse.premium;
@@ -368,7 +368,7 @@ describe("ReserveQuotaUseCase — 횟수 예약", () => {
     it.each([
       { name: "내용이 다른 요청", requestHash: "hash-b", reason: "voice-note-digest" },
       { name: "작업이 다른 요청", requestHash: "hash-a", reason: "other-task" },
-    ])("같은 키의 $name은 AI_1318이고 차감하지 않는다", async ({ requestHash, reason }) => {
+    ])("같은 키의 [$name]은 AI_1318이고 차감하지 않는다", async ({ requestHash, reason }) => {
       // Given
       const fixture = setup();
       await reserveVoice(fixture);

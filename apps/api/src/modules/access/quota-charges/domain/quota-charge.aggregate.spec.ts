@@ -197,7 +197,7 @@ describe("QuotaCharge — 차감 한 건", () => {
     { status: "RESERVED", accepted: true },
     { status: "COMMITTED", accepted: true },
     { status: "REFUNDED", accepted: false },
-  ] as const)("$status인 같은 요청은 받아 준 요청=$accepted다", ({ status, accepted }) => {
+  ] as const)("[$status]인 같은 요청은 받아 준 요청=[$accepted]다", ({ status, accepted }) => {
     // Given
     const charge = createQuotaChargeFixture({ status, requestHash: "hash-a" });
 

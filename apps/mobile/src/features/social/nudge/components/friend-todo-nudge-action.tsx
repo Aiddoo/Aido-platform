@@ -48,10 +48,8 @@ const PAW_ICON_SIZE = 16;
 const CHECK_ICON_SIZE = 10;
 
 const TAP_SPRING = { mass: 1, stiffness: 520, damping: 20 } as const;
-/** 발이 가장 깊이 내려온 모습 */
 const TAPPED_PAW = { translateY: 5, rotate: '-16deg', scale: 0.86 } as const;
 
-/** 발이 한 번 톡 내려왔다가 튀어 돌아온다 */
 function tapEntering() {
   'worklet';
   const tapDown = { duration: ANIMATION.durationMs.fast };
@@ -87,11 +85,9 @@ interface FriendTodoNudgeActionPawButtonProps extends Omit<
   ComponentProps<typeof IconButton>,
   'icon'
 > {
-  /** 이미 보냈으면 색이 빠진 발바닥에 체크가 붙는다 */
   isSent?: boolean;
 }
 
-/** 콕 찌르기 발바닥 버튼. 할 일 콕과 친구 콕이 같은 모양을 쓴다 */
 function FriendTodoNudgeActionPawButton({
   isSent = false,
   ...props
@@ -104,7 +100,6 @@ function FriendTodoNudgeActionPawButton({
     <IconButton
       {...props}
       icon={
-        // 처음부터 보낸 콕은 움직임 없이 보낸 모습이다
         <LayoutAnimationConfig skipEntering>
           <Animated.View
             key={isSent ? 'sent' : 'ready'}

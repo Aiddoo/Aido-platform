@@ -1,0 +1,57 @@
+diff --git a/build/Location.js b/build/Location.js
+index 86d2722f7793561d9a301b8448c8dc30cd7e9859..a9923653e4a21922674af8f38841c8eab992ca1d 100644
+--- a/build/Location.js
++++ b/build/Location.js
+@@ -67,13 +67,17 @@ let warnAboutExpoGoDisplayed = false;
+  */ export async function watchPositionAsync(options, callback, errorHandler) {
+     const watchId = LocationSubscriber.registerCallback(callback);
+     errorHandler && LocationErrorSubscriber.registerCallbackForId(watchId, errorHandler);
+-    await ExpoLocation.watchPositionImplAsync(watchId, options);
+-    return {
+-        remove () {
+-            LocationSubscriber.unregisterCallback(watchId);
+-            errorHandler && LocationErrorSubscriber.unregisterCallback(watchId);
+-        }
++    const remove = () => {
++        LocationSubscriber.unregisterCallback(watchId);
++        errorHandler && LocationErrorSubscriber.forgetCallback(watchId);
+     };
++    try {
++        await ExpoLocation.watchPositionImplAsync(watchId, options);
++    } catch (error) {
++        remove();
++        throw error;
++    }
++    return { remove };
+ }
+ // @needsAudit
+ /**
+diff --git a/src/Location.ts b/src/Location.ts
+index be2a1fecadb839ffdaa518b5f73b94148dbdb0d8..99f07ed92a5c0171021542270a74517193a83faa 100644
+--- a/src/Location.ts
++++ b/src/Location.ts
+@@ -121,14 +121,17 @@ export async function watchPositionAsync(
+   const watchId = LocationSubscriber.registerCallback(callback);
+   errorHandler && LocationErrorSubscriber.registerCallbackForId(watchId, errorHandler);
+ 
+-  await ExpoLocation.watchPositionImplAsync(watchId, options);
+-
+-  return {
+-    remove() {
+-      LocationSubscriber.unregisterCallback(watchId);
+-      errorHandler && LocationErrorSubscriber.unregisterCallback(watchId);
+-    },
++  const remove = () => {
++    LocationSubscriber.unregisterCallback(watchId);
++    errorHandler && LocationErrorSubscriber.forgetCallback(watchId);
+   };
++  try {
++    await ExpoLocation.watchPositionImplAsync(watchId, options);
++  } catch (error) {
++    remove();
++    throw error;
++  }
++  return { remove };
+ }
+ 
+ // @needsAudit

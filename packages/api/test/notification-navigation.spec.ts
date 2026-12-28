@@ -47,7 +47,7 @@ const SAMPLES: { readonly [Kind in NotificationNavigationKind]: NotificationNavi
 };
 
 describe("notificationNavigationSchema", () => {
-  it.each(Object.values(SAMPLES))("$kind는 JSON 왕복 뒤에도 같은 값으로 파싱된다", (sample) => {
+  it.each(Object.values(SAMPLES))("[$kind]는 JSON 왕복 뒤에도 같은 값으로 파싱된다", (sample) => {
     // Given
     const wire = JSON.parse(JSON.stringify(sample));
 

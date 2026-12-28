@@ -41,8 +41,6 @@ export const parsedTodoDataSchema = z.object({
     .meta({ description: "카테고리 ID (프론트에서 전달한 값을 그대로 반환)" }),
 });
 
-export type ParsedTodoData = z.infer<typeof parsedTodoDataSchema>;
-
 export const parseTodoMetaSchema = z.object({
   model: z.string().meta({ description: "사용된 AI 모델명 (예: google:gemini-3.1-flash-lite)" }),
   processingTimeMs: z.int().nonnegative().meta({ description: "AI 처리 시간 (밀리초, 0 이상)" }),

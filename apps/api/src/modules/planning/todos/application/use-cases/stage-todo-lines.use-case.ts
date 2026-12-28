@@ -18,7 +18,7 @@ import type { StageTodoBatchCreationUseCase } from "./stage-todo-batch-creation.
 import type { WriteTodoSeriesUseCase } from "./write-todo-series.use-case.js";
 
 /** 묶음의 한 줄. 할 일 하나를 만드는 입력과 같다 */
-export type TodoBatchLine = Omit<CreateTodoData, "userId" | "timezone" | "usesLegacySeriesLimit">;
+export type TodoBatchLine = Omit<CreateTodoData, "userId" | "timezone" | "seriesLimit">;
 
 interface LineOwner {
   readonly userId: UserId;

@@ -12,7 +12,10 @@ onFlowStart:
 
 # Given: 만나지 못한 고양이가 남은 계정으로 배지 화면을 연다
 - runFlow: ../../subflows/auth/sign-in.yaml
-- openLink: ${output.config.appScheme}://achievements
+- runFlow:
+    file: ../../subflows/app/open-link.yaml
+    env:
+      APP_LINK: ${output.config.appScheme}://achievements
 - extendedWaitUntil:
     visible: ${output.labels.achievement.nearestCat}
     timeout: 20000

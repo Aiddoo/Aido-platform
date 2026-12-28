@@ -225,7 +225,7 @@ describe("AnalyzeAndCreateSuggestionsUseCase", () => {
       raw: { picks: [{ ...createSuggestionPick(), daysOfWeek: ["MONDAY"] }] },
     },
   ])(
-    "$name처럼 schema에 맞지 않는 모델 출력은 거절하고 기존 제안을 바꾸지 않는다",
+    "[$name]처럼 schema에 맞지 않는 모델 출력은 거절하고 기존 제안을 바꾸지 않는다",
     async ({ raw }) => {
       // Given
       const f = createAiAssistanceFixture();
@@ -550,7 +550,7 @@ describe("AnalyzeAndCreateSuggestionsUseCase", () => {
       arrange: (f: Fixture) => usePickResponse(f),
       expected: { outcome: "SUGGESTIONS_CREATED", recentTodoCount: 3, createdSuggestionCount: 1 },
     },
-  ])("$name은 오늘 실행 기록을 $expected.outcome으로 끝낸다", async ({ arrange, expected }) => {
+  ])("[$name]은 오늘 실행 기록을 [$expected.outcome]으로 끝낸다", async ({ arrange, expected }) => {
     // Given
     const f = createAiAssistanceFixture();
     await seedQueuedRun(f);
@@ -583,17 +583,20 @@ describe("AnalyzeAndCreateSuggestionsUseCase", () => {
         );
       },
     },
-  ])("$name처럼 후보가 없으면 AI를 부르지 않고 NO_PATTERN_FOUND로 끝낸다", async ({ arrange }) => {
-    // Given
-    const f = usePickResponse(createAiAssistanceFixture());
-    arrange(f);
-    // When
-    const { outcome } = await analyze(f);
-    // Then
-    expect(outcome).toBe("NO_PATTERN_FOUND");
-    expect(f.generator.getCallCount()).toBe(0);
-    expect(f.repository.writes).toEqual([]);
-  });
+  ])(
+    "[$name]처럼 후보가 없으면 AI를 부르지 않고 NO_PATTERN_FOUND로 끝낸다",
+    async ({ arrange }) => {
+      // Given
+      const f = usePickResponse(createAiAssistanceFixture());
+      arrange(f);
+      // When
+      const { outcome } = await analyze(f);
+      // Then
+      expect(outcome).toBe("NO_PATTERN_FOUND");
+      expect(f.generator.getCallCount()).toBe(0);
+      expect(f.repository.writes).toEqual([]);
+    },
+  );
 
   it("제안 저장과 실행 기록 종료는 사용자 잠금 뒤 같은 트랜잭션에서 한다", async () => {
     // Given

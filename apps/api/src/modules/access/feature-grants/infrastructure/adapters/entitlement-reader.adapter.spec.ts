@@ -27,7 +27,7 @@ describe("EntitlementReaderAdapter", () => {
     { feature: "AI_PARSE" as const, limit: null },
     { feature: "FRIEND" as const, limit: null },
     { feature: "TODO_CATEGORY" as const, limit: PLAN_CATALOG.TODO_CATEGORY.premium },
-  ])("ACTIVE 사용자의 $feature 표시 한도는 $limit이다", async ({ feature, limit }) => {
+  ])("ACTIVE 사용자의 $feature 표시 한도는 [$limit]이다", async ({ feature, limit }) => {
     // Given
     const fixture = createEntitlementFixture({ subscriptionStatus: "ACTIVE" });
     // When
@@ -43,7 +43,7 @@ describe("EntitlementReaderAdapter", () => {
         feature,
       })),
     ),
-  )("$status 구독의 $feature는 카탈로그 무료 한도를 적용한다", async ({ status, feature }) => {
+  )("$status 구독의 [$feature]는 카탈로그 무료 한도를 적용한다", async ({ status, feature }) => {
     // Given
     const fixture = createEntitlementFixture({ subscriptionStatus: status });
     // When
@@ -348,7 +348,7 @@ describe("EntitlementReaderAdapter", () => {
       { role: "USER", status: "FREE", limit: PLAN_CATALOG.TODO_CATEGORY.free },
       { role: "USER", status: "ACTIVE", limit: PLAN_CATALOG.TODO_CATEGORY.premium },
       { role: "ADMIN", status: "FREE", limit: PLAN_CATALOG.TODO_CATEGORY.premium },
-    ])("$role·$status 카테고리 한도는 $limit이다", async ({ role, status, limit }) => {
+    ])("[$role]·$status 카테고리 한도는 [$limit]이다", async ({ role, status, limit }) => {
       // Given
       const fixture = createEntitlementFixture({ role, subscriptionStatus: status });
 

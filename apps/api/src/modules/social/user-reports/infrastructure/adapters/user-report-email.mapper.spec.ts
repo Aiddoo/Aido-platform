@@ -19,7 +19,7 @@ describe("toUserReportEmailContent — 운영자 신고 알림 내용", () => {
     { submittedAt: "2026-12-31T15:00:59.999Z", formatted: "2027-01-01 00:00 (KST)" },
     { submittedAt: "2026-03-01T14:59:59.999Z", formatted: "2026-03-01 23:59 (KST)" },
   ])(
-    "접수 시각 $submittedAt은 초를 버린 한국 시각 $formatted이다",
+    "접수 시각 [$submittedAt]은 초를 버린 한국 시각 [$formatted]이다",
     ({ submittedAt, formatted }) => {
       // When
       const content = toUserReportEmailContent({

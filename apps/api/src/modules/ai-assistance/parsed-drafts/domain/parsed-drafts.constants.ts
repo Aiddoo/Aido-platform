@@ -2,10 +2,7 @@ import type { DayOfWeek } from "@aido/api/vocabulary";
 
 import type { TodoRepeatRule } from "../../shared/domain/todo-draft.constants.js";
 
-/**
- * 서버가 날짜·시각·반복을 계산하고 공개 계약으로 검증한 할 일 초안. 출시 앱이 읽는 요일+종료일(recurrence)과
- * 새 앱이 읽는 반복 규칙(repeat)을 함께 둔다. 요일 배열은 응답에 그대로 넘기려고 변경 가능 배열이다.
- */
+// 출시 앱은 요일과 종료일(recurrence)을, 새 앱은 반복 규칙(repeat)을 읽어 두 형식을 함께 둔다.
 export interface ParsedTodo {
   readonly title: string;
   readonly startDate: string;

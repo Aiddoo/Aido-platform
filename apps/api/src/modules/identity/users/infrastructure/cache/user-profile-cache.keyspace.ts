@@ -1,6 +1,8 @@
 import { storeRenewalGraceEndsAt } from "#api/modules/billing/subscriptions/billing-subscriptions.public";
 import { cacheKey } from "#api/platform/cache/keyspace/cache-key";
 
+import type { CurrentUserProfileReadModel } from "../../application/read-models/current-user.read-model.js";
+
 export const USER_PROFILE_CACHE_TTL_MS = 5 * 60_000;
 // 출시 서버가 쓰던 keyspace 이름(auth)을 그대로 써야 배포 중 두 버전이 같은 캐시를 지운다
 export const UserProfileCacheKey = {
@@ -13,12 +15,10 @@ export const UserProfileCacheKey = {
  * 스토어 결제 유예의 끝은 projection 만료 시각과 premiumPeriodEndsAt에 들어 있지만, 더 늦게 끝나는 보상
  * 기간이 겹치면 premiumPeriodEndsAt이 그 끝이라 따로 본다.
  */
-interface UserProfilePremiumBoundaries {
-  readonly subscriptionExpiresAt: string | null;
-  readonly premiumEndsAt?: string | null;
-  readonly premiumPeriodEndsAt?: string | null;
-  readonly premiumBillingGraceEndsAt?: string | null;
-}
+type UserProfilePremiumBoundaries = Pick<
+  CurrentUserProfileReadModel,
+  "subscriptionExpiresAt" | "premiumEndsAt" | "premiumPeriodEndsAt" | "premiumBillingGraceEndsAt"
+>;
 
 /**
  * 프리미엄 경계를 넘긴 프로필을 캐시에서 주지 않도록 TTL을 다음 경계까지로 줄인다.

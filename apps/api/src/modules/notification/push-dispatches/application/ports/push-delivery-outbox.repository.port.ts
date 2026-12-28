@@ -29,5 +29,5 @@ export abstract class PushDeliveryOutboxRepositoryPort {
     publishedAt: Temporal.Instant,
   ): Promise<number>;
   abstract defer(input: DeferPushDeliveryPublicationsInput): Promise<number>;
-  abstract recoverStaleProcessing(lockedBefore: Temporal.Instant): Promise<number>;
+  abstract recoverStaleProcessing(lockedBefore: Temporal.Instant, limit: number): Promise<number>;
 }

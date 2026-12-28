@@ -172,7 +172,7 @@ describe("일일 완료 집계", () => {
     { name: "기간 안(윤일)", day: "2028-02-29", counted: true },
     { name: "종료일", day: "2028-03-01", counted: true },
     { name: "종료 다음 날", day: "2028-03-02", counted: false },
-  ])("여러 날 할 일은 $name에 세는지: $counted", ({ day, counted }) => {
+  ])("여러 날 할 일은 [$name]에 세는지: $counted", ({ day, counted }) => {
     // Given
     const group = {
       startDate: calendarDate("2028-02-28"),

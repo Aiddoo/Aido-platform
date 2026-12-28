@@ -24,7 +24,10 @@ onFlowStart:
     when:
       true: ${output.config.devClientLink}
     commands:
-      - openLink: ${output.config.devClientLink}
+      - runFlow:
+          file: ../../subflows/app/open-link.yaml
+          env:
+            APP_LINK: ${output.config.devClientLink}
 
 # Then: 로그인 화면 없이 피드가 열린다
 - extendedWaitUntil:
@@ -50,7 +53,10 @@ onFlowStart:
           when:
             true: ${output.config.devClientLink}
           commands:
-            - openLink: ${output.config.devClientLink}
+            - runFlow:
+                file: ../../subflows/app/open-link.yaml
+                env:
+                  APP_LINK: ${output.config.devClientLink}
       # Then: 피드다
       - extendedWaitUntil:
           visible:

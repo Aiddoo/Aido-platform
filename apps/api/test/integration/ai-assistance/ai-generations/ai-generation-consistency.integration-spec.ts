@@ -44,6 +44,7 @@ import type { StagedTodoCreatorPort } from "#api/modules/planning/todos/planning
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { databaseSqlState, requireRecord } from "#api/platform/database/database-error.util";
 import { PostgresMutationLockAdapter } from "#api/platform/database/postgres-mutation-lock.adapter";
+import { PostgresTimezoneReader } from "#api/platform/database/postgres-timezone.reader";
 import {
   aiReport,
   suggestion as suggestionTable,
@@ -216,7 +217,13 @@ describe("AI 유료 실행·저장·수락 정합성 (실제 PostgreSQL)", () =>
     });
     const draftReport = new DraftReportUseCase({
       aiReportRepository: reports,
-      todoStatsReader: new DrizzleTodoStatsReader(fixture.transactionHost),
+      todoStatsReader: new DrizzleTodoStatsReader(
+        fixture.transactionHost,
+        new PostgresTimezoneReader(
+          fixture.transactionHost,
+          new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 10 }),
+        ),
+      ),
       generator: provider,
       scheduledAiConsent,
       clock,

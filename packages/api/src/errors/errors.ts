@@ -239,6 +239,7 @@ export const ErrorCode = {
   ADMIN_1403: "ADMIN_1403",
   ADMIN_1404: "ADMIN_1404",
   ADMIN_1405: "ADMIN_1405",
+  ADMIN_1406: "ADMIN_1406",
   // 문의 (INQUIRY_1500-1599)
   INQUIRY_1501: "INQUIRY_1501",
 
@@ -1323,6 +1324,14 @@ export const Errors: Record<ErrorCodeType, ErrorDefinition> = {
     description:
       "요청 ID는 브로드캐스트 하나에만 쓸 수 있습니다. 내용을 바꿔 다시 보내려면 새 요청 ID를 쓰세요.",
     httpStatus: HttpStatus.CONFLICT,
+  },
+
+  [ErrorCode.ADMIN_1406]: {
+    code: "ADMIN_1406",
+    message: "광고성 알림을 지금 접수할 수 없습니다. 잠시 후 다시 시도해주세요.",
+    description:
+      "이전 워커가 발송 목적을 읽을 수 없어 워커 교체가 끝날 때까지 광고성 알림을 받지 않습니다.",
+    httpStatus: HttpStatus.SERVICE_UNAVAILABLE,
   },
 
   // 문의 (INQUIRY_1500-1599)

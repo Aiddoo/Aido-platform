@@ -100,6 +100,6 @@ endpoint는 던질 수 있는 코드마다 `@ApiErrorResponse({ errorCode })`를
 
 [HTTP 이름 검사](../../test/contracts/platform/openapi-names.contract.ts)는 Nest가 만든 경로·쿼리·enum·`operationId`를 검사한다. [큐 이름 검사](../../test/architecture/contract-names.spec.ts)는 큐 선언을 확인한다. 이미 출시된 이름만 예외로 허용한다.
 
-[문서 생성](../../src/api-docs.ts)은 앱과 관리자의 Module을 나눠 컨트롤러와 모델을 각각 수집한다. 두 문서 모두 Redocly `spec` 규칙으로 확인한다. `operationId` 중복은 기존 `updateTodoCategory` 두 경로만 허용하는 HTTP 이름 검사가 대신 확인한다. Zod의 `openapi-3.0` 출력에서 nullable 조합은 명시적인 null 분기로 나타낸다. 출시 지문을 대조할 때만 당시의 동등한 표기로 바꾼다.
+[문서 생성](../../src/api-docs.ts)은 앱과 관리자의 Module을 나눠 컨트롤러와 모델을 각각 수집한다. 두 문서 모두 Redocly `spec` 규칙으로 확인한다. [앱 명세 검사](../../test/e2e/platform/openapi-contract.e2e-spec.ts)는 출시된 두 예외만 구분한다. 팔로우 요청은 태그를, 삭제는 ID를 같은 위치에 받는다. 카테고리 수정 두 경로는 `updateTodoCategory`를 공유한다. Zod의 `openapi-3.0` 출력에서 nullable 조합은 명시적인 null 분기로 나타낸다. 출시 지문을 대조할 때만 당시의 동등한 표기로 바꾼다.
 
 고정된 released fixture를 현재 schema로 재생성하지 않는다. 서버는 `@aido/api`의 `dist` 타입을 읽으므로 `packages/api`를 바꾸면 서버 타입 검사 전에 `pnpm --filter @aido/api build`를 돌린다. Swagger 설명은 지문에서 빠지므로 코드와 다른 설명(정렬 방향 등)은 바로 고친다.

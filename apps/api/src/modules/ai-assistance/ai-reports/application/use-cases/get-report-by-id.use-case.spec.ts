@@ -48,7 +48,7 @@ describe("GetReportByIdUseCase", () => {
     { name: "없는 리포트", reportId: 99, appVersion: "1.19.0", errorCode: ErrorCode.AI_1308 },
     { name: "첫 리포트", reportId: 42, appVersion: undefined, errorCode: ErrorCode.AI_1308 },
   ])(
-    "프리미엄이 아닌 사용자가 앱 $appVersion에서 $name를 열면 $errorCode다",
+    "프리미엄이 아닌 사용자가 앱 [$appVersion]에서 [$name]를 열면 [$errorCode]다",
     async ({ reportId, appVersion, errorCode }) => {
       // Given
       const { useCase } = setup({ entitled: false });

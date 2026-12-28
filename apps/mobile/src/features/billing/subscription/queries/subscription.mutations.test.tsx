@@ -1,7 +1,7 @@
 import '@src/shared/i18n/init';
 import { ok } from '@src/core/errors/result';
 import { PurchasesGatewayError } from '@src/core/ports/purchases-gateway';
-import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-access.fixtures';
+import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-me.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { toUser } from '@src/features/identity/user/apis/user.mapper';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';

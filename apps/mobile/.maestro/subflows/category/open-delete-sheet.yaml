@@ -2,7 +2,10 @@ appId: ${MAESTRO_APP_ID}
 name: 카테고리 설정에서 할 일이 든 카테고리의 삭제 시트를 연다
 # env: CATEGORY_ID
 ---
-- openLink: ${output.config.appScheme}://settings/category-settings
+- runFlow:
+    file: ../app/open-link.yaml
+    env:
+      APP_LINK: ${output.config.appScheme}://settings/category-settings
 - scrollUntilVisible:
     element:
       id: ${output.ids.category.row(CATEGORY_ID)}

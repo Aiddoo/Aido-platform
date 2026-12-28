@@ -43,7 +43,7 @@ describe("evaluateRuntimeSample — 런타임 포화 판정", () => {
   it.each([
     { name: "29초", elapsedMs: 29_999, breached: false },
     { name: "30초", elapsedMs: RUNTIME_THRESHOLDS.poolWaitingSustainedMs, breached: true },
-  ])("풀 대기가 $name 이어지면 경보 여부는 $breached다", ({ elapsedMs, breached }) => {
+  ])("풀 대기가 $name 이어지면 경보 여부는 [$breached]다", ({ elapsedMs, breached }) => {
     // Given
     const waiting = sample({
       sampledAtMs: 1_000_000 + elapsedMs,

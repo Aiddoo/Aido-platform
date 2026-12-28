@@ -10,9 +10,11 @@ import {
   createPlanningTodo,
   PLANNING_TIME,
 } from "#test/fixtures/planning/planning-todos.fixture";
+import { createTodoSeriesFixture } from "#test/fixtures/planning/todo-series.fixture";
 
 import { PublishTodoSeriesStartedUseCase } from "../../../todo-series/application/use-cases/publish-todo-series-started.use-case.js";
 import { MAX_OCCURRENCES_PER_RUN } from "../../../todo-series/domain/todo-series.constants.js";
+import { TODO_SERIES_LIMIT_POLICY } from "../../domain/todo-series-admission.domain-service.js";
 import { StagedTodoCreatorAdapter } from "../../infrastructure/adapters/staged-todo-creator.adapter.js";
 import { CreateTodoUseCase, type CreateTodoInput } from "./create-todo.use-case.js";
 import { PublishTodoCreatedUseCase } from "./publish-todo-created.use-case.js";
@@ -348,6 +350,34 @@ describe("할 일 생성", () => {
       const finishedResult = useCase.execute(seriesInput({ repeat: finished }));
       // Then
       await expect(finishedResult).resolves.toBeDefined();
+    });
+
+    it("옛 반복 요청은 다른 카테고리까지 합쳐 300번째는 만들고 301번째는 거절한다", async () => {
+      // Given
+      for (let index = 0; index < 299; index++) {
+        const series = createTodoSeriesFixture({
+          id: `series-${index}`,
+          userId: fixture.userId,
+          categoryId: 2,
+        });
+        fixture.seriesStore.set(series.id.value, series);
+      }
+      const input = seriesInput({
+        repeat: { ...WEEKDAYS_MWF, end: { type: "UNTIL", date: "2026-12-31" } },
+        seriesLimit: TODO_SERIES_LIMIT_POLICY.LEGACY_RECURRING,
+      });
+
+      // When
+      const created = await useCase.execute(input);
+      const rejected = useCase.execute(input);
+
+      // Then
+      expect(created.series?.isActive).toBe(true);
+      await expect(rejected).rejects.toMatchObject({
+        errorCode: ErrorCode.TODO_0813,
+        details: { activeInCategory: 300, batchSize: 1, maxPerCategory: 300 },
+      });
+      expect(fixture.seriesStore.size).toBe(300);
     });
 
     it("카테고리 한도에서 규칙은 1개로만 센다", async () => {

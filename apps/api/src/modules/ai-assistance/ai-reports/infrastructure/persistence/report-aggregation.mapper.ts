@@ -1,68 +1,67 @@
 import { sumBy } from "es-toolkit";
 
-import type {
-  AggregationInputs,
-  ReportCategory,
-  CompletedTodoTime,
-} from "../../domain/ai-reports.constants.js";
+import type { AggregationInputs, ReportCategory } from "../../domain/ai-reports.constants.js";
 
 interface CountGroup {
-  completed: boolean;
-  count: number;
+  readonly completed: boolean;
+  readonly count: number;
 }
 
 interface DailyCountGroup extends CountGroup {
-  startDate: Date;
+  readonly startDate: Temporal.PlainDate;
+  readonly hour: number | null;
 }
 
 interface CategoryCountGroup extends CountGroup {
-  categoryId: number;
+  readonly categoryId: number;
 }
 
-/** DB의 복합 그룹을 기존 도메인 입력으로 변환한다. 빈 집계는 0을 유지한다. */
-export function toAggregationInputs(
-  counts: {
-    readonly daily: readonly DailyCountGroup[];
-    readonly previous: readonly CountGroup[];
-    readonly category: readonly CategoryCountGroup[];
-  },
-  categories: ReportCategory[],
-  completedTodos: CompletedTodoTime[],
-): AggregationInputs {
-  const { daily, previous, category } = counts;
-  const dailyTotals = new Map<number, { startDate: Date; _count: { id: number } }>();
-  for (const row of daily) {
-    const key = row.startDate.getTime();
-    const existing = dailyTotals.get(key);
-    if (existing != null) {
-      existing._count.id += row.count;
-    } else {
-      dailyTotals.set(key, { startDate: row.startDate, _count: { id: row.count } });
+function groupCounts<T extends CountGroup, K>(rows: readonly T[], keyOf: (row: T) => K) {
+  const groups = new Map<K, { total: number; completed: number }>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    const counts = groups.get(key) ?? { total: 0, completed: 0 };
+    counts.total += row.count;
+    if (row.completed) {
+      counts.completed += row.count;
     }
+    groups.set(key, counts);
   }
+  return groups;
+}
 
-  const categoryTotals = new Map<number, { categoryId: number; _count: { id: number } }>();
-  for (const row of category) {
-    const existing = categoryTotals.get(row.categoryId);
-    if (existing != null) {
-      existing._count.id += row.count;
-    } else {
-      categoryTotals.set(row.categoryId, { categoryId: row.categoryId, _count: { id: row.count } });
+export function toAggregationInputs({
+  daily,
+  previous,
+  byCategory,
+  categories,
+}: {
+  readonly daily: readonly DailyCountGroup[];
+  readonly previous: readonly CountGroup[];
+  readonly byCategory: readonly CategoryCountGroup[];
+  readonly categories: readonly ReportCategory[];
+}): AggregationInputs {
+  const dates = groupCounts(daily, ({ startDate }) => startDate.toString());
+  const categoryTotals = groupCounts(byCategory, ({ categoryId }) => categoryId);
+  const hours = new Map<number, number>();
+  for (const { hour, count } of daily) {
+    if (hour != null) {
+      hours.set(hour, (hours.get(hour) ?? 0) + count);
     }
   }
 
   return {
-    dailyTotalGroups: [...dailyTotals.values()],
-    dailyCompletedGroups: daily
-      .filter((row) => row.completed)
-      .map((row) => ({ startDate: row.startDate, _count: { id: row.count } })),
-    prevTotalCount: sumBy(previous, (row) => row.count),
-    prevCompletedCount: previous.find((row) => row.completed)?.count ?? 0,
-    catTotalGroups: [...categoryTotals.values()],
-    catCompletedGroups: category
-      .filter((row) => row.completed)
-      .map((row) => ({ categoryId: row.categoryId, _count: { id: row.count } })),
+    dailyCounts: Array.from(dates, ([date, counts]) => ({
+      date: Temporal.PlainDate.from(date),
+      ...counts,
+    })),
+    previousTotal: sumBy(previous, (row) => row.count),
+    previousCompleted: previous.find((row) => row.completed)?.count ?? 0,
+    categoryCounts: Array.from(categoryTotals, ([categoryId, counts]) => ({
+      categoryId,
+      ...counts,
+    })),
     categories,
-    completedTodos,
+    completionHours: Array.from(hours, ([hour, count]) => ({ hour, count })),
   };
 }

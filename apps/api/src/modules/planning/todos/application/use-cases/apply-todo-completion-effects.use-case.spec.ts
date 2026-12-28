@@ -202,7 +202,7 @@ describe("ApplyTodoCompletionEffectsUseCase — 완료 토글이 다른 Context�
     { completedCount: 101, expected: [] },
     { completedCount: 5000, expected: [] },
   ])(
-    "누적 완료 $completedCount개는 상한까지만 세어도 마일스톤 판정이 같다",
+    "누적 완료 [$completedCount]개는 상한까지만 세어도 마일스톤 판정이 같다",
     async ({ completedCount, expected }) => {
       // Given
       const { useCase, milestones } = setUp({

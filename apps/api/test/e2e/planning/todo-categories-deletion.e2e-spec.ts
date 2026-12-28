@@ -317,7 +317,7 @@ describe("카테고리 삭제 선택 E2E", () => {
       { name: "move인데 옮길 곳이 없음", query: { todoHandling: "move" } },
       { name: "delete인데 옮길 곳이 있음", query: { todoHandling: "delete", moveToCategoryId: 1 } },
       { name: "모르는 처리 값", query: { todoHandling: "archive" } },
-    ])("$name이면 SYS_0002로 거절하고 지우지 않는다", async ({ query }) => {
+    ])("[$name]이면 SYS_0002로 거절하고 지우지 않는다", async ({ query }) => {
       // Given
       const categoryId = await createCategory("검증");
       await createTodo(categoryId);

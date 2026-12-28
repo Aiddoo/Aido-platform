@@ -1,5 +1,5 @@
 import { PurchasesGatewayError } from '@src/core/ports/purchases-gateway';
-import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-access.fixtures';
+import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-me.fixtures';
 import { toUser } from '@src/features/identity/user/apis/user.mapper';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
 import { getTrackedEvents } from '@src/testing/core';

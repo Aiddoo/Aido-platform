@@ -16,7 +16,7 @@ describe("ENTITY_ID_PATTERN — 서버가 발급한 엔티티 ID", () => {
     { label: "지금 발급하는 c + 24 hex", id: ISSUED_HEX_ID },
     { label: "옛 CUID v1(25자)", id: LEGACY_CUID_V1 },
     { label: "29자인 옛 사용자 ID", id: `${LEGACY_LONG_USER_ID}z` },
-  ])("$label을 받는다", ({ id }) => {
+  ])("[$label]을 받는다", ({ id }) => {
     // When
     const matched = ENTITY_ID_PATTERN.test(id);
 
@@ -30,7 +30,7 @@ describe("ENTITY_ID_PATTERN — 서버가 발급한 엔티티 ID", () => {
     { label: "빈 문자열", id: "" },
     { label: "c로 시작하지 않는 UUID", id: "0f3a9b2c-4d5e-4f70-8192-a3b4c5d6e7f8" },
     { label: "65자", id: `c${"a".repeat(64)}` },
-  ])("$label은 거절한다", ({ id }) => {
+  ])("[$label]은 거절한다", ({ id }) => {
     // When
     const matched = ENTITY_ID_PATTERN.test(id);
 

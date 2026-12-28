@@ -8,7 +8,7 @@ describe("SubscriptionPlanDomainService", () => {
     { productId: "com.aido.pro.monthly:monthly-base", expected: "MONTHLY" },
     { productId: "aido_premium_yearly", expected: null },
     { productId: "", expected: null },
-  ])("상품 $productId의 요금제는 $expected다", ({ productId, expected }) => {
+  ])("상품 [$productId]의 요금제는 [$expected]다", ({ productId, expected }) => {
     // Given
     const storedProductId = productId;
 

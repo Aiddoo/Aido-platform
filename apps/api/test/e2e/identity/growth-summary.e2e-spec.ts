@@ -1,8 +1,5 @@
-import { eq } from "drizzle-orm";
 import request from "supertest";
 
-import { DRIZZLE, type Database } from "#api/platform/database/database.client";
-import { user as userTable } from "#api/platform/database/schema/index";
 import {
   createE2eApp,
   destroyE2eApp,
@@ -24,17 +21,12 @@ describe("GET /v1/admin/growth/summary — 관리자 성장 지표 E2E", () => {
     await testContext.reset();
   });
 
-  async function createAdminUser(email: string, password: string) {
-    const user = await testContext.helpers.createVerifiedUser(email, password);
-    const database = testContext.module.get<Database>(DRIZZLE);
-    await database.update(userTable).set({ role: "ADMIN" }).where(eq(userTable.id, user.userId));
-    const loginResult = await testContext.helpers.loginUser(email, password);
-    return { ...user, accessToken: loginResult.accessToken };
-  }
-
   it("활성 사용자 수와 함께 stickiness(DAU/MAU %)를 돌려준다", async () => {
     // Given
-    const admin = await createAdminUser("admin-growth@example.com", "Test1234!");
+    const admin = await testContext.helpers.createAdminUser(
+      "admin-growth@example.com",
+      "Test1234!",
+    );
 
     // When
     const response = await request(testContext.app.getHttpServer())

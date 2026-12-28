@@ -32,7 +32,7 @@ describe("친구 초대 환경 설정", () => {
     { appEnv: "staging", secret: undefined, expected: false },
     { appEnv: "staging", secret: "s".repeat(32), expected: true },
   ])(
-    "$appEnv에서 켜면 해시 비밀 길이 $secret?.length를 검증한다",
+    "[$appEnv]에서 켜면 해시 비밀 길이 $secret?.length를 검증한다",
     ({ appEnv, secret, expected }) => {
       // Given
       const environment = {
@@ -54,7 +54,7 @@ describe("친구 초대 환경 설정", () => {
   it.each([
     { name: "로컬 개발", env: { NODE_ENV: "development" } },
     { name: "배포된 개발서버", env: { NODE_ENV: "production", APP_ENV: "development" } },
-  ])("$name에서는 해시 비밀 없이도 켤 수 있다", ({ env }) => {
+  ])("[$name]에서는 해시 비밀 없이도 켤 수 있다", ({ env }) => {
     // Given
     const environment = { ...requiredEnvironment, ...env, INVITE_ENABLED: "true" };
 

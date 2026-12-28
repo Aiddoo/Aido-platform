@@ -675,7 +675,6 @@ export default defineConfig({
         'aido/todo-comment-test-purity': 'error',
       },
     },
-    // 앱 구조 규칙(docs/architecture/guardrails.md)
     {
       files: ['src/features/**/components/**'],
       excludeFiles: TEST_FILES,

@@ -41,10 +41,7 @@ export class RelayPushDeliveryOutboxUseCase {
     const processingCutoff = this.#dependencies.clock
       .now()
       .subtract({ milliseconds: processingLeaseMs(this.#dependencies.channels) });
-    await this.#dependencies.unitOfWork.run(async () => {
-      await this.#dependencies.lease.recoverStaleProcessing(processingCutoff);
-      await this.#dependencies.outbox.recoverStaleProcessing(processingCutoff);
-    });
+    await this.#recoverStaleProcessing(processingCutoff);
 
     for (let batch = 0; batch < MAX_BATCHES_PER_TRIGGER; batch += 1) {
       currentJobSignal()?.throwIfAborted();
@@ -53,6 +50,28 @@ export class RelayPushDeliveryOutboxUseCase {
         limit: RELAY_BATCH_SIZE,
       });
       if (published < RELAY_BATCH_SIZE) {
+        return;
+      }
+    }
+  }
+
+  async #recoverStaleProcessing(cutoff: Temporal.Instant): Promise<void> {
+    const signal = currentJobSignal();
+    let repositories = [this.#dependencies.lease, this.#dependencies.outbox];
+    for (let batch = 0; batch < MAX_BATCHES_PER_TRIGGER; batch += 1) {
+      signal?.throwIfAborted();
+      repositories = await this.#dependencies.unitOfWork.run(async () => {
+        const nextBatch: typeof repositories = [];
+        for (const repository of repositories) {
+          signal?.throwIfAborted();
+          const recovered = await repository.recoverStaleProcessing(cutoff, RELAY_BATCH_SIZE);
+          if (recovered === RELAY_BATCH_SIZE) {
+            nextBatch.push(repository);
+          }
+        }
+        return nextBatch;
+      });
+      if (repositories.length === 0) {
         return;
       }
     }

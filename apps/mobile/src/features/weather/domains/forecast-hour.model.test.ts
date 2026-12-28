@@ -1,14 +1,9 @@
 import { getNowInstant } from '@src/shared/date/clock';
-import { fromEpochMs, toInstant } from '@src/shared/date/instant';
+import { toInstant } from '@src/shared/date/instant';
 import { createDateKey } from '@src/testing/date-key';
 import { pick, range } from 'es-toolkit';
 
-import {
-  createHourlyForecastDto,
-  createHourlySeries,
-  createWeatherReport,
-  createWeatherReportWithHours,
-} from '../__tests__/weather-report.fixtures';
+import { createForecastHour, createHourlyForecasts } from '../__tests__/weather-report.fixtures';
 import {
   filterByLocalDate,
   ForecastHourPolicy,
@@ -17,14 +12,6 @@ import {
 
 /** 서울 15:26 */
 const NOW = toInstant('2026-11-02T06:26:00.000Z');
-
-function createHour(row: Parameters<typeof createWeatherReportWithHours>[0][number]) {
-  const [hour] = createWeatherReportWithHours([row]).hourly;
-  if (hour == null) {
-    throw new Error('예보 한 시간을 만들지 못했다');
-  }
-  return hour;
-}
 
 describe('isFrozenPrecipitation', () => {
   it.each([
@@ -53,7 +40,7 @@ describe('filterByLocalDate', () => {
     ({ timezone, dateKey, expected }) => {
       // Given
       // 서울은 11월 3일 0시, 로스앤젤레스는 11월 2일 7시다
-      const hour = createHour({ startsAt: '2026-11-02T15:00:00.000Z' });
+      const hour = createForecastHour({ startsAt: toInstant('2026-11-02T15:00:00.000Z') });
 
       // When
       const isOnDate = filterByLocalDate(hour, createDateKey(dateKey), timezone);
@@ -75,7 +62,7 @@ describe('ForecastHourPolicy', () => {
       '강수 확률 $precipitationChance%면 비 오는 시간인지는 $expected다',
       ({ precipitationChance, expected }) => {
         // Given
-        const hour = createHour({ precipitationChance });
+        const hour = createForecastHour({ precipitationChance });
 
         // When
         const result = ForecastHourPolicy.isWet(hour);
@@ -89,14 +76,10 @@ describe('ForecastHourPolicy', () => {
 
   describe('findSunscreenWindow', () => {
     const now = toInstant('2026-11-02T02:30:00.000Z');
-    const hourly = createWeatherReport({
-      hourly: [1, 4, 5, 3, 2, 6].map((uvIndex, index) =>
-        createHourlyForecastDto({
-          startsAt: fromEpochMs(Date.parse('2026-11-02T02:00:00.000Z') + index * 3_600_000),
-          uvIndex,
-        }),
-      ),
-    }).hourly;
+    const hourly = createHourlyForecasts(
+      [1, 4, 5, 3, 2, 6].map((uvIndex) => ({ uvIndex })),
+      '2026-11-02T02:00:00.000Z',
+    );
 
     it('오늘 남은 시간 중 자외선 3 이상인 첫 시각부터 마지막 시각 끝까지다', () => {
       // When
@@ -126,14 +109,9 @@ describe('ForecastHourPolicy', () => {
     it('지나간 시간은 빼고 남은 시간의 강수량을 더한다', () => {
       // Given
       // 06시 0.4mm, 07시 1.25mm, 08시 2mm
-      const hourly = createWeatherReport({
-        hourly: [0.4, 1.25, 2].map((amount, index) =>
-          createHourlyForecastDto({
-            startsAt: fromEpochMs(Date.parse('2026-11-02T06:00:00.000Z') + index * 3_600_000),
-            precipitationAmount: amount,
-          }),
-        ),
-      }).hourly;
+      const hourly = createHourlyForecasts(
+        [0.4, 1.25, 2].map((precipitationAmount) => ({ precipitationAmount })),
+      );
       const now = toInstant('2026-11-02T07:10:00.000Z');
 
       // When
@@ -146,9 +124,7 @@ describe('ForecastHourPolicy', () => {
 
     it('지금부터 24시간까지만 더한다', () => {
       // Given
-      const { hourly } = createWeatherReportWithHours(
-        range(25).map(() => ({ precipitationAmount: 1 })),
-      );
+      const hourly = createHourlyForecasts(range(25).map(() => ({ precipitationAmount: 1 })));
 
       // When
       const total = ForecastHourPolicy.calculateNextDayPrecipitation(hourly, NOW);
@@ -173,7 +149,7 @@ describe('ForecastHourPolicy', () => {
     ])('$hoursAhead시간 뒤에 시작하는 비는 $expected로 알린다', ({ hoursAhead, expected }) => {
       // Given
       const now = toInstant('2026-11-02T06:00:00.000Z');
-      const { hourly } = createWeatherReportWithHours(
+      const hourly = createHourlyForecasts(
         range(8).map((index) => ({ precipitationChance: index === hoursAhead ? 80 : 10 })),
       );
 
@@ -192,7 +168,7 @@ describe('ForecastHourPolicy', () => {
       { difference: 1, expected: { extreme: 'highest', temperature: 11 } },
     ])('지금보다 $difference도 오르면 기온 정점은 $expected다', ({ difference, expected }) => {
       // Given
-      const { hourly } = createWeatherReportWithHours([
+      const hourly = createHourlyForecasts([
         { temperature: 10 },
         { temperature: 10 + difference },
         { temperature: 10 },
@@ -216,9 +192,7 @@ describe('ForecastHourPolicy', () => {
       startsAt: toInstant('2026-11-02T06:00:00.000Z'),
       endsAt: toInstant('2026-11-02T08:00:00.000Z'),
     };
-    const { hourly: HOURLY } = createWeatherReport({
-      hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [10, 10, 10]),
-    });
+    const HOURLY = createHourlyForecasts([{}, {}, {}]);
 
     it('추천 시간대가 이미 시작됐으면 다음 예보 시각을 제안한다', () => {
       // When
@@ -243,9 +217,7 @@ describe('ForecastHourPolicy', () => {
     it('30분 단위 시간대는 예보 칸의 시작 시각을 제안한다', () => {
       // Given
       // 인도처럼 예보 칸이 30분에 시작한다
-      const { hourly: offsetHourly } = createWeatherReport({
-        hourly: createHourlySeries('2026-11-02T06:30:00.000Z', [10, 10, 10]),
-      });
+      const offsetHourly = createHourlyForecasts([{}, {}, {}], '2026-11-02T06:30:00.000Z');
       const offsetRange = {
         startsAt: toInstant('2026-11-02T06:30:00.000Z'),
         endsAt: toInstant('2026-11-02T08:30:00.000Z'),

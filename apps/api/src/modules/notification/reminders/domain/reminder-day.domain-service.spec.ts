@@ -74,7 +74,7 @@ describe("리마인더 날짜 경계", () => {
     { timezone: "America/Los_Angeles", expected: "2027-01-01T08:00:00Z" },
     { timezone: "UTC", expected: "2026-12-31T15:00:00Z" },
   ])(
-    "localStartOf는 $timezone의 2027-01-01 발송 시간대 자정 순간이다",
+    "localStartOf는 [$timezone]의 2027-01-01 발송 시간대 자정 순간이다",
     ({ timezone, expected }) => {
       // When
       const start = localStartOf(Temporal.PlainDate.from("2027-01-01"), timezone);

@@ -1,8 +1,5 @@
-import {
-  VoiceCapturePolicy,
-  type VoiceCaptureProgress,
-  type VoicePauseCause,
-} from '../domains/voice-capture.model';
+import type { VoiceCaptureProgress } from '../domains/voice-capture-progress.model';
+import { VoiceCapturePolicy, type VoicePauseCause } from '../domains/voice-capture.model';
 
 /** 녹음 화면 아래에 무엇을 둘지. 듣거나 잠깐 멈췄으면 버튼 셋, 그 밖은 까닭과 다음 할 일을 적은 쪽지다 */
 export type RecorderStep =

@@ -372,6 +372,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           },
         },
       ],
+      ['@react-native-firebase/analytics', { ios: { withoutAdIdSupport: true } }],
       './plugins/withFirebaseInitialization',
       '@react-native-community/datetimepicker',
       [

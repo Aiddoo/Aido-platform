@@ -3,110 +3,93 @@ import {
   computeDailyCompletions,
   computeDayPatterns,
   computeStreakDays,
-  computeTimePatterns,
+  orderTimePatterns,
+  assembleAggregatedData,
   countPerfectDays,
   FALLBACK_CATEGORY_COLOR,
   findPeakHour,
 } from "./report-aggregation.domain-service.js";
 
-// 사용자 현지 자정의 순간
-const localMidnight = (date: string, timezone: string) =>
-  new Date(Temporal.PlainDate.from(date).toZonedDateTime(timezone).epochMilliseconds);
+function day(date: string, total: number, completed: number) {
+  return { date: Temporal.PlainDate.from(date), total, completed };
+}
 
-const row = (date: string, count: number) => ({
-  startDate: new Date(`${date}T00:00:00.000Z`),
-  _count: { id: count },
-});
+describe("사용자 현지 날짜와 연속 달성일", () => {
+  it("월요일 합계는 두 주를 더하고 기록이 없는 요일은 0으로 둔다", () => {
+    // Given
+    const records = [day("2026-03-09", 3, 1), day("2026-03-16", 1, 1)];
 
-describe("보고서 DATE label과 실제 시각", () => {
-  it("저장된 월요일 DATE는 실행 타임존과 무관하게 월요일이다", () => {
     // When
-    const patterns = computeDayPatterns([row("2026-03-16", 2)], [row("2026-03-16", 1)]);
+    const patterns = computeDayPatterns(records);
 
     // Then
     expect(patterns.find((pattern) => pattern.day === "MON")).toEqual({
       day: "MON",
-      total: 2,
-      completed: 1,
+      total: 4,
+      completed: 2,
       rate: 50,
     });
     expect(patterns.find((pattern) => pattern.day === "SUN")?.total).toBe(0);
   });
+
   it.each(["Asia/Seoul", "America/Los_Angeles", "America/New_York"])(
-    "%s의 실제 기간 경계와 DATE label을 결합해 월~일 streak을 계산한다",
+    "%s에서 현지 자정으로 잡은 한 주의 첫날과 마지막 날을 모두 센다",
     (timezone) => {
       // Given
-      const groups = [row("2026-03-09", 1), row("2026-03-15", 1)];
+      const localMidnight = (date: string) =>
+        new Date(Temporal.PlainDate.from(date).toZonedDateTime(timezone).epochMilliseconds);
+      const period = {
+        startDate: localMidnight("2026-03-02"),
+        endDate: localMidnight("2026-03-09"),
+        timezone,
+      };
+      const inputs = {
+        dailyCounts: [day("2026-03-02", 1, 1), day("2026-03-08", 1, 1)],
+        previousTotal: 0,
+        previousCompleted: 0,
+        categoryCounts: [],
+        categories: [],
+        completionHours: [],
+      };
 
       // When
-      const streakDays = computeStreakDays(
-        { total: groups, completed: groups },
-        {
-          startDate: localMidnight("2026-03-09", timezone),
-          endDate: localMidnight("2026-03-16", timezone),
-          timezone,
-        },
-      );
+      const report = assembleAggregatedData(inputs, period, "기타");
 
       // Then
-      expect(streakDays).toBe(2);
+      expect(report.streakDays).toBe(2);
+      expect(report.dailyCompletions).toHaveLength(7);
+      expect(report.dailyCompletions[0]?.date.toString()).toBe("2026-03-02");
+      expect(report.dailyCompletions.at(-1)?.date.toString()).toBe("2026-03-08");
     },
   );
-  it("LA 마지막 일요일 미완료 기록은 월요일 경계 전에 streak을 끊는다", () => {
-    // When
-    const streakDays = computeStreakDays(
-      {
-        total: [row("2026-03-09", 1), row("2026-03-15", 2)],
-        completed: [row("2026-03-09", 1), row("2026-03-15", 1)],
-      },
-      {
-        startDate: localMidnight("2026-03-09", "America/Los_Angeles"),
-        endDate: localMidnight("2026-03-16", "America/Los_Angeles"),
-        timezone: "America/Los_Angeles",
-      },
-    );
 
-    // Then
-    expect(streakDays).toBe(0);
-  });
-  it("완료 시각은 DATE label과 달리 실제 instant를 사용자 타임존으로 변환한다", () => {
+  it("할 일이 없는 날은 건너뛰고 가장 최근에 미완료한 날에서 연속 달성이 끊긴다", () => {
     // Given
-    const todos = [
-      {
-        startDate: new Date("2026-03-16T00:00:00.000Z"),
-        completedAt: new Date("2026-03-16T17:00:00.000Z"),
-      },
-      { startDate: new Date("2026-03-16T00:00:00.000Z"), completedAt: null },
-    ];
+    const days = [day("2026-03-13", 1, 1), day("2026-03-14", 2, 1), day("2026-03-15", 0, 0)];
 
     // When
-    const timePatterns = computeTimePatterns(todos, "America/Los_Angeles");
+    const streak = computeStreakDays(days);
 
     // Then
-    expect(timePatterns).toEqual([{ hour: 10, count: 1 }]);
+    expect(streak).toBe(0);
   });
 });
 
 describe("카테고리별 집계", () => {
   it("완료 수를 카테고리에 붙이고 전체 수 내림차순, 동률은 입력 순서로 정렬한다", () => {
     // Given
-    const totalGroups = [
-      { categoryId: 1, _count: { id: 2 } },
-      { categoryId: 2, _count: { id: 4 } },
-      { categoryId: 3, _count: { id: 2 } },
+    const groups = [
+      { categoryId: 1, total: 2, completed: 0 },
+      { categoryId: 2, total: 4, completed: 1 },
+      { categoryId: 3, total: 2, completed: 0 },
     ];
-    const completedGroups = [{ categoryId: 2, _count: { id: 1 } }];
     const categories = [
       { id: 1, name: "업무", color: "#111111", icon: "paw" as const },
       { id: 2, name: "운동", color: "#222222", icon: null },
     ];
 
     // When
-    const breakdown = computeCategoryBreakdown(
-      { total: totalGroups, completed: completedGroups },
-      categories,
-      "기타",
-    );
+    const breakdown = computeCategoryBreakdown(groups, categories, "기타");
 
     // Then
     expect(breakdown).toEqual([
@@ -121,14 +104,10 @@ describe("카테고리별 집계", () => {
     { language: "en", fallbackName: "Other" },
   ])("지운 카테고리는 넘긴 $language 라벨과 회색으로 집계한다", ({ fallbackName }) => {
     // Given
-    const totalGroups = [{ categoryId: 9, _count: { id: 2 } }];
+    const groups = [{ categoryId: 9, total: 2, completed: 0 }];
 
     // When
-    const breakdown = computeCategoryBreakdown(
-      { total: totalGroups, completed: [] },
-      [],
-      fallbackName,
-    );
+    const breakdown = computeCategoryBreakdown(groups, [], fallbackName);
 
     // Then
     expect(breakdown).toEqual([
@@ -153,12 +132,14 @@ describe("computeDailyCompletions", () => {
     ["해를 넘기는 ISO 주", "2026-12-28", "2027-01-03", 7],
     ["미국 DST가 끝나는 주", "2026-10-26", "2026-11-01", 7],
   ])("%s는 첫날부터 마지막 날까지 하루씩 채운다", (_title, first, last, dayCount) => {
+    // Given
+    const period = {
+      firstDay: Temporal.PlainDate.from(first),
+      lastDay: Temporal.PlainDate.from(last),
+    };
+
     // When
-    const result = computeDailyCompletions({
-      totalGroups: [],
-      completedGroups: [],
-      period: { firstDay: Temporal.PlainDate.from(first), lastDay: Temporal.PlainDate.from(last) },
-    });
+    const result = computeDailyCompletions([], period);
 
     // Then
     expect(result).toHaveLength(dayCount);
@@ -168,18 +149,14 @@ describe("computeDailyCompletions", () => {
 
   it("기록 없는 날은 0이고 합이 전체 할 일 수와 같다", () => {
     // Given
-    const totalGroups = [row("2026-12-29", 3), row("2027-01-02", 2)];
-    const completedGroups = [row("2026-12-29", 1)];
+    const counts = [day("2026-12-29", 3, 1), day("2027-01-02", 2, 0)];
+    const period = {
+      firstDay: Temporal.PlainDate.from("2026-12-28"),
+      lastDay: Temporal.PlainDate.from("2027-01-03"),
+    };
 
     // When
-    const result = computeDailyCompletions({
-      totalGroups,
-      completedGroups,
-      period: {
-        firstDay: Temporal.PlainDate.from("2026-12-28"),
-        lastDay: Temporal.PlainDate.from("2027-01-03"),
-      },
-    });
+    const result = computeDailyCompletions(counts, period);
 
     // Then
     expect(result.map(({ date, total, completed }) => [date.toString(), total, completed])).toEqual(
@@ -200,17 +177,14 @@ describe("computeDailyCompletions", () => {
 describe("주로 끝낸 시간", () => {
   it("같은 수의 시간대는 이른 시간이 먼저이고 주로 끝낸 시간도 그 시간이다", () => {
     // Given
-    const completedAt = (iso: string) => ({ startDate: new Date(iso), completedAt: new Date(iso) });
-    const completedTodos = [
-      completedAt("2026-03-16T21:10:00.000Z"),
-      completedAt("2026-03-16T07:10:00.000Z"),
-      completedAt("2026-03-17T21:40:00.000Z"),
-      completedAt("2026-03-17T07:40:00.000Z"),
-      completedAt("2026-03-17T12:00:00.000Z"),
+    const counts = [
+      { hour: 21, count: 2 },
+      { hour: 7, count: 2 },
+      { hour: 12, count: 1 },
     ];
 
     // When
-    const patterns = computeTimePatterns(completedTodos, "UTC");
+    const patterns = orderTimePatterns(counts);
 
     // Then
     expect(patterns).toEqual([
@@ -237,19 +211,15 @@ describe("주로 끝낸 시간", () => {
 describe("완벽한 날", () => {
   it("할 일이 있고 모두 끝낸 날만 세고 날짜별 값이 없는 옛 리포트는 null이다", () => {
     // Given
-    const day = (date: string, total: number, completed: number) => ({
-      date: Temporal.PlainDate.from(date),
-      total,
-      completed,
-    });
-
-    // When
-    const counted = countPerfectDays([
+    const days = [
       day("2026-03-16", 2, 2),
       day("2026-03-17", 0, 0),
       day("2026-03-18", 3, 2),
       day("2026-03-19", 1, 1),
-    ]);
+    ];
+
+    // When
+    const counted = countPerfectDays(days);
     const legacy = countPerfectDays(null);
 
     // Then

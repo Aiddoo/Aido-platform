@@ -18,7 +18,7 @@ export function useToggleTodoWithReviewMutationOptions() {
     // 캐시 갱신·완료 이벤트(옵션의 onSuccess)를 먼저 끝내야 오늘 목록이 이번 완료를 반영한다
     onSuccess: (saved, variables: ToggleTodoVariables, onMutateResult, context) => {
       toggleTodoOptions.onSuccess?.(saved, variables, onMutateResult, context);
-      if (!variables.body.completed) {
+      if (!saved.completed) {
         return;
       }
       recordActiveDay();

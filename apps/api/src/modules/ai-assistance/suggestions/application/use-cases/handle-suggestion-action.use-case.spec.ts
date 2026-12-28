@@ -94,22 +94,25 @@ describe("HandleSuggestionActionUseCase", () => {
       suggestion: { expiresAt: Temporal.Instant.from("2020-01-01T00:00:00Z") },
       errorCode: ErrorCode.AI_1307,
     },
-  ] as const)("$label은 수락 데이터보다 먼저 $errorCode다", async ({ suggestion, errorCode }) => {
-    // Given
-    const { useCase, todoCreator } = setup({ suggestion });
+  ] as const)(
+    "[$label]은 수락 데이터보다 먼저 [$errorCode]다",
+    async ({ suggestion, errorCode }) => {
+      // Given
+      const { useCase, todoCreator } = setup({ suggestion });
 
-    // When
-    const result = useCase.execute({
-      userId: USER_ID,
-      suggestionId: 1,
-      action: "accept",
-      timezone: "Asia/Seoul",
-    });
+      // When
+      const result = useCase.execute({
+        userId: USER_ID,
+        suggestionId: 1,
+        action: "accept",
+        timezone: "Asia/Seoul",
+      });
 
-    // Then
-    await expect(result).rejects.toMatchObject({ errorCode });
-    expect(todoCreator.inputs).toEqual([]);
-  });
+      // Then
+      await expect(result).rejects.toMatchObject({ errorCode });
+      expect(todoCreator.inputs).toEqual([]);
+    },
+  );
 
   it("거절하면 DISMISSED로 저장하고 할 일을 만들지 않는다", async () => {
     // Given
@@ -210,21 +213,21 @@ describe("HandleSuggestionActionUseCase", () => {
       label: "끝없이 반복하겠다고 하면 끝나는 날 없이 지금 반복 상한으로 만든다",
       request: { repeatEnd: "NEVER" } as const,
       end: { type: "NEVER" },
-      usesLegacySeriesLimit: false,
+      seriesLimit: { limit: 30, errorCode: ErrorCode.TODO_0842 },
     },
     {
       label: "아무것도 보내지 않으면 4주 뒤에 끝나고 옛 반복 상한으로 만든다",
       request: {},
       end: { type: "UNTIL", date: "2026-04-20" },
-      usesLegacySeriesLimit: true,
+      seriesLimit: { limit: 300, errorCode: ErrorCode.TODO_0813 },
     },
     {
       label: "끝나는 날을 보내면 그 날까지이고 옛 반복 상한으로 만든다",
       request: { endDate: "2026-05-01" },
       end: { type: "UNTIL", date: "2026-05-01" },
-      usesLegacySeriesLimit: true,
+      seriesLimit: { limit: 300, errorCode: ErrorCode.TODO_0813 },
     },
-  ])("$label", async ({ request, end, usesLegacySeriesLimit }) => {
+  ])("$label", async ({ request, end, seriesLimit }) => {
     // Given
     const { useCase, todoCreator } = setup();
 
@@ -242,7 +245,7 @@ describe("HandleSuggestionActionUseCase", () => {
     expect(todoCreator.inputs).toEqual([
       expect.objectContaining({
         repeat: expect.objectContaining({ end }),
-        usesLegacySeriesLimit,
+        seriesLimit,
       }),
     ]);
   });

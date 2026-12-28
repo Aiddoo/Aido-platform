@@ -470,27 +470,30 @@ describe("콕 답장·감사 E2E (실제 DB)", () => {
     { name: "버전 헤더가 없는 출시 앱", appVersion: null, code: ErrorCode.NUDGE_1105 },
     { name: "1.15.1 앱", appVersion: "1.15.1", code: ErrorCode.NUDGE_1105 },
     { name: "1.15.2 앱", appVersion: "1.15.2", code: ErrorCode.NUDGE_1111 },
-  ])("기능이 꺼지면 $name은 보낸 콕 목록에서 404 $code를 받는다", async ({ appVersion, code }) => {
-    // Given
-    const sender = await testContext.helpers.createVerifiedUser("sender@test.com", "Test1234!");
-    interactionConfig.isEnabled = false;
-    try {
-      const pending = request(testContext.app.getHttpServer())
-        .get("/v1/nudges/interactions")
-        .query({ direction: "sent" })
-        .set("Authorization", `Bearer ${sender.accessToken}`);
+  ])(
+    "기능이 꺼지면 [$name]은 보낸 콕 목록에서 404 [$code]를 받는다",
+    async ({ appVersion, code }) => {
+      // Given
+      const sender = await testContext.helpers.createVerifiedUser("sender@test.com", "Test1234!");
+      interactionConfig.isEnabled = false;
+      try {
+        const pending = request(testContext.app.getHttpServer())
+          .get("/v1/nudges/interactions")
+          .query({ direction: "sent" })
+          .set("Authorization", `Bearer ${sender.accessToken}`);
 
-      // When
-      const response = await (
-        appVersion == null ? pending : pending.set("X-App-Version", appVersion)
-      ).expect(404);
+        // When
+        const response = await (
+          appVersion == null ? pending : pending.set("X-App-Version", appVersion)
+        ).expect(404);
 
-      // Then
-      expect(response.body.error.code).toBe(code);
-    } finally {
-      interactionConfig.isEnabled = true;
-    }
-  });
+        // Then
+        expect(response.body.error.code).toBe(code);
+      } finally {
+        interactionConfig.isEnabled = true;
+      }
+    },
+  );
 
   it("다른 할 일의 콕을 감사 기준으로 보내면 거절한다", async () => {
     // Given

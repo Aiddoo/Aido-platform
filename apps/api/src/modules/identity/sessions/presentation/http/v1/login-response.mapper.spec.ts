@@ -16,7 +16,7 @@ describe("인증 응답 매퍼", () => {
       { accountRestored: undefined, expected: false },
       { accountRestored: true, expected: true },
     ])(
-      "계정 복구 값이 $accountRestored이면 $expected로 싣는다",
+      "계정 복구 값이 [$accountRestored]이면 [$expected]로 싣는다",
       ({ accountRestored, expected }) => {
         // Given
         const result: LoginReadModel = {

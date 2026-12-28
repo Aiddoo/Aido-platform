@@ -1,7 +1,11 @@
 import { invalidateTodoSummaries } from '@src/features/planning/todo/queries/todo-cache';
 import { interruptQueries } from '@src/shared/query/interrupt-queries';
 import { isLastMutation } from '@src/shared/query/is-last-mutation';
-import { patchQueriesData } from '@src/shared/query/patch-queries-data';
+import { patchQueriesData, patchQueryData } from '@src/shared/query/patch-queries-data';
+import {
+  markQueriesForRefetch,
+  refetchAfterMutations,
+} from '@src/shared/query/refetch-after-mutations';
 import type {
   DefaultError,
   InfiniteQueryExecuteOptions,
@@ -102,12 +106,12 @@ export function restoreTodoCommentToCaches(
   { comment, placements }: { comment: TodoComment; placements: TodoCommentPlacements },
 ) {
   for (const [queryKey, placement] of placements.threads) {
-    patchQueriesData<TodoCommentThreadPages>(queryClient, { queryKey, exact: true }, (data) =>
+    patchQueryData<TodoCommentThreadPages>(queryClient, queryKey, (data) =>
       restoreCommentInThreadPages(data, comment, placement),
     );
   }
   for (const [queryKey, placement] of placements.replies) {
-    patchQueriesData<TodoCommentReplyPages>(queryClient, { queryKey, exact: true }, (data) =>
+    patchQueryData<TodoCommentReplyPages>(queryClient, queryKey, (data) =>
       restoreCommentInReplyPages(data, comment, placement),
     );
   }
@@ -155,31 +159,18 @@ interface SettleTodoCommentEditInput extends TodoCommentCacheInput {
   writeResponse: () => void;
 }
 
-/** 댓글 목록을 낙관적으로 고치는 쓰기(고치기·지우기·하트)가 이것뿐인지. 새 댓글은 목록을 미리 고치지 않아 세지 않는다 */
-function isLastOptimisticWrite(queryClient: QueryClient, { todoId }: TodoCommentCacheInput) {
-  const writeCount =
-    queryClient.isMutating({ mutationKey: TODO_COMMENT_MUTATION_KEYS.writes({ todoId }) }) +
-    queryClient.isMutating({ mutationKey: TODO_COMMENT_MUTATION_KEYS.updateComment({ todoId }) });
-  return writeCount === 1;
-}
-
 /** 낙관적 쓰기마다 `onSettled`에서 부른다. 다시 받을 목록에 낡음만 표시하고, 마지막 쓰기가 끝날 때 보이는 목록을 한 번 받는다 */
 export async function settleTodoCommentWrite(
   queryClient: QueryClient,
   { todoId, staleKeys }: TodoCommentCacheInput & { staleKeys: readonly QueryKey[] },
 ) {
-  // 콜백 안에서 먼저 센다. 표시를 기다리는 사이 이 쓰기가 빠지면 남은 쓰기를 마지막으로 잘못 본다
-  const isLastWrite = isLastOptimisticWrite(queryClient, { todoId });
-  await Promise.all(
-    staleKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey, refetchType: 'none' })),
-  );
-  if (!isLastWrite) {
-    return;
-  }
-  await queryClient.refetchQueries({
+  await Promise.all(staleKeys.map((queryKey) => markQueriesForRefetch(queryClient, { queryKey })));
+  return refetchAfterMutations(queryClient, {
+    mutationKeys: [
+      TODO_COMMENT_MUTATION_KEYS.writes({ todoId }),
+      TODO_COMMENT_MUTATION_KEYS.updateComment({ todoId }),
+    ],
     queryKey: TODO_COMMENT_QUERY_KEYS.todo({ todoId }),
-    type: 'active',
-    predicate: (query) => query.state.isInvalidated,
   });
 }
 
@@ -209,7 +200,7 @@ export function settleTodoCommentEdit(
     .findAll({ queryKey, type: 'active' })
     .some((query) => query.state.isInvalidated);
   if (!isLastEdit || startedWithOthers || hasStaleMark) {
-    return queryClient.invalidateQueries({ queryKey, refetchType: 'none' });
+    return markQueriesForRefetch(queryClient, { queryKey });
   }
   writeResponse();
   return Promise.resolve();

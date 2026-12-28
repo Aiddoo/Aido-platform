@@ -261,7 +261,7 @@ describe("RepeatRule — 반복 규칙", () => {
         field: "end.count",
         build: () => RepeatRule.create({ frequency: "DAILY", end: { type: "COUNT", count: 0 } }),
       },
-    ])("$field가 맞지 않으면 TODO_0845다", ({ field, build }) => {
+    ])("[$field]가 맞지 않으면 TODO_0845다", ({ field, build }) => {
       // When
       const create = build;
       // Then

@@ -5,15 +5,13 @@ import {
 import { toInstant } from '@src/shared/date/instant';
 import { createDateKey } from '@src/testing/date-key';
 
-import { createHourlySeries, createWeatherReport } from '../__tests__/weather-report.fixtures';
+import { createBriefingHours, createHourlyForecasts } from '../__tests__/weather-report.fixtures';
 import { createWeatherForecastTodos } from '../domains/weather-briefing.model';
 import { toWeatherBriefingTodo } from './weather-briefing.mapper';
 
 /** 서울 15:26 */
 const NOW = toInstant('2026-11-02T06:26:00.000Z');
-const HOURLY_FORECAST = createWeatherReport({
-  hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [10, 70, 80, 20, 10, 30, 10, 10, 60]),
-}).hourly;
+const HOURLY_FORECAST = createBriefingHours();
 
 describe('toWeatherBriefingTodo', () => {
   const SEOUL = { date: createDateKey('2026-11-02'), timezone: 'Asia/Seoul' };
@@ -88,9 +86,7 @@ describe('toWeatherBriefingTodo', () => {
     // Given
     // 2027-03-14 뉴욕은 02:00 EST에서 03:00 EDT로 넘어가 02:30이 없다
     const input = createParentTodo({ ...BASE, localTime: '02:30', isAllDay: false });
-    const { hourly } = createWeatherReport({
-      hourly: createHourlySeries('2027-03-14T07:00:00.000Z', [10, 10]),
-    });
+    const hourly = createHourlyForecasts([{}, {}], '2027-03-14T07:00:00.000Z');
 
     // When
     const todo = toWeatherBriefingTodo(input, {

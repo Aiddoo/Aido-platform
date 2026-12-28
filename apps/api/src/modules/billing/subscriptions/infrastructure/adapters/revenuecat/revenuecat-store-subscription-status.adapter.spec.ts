@@ -129,7 +129,7 @@ describe("RevenueCatStoreSubscriptionStatusAdapter — RevenueCat v2 구독 상�
   it.each([
     { name: "5xx", response: () => json({ type: "server_error" }, 503) },
     { name: "형식이 다른 응답", response: () => json({ object: "list", items: [{ id: 1 }] }) },
-  ])("$name이면 던져 잡이 다시 시도하게 한다", async ({ response }) => {
+  ])("[$name]이면 던져 잡이 다시 시도하게 한다", async ({ response }) => {
     // Given
     fetchSpy.mockImplementation(async () => response());
     const reader = createAdapter({ apiV2SecretKey: "sk_test", projectId: PROJECT_ID });

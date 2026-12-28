@@ -183,25 +183,28 @@ describe("SendNudgeUseCase — 친구의 할 일에 콕 보내기", () => {
       todo: { completed: true },
       expected: (todoId: number) => ({ errorCode: ErrorCode.NUDGE_1106, details: { todoId } }),
     },
-  ])("$name에는 보내지 않고 저장·알림도 남기지 않는다", async ({ receiverId, todo, expected }) => {
-    // Given
-    const { nudgeRepository, todoId } = await repositoryWithTodo(todo);
-    const notifier = new RecordingNudgeNotifier();
-    const useCase = createSendNudgeUseCase({ nudgeRepository, notifier });
+  ])(
+    "[$name]에는 보내지 않고 저장·알림도 남기지 않는다",
+    async ({ receiverId, todo, expected }) => {
+      // Given
+      const { nudgeRepository, todoId } = await repositoryWithTodo(todo);
+      const notifier = new RecordingNudgeNotifier();
+      const useCase = createSendNudgeUseCase({ nudgeRepository, notifier });
 
-    // When
-    const result = useCase.execute({
-      senderId: NUDGE_FIXTURE_SENDER_ID,
-      receiverId,
-      todoId,
-      timezone: "UTC",
-    });
+      // When
+      const result = useCase.execute({
+        senderId: NUDGE_FIXTURE_SENDER_ID,
+        receiverId,
+        todoId,
+        timezone: "UTC",
+      });
 
-    // Then
-    await expect(result).rejects.toMatchObject(expected(todoId));
-    expect(nudgeRepository.size).toBe(0);
-    expect(notifier.sent).toEqual([]);
-  });
+      // Then
+      await expect(result).rejects.toMatchObject(expected(todoId));
+      expect(nudgeRepository.size).toBe(0);
+      expect(notifier.sent).toEqual([]);
+    },
+  );
 
   it("없는 할 일은 TODO_0801로 거절한다", async () => {
     // Given

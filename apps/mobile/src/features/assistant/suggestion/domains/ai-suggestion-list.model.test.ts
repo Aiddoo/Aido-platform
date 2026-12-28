@@ -1,10 +1,5 @@
-import {
-  createSuggestionAnalysisDto,
-  createSuggestionDto,
-  createSuggestionListDto,
-} from '../__tests__/suggestion.fixtures';
-import { toAiSuggestionList } from '../apis/suggestion.mapper';
-import { AiSuggestionListPolicy } from './ai-suggestion-list.model';
+import { createAiSuggestion, createSuggestionAnalysis } from '../__tests__/suggestion.fixtures';
+import { type AiSuggestionList, AiSuggestionListPolicy } from './ai-suggestion-list.model';
 
 describe('AiSuggestionListPolicy', () => {
   describe('getStatus', () => {
@@ -17,12 +12,10 @@ describe('AiSuggestionListPolicy', () => {
       { case: '대기 제안이 있고 상태를 몰라도', state: 'UNKNOWN', expected: 'HAS_SUGGESTIONS' },
     ] as const)('$case 제안 목록을 보인다', ({ state, expected }) => {
       // Given
-      const list = toAiSuggestionList(
-        createSuggestionListDto({
-          suggestions: [createSuggestionDto()],
-          analysis: createSuggestionAnalysisDto({ state }),
-        }),
-      );
+      const list: AiSuggestionList = {
+        suggestions: [createAiSuggestion()],
+        analysis: createSuggestionAnalysis({ state }),
+      };
 
       // When
       const result = AiSuggestionListPolicy.getStatus(list);
@@ -33,12 +26,10 @@ describe('AiSuggestionListPolicy', () => {
 
     it('분석 상태를 모르면 다음 분석을 기다리는 상태로 그린다', () => {
       // Given
-      const list = toAiSuggestionList(
-        createSuggestionListDto({
-          suggestions: [],
-          analysis: createSuggestionAnalysisDto({ state: 'UNKNOWN' }),
-        }),
-      );
+      const list: AiSuggestionList = {
+        suggestions: [],
+        analysis: createSuggestionAnalysis({ state: 'UNKNOWN' }),
+      };
 
       // When
       const result = AiSuggestionListPolicy.getStatus(list);
@@ -57,12 +48,10 @@ describe('AiSuggestionListPolicy', () => {
       'WAITING_FOR_NEXT_RUN',
     ] as const)('제안이 없으면 서버 상태 %s를 그대로 따른다', (state) => {
       // Given
-      const list = toAiSuggestionList(
-        createSuggestionListDto({
-          suggestions: [],
-          analysis: createSuggestionAnalysisDto({ state }),
-        }),
-      );
+      const list: AiSuggestionList = {
+        suggestions: [],
+        analysis: createSuggestionAnalysis({ state }),
+      };
 
       // When
       const result = AiSuggestionListPolicy.getStatus(list);

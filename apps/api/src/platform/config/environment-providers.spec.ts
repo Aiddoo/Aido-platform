@@ -46,7 +46,7 @@ describe("배포 환경 → 공급자 기본값", () => {
       adminNotifier: "discord",
     },
   ])(
-    "$name은 비워 둔 공급자를 이메일 $email·관리자 알림 $adminNotifier로 고른다",
+    "[$name]은 비워 둔 공급자를 이메일 [$email]·관리자 알림 [$adminNotifier]로 고른다",
     ({ env, email, adminNotifier }) => {
       // When
       const emailConfig = notificationEmailMessagesConfig.parse(env);
@@ -79,7 +79,7 @@ describe("배포 환경 → 공급자 기본값", () => {
     { name: "로컬 개발", env: { NODE_ENV: "development" } },
     { name: "스테이징", env: { NODE_ENV: "production", APP_ENV: "staging" } },
     { name: "운영", env: { NODE_ENV: "production", APP_ENV: "production" } },
-  ])("$name의 캐시·잠금·중복 방지·스로틀 저장소 기본값은 프로세스 안 memory다", ({ env }) => {
+  ])("[$name]의 캐시·잠금·중복 방지·스로틀 저장소 기본값은 프로세스 안 memory다", ({ env }) => {
     // Given
     const redis = new Redis({ lazyConnect: true });
 

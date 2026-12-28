@@ -235,6 +235,8 @@ patchedDependencies:
   '@lodev09/react-native-true-sheet@4.2.3': patches/@lodev09__react-native-true-sheet@4.2.3.patch
   '@react-native-firebase/analytics@26.4.2': patches/@react-native-firebase__analytics@26.4.2.patch
   '@react-native-firebase/app@26.4.2': patches/@react-native-firebase__app@26.4.2.patch
+  expo-audio@59.0.4: patches/expo-audio@59.0.4.patch
+  expo-location@59.0.4: patches/expo-location@59.0.4.patch
   expo-notifications@59.0.3: patches/expo-notifications@59.0.3.patch
   expo-quick-actions@6.0.2: patches/expo-quick-actions@6.0.2.patch
   expo-splash-screen@59.0.5: patches/expo-splash-screen@59.0.5.patch

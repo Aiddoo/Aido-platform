@@ -17,6 +17,7 @@ import { CreateBroadcastCampaignUseCase } from "../../../application/use-cases/c
 import { GetBroadcastCampaignUseCase } from "../../../application/use-cases/get-broadcast-campaign.use-case.js";
 import { BroadcastCampaignId } from "../../../domain/broadcast-campaign-id.vo.js";
 import { BroadcastCampaignRateLimits } from "../broadcast-campaigns.rate-limits.js";
+import { BroadcastPurposePipe } from "../broadcast-purpose.pipe.js";
 import {
   toBroadcastCampaignAcceptedResponse,
   toBroadcastCampaignResponse,
@@ -66,10 +67,12 @@ export class BroadcastCampaignController {
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1402 })
+  @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1406 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1405 })
   @ApiThrottledError()
   async create(
-    @Body({ schema: CreateBroadcastCampaignDto }) dto: CreateBroadcastCampaignDto,
+    @Body({ schema: CreateBroadcastCampaignDto, pipes: [BroadcastPurposePipe] })
+    dto: CreateBroadcastCampaignDto,
   ): Promise<BroadcastCampaignAcceptedDto> {
     const { campaign } = await this.#createBroadcastCampaign.execute({
       requestId: dto.requestId,

@@ -42,7 +42,7 @@ import { useGetWeatherReportQueryOptions } from '../queries/weather.queries';
 import {
   createAffectedBriefingDto,
   createBriefingDto,
-  createHourlySeries,
+  createRescheduleHoursDto,
   createRescheduleOptionDto,
   createWeatherReportDto,
 } from './weather-report.fixtures';
@@ -78,7 +78,7 @@ function createWalkAndGroceryBriefingDto(reason: WeatherRescheduleReason) {
 
 function createRainyReportDto(overrides: Partial<WeatherReportResponse> = {}) {
   return createWeatherReportDto({
-    hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [10, 70, 80, 20, 10, 10]),
+    hourly: createRescheduleHoursDto(),
     briefing: createWalkAndGroceryBriefingDto('rain'),
     headline: {
       kind: 'todoWet',

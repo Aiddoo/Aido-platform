@@ -184,7 +184,7 @@ describe("연간 구독 갱신 7일 전 안내와 상품 변경 예약 (실제 P
     { productId: MONTHLY, expected: 0 },
     { productId: "com.aido.pro.monthly:monthly-base", expected: 0 },
     { productId: "premium_annual", expected: 0 },
-  ])("상품 $productId은 갱신 안내 대상 $expected건이다", async ({ productId, expected }) => {
+  ])("상품 [$productId]은 갱신 안내 대상 [$expected]건이다", async ({ productId, expected }) => {
     // Given
     const userId = await givenUser("RENEW002");
     await givenPurchase(userId, productId);

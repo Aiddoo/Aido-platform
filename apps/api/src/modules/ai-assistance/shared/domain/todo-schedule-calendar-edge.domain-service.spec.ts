@@ -324,7 +324,7 @@ describe("resolveTodoSchedule — 자정 경계 (서울 2028-02-28 → 02-29)", 
       }),
       expected: { startDate: "2028-03-01", scheduledTime: "00:00" },
     },
-  ])("$name은 오늘 0시 규칙이 바꾸지 않는다", ({ spoken, expected }) => {
+  ])("[$name]은 오늘 0시 규칙이 바꾸지 않는다", ({ spoken, expected }) => {
     // Given
     const now = "2028-02-28T03:00:00Z";
 
@@ -339,7 +339,7 @@ describe("resolveTodoSchedule — 자정 경계 (서울 2028-02-28 → 02-29)", 
   it.each([
     { name: "23:59:59", now: "2028-02-28T14:59:59Z", today: "2028-02-28", next: "2028-02-29" },
     { name: "00:00:00", now: "2028-02-28T15:00:00Z", today: "2028-02-29", next: "2028-03-01" },
-  ])("Given 서울 $name When 오늘·내일 Then $today·$next 이다", ({ now, today, next }) => {
+  ])("Given 서울 $name When 오늘·내일 Then [$today]·$next 이다", ({ now, today, next }) => {
     // When
     const todayResult = resolveAt(now, SEOUL, draft({ date: { kind: "TODAY" } }));
     const tomorrowResult = resolveAt(now, SEOUL, tomorrow);
@@ -414,7 +414,7 @@ describe("resolveTodoSchedule — 모델이 낸 범위 밖의 큰 수", () => {
       name: "다섯 자리 연도의 날짜",
       date: { kind: "CALENDAR_DATE", year: 12_026, month: 1, day: 1 },
     },
-  ] as const)("$name은 오늘과 INVALID_DATE 경고로 본다", ({ date }) => {
+  ] as const)("[$name]은 오늘과 INVALID_DATE 경고로 본다", ({ date }) => {
     // Given
     const input = draft({ date });
     // When

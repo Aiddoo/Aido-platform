@@ -39,7 +39,7 @@ describe("IssueVerificationCode — 재발송 대기와 이전 코드 만료", (
     { secondsAgo: 59, remainingSeconds: 1 },
     { secondsAgo: 59.999, remainingSeconds: 1 },
   ])(
-    "같은 종류 코드를 $secondsAgo초 전에 발급했으면 VERIFY_0753과 남은 $remainingSeconds초로 거부하고 이전 코드를 그대로 둔다",
+    "같은 종류 코드를 [$secondsAgo]초 전에 발급했으면 VERIFY_0753과 남은 [$remainingSeconds]초로 거부하고 이전 코드를 그대로 둔다",
     async ({ secondsAgo, remainingSeconds }) => {
       // Given
       const previous = issuedSecondsAgo(secondsAgo);

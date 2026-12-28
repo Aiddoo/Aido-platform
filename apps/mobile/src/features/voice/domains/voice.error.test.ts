@@ -1,13 +1,76 @@
-import type { ErrorCodeType } from '@aido/api/errors';
+import { ErrorCode, type ErrorCodeType } from '@aido/api/errors';
 import { NetworkError, ParseError, ServerError, TimeoutError } from '@src/shared/errors';
 import { createApiError } from '@src/testing/core';
 
-import { canRetryPlanFailure, getVoicePlanFailure, toDigestFailure } from './voice.error';
+import { getQuickPlanFailure, getVoicePlanFailure, toDigestFailure } from './voice.error';
+
+function serverError(
+  serverCode: ErrorCodeType | null,
+  details: Record<string, unknown> | null = null,
+) {
+  return new ServerError(503, { serverCode, details, requestId: null, request: null });
+}
+
+describe('getQuickPlanFailure', () => {
+  it.each([
+    {
+      name: '한도 거절',
+      error: createApiError(ErrorCode.AI_1303),
+      miss: { cause: 'quota-used-up' },
+      shouldClearRequest: true,
+    },
+    {
+      name: '같은 키로 다른 요청을 보낸 경우',
+      error: createApiError(ErrorCode.AI_1318, { details: { charged: false } }),
+      miss: { cause: 'failed', isFreeOfCharge: true, canRetry: true },
+      shouldClearRequest: true,
+    },
+    {
+      name: '아직 처리 중인 요청',
+      error: createApiError(ErrorCode.AI_1314, { details: { charged: false } }),
+      miss: { cause: 'failed', isFreeOfCharge: true, canRetry: true },
+      shouldClearRequest: false,
+    },
+    {
+      name: '네트워크 오류',
+      error: new NetworkError(),
+      miss: { cause: 'offline' },
+      shouldClearRequest: false,
+    },
+    {
+      name: '시간 초과',
+      error: new TimeoutError(),
+      miss: { cause: 'offline' },
+      shouldClearRequest: false,
+    },
+    {
+      name: '다시 보내도 너무 긴 말',
+      error: createApiError(ErrorCode.AI_1312, { details: { charged: false } }),
+      miss: { cause: 'failed', isFreeOfCharge: true, canRetry: false },
+      shouldClearRequest: false,
+    },
+    {
+      name: '차감하지 않은 AI 장애',
+      error: serverError(ErrorCode.AI_1301, { charged: false }),
+      miss: { cause: 'failed', isFreeOfCharge: true, canRetry: true },
+      shouldClearRequest: false,
+    },
+    {
+      name: '차감 여부를 모르는 오류',
+      error: new ParseError(),
+      miss: { cause: 'failed', isFreeOfCharge: false, canRetry: true },
+      shouldClearRequest: false,
+    },
+  ])('$name 뒤에 안내와 키 사용 여부를 정한다', ({ error, miss, shouldClearRequest }) => {
+    // When
+    const failure = getQuickPlanFailure(error);
+
+    // Then
+    expect(failure).toEqual({ miss, shouldClearRequest });
+  });
+});
 
 describe('getVoicePlanFailure', () => {
-  const serverError = (serverCode: ErrorCodeType | null) =>
-    new ServerError(503, { serverCode, details: null, requestId: null, request: null });
-
   it.each([
     { name: '연결 끊김', error: new NetworkError(), cause: 'network' },
     { name: '응답 시간 초과', error: new TimeoutError(), cause: 'network' },
@@ -62,30 +125,8 @@ describe('getVoicePlanFailure', () => {
   });
 });
 
-describe('canRetryPlanFailure', () => {
-  it('너무 긴 글은 다시 보내도 소용없다', () => {
-    // When
-    const result = canRetryPlanFailure('too-long');
-
-    // Then
-    expect(result).toBe(false);
-  });
-
-  it('네트워크 실패는 다시 보낼 수 있다', () => {
-    // When
-    const result = canRetryPlanFailure('network');
-
-    // Then
-    expect(result).toBe(true);
-  });
-});
-
 describe('toDigestFailure', () => {
   const notCharged = { charged: false };
-  const serverError = (
-    serverCode: ErrorCodeType | null,
-    details: Record<string, unknown> | null = null,
-  ) => new ServerError(503, { serverCode, details, requestId: null, request: null });
   const unfinished = { type: 'unfinished' } as const;
   const failed = { type: 'refused', reason: 'ai' } as const;
 

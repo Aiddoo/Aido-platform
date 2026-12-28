@@ -8,6 +8,11 @@ import type { NudgeAvailability } from '@src/shared/domains/nudge-availability.m
 import { mapInfiniteItems } from '@src/shared/query/cursor-page';
 import { interruptQueries } from '@src/shared/query/interrupt-queries';
 import { isLastMutation } from '@src/shared/query/is-last-mutation';
+import { patchQueryData, patchQueriesData } from '@src/shared/query/patch-queries-data';
+import {
+  markQueriesForRefetch,
+  refetchAfterMutations,
+} from '@src/shared/query/refetch-after-mutations';
 import { getExponentialBackoffMs } from '@src/shared/utils/get-exponential-backoff-ms';
 import type {
   DefaultError,
@@ -21,7 +26,7 @@ import type {
   QueryKey,
   QueryState,
 } from '@tanstack/react-query';
-import { hashKey } from '@tanstack/react-query';
+import { hashKey, notifyManager } from '@tanstack/react-query';
 import { last, noop } from 'es-toolkit';
 import { isMatching, P } from 'ts-pattern';
 
@@ -35,7 +40,7 @@ import { FriendTodoListPolicy, type FriendTodoListResult } from '../domains/frie
 import type { TodoDeletion } from '../domains/todo-deletion.model';
 import { type TodoDetails, TodoDetailsPolicy } from '../domains/todo-details.model';
 import { type TodoListResult, TodoListPolicy } from '../domains/todo-list.model';
-import type { TodoOverview } from '../domains/todo-overview.model';
+import { type TodoOverview, TodoOverviewPolicy } from '../domains/todo-overview.model';
 import { createTodoDateSpan, type TodoDateSpan } from '../domains/todo-schedule.model';
 import type { TodoSearch, TodoSearchPage } from '../domains/todo-search.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
@@ -44,6 +49,13 @@ import {
   todoMonthQueryKeySchema,
   todoYearQueryKeySchema,
 } from '../schemas/todo-query-key.schema';
+import {
+  CompletionWrite,
+  type TodoWriteTicket,
+  type CompletionTarget,
+  completionFilter,
+  pendingCompletions,
+} from './todo-completion-cache';
 import { TODO_MUTATION_KEYS } from './todo-mutation-keys';
 import { TODO_QUERY_KEYS } from './todo-query-keys';
 
@@ -190,7 +202,11 @@ export function updateCachedTodoList(
   { date }: { date: DateKey },
   update: (list: TodoListResult) => TodoListResult,
 ) {
-  queryClient.setQueryData(TODO_QUERY_KEYS.listByDate({ date }), (old) => old && update(old));
+  patchQueryData<TodoListResult>(
+    queryClient,
+    TODO_QUERY_KEYS.listByDate({ date }),
+    (old) => old && update(old),
+  );
 }
 
 export function updateCachedTodo(
@@ -198,7 +214,8 @@ export function updateCachedTodo(
   { date, todoId }: { date: DateKey; todoId: number },
   update: (todo: Todo) => Todo,
 ) {
-  queryClient.setQueryData(
+  patchQueryData<TodoListResult>(
+    queryClient,
     TODO_QUERY_KEYS.listByDate({ date }),
     (old) => old && TodoListPolicy.withTodoUpdated(old, todoId, update),
   );
@@ -211,12 +228,13 @@ export function updateCachedTodoEverywhere(
   { todoId }: { todoId: number },
   update: (todo: Todo) => Todo,
 ): QueryKey[] {
-  const changedLists = queryClient.setQueriesData<TodoListResult>(
+  const changedLists = patchQueriesData<TodoListResult>(
+    queryClient,
     listsShowingTodoFilter(TODO_QUERY_KEYS.lists(), todoId),
     (old) => old && TodoListPolicy.withTodoUpdated(old, todoId, update),
   );
   updateTodoInDetailsAndSearches(queryClient, { todoId }, update);
-  return changedLists.map(([queryKey]) => queryKey);
+  return changedLists;
 }
 
 function updateTodoInDetailsAndSearches(
@@ -224,20 +242,20 @@ function updateTodoInDetailsAndSearches(
   { todoId }: { todoId: number },
   update: (todo: Todo) => Todo,
 ) {
-  queryClient.setQueryData(
+  patchQueryData<TodoDetails>(
+    queryClient,
     TODO_QUERY_KEYS.detail({ todoId }),
     (old) => old && TodoDetailsPolicy.withTodo(old, update(old.todo)),
   );
   updateTodoInSearches(queryClient, { todoId }, update);
 }
 
-// 그 할 일이 없는 검색 결과는 쓰지 않는다(쓰면 다시 받으라는 낡음 표시가 지워진다)
 function updateTodoInSearches(
   queryClient: QueryClient,
   { todoId }: { todoId: number },
   update: (todo: Todo) => Todo,
 ) {
-  queryClient.setQueriesData<TodoSearchData>(searchesShowingTodoFilter(todoId), (old) =>
+  patchQueriesData<TodoSearchData>(queryClient, searchesShowingTodoFilter(todoId), (old) =>
     old == null
       ? undefined
       : mapInfiniteItems(old, (todo: Todo) => (todo.id === todoId ? update(todo) : todo)),
@@ -255,7 +273,7 @@ export function cancelOutdatedTodoSearches(queryClient: QueryClient, current: To
 }
 
 export function removeTodoFromSearches(queryClient: QueryClient, { todoId }: { todoId: number }) {
-  queryClient.setQueriesData<TodoSearchData>(searchesShowingTodoFilter(todoId), (old) =>
+  patchQueriesData<TodoSearchData>(queryClient, searchesShowingTodoFilter(todoId), (old) =>
     old == null
       ? undefined
       : {
@@ -273,7 +291,8 @@ export function appendTodoToList(
   { date }: { date: DateKey },
   todo: Todo,
 ) {
-  queryClient.setQueryData(
+  patchQueryData<TodoListResult>(
+    queryClient,
     TODO_QUERY_KEYS.listByDate({ date }),
     (old) => old && TodoListPolicy.withTodoAdded(old, todo),
   );
@@ -284,7 +303,8 @@ export function saveCreatedTodo(
   { date, optimisticId }: { date: DateKey; optimisticId: number },
   saved: Todo,
 ) {
-  queryClient.setQueryData(
+  patchQueryData<TodoListResult>(
+    queryClient,
     TODO_QUERY_KEYS.listByDate({ date }),
     (old) => old && TodoListPolicy.withTodoSaved(old, optimisticId, saved),
   );
@@ -294,7 +314,8 @@ export function removeTodoFromList(
   queryClient: QueryClient,
   { date, todoId }: { date: DateKey; todoId: number },
 ) {
-  queryClient.setQueryData(
+  patchQueryData<TodoListResult>(
+    queryClient,
     TODO_QUERY_KEYS.listByDate({ date }),
     (old) => old && TodoListPolicy.withTodoRemoved(old, todoId),
   );
@@ -325,7 +346,11 @@ export function setTodoOverviewInCache(
   queryClient: QueryClient,
   update: (overview: TodoOverview) => TodoOverview,
 ) {
-  queryClient.setQueryData(TODO_QUERY_KEYS.overview(), (old) => old && update(old));
+  patchQueryData<TodoOverview>(
+    queryClient,
+    TODO_QUERY_KEYS.overview(),
+    (old) => old && update(old),
+  );
 }
 
 /** 증감 대신 목록에서 계산해 낙관적 반영·되돌리기가 같다. 목록이 잘려 있으면(서버 한도 초과) 서버 값을 기다린다 */
@@ -334,7 +359,8 @@ export function syncDailyCompletionWithList(queryClient: QueryClient, { date }: 
   if (list == null || list.hasNext) {
     return;
   }
-  queryClient.setQueriesData<DailyCompletionsResult>(
+  patchQueriesData<DailyCompletionsResult>(
+    queryClient,
     completionsFilter({ startDate: date, endDate: date }),
     (old) => old && DailyCompletionPolicy.withTodoDailyCompletion(old, date, list.todos),
   );
@@ -425,7 +451,10 @@ function searchesShowingTodoFilter(todoId: number) {
   };
 }
 
-function listsShowingTodoFilter(queryKey: QueryKey, todoId: number): InvalidateQueryFilters {
+function listsShowingTodoFilter(
+  queryKey: QueryKey,
+  todoId: number,
+): InvalidateQueryFilters & { queryKey: QueryKey } {
   return { queryKey, predicate: (query) => showsTodo(query, todoId) };
 }
 
@@ -453,44 +482,91 @@ function writesTodo(variables: unknown, todoId: number) {
 // QueryClient 수명을 따르는 모듈 전역 예외다(structure.md 모듈 전역 목록)
 const todoWriteSequences = new WeakMap<QueryClient, number>();
 
-export interface TodoWriteTicket {
-  sequence: number;
-  startedWithOthers: boolean;
-  /** 이 쓰기가 멈춰 새 값을 못 받은 조회 */
-  interruptedKeys: readonly QueryKey[];
-}
-
-interface CompletionTarget {
-  todoId: number;
-  subTodoId?: number;
-}
-
-interface CompletionChange extends CompletionTarget {
+interface CompletionLocation extends CompletionTarget {
   date: DateKey;
+}
+
+interface CompletionChange extends CompletionLocation {
   completed: boolean;
 }
 
-export interface CompletionWrite {
-  span: TodoDateSpan;
-  ticket: TodoWriteTicket;
-  wasCompleted: boolean | null;
+function findCompletion(todo: Todo, subTodoId?: number): boolean | null {
+  return subTodoId == null
+    ? todo.completed
+    : (TodoPolicy.findSubTodo(todo, subTodoId)?.completed ?? null);
 }
 
 function applyCompletion(
   queryClient: QueryClient,
-  { todoId, subTodoId, date, completed }: CompletionChange,
+  { todoId, subTodoId, date }: CompletionLocation,
+  values: boolean | ReadonlyMap<string, boolean>,
 ) {
-  if (subTodoId == null) {
-    updateCachedTodo(queryClient, { date, todoId }, (todo) =>
-      TodoPolicy.withCompleted(todo, completed),
-    );
-    syncDailyCompletionWithList(queryClient, { date });
-    return;
-  }
+  // 같은 할 일도 날짜 목록·상세·검색 결과의 각 쪽을 받은 시점이 다르다.
+  const previous = new Map<string, boolean>();
+  const change = (todo: Todo | null | undefined, queryKey: QueryKey, cursor?: number) => {
+    if (todo == null || todo.id !== todoId) {
+      return null;
+    }
+    const key = hashKey([queryKey, cursor]);
+    const completed = typeof values === 'boolean' ? values : values.get(key);
+    const current = findCompletion(todo, subTodoId);
+    if (completed == null || current == null) {
+      return null;
+    }
+    // 같은 값을 다시 눌러도 앞 요청이 실패하면 이 요청이 원래 값의 복구를 맡는다.
+    if (typeof values === 'boolean') {
+      previous.set(key, current);
+    }
+    if (current === completed) {
+      return null;
+    }
+    return subTodoId == null
+      ? TodoPolicy.withCompleted(todo, completed)
+      : TodoPolicy.withSubTodoCompleted(todo, subTodoId, completed);
+  };
 
-  updateCachedTodo(queryClient, { date, todoId }, (todo) =>
-    TodoPolicy.withSubTodoCompleted(todo, subTodoId, completed),
-  );
+  notifyManager.batch(() => {
+    const listKey = TODO_QUERY_KEYS.listByDate({ date });
+    const list = queryClient.getQueryData(listKey);
+    const updatedRow = change(list && TodoListPolicy.findTodo(list, todoId), listKey);
+    if (updatedRow != null) {
+      patchQueryData<TodoListResult>(
+        queryClient,
+        listKey,
+        (old) => old && TodoListPolicy.withTodoUpdated(old, todoId, () => updatedRow),
+      );
+      if (subTodoId == null) {
+        syncDailyCompletionWithList(queryClient, { date });
+      }
+    }
+
+    const detailKey = TODO_QUERY_KEYS.detail({ todoId });
+    const updatedDetail = change(queryClient.getQueryData(detailKey)?.todo, detailKey);
+    if (updatedDetail != null) {
+      patchQueryData<TodoDetails>(
+        queryClient,
+        detailKey,
+        (old) => old && TodoDetailsPolicy.withTodo(old, updatedDetail),
+      );
+    }
+
+    const searches = queryClient.getQueriesData<TodoSearchData>({
+      queryKey: TODO_QUERY_KEYS.searches(),
+    });
+    for (const [queryKey, data] of searches) {
+      if (data == null) {
+        continue;
+      }
+      const next = mapInfiniteItems(
+        data,
+        (todo: Todo, pageIndex) => change(todo, queryKey, data.pageParams[pageIndex]) ?? todo,
+      );
+      if (next !== data) {
+        patchQueryData<TodoSearchData>(queryClient, queryKey, next);
+      }
+    }
+  });
+  return previous;
 }
 
 export async function beginCompletionWrite(
@@ -503,34 +579,52 @@ export async function beginCompletionWrite(
     todoId,
     isCompletionAffected: subTodoId == null,
   });
-  const todo = findCachedTodo(queryClient, { date, todoId });
-  if (todo == null) {
-    return { ticket, span: createTodoDateSpan(date, null), wasCompleted: null };
-  }
+  const span = getCachedTodoDateSpan(queryClient, { date, todoId });
+  const previous = applyCompletion(queryClient, change, change.completed);
+  return new CompletionWrite(ticket, span, previous);
+}
 
-  const wasCompleted =
-    subTodoId == null
-      ? todo.completed
-      : (TodoPolicy.findSubTodo(todo, subTodoId)?.completed ?? null);
-  if (wasCompleted != null && wasCompleted !== change.completed) {
-    applyCompletion(queryClient, change);
+export async function confirmCompletionWrite(
+  queryClient: QueryClient,
+  target: CompletionLocation,
+  result: { write: CompletionWrite; saved: Todo },
+) {
+  const { write, saved } = result;
+  const completed = findCompletion(saved, target.subTodoId);
+  const changes = write.finish(pendingCompletions(queryClient, target), completed);
+  if (completed == null) {
+    return;
   }
-  return { ticket, span: TodoPolicy.getDateSpan(todo), wasCompleted };
+  if (overlapsOtherWrites(queryClient, write.ticket)) {
+    if (changes.size > 0) {
+      applyCompletion(queryClient, target, changes);
+    }
+  } else {
+    applyCompletion(queryClient, target, completed);
+  }
+  if (target.subTodoId != null || !completed) {
+    return;
+  }
+  if (hasNewerCompletionWrite(queryClient, { ...target, ticket: write.ticket })) {
+    // 후속 체크가 실패해도 이번 완료를 놓치지 않도록 마지막 저장 뒤에 다시 읽는다.
+    await markQueriesForRefetch(queryClient, { queryKey: TODO_QUERY_KEYS.overview() });
+    return;
+  }
+  setTodoOverviewInCache(queryClient, (overview) => TodoOverviewPolicy.withTodoCompleted(overview));
 }
 
 export function rollbackCompletionWrite(
   queryClient: QueryClient,
   change: CompletionChange,
-  before: CompletionWrite | undefined,
+  write: CompletionWrite | undefined,
 ) {
-  if (before?.wasCompleted == null || before.wasCompleted === change.completed) {
+  if (write == null) {
     return;
   }
-  const { todoId, subTodoId } = change;
-  if (hasNewerCompletionWrite(queryClient, { todoId, subTodoId, ticket: before.ticket })) {
-    return;
+  const changes = write.finish(pendingCompletions(queryClient, change), null);
+  if (changes.size > 0) {
+    applyCompletion(queryClient, change, changes);
   }
-  applyCompletion(queryClient, { ...change, completed: before.wasCompleted });
 }
 
 // 먼저 성공한 후속 변경은 진행 중인 개수에 잡히지 않아 순서도 확인한다.
@@ -541,18 +635,13 @@ export function hasNewerCompletionWrite(
   if (todoWriteSequences.get(queryClient) === ticket.sequence) {
     return false;
   }
-  const mutationKey =
-    subTodoId == null
-      ? TODO_MUTATION_KEYS.completionWrites()
-      : TODO_MUTATION_KEYS.subTodoCompletionWrites();
-  const target = subTodoId == null ? { todoId } : { todoId, subTodoId };
-
+  const filter = completionFilter({ todoId, subTodoId });
   const newerWrite = queryClient.getMutationCache().find({
-    mutationKey,
-    predicate: ({ state }) =>
-      state.status !== 'error' &&
-      isMatching(target, state.variables) &&
-      isMatching({ ticket: { sequence: P.number.gt(ticket.sequence) } }, state.context),
+    ...filter,
+    predicate: (mutation) =>
+      mutation.state.status !== 'error' &&
+      filter.predicate?.(mutation) === true &&
+      isMatching({ ticket: { sequence: P.number.gt(ticket.sequence) } }, mutation.state.context),
   });
   return newerWrite != null;
 }
@@ -583,7 +672,9 @@ export async function beginTodoWrite(
     ...(todoId == null
       ? []
       : [getTodoDetailsFilter({ todoId }), searchesShowingTodoFilter(todoId)]),
-    ...(isCompletionAffected ? [completionsFilter({ startDate: date, endDate: date })] : []),
+    ...(isCompletionAffected
+      ? [completionsFilter({ startDate: date, endDate: date }), ...getTodoOverviewFilters()]
+      : []),
   ];
   const interruptedKeys = await Promise.all(
     filters.map((filter) => interruptQueries(queryClient, filter)),
@@ -592,26 +683,14 @@ export async function beginTodoWrite(
   return { sequence, startedWithOthers, interruptedKeys: interruptedKeys.flat() };
 }
 
-/** 겹친 쓰기의 재조회가 뒤 낙관적 값을 덮지 않게 쓰기마다 낡음만 표시하고 마지막 쓰기만 다시 받는다 */
 async function settleTodoQueries(
   queryClient: QueryClient,
   filters: readonly InvalidateQueryFilters[],
-  { isOutsideWrites = false }: { isOutsideWrites?: boolean } = {},
 ) {
-  // 콜백 안에서 먼저 센다. 무효 표시를 기다리는 사이 이 쓰기가 끝나 빠지면 남은 쓰기를 마지막으로 잘못 본다
-  const isLastWrite = isOutsideWrites
-    ? queryClient.isMutating({ mutationKey: TODO_MUTATION_KEYS.listWrites() }) === 0
-    : isLastMutation(queryClient, TODO_MUTATION_KEYS.listWrites());
-  await Promise.all(
-    filters.map((filter) => queryClient.invalidateQueries({ ...filter, refetchType: 'none' })),
-  );
-  if (!isLastWrite) {
-    return;
-  }
-  await queryClient.refetchQueries({
+  await Promise.all(filters.map((filter) => markQueriesForRefetch(queryClient, filter)));
+  return refetchAfterMutations(queryClient, {
+    mutationKeys: [TODO_MUTATION_KEYS.listWrites()],
     queryKey: TODO_QUERY_KEYS.all,
-    type: 'active',
-    predicate: (query) => query.state.isInvalidated,
   });
 }
 
@@ -764,7 +843,7 @@ export function settleTodoSeriesWrite(queryClient: QueryClient) {
 /** 바뀐 날짜를 몰라 넓게 맞추고, 진행 중인 체크가 있으면 낡음만 표시해 그 낙관적 값을 덮지 않는다 */
 export function settleTodoBatchWrite(queryClient: QueryClient) {
   return Promise.all([
-    settleTodoQueries(queryClient, ALL_MY_TODO_FILTERS, { isOutsideWrites: true }),
+    settleTodoQueries(queryClient, ALL_MY_TODO_FILTERS),
     invalidateTodoCategories(queryClient),
     invalidateTodoDependentQueries(queryClient),
   ]);
@@ -793,17 +872,13 @@ export function settleTodoDeletions(queryClient: QueryClient, deletions: readonl
   }
   const spans = todoDeletions.map(({ todo }) => TodoPolicy.getDateSpan(todo));
   return Promise.all([
-    settleTodoQueries(
-      queryClient,
-      [
-        // 마지막 할 일을 지웠는지, 검색 다음 쪽에 무엇이 오는지는 서버만 안다
-        ...getTodoOverviewFilters(),
-        ...getTodoSearchFilters(),
-        ...spans.map(widgetSummariesFilter),
-        ...spans.filter((span) => !isCompletionCountable(queryClient, span)).map(completionsFilter),
-      ],
-      { isOutsideWrites: true },
-    ),
+    settleTodoQueries(queryClient, [
+      // 마지막 할 일을 지웠는지, 검색 다음 쪽에 무엇이 오는지는 서버만 안다
+      ...getTodoOverviewFilters(),
+      ...getTodoSearchFilters(),
+      ...spans.map(widgetSummariesFilter),
+      ...spans.filter((span) => !isCompletionCountable(queryClient, span)).map(completionsFilter),
+    ]),
     invalidateTodoDependentQueries(queryClient),
   ]);
 }
@@ -833,15 +908,11 @@ export async function invalidateTodoSummaries(
   queryClient: QueryClient,
   { todoId }: { todoId: number },
 ): Promise<void> {
-  await settleTodoQueries(
-    queryClient,
-    [
-      getTodoDetailsFilter({ todoId }),
-      listsShowingTodoFilter(TODO_QUERY_KEYS.lists(), todoId),
-      listsShowingTodoFilter(TODO_QUERY_KEYS.friendLists(), todoId),
-    ],
-    { isOutsideWrites: true },
-  );
+  await settleTodoQueries(queryClient, [
+    getTodoDetailsFilter({ todoId }),
+    listsShowingTodoFilter(TODO_QUERY_KEYS.lists(), todoId),
+    listsShowingTodoFilter(TODO_QUERY_KEYS.friendLists(), todoId),
+  ]);
 }
 
 /** 콕은 할 일마다 하나라 그 할 일을 보여 주는 상세와 친구 목록 모두에서 상태를 함께 바꾸고, 바꾸기 전 상태를 돌려준다 */
@@ -926,5 +997,5 @@ export function refreshDailyCompletions(queryClient: QueryClient) {
 
 /** 카테고리 이름·색을 함께 보여 주는 할 일 행·달력 점·상세·검색 결과를 다시 불러온다 */
 export function invalidateCategorizedTodos(queryClient: QueryClient) {
-  return settleTodoQueries(queryClient, ALL_MY_TODO_FILTERS, { isOutsideWrites: true });
+  return settleTodoQueries(queryClient, ALL_MY_TODO_FILTERS);
 }

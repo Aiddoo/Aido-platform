@@ -17,6 +17,7 @@ import {
 } from '@src/shared/hooks/use-reorderable-list';
 import { useTranslation } from '@src/shared/i18n';
 import {
+  ArrowRightIcon,
   Box,
   HeightReveal,
   HStack,
@@ -32,12 +33,23 @@ import { useMutation } from '@tanstack/react-query';
 import { partition, range, take } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { PressableFeedback, Skeleton } from 'heroui-native';
-import { useDeferredValue, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
+import {
+  type ReactNode,
+  useDeferredValue,
+  useEffect,
+  useEffectEvent,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import Animated, { FadeIn, LayoutAnimationConfig } from 'react-native-reanimated';
 import { NestedReorderableList, useReorderableDrag } from 'react-native-reorderable-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { TODO_FIRST_LINE_HEIGHT_PT, TODO_STAMP_SIZE_PT } from '../constants/todo-row.constants';
+import {
+  TODO_FIRST_LINE_HEIGHT_PT,
+  TODO_STAMP_GAP_PT,
+  TODO_STAMP_SIZE_PT,
+} from '../constants/todo-row.constants';
 import type { TodoCategoryGroup } from '../domains/todo-list.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { useReorderTodoMutationOptions } from '../queries/todo.mutations';
@@ -51,7 +63,6 @@ import {
   VISIBLE_ROWS_STEP,
 } from '../utils/todo-group.view-model';
 import { MyTodoRow, type MyTodoRowProps } from './my-todo-row';
-import { TodoFoldRow } from './todo-fold-row';
 import { TodoRow } from './todo-row';
 import { TodoStamp } from './todo-stamp';
 
@@ -324,7 +335,6 @@ const SETTLED_ENTERING = {
 } as const satisfies Record<EffectLevel, FadeIn | undefined>;
 
 interface FinishedTodosProps extends Pick<MyTodoRowProps, 'date' | 'onExpandedChange'> {
-  /** 한 카테고리의 끝낸 할 일 */
   todos: Todo[];
   expandedById: Readonly<Record<number, boolean>>;
 }
@@ -404,11 +414,49 @@ function FinishedTodoRow({
   );
 }
 
+const CHEVRON_SIZE = 18;
+
+interface TodoFoldRowProps {
+  left?: ReactNode;
+  label: string;
+  isExpanded?: boolean;
+  onPress: () => void;
+}
+
+function TodoFoldRow({ left, label, isExpanded, onPress }: TodoFoldRowProps) {
+  const fontScaledSize = useFontScaledSize();
+  const chevronSize = fontScaledSize(CHEVRON_SIZE);
+
+  return (
+    <PressableFeedback
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: isExpanded }}
+    >
+      <HStack
+        gap={TODO_STAMP_GAP_PT}
+        align="center"
+        style={{ minHeight: TODO_FIRST_LINE_HEIGHT_PT.md }}
+      >
+        {left ?? (
+          <Box
+            className={cn('items-center', isExpanded === true ? '-rotate-90' : 'rotate-90')}
+            style={{ width: TODO_STAMP_SIZE_PT.md }}
+          >
+            <ArrowRightIcon width={chevronSize} height={chevronSize} colorClassName="text-muted" />
+          </Box>
+        )}
+        <Text size="b3" weight="semibold" color="muted" className="shrink tabular-nums">
+          {label}
+        </Text>
+      </HStack>
+    </PressableFeedback>
+  );
+}
+
 const PILED_STAMP_COUNT = 3;
-/** 겹친 도장이 옆으로 드러나는 폭 */
 const PILED_STAMP_PEEK_PT = 6;
 
-/** 끝낸 도장 셋이 겹친 그림. 맨 위 하나만 체크를 보인다 */
 function StampPile({ color }: { color: string }) {
   const sizePt = TODO_STAMP_SIZE_PT.md;
 
@@ -450,7 +498,6 @@ function useVisibleTodos(todos: Todo[]) {
   return {
     visibleTodos,
     hiddenTodoCount: todos.length - visibleTodos.length,
-    /** 이 줄들 가운데 밝힌 할 일이 있었는지 */
     hasRevealedTodo: 0 < revealedRowCount,
     /** "더 보기"로 새로 보인 첫 할 일. 스크린리더가 버튼 대신 이 줄부터 이어 읽는다 */
     firstShownTodoId,

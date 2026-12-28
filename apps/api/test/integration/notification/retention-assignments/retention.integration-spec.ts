@@ -2,14 +2,13 @@ import { eq } from "drizzle-orm";
 
 import { ProcessRetentionStagesUseCase } from "#api/modules/notification/retention-assignments/application/use-cases/process-retention-stages.use-case";
 import { isRetentionStageDue } from "#api/modules/notification/retention-assignments/domain/retention-stage.domain-service";
-import { CachedRetentionTimezoneReader } from "#api/modules/notification/retention-assignments/infrastructure/adapters/cached-retention-timezone.reader";
-import {
-  RETENTION_CACHE_TTL_MS,
-  RetentionCacheKey,
-} from "#api/modules/notification/retention-assignments/infrastructure/cache/retention-cache.keyspace";
 import { DrizzleRetentionAssignmentRepository } from "#api/modules/notification/retention-assignments/infrastructure/persistence/drizzle-retention-assignment.repository";
-import { DrizzleRetentionTimezoneReader } from "#api/modules/notification/retention-assignments/infrastructure/persistence/drizzle-retention-timezone.reader";
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
+import {
+  DATABASE_CACHE_TTL_MS,
+  DatabaseCacheKey,
+} from "#api/platform/cache/keyspace/database.keyspace";
+import { PostgresTimezoneReader } from "#api/platform/database/postgres-timezone.reader";
 import {
   retentionExperimentStage,
   todo,
@@ -47,8 +46,8 @@ describe("신규 사용자 리텐션 V2 통합 테스트 (실제 DB)", () => {
     unitOfWork = uow;
     repository = new DrizzleRetentionAssignmentRepository(
       transactionHost,
-      new CachedRetentionTimezoneReader(
-        new DrizzleRetentionTimezoneReader(transactionHost),
+      new PostgresTimezoneReader(
+        transactionHost,
         new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 10 }),
       ),
     );
@@ -257,19 +256,46 @@ describe("신규 사용자 리텐션 V2 통합 테스트 (실제 DB)", () => {
     ).toBe(true);
   });
 
+  it("CET 사용자의 여름 알림은 현지 10시 30분에 열리고 저장한 시간대 이름을 유지한다", async () => {
+    // Given
+    const userId = await createUser("cets2026@example.com", { timezone: "CET" });
+    await enrollRetentionAssignment(repository, {
+      userId,
+      variant: "TREATMENT",
+      startedAt: Temporal.Instant.from("2026-07-12T12:00:00Z"),
+    });
+    const dayOne = async (time: string) => {
+      const candidates = await repository.listDueStages({
+        dueAt: Temporal.Instant.from(time),
+        limit: 200,
+      });
+      return candidates.find(
+        (candidate) => candidate.userId === userId && candidate.stage === "D1",
+      );
+    };
+
+    // When
+    const before = await dayOne("2026-07-13T08:29:59Z");
+    const due = await dayOne("2026-07-13T08:30:00Z");
+
+    // Then
+    expect(before).toBeUndefined();
+    expect(due).toMatchObject({ timezone: "CET" });
+  });
+
   it("앱은 받지만 PG 시간대 목록에 없는 이름은 UTC로 조회해 묶음이 실패하지 않는다", async () => {
     // Given
     // PG 목록 캐시에 Asia/Seoul이 없는 상황(DB tzdata가 앱보다 오래됨)을 만든다
     const cache = new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 10 });
     await cache.set(
-      RetentionCacheKey.postgresTimezoneNames(),
+      DatabaseCacheKey.timezoneNames(),
       ["UTC", "US/Eastern"],
-      RETENTION_CACHE_TTL_MS.POSTGRES_TIMEZONE_NAMES,
+      DATABASE_CACHE_TTL_MS.TIMEZONE_NAMES,
     );
     const { transactionHost } = createDatabaseTransactionFixture(db);
     const staleTzdataRepository = new DrizzleRetentionAssignmentRepository(
       transactionHost,
-      new CachedRetentionTimezoneReader(new DrizzleRetentionTimezoneReader(transactionHost), cache),
+      new PostgresTimezoneReader(transactionHost, cache),
     );
     const userId = await createUser("seoultz1@example.com", { timezone: "Asia/Seoul" });
     await enrollRetentionAssignment(staleTzdataRepository, {

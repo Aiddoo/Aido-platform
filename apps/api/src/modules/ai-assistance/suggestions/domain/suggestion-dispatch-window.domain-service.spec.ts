@@ -16,7 +16,7 @@ describe("resolveSuggestionTimezone", () => {
     { stored: "UTC", expected: "Asia/Seoul" },
     { stored: "Mars/Olympus", expected: "Asia/Seoul" },
     { stored: "America/New_York", expected: "America/New_York" },
-  ])("저장값 $stored의 발송 창은 $expected로 정한다", ({ stored, expected }) => {
+  ])("저장값 [$stored]의 발송 창은 [$expected]로 정한다", ({ stored, expected }) => {
     // When
     const timezone = resolveSuggestionTimezone(stored);
 

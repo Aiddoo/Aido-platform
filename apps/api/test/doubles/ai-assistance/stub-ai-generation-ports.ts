@@ -66,23 +66,21 @@ export class StubAiTodoStatsReader extends TodoStatsReaderPort {
   readonly calls: AggregateParams[] = [];
   readonly activityChecks: ActivityPeriod[] = [];
   inputs: AggregationInputs = {
-    dailyTotalGroups: [],
-    dailyCompletedGroups: [],
-    prevTotalCount: 0,
-    prevCompletedCount: 0,
-    catTotalGroups: [],
-    catCompletedGroups: [],
+    dailyCounts: [],
+    previousTotal: 0,
+    previousCompleted: 0,
+    categoryCounts: [],
     categories: [],
-    completedTodos: [],
+    completionHours: [],
   };
   async fetchAggregationInputs(params: AggregateParams) {
     this.calls.push(structuredClone(params));
-    return structuredClone(this.inputs);
+    return this.inputs;
   }
 
   async hasActivity(period: ActivityPeriod) {
     this.activityChecks.push(structuredClone(period));
-    return this.inputs.dailyTotalGroups.length > 0;
+    return this.inputs.dailyCounts.length > 0;
   }
 }
 

@@ -314,7 +314,7 @@ describe("Planning 카테고리 상태·조회·트랜잭션 (실제 PostgreSQL)
   it.each([
     { why: "한국어로 가입하면 한국어", locale: "ko", names: ["중요한 일", "할 일"] },
     { why: "영어로 가입하면 영어", locale: "en", names: ["Important", "To-do"] },
-  ] as const)("기본 카테고리 이름은 $why로 만든다", async ({ locale, names }) => {
+  ] as const)("기본 카테고리 이름은 [$why]로 만든다", async ({ locale, names }) => {
     // Given
     const unitOfWork = context.module.get(UnitOfWorkPort);
     const provisioner = context.module.get<TodoCategoryProvisionerPort>(

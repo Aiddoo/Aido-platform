@@ -277,7 +277,7 @@ export class DrizzleTodoRepository implements TodoRepositoryPort {
       return new Map();
     }
     const todoCounts = this.#db
-      .select({ categoryId: todo.categoryId, usage: count() })
+      .select({ categoryId: todo.categoryId, usage: count().as("usage") })
       .from(todo)
       .where(
         and(
@@ -289,7 +289,7 @@ export class DrizzleTodoRepository implements TodoRepositoryPort {
       )
       .groupBy(todo.categoryId);
     const seriesCounts = this.#db
-      .select({ categoryId: todoSeries.categoryId, usage: count() })
+      .select({ categoryId: todoSeries.categoryId, usage: count().as("usage") })
       .from(todoSeries)
       .where(
         and(

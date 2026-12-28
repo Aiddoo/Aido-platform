@@ -48,18 +48,31 @@ describe('toTodayWidgetProps', () => {
   });
 
   it.each([
-    { totalTodos: 99, count: '99', label: '99개 남았어요' },
-    { totalTodos: 100, count: '99+', label: '99+개 남았어요' },
-  ])('남은 것이 $totalTodos개면 $count로 적는다', ({ totalTodos, count, label }) => {
-    // Given
-    const day = createWidgetDay({ totalTodos, completedTodos: 0 });
+    { totalTodos: 99, completedTodos: 0, count: '99', label: '99개 남았어요' },
+    { totalTodos: 100, completedTodos: 0, count: '99+', label: '99+개 남았어요' },
+    { totalTodos: 150, completedTodos: 51, count: '99', label: '99개 남았어요' },
+    { totalTodos: 150, completedTodos: 50, count: '99+', label: '99+개 남았어요' },
+  ])(
+    '$totalTodos개 중 $completedTodos개를 끝내면 남은 수만 $count로 적는다',
+    ({ totalTodos, completedTodos, count, label }) => {
+      // Given
+      const day = createWidgetDay({ totalTodos, completedTodos });
 
-    // When
-    const { remaining } = toTodayWidgetProps(day, 'data', 'aido');
+      // When
+      const props = toTodayWidgetProps(day, 'data', 'aido');
 
-    // Then
-    expect(remaining).toEqual({ lead: '', count, tail: '개 남았어요', label, short: '남음' });
-  });
+      // Then
+      expect(props.remaining).toEqual({
+        lead: '',
+        count,
+        tail: '개 남았어요',
+        label,
+        short: '남음',
+      });
+      expect(props.totalCount).toBe(totalTodos);
+      expect(props.completedCount).toBe(completedTodos);
+    },
+  );
 
   it('할 일이 남은 날에는 안내를 두지 않는다', () => {
     // When

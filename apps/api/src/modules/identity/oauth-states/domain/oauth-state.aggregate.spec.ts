@@ -104,7 +104,7 @@ describe("OAuthState", () => {
   it.each<{ description: string; progress: OAuthStateProgress; expiresInMs: number }>([
     { description: "콜백 전", progress: { kind: "pending" }, expiresInMs: 1 },
     { description: "만료 시각과 같은 순간", progress: LOGIN_READY, expiresInMs: 0 },
-  ])("$description에는 교환하지 않는다", ({ progress, expiresInMs }) => {
+  ])("[$description]에는 교환하지 않는다", ({ progress, expiresInMs }) => {
     // Given
     const state = createOAuthStateFixture({
       progress,

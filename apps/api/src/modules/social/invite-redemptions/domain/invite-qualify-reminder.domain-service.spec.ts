@@ -80,7 +80,7 @@ describe("invite-qualify-reminder — 알림 후보 기준", () => {
     { count: 0, expected: false },
     { count: 1, expected: true },
     { count: 2, expected: false },
-  ])("활동일 $count일이면 하루만 남았는지는 $expected다", ({ count, expected }) => {
+  ])("활동일 [$count]일이면 하루만 남았는지는 [$expected]다", ({ count, expected }) => {
     // When
     const result = hasOneActiveDayLeft(count);
 

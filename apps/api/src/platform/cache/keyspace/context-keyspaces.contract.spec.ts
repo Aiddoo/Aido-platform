@@ -23,10 +23,6 @@ import {
   REMINDER_CACHE_TTL_MS,
 } from "#api/modules/notification/reminders/infrastructure/cache/reminder-cache.keyspace";
 import {
-  RETENTION_CACHE_TTL_MS,
-  RetentionCacheKey,
-} from "#api/modules/notification/retention-assignments/infrastructure/cache/retention-cache.keyspace";
-import {
   TodoCategoryCacheKey,
   TODO_CATEGORY_CACHE_TTL_MS,
 } from "#api/modules/planning/todo-categories/infrastructure/cache/todo-category-cache.keyspace";
@@ -38,10 +34,7 @@ import {
   CHEER_COUNT_CACHE_TTL_MS,
   CheerCountCacheKey,
 } from "#api/modules/social/cheers/infrastructure/cache/cheer-count-cache.keyspace";
-import {
-  FriendshipCacheKey,
-  FRIENDSHIP_CACHE_TTL_MS,
-} from "#api/modules/social/friendships/infrastructure/cache/friendship-cache.keyspace";
+import { FriendshipCacheKey } from "#api/modules/social/friendships/infrastructure/cache/friendship-cache.keyspace";
 import {
   NUDGE_COUNT_CACHE_TTL_MS,
   NudgeCountCacheKey,
@@ -50,6 +43,10 @@ import {
   WEATHER_CACHE_TTL_MS,
   WeatherCacheKey,
 } from "#api/modules/weather/weather-reports/infrastructure/cache/weather-forecast.keyspace";
+import {
+  DATABASE_CACHE_TTL_MS,
+  DatabaseCacheKey,
+} from "#api/platform/cache/keyspace/database.keyspace";
 
 describe("Bounded Context별 cache keyspace 계약", () => {
   it("기존 키와 전환한 날짜별 Weather 키를 명시한다", () => {
@@ -89,7 +86,7 @@ describe("Bounded Context별 cache keyspace 계약", () => {
     const nudgeSentKey = NudgeCountCacheKey.sent("user-1");
     const cheerReceivedKey = CheerCountCacheKey.received("user-1");
     const cheerSentKey = CheerCountCacheKey.sent("user-1");
-    const postgresTimezoneNamesKey = RetentionCacheKey.postgresTimezoneNames();
+    const postgresTimezoneNamesKey = DatabaseCacheKey.timezoneNames();
 
     // Then
     expect(preferenceKey).toBe("aido:v1:user-settings:preference:user-1");
@@ -114,7 +111,7 @@ describe("Bounded Context별 cache keyspace 계약", () => {
     expect(nudgeSentKey).toBe("aido:v1:nudge:sent-count:user-1");
     expect(cheerReceivedKey).toBe("aido:v1:cheer:received-counts:user-1");
     expect(cheerSentKey).toBe("aido:v1:cheer:sent-count:user-1");
-    expect(postgresTimezoneNamesKey).toBe("aido:v1:retention:postgres-timezone-names");
+    expect(postgresTimezoneNamesKey).toBe("aido:v1:database:timezone-names");
   });
 
   it("기존 TTL과 sentinel 값을 그대로 유지한다", () => {
@@ -123,14 +120,13 @@ describe("Bounded Context별 cache keyspace 계약", () => {
       USER_SETTINGS_CACHE_TTL_MS,
       TODO_CATEGORY_CACHE_TTL_MS,
       REMINDER_CACHE_TTL_MS,
-      FRIENDSHIP_CACHE_TTL_MS,
       NOTIFICATION_CACHE_TTL_MS,
       PUSH_TOKEN_CACHE_TTL_MS,
       WEATHER_CACHE_TTL_MS,
       TODO_CACHE_TTL_MS,
       DAILY_COMPLETION_CACHE_TTL_MS,
       NOTIFICATION_DEDUPLICATION_TTL_MS,
-      RETENTION_CACHE_TTL_MS,
+      DATABASE_CACHE_TTL_MS,
       NUDGE_COUNT_CACHE_TTL_MS,
       CHEER_COUNT_CACHE_TTL_MS,
     };
@@ -139,11 +135,6 @@ describe("Bounded Context별 cache keyspace 계약", () => {
     expect(values.USER_SETTINGS_CACHE_TTL_MS).toBe(600_000);
     expect(values.TODO_CATEGORY_CACHE_TTL_MS).toBe(300_000);
     expect(values.REMINDER_CACHE_TTL_MS).toBe(300_000);
-    expect(values.FRIENDSHIP_CACHE_TTL_MS).toEqual({
-      MUTUAL: 60_000,
-      IDS: 300_000,
-      COUNT: 300_000,
-    });
     expect(values.NOTIFICATION_CACHE_TTL_MS.UNREAD_COUNT).toBe(120_000);
     expect(values.WEATHER_CACHE_TTL_MS).toEqual({
       FORECAST: 10_800_000,
@@ -155,7 +146,7 @@ describe("Bounded Context별 cache keyspace 계약", () => {
     expect(values.DAILY_COMPLETION_CACHE_TTL_MS).toBe(600_000);
     expect(values.PUSH_TOKEN_CACHE_TTL_MS.PUSH_TOKENS).toBe(300_000);
     expect(values.NOTIFICATION_DEDUPLICATION_TTL_MS).toBe(90_000_000);
-    expect(values.RETENTION_CACHE_TTL_MS.POSTGRES_TIMEZONE_NAMES).toBe(86_400_000);
+    expect(values.DATABASE_CACHE_TTL_MS.TIMEZONE_NAMES).toBe(86_400_000);
     expect(values.NUDGE_COUNT_CACHE_TTL_MS).toBe(60_000);
     expect(values.CHEER_COUNT_CACHE_TTL_MS).toBe(60_000);
   });
