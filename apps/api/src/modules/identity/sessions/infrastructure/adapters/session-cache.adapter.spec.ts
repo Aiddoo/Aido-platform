@@ -11,6 +11,8 @@ const VALID_SESSION: CachedSession = {
   userId: UserId.reconstitute("user-1"),
   expiresAt: "2026-11-20T00:00:00.000Z",
   revokedAt: null,
+  userStatus: "ACTIVE",
+  userDeletedAt: null,
 };
 const ROTATED_SESSION: CachedSession = { ...VALID_SESSION, expiresAt: "2026-11-27T00:00:00.000Z" };
 
@@ -20,6 +22,26 @@ function setUp() {
 }
 
 describe("SessionCacheAdapter — 폐기·회전과 늦은 저장", () => {
+  it.each([
+    ["잘못된 만료 시각", { expiresAt: "not-a-date" }],
+    ["없는 계정 상태", { userStatus: undefined }],
+    ["알 수 없는 계정 상태", { userStatus: "OTHER" }],
+  ])("캐시의 %s 때문에 세션을 저장소에서 다시 읽는다", async (_reason, fields) => {
+    // Given
+    const { store, cache } = setUp();
+    await store.set(SessionCacheKey.session(SESSION_ID.value), {
+      ...VALID_SESSION,
+      userId: VALID_SESSION.userId.value,
+      ...fields,
+    });
+
+    // When
+    const session = await cache.wrapSession(SESSION_ID, async () => ROTATED_SESSION);
+
+    // Then
+    expect(session).toEqual(ROTATED_SESSION);
+  });
+
   it("DB를 읽는 사이 폐기되면 읽은 '살아 있음' 값을 저장하지 않는다", async () => {
     // Given
     const { store, cache } = setUp();

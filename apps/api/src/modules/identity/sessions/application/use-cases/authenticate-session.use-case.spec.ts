@@ -105,6 +105,22 @@ describe("AuthenticateSessionUseCase — access 토큰의 세션 확인", () => 
     });
   });
 
+  it("토큰의 사용자와 세션의 소유자가 다르면 DB 조회와 캐시 적중 모두 거절한다", async () => {
+    // Given
+    const { useCase, sessionReads } = createUseCase();
+    const mismatched = { ...CLAIMS, sub: "another-user" };
+
+    // When
+    const first = useCase.execute(mismatched);
+
+    // Then
+    await expect(first).rejects.toMatchObject({ errorCode: ErrorCode.AUTH_0101 });
+    await expect(useCase.execute(mismatched)).rejects.toMatchObject({
+      errorCode: ErrorCode.AUTH_0101,
+    });
+    expect(sessionReads).toEqual([AUTH_FIXTURE_SESSION_ID]);
+  });
+
   it("캐시에 있으면 DB를 읽지 않는다(배포 전 Date로 남은 캐시 값도 읽는다)", async () => {
     // Given
     const cache = new MemorySessionCache();
@@ -129,7 +145,7 @@ describe("AuthenticateSessionUseCase — access 토큰의 세션 확인", () => 
     ["캐시의 잠긴 사용자", { userStatus: "LOCKED" }, ErrorCode.USER_0607],
     ["캐시의 정지된 사용자", { userStatus: "SUSPENDED" }, ErrorCode.USER_0605],
     ["캐시의 탈퇴 대기 사용자", { userDeletedAt: "2026-11-01T00:00:00.000Z" }, ErrorCode.USER_0605],
-  ])("%s는 거절한다", async (_case, overrides, errorCode) => {
+  ] as const)("%s는 거절한다", async (_case, overrides, errorCode) => {
     // Given
     const cache = new MemorySessionCache();
     cache.entries.set(AUTH_FIXTURE_SESSION_ID, {
