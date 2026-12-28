@@ -20,7 +20,9 @@ export function Button({
   size = 'lg',
   isDisabled = false,
   isLoading = false,
+  accessibilityLabel,
   accessibilityState,
+  hitSlop,
   className,
   ...props
 }: ButtonProps) {
@@ -32,16 +34,17 @@ export function Button({
 
   return (
     <HeroButton
+      {...props}
       variant={hasDisabledFace ? 'tertiary' : variant}
       size={size}
       feedbackVariant="scale"
       isDisabled={isInactive}
       // TalkBack은 숨긴 글자를 읽지 않아 기다리는 동안 버튼 이름이 사라진다
-      accessibilityLabel={isLoading && isTextOnly ? children : undefined}
+      accessibilityLabel={accessibilityLabel ?? (isLoading && isTextOnly ? children : undefined)}
       accessibilityState={{ ...accessibilityState, disabled: isInactive, busy: isLoading }}
-      hitSlop={size === 'sm' ? getTouchTargetInset(SMALL_BUTTON_HEIGHT_PT) : undefined}
+      aria-busy={isLoading || props['aria-busy']}
+      hitSlop={hitSlop ?? (size === 'sm' ? getTouchTargetInset(SMALL_BUTTON_HEIGHT_PT) : undefined)}
       className={buttonVariants({ variant, size, hasDisabledFace, isLoading, className })}
-      {...props}
     >
       <Box className={buttonContentVariants({ size, isLoading, isTextOnly })}>
         {isTextOnly ? <ButtonLabel>{children}</ButtonLabel> : children}

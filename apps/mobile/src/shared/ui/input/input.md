@@ -23,7 +23,7 @@
 | `value`             | `string`                  | -       | 입력값(필수)                                                          |
 | `onChange`          | `(value: string) => void` | -       | 글자가 바뀌면 부른다(필수)                                            |
 | `label`             | `string`                  | -       | 칸 위의 이름. 읽기 도구도 이 이름으로 읽는다                          |
-| `isDisabled`        | `boolean`                 | `false` | 쓸 수 없는 칸. 투명도 0.5                                             |
+| `isDisabled`        | `boolean`                 | `false` | 편집 불가. `editable`·`readOnly`보다 우선한다                         |
 | `isInvalid`         | `boolean`                 | `false` | 테두리와 이름을 빨강으로 바꾼다                                       |
 | `errorMessage`      | `string`                  | -       | 칸 아래 오류 문장. 나올 때 읽기 도구가 한 번 읽는다                   |
 | `counter`           | `ReactNode`               | -       | 오류 문장 줄의 오른쪽(글자 수)                                        |
