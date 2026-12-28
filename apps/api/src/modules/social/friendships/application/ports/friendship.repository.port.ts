@@ -4,8 +4,14 @@ import type { SortOrderShift } from "#api/shared/domain/services/contiguous-sort
 import type { FriendshipId } from "../../domain/friendship-id.vo.js";
 import type { Friendship } from "../../domain/friendship.aggregate.js";
 
+export interface FriendshipPair {
+  readonly forward: Friendship | null;
+  readonly reverse: Friendship | null;
+}
+
 // 맞팔(mutual)은 두 방향 관계가 모두 ACCEPTED인 상대다. 친구 수·친구 판정은 모두 이 기준이다
 export abstract class FriendshipRepositoryPort {
+  abstract getPair(userId: UserId, targetUserId: UserId): Promise<FriendshipPair>;
   abstract findByFollowerAndFollowing(
     followerId: UserId,
     followingId: UserId,
@@ -28,4 +34,5 @@ export abstract class FriendshipRepositoryPort {
   // 같은 두 사람·방향의 다른 관계가 이미 있으면 FOLLOW_0901로 거절한다
   abstract save(friendship: Friendship): Promise<void>;
   abstract delete(friendship: Friendship): Promise<void>;
+  abstract deleteBetween(userId: UserId, targetUserId: UserId): Promise<number>;
 }

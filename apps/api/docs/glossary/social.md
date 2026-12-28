@@ -17,7 +17,7 @@
 | 용어           | 코드                                                                   | 뜻                                                                                                                                            |
 | -------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | 친구 관계      | `Friendship`(Aggregate), `FriendshipId`, `FriendshipStatus`            | 한 방향 관계(follower → following, 테이블 `Follow`). 상태는 `FOLLOW_STATUSES`(PENDING·ACCEPTED)                                               |
-| 친구(맞팔)     | `MutualFriendReaderPort`, `countMutualFriends`                         | 두 방향이 모두 ACCEPTED인 상대. 친구 수·친구 판정은 모두 이 기준이다. 판정은 60초, 친구 id·수는 5분 캐시이고 `*Current*`는 캐시 없이 읽는다   |
+| 친구(맞팔)     | `MutualFriendReaderPort`, `countMutualFriends`                         | 두 방향이 모두 ACCEPTED인 상대. 친구 수·친구 판정은 모두 이 기준이다. 친구 여부·알림 수신자·한도는 DB에서 읽고 화면의 친구 수만 5분 캐시한다  |
 | 친구 요청      | `SendFriendRequestUseCase`, `SendFriendRequestByTagUseCase`            | 상대에게 PENDING 관계를 만든다. 상대가 먼저 보낸 대기 요청이 있으면 두 방향을 바로 수락한다(`isAutoAccepted`)                                 |
 | 수락·거절      | `AcceptFriendRequestUseCase`, `RejectFriendRequestUseCase`             | 받은 PENDING 요청을 친구로 바꾸거나 지운다. 받은 대기 요청이 없으면 `FOLLOW_0903`                                                             |
 | 친구 끊기      | `RemoveFriendUseCase`                                                  | 친구면 두 방향을, 내가 보낸 요청뿐이면 그 요청을 지운다. 내 관계가 없으면 `FOLLOW_0907`                                                       |

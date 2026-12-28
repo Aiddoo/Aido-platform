@@ -39,7 +39,7 @@ export interface GetNudgeThanksPreviewDependencies {
     | "countThanksRecipients"
   >;
   readonly interactionConfig: NudgeInteractionConfigPort;
-  readonly mutualFriendReader: Pick<MutualFriendReaderPort, "getCurrentMutualFriendIds">;
+  readonly mutualFriendReader: Pick<MutualFriendReaderPort, "getMutualFriendIds">;
 }
 
 interface ThanksPreviewTarget {
@@ -110,7 +110,7 @@ export class GetNudgeThanksPreviewUseCase {
       };
     }
 
-    const friendIds = await mutualFriendReader.getCurrentMutualFriendIds(ownerId);
+    const friendIds = await mutualFriendReader.getMutualFriendIds(ownerId);
     const candidateQuery = {
       ownerId,
       todoId,

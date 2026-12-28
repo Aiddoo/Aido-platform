@@ -75,18 +75,15 @@ describe("RemoveFriendUseCase — 친구 삭제·요청 철회", () => {
   ])("$name 관계를 두 방향 모두 지우고 두 사람의 친구 캐시를 비운다", async ({ friendships }) => {
     // Given
     const { useCase, friendshipRepository, cache } = setup(friendships);
-    cache.mutual.set(`${ME}:${FRIEND}`, true);
     cache.friendCounts.set(ME, 1);
-    cache.friendIds.set(FRIEND, [ME]);
+    cache.friendCounts.set(FRIEND, 1);
 
     // When
     await useCase.execute({ userId: ME, targetUserId: FRIEND });
 
     // Then
     expect(friendshipRepository.size).toBe(0);
-    expect(cache.mutual.size).toBe(0);
     expect(cache.friendCounts.size).toBe(0);
-    expect(cache.friendIds.size).toBe(0);
   });
 
   it("UoW가 끝나기 전에는 친구 캐시를 비우지 않는다", async () => {

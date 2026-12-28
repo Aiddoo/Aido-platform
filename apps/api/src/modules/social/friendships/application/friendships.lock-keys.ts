@@ -12,4 +12,9 @@ export const FriendshipLockKeys = {
     return `${MUTATION_KEY_PREFIX}:friend:pair:${smallerId}:${largerId}`;
   },
   list: (userId: UserId): string => `${MUTATION_KEY_PREFIX}:friend:list:${userId.value}`,
+  relationship: (userId: UserId, targetUserId: UserId): string[] => [
+    FriendshipLockKeys.pair(userId, targetUserId),
+    FriendshipLockKeys.list(userId),
+    FriendshipLockKeys.list(targetUserId),
+  ],
 } as const;

@@ -41,7 +41,7 @@ export interface SendNudgeThanksDependencies {
   >;
   readonly nudgeReader: Pick<NudgeReaderPort, "findInteraction">;
   readonly interactionConfig: NudgeInteractionConfigPort;
-  readonly mutualFriendReader: Pick<MutualFriendReaderPort, "getCurrentMutualFriendIds">;
+  readonly mutualFriendReader: Pick<MutualFriendReaderPort, "getMutualFriendIds">;
   readonly notifier: Pick<NudgeNotifierPort, "recordInteractions">;
   readonly clock: ClockPort;
 }
@@ -91,7 +91,7 @@ export class SendNudgeThanksUseCase {
       ) {
         throw nudgeInteractionNotFound();
       }
-      const friendIds = await mutualFriendReader.getCurrentMutualFriendIds(ownerId);
+      const friendIds = await mutualFriendReader.getMutualFriendIds(ownerId);
       const candidates = await nudgeRepository.listThanksCandidates({
         ownerId,
         todoId,

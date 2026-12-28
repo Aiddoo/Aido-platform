@@ -1,7 +1,6 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, eq, exists, inArray, ne, or, sql, type SQL } from "drizzle-orm";
-import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { and, eq, inArray, or, type SQL } from "drizzle-orm";
 import { keyBy } from "es-toolkit";
 
 import {
@@ -27,6 +26,7 @@ import type {
   FriendUserReadModel,
 } from "../../application/read-models/friend.read-model.js";
 import type { FriendshipId } from "../../domain/friendship-id.vo.js";
+import { isFollowedBack } from "./accepted-friendship.query-fragment.js";
 
 type FriendshipRow = typeof friendshipTable.$inferSelect;
 type FriendshipAnchor = Pick<FriendshipRow, "id" | "createdAt">;
@@ -75,8 +75,9 @@ export class DrizzleFriendReader implements FriendReaderPort {
       where: {
         followerId: userId.value,
         status: "ACCEPTED",
+        followingId: { ne: userId.value },
         AND: [
-          { RAW: (table) => this.#isFollowedBack(table, userId) },
+          { RAW: (table) => isFollowedBack(table, userId) },
           ...(tagSearch == null
             ? []
             : [
@@ -202,13 +203,17 @@ export class DrizzleFriendReader implements FriendReaderPort {
           ),
         ),
       );
+    const outgoingById = keyBy(
+      rows.filter((row) => row.followerId === viewerId.value),
+      (row) => row.followingId,
+    );
+    const incomingById = keyBy(
+      rows.filter((row) => row.followingId === viewerId.value),
+      (row) => row.followerId,
+    );
     return counterpartIds.map((counterpartId) => {
-      const outgoing = rows.find(
-        (row) => row.followerId === viewerId.value && row.followingId === counterpartId,
-      );
-      const incoming = rows.find(
-        (row) => row.followerId === counterpartId && row.followingId === viewerId.value,
-      );
+      const outgoing = outgoingById[counterpartId];
+      const incoming = incomingById[counterpartId];
       return {
         userId: counterpartId,
         isFollowing: outgoing?.status === "ACCEPTED",
@@ -273,24 +278,6 @@ export class DrizzleFriendReader implements FriendReaderPort {
 
   #isBeforeRequest(table: typeof friendshipTable, anchor: FriendshipAnchor): SQL {
     return tupleLessThan([table.createdAt, table.id], [anchor.createdAt, anchor.id]);
-  }
-
-  // 상대도 나를 수락했을 때만 친구다
-  #isFollowedBack(table: { readonly followingId: AnyPgColumn }, userId: UserId): SQL {
-    const reverse = alias(friendshipTable, "reverse");
-    return exists(
-      this.#db
-        .select({ one: sql`1` })
-        .from(reverse)
-        .where(
-          and(
-            eq(reverse.followerId, table.followingId),
-            ne(reverse.followerId, userId.value),
-            eq(reverse.followingId, userId.value),
-            eq(reverse.status, "ACCEPTED"),
-          ),
-        ),
-    );
   }
 
   get #db() {

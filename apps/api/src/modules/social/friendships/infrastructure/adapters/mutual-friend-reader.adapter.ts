@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 
-import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import {
   FriendProfileReaderPort,
@@ -26,20 +26,7 @@ export class MutualFriendReaderAdapter implements MutualFriendReaderPort {
     this.#cache = cache;
   }
 
-  async isMutualFriend(userId: UserId, targetUserId: UserId): Promise<boolean> {
-    const [smallerId, largerId] =
-      userId.value < targetUserId.value ? [userId, targetUserId] : [targetUserId, userId];
-    const cached = await this.#cache.findMutualFriend(smallerId, largerId);
-    if (cached != null) {
-      return cached;
-    }
-
-    const isMutual = await this.isCurrentMutualFriend(userId, targetUserId);
-    await this.#cache.setMutualFriend(smallerId, largerId, isMutual);
-    return isMutual;
-  }
-
-  isCurrentMutualFriend(userId: UserId, targetUserId: UserId): Promise<boolean> {
+  isMutualFriend(userId: UserId, targetUserId: UserId): Promise<boolean> {
     return this.#friendshipRepository.existsMutualFriendship(userId, targetUserId);
   }
 
@@ -52,16 +39,7 @@ export class MutualFriendReaderAdapter implements MutualFriendReaderPort {
     return this.#friendshipRepository.countMutualFriends(userId);
   }
 
-  // 캐시 값은 문자열 목록이다(운영 keyspace 모양)
-  async getMutualFriendIds(userId: UserId): Promise<UserId[]> {
-    const friendIds = await this.#cache.wrapMutualFriendIds(userId, async () => {
-      const currentFriendIds = await this.getCurrentMutualFriendIds(userId);
-      return currentFriendIds.map((friendId) => friendId.value);
-    });
-    return friendIds.map((friendId) => UserId.reconstitute(friendId));
-  }
-
-  getCurrentMutualFriendIds(userId: UserId): Promise<UserId[]> {
+  getMutualFriendIds(userId: UserId): Promise<UserId[]> {
     return this.#friendshipRepository.listMutualFriendIds(userId);
   }
 

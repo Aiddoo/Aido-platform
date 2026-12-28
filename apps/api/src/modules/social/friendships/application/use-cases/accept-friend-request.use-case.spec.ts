@@ -151,6 +151,27 @@ describe("AcceptFriendRequestUseCase — 친구 요청 수락", () => {
     },
   );
 
+  it("내 쪽이 이미 수락된 관계는 상대 요청을 수락해도 순서와 수락 시각을 유지한다", async () => {
+    // Given
+    const existing = createFriendshipFixture({ status: "ACCEPTED", sortOrder: 2 });
+    const { useCase, friendshipRepository } = setup([
+      existing,
+      createFriendshipFixture({ followerId: REQUESTER, followingId: ME }),
+    ]);
+
+    // When
+    const friend = await useCase.execute({ userId: ME, requesterUserId: REQUESTER });
+
+    // Then
+    const pair = await friendshipRepository.getPair(
+      UserId.reconstitute(ME),
+      UserId.reconstitute(REQUESTER),
+    );
+    expect(pair.forward?.toPrimitives()).toEqual(existing.toPrimitives());
+    expect(pair.reverse?.isAccepted()).toBe(true);
+    expect(friend.friendsSince).toEqual(FRIENDSHIP_FIXTURE_NOW);
+  });
+
   it("알림 작업은 수락과 같은 트랜잭션에 넣고 친구 캐시는 커밋 뒤에 비운다", async () => {
     // Given
     const unitOfWork = new GatedUnitOfWork();

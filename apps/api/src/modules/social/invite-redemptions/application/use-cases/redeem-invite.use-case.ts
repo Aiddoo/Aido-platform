@@ -75,7 +75,7 @@ export interface RedeemInviteDependencies {
   readonly rewardGrantRepository: Pick<RewardGrantRepositoryPort, "listByRedemptionId">;
   readonly recordInviteRedemption: Pick<RecordInviteRedemptionUseCase, "execute">;
   readonly userReader: Pick<InviteUserReaderPort, "findInviteeIdentity">;
-  readonly mutualFriendReader: Pick<MutualFriendReaderPort, "isCurrentMutualFriend">;
+  readonly mutualFriendReader: Pick<MutualFriendReaderPort, "isMutualFriend">;
   readonly blockReader: Pick<UserBlockReaderPort, "getRelation">;
   readonly friendshipEstablisher: Pick<FriendshipEstablisherPort, "establish">;
   readonly claimHasher: Pick<ClaimHasherPort, "hash">;
@@ -199,7 +199,7 @@ export class RedeemInviteUseCase {
     const { invite, identity, claims, now } = request;
     const inviteeId = UserId.reconstitute(identity.userId);
     // 친구 수가 많아도 두 사람 쌍만 확인한다
-    const areAlreadyFriends = await this.#dependencies.mutualFriendReader.isCurrentMutualFriend(
+    const areAlreadyFriends = await this.#dependencies.mutualFriendReader.isMutualFriend(
       inviteeId,
       invite.inviterId,
     );

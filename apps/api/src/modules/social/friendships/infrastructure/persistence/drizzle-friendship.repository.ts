@@ -1,7 +1,6 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, eq, exists, gte, lte, max, sql, type SQL } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { and, eq, gte, lte, max, or, sql, type SQL } from "drizzle-orm";
 
 import {
   isUniqueConstraintViolation,
@@ -13,10 +12,22 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import type { SortOrderShift } from "#api/shared/domain/services/contiguous-sort-order";
 
 import { friendRequestAlreadySent } from "../../application/friendships.errors.js";
-import { FriendshipRepositoryPort } from "../../application/ports/friendship.repository.port.js";
+import {
+  type FriendshipPair,
+  FriendshipRepositoryPort,
+} from "../../application/ports/friendship.repository.port.js";
 import type { FriendshipId } from "../../domain/friendship-id.vo.js";
 import type { Friendship } from "../../domain/friendship.aggregate.js";
+import { isFollowedBack } from "./accepted-friendship.query-fragment.js";
 import { toFriendship, toFriendshipRow } from "./friendship-row.mapper.js";
+
+function between(userId: UserId, targetUserId: UserId) {
+  const { followerId, followingId } = friendshipTable;
+  return or(
+    and(eq(followerId, userId.value), eq(followingId, targetUserId.value)),
+    and(eq(followerId, targetUserId.value), eq(followingId, userId.value)),
+  );
+}
 
 @Injectable()
 export class DrizzleFriendshipRepository implements FriendshipRepositoryPort {
@@ -24,6 +35,16 @@ export class DrizzleFriendshipRepository implements FriendshipRepositoryPort {
 
   constructor(transactionHost: TransactionHost<DrizzleTransactionalAdapter>) {
     this.#transactionHost = transactionHost;
+  }
+
+  async getPair(userId: UserId, targetUserId: UserId): Promise<FriendshipPair> {
+    const rows = await this.#db.select().from(friendshipTable).where(between(userId, targetUserId));
+    const forward = rows.find((row) => row.followerId === userId.value);
+    const reverse = rows.find((row) => row.followerId === targetUserId.value);
+    return {
+      forward: forward == null ? null : toFriendship(forward),
+      reverse: reverse == null ? null : toFriendship(reverse),
+    };
   }
 
   async findByFollowerAndFollowing(
@@ -64,15 +85,16 @@ export class DrizzleFriendshipRepository implements FriendshipRepositoryPort {
   }
 
   async existsMutualFriendship(userId: UserId, targetUserId: UserId): Promise<boolean> {
-    const row = await this.#db.query.friendship.findFirst({
-      columns: { id: true },
-      where: {
-        followerId: userId.value,
-        followingId: targetUserId.value,
-        status: "ACCEPTED",
-        following: { following: { followingId: userId.value, status: "ACCEPTED" } },
-      },
-    });
+    const [row] = await this.#db
+      .select({ id: friendshipTable.id })
+      .from(friendshipTable)
+      .where(
+        and(
+          this.#mutualFriendCondition(userId),
+          eq(friendshipTable.followingId, targetUserId.value),
+        ),
+      )
+      .limit(1);
     return row != null;
   }
 
@@ -129,23 +151,19 @@ export class DrizzleFriendshipRepository implements FriendshipRepositoryPort {
     requireRecord(deleted);
   }
 
+  async deleteBetween(userId: UserId, targetUserId: UserId): Promise<number> {
+    const removed = await this.#db
+      .delete(friendshipTable)
+      .where(between(userId, targetUserId))
+      .returning({ id: friendshipTable.id });
+    return removed.length;
+  }
+
   #mutualFriendCondition(userId: UserId): SQL | undefined {
-    const reverse = alias(friendshipTable, "reverse");
     return and(
       eq(friendshipTable.followerId, userId.value),
       eq(friendshipTable.status, "ACCEPTED"),
-      exists(
-        this.#db
-          .select({ one: sql`1` })
-          .from(reverse)
-          .where(
-            and(
-              eq(reverse.followerId, friendshipTable.followingId),
-              eq(reverse.followingId, userId.value),
-              eq(reverse.status, "ACCEPTED"),
-            ),
-          ),
-      ),
+      isFollowedBack(friendshipTable, userId),
     );
   }
 
