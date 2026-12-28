@@ -115,7 +115,7 @@ export const NOTIFICATION_QUERY_KEYS = {
 - **워터폴은 `usePrefetchQuery`로 막는다.** 안쪽 경계가 멈춘 뒤에야 시작될 조회는 경계 바깥 컴포넌트에서 같은 옵션으로 `usePrefetchQuery`를 불러 함께 시작한다(날씨 `ForecastCards`의 할 일 점, `usePrefetchForecastCompletions`). 캐시가 이미 있으면 아무것도 하지 않고 기다리지도 않는다. 이유를 주석 한 줄로 남긴다([Prefetching](https://tanstack.com/query/v5/docs/framework/react/guides/prefetching)).
 - 한도 초기화 시각의 재조회는 로그인한 동안 `EntitlementWatcher` 하나가 맡는다. 같은 키여도 타이머는 구독마다 생긴다. 화면은 `select`로 표시할 값을 고르고, `useEntitlementGate`는 누를 때 캐시를 읽는다. 값이 없거나 초기화 시각이 지났으면 서버가 판단한다.
 - 폴링 간격·`staleTime`·재시도 지연은 `queries/{entity}.queries.ts`(세션은 `services/{name}.session.ts`)의 지역 표다. 모델은 의미 값만 준다. 폴링 쿼리는 `subscribed: isFocused`로 가려진 화면에서 멈추고 다시 보이면 낡은 값을 바로 받는다. 가져오기 진행 폴링은 예외다. 끝났음을 받아야 할 일 목록을 다시 맞추므로 다른 탭에 가려져도 돈다.
-- `maxPages`는 앞뒤 커서(`getPreviousPageParam`)가 있는 목록에만 둔다. 앞 쪽을 버리면 다시 받기가 남은 첫 쪽의 커서부터 시작해 위쪽을 되찾을 길이 없다. 서버 커서가 앞으로만 가는 목록(영속하는 친구 목록 포함)은 두지 않는다. `useQueries`의 `combine`은 배열·plain 객체를 돌려준다(`Map`은 구조 공유가 안 돼 매번 다시 그린다).
+- `maxPages`는 앞뒤 커서(`getPreviousPageParam`)가 있는 목록에만 둔다. 앞 쪽을 버리면 다시 받기가 남은 첫 쪽의 커서부터 시작해 위쪽을 되찾을 길이 없다. 친구처럼 한 방향으로만 읽는 목록에는 두지 않는다. 친구는 디스크에 첫 페이지와 커서만 남기고, 날짜별 할 일과 월별 완료 기록은 저장·복원 시점의 앞뒤 하루와 한 달까지만 남긴다. `useQueries`의 `combine`은 배열·plain 객체를 돌려준다(`Map`은 구조 공유가 안 돼 매번 다시 그린다).
 
 ## 무효화
 

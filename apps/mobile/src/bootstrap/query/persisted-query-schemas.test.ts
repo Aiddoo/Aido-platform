@@ -15,7 +15,10 @@ import { createParentTodo } from '@src/features/planning/todo/__tests__/sub-todo
 import { createDailyCompletionsDto } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import { toDailyCompletionsResult } from '@src/features/planning/todo/apis/todo.mapper';
 import { TODO_QUERY_KEYS } from '@src/features/planning/todo/queries/todo-query-keys';
-import { createFriendsListDto } from '@src/features/social/friend/__tests__/friend.fixtures';
+import {
+  createFriendsListDto,
+  createFriendUser,
+} from '@src/features/social/friend/__tests__/friend.fixtures';
 import { toFriendsPage } from '@src/features/social/friend/apis/friend.mapper';
 import { FRIEND_QUERY_KEYS } from '@src/features/social/friend/queries/friend-query-keys';
 import { createWeatherReport } from '@src/features/weather/__tests__/weather-report.fixtures';
@@ -38,6 +41,7 @@ import { isEqual, uniq } from 'es-toolkit';
 import { PERSISTED_QUERY_SCHEMAS } from './persisted-query-schemas';
 import { QUERY_CACHE_LOG_EVENT } from './query-cache-log-events';
 import {
+  createQueryCacheBuster,
   createQueryCacheStorage,
   createQueryPersistOptions,
   QUERY_CACHE_STORAGE_KEY,
@@ -99,26 +103,56 @@ function createSourceClient(cache: CacheEntry[]) {
   return source;
 }
 
-async function saveThenRestore(cache: CacheEntry[]) {
+function createPersistence() {
   const backing = createMemorySyncStorage();
   const storage = createQueryCacheStorage(backing);
   storage.setOwner('user-1');
   const options = createQueryPersistOptions({
     storage,
-    buster: '5:1.15.0:ko',
+    buster: createQueryCacheBuster({ appVersion: '2.0.1', language: 'ko' }),
     schemas: PERSISTED_QUERY_SCHEMAS,
   });
+  return { backing, storage, options };
+}
+
+async function saveThenRestore(cache: CacheEntry[]) {
+  const { backing, storage, options } = createPersistence();
   const source = createSourceClient(cache);
   await persistQueryClientSave({ queryClient: source, ...options });
-  await jest.runAllTimersAsync();
+  options.flush();
 
   const restored = createTestQueryClient();
   await persistQueryClientRestore({ queryClient: restored, ...options });
-  return { restored, backing, storage, options };
+  return { source, restored, backing, storage, options };
+}
+
+function createFriendPages() {
+  const first = createFriendUser('first');
+  const second = createFriendUser('second');
+  return {
+    pages: [
+      { items: [first], nextCursor: first.followId, totalCount: 2 },
+      { items: [second], nextCursor: null, totalCount: 2 },
+    ],
+    pageParams: [undefined, first.followId],
+  };
+}
+
+function createLegacySnapshot(cache: CacheEntry[]) {
+  const { backing, options } = createPersistence();
+  backing.set(
+    SNAPSHOT_KEY,
+    JSON.stringify({
+      buster: '9:2.0.1:ko',
+      timestamp: Date.now(),
+      clientState: dehydrate(createSourceClient(cache)),
+    }),
+  );
+  return options;
 }
 
 describe('영속 캐시 복원 검증', () => {
-  setupFakeTimersPerTest();
+  setupFakeTimersPerTest({ now: new Date(2026, 10, 7, 12) });
 
   const logger = createAppLoggerStub();
 
@@ -142,6 +176,112 @@ describe('영속 캐시 복원 검증', () => {
       expect(restored.getQueryData(queryKey)).toEqual(data);
     }
     expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('저장을 기다리다 해가 바뀌면 쓰는 날 기준 앞뒤 하루와 앞뒤 한 달만 남긴다', async () => {
+    // Given
+    jest.setSystemTime(new Date(2026, 11, 31, 23, 59, 59));
+    const { storage, options } = createPersistence();
+    const days = ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'];
+    const months = ['2026-11-01', '2026-12-01', '2027-01-01', '2027-02-01', '2027-03-01'];
+    const listKeys = days.map((date) => TODO_QUERY_KEYS.listByDate({ date }));
+    const monthKeys = months.map((month) => TODO_QUERY_KEYS.completionsByMonth({ month }));
+    const monthData = toDailyCompletionsResult(createDailyCompletionsDto());
+    const source = createSourceClient([
+      ...listKeys.map<CacheEntry>((key) => [key, { todos: [], hasNext: false, nextCursor: null }]),
+      ...monthKeys.map<CacheEntry>((key) => [key, monthData]),
+    ]);
+    await persistQueryClientSave({ queryClient: source, ...options });
+
+    // When
+    jest.setSystemTime(new Date(2027, 0, 1, 0, 0, 1));
+    options.flush();
+
+    // Then
+    const snapshot = storage.readSnapshot();
+    const isSaved = (key: QueryKey) => snapshot?.includes(JSON.stringify(key));
+    expect(listKeys.map(isSaved)).toEqual([false, true, true, true, false]);
+    expect(monthKeys.map(isSaved)).toEqual([false, true, true, true, false]);
+    expect(source.getQueryCache().getAll()).toHaveLength(10);
+  });
+
+  it('저장본이 하루 안이어도 자정을 지나 만료된 날짜와 달은 복원하지 않는다', async () => {
+    // Given
+    jest.setSystemTime(new Date(2026, 11, 31, 23, 59));
+    const oldList = TODO_QUERY_KEYS.listByDate({ date: '2026-12-30' });
+    const oldMonth = TODO_QUERY_KEYS.completionsByMonth({ month: '2026-11-01' });
+    const yesterday = TODO_QUERY_KEYS.listByDate({ date: '2026-12-31' });
+    const lastMonth = TODO_QUERY_KEYS.completionsByMonth({ month: '2026-12-01' });
+    const list = { todos: [createParentTodo()], hasNext: false, nextCursor: null };
+    const month = toDailyCompletionsResult(createDailyCompletionsDto());
+    const options = createLegacySnapshot([
+      [oldList, list],
+      [oldMonth, month],
+      [yesterday, list],
+      [lastMonth, month],
+    ]);
+    const restored = createTestQueryClient();
+
+    // When
+    jest.setSystemTime(new Date(2027, 0, 1, 0, 1));
+    await persistQueryClientRestore({ queryClient: restored, ...options });
+
+    // Then
+    expect(restored.getQueryData(oldList)).toBeUndefined();
+    expect(restored.getQueryData(oldMonth)).toBeUndefined();
+    expect(restored.getQueryData(yesterday)).toEqual(list);
+    expect(restored.getQueryData(lastMonth)).toEqual(month);
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('친구는 첫 쪽과 그 커서만 저장하고 실행 중인 목록의 두 쪽은 그대로 둔다', async () => {
+    // Given
+    const key = FRIEND_QUERY_KEYS.friends();
+    const data = createFriendPages();
+
+    // When
+    const { source, storage, restored } = await saveThenRestore([[key, data]]);
+
+    // Then
+    expect(source.getQueryData(key)).toBe(data);
+    expect(data).toEqual(createFriendPages());
+    expect(storage.readSnapshot()).not.toContain('follow-second');
+    expect(storage.readSnapshot()).toContain('"pageParams":[null]');
+    expect(restored.getQueryData(key)).toEqual({ pages: [data.pages[0]], pageParams: [null] });
+  });
+
+  it('여러 쪽을 남긴 옛 저장본에서 뒤쪽이 깨져도 첫 쪽과 다음 커서를 복원한다', async () => {
+    // Given
+    const key = FRIEND_QUERY_KEYS.friends();
+    const { pages, pageParams } = createFriendPages();
+    const options = createLegacySnapshot([[key, { pages: [pages[0], null], pageParams }]]);
+    const restored = createTestQueryClient();
+
+    // When
+    await persistQueryClientRestore({ queryClient: restored, ...options });
+
+    // Then
+    expect(restored.getQueryData(key)).toEqual({ pages: [pages[0]], pageParams: [null] });
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: '첫 쪽이 없는', data: { pages: [], pageParams: [] } },
+    { name: '첫 쪽이 깨진', data: { pages: [null], pageParams: [null] } },
+    { name: '커서가 빠진', data: { pages: createFriendPages().pages, pageParams: [null] } },
+    { name: '첫 커서가 숫자인', data: { pages: createFriendPages().pages, pageParams: [1, 'a'] } },
+  ])('$name 친구 목록은 버리고 내 정보는 복원한다', async ({ data }) => {
+    // Given
+    const key = FRIEND_QUERY_KEYS.friends();
+    const options = createLegacySnapshot(replaceData(createValidCache(), key, data));
+    const restored = createTestQueryClient();
+
+    // When
+    await persistQueryClientRestore({ queryClient: restored, ...options });
+
+    // Then
+    expect(restored.getQueryData(key)).toBeUndefined();
+    expect(restored.getQueryData(ME_KEY)).toBeDefined();
   });
 
   it('깨진 값 하나는 그 조회만 버리고 나머지는 복원한다', async () => {
