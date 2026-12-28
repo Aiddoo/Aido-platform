@@ -10,14 +10,23 @@ import {
 import {
   CLEARED_USER_PROPERTIES,
   INTERNAL_TRAFFIC_EVENT_PARAMETERS,
+  type TelemetryData,
   type UserPropertyMap,
 } from '@src/core/observability/telemetry-keys';
-import type { TelemetryData } from '@src/core/observability/telemetry-keys';
 import type { Analytics, AnalyticsEventParams } from '@src/core/ports/analytics';
 import type { AppLogger } from '@src/core/ports/app-logger';
 import { getErrorMessage } from '@src/shared/errors';
+import { mapValues } from 'es-toolkit';
 
 import { FIREBASE_ANALYTICS_LOG_EVENT } from './firebase-analytics-log-events';
+
+function toFirebaseParams(params?: AnalyticsEventParams) {
+  if (params == null) {
+    return undefined;
+  }
+  // GA4의 이벤트 측정기준에서 boolean이 (not set)으로 집계되는 것을 막는다.
+  return mapValues(params, (value) => (typeof value === 'boolean' ? String(value) : value));
+}
 
 function warn(logger: AppLogger, logEvent: string, error: unknown, extra?: TelemetryData) {
   logger.warn(logEvent, {
@@ -52,7 +61,7 @@ export function createFirebaseAnalytics(logger: AppLogger): Analytics {
       invokeAsync(
         logger,
         FIREBASE_ANALYTICS_LOG_EVENT.TRACK_EVENT_FAILED,
-        () => firebaseAnalytics.logEvent(eventName, params),
+        () => firebaseAnalytics.logEvent(eventName, toFirebaseParams(params)),
         { eventName },
       );
     },
@@ -64,7 +73,7 @@ export function createFirebaseAnalytics(logger: AppLogger): Analytics {
           firebaseAnalytics.logEvent('screen_view', {
             screen_name: screenName,
             screen_class: screenName,
-            ...params,
+            ...toFirebaseParams(params),
           }),
         { screenName },
       );

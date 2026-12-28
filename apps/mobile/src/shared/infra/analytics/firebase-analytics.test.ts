@@ -58,6 +58,20 @@ describe('createFirebaseAnalytics', () => {
     });
   });
 
+  it.each([true, false])('완료 여부 %s를 문자열로 보내고 숫자 0은 보존한다', (completed) => {
+    // Given
+    const analytics = createFirebaseAnalytics(createAppLoggerStub());
+
+    // When
+    analytics.trackEvent('todo_completed', { todo_id: 0, is_completed: completed });
+
+    // Then
+    expect(mockAnalyticsLogEvent).toHaveBeenCalledWith('todo_completed', {
+      todo_id: 0,
+      is_completed: String(completed),
+    });
+  });
+
   it('동기 logEvent 예외를 포트 밖으로 전파하지 않고 맥락과 함께 로깅한다', () => {
     // Given
     const logger = createAppLoggerStub();
