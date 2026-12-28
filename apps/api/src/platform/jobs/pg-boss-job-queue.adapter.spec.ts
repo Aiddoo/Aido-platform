@@ -32,7 +32,8 @@ import {
   type PgBossQueueCounts,
   type PgBossQueueOptions,
 } from "./pg-boss-client.js";
-import { deterministicJobId, PgBossJobQueueAdapter } from "./pg-boss-job-queue.adapter.js";
+import { deterministicJobId } from "./pg-boss-job-options.js";
+import { PgBossJobQueueAdapter } from "./pg-boss-job-queue.adapter.js";
 
 const QUEUE = "document-generation";
 const DEAD_LETTER_QUEUE = "document-generation-dead-letter";

@@ -3,6 +3,7 @@ import type { UpdateQueueOptions } from "pg-boss";
 import type { JobRetryPolicy } from "#api/shared/application/ports/job-queue.port";
 
 import type { PgBossQueueOptions } from "./pg-boss-client.js";
+import { toPgBossRetryOptions } from "./pg-boss-job-options.js";
 
 interface QueueProvisioningClient {
   createQueue(name: string, options?: PgBossQueueOptions): Promise<void>;
@@ -96,12 +97,7 @@ function toPgBossQueueOptions({
   backlogWarningSize,
 }: PgBossQueueSettings): QueueRetentionOptions {
   return {
-    retryLimit: retry.retryLimit,
-    retryDelay: retry.retryDelaySeconds,
-    retryBackoff: retry.retryBackoff,
-    expireInSeconds: retry.expireInSeconds,
-    retentionSeconds: retry.retentionSeconds,
-    deleteAfterSeconds: retry.deleteAfterSeconds,
+    ...toPgBossRetryOptions(retry),
     ...(backlogWarningSize != null && { warningQueueSize: backlogWarningSize }),
   };
 }
