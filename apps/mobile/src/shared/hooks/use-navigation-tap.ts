@@ -1,6 +1,7 @@
 import { throttle } from 'es-toolkit';
 import { NavigationRouteContext } from 'expo-router/react-navigation';
-import { use, useLayoutEffect, useRef, useState } from 'react';
+import { use, useEffect, useState } from 'react';
+import useLatestCallback from 'use-latest-callback';
 
 import { TAP_GUARD_MS } from './use-single-tap';
 
@@ -9,7 +10,7 @@ type Guard = (tap: () => void) => void;
 /** 화면마다 하나인 가드. 화면이 사라지면 함께 사라진다 */
 const guardByScreen = new WeakMap<object, Guard>();
 
-function createGuard(): Guard {
+function createGuard() {
   return throttle((tap: () => void) => tap(), TAP_GUARD_MS, { edges: ['leading'] });
 }
 
@@ -26,14 +27,10 @@ export function useNavigationTap<TapArguments extends unknown[]>(
   const route = use(NavigationRouteContext);
   // 화면 밖(시트·토스트)에서 부르면 함께 쓸 화면이 없어 부른 곳마다 따로 막는다
   const [ownGuard] = useState(createGuard);
-  const onTapRef = useRef(onTap);
+  useEffect(() => ownGuard.cancel, [ownGuard]);
 
-  useLayoutEffect(() => {
-    onTapRef.current = onTap;
-  });
-
-  return (...tapArguments: TapArguments) => {
+  return useLatestCallback((...tapArguments: TapArguments) => {
     const guard = route == null ? ownGuard : getScreenGuard(route);
-    guard(() => onTapRef.current(...tapArguments));
-  };
+    guard(() => onTap(...tapArguments));
+  });
 }

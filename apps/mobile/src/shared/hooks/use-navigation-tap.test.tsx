@@ -22,6 +22,26 @@ function renderTap(onTap: () => void, screenKey: string | null) {
 describe('useNavigationTap', () => {
   setupFakeTimersPerTest();
 
+  it('다시 그리기 전에 저장한 함수도 같은 인자를 최신 핸들러에 전달한다', async () => {
+    // Given
+    const previous = jest.fn();
+    const latest = jest.fn();
+    const { result, rerender } = await renderHook(
+      ({ onTap }: { onTap: (id: number, label: string) => void }) => useNavigationTap(onTap),
+      { initialProps: { onTap: previous } },
+    );
+    const tap = result.current;
+
+    // When
+    await rerender({ onTap: latest });
+    tap(12, '장보기');
+
+    // Then
+    expect(result.current).toBe(tap);
+    expect(latest).toHaveBeenCalledWith(12, '장보기');
+    expect(previous).not.toHaveBeenCalled();
+  });
+
   it('한 화면의 두 줄을 잇달아 누르면 처음 하나만 연다', async () => {
     // Given
     const onTap = jest.fn();

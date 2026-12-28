@@ -115,6 +115,7 @@
     "tailwindcss": "4.3.5",
     "ts-pattern": "catalog:",
     "uniwind": "catalog:expo59",
+    "use-latest-callback": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
