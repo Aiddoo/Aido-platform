@@ -42,6 +42,7 @@ import { DeliverSinglePushUseCase } from "./application/use-cases/deliver-single
 import { DispatchPushNotificationUseCase } from "./application/use-cases/dispatch-push-notification.use-case.js";
 import { EvaluateBatchPushDeliverySettingsUseCase } from "./application/use-cases/evaluate-batch-push-delivery-settings.use-case.js";
 import { EvaluatePushDeliveryEligibilityUseCase } from "./application/use-cases/evaluate-push-delivery-eligibility.use-case.js";
+import { FinalizePushDeliveryResultsUseCase } from "./application/use-cases/finalize-push-delivery-results.use-case.js";
 import { FinalizeSkippedPushDeliveriesUseCase } from "./application/use-cases/finalize-skipped-push-deliveries.use-case.js";
 import { LoadPushDeliveryRecipientUseCase } from "./application/use-cases/load-push-delivery-recipient.use-case.js";
 import { LoadPushDeliveryRecipientsUseCase } from "./application/use-cases/load-push-delivery-recipients.use-case.js";
@@ -181,6 +182,10 @@ export const NOTIFICATION_PUSH_DISPATCHES_USE_CASE_PROVIDERS = [
     unitOfWork: UnitOfWorkPort,
     clock: ClockPort,
   }),
+  provideUseCase(FinalizePushDeliveryResultsUseCase, {
+    finalization: PushDeliveryFinalizationRepositoryPort,
+    unitOfWork: UnitOfWorkPort,
+  }),
   provideUseCase(FinalizeSkippedPushDeliveriesUseCase, {
     finalization: PushDeliveryFinalizationRepositoryPort,
     unitOfWork: UnitOfWorkPort,
@@ -218,8 +223,7 @@ export const NOTIFICATION_PUSH_DISPATCHES_USE_CASE_PROVIDERS = [
     payloadFactory: PushNotificationPayloadPort,
     dispatchPush: DispatchPushNotificationUseCase,
     finalizeSkipped: FinalizeSkippedPushDeliveriesUseCase,
-    finalization: PushDeliveryFinalizationRepositoryPort,
-    unitOfWork: UnitOfWorkPort,
+    finalizeResults: FinalizePushDeliveryResultsUseCase,
   }),
   provideUseCase(DeliverPushBatchUseCase, {
     loadRecipients: LoadPushDeliveryRecipientsUseCase,
@@ -230,8 +234,7 @@ export const NOTIFICATION_PUSH_DISPATCHES_USE_CASE_PROVIDERS = [
     preparePushBatch: PreparePushBatchUseCase,
     sendPushBatch: SendPushBatchUseCase,
     finalizeSkipped: FinalizeSkippedPushDeliveriesUseCase,
-    finalization: PushDeliveryFinalizationRepositoryPort,
-    unitOfWork: UnitOfWorkPort,
+    finalizeResults: FinalizePushDeliveryResultsUseCase,
   }),
   provideUseCase(DeliverPushNotificationsUseCase, {
     claims: PushDeliveryClaimRepositoryPort,

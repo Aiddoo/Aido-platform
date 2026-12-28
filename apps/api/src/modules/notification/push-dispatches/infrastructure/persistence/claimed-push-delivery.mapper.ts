@@ -46,6 +46,7 @@ export function toClaimedPushDelivery(input: {
   };
   readonly claim: ClaimedRow;
   readonly processingJobId: string;
+  readonly resolvedTokens?: ReadonlySet<string>;
 }): ClaimedPushDelivery {
   const { dispatch, outbox, claim, processingJobId } = input;
   const notification = dispatch.notification;
@@ -57,6 +58,7 @@ export function toClaimedPushDelivery(input: {
       deliveryAttemptCount: claim.deliveryAttemptCount,
     },
     deliveryMode: outbox.deliveryMode,
+    resolvedTokens: input.resolvedTokens,
     force: outbox.force,
     rateLimitReservation: dispatch.rateLimitReservedAt
       ? { status: "reserved" as const }

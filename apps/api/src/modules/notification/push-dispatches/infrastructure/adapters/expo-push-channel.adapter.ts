@@ -13,8 +13,12 @@ import {
   type PushMessage,
   type PushReceiptResult,
   type PushSendResult,
+  type SettledPushSendResult,
 } from "../../application/ports/push-channel.port.js";
-import { retryablePushProviderTransport } from "../../application/push-dispatches.errors.js";
+import {
+  retryablePushProviderTransport,
+  RetryablePushProviderTransportError,
+} from "../../application/push-dispatches.errors.js";
 import {
   PUSH_FAILURE_KIND,
   type PushFailureKind,
@@ -99,12 +103,10 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
     return results;
   }
 
-  /**
-   * 토큰 형식·payload 크기처럼 확정된 실패는 결과로 돌려준다. 청크 transport 실패는 수락 여부를
-   * 알 수 없어 RetryablePushProviderTransportError를 던진다.
-   */
   async sendBatch(messages: readonly PushMessage[]): Promise<PushSendResult[]> {
-    const results: Array<PushSendResult | undefined> = Array.from({ length: messages.length });
+    const results: Array<SettledPushSendResult | undefined> = Array.from({
+      length: messages.length,
+    });
     let pending: SendableMessage[] = [];
     for (const [index, message] of messages.entries()) {
       if (!Expo.isExpoPushToken(message.token)) {
@@ -133,10 +135,18 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
       const canRetry = round < retryDelaysMs.length - 1;
       const rateLimited: SendableMessage[] = [];
       for (const batch of chunk(pending, EXPO_PUSH_CHANNEL_CONFIG.chunkSize)) {
-        const tickets = await this.#sendMessages(batch, progress);
+        const response = await this.#sendMessages(batch, progress);
+        if (response instanceof RetryablePushProviderTransportError) {
+          if (!results.some((result) => result != null)) {
+            throw response;
+          }
+          return messages.map(
+            ({ token }, index) =>
+              results[index] ?? { token, status: "unconfirmed", error: response },
+          );
+        }
         for (const [position, entry] of batch.entries()) {
-          const result = this.#toResult(entry.token, tickets[position]);
-          results[entry.index] = result;
+          const result = this.#toResult(entry.token, response[position]);
           if (
             canRetry &&
             result.status === "rejected" &&
@@ -145,6 +155,7 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
             rateLimited.push(entry);
             continue;
           }
+          results[entry.index] = result;
           progress.resolved += 1;
           if (result.status === "accepted") {
             progress.accepted += 1;
@@ -160,7 +171,7 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
   async #sendMessages(
     batch: readonly SendableMessage[],
     progress: { readonly resolved: number; readonly accepted: number; readonly total: number },
-  ): Promise<ExpoPushTicket[]> {
+  ): Promise<ExpoPushTicket[] | RetryablePushProviderTransportError> {
     await this.#throughput.acquire(batch.length);
     try {
       return await this.#policy.execute(() =>
@@ -183,11 +194,11 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
         statusCode: pushTransportStatusCode(error),
         ...transportError.metadata,
       });
-      throw transportError;
+      return transportError;
     }
   }
 
-  #toResult(token: string, ticket: ExpoPushTicket | undefined): PushSendResult {
+  #toResult(token: string, ticket: ExpoPushTicket | undefined): SettledPushSendResult {
     if (ticket == null) {
       return this.#rejected(token, { kind: PUSH_FAILURE_KIND.UNKNOWN });
     }
@@ -211,7 +222,7 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
     };
   }
 
-  #rejected(token: string, failure: PushFailure): PushSendResult {
+  #rejected(token: string, failure: PushFailure): SettledPushSendResult {
     return { token, status: "rejected", failure };
   }
 }

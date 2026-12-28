@@ -8,6 +8,7 @@ import type {
 
 export interface ClaimedPushDelivery {
   readonly fence: PushDeliveryFenceReadModel;
+  readonly resolvedTokens?: ReadonlySet<string>;
   readonly deliveryMode: PushDeliveryMode;
   readonly force: boolean;
   readonly rateLimitReservation: { readonly status: "pending" } | { readonly status: "reserved" };

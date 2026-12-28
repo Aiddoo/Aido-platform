@@ -1,6 +1,6 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { uniq } from "es-toolkit";
 import { z } from "zod";
 
@@ -32,9 +32,9 @@ import {
 import { matchesPublicationGeneration } from "./push-outbox-generation.mapper.js";
 import { pushTokenFingerprint } from "./push-token-fingerprint.mapper.js";
 
-const publicationRowsSchema = z.array(
-  z.object({ dispatchId: z.number(), publishAttempt: z.number() }),
-);
+const publicationSchema = z.object({ dispatchId: z.number(), publishAttempt: z.number() });
+const publicationRowsSchema = z.array(publicationSchema);
+const resultRowsSchema = z.array(publicationSchema.extend({ incomplete: z.boolean() }));
 
 function excluded(column: { readonly name: string }) {
   return sql`excluded.${sql.identifier(column.name)}`;
@@ -70,8 +70,9 @@ export class DrizzlePushDeliveryFinalizationRepository implements PushDeliveryFi
           WITH ${lockedRequests([...FENCE_COLUMNS, "timezone", "localDate", "reason"], values)}
           UPDATE ${pushDispatch}
           SET
-            ${setColumn(pushDispatch.status)} = ${"SKIPPED"}::${pushDispatchStatus},
-            ${setColumn(pushDispatch.skipReason)} = requested."reason",
+            ${setColumn(pushDispatch.status)} = CASE WHEN ${pushDispatch.sentAt} IS NULL
+              THEN ${"SKIPPED"}::${pushDispatchStatus} ELSE ${"SENT"}::${pushDispatchStatus} END,
+            ${setColumn(pushDispatch.skipReason)} = CASE WHEN ${pushDispatch.sentAt} IS NULL THEN requested."reason" END,
             ${setColumn(pushDispatch.timezone)} = requested."timezone",
             ${setColumn(pushDispatch.localDate)} = requested."localDate",
             ${setColumn(pushDispatch.processingJobId)} = NULL,
@@ -102,46 +103,51 @@ export class DrizzlePushDeliveryFinalizationRepository implements PushDeliveryFi
         ${fenceValues(input.fence)},
         ${input.context.timezone}::VARCHAR(50),
         ${input.context.localDate.toString()}::DATE,
+        ${input.incomplete ?? false}::BOOLEAN,
         ${sent ? "SENT" : "FAILED"}::${pushDispatchStatus},
         ${sent || firstFailure?.status !== "rejected" ? null : firstFailure.failure.kind}::VARCHAR(500)
       )`;
     });
     // raw SQL: 행마다 다른 결과(VALUES CTE)를 FOR UPDATE OF로 잠근 outbox와 한 문장에서 이어 쓴다. query builder는 VALUES CTE를 만들지 못한다
-    const finalized = publicationRowsSchema.parse(
+    const recorded = resultRowsSchema.parse(
       (
         await this.#db.execute<Record<string, unknown>>(sql`
           WITH ${lockedRequests(
-            [...FENCE_COLUMNS, "timezone", "localDate", "nextStatus", "lastError"],
+            [...FENCE_COLUMNS, "timezone", "localDate", "incomplete", "nextStatus", "lastError"],
             finalizationValues,
           )}
           UPDATE ${pushDispatch}
           SET
-            ${setColumn(pushDispatch.status)} = requested."nextStatus",
-            ${setColumn(pushDispatch.sentAt)} = CASE
+            ${setColumn(pushDispatch.status)} = CASE
+              WHEN requested."incomplete" THEN ${pushDispatch.status}
+              WHEN ${pushDispatch.sentAt} IS NOT NULL THEN ${"SENT"}::${pushDispatchStatus}
+              ELSE requested."nextStatus"
+            END,
+            ${setColumn(pushDispatch.sentAt)} = COALESCE(${pushDispatch.sentAt}, CASE
               WHEN requested."nextStatus" = ${"SENT"}::${pushDispatchStatus}
               THEN ${sql.param(now, pushDispatch.sentAt)}::TIMESTAMP(3)
-              ELSE NULL
-            END,
+            END),
             ${setColumn(pushDispatch.timezone)} = requested."timezone",
             ${setColumn(pushDispatch.localDate)} = requested."localDate",
-            ${setColumn(pushDispatch.processingJobId)} = NULL,
-            ${setColumn(pushDispatch.processingJobAttempt)} = NULL,
-            ${setColumn(pushDispatch.processingStartedAt)} = NULL,
-            ${setColumn(pushDispatch.lastError)} = requested."lastError",
+            ${setColumn(pushDispatch.processingJobId)} = CASE WHEN requested."incomplete" THEN ${pushDispatch.processingJobId} END,
+            ${setColumn(pushDispatch.processingJobAttempt)} = CASE WHEN requested."incomplete" THEN ${pushDispatch.processingJobAttempt} END,
+            ${setColumn(pushDispatch.processingStartedAt)} = CASE WHEN requested."incomplete" THEN ${pushDispatch.processingStartedAt} END,
+            ${setColumn(pushDispatch.lastError)} = CASE WHEN ${pushDispatch.sentAt} IS NULL THEN requested."lastError" END,
             ${setColumn(pushDispatch.updatedAt)} = ${sql.param(now, pushDispatch.updatedAt)}
           FROM locked_outboxes AS requested
           WHERE ${heldLease()}
-          RETURNING ${pushDispatch.id} AS "dispatchId", requested."publishAttempt"
+          RETURNING ${pushDispatch.id} AS "dispatchId", requested."publishAttempt", requested."incomplete"
         `)
       ).rows,
     );
     await this.#recordAttempts({
       inputs,
-      finalizedDispatchIds: new Set(finalized.map((item) => item.dispatchId)),
+      recordedDispatchIds: new Set(recorded.map((item) => item.dispatchId)),
       tokenIdByValue,
       now,
     });
 
+    const finalized = recorded.filter((row) => !row.incomplete);
     await this.#markOutboxesTerminal(finalized, now);
     return finalized.length;
   }
@@ -160,15 +166,14 @@ export class DrizzlePushDeliveryFinalizationRepository implements PushDeliveryFi
     return new Map(tokens.map((token) => [token.token, token.id]));
   }
 
-  // 담당 표시가 맞아 끝낸 발송의 토큰별 결과만 남긴다
   async #recordAttempts(attempt: {
     readonly inputs: readonly FinalizePushDeliveryResultsInput[];
-    readonly finalizedDispatchIds: ReadonlySet<number>;
+    readonly recordedDispatchIds: ReadonlySet<number>;
     readonly tokenIdByValue: ReadonlyMap<string, number>;
     readonly now: Temporal.Instant;
   }): Promise<void> {
     const attemptValues = attempt.inputs.flatMap((input) => {
-      if (!attempt.finalizedDispatchIds.has(input.fence.dispatchId)) {
+      if (!attempt.recordedDispatchIds.has(input.fence.dispatchId)) {
         return [];
       }
       return input.results.flatMap((result) => {
@@ -193,6 +198,7 @@ export class DrizzlePushDeliveryFinalizationRepository implements PushDeliveryFi
         .values(attemptValues)
         .onConflictDoUpdate({
           target: [pushDeliveryAttempt.dispatchId, pushDeliveryAttempt.pushTokenId],
+          setWhere: eq(pushDeliveryAttempt.status, "PENDING"),
           set: {
             status: excluded(pushDeliveryAttempt.status),
             providerTicketId: excluded(pushDeliveryAttempt.providerTicketId),

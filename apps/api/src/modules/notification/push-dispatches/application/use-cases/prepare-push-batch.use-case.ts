@@ -87,6 +87,9 @@ export class PreparePushBatchUseCase {
       }
       attemptedDispatchIds.add(dispatchId);
       for (const token of selection.tokens) {
+        if (payload.resolvedTokens?.has(token.token)) {
+          continue;
+        }
         selected.push({ payload, token });
         dispatchIds.push(dispatchId);
       }

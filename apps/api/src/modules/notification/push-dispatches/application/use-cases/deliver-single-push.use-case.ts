@@ -1,13 +1,11 @@
-import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
-
 import { NotificationId } from "../../../notifications/domain/notification-id.vo.js";
 import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
 import { PushDispatchId } from "../../domain/push-dispatch-id.vo.js";
 import type { ClaimedPushDelivery } from "../ports/push-delivery-claim.repository.port.js";
-import type { PushDeliveryFinalizationRepositoryPort } from "../ports/push-delivery-finalization.repository.port.js";
 import type { PushNotificationPayloadPort } from "../ports/push-notification-payload.port.js";
 import type { DispatchPushNotificationUseCase } from "./dispatch-push-notification.use-case.js";
 import type { EvaluatePushDeliveryEligibilityUseCase } from "./evaluate-push-delivery-eligibility.use-case.js";
+import type { FinalizePushDeliveryResultsUseCase } from "./finalize-push-delivery-results.use-case.js";
 import type { FinalizeSkippedPushDeliveriesUseCase } from "./finalize-skipped-push-deliveries.use-case.js";
 import type { LoadPushDeliveryRecipientUseCase } from "./load-push-delivery-recipient.use-case.js";
 import type { MarkPushRateLimitReservedUseCase } from "./mark-push-rate-limit-reserved.use-case.js";
@@ -19,8 +17,7 @@ interface DeliverSinglePushDependencies {
   readonly payloadFactory: Pick<PushNotificationPayloadPort, "createSingle">;
   readonly dispatchPush: Pick<DispatchPushNotificationUseCase, "execute">;
   readonly finalizeSkipped: Pick<FinalizeSkippedPushDeliveriesUseCase, "execute">;
-  readonly finalization: Pick<PushDeliveryFinalizationRepositoryPort, "finalizeResults">;
-  readonly unitOfWork: Pick<UnitOfWorkPort, "run">;
+  readonly finalizeResults: Pick<FinalizePushDeliveryResultsUseCase, "execute">;
 }
 
 // 담당한 단건 발송을 받는 사람 설정으로 판단해 보내고 담당 fence로 끝낸다
@@ -56,6 +53,7 @@ export class DeliverSinglePushUseCase {
 
     const delivery = await this.#dependencies.dispatchPush.execute({
       data,
+      resolvedTokens: claimed.resolvedTokens,
       payload: this.#dependencies.payloadFactory.createSingle({
         data,
         notificationId: NotificationId.reconstitute(claimed.item.notificationId),
@@ -74,10 +72,8 @@ export class DeliverSinglePushUseCase {
       return;
     }
 
-    await this.#dependencies.unitOfWork.run(() =>
-      this.#dependencies.finalization.finalizeResults([
-        { fence: claimed.fence, context, results: delivery.results },
-      ]),
-    );
+    await this.#dependencies.finalizeResults.execute([
+      { fence: claimed.fence, context, results: delivery.results },
+    ]);
   }
 }

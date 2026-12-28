@@ -179,7 +179,7 @@ describe("ExpoPushChannelAdapter — 설치된 SDK와 차단된 외부 네트워
     ]);
   });
 
-  it("두 번째 청크 transport 실패는 수락 100건·미확인 1건 경계를 보존한 재시도 오류다", async () => {
+  it("두 번째 청크 전송이 실패하면 앞선 ticket은 보존하고 미확인 기기만 재시도 대상으로 둔다", async () => {
     // Given
     reply(sendPath, 200, {
       data: Array.from({ length: 100 }, (_, index) => ({ status: "ok", id: `accepted-${index}` })),
@@ -187,19 +187,32 @@ describe("ExpoPushChannelAdapter — 설치된 SDK와 차단된 외부 네트워
     reply(sendPath, 500, { errors: [{ code: "SERVER_ERROR", message: privateMessage }] });
 
     // When
-    const result = provider.sendBatch(Array.from({ length: 101 }, payload));
+    const results = await provider.sendBatch(Array.from({ length: 101 }, payload));
 
     // Then
-    await expect(result).rejects.toMatchObject({
-      metadata: {
-        providerName: "expo",
-        resolvedPayloadCountBeforeFailure: 100,
-        acceptedTicketCountBeforeFailure: 100,
-        unconfirmedPayloadCount: 1,
-        unattemptedPayloadCount: 0,
+    expect(results.slice(0, 100)).toEqual(
+      Array.from({ length: 100 }, (_, index) => ({
+        token,
+        status: "accepted",
+        ticketId: PushTicketId.reconstitute(`accepted-${index}`),
+      })),
+    );
+    expect(results.slice(100)).toMatchObject([
+      {
+        token,
+        status: "unconfirmed",
+        error: {
+          metadata: {
+            providerName: "expo",
+            resolvedPayloadCountBeforeFailure: 100,
+            acceptedTicketCountBeforeFailure: 100,
+            unconfirmedPayloadCount: 1,
+            unattemptedPayloadCount: 0,
+          },
+          cause: { message: privateMessage, statusCode: 500 },
+        },
       },
-      cause: { message: privateMessage, statusCode: 500 },
-    });
+    ]);
     expect(logs.messagesAt("error")).toContainEqual(
       expect.objectContaining({
         event: "notification.push-transport.failed",
@@ -207,6 +220,38 @@ describe("ExpoPushChannelAdapter — 설치된 SDK와 차단된 외부 네트워
         acceptedTicketCountBeforeFailure: 100,
       }),
     );
+  });
+
+  it("한도 재전송이 끊겨도 확정된 거절과 수락은 원래 위치에 남고 중간 한도 오류는 확정하지 않는다", async () => {
+    // Given
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const throttled = "ExpoPushToken[throttled]";
+    reply(sendPath, 200, {
+      data: [
+        { status: "error", message: "rate", details: { error: "MessageRateExceeded" } },
+        { status: "ok", id: "accepted" },
+      ],
+    });
+    reply(sendPath, 500, { errors: [{ code: "SERVER_ERROR", message: privateMessage }] });
+
+    // When
+    const sending = provider.sendBatch([
+      { ...payload(), token: "invalid" },
+      { ...payload(), token: throttled },
+      payload(),
+    ]);
+    await vi.runAllTimersAsync();
+
+    // Then
+    await expect(sending).resolves.toMatchObject([
+      { token: "invalid", status: "rejected", failure: { kind: "INVALID_TOKEN" } },
+      {
+        token: throttled,
+        status: "unconfirmed",
+        error: { metadata: { unconfirmedPayloadCount: 1 } },
+      },
+      { token, status: "accepted", ticketId: PushTicketId.reconstitute("accepted") },
+    ]);
   });
 
   it("Expo가 30초 안에 응답하지 않으면 기다리기를 멈추고 미확인 재시도 오류로 넘긴다", async () => {
@@ -286,11 +331,11 @@ describe("ExpoPushChannelAdapter — 설치된 SDK와 차단된 외부 네트워
     ]);
 
     // Then
-    expect(
-      results.map((result) =>
-        result.status === "accepted" ? result.ticketId.value : result.failure.kind,
-      ),
-    ).toEqual(["INVALID_TOKEN", "PAYLOAD_TOO_LARGE", "accepted-last"]);
+    expect(results).toMatchObject([
+      { status: "rejected", failure: { kind: "INVALID_TOKEN" } },
+      { status: "rejected", failure: { kind: "PAYLOAD_TOO_LARGE" } },
+      { status: "accepted", ticketId: PushTicketId.reconstitute("accepted-last") },
+    ]);
   });
 
   it("빈 배치는 공급자를 부르지 않는다", async () => {
