@@ -117,6 +117,20 @@ describe.each([
       createStorage: () => new RedisThrottlerStorage(redis),
     });
 
+    it("스크립트 캐시가 사라져도 이전 횟수를 이어서 한 번만 차단한다", async () => {
+      // Given
+      const storage = new RedisThrottlerStorage(redis);
+      await storage.increment("account", 60_000, 1, 60_000, "default");
+      await redis.script("FLUSH");
+
+      // When
+      const record = await storage.increment("account", 60_000, 1, 60_000, "default");
+
+      // Then
+      expect(record).toMatchObject({ totalHits: 2, isBlocked: true });
+      expect(record.timeToBlockExpire).toBeGreaterThan(0);
+    });
+
     it("Redis에 닿지 못하면 요청을 막지 않는다(fail-open)", async () => {
       // Given
       const broken = createFailFastClient();

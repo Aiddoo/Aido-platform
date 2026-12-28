@@ -1,10 +1,9 @@
 import { ClsPluginTransactional } from "@nestjs-cls/transactional";
 import { TransactionalAdapterDrizzleOrm } from "@nestjs-cls/transactional-adapter-drizzle-orm";
 import { Module } from "@nestjs/common";
-import type { ConfigType } from "@nestjs/config";
 import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { EventEmitterModule } from "@nestjs/event-emitter";
-import { ThrottlerGuard, ThrottlerModule, type ThrottlerStorage } from "@nestjs/throttler";
+import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { SentryModule } from "@sentry/nestjs/setup";
 import { ClsModule } from "nestjs-cls";
 
@@ -28,7 +27,6 @@ import { VoiceModule } from "#api/modules/voice/voice.module";
 import { WeatherModule } from "#api/modules/weather/weather.module";
 import { CacheModule } from "#api/platform/cache/cache.module";
 import { AppConfigModule } from "#api/platform/config/config.module";
-import { throttleConfig } from "#api/platform/config/throttle.config";
 import { DRIZZLE } from "#api/platform/database/database.client";
 import { DatabaseModule } from "#api/platform/database/database.module";
 import { DedupModule } from "#api/platform/dedup/dedup.module";
@@ -45,9 +43,7 @@ import { AlertingModule } from "#api/platform/observability/alerting.module";
 import { RedisModule } from "#api/platform/redis/redis.module";
 import { ResilienceModule } from "#api/platform/resilience/resilience.module";
 import { SharedKernelModule } from "#api/platform/shared-kernel.module";
-import { DAILY_THROTTLER_OPTIONS } from "#api/platform/throttle/rate-limits";
-import { THROTTLER_STORAGE } from "#api/platform/throttle/throttle.constants";
-import { ThrottleModule } from "#api/platform/throttle/throttle.module";
+import { THROTTLER_OPTIONS } from "#api/platform/throttle/throttle.options";
 import { UserAwareThrottlerGuard } from "#api/platform/throttle/user-aware-throttler.guard";
 import { TimeModule } from "#api/platform/time/time.module";
 
@@ -87,20 +83,7 @@ import { TimeModule } from "#api/platform/time/time.module";
     LoggerModule.forRootAsync(),
     SharedKernelModule,
     TimeModule,
-    ThrottlerModule.forRootAsync({
-      imports: [ThrottleModule.forRoot()],
-      inject: [throttleConfig.KEY, { token: THROTTLER_STORAGE, optional: true }],
-      useFactory: (config: ConfigType<typeof throttleConfig>, storage?: ThrottlerStorage) => ({
-        throttlers: [
-          {
-            ttl: config.ttlMs,
-            limit: config.limit,
-          },
-          DAILY_THROTTLER_OPTIONS,
-        ],
-        ...(storage && { storage }),
-      }),
-    }),
+    ThrottlerModule.forRootAsync(THROTTLER_OPTIONS),
 
     OperationsModule,
     AppConfigContextModule,

@@ -1,5 +1,6 @@
 import { Logger } from "@nestjs/common";
-import type { Redis } from "ioredis";
+import type { Redis, Result } from "ioredis";
+import { z } from "zod";
 
 import { RedisErrorLogSampler } from "#api/platform/redis/redis-error-log-sampler";
 import { SECOND_MS } from "#api/shared/domain/time/time-units";
@@ -20,20 +21,35 @@ const RESERVATION_TTL_MS = ENGAGEMENT.RETENTION_MS;
 // Lua가 EXPIRE(초)로 거는 참여 유도 카운터 TTL이다
 const ENGAGEMENT_KEY_TTL_SECONDS = ENGAGEMENT.RETENTION_MS / SECOND_MS;
 
-/**
- * Lua 스크립트: Sorted Set 기반 슬라이딩 윈도우 rate limit
- *
- * KEYS[1] = rate limit key
- * KEYS[2] = dispatch reservation marker key
- * ARGV[1] = 현재 시각 (ms)
- * ARGV[2] = 윈도우 시작 시각 (ms)
- * ARGV[3] = 최대 허용 횟수
- * ARGV[4] = 윈도우 TTL (ms)
- * ARGV[5] = idempotent reservation ID (발송 ID마다 하나)
- * ARGV[6] = reservation marker TTL (ms)
- *
- * Returns: 1 = rate limited, 0 = allowed
- */
+declare module "ioredis" {
+  interface RedisCommander<Context> {
+    aidoReserveGeneralPush(
+      key: string,
+      reservationKey: string,
+      nowMs: number,
+      windowStartMs: number,
+      limit: number,
+      windowMs: number,
+      reservationId: string,
+      ttlMs: number,
+    ): Result<unknown, Context>;
+    aidoReserveEngagementPush(
+      key: string,
+      reservationKey: string,
+      nowMs: number,
+      minIntervalMs: number,
+      limit: number,
+      retentionSeconds: number,
+      reservationId: string,
+      ttlMs: number,
+    ): Result<unknown, Context>;
+    aidoReservePushBatch(
+      keyCount: number,
+      ...keysAndArguments: (string | number)[]
+    ): Result<unknown, Context>;
+  }
+}
+
 const SLIDING_WINDOW_SCRIPT = `
   local key = KEYS[1]
   local reservationKey = KEYS[2]
@@ -163,33 +179,23 @@ const BATCH_LIMIT_SCRIPT = `
   return results
 `;
 
-// 스크립트는 막혔을 때만 1을 준다. 그 밖의 답은 예약된 것으로 봐 발송을 막지 않는다
-function toReservation(scriptResult: unknown): PushRateLimitReservation {
-  return scriptResult === 1 ? "limited" : "reserved";
-}
+const reservationSchema = z
+  .literal([0, 1])
+  .transform((limited): PushRateLimitReservation => (limited === 1 ? "limited" : "reserved"));
+const batchReservationSchema = z.array(reservationSchema);
 
-function isRateLimitResult(value: unknown, expectedLength: number): value is Array<0 | 1> {
-  return (
-    Array.isArray(value) &&
-    value.length === expectedLength &&
-    value.every((item) => item === 0 || item === 1)
-  );
-}
-
-/**
- * Redis Sorted Set 기반 푸시 Rate Limiter
- *
- * - 슬라이딩 윈도우 방식 (1시간, 15회)
- * - Lua 스크립트로 atomic 처리
- * - 멀티 인스턴스 환경에서 rate limit 공유
- * - Redis 장애 시 fail-open (발송 허용)
- */
 export class RedisPushRateLimiterAdapter implements PushRateLimiterPort {
   readonly #logger = new Logger(RedisPushRateLimiterAdapter.name);
   readonly #redis: Redis;
   readonly #errorSampler = new RedisErrorLogSampler(this.#logger);
 
   constructor(redis: Redis) {
+    redis.defineCommand("aidoReserveGeneralPush", { numberOfKeys: 2, lua: SLIDING_WINDOW_SCRIPT });
+    redis.defineCommand("aidoReserveEngagementPush", {
+      numberOfKeys: 2,
+      lua: ENGAGEMENT_LIMIT_SCRIPT,
+    });
+    redis.defineCommand("aidoReservePushBatch", { lua: BATCH_LIMIT_SCRIPT });
     this.#redis = redis;
   }
 
@@ -215,23 +221,25 @@ export class RedisPushRateLimiterAdapter implements PushRateLimiterPort {
     }
 
     const now = Date.now();
-    const reservationIds = requests.map((request) => this.#reservationId(request.dispatchId));
-    const keys = requests.flatMap((request, index) => {
+    const reservationIds: string[] = [];
+    const keys: string[] = [];
+    const engagementFlags: number[] = [];
+    for (const [index, request] of requests.entries()) {
       const reservationId = this.#reservationId(request.dispatchId);
-      return [
+      reservationIds.push(reservationId);
+      engagementFlags.push(request.engagementLocalDate ? 1 : 0);
+      keys.push(
         PushRateLimiterKeys.general(request.userId.value),
         request.engagementLocalDate
           ? PushRateLimiterKeys.engagement(request.userId.value, request.engagementLocalDate)
           : PushRateLimiterKeys.engagementPlaceholder(index),
         PushRateLimiterKeys.generalReservation(request.userId.value, reservationId),
         PushRateLimiterKeys.engagementReservation(request.userId.value, reservationId),
-      ];
-    });
-    const engagementFlags = requests.map((request) => (request.engagementLocalDate ? 1 : 0));
+      );
+    }
 
     try {
-      const result = await this.#redis.eval(
-        BATCH_LIMIT_SCRIPT,
+      const result = await this.#redis.aidoReservePushBatch(
         keys.length,
         ...keys,
         now,
@@ -245,14 +253,11 @@ export class RedisPushRateLimiterAdapter implements PushRateLimiterPort {
         ...engagementFlags,
         ...reservationIds,
       );
-      if (!isRateLimitResult(result, requests.length)) {
-        this.#errorSampler.warn(
-          "PUSH_BATCH_RATE_LIMIT",
-          new Error("Redis rate-limit batch returned an invalid result"),
-        );
-        return requests.map(() => "reserved");
+      const reservations = batchReservationSchema.parse(result);
+      if (reservations.length !== requests.length) {
+        throw new Error("Unexpected Redis push reservation count");
       }
-      return result.map(toReservation);
+      return reservations;
     } catch (error) {
       this.#errorSampler.warn("PUSH_BATCH_RATE_LIMIT", error);
       return requests.map(() => "reserved");
@@ -266,9 +271,7 @@ export class RedisPushRateLimiterAdapter implements PushRateLimiterPort {
     const windowStart = now - GENERAL.WINDOW_MS;
 
     try {
-      const result = await this.#redis.eval(
-        SLIDING_WINDOW_SCRIPT,
-        2,
+      const result = await this.#redis.aidoReserveGeneralPush(
         key,
         reservationKey,
         now,
@@ -279,7 +282,7 @@ export class RedisPushRateLimiterAdapter implements PushRateLimiterPort {
         RESERVATION_TTL_MS,
       );
 
-      return toReservation(result);
+      return reservationSchema.parse(result);
     } catch (error) {
       this.#errorSampler.warn("PUSH_RATE_LIMIT", error);
       // fail-open: Redis 장애 시 발송 허용
@@ -295,9 +298,7 @@ export class RedisPushRateLimiterAdapter implements PushRateLimiterPort {
     const key = PushRateLimiterKeys.engagement(userId, localDate);
     const reservationKey = PushRateLimiterKeys.engagementReservation(userId, reservationId);
     try {
-      const result = await this.#redis.eval(
-        ENGAGEMENT_LIMIT_SCRIPT,
-        2,
+      const result = await this.#redis.aidoReserveEngagementPush(
         key,
         reservationKey,
         Date.now(),
@@ -307,7 +308,7 @@ export class RedisPushRateLimiterAdapter implements PushRateLimiterPort {
         reservationId,
         RESERVATION_TTL_MS,
       );
-      return toReservation(result);
+      return reservationSchema.parse(result);
     } catch (error) {
       this.#errorSampler.warn("PUSH_ENGAGEMENT_LIMIT", error);
       return "reserved";
