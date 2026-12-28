@@ -20,7 +20,7 @@ export interface LogoutAllCommand {
 interface LogoutAllDependencies {
   readonly sessionRepository: Pick<SessionRepositoryPort, "revokeAllByUserId">;
   readonly securityLogRepository: Pick<SecurityLogRepositoryPort, "create">;
-  readonly cacheService: Pick<SessionCachePort, "invalidateSession">;
+  readonly cacheService: Pick<SessionCachePort, "invalidateSessions">;
   readonly pushDevices: Pick<SessionPushDeviceReleaserPort, "releaseSessions">;
   readonly clock: ClockPort;
   readonly logger: ApplicationLoggerPort;
@@ -40,11 +40,7 @@ export class LogoutAllUseCase {
       reason: REVOKE_REASON.USER_LOGOUT_ALL,
       now: this.#dependencies.clock.now(),
     });
-    await Promise.all(
-      revokedSessionIds.map((sessionId) =>
-        this.#dependencies.cacheService.invalidateSession(sessionId),
-      ),
-    );
+    await this.#dependencies.cacheService.invalidateSessions(revokedSessionIds);
     await this.#dependencies.pushDevices.releaseSessions(revokedSessionIds);
     const revokedCount = revokedSessionIds.length;
     await this.#dependencies.securityLogRepository.create({

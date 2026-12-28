@@ -65,8 +65,8 @@ export class SessionCacheAdapter implements SessionCachePort {
     return { ...value, userId: UserId.reconstitute(value.userId) };
   }
 
-  invalidateSession(sessionId: SessionId): Promise<void> {
-    return this.#sessions.invalidate(sessionKey(sessionId));
+  invalidateSessions(sessionIds: readonly SessionId[]): Promise<void> {
+    return this.#sessions.invalidateMany(sessionIds.map(sessionKey));
   }
 
   evictSession(sessionId: SessionId): Promise<void> {

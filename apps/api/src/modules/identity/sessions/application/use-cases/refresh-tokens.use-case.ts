@@ -55,7 +55,7 @@ interface RefreshTokensDependencies {
   >;
   readonly userRepository: Pick<UserRepositoryPort, "findById">;
   readonly securityLogRepository: Pick<SecurityLogRepositoryPort, "create">;
-  readonly cacheService: Pick<SessionCachePort, "invalidateSession" | "evictSession">;
+  readonly cacheService: Pick<SessionCachePort, "invalidateSessions" | "evictSession">;
   readonly pushDevices: Pick<SessionPushDeviceReleaserPort, "releaseSessions">;
   readonly clock: ClockPort;
   readonly logger: ApplicationLoggerPort;
@@ -128,9 +128,7 @@ export class RefreshTokensUseCase {
       REVOKE_REASON.TOKEN_REUSE_DETECTED,
       this.#dependencies.clock.now(),
     );
-    await Promise.all(
-      revokedSessionIds.map((id) => this.#dependencies.cacheService.invalidateSession(id)),
-    );
+    await this.#dependencies.cacheService.invalidateSessions(revokedSessionIds);
     await this.#dependencies.pushDevices.releaseSessions(revokedSessionIds);
     await this.#dependencies.securityLogRepository.create({
       userId: session.userId,
