@@ -19,7 +19,7 @@ function normalizeMemo(draft: TodoDraftInput, clock: { now: Date; timezone: stri
       defaultCategoryId: 7,
       upcomingTodos: [],
     },
-  ).parsedMemo.todos[0];
+  ).todos[0];
 }
 
 describe("normalizeMemoDraft — 이번 주말", () => {

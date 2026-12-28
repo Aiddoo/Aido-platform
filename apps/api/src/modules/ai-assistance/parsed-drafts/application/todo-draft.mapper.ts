@@ -1,10 +1,3 @@
-// oxlint-disable-next-line no-restricted-imports -- 정리한 결과를 과금 생성 안에서 공개 계약으로 검증해 위반이면 환불한다
-import {
-  type ParsedMemoData,
-  parsedMemoDataSchema,
-  type ParsedTodoData,
-  parsedTodoDataSchema,
-} from "@aido/api/contracts/ai/v1";
 import {
   AI_PARSE_LIMITS,
   type Localized,
@@ -30,6 +23,7 @@ import {
   isSingleWeekendRepeat,
   resolveTodoSchedule,
 } from "../../shared/domain/todo-schedule.domain-service.js";
+import type { ParsedMemoTodo, ParsedTodo } from "../domain/parsed-drafts.constants.js";
 
 /**
  * 모델이 센 메모 전체 할 일 수의 상한. 입력에 심은 지시로 터무니없는 수("나머지 99999개")를
@@ -90,7 +84,7 @@ const NO_ACTION_SCHEDULE: ScheduleDraft = {
 };
 
 interface NormalizedTodo {
-  readonly todo: ParsedTodoData;
+  readonly todo: ParsedTodo;
   readonly intent: TodoDraft["intent"];
   readonly warnings: readonly NormalizationWarning[];
 }
@@ -106,7 +100,7 @@ export function normalizeTodoDraft(
       timezone: context.timezone,
     });
     return {
-      todo: parsedTodoDataSchema.parse({
+      todo: {
         title: NO_ACTION_TITLE[context.locale],
         startDate: schedule.startDate,
         endDate: null,
@@ -115,7 +109,7 @@ export function normalizeTodoDraft(
         isRecurring: false,
         recurrence: null,
         repeat: null,
-      }),
+      },
       intent: "NO_ACTION",
       warnings: [],
     };
@@ -135,7 +129,7 @@ export function normalizeTodoDraft(
       ? draft.categoryId
       : null;
   return {
-    todo: parsedTodoDataSchema.parse({
+    todo: {
       title,
       startDate: schedule.startDate,
       endDate: schedule.endDate,
@@ -145,7 +139,7 @@ export function normalizeTodoDraft(
       recurrence: schedule.recurrence,
       repeat: schedule.repeat,
       ...(categoryId != null && { categoryId }),
-    }),
+    },
     intent: "TASK",
     warnings,
   };
@@ -164,7 +158,7 @@ export function normalizeMemoDraft(
     readonly upcomingTodos: readonly ExistingTodo[];
   },
 ): {
-  parsedMemo: ParsedMemoData;
+  todos: ParsedMemoTodo[];
   hasNoAction: boolean;
   omittedTodoCount: number;
   warnings: NormalizationWarning[];
@@ -182,7 +176,7 @@ export function normalizeMemoDraft(
   }
   const drafts = hasNoAction ? [{ ...noActionDraft(), items: [], duplicateOfTodoId: null }] : kept;
 
-  const parsed = drafts.map((draft) => {
+  const todos = drafts.map((draft) => {
     const normalized = normalizeTodoDraft(draft, context);
     warnings.push(...normalized.warnings);
     const todo = withSingleWeekendAsOnce(normalized.todo);
@@ -214,7 +208,7 @@ export function normalizeMemoDraft(
     };
   });
   return {
-    parsedMemo: parsedMemoDataSchema.parse({ todos: parsed }),
+    todos,
     hasNoAction,
     omittedTodoCount: totalTaskCount - kept.length,
     warnings,
@@ -226,7 +220,7 @@ export function normalizeMemoDraft(
  * 메모의 "이번 주말 X"는 새 앱이 읽는 repeat에서 토요일 한 번으로 준다. 출시 앱이 읽는 isRecurring·recurrence는
  * 그대로 두어 출시 앱의 변환 결과(토·일 각 한 번)가 바뀌지 않는다.
  */
-function withSingleWeekendAsOnce(todo: ParsedTodoData): ParsedTodoData {
+function withSingleWeekendAsOnce(todo: ParsedTodo): ParsedTodo {
   return todo.repeat != null && isSingleWeekendRepeat(todo.repeat, todo.startDate)
     ? { ...todo, endDate: null, repeat: null }
     : todo;

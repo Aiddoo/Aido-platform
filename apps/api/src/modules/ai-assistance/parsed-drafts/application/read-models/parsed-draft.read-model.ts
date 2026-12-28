@@ -11,9 +11,14 @@ export interface ParseMetaReadModel {
   readonly promptVersion: string;
 }
 
-export interface ParsedDraftReadModel<TTodo extends ParsedTodo = ParsedTodo> {
+export interface ParsedDraftContentReadModel<TTodo extends ParsedTodo = ParsedTodo> {
   readonly draft: ParsedDraft<TTodo>;
   readonly meta: ParseMetaReadModel;
+}
+
+export interface ParsedDraftReadModel<
+  TTodo extends ParsedTodo = ParsedTodo,
+> extends ParsedDraftContentReadModel<TTodo> {
   /** 이번 요청의 확정·환불을 반영한 AI_PARSE 한도·사용량. 읽지 못했으면 null이고 응답에서 빠진다 */
   readonly featureQuota: MeteredFeatureQuotaReadModel | null;
 }

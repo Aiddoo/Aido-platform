@@ -292,6 +292,25 @@ describe("ParseMemoUseCase", () => {
     },
   );
 
+  it("초안이 유효해도 공급자가 음수 토큰을 반환하면 사용량을 환불한다", async () => {
+    // Given
+    const fixture = createFixture();
+    fixture.generator.setRawResponse({ todos: [draftTodo("우유 사기")] });
+    fixture.generator.setTokenUsage({ input: -1 });
+
+    // When
+    const execution = fixture.useCase.execute(fixture.input);
+
+    // Then
+    await expect(execution).rejects.toMatchObject({
+      errorCode: ErrorCode.AI_1302,
+      details: { charged: false },
+    });
+    expect((await fixture.quota.read(UserId.reconstitute(fixture.userId), "AI_PARSE")).used).toBe(
+      0,
+    );
+  });
+
   it("스키마에 맞지 않는 모델 출력은 AI_1302로 거절하고 사용량을 돌려준다", async () => {
     // Given
     const fixture = createFixture();
@@ -358,7 +377,7 @@ describe("ParseMemoUseCase", () => {
         errorType: "INVALID_OUTPUT",
         errorCode: ErrorCode.AI_1302,
         quotaCharged: false,
-        validationIssues: [{ path: ["todos", 0, "categoryId"], code: "too_small" }],
+        validationIssues: [{ path: ["data", "todos", 0, "categoryId"], code: "too_small" }],
       }),
     );
     const logged = JSON.stringify(fixture.logger.callsAt("error"));

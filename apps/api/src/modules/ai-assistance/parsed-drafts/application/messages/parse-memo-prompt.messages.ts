@@ -69,12 +69,12 @@ export const parseMemoPrompt: PromptDefinition<
     }),
   }),
   normalize: (raw, context) => {
-    const { parsedMemo, hasNoAction, omittedTodoCount, warnings, dateRefs } = normalizeMemoDraft(
-      raw,
-      { ...context, fallbackTitle: context.content },
-    );
+    const { todos, hasNoAction, omittedTodoCount, warnings, dateRefs } = normalizeMemoDraft(raw, {
+      ...context,
+      fallbackTitle: context.content,
+    });
     const draft = ParsedDraft.create<ParsedMemoTodo>({
-      todos: parsedMemo.todos,
+      todos,
       omittedTodoCount,
       hasAction: !hasNoAction,
     });

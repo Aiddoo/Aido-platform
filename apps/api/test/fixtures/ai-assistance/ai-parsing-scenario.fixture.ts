@@ -1,4 +1,5 @@
 import { ResolveRequestLocaleUseCase } from "#api/modules/ai-assistance/ai-generations/application/use-cases/resolve-request-locale.use-case";
+import { ParsedDraftContractValidatorAdapter } from "#api/modules/ai-assistance/parsed-drafts/infrastructure/adapters/parsed-draft-contract-validator.adapter";
 import { QuotaChargedGenerationAdapter } from "#api/modules/ai-assistance/parsed-drafts/infrastructure/adapters/quota-charged-generation.adapter";
 import { FakeAiGenerator } from "#test/doubles/ai-assistance/fake-ai.generator";
 import { StubAiDataSharingConsentReader } from "#test/doubles/ai-assistance/stub-ai-data-sharing-consent.reader";
@@ -24,6 +25,7 @@ export function createAiParsingFixture(
   return {
     ...ledgerFixture,
     quota: ledgerFixture.ledger,
+    draftValidator: new ParsedDraftContractValidatorAdapter(),
     chargedGeneration: new QuotaChargedGenerationAdapter({ quota: ledgerFixture.ledger, logger }),
     logger,
     categoryReader,

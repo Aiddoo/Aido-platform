@@ -5,6 +5,7 @@
  * 실제 앱과 PostgreSQL로 확인한다. 공급자는 FakeAiGenerator로 막는다.
  */
 
+import { ErrorCode } from "@aido/api/errors";
 import { AI_DATA_SHARING_CONSENT, PLAN_CATALOG } from "@aido/api/vocabulary";
 import { eq } from "drizzle-orm";
 import request from "supertest";
@@ -47,14 +48,20 @@ describe("AI 데이터 처리 동의 E2E", () => {
     });
   });
 
-  function parseTodo(appVersion?: string) {
+  function parseTodo(appVersion?: string, text = "내일 오후 3시에 팀 미팅") {
     const call = request(testContext.app.getHttpServer())
       .post("/v1/ai/parse-todo")
       .set("Authorization", `Bearer ${user.accessToken}`)
       .set("X-Timezone", "Asia/Seoul");
-    return (appVersion == null ? call : call.set("X-App-Version", appVersion)).send({
-      text: "내일 오후 3시에 팀 미팅",
-    });
+    return (appVersion == null ? call : call.set("X-App-Version", appVersion)).send({ text });
+  }
+
+  async function setUsage(aiUsageCount: number) {
+    await testContext.testDatabase
+      .getClient()
+      .update(userTable)
+      .set({ aiUsageCount, aiUsageResetAt: Temporal.Now.instant() })
+      .where(eq(userTable.id, user.userId));
   }
 
   function answerConsent(agreed: boolean, version: string = AI_DATA_SHARING_CONSENT.VERSION) {
@@ -79,22 +86,89 @@ describe("AI 데이터 처리 동의 E2E", () => {
     expect(usage.body.data.data.used).toBe(0);
   });
 
-  it("한도를 다 쓴 1.13.0 앱도 동의 전이면 한도 오류보다 동의 오류를 먼저 받는다", async () => {
-    // Given
-    await testContext.testDatabase
-      .getClient()
-      .update(userTable)
-      .set({ aiUsageCount: PLAN_CATALOG.AI_PARSE.free, aiUsageResetAt: Temporal.Now.instant() })
-      .where(eq(userTable.id, user.userId));
+  it.each([1, 501])(
+    "한도를 다 쓴 1.13.0 앱이 동의 전에 %i자를 보내면 동의 오류를 먼저 받는다",
+    async (length) => {
+      // Given
+      await setUsage(PLAN_CATALOG.AI_PARSE.free);
 
-    // When
-    const response = await parseTodo("1.13.0");
+      // When
+      const response = await parseTodo("1.13.0", "가".repeat(length));
 
-    // Then
-    expect(response.status).toBe(403);
-    expect(response.body.error.code).toBe("AI_1311");
-    expect(fakeAiGenerator.getCallCount()).toBe(0);
-  });
+      // Then
+      expect(response.status).toBe(403);
+      expect(response.body.error.code).toBe(ErrorCode.AI_1311);
+      expect(fakeAiGenerator.getCallCount()).toBe(0);
+    },
+  );
+
+  it.each([
+    {
+      used: PLAN_CATALOG.AI_PARSE.free,
+      status: 429,
+      error: {
+        code: ErrorCode.AI_1303,
+        details: {
+          charged: false,
+          featureQuota: { feature: "AI_PARSE", used: PLAN_CATALOG.AI_PARSE.free, remaining: 0 },
+        },
+      },
+    },
+    { used: 0, status: 400, error: { code: ErrorCode.SYS_0002 } },
+  ])(
+    "동의한 1.14.2 앱이 501자를 보내면 사용량 [$used]에서 [$status]를 받고 차감되지 않는다",
+    async ({ used, status, error }) => {
+      // Given
+      await answerConsent(true, "2026-10-26").expect(200);
+      await setUsage(used);
+
+      // When
+      const response = await parseTodo("1.14.2", "가".repeat(501));
+
+      // Then
+      expect(response.status).toBe(status);
+      expect(response.body.error).toMatchObject(error);
+      expect(fakeAiGenerator.getCallCount()).toBe(0);
+      const usage = await request(testContext.app.getHttpServer())
+        .get("/v1/ai/usage")
+        .set("Authorization", `Bearer ${user.accessToken}`)
+        .expect(200);
+      expect(usage.body.data.data.used).toBe(used);
+    },
+  );
+
+  it.each([
+    { consent: false, used: PLAN_CATALOG.AI_PARSE.free, status: 403, code: ErrorCode.AI_1311 },
+    { consent: true, used: PLAN_CATALOG.AI_PARSE.free, status: 429, code: ErrorCode.AI_1303 },
+    { consent: true, used: 0, status: 400, code: ErrorCode.SYS_0002 },
+  ])(
+    "1.19.0 앱의 빈 메모는 동의 $consent, 사용량 $used일 때 $code를 반환한다",
+    async ({ consent, used, status, code }) => {
+      // Given
+      if (consent) {
+        await answerConsent(true).expect(200);
+      }
+      await setUsage(used);
+
+      // When
+      const response = await request(testContext.app.getHttpServer())
+        .post("/v1/ai/parse-memo")
+        .set("Authorization", `Bearer ${user.accessToken}`)
+        .set("X-App-Version", "1.19.0")
+        .set("X-Timezone", "Asia/Seoul")
+        .send({ content: "", categoryId: 1 });
+
+      // Then
+      expect(response.status).toBe(status);
+      expect(response.body.error.code).toBe(code);
+      expect(fakeAiGenerator.getCallCount()).toBe(0);
+      const usage = await request(testContext.app.getHttpServer())
+        .get("/v1/ai/usage")
+        .set("Authorization", `Bearer ${user.accessToken}`)
+        .expect(200);
+      expect(usage.body.data.data.used).toBe(used);
+    },
+  );
 
   it("동의하면 1.13.0 앱의 AI 요청을 처리하고 동의 조회에 상태가 보인다", async () => {
     // Given
