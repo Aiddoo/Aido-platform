@@ -41,6 +41,7 @@ const command: CreateBroadcastCampaignCommand = {
   title: "새 기능 안내",
   body: "지금 확인해 보세요.",
   targetFilter: "ALL",
+  purpose: "TRANSACTIONAL",
   force: false,
 };
 
@@ -96,17 +97,20 @@ describe("CreateBroadcastCampaignUseCase — 브로드캐스트 접수", () => {
     expect(result.campaign.id.value).toBe(existing.id.value);
   });
 
-  it("같은 요청 ID로 다른 내용을 보내면 409로 거절한다", async () => {
-    // Given
-    const { useCase, jobEnqueuer } = setup({ existing: createBroadcastCampaignFixture() });
+  it.each([{ body: "바뀐 본문" }, { purpose: "ENGAGEMENT" }] as const)(
+    "같은 요청 ID로 본문이나 목적을 바꾸면 409로 거절한다 (%o)",
+    async (change) => {
+      // Given
+      const { useCase, jobEnqueuer } = setup({ existing: createBroadcastCampaignFixture() });
 
-    // When
-    const result = useCase.execute({ ...command, body: "바뀐 본문" });
+      // When
+      const result = useCase.execute({ ...command, ...change });
 
-    // Then
-    await expect(result).rejects.toMatchObject({ errorCode: ErrorCode.ADMIN_1405 });
-    expect(jobEnqueuer.fanOuts).toEqual([]);
-  });
+      // Then
+      await expect(result).rejects.toMatchObject({ errorCode: ErrorCode.ADMIN_1405 });
+      expect(jobEnqueuer.fanOuts).toEqual([]);
+    },
+  );
 
   it("같은 요청 ID로 언어별 문구나 발송 시점이 바뀌어도 409로 거절한다", async () => {
     // Given

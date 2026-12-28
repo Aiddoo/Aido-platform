@@ -1,4 +1,4 @@
-import { SUPPORTED_LOCALES } from "@aido/api/vocabulary";
+import { NOTIFICATION_PURPOSES, SUPPORTED_LOCALES } from "@aido/api/vocabulary";
 import { z } from "zod";
 
 import type { broadcastCampaign } from "#api/platform/database/schema/operations.schema";
@@ -13,16 +13,19 @@ const copySchema = z.object({ title: z.string(), body: z.string() });
 // jsonb 컬럼은 읽을 때 한 번 더 검증한다
 const localizedContentColumnSchema = z.partialRecord(z.enum(SUPPORTED_LOCALES), copySchema);
 
+const purposeSchema = z.enum(NOTIFICATION_PURPOSES).default("TRANSACTIONAL");
 const deliveryColumnSchema = z.discriminatedUnion("mode", [
-  z.object({ mode: z.literal("NOW") }),
+  z.object({ mode: z.literal("NOW"), purpose: purposeSchema }),
   z.object({
     mode: z.literal("RECIPIENT_LOCAL_TIME"),
+    purpose: purposeSchema,
     localTime: z.string(),
     date: z.string(),
   }),
 ]);
 
 export function toBroadcastCampaign(row: BroadcastCampaignRow): BroadcastCampaign {
+  const { purpose, ...delivery } = deliveryColumnSchema.parse(row.delivery ?? { mode: "NOW" });
   return BroadcastCampaign.reconstitute({
     id: row.id,
     requestId: row.requestId,
@@ -38,7 +41,8 @@ export function toBroadcastCampaign(row: BroadcastCampaignRow): BroadcastCampaig
         ? null
         : { type: row.actionType, ...(row.actionUrl != null && { url: row.actionUrl }) },
     force: row.force,
-    delivery: row.delivery == null ? { mode: "NOW" } : deliveryColumnSchema.parse(row.delivery),
+    purpose,
+    delivery,
     status: row.status,
     cursorUserId: row.cursorUserId,
     processedCount: row.processedCount,
@@ -63,8 +67,10 @@ export function toBroadcastCampaignRow(campaign: BroadcastCampaign): BroadcastCa
     actionType: primitives.action?.type ?? null,
     actionUrl: primitives.action?.url ?? null,
     force: primitives.force,
-    // NOW는 컬럼을 비워 이 기능 전에 접수한 캠페인과 같은 모양으로 둔다
-    delivery: primitives.delivery.mode === "NOW" ? null : primitives.delivery,
+    delivery:
+      primitives.delivery.mode === "NOW" && primitives.purpose === "TRANSACTIONAL"
+        ? null
+        : { ...primitives.delivery, purpose: primitives.purpose },
     status: primitives.status,
     cursorUserId: primitives.cursorUserId,
     processedCount: primitives.processedCount,

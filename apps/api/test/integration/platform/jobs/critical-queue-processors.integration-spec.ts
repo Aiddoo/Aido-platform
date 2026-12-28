@@ -249,6 +249,7 @@ describe("핵심 큐 프로세서 컴포넌트 테스트 (실제 PostgreSQL + pg
         title: "새 기능 안내",
         body: "지금 확인해 보세요.",
         targetFilter: "WITH_PUSH_TOKEN",
+        purpose: "TRANSACTIONAL",
         force: true,
       } as const;
       const startedAt = performance.now();

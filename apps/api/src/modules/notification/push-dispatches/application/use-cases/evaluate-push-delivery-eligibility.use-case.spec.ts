@@ -282,6 +282,36 @@ describe("푸시 수신자 읽기·발송 자격 판정·배치 빈도 예약", 
     ]);
   });
 
+  it.each(["ADMIN_BROADCAST", "ADMIN_TARGETED"] as const)(
+    "%s 참여 유도는 강제 발송이어도 발송 직전에 철회한 동의를 따른다",
+    async (type) => {
+      // Given
+      const { useCase, userSettings } = createEvaluatePushDeliveryEligibilityUseCase();
+      userSettings.preferences.set("user-1", createNotificationDeliveryPreferenceFixture());
+      userSettings.consents.set("user-1", { marketingPushAgreedAt: MARKETING_AGREED_AT });
+      const candidate = {
+        data: { ...engagement, type, force: true },
+        rateLimitDispatchId: RATE_LIMIT_DISPATCH_ID,
+      };
+      const evaluate = async () =>
+        useCase.evaluateSettings.execute({
+          candidates: [candidate],
+          recipients: await useCase.loadRecipients.execute(["user-1"]),
+        });
+
+      // When
+      const before = await evaluate();
+      userSettings.consents.set("user-1", { marketingPushAgreedAt: null });
+      const after = await evaluate();
+
+      // Then
+      expect(before).toMatchObject([{ status: "eligible" }]);
+      expect(after).toEqual([
+        { status: "skipped", candidate, reason: "MARKETING_CONSENT_REQUIRED" },
+      ]);
+    },
+  );
+
   it("배치 rate 예약은 입력 순서·현지 날짜를 보존하고 모든 제한을 RATE_LIMITED로 정규화한다", async () => {
     // Given
     const { useCase, userSettings, rateLimiter } = createEvaluatePushDeliveryEligibilityUseCase();

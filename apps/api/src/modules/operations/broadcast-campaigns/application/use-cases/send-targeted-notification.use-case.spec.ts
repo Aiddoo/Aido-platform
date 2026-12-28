@@ -21,7 +21,12 @@ function setup(existingUserIds: readonly string[]) {
   return { useCase, notifier };
 }
 
-const baseCommand = { title: "제목", body: "내용", force: false };
+const baseCommand = {
+  title: "제목",
+  body: "내용",
+  purpose: "TRANSACTIONAL",
+  force: false,
+} as const;
 
 describe("SendTargetedNotificationUseCase — 타겟 발송", () => {
   it("존재하는 사용자만 필터링해 발송하고 총 대상은 존재 수로 집계한다", async () => {
@@ -41,7 +46,7 @@ describe("SendTargetedNotificationUseCase — 타겟 발송", () => {
     expect(result).toEqual({ sentCount: 2, failedCount: 0, targetCount: 2 });
   });
 
-  it("force와 액션 입력은 발송 메시지에 그대로 전파된다", async () => {
+  it("참여 유도 목적과 강제 발송 요청을 함께 넘겨 발송 시점에 동의를 판단한다", async () => {
     // Given
     const { useCase, notifier } = setup(["u1"]);
 
@@ -49,12 +54,14 @@ describe("SendTargetedNotificationUseCase — 타겟 발송", () => {
     await useCase.execute({
       ...baseCommand,
       userIds: userIdsOf("u1"),
+      purpose: "ENGAGEMENT",
       force: true,
       action: { type: "BROWSER", url: "https://aido.kr/notice" },
     });
 
     // Then
     expect(notifier.messages[0]).toMatchObject({
+      purpose: "ENGAGEMENT",
       force: true,
       action: { type: "BROWSER", url: "https://aido.kr/notice" },
       metadata: { externalUrl: "https://aido.kr/notice" },

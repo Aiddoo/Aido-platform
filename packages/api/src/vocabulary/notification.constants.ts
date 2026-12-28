@@ -176,3 +176,4 @@ export type NotificationCategory =
   (typeof NOTIFICATION_CATEGORY)[keyof typeof NOTIFICATION_CATEGORY];
 
 export const NOTIFICATION_PURPOSES = ["TRANSACTIONAL", "SCHEDULED_SERVICE", "ENGAGEMENT"] as const;
+export type NotificationPurpose = (typeof NOTIFICATION_PURPOSES)[number];

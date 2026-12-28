@@ -1,4 +1,4 @@
-import type { BroadcastTargetFilter } from "@aido/api/vocabulary";
+import type { BroadcastTargetFilter, NotificationPurpose } from "@aido/api/vocabulary";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -28,6 +28,7 @@ export interface CreateBroadcastCampaignCommand {
   readonly requestId: string;
   readonly title: string;
   readonly body: string;
+  readonly purpose: NotificationPurpose;
   readonly localizedContent?: BroadcastLocalizedCopy;
   readonly targetFilter: BroadcastTargetFilter;
   readonly action?: BroadcastActionPrimitives;
@@ -70,6 +71,7 @@ export class CreateBroadcastCampaignUseCase {
       id: await campaignRepository.nextId(),
       requestId: command.requestId,
       content: BroadcastContent.create({ title: command.title, body: command.body }),
+      purpose: command.purpose,
       localizedContent: BroadcastLocalizedContent.create(command.localizedContent),
       targetFilter: command.targetFilter,
       action: command.action == null ? null : BroadcastAction.create(command.action),

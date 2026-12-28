@@ -36,6 +36,7 @@ export function describeBroadcastCampaignRepositoryContract(
       // Given
       const repository = await createRepository();
       const campaign = await createCampaign(repository, {
+        purpose: "ENGAGEMENT",
         localizedContent: { en: { title: "New feature", body: "Check it out." } },
         delivery: { mode: "RECIPIENT_LOCAL_TIME", localTime: "10:00", date: "2026-11-11" },
         action: { type: "DEEP_LINK", url: "/feed" },
@@ -63,6 +64,7 @@ export function describeBroadcastCampaignRepositoryContract(
 
       // Then
       expect(found?.toPrimitives()).toMatchObject({
+        purpose: "TRANSACTIONAL",
         localizedContent: null,
         delivery: { mode: "NOW" },
       });
