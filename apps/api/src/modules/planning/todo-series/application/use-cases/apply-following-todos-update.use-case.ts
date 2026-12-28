@@ -1,4 +1,4 @@
-import { TODO_LIMITS, TODO_SERIES_LIMITS } from "@aido/api/vocabulary";
+import { TODO_SERIES_LIMITS } from "@aido/api/vocabulary";
 import { uniq, uniqBy } from "es-toolkit";
 
 import {
@@ -10,6 +10,7 @@ import { type MutationLockPort } from "#api/shared/application/ports/mutation-lo
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { resolveScheduledInstant } from "../../../shared/domain/todo-calendar.domain-service.js";
+import { TodoCategoryCapacity } from "../../../shared/domain/todo-category-capacity.vo.js";
 import type { CategoryOwnershipPort } from "../../../todos/application/ports/category-ownership.port.js";
 import type {
   TodoOccurrenceTime,
@@ -316,7 +317,7 @@ export class ApplyFollowingTodosUpdateUseCase {
       userId,
       TodoCategoryId.reconstitute(categoryId),
     );
-    if (activeCount >= TODO_LIMITS.MAX_PER_CATEGORY) {
+    if (TodoCategoryCapacity.create(activeCount).isFull()) {
       throw categoryTodoLimitReached(activeCount);
     }
   }

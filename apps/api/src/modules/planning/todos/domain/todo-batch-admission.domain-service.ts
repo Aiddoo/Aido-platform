@@ -1,5 +1,6 @@
 import type { DomainException } from "#api/shared/domain/exceptions/domain.exception";
 
+import { TodoCategoryCapacity } from "../../shared/domain/todo-category-capacity.vo.js";
 import type { TodoCategoryId } from "../../todo-categories/domain/todo-category-id.vo.js";
 
 type TodoBatchAdmissionRejection =
@@ -38,7 +39,7 @@ export function admitTodoBatch<TEntry extends { readonly categoryId: TodoCategor
     }
     const admitted = admittedByCategory.get(categoryId) ?? 0;
     const activeCount = (input.usageByCategory.get(categoryId) ?? 0) + admitted;
-    if (activeCount >= input.limitPerCategory) {
+    if (TodoCategoryCapacity.create(activeCount, input.limitPerCategory).isFull()) {
       return { kind: "rejected", entry, rejection: { reason: "CAPACITY", activeCount } };
     }
     admittedByCategory.set(categoryId, admitted + 1);

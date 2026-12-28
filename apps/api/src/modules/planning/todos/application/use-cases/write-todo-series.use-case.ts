@@ -1,11 +1,9 @@
 import { TODO_LIMITS, TODO_SERIES_LIMITS } from "@aido/api/vocabulary";
 
-import type {
-  MaterializeTodoOccurrencesUseCase,
-  StartedTodoSeries,
-  TodoSeriesRepositoryPort,
-} from "#api/modules/planning/todo-series/planning-todo-series.public";
 import {
+  type MaterializeTodoOccurrencesUseCase,
+  type StartedTodoSeries,
+  type TodoSeriesRepositoryPort,
   invalidRepeatRule,
   RepeatRule,
   type RepeatSpec,
@@ -16,6 +14,7 @@ import {
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
+import { TodoCategoryCapacity } from "../../../shared/domain/todo-category-capacity.vo.js";
 import { TodoTitle } from "../../../shared/domain/todo-title.vo.js";
 import type { TodoId } from "../../domain/todo-id.vo.js";
 import type { CategoryOwnershipPort } from "../ports/category-ownership.port.js";
@@ -81,7 +80,7 @@ export class WriteTodoSeriesUseCase {
       userId,
       categoryId,
     );
-    if (activeInCategory >= TODO_LIMITS.MAX_PER_CATEGORY) {
+    if (TodoCategoryCapacity.create(activeInCategory).isFull()) {
       throw recurringTodoCategoryLimitReached(activeInCategory, TODO_LIMITS.MAX_PER_CATEGORY);
     }
     const drafts = series.planFirstRun(now);

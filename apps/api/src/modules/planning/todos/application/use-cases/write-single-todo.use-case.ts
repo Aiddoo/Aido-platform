@@ -1,9 +1,10 @@
-import { TODO_LIMITS, type TodoPriority, type TodoVisibility } from "@aido/api/vocabulary";
+import type { TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 
 import type { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
+import { TodoCategoryCapacity } from "../../../shared/domain/todo-category-capacity.vo.js";
 import { sortOrderAfterLast } from "../../../shared/domain/todo-sort-order.domain-service.js";
 import { TodoTitle } from "../../../shared/domain/todo-title.vo.js";
 import { TodoSchedule } from "../../domain/todo-schedule.vo.js";
@@ -77,7 +78,7 @@ export class WriteSingleTodoUseCase {
     const { todoRepository } = this.#dependencies;
     await this.#dependencies.categoryOwnership.validateOwnership(spec.categoryId, spec.userId);
     const activeCount = await todoRepository.countCategoryUsage(spec.userId, spec.categoryId);
-    if (activeCount >= TODO_LIMITS.MAX_PER_CATEGORY) {
+    if (TodoCategoryCapacity.create(activeCount).isFull()) {
       throw categoryTodoLimitReached(activeCount);
     }
     const maxSortOrder = await todoRepository.getMaxSortOrder(spec.userId);

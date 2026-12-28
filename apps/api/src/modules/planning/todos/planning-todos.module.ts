@@ -19,6 +19,7 @@ import { PLANNING_TODOS_PROVIDERS } from "./planning-todos.providers.js";
 import { TodoFieldController } from "./presentation/http/v1/todo-field.controller.js";
 import { TodoItemController } from "./presentation/http/v1/todo-item.controller.js";
 import { TodoQueryController } from "./presentation/http/v1/todo-query.controller.js";
+import { TodoResourceLimitController } from "./presentation/http/v1/todo-resource-limit.controller.js";
 import { TodoController } from "./presentation/http/v1/todo.controller.js";
 
 @Module({
@@ -32,7 +33,13 @@ import { TodoController } from "./presentation/http/v1/todo.controller.js";
     AccessFeatureGrantsQueriesModule,
   ],
   // 고정 경로 GET(summary·overview·resource-limit)이 GET :id보다 먼저 등록되게 조회 Controller를 맨 앞에 둔다
-  controllers: [TodoQueryController, TodoController, TodoFieldController, TodoItemController],
+  controllers: [
+    TodoResourceLimitController,
+    TodoQueryController,
+    TodoController,
+    TodoFieldController,
+    TodoItemController,
+  ],
   providers: [...PLANNING_TODOS_PROVIDERS],
   exports: [
     PlanningTodoPortsModule,
