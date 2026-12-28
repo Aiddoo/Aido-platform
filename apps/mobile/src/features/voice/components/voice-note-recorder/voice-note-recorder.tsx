@@ -61,6 +61,8 @@ import { VOICE_LOG_EVENT } from '../../constants/voice-log-events';
 import { VOICE_CLOCK_TICK_MS } from '../../constants/voice.constants';
 import { VoiceCapturePolicy, type VoiceCaptureProgress } from '../../domains/voice-capture.model';
 import { useEnsureMicrophonePermission } from '../../hooks/use-ensure-microphone-permission';
+import { useListeningLanguage } from '../../hooks/use-listening-language';
+import { useOnMicrophoneLeave } from '../../hooks/use-on-microphone-leave';
 import { useOpenSpeechSettings } from '../../hooks/use-open-speech-settings';
 import { useReadSpeechContext } from '../../hooks/use-read-speech-context';
 import { useRecognitionLanguage } from '../../hooks/use-recognition-language';
@@ -651,34 +653,24 @@ interface RecordLanguageTabsProps {
   onLocaleChange: (next: SpeechLocale) => Promise<void>;
 }
 
-/** 언어마다 필요한 권한이 달라 허용된 뒤에만 바꾼다. 거절하면 듣던 언어로 이어 간다 */
 function RecordLanguageTabs({ onLocaleChange }: RecordLanguageTabsProps) {
   const { t } = useTranslation('voiceNote');
   const toast = useAppToast();
   const logger = useLogger();
-  const [locale, setLocale] = useRecognitionLanguage();
-  const ensureMicrophonePermission = useEnsureMicrophonePermission();
+  const [locale, language] = useListeningLanguage({
+    mode: 'note',
+    onChange: onLocaleChange,
+    onFailure: (error) => {
+      logger.warn(VOICE_LOG_EVENT.RECORD_LANGUAGE_CHANGE_FAILED, {
+        error: getErrorMessage(error),
+      });
+      toast.error(t('record.languageChangeFailed'));
+    },
+  });
+  useOnMicrophoneLeave(language.settle);
+  useOnScreenBlur(language.settle);
 
-  const handleLocaleChange = async (next: SpeechLocale) => {
-    if (await ensureMicrophonePermission('note', next)) {
-      await onLocaleChange(next);
-      setLocale(next);
-    }
-  };
-
-  return (
-    <RecognitionLanguageTabs
-      value={locale}
-      onValueChange={(next) => {
-        handleLocaleChange(next).catch((error: unknown) => {
-          logger.warn(VOICE_LOG_EVENT.RECORD_LANGUAGE_CHANGE_FAILED, {
-            error: getErrorMessage(error),
-          });
-          toast.error(t('record.languageChangeFailed'));
-        });
-      }}
-    />
-  );
+  return <RecognitionLanguageTabs value={locale} onValueChange={language.change} />;
 }
 
 interface UseStartOnOpenOptions {

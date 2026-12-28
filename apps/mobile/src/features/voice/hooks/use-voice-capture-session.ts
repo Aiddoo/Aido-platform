@@ -1,14 +1,19 @@
 import {
   useAppLifecycle,
   useHaptics,
+  useSignOutEpoch,
   useSpeechRecognizer,
 } from '@src/bootstrap/providers/di-context';
 import type { HapticsGateway } from '@src/core/ports/haptics-gateway';
-import type { SpeechErrorCode, SpeechLocale } from '@src/core/ports/speech-recognizer';
+import type {
+  SpeechErrorCode,
+  SpeechLocale,
+  SpeechStartOptions,
+} from '@src/core/ports/speech-recognizer';
 import { useIsUnmountedRef } from '@src/shared/hooks/use-is-unmounted-ref';
 import { createTimerSlots } from '@src/shared/utils/create-timer-slots';
 import { noop } from 'es-toolkit';
-import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { type SharedValue, useSharedValue } from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
@@ -98,6 +103,8 @@ export interface VoiceCaptureControls {
   /** 들은 글자를 저장할 자리가 없어 듣기를 멈춘다 */
   pauseForStorage: () => void;
   resume: () => void;
+  /** 바꾼 언어를 지원하지 않을 때만, 들은 글자를 둔 채 이전 언어로 다시 준비한다 */
+  retryWithLocale: (locale: SpeechLocale) => boolean;
   cancel: () => void;
   /** 들은 글자를 길게 녹음하기로 넘겼다. 취소와 달리 이어 가는 것이라 따로 남긴다 */
   handOff: () => void;
@@ -149,13 +156,29 @@ export function useVoiceCaptureSession({
     onHeard,
   };
 
-  useRecognizerEvents(parts);
-  useOnMicrophoneLeave((reason) =>
-    leaveCapture(parts, reason === 'app-background' ? 'app-background' : 'interrupted'),
-  );
+  const signOutEpoch = useSignOutEpoch();
+  const [startedEpoch] = useState(() => signOutEpoch.current());
   const isUnmountedRef = useIsUnmountedRef();
+  const isAbandoned = () => isUnmountedRef.current || signOutEpoch.current() !== startedEpoch;
+  const { begin, resume, retryWithLocale, clearRequest } = useStartCapture({
+    parts,
+    mode,
+    isAbandoned,
+  });
+  const { changeLocale, cancelLocaleChange } = useChangeCaptureLocale({ parts, mode, isAbandoned });
+  useRecognizerEvents(parts, isAbandoned);
+  useOnMicrophoneLeave((reason) => {
+    cancelLocaleChange();
+    if (reason === 'signed-out') {
+      clearRequest();
+    }
+    leaveCapture(parts, reason === 'app-background' ? 'app-background' : 'interrupted');
+  });
   // 인식기 이벤트 구독을 먼저 푼 뒤에 끊어야 abort가 보낸 `end`가 내려가는 화면의 상태를 바꾸지 않는다
-  useReleaseOnUnmount(() => releaseCapture(parts));
+  useReleaseOnUnmount(() => {
+    cancelLocaleChange();
+    releaseCapture(parts);
+  });
   useCaptureLimit({ parts, isListening: status === 'listening', maxSeconds, onLimitReached });
   const handOverAgain = useCapturedHandover({
     isCaptured: status === 'captured',
@@ -164,19 +187,27 @@ export function useVoiceCaptureSession({
     onCaptured,
   });
   usePreparingTimeout({ parts, isPreparing: status === 'preparing' });
-  const { begin, resume } = useStartCapture({ parts, mode, isUnmountedRef });
-  const changeLocale = useChangeCaptureLocale({ parts, mode, isUnmountedRef });
+
+  const reset = (outcome: 'cancelled' | 'upgraded') => {
+    cancelLocaleChange();
+    clearRequest();
+    resetCapture(parts, outcome);
+  };
 
   const capture: VoiceCapture = { store, level, isQuiet: silence.isQuiet };
   const controls: VoiceCaptureControls = {
     begin,
     finish: () => finishCapture(parts),
     pause: () => pauseCapture(parts, 'user'),
-    interrupt: () => pauseCapture(parts, 'interrupted'),
+    interrupt: () => {
+      cancelLocaleChange();
+      pauseCapture(parts, 'interrupted');
+    },
     pauseForStorage: () => pauseCapture(parts, 'storage-full'),
     resume,
-    cancel: () => resetCapture(parts, 'cancelled'),
-    handOff: () => resetCapture(parts, 'upgraded'),
+    retryWithLocale,
+    cancel: () => reset('cancelled'),
+    handOff: () => reset('upgraded'),
     handOverAgain,
     changeLocale,
     getElapsedMs: () => VoiceCapturePolicy.getElapsedMs(store.getSnapshot(), Date.now()),
@@ -206,6 +237,8 @@ function clearCaptureTimers({ silence, recognizer, level }: VoiceCaptureParts) {
 }
 
 function releaseCapture(parts: VoiceCaptureParts) {
+  // Activity가 같은 상태로 다시 붙더라도 앞에서 준비하던 마이크를 스스로 열지 않는다
+  parts.store.dispatch({ type: 'pause', cause: 'interrupted', at: Date.now() });
   clearCaptureTimers(parts);
   parts.recognizer.dispose();
 }
@@ -325,7 +358,7 @@ function applyRecognizerUnresponsive(
 }
 
 /** 인식기 이벤트가 상태·연결·침묵 감시에 닿는 순서를 정한다. 듣지 않을 때 온 이벤트는 `end`만 연결에 남긴다 */
-function useRecognizerEvents(parts: VoiceCaptureParts) {
+function useRecognizerEvents(parts: VoiceCaptureParts, isAbandoned: () => boolean) {
   const appLifecycle = useAppLifecycle();
   const { store, recognizer, silence, level, telemetry } = parts;
 
@@ -390,6 +423,9 @@ function useRecognizerEvents(parts: VoiceCaptureParts) {
   };
 
   useSpeechEvent((event) => {
+    if (isAbandoned()) {
+      return;
+    }
     if (event.type === 'end' && !recognizer.noteEnded()) {
       return;
     }
@@ -604,32 +640,35 @@ function useCapturedHandover({
 
 type StartRequest = Omit<BeginOptions, 'seed'>;
 
-interface StartCapture {
-  begin: VoiceCaptureControls['begin'];
-  resume: VoiceCaptureControls['resume'];
-}
-
-interface UseStartCaptureOptions {
+interface CaptureSetupOptions {
   parts: VoiceCaptureParts;
   mode: VoiceCaptureMode;
-  /** 내려간 뒤 끝난 기능 확인이 인식기를 켜지 못하게 막는다. 켜면 아무도 끄지 못한다 */
-  isUnmountedRef: RefObject<boolean>;
+  isAbandoned: () => boolean;
 }
 
-function useStartCapture({ parts, mode, isUnmountedRef }: UseStartCaptureOptions): StartCapture {
+function useStartCapture({ parts, mode, isAbandoned }: CaptureSetupOptions) {
   const speechRecognizer = useSpeechRecognizer();
+  const appLifecycle = useAppLifecycle();
   const { store, recognizer, telemetry, haptics } = parts;
   // 기능 확인이 실패하면 시작 옵션을 정하지 못한 채 멈춘다. 이어 듣기가 이 요청으로 확인부터 다시 한다
   const requestRef = useRef<StartRequest | null>(null);
-  // 취소하고 다시 시작한 뒤 늦게 끝난 앞 확인이 새 듣기의 옵션을 정하거나 새 듣기를 실패로 만들지 못하게 확인마다 번호를 매긴다
-  const checkCountRef = useRef(0);
+
+  const clearRequest = () => {
+    requestRef.current = null;
+    recognizer.setStartOptions(null);
+  };
 
   const startWithCapabilities = async (
     { locale, hintWords, recordingDirectory, canOpen }: StartRequest,
     isOutdated: () => boolean,
+    purpose: 'start' | 'restore',
   ): Promise<boolean> => {
     const capabilities = await speechRecognizer.getCapabilities(mode, locale);
-    if (isOutdated() || !VoiceCapturePolicy.isAwaitingStart(store.getSnapshot())) {
+    if (isOutdated()) {
+      return false;
+    }
+    if (appLifecycle.getCurrentState() === 'background') {
+      leaveCapture(parts, 'app-background');
       return false;
     }
     const isOnDevice = capabilities.canRecognizeOnDevice;
@@ -639,22 +678,25 @@ function useStartCapture({ parts, mode, isUnmountedRef }: UseStartCaptureOptions
       return false;
     }
     if (canOpen?.() === false) {
+      clearRequest();
       resetCapture(parts, 'cancelled');
       return false;
     }
     recognizer.startAfterEnd();
-    haptics.impact('light');
-    telemetry.started(locale, isOnDevice);
+    if (purpose === 'start') {
+      haptics.impact('light');
+      telemetry.started(locale, isOnDevice);
+    }
     return true;
   };
 
   // 조건이 든 try는 React Compiler가 이 훅을 건너뛰게 해 실패를 Promise로 받는다
-  const prepare = (request: StartRequest): Promise<boolean> => {
-    checkCountRef.current += 1;
-    const checkNumber = checkCountRef.current;
-    const isOutdated = () => isUnmountedRef.current || checkCountRef.current !== checkNumber;
+  const prepare = (request: StartRequest, purpose: 'start' | 'restore'): Promise<boolean> => {
+    // 멈췄다 다시 준비해도 새 상태가 생긴다. 늦은 성공과 실패 모두 처음 준비하던 동안만 받는다
+    const preparing = store.getSnapshot();
+    const isOutdated = () => isAbandoned() || store.getSnapshot() !== preparing;
 
-    return startWithCapabilities(request, isOutdated).catch((error: unknown) => {
+    return startWithCapabilities(request, isOutdated, purpose).catch((error: unknown) => {
       if (isOutdated()) {
         return false;
       }
@@ -665,19 +707,23 @@ function useStartCapture({ parts, mode, isUnmountedRef }: UseStartCaptureOptions
   };
 
   const begin = async ({ seed, ...request }: BeginOptions): Promise<boolean> => {
-    if (isUnmountedRef.current || !VoiceCapturePolicy.canBegin(store.getSnapshot())) {
+    if (isAbandoned() || !VoiceCapturePolicy.canBegin(store.getSnapshot())) {
       return false;
     }
     requestRef.current = request;
     // 앞 듣기에서 정한 옵션으로 이어 듣지 않게 비운다. 이번 기능 확인이 끝나야 다시 정해진다
     recognizer.setStartOptions(null);
     store.dispatch({ type: 'prepare', seed });
-    return prepare(request);
+    if (appLifecycle.getCurrentState() === 'background') {
+      leaveCapture(parts, 'app-background');
+      return false;
+    }
+    return prepare(request, 'start');
   };
 
   const resume = () => {
     const request = requestRef.current;
-    if (request == null) {
+    if (request == null || isAbandoned() || appLifecycle.getCurrentState() === 'background') {
       return;
     }
     const { previous, next } = store.dispatch({ type: 'resume' });
@@ -685,7 +731,7 @@ function useStartCapture({ parts, mode, isUnmountedRef }: UseStartCaptureOptions
       return;
     }
     if (recognizer.getStartOptions() == null) {
-      prepare(request);
+      prepare(request, 'start');
     } else {
       recognizer.startAfterEnd();
     }
@@ -694,61 +740,76 @@ function useStartCapture({ parts, mode, isUnmountedRef }: UseStartCaptureOptions
     }
   };
 
-  return { begin, resume };
+  const retryWithLocale = (locale: SpeechLocale) => {
+    const request = requestRef.current;
+    if (
+      request == null ||
+      isAbandoned() ||
+      appLifecycle.getCurrentState() === 'background' ||
+      VoiceCapturePolicy.findProblem(store.getSnapshot()) !== 'language-missing'
+    ) {
+      return false;
+    }
+    // 확인 뒤에 재개하면 그 사이 떠난 화면의 마이크가 열린다. 먼저 준비로 옮겨 멈춤·취소를 받는다
+    store.dispatch({ type: 'resume' });
+    recognizer.setStartOptions(null);
+    requestRef.current = { ...request, locale };
+    prepare(requestRef.current, 'restore');
+    return true;
+  };
+
+  return { begin, resume, retryWithLocale, clearRequest };
 }
 
 interface PendingLocaleChange {
   locale: SpeechLocale;
+  startOptions: SpeechStartOptions;
   change: Promise<void>;
 }
 
-interface UseChangeCaptureLocaleOptions {
-  parts: VoiceCaptureParts;
-  mode: VoiceCaptureMode;
-  /** 내려간 뒤 끝난 언어 확인이 다른 세션의 인식기를 멈추지 못하게 막는다 */
-  isUnmountedRef: RefObject<boolean>;
-}
-
 /** 다음 구간부터 쓸 언어를 바꾼다. 듣는 중이면 구간을 닫아 그 `end`에서 새 언어로 다시 열리게 한다 */
-function useChangeCaptureLocale({
-  parts,
-  mode,
-  isUnmountedRef,
-}: UseChangeCaptureLocaleOptions): VoiceCaptureControls['changeLocale'] {
+function useChangeCaptureLocale({ parts, mode, isAbandoned }: CaptureSetupOptions) {
   const speechRecognizer = useSpeechRecognizer();
   const { store, recognizer, telemetry } = parts;
   // 확인이 끝나기 전에 같은 언어를 또 누르면 구간을 두 번 닫고 이벤트를 두 번 남긴다. 진행 중인 바꾸기를 함께 기다린다
   const pendingRef = useRef<PendingLocaleChange | null>(null);
 
-  const applyLocale = async (locale: SpeechLocale) => {
-    const { canRecognizeOnDevice } = await speechRecognizer.getCapabilities(mode, locale);
-    // 확인하는 사이 새로 듣기 시작했으면 옵션이 비어 있다. 앞 듣기의 옵션을 되살리지 않는다
-    const startOptions = recognizer.getStartOptions();
-    if (isUnmountedRef.current || startOptions == null) {
-      return;
-    }
-    recognizer.setStartOptions({ ...startOptions, locale, isOnDevice: canRecognizeOnDevice });
-    if (VoiceCapturePolicy.isActive(store.getSnapshot())) {
-      telemetry.localeChanged(locale, canRecognizeOnDevice);
-    }
-    if (VoiceCapturePolicy.shouldRestartSegment(store.getSnapshot())) {
-      recognizer.close({ releaseAfterMs: parts.releaseAfterMs });
-    }
+  const cancelLocaleChange = () => {
+    pendingRef.current = null;
   };
 
-  return (locale) => {
+  const changeLocale = (locale: SpeechLocale) => {
     const startOptions = recognizer.getStartOptions();
-    if (startOptions == null || startOptions.locale === locale) {
+    if (isAbandoned() || startOptions == null || startOptions.locale === locale) {
+      cancelLocaleChange();
       return Promise.resolve();
     }
     const pending = pendingRef.current;
-    if (pending?.locale === locale) {
+    if (pending?.locale === locale && pending.startOptions === startOptions) {
       return pending.change;
     }
+    const applyLocale = async () => {
+      const { canRecognizeOnDevice } = await speechRecognizer.getCapabilities(mode, locale);
+      if (
+        isAbandoned() ||
+        pendingRef.current !== entry ||
+        recognizer.getStartOptions() !== startOptions
+      ) {
+        return;
+      }
+      recognizer.setStartOptions({ ...startOptions, locale, isOnDevice: canRecognizeOnDevice });
+      if (VoiceCapturePolicy.isActive(store.getSnapshot())) {
+        telemetry.localeChanged(locale, canRecognizeOnDevice);
+      }
+      if (VoiceCapturePolicy.shouldRestartSegment(store.getSnapshot())) {
+        recognizer.close({ releaseAfterMs: parts.releaseAfterMs });
+      }
+    };
     // 언어가 아니라 이 바꾸기 자체로 견준다. A → B → A에서 앞 A의 정리가 뒤 A의 표시를 지우지 않는다
     const entry: PendingLocaleChange = {
       locale,
-      change: applyLocale(locale).finally(() => {
+      startOptions,
+      change: applyLocale().finally(() => {
         if (pendingRef.current === entry) {
           pendingRef.current = null;
         }
@@ -757,6 +818,8 @@ function useChangeCaptureLocale({
     pendingRef.current = entry;
     return entry.change;
   };
+
+  return { changeLocale, cancelLocaleChange };
 }
 
 /** `isActive`인 동안 시간이 지나면 한 번 부른다. `restartKey`가 바뀌면 다시 잰다. 지연이 null이면 걸지 않는다 */

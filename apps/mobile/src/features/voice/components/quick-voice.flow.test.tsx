@@ -22,6 +22,7 @@ import { NetworkError, TimeoutError } from '@src/shared/errors';
 import {
   createAnalyticsStub,
   createApiError,
+  createAppLifecycleGatewayStub,
   createPendingResponse,
   createSpeechRecognizerStub,
   createTestDi,
@@ -42,6 +43,7 @@ import { createSpokenVoiceNote, createVoiceNoteDigest } from '../__tests__/voice
 import {
   createAppliedPlanDto,
   createPlannedTodo,
+  createSpeechCapabilities,
   createSpokenDraft,
   createTodoPlan,
 } from '../__tests__/voice.fixtures';
@@ -150,6 +152,7 @@ async function renderQuickVoice({
   });
   const queryClient = createTestQueryClient();
   const speechRecognizer = createSpeechRecognizerStub();
+  const appLifecycle = createAppLifecycleGatewayStub();
   const analytics = createAnalyticsStub();
   const di = createTestDi({
     ports: {
@@ -158,6 +161,7 @@ async function renderQuickVoice({
       ...createVoiceNoteStorageFake().ports,
       syncStorage: createAllSeenCoachmarkStorage(ACCOUNT_ID).syncStorage,
       speechRecognizer,
+      appLifecycle,
       analytics,
     },
   });
@@ -179,6 +183,8 @@ async function renderQuickVoice({
   return {
     httpClient,
     speechRecognizer,
+    appLifecycle,
+    signOutEpoch: di.signOutEpoch,
     analytics,
     findDraft: () => di.quickVoiceDraftService.find(ACCOUNT_ID),
     subscribePremium: async () => {
@@ -216,6 +222,27 @@ async function speak(speechRecognizer: SpeechRecognizerStub, transcript: string)
   await startSpeaking(speechRecognizer, transcript);
   await fireEvent.press(screen.getByTestId('quick-voice-button'));
   await act(async () => speechRecognizer.emit({ type: 'end' }));
+}
+
+async function waitForLanguageRecovery() {
+  const scene = await renderQuickVoice();
+  const { speechRecognizer } = scene;
+  await startSpeaking(speechRecognizer, ONE_TODO);
+  await fireEvent.press(screen.getByText('English'));
+  await waitFor(() => expect(speechRecognizer.stop).toHaveBeenCalledTimes(1));
+  await act(async () => speechRecognizer.emit({ type: 'end' }));
+  expect(speechRecognizer.start).toHaveBeenLastCalledWith(
+    expect.objectContaining({ locale: 'en-US' }),
+  );
+  const recovery = Promise.withResolvers<ReturnType<typeof createSpeechCapabilities>>();
+  speechRecognizer.getCapabilities.mockReturnValueOnce(recovery.promise);
+  await act(async () => {
+    speechRecognizer.emit({ type: 'error', code: 'language-not-supported' });
+    speechRecognizer.emit({ type: 'end' });
+  });
+  expect(speechRecognizer.getCapabilities).toHaveBeenLastCalledWith('quick', 'ko-KR');
+  expect(speechRecognizer.start).toHaveBeenCalledTimes(2);
+  return { ...scene, recovery };
 }
 
 async function pressButton(name: string) {
@@ -396,6 +423,83 @@ describe('QuickVoice', () => {
         { text: SEVERAL_TODOS, source: 'VOICE', spokenAt: expect.any(String) },
       ]);
       expect(findAddRequests(httpClient)).toHaveLength(0);
+    });
+  });
+
+  describe('바꾼 언어를 지원하지 않을 때', () => {
+    it('그 자리에 있으면 앞에서 들은 말을 남기고 이전 언어로 한 번만 이어 듣는다', async () => {
+      // Given
+      const { recovery, speechRecognizer, analytics, findDraft } = await waitForLanguageRecovery();
+
+      // When
+      await act(async () => recovery.resolve(createSpeechCapabilities()));
+      await act(async () => speechRecognizer.emit({ type: 'start' }));
+
+      // Then
+      expect(speechRecognizer.start).toHaveBeenCalledTimes(3);
+      expect(speechRecognizer.start).toHaveBeenLastCalledWith(
+        expect.objectContaining({ locale: 'ko-KR' }),
+      );
+      expect(getTrackedEvents(analytics, 'voice_capture_started')).toHaveLength(1);
+      expect(findDraft()?.text).toBe(ONE_TODO);
+    });
+
+    it.each<{
+      scenario: string;
+      leave: (scene: Awaited<ReturnType<typeof waitForLanguageRecovery>>) => Promise<void>;
+    }>([
+      {
+        scenario: '화면을 닫으면',
+        leave: async () => {
+          await screen.unmount();
+        },
+      },
+      {
+        scenario: '다른 탭에 다녀오면',
+        leave: async ({ leaveScreen, returnToScreen }) => {
+          await leaveScreen();
+          await returnToScreen();
+        },
+      },
+      {
+        scenario: '앱을 뒤로 보냈다가 돌아오면',
+        leave: async ({ appLifecycle }) => {
+          await act(async () => appLifecycle.emit('background'));
+          await act(async () => appLifecycle.emit('active'));
+        },
+      },
+      {
+        scenario: '로그아웃하면',
+        leave: ({ signOutEpoch }) => act(async () => signOutEpoch.advance()),
+      },
+    ])('이전 언어를 확인하는 사이 $scenario 늦은 답이 마이크를 열지 않는다', async ({ leave }) => {
+      // Given
+      const scene = await waitForLanguageRecovery();
+
+      // When
+      await leave(scene);
+      await act(async () => scene.recovery.resolve(createSpeechCapabilities()));
+      await act(async () => scene.speechRecognizer.emit({ type: 'end' }));
+
+      // Then
+      expect(scene.speechRecognizer.start).toHaveBeenCalledTimes(2);
+    });
+
+    it('이전 언어의 기능 확인도 실패하면 지원하지 않는 언어로 다시 열지 않는다', async () => {
+      // Given
+      const { recovery, speechRecognizer, httpClient } = await waitForLanguageRecovery();
+      httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([DENTIST])));
+      httpClient.post.mockResolvedValueOnce(ok(createAppliedPlanDto(['치과'])));
+
+      // When
+      await act(async () => recovery.reject(new Error('native')));
+
+      // Then
+      await waitFor(() => expect(findSplitRequests(httpClient)).toHaveLength(1));
+      expect(speechRecognizer.start).toHaveBeenCalledTimes(2);
+      expect(findSplitRequests(httpClient).map(({ body }) => body)).toEqual([
+        { text: ONE_TODO, source: 'VOICE', spokenAt: expect.any(String) },
+      ]);
     });
   });
 

@@ -1,3 +1,4 @@
+import type { SpeechPermission } from '@src/core/ports/speech-recognizer';
 import { createEntitlementSnapshot } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import '@src/shared/i18n/init';
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
@@ -7,6 +8,7 @@ import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-
 import { TODO_CATEGORY_QUERY_KEYS } from '@src/features/planning/category/queries/todo-category-query-keys';
 import {
   createAnalyticsStub,
+  createAppLifecycleGatewayStub,
   createHttpClientStub,
   createAppLoggerStub,
   createLocalFileSystemFake,
@@ -48,6 +50,7 @@ async function openRecordScreen({
   const httpClient = createHttpClientStub();
   httpClient.get.mockReturnValue(new Promise(() => undefined));
   const speechRecognizer = createSpeechRecognizerStub();
+  const appLifecycle = createAppLifecycleGatewayStub();
   if (isMicrophoneDenied) {
     speechRecognizer.getPermission.mockResolvedValue(DENIED);
     speechRecognizer.requestPermission.mockResolvedValue(DENIED);
@@ -70,6 +73,7 @@ async function openRecordScreen({
       syncStorage: createAllSeenCoachmarkStorage(ACCOUNT_ID).syncStorage,
       storage: createMemoryKeyValueStorage(),
       speechRecognizer,
+      appLifecycle,
       analytics,
       ...voice.ports,
       logger,
@@ -77,7 +81,14 @@ async function openRecordScreen({
   });
   await renderScreen(<VoiceNoteRecordScreen />, { di, withLocalDate: true, withOverlay: true });
 
-  return { speechRecognizer, di, files, analytics, draftStorage: voice.ports.draftStorage };
+  return {
+    speechRecognizer,
+    appLifecycle,
+    di,
+    files,
+    analytics,
+    draftStorage: voice.ports.draftStorage,
+  };
 }
 
 async function renderRecordScreen(snapshot = createEntitlementSnapshot()) {
@@ -504,6 +515,31 @@ describe('VoiceNoteRecordScreen', () => {
         // Then
         expect(screen.getByTestId('voice-note-summarize')).toBeTruthy();
       });
+    });
+
+    it('앱에 돌아와 직접 이어 들은 뒤 앞 언어의 권한 답이 와도 새 녹음을 멈추지 않는다', async () => {
+      // Given
+      const { speechRecognizer, appLifecycle } = await renderRecordScreen();
+      const permission = Promise.withResolvers<SpeechPermission>();
+      speechRecognizer.getPermission.mockReturnValueOnce(permission.promise);
+      await fireEvent.press(screen.getByText('English'));
+      expect(speechRecognizer.getPermission).toHaveBeenLastCalledWith('note', 'en-US');
+      await act(async () => appLifecycle.emit('background'));
+      await act(async () => speechRecognizer.emit({ type: 'end' }));
+      await act(async () => appLifecycle.emit('active'));
+      await fireEvent.press(screen.getByTestId('voice-note-resume'));
+      await act(async () => speechRecognizer.emit({ type: 'start' }));
+
+      // When
+      await act(async () => permission.resolve({ status: 'granted', canAskAgain: true }));
+
+      // Then
+      expect(speechRecognizer.stop).not.toHaveBeenCalled();
+      expect(speechRecognizer.getCapabilities).not.toHaveBeenCalledWith('note', 'en-US');
+      expect(speechRecognizer.start).toHaveBeenCalledTimes(2);
+      expect(speechRecognizer.start).toHaveBeenLastCalledWith(
+        expect.objectContaining({ locale: 'ko-KR' }),
+      );
     });
 
     it('언어를 바꿀 때 그 언어에 필요한 권한을 거절하면 듣던 언어로 이어 간다', async () => {

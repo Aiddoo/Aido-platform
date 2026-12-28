@@ -1,5 +1,4 @@
 import { useLogger, useSpeechRecognizer } from '@src/bootstrap/providers/di-context';
-import type { SpeechLocale } from '@src/core/ports/speech-recognizer';
 import { useFeedDateKey } from '@src/features/planning/todo/hooks/use-feed-params';
 import { useTrack } from '@src/shared/analytics';
 import { getNowInstant } from '@src/shared/date/clock';
@@ -24,11 +23,11 @@ import {
 import { type MicProblem, VoiceCapturePolicy } from '../domains/voice-capture.model';
 import { createVoiceTranscript, VoiceTranscriptPolicy } from '../domains/voice-transcript.model';
 import { useContinueAsVoiceNote } from './use-continue-as-voice-note';
-import { useEnsureMicrophonePermission } from './use-ensure-microphone-permission';
+import { useListeningLanguage } from './use-listening-language';
 import type { ListeningPlaceReader } from './use-listening-place';
+import { useOnMicrophoneLeave } from './use-on-microphone-leave';
 import type { QuickVoiceDraftStore } from './use-quick-voice-draft';
 import { useReadSpeechContext } from './use-read-speech-context';
-import { useRecognitionLanguage } from './use-recognition-language';
 import { useVoiceCaptureSession } from './use-voice-capture-session';
 import { useVoiceCaptureState } from './use-voice-capture-state';
 
@@ -47,6 +46,9 @@ export function useQuickVoiceListening({
   place,
 }: UseQuickVoiceListeningOptions) {
   const { trackEvent } = useTrack();
+  const { t } = useTranslation('voice');
+  const logger = useLogger();
+  const toast = useAppToast();
   const getSpeechContext = useReadSpeechContext();
   const reportUnexpectedError = useReportUnexpectedError('voice');
   const speechRecognizer = useSpeechRecognizer();
@@ -74,8 +76,18 @@ export function useQuickVoiceListening({
       send({ type: 'closed', text, problem: problemRef.current });
     },
   });
-  const captureStatus = useVoiceCaptureState(capture.store, ({ status }) => status);
-  const [locale, language] = useListeningLanguage({ onChange: session.changeLocale });
+  // 복구 확인이 곧바로 실패하면 준비를 그리기 전에 다시 실패한다. 앞 실패와 구분한다
+  const captureStep = useVoiceCaptureState(capture.store, (current) =>
+    current.status === 'failed' ? current : current.status,
+  );
+  const [locale, language] = useListeningLanguage({
+    mode: 'quick',
+    onChange: session.changeLocale,
+    onFailure: (error) => {
+      logger.warn(VOICE_LOG_EVENT.LANGUAGE_CHANGE_FAILED, { error: getErrorMessage(error) });
+      toast.error(t('listening.languageChangeFailed'));
+    },
+  });
 
   const isMicOpen = QuickVoicePolicy.isMicOpen(state);
 
@@ -99,6 +111,7 @@ export function useQuickVoiceListening({
 
   /** 마지막 글자를 기다리지 않고 마이크를 놓는다. 지금까지 들은 말은 남긴다 */
   const setAside = (reason: Extract<ClosingReason, 'stopped' | 'left'>) => {
+    language.settle();
     const text = VoiceTranscriptPolicy.getTranscriptText(
       VoiceTranscriptPolicy.withInterimFinalized(capture.store.getSnapshot().transcript),
     );
@@ -113,6 +126,19 @@ export function useQuickVoiceListening({
       returnToPrevious();
     }
   };
+
+  useOnMicrophoneLeave((reason) => {
+    language.settle();
+    if (reason === 'signed-out') {
+      session.cancel();
+      send({ type: 'rest' });
+      return;
+    }
+    // 오류와 화면 갱신 사이에 앱을 떠나면 실패 상태는 일시정지로 바뀌지 않는다
+    if (isMicOpen && capture.store.getSnapshot().status === 'failed') {
+      setAside('left');
+    }
+  });
 
   const listen = () => {
     trackEvent('voice_capture_start_tapped', { mode: 'quick', entry: 'feed_voice_button' });
@@ -179,6 +205,9 @@ export function useQuickVoiceListening({
   }, [state.status]);
 
   const canStillListen = useEffectEvent(() => {
+    if (state.status === 'listening') {
+      return place.isHere && place.getPlace().isAppInForeground;
+    }
     const canListen = QuickVoicePolicy.canListen(state, place.getPlace());
     if (!canListen) {
       send({ type: 'close', reason: 'left' });
@@ -232,10 +261,13 @@ export function useQuickVoiceListening({
       .with({ status: 'failed' }, (failed) => {
         problemRef.current = VoiceCapturePolicy.findProblem(failed);
         // 바꾼 언어를 들을 수 없으면 듣던 언어로 돌아가 이어 듣는다
-        if (problemRef.current === 'language-missing' && language.canRestore()) {
-          problemRef.current = null;
-          language.restore().then(session.resume);
-          return;
+        if (problemRef.current === 'language-missing') {
+          const previousLocale = language.restore();
+          if (previousLocale != null && session.retryWithLocale(previousLocale)) {
+            toast.error(t('listening.languageChangeFailed'));
+            problemRef.current = null;
+            return;
+          }
         }
         send({ type: 'close', reason: 'failed' });
         session.finish();
@@ -249,7 +281,7 @@ export function useQuickVoiceListening({
 
   useEffect(() => {
     followCapture();
-  }, [captureStatus]);
+  }, [captureStep]);
 
   const isWaitingForWords = state.status === 'listening' && !state.hasWords;
   const giveUpWaiting = useEffectEvent(() => session.finish());
@@ -331,64 +363,6 @@ export function useQuickVoiceListening({
       changeLocale: language.change,
       startVoiceNote: () => {
         startVoiceNote().catch((error: unknown) => reportUnexpectedError(error));
-      },
-    },
-  ] as const;
-}
-
-interface UseListeningLanguageOptions {
-  /** 듣는 중이면 다음 구간부터 새 언어로 듣는다 */
-  onChange: (locale: SpeechLocale) => Promise<void>;
-}
-
-/** 언어마다 필요한 권한이 달라 허용된 뒤에만 바꾼다. 거절하면 듣던 언어로 이어 간다 */
-function useListeningLanguage({ onChange }: UseListeningLanguageOptions) {
-  const { t } = useTranslation('voice');
-  const logger = useLogger();
-  const toast = useAppToast();
-  const [locale, setLocale] = useRecognitionLanguage();
-  const ensureMicrophonePermission = useEnsureMicrophonePermission();
-  // 이번에 듣는 동안 바꾸기 전의 언어
-  const previousLocaleRef = useRef<SpeechLocale | null>(null);
-
-  const handleFailure = (error: unknown) => {
-    logger.warn(VOICE_LOG_EVENT.LANGUAGE_CHANGE_FAILED, { error: getErrorMessage(error) });
-    toast.error(t('listening.languageChangeFailed'));
-  };
-
-  const change = (nextLocale: SpeechLocale) => {
-    ensureMicrophonePermission('quick', nextLocale)
-      .then((isGranted) => {
-        if (!isGranted) {
-          return;
-        }
-        previousLocaleRef.current = locale;
-        setLocale(nextLocale);
-        return onChange(nextLocale);
-      })
-      .catch(handleFailure);
-  };
-
-  const restore = async () => {
-    const previousLocale = previousLocaleRef.current;
-    previousLocaleRef.current = null;
-    if (previousLocale == null) {
-      return;
-    }
-    toast.error(t('listening.languageChangeFailed'));
-    setLocale(previousLocale);
-    await onChange(previousLocale).catch(handleFailure);
-  };
-
-  return [
-    locale,
-    {
-      change,
-      canRestore: () => previousLocaleRef.current != null,
-      restore,
-      /** 새로 듣기 시작한다. 앞에서 바꾼 언어를 되돌리지 않는다 */
-      settle: () => {
-        previousLocaleRef.current = null;
       },
     },
   ] as const;
