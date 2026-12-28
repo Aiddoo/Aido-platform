@@ -1,15 +1,19 @@
 appId: ${MAESTRO_APP_ID}
 name: 로그인 화면에서 이메일로 로그인해 피드를 연다
-# env: EMAIL, PASSWORD
+env:
+  ACCOUNT_ROLE: ${ACCOUNT_ROLE || 'main'}
 ---
+- assertTrue:
+    condition: ${output.config.accounts[ACCOUNT_ROLE] != null}
+    label: 로그인할 개발 계정이 있다
 - tapOn:
     id: ${output.ids.auth.emailEntry}
 - tapOn:
     id: ${output.ids.auth.emailInput}
-- inputText: ${EMAIL}
+- inputText: ${output.config.accounts[ACCOUNT_ROLE].email}
 - tapOn:
     id: ${output.ids.auth.passwordInput}
-- inputText: ${PASSWORD}
+- inputText: ${output.config.accounts[ACCOUNT_ROLE].password}
 - hideKeyboard
 - tapOn:
     id: ${output.ids.auth.submitButton}

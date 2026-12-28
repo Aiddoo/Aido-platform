@@ -1,0 +1,6 @@
+appId: ${MAESTRO_APP_ID}
+name: 두 번째 계정이 보낸 친구 요청이 주 계정의 알림함에 도착한다
+---
+- evalScript: ${output.api.prepareFixture('friend-request')}
+- evalScript: ${output.second.sendFriendRequest(output.main.userTag)}
+- evalScript: ${output.notification = output.main.waitForNotification('FOLLOW_NEW', output.second.userId)}

@@ -9,10 +9,7 @@ tags:
   - needs-friend-request
 onFlowStart:
   - runFlow: ../../subflows/app/load-helpers.yaml
-  - evalScript: ${output.main = output.api.signIn('main')}
-  - evalScript: ${output.second = output.api.signIn('second')}
-  - evalScript: ${output.second.removeFriendship(output.main.userId)}
-  - evalScript: ${output.main.removeFriendship(output.second.userId)}
+  - runFlow: ../../subflows/friend/prepare-unconnected-accounts.yaml
   - runFlow: ../../subflows/app/launch-fresh.yaml
 onFlowComplete:
   - evalScript: ${output.second && output.main && output.second.removeFriendship(output.main.userId)}
@@ -25,15 +22,9 @@ onFlowComplete:
       platform: iOS
     commands:
       # Given: 알림을 허용한 계정에 두 번째 계정이 친구 요청을 보냈다
-      - runFlow:
-          file: ../../subflows/auth/sign-in.yaml
-          env:
-            EMAIL: ${output.main.email}
-            PASSWORD: ${output.main.password}
+      - runFlow: ../../subflows/auth/sign-in.yaml
       - runFlow: ../../subflows/notification/allow-push.yaml
-      - evalScript: ${output.api.prepareFixture('friend-request')}
-      - evalScript: ${output.second.sendFriendRequest(output.main.userTag)}
-      - evalScript: ${output.notification = output.main.waitForNotification('FOLLOW_NEW', output.second.userId)}
+      - runFlow: ../../subflows/notification/send-friend-request.yaml
 
       # When: 홈으로 나간 뒤 그 알림의 푸시가 오고, 배너를 누른다
       - pressKey: Home
@@ -55,5 +46,5 @@ onFlowComplete:
       - assertNotVisible:
           id: ${output.ids.notification.inbox}
       - assertTrue:
-          condition: ${output.main.isNotificationRead(output.notification.id)}
+          condition: ${output.main.waitForNotificationRead(output.notification.id)}
           label: 서버에서 알림이 읽음이 됐다

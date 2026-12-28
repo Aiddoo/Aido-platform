@@ -12,11 +12,7 @@ onFlowStart:
     id: ${output.ids.auth.emailEntry}
 
 # When: 이메일 계정으로 로그인한다
-- runFlow:
-    file: ../../subflows/auth/sign-in.yaml
-    env:
-      EMAIL: ${output.config.accounts.main.email}
-      PASSWORD: ${output.config.accounts.main.password}
+- runFlow: ../../subflows/auth/sign-in.yaml
 
 # Then: 앱 오류 화면 없이 피드가 보인다
 - assertVisible:

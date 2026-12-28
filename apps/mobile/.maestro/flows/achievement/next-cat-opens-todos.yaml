@@ -5,18 +5,13 @@ tags:
   - achievement
 onFlowStart:
   - runFlow: ../../subflows/app/load-helpers.yaml
-  - evalScript: ${output.main = output.api.signIn('main')}
   - runFlow: ../../subflows/app/launch-fresh.yaml
 ---
 # 지키는 것: 아직 만나지 못한 고양이가 할 일로 이어진다(src/features/insights/achievement/components/cat-badge-list.tsx,
 # cat-badge-bottom-sheet.tsx). 만난 고양이의 축하는 월요일 집계가 있어야 해 API로 심을 수 없다
 
 # Given: 만나지 못한 고양이가 남은 계정으로 배지 화면을 연다
-- runFlow:
-    file: ../../subflows/auth/sign-in.yaml
-    env:
-      EMAIL: ${output.main.email}
-      PASSWORD: ${output.main.password}
+- runFlow: ../../subflows/auth/sign-in.yaml
 - openLink: ${output.config.appScheme}://achievements
 - extendedWaitUntil:
     visible: ${output.labels.achievement.nearestCat}

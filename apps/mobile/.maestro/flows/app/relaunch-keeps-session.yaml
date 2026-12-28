@@ -11,11 +11,7 @@ onFlowStart:
 # 개발 빌드는 다시 열면 개발 클라이언트가 먼저 떠서 launch-fresh처럼 Metro 번들에 다시 붙는다
 
 # Given: 로그인했다
-- runFlow:
-    file: ../../subflows/auth/sign-in.yaml
-    env:
-      EMAIL: ${output.config.accounts.main.email}
-      PASSWORD: ${output.config.accounts.main.password}
+- runFlow: ../../subflows/auth/sign-in.yaml
 
 # When: 앱을 끄고 데이터를 지우지 않고 다시 연다(권한은 launch-fresh와 같게)
 - stopApp

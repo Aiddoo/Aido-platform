@@ -36,27 +36,22 @@ function call(method, path, token, body, allowedStatuses) {
   return response.ok && response.body ? json(response.body).data : null;
 }
 
-// 화면 동작이 서버에 닿거나 알림 큐가 돌 때까지 기다린다. 샌드박스에 타이머가 없어 간격은 바쁜 대기다
+// Maestro의 동기 GraalJS에는 setTimeout이 없다. 응답이 아직 없을 때만 실행 스레드를 재운다.
 function poll(read, description) {
   const deadline = Date.now() + POLL_TIMEOUT_MS;
+  const signal = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
   for (;;) {
     const value = read();
     if (value) {
       return value;
     }
-    if (Date.now() > deadline) {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) {
       throw new Error(
-        '서버에서 ' +
-          description +
-          '을(를) ' +
-          POLL_TIMEOUT_MS +
-          'ms 동안 기다렸지만 보지 못했습니다.',
+        '서버에서 ' + description + '을(를) ' + POLL_TIMEOUT_MS + 'ms 동안 기다렸습니다.',
       );
     }
-    const next = Date.now() + POLL_INTERVAL_MS;
-    while (Date.now() < next) {
-      // 다음 요청까지 기다린다
-    }
+    Atomics.wait(signal, 0, 0, Math.min(POLL_INTERVAL_MS, remainingMs));
   }
 }
 
@@ -101,8 +96,6 @@ function signIn(role) {
   const inbox = () => call('GET', '/v1/notifications/inbox', token).notifications;
 
   return {
-    email: account.email,
-    password: account.password,
     userId: me.userId,
     userTag: me.userTag,
     name: me.name || account.name,
@@ -213,8 +206,12 @@ function signIn(role) {
           ) || null,
         '읽지 않은 ' + type + ' 알림',
       ),
-    isNotificationRead: (notificationId) =>
-      inbox().some((notification) => notification.id === notificationId && notification.isRead),
+    waitForNotificationRead: (notificationId) =>
+      poll(
+        () =>
+          inbox().some((notification) => notification.id === notificationId && notification.isRead),
+        '알림 ' + notificationId + '의 읽음 처리',
+      ),
 
     findInviteCode: () => call('GET', '/v1/invites/me', token).code,
     hasInvited: (userId) =>

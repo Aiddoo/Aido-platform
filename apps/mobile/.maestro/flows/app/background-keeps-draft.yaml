@@ -16,11 +16,7 @@ onFlowComplete:
 # 지키는 것: 앱이 뒤로 갔다 돌아와도 JS가 다시 시작하지 않고 입력 중인 화면을 지킨다
 
 # Given: 할 일 추가 시트에 제목을 쓰는 중이다(저장 전)
-- runFlow:
-    file: ../../subflows/auth/sign-in.yaml
-    env:
-      EMAIL: ${output.main.email}
-      PASSWORD: ${output.main.password}
+- runFlow: ../../subflows/auth/sign-in.yaml
 - runFlow:
     file: ../../subflows/todo/write-new.yaml
     env:

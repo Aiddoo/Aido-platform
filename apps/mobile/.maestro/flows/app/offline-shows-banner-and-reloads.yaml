@@ -17,11 +17,7 @@ onFlowComplete:
       platform: Android
     commands:
       # Given: 로그인해 피드를 연다
-      - runFlow:
-          file: ../../subflows/auth/sign-in.yaml
-          env:
-            EMAIL: ${output.config.accounts.main.email}
-            PASSWORD: ${output.config.accounts.main.password}
+      - runFlow: ../../subflows/auth/sign-in.yaml
 
       # When: 비행기 모드를 켜고 아직 불러오지 않은 알림함을 연다
       - setAirplaneMode: enabled

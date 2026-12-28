@@ -13,11 +13,7 @@ onFlowStart:
 # 첫 리포트를 이미 만든 계정에는 이 카드가 없다. e2e:accounts delete 뒤 create로 새로 만든다
 
 # Given: 지난주 할 일이 없고 첫 리포트를 만들지 않은 계정으로 로그인했다
-- runFlow:
-    file: ../../subflows/auth/sign-in.yaml
-    env:
-      EMAIL: ${output.main.email}
-      PASSWORD: ${output.main.password}
+- runFlow: ../../subflows/auth/sign-in.yaml
 
 # When: 리포트 화면을 연다
 - openLink: ${output.config.appScheme}://reports

@@ -17,11 +17,7 @@ onFlowComplete:
 # (src/features/planning/todo/components/todo-repeat-picker.tsx)
 
 # Given: 테스트 카테고리의 추가 시트에 제목을 썼다
-- runFlow:
-    file: ../../subflows/auth/sign-in.yaml
-    env:
-      EMAIL: ${output.main.email}
-      PASSWORD: ${output.main.password}
+- runFlow: ../../subflows/auth/sign-in.yaml
 - runFlow:
     file: ../../subflows/todo/write-new.yaml
     env:

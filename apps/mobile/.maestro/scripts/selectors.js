@@ -49,6 +49,8 @@ output.ids = {
     moreOptions: 'todo-chip-more',
     repeatOption: 'todo-more-repeat',
     checkbox: (todoId) => 'todo-checkbox-' + todoId,
+    completion: (todoId, completed) =>
+      (completed ? 'todo-completed-' : 'todo-incomplete-') + todoId,
     moreButton: (todoId) => 'todo-more-' + todoId,
     deleteAction: 'todo-action-delete',
     // src/features/planning/todo/components/todo-carry-over-card.tsx
@@ -123,10 +125,15 @@ output.ids = {
   consent: {
     agree: 'ai-consent-agree',
   },
+  // src/features/weather/components/weather-hero.tsx
+  weather: {
+    hero: 'weather-hero',
+  },
   // src/features/voice/components/quick-voice-button.tsx(할 일 화면의 고양이), mic-blocked-note.tsx(권한 쪽지),
   // voice-note-list.tsx(녹음 줄), voice-note-result/voice-note-result.tsx(결과 탭)
   voice: {
     catButton: 'quick-voice-button',
+    typeInstead: 'quick-voice-type-instead',
     openPermissionSettings: 'quick-voice-permission-settings',
     noteRow: 'voice-note-draft',
     summaryTab: 'voice-note-tab-summary',
@@ -237,11 +244,8 @@ output.labels = {
     permissionContinue: '계속|Continue',
     openSettings: '설정 열기|Open Settings',
   },
-  // src/features/weather/components/weather-hero.tsx(hero.summary 접근성 라벨 "곳, 지금 기온, 날씨"),
   // src/features/weather/components/weather-location-prompt.tsx, src/shared/i18n/locales/*/weather.json
   weather: {
-    // 할 일 화면 머리의 날씨 버튼도 "날씨 보기, 지금 …"이라 그 앞말은 뺀다
-    heroSummary: '(?!날씨 보기|View weather).+, (지금 .+, .+|.+ now, .+)',
     locationAskTitle: '지금 있는 곳 날씨를 보여드릴게요|See your local weather',
     locationDeniedTitle: '설정에서 위치를 켜주세요|Turn on location in Settings',
     continueButton: '계속|Continue',
@@ -250,10 +254,6 @@ output.labels = {
   // src/features/insights/report/components/report-list.tsx(report.card.viewDetail, src/shared/i18n/locales/*/ai.json)
   report: {
     viewDetail: '자세히 보기|View details',
-  },
-  // src/features/voice/components/mic-blocked-note.tsx, src/shared/i18n/locales/*/voice.json actions
-  voice: {
-    typeInstead: '직접 입력|Type instead',
   },
   // src/features/insights/achievement/components/cat-badge-list.tsx(접근성 라벨 nearestLabel), cat-badge-bottom-sheet.tsx,
   // src/shared/i18n/locales/*/achievement.json catBadges

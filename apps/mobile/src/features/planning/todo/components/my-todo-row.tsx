@@ -103,7 +103,7 @@ export function MyTodoRow({
 
   return (
     <>
-      <Box>
+      <Box testID={`todo-${todo.completed ? 'completed' : 'incomplete'}-${todo.id}`}>
         <SubTodoTrunk isVisible={isExpanded} todo={todo} />
         <TodoRow
           ref={rowRef}

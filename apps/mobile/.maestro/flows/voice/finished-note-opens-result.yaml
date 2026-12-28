@@ -41,10 +41,8 @@ onFlowStart:
     timeout: 20000
 - tapOn:
     id: ${output.ids.voice.transcriptTab}
-- extendedWaitUntil:
-    visible:
-      id: ${output.ids.voice.transcriptTab}
-      selected: true
-    timeout: 5000
+- assertVisible:
+    id: ${output.ids.voice.transcriptTab}
+    selected: true
 - assertNotVisible:
     id: ${output.ids.app.rootError}

@@ -19,11 +19,7 @@ onFlowComplete:
 # (src/features/planning/todo/hooks/use-move-carry-over-todos-mutation-options.ts)
 
 # Given: 어제 끝내지 못한 할 일 둘이 있어 오늘 피드에 가져오기 카드가 있다
-- runFlow:
-    file: ../../subflows/auth/sign-in.yaml
-    env:
-      EMAIL: ${output.main.email}
-      PASSWORD: ${output.main.password}
+- runFlow: ../../subflows/auth/sign-in.yaml
 - extendedWaitUntil:
     visible:
       id: ${output.ids.todo.carryOverMove}

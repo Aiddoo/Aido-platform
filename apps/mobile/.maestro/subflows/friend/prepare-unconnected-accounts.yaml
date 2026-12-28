@@ -1,0 +1,7 @@
+appId: ${MAESTRO_APP_ID}
+name: 두 계정으로 API에 로그인하고 서로의 요청과 친구 관계를 정리한다
+---
+- evalScript: ${output.main = output.api.signIn('main')}
+- evalScript: ${output.second = output.api.signIn('second')}
+- evalScript: ${output.second.removeFriendship(output.main.userId)}
+- evalScript: ${output.main.removeFriendship(output.second.userId)}

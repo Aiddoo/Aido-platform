@@ -6,10 +6,7 @@ tags:
   - needs-second-account
 onFlowStart:
   - runFlow: ../../subflows/app/load-helpers.yaml
-  - evalScript: ${output.main = output.api.signIn('main')}
-  - evalScript: ${output.second = output.api.signIn('second')}
-  - evalScript: ${output.second.removeFriendship(output.main.userId)}
-  - evalScript: ${output.main.removeFriendship(output.second.userId)}
+  - runFlow: ../../subflows/friend/prepare-unconnected-accounts.yaml
   - runFlow: ../../subflows/app/launch-fresh.yaml
 onFlowComplete:
   - evalScript: ${output.second && output.main && output.main.removeFriendship(output.second.userId)}
@@ -20,11 +17,7 @@ onFlowComplete:
 # 연타를 가르지 못하고, 요청이 실제로 갔는지만 확인한다
 
 # Given: 아직 친구가 아닌 두 번째 계정의 태그를 친구 추가 화면에 썼다
-- runFlow:
-    file: ../../subflows/auth/sign-in.yaml
-    env:
-      EMAIL: ${output.main.email}
-      PASSWORD: ${output.main.password}
+- runFlow: ../../subflows/auth/sign-in.yaml
 - openLink: ${output.config.appScheme}://friends/add
 - extendedWaitUntil:
     visible:
