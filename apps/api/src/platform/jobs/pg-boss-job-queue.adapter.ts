@@ -21,6 +21,7 @@ import {
 } from "#api/shared/application/ports/job-queue.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
+import { instantFromDate } from "#api/shared/domain/time/instant";
 
 import { JobQueueRegistry } from "./job-queue.registry.js";
 import {
@@ -319,6 +320,7 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
         name: job.name,
         data: parsed.data,
         attempt: job.retryCount + 1,
+        enqueuedAt: instantFromDate(job.createdOn),
         signal: job.signal,
       });
     }

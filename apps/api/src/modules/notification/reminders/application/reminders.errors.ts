@@ -20,3 +20,7 @@ export function reminderNotificationNotFound(notificationId: NotificationId): Ap
 export function reminderTodoAlreadyCompleted(todoId: TodoId): ApplicationException {
   return new ApplicationException(ErrorCode.NOTIFICATION_1007, { todoId: todoId.value });
 }
+
+export function timezoneReminderSweepBusy(): Error {
+  return new Error("Timezone reminder sweep in progress");
+}
