@@ -76,9 +76,9 @@ packageExtensions:
       '@expo/config-plugins': ~59.0.4
 
 catalog:
-  '@ai-sdk/anthropic': '4.0.123'
-  '@ai-sdk/google': '4.0.143'
-  '@ai-sdk/openai': '4.0.138'
+  '@ai-sdk/anthropic': '4.0.128'
+  '@ai-sdk/google': '4.0.149'
+  '@ai-sdk/openai': '4.0.144'
   '@dagrejs/graphlib': '4.1.0'
   '@ls-lint/ls-lint': '2.3.2'
   '@photostructure/tz-lookup': '11.8.0'
