@@ -140,60 +140,58 @@ export function eveningReminderMessageOf(
   { timeFormat, ...options }: DailyReminderRendering,
 ): NotificationMessage {
   const render = dailyCopyRendererOf(options);
-  return (
-    match(briefing)
-      .with({ kind: "streakWeek" }, () =>
-        render(SCHEDULER_COPY.EVENING_STREAK_7, "evening.streak_7", {}),
-      )
-      .with({ kind: "streakTwoWeeks" }, () =>
-        render(SCHEDULER_COPY.EVENING_STREAK_14, "evening.streak_14", {}),
-      )
-      .with({ kind: "streakMonth" }, ({ streak }) =>
-        render(SCHEDULER_COPY.EVENING_STREAK_30, "evening.streak_30", { streak }),
-      )
-      .with({ kind: "streak" }, ({ streak }) =>
-        render(SCHEDULER_COPY.EVENING_STREAK, "evening.streak", { streak }),
-      )
-      .with({ kind: "tomorrowTimed" }, ({ todo }) =>
-        render(SCHEDULER_COPY.EVENING_TOMORROW_TIMED, "evening.tomorrow_timed", {
-          todoTitle: todo.title,
-          localTime: todo.localTime,
-          timeFormat,
-        }),
-      )
-      .with({ kind: "tomorrowTodos" }, ({ count }) =>
-        render(SCHEDULER_COPY.EVENING_TOMORROW_TODOS, "evening.tomorrow_todos", { count }),
-      )
-      // "오늘 1개를 모두 끝냈어요"가 어색해 하나만 끝낸 날은 개수를 말하지 않는다
-      .with({ kind: "tomorrowEmpty", completedCount: 1 }, () =>
-        render(SCHEDULER_COPY.EVENING_TOMORROW_EMPTY_SINGLE, "evening.tomorrow_empty_single", {}),
-      )
-      .with({ kind: "tomorrowEmpty" }, ({ completedCount }) =>
-        render(SCHEDULER_COPY.EVENING_TOMORROW_EMPTY, "evening.tomorrow_empty", {
-          count: completedCount,
-        }),
-      )
-      .with({ kind: "streakAtRiskPartial" }, ({ streak, remaining }) =>
-        render(SCHEDULER_COPY.EVENING_STREAK_RISK_PARTIAL, "evening.streak_risk_partial", {
-          streak,
-          remaining,
-        }),
-      )
-      .with({ kind: "streakAtRiskNone" }, ({ streak }) =>
-        render(SCHEDULER_COPY.EVENING_STREAK_RISK_NONE, "evening.streak_risk_none", { streak }),
-      )
-      .with({ kind: "oneLeft" }, ({ todoTitle }) =>
-        render(SCHEDULER_COPY.EVENING_ONE_LEFT, "evening.one_left", { todoTitle }),
-      )
-      .with({ kind: "partial" }, ({ completedCount, remaining }) =>
-        render(SCHEDULER_COPY.EVENING_PARTIAL, "evening.partial", {
-          completed: completedCount,
-          remaining,
-        }),
-      )
-      .with({ kind: "none" }, ({ remaining }) =>
-        render(SCHEDULER_COPY.EVENING_NONE, "evening.none", { count: remaining }),
-      )
-      .exhaustive()
-  );
+  return match(briefing)
+    .with({ kind: "streakWeek" }, () =>
+      render(SCHEDULER_COPY.EVENING_STREAK_7, "evening.streak_7", {}),
+    )
+    .with({ kind: "streakTwoWeeks" }, () =>
+      render(SCHEDULER_COPY.EVENING_STREAK_14, "evening.streak_14", {}),
+    )
+    .with({ kind: "streakMonth" }, ({ streak }) =>
+      render(SCHEDULER_COPY.EVENING_STREAK_30, "evening.streak_30", { streak }),
+    )
+    .with({ kind: "streak" }, ({ streak }) =>
+      render(SCHEDULER_COPY.EVENING_STREAK, "evening.streak", { streak }),
+    )
+    .with({ kind: "tomorrowTimed" }, ({ todo }) =>
+      render(SCHEDULER_COPY.EVENING_TOMORROW_TIMED, "evening.tomorrow_timed", {
+        todoTitle: todo.title,
+        localTime: todo.localTime,
+        timeFormat,
+      }),
+    )
+    .with({ kind: "tomorrowTodos" }, ({ count }) =>
+      render(SCHEDULER_COPY.EVENING_TOMORROW_TODOS, "evening.tomorrow_todos", { count }),
+    )
+    // "오늘 1개를 모두 끝냈어요"가 어색해 하나만 끝낸 날은 개수를 말하지 않는다
+    .with({ kind: "tomorrowEmpty", completedCount: 1 }, () =>
+      render(SCHEDULER_COPY.EVENING_TOMORROW_EMPTY_SINGLE, "evening.tomorrow_empty_single", {}),
+    )
+    .with({ kind: "tomorrowEmpty" }, ({ completedCount }) =>
+      render(SCHEDULER_COPY.EVENING_TOMORROW_EMPTY, "evening.tomorrow_empty", {
+        count: completedCount,
+      }),
+    )
+    .with({ kind: "streakAtRiskPartial" }, ({ streak, remaining }) =>
+      render(SCHEDULER_COPY.EVENING_STREAK_RISK_PARTIAL, "evening.streak_risk_partial", {
+        streak,
+        remaining,
+      }),
+    )
+    .with({ kind: "streakAtRiskNone" }, ({ streak }) =>
+      render(SCHEDULER_COPY.EVENING_STREAK_RISK_NONE, "evening.streak_risk_none", { streak }),
+    )
+    .with({ kind: "oneLeft" }, ({ todoTitle }) =>
+      render(SCHEDULER_COPY.EVENING_ONE_LEFT, "evening.one_left", { todoTitle }),
+    )
+    .with({ kind: "partial" }, ({ completedCount, remaining }) =>
+      render(SCHEDULER_COPY.EVENING_PARTIAL, "evening.partial", {
+        completed: completedCount,
+        remaining,
+      }),
+    )
+    .with({ kind: "none" }, ({ remaining }) =>
+      render(SCHEDULER_COPY.EVENING_NONE, "evening.none", { count: remaining }),
+    )
+    .exhaustive();
 }

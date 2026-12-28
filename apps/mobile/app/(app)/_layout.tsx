@@ -53,6 +53,7 @@ const SHEET_ROUTES = [
   'suggestions/[suggestionId]/category',
   'cat-badges/[catBadgeId]',
 ] as const;
+const SHEET_ROUTE_NAMES: ReadonlySet<string> = new Set(SHEET_ROUTES);
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -152,10 +153,6 @@ export default function AppLayout() {
   );
 }
 
-function isSheetRoute(name: string): boolean {
-  return SHEET_ROUTES.some((sheetRoute) => sheetRoute === name);
-}
-
 /**
  * 할 일 목록의 주황 머리 위에서만 상태 표시줄을 흰색으로 둔다. iOS는 네이티브 탭 안쪽 화면과 시트 route의 `statusBarStyle`을
  * 묻지 않아, 이 그룹을 담은 바깥 화면에 정한다. 시트가 떠 있으면 시트 밑 화면을 본다.
@@ -166,7 +163,7 @@ function FeedStatusBar() {
   const isHeaderInSideRail = useIsHeaderInSideRail();
   const isFeedShown = useNavigationState(
     (state) =>
-      findFocusedRoute(state, { isSkipped: ({ name }) => isSheetRoute(name) })?.name ===
+      findFocusedRoute(state, { isSkipped: ({ name }) => SHEET_ROUTE_NAMES.has(name) })?.name ===
       'feed/index',
   );
 

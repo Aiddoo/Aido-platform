@@ -96,7 +96,7 @@ interface HourlySummaryContext {
 }
 
 export function isFrozenPrecipitation(precipitationType: WeatherPrecipitationType): boolean {
-  return WEATHER_FROZEN_PRECIPITATION_TYPES.some((frozen) => frozen === precipitationType);
+  return WEATHER_FROZEN_PRECIPITATION_TYPES.includes(precipitationType);
 }
 
 /** 시간대는 부르는 쪽이 정한다: 자외선 차단 시간은 예보 위치, 할 일과 견주는 시간은 기기 시간대다 */

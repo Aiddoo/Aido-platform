@@ -112,18 +112,16 @@ function toPrecipitationType(type: WeatherKitPrecipitationType | null): WeatherP
   if (type == null) {
     return "NONE";
   }
-  return (
-    match(type)
-      .returnType<WeatherPrecipitationType>()
-      .with("clear", () => "NONE")
-      // 종류를 모르는 강수는 가장 흔한 비로 보여 준다.
-      .with("precipitation", "rain", () => "RAIN")
-      .with("snow", () => "SNOW")
-      .with("sleet", () => "SLEET")
-      .with("hail", () => "HAIL")
-      .with("mixed", () => "MIXED")
-      .exhaustive()
-  );
+  return match(type)
+    .returnType<WeatherPrecipitationType>()
+    .with("clear", () => "NONE")
+    // 종류를 모르는 강수는 가장 흔한 비로 보여 준다.
+    .with("precipitation", "rain", () => "RAIN")
+    .with("snow", () => "SNOW")
+    .with("sleet", () => "SLEET")
+    .with("hail", () => "HAIL")
+    .with("mixed", () => "MIXED")
+    .exhaustive();
 }
 
 /** 다음 1시간 구간은 형태를 모르는 강수를 비로 단정하지 않고 null로 남긴다(계약). */

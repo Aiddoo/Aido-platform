@@ -1,7 +1,6 @@
 import type { LocationGateway } from '@src/core/ports/location-gateway';
 import type { OsPermission } from '@src/core/ports/os-permission';
-import type { ApiError } from '@src/shared/errors';
-import { fail, NetworkError, ok, type Result } from '@src/shared/errors';
+import { type ApiError, fail, NetworkError, ok, type Result } from '@src/shared/errors';
 import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-stored-value';
 import {
   createAppLoggerStub,

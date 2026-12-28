@@ -91,30 +91,28 @@ function monthEnd(day: CalendarDay): CalendarDay {
 
 function resolveStatedDay(ref: DateRef, today: CalendarDay): DayResolution {
   const amount = ref.amount ?? 0;
-  return (
-    match(ref.kind)
-      .with("NONE", "TODAY", () => ({ day: today }))
-      .with("OFFSET_DAYS", () => ({ day: today.add({ days: amount }) }))
-      .with("OFFSET_WEEKS", () => ({ day: today.add({ days: amount * 7 }) }))
-      // 없는 말일은 그 달의 마지막 날로 맞춘다 (1월 31일 + 1개월 → 2월 말일, overflow "constrain").
-      .with("OFFSET_MONTHS", () => ({ day: today.add({ months: amount }) }))
-      .with("WEEKDAY", () => resolveWeekday(ref, today))
-      .with("CALENDAR_DATE", () => resolveCalendarDate(ref, today))
-      .with("MONTH_START", () => ({
-        day:
-          amount === 0
-            ? findUpcomingMonthStart(today)
-            : today.with({ day: 1 }).add({ months: amount }),
-      }))
-      .with("MONTH_END", () => ({ day: monthEnd(today.with({ day: 1 }).add({ months: amount })) }))
-      .with("YEAR_START", () => ({
-        day: amount === 0 ? findUpcomingYearStart(today) : yearStart(today.year + amount),
-      }))
-      .with("YEAR_END", () => ({
-        day: Temporal.PlainDate.from({ year: today.year + amount, month: 12, day: 31 }),
-      }))
-      .exhaustive()
-  );
+  return match(ref.kind)
+    .with("NONE", "TODAY", () => ({ day: today }))
+    .with("OFFSET_DAYS", () => ({ day: today.add({ days: amount }) }))
+    .with("OFFSET_WEEKS", () => ({ day: today.add({ days: amount * 7 }) }))
+    // 없는 말일은 그 달의 마지막 날로 맞춘다 (1월 31일 + 1개월 → 2월 말일, overflow "constrain").
+    .with("OFFSET_MONTHS", () => ({ day: today.add({ months: amount }) }))
+    .with("WEEKDAY", () => resolveWeekday(ref, today))
+    .with("CALENDAR_DATE", () => resolveCalendarDate(ref, today))
+    .with("MONTH_START", () => ({
+      day:
+        amount === 0
+          ? findUpcomingMonthStart(today)
+          : today.with({ day: 1 }).add({ months: amount }),
+    }))
+    .with("MONTH_END", () => ({ day: monthEnd(today.with({ day: 1 }).add({ months: amount })) }))
+    .with("YEAR_START", () => ({
+      day: amount === 0 ? findUpcomingYearStart(today) : yearStart(today.year + amount),
+    }))
+    .with("YEAR_END", () => ({
+      day: Temporal.PlainDate.from({ year: today.year + amount, month: 12, day: 31 }),
+    }))
+    .exhaustive();
 }
 
 function getWeekdayThisWeek(weekday: DayOfWeek, baseDay: CalendarDay): CalendarDay {

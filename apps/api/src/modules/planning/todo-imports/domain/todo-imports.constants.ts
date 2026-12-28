@@ -20,16 +20,15 @@ export type TodoImportItemStatus = (typeof TODO_IMPORT_ITEM_STATUSES)[number];
 export type TodoImportItemOutcome = Exclude<TodoImportItemStatus, "PENDING">;
 
 /** 잡이 할 일을 만들거나 지우는 중인 상태. 재조정자가 진행이 멈췄는지 본다 */
-export const TODO_IMPORT_WORKING_STATUSES = [
+export const TODO_IMPORT_WORKING_STATUSES: readonly TodoImportStatus[] = [
   "QUEUED",
   "RUNNING",
   "UNDOING",
-] as const satisfies readonly TodoImportStatus[];
+];
 
 /** 더 바뀌지 않는 상태. 임시 항목과 기록을 보관 기간 뒤에 지운다 */
 export const TODO_IMPORT_ENDED_STATUSES = TODO_IMPORT_STATUSES.filter(
-  (status) =>
-    status !== "UPLOADING" && !TODO_IMPORT_WORKING_STATUSES.some((working) => working === status),
+  (status) => status !== "UPLOADING" && !TODO_IMPORT_WORKING_STATUSES.includes(status),
 );
 
 export const TODO_IMPORT_MATERIALIZATION = {

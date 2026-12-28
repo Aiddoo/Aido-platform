@@ -114,7 +114,7 @@ export function isThunderHour(hour: Pick<WeatherBriefingReportHour, "condition">
 }
 
 function isFrozen(precipitationType: WeatherPrecipitationType): boolean {
-  return WEATHER_FROZEN_PRECIPITATION_TYPES.some((type) => type === precipitationType);
+  return WEATHER_FROZEN_PRECIPITATION_TYPES.includes(precipitationType);
 }
 
 function isChilly(day: WeatherBriefingDay): boolean {

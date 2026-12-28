@@ -20,8 +20,6 @@ const TODO_EDITED_FIELD_ORDER = [
   'reminderMinutes',
 ] as const satisfies readonly (keyof TodoFieldChanges)[];
 
-type TodoEditedField = (typeof TODO_EDITED_FIELD_ORDER)[number];
-
 /** 순서를 지킨 부분 수열을 쉼표로 이은 값(`title,startDate`) */
 type JoinedInOrder<Fields extends readonly string[]> = Fields extends readonly [
   infer Head extends string,
@@ -33,14 +31,9 @@ type JoinedInOrder<Fields extends readonly string[]> = Fields extends readonly [
 /** 고친 칸을 폼 순서로 이은 값. 칸을 고치지 않고 반복만 바꾼 수정은 repeat 한 칸이다 */
 export type TodoEditedFields = JoinedInOrder<typeof TODO_EDITED_FIELD_ORDER> | 'repeat';
 
-function isTodoEditedField(value: string): value is TodoEditedField {
-  return TODO_EDITED_FIELD_ORDER.some((field) => field === value);
-}
-
 function isJoinedInOrder(joined: string): joined is TodoEditedFields {
-  const positions = joined
-    .split(',')
-    .map((name) => (isTodoEditedField(name) ? TODO_EDITED_FIELD_ORDER.indexOf(name) : -1));
+  const orderedFields: readonly string[] = TODO_EDITED_FIELD_ORDER;
+  const positions = joined.split(',').map((name) => orderedFields.indexOf(name));
   return positions.every((position, index) => position > (positions[index - 1] ?? -1));
 }
 

@@ -20,24 +20,22 @@ export function findTodoSeriesFailure(error: unknown): TodoSeriesFailure | null 
   if (!isApiError(error)) {
     return null;
   }
-  return (
-    match(error.code)
-      .returnType<TodoSeriesFailure | null>()
-      .with(ErrorCode.TODO_0841, () => 'not-found')
-      .with(ErrorCode.TODO_0842, () => 'limit')
-      .with(ErrorCode.TODO_0843, () => 'no-dates')
-      .with(ErrorCode.TODO_0844, () => 'not-repeating')
-      .with(ErrorCode.TODO_0845, () =>
-        todoSeriesRuleErrorDetailsSchema.safeParse(error.details).data?.field === 'startDate'
-          ? 'too-many-past'
-          : 'invalid',
-      )
-      // 이후 회차까지 옮길 때 대상 카테고리가 가득 찬 경우도 여기로 온다
-      .with(ErrorCode.TODO_0811, () => 'category-full')
-      .with(ErrorCode.TODO_0846, () => 'ended')
-      .with(P.string, () => null)
-      .exhaustive()
-  );
+  return match(error.code)
+    .returnType<TodoSeriesFailure | null>()
+    .with(ErrorCode.TODO_0841, () => 'not-found')
+    .with(ErrorCode.TODO_0842, () => 'limit')
+    .with(ErrorCode.TODO_0843, () => 'no-dates')
+    .with(ErrorCode.TODO_0844, () => 'not-repeating')
+    .with(ErrorCode.TODO_0845, () =>
+      todoSeriesRuleErrorDetailsSchema.safeParse(error.details).data?.field === 'startDate'
+        ? 'too-many-past'
+        : 'invalid',
+    )
+    // 이후 회차까지 옮길 때 대상 카테고리가 가득 찬 경우도 여기로 온다
+    .with(ErrorCode.TODO_0811, () => 'category-full')
+    .with(ErrorCode.TODO_0846, () => 'ended')
+    .with(P.string, () => null)
+    .exhaustive();
 }
 
 /** 반복 묶음 오류. 회차·한도별 안내 토스트로 보인다 */

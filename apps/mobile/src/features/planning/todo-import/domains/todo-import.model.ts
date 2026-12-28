@@ -67,20 +67,18 @@ export function calculateLastUndoDate(undoableUntil: Instant, timezone: string):
 
 export const TodoImportPolicy = {
   getStage(todoImport: TodoImport): TodoImportStage {
-    return (
-      match(todoImport)
-        .returnType<TodoImportStage>()
-        .with({ status: P.union('UPLOADING', 'QUEUED', 'RUNNING') }, () => 'processing')
-        .with({ status: P.union('COMPLETED', 'UNDOING', 'UNDONE') }, () => 'finished')
-        .with({ status: 'FAILED', failureReason: 'UNDO_FAILED' }, () => 'undoFailed')
-        // 이유를 모르면(null) 만들다 멈춘 것과 같이 본다
-        .with(
-          { status: 'FAILED', failureReason: P.union('MATERIALIZATION_FAILED', 'STALLED', null) },
-          () => 'failed',
-        )
-        .with({ status: P.union('CANCELED', 'ABANDONED') }, () => 'stopped')
-        .exhaustive()
-    );
+    return match(todoImport)
+      .returnType<TodoImportStage>()
+      .with({ status: P.union('UPLOADING', 'QUEUED', 'RUNNING') }, () => 'processing')
+      .with({ status: P.union('COMPLETED', 'UNDOING', 'UNDONE') }, () => 'finished')
+      .with({ status: 'FAILED', failureReason: 'UNDO_FAILED' }, () => 'undoFailed')
+      // 이유를 모르면(null) 만들다 멈춘 것과 같이 본다
+      .with(
+        { status: 'FAILED', failureReason: P.union('MATERIALIZATION_FAILED', 'STALLED', null) },
+        () => 'failed',
+      )
+      .with({ status: P.union('CANCELED', 'ABANDONED') }, () => 'stopped')
+      .exhaustive();
   },
 
   isTerminal(todoImport: TodoImport): boolean {

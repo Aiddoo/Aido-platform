@@ -1,8 +1,15 @@
 import { ErrorCode } from '@aido/api/errors';
 import type { RequestConfig } from '@src/core/ports/http-client';
 import { createSessionEpoch } from '@src/core/session/session-epoch';
-import type { ApiError } from '@src/shared/errors';
-import { fail, NetworkError, ok, type Result, ServerError, TimeoutError } from '@src/shared/errors';
+import {
+  type ApiError,
+  fail,
+  NetworkError,
+  ok,
+  type Result,
+  ServerError,
+  TimeoutError,
+} from '@src/shared/errors';
 import { createAppLoggerStub, createApiError } from '@src/testing/core';
 import { waitFor } from '@testing-library/react-native';
 
