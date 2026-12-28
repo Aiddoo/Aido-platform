@@ -1,6 +1,6 @@
 import { describeDedupProviderContract } from "#test/contracts/platform/dedup-provider.contract";
 
-import { DEDUP_MAX_ENTRIES, InMemoryDedupAdapter } from "./in-memory-dedup.adapter.js";
+import { DEDUP_MAX_MEMBERS, InMemoryDedupAdapter } from "./in-memory-dedup.adapter.js";
 
 describeDedupProviderContract({
   name: "InMemoryDedupAdapter",
@@ -8,20 +8,19 @@ describeDedupProviderContract({
 });
 
 describe("InMemoryDedupAdapter — 크기 상한", () => {
-  it("Set 키가 상한을 넘으면 가장 오래 안 쓴 키부터 버려 크기를 상한 안에 둔다", async () => {
+  it("같은 집합에 추가된 수신자까지 세어 전체 한도를 넘으면 오래된 집합을 버린다", async () => {
     // Given
     const dedup = new InMemoryDedupAdapter();
-    await dedup.addMembers("set:oldest", ["member"], 60_000);
+    const members = Array.from({ length: DEDUP_MAX_MEMBERS - 1 }, (_, index) => String(index));
+    await dedup.addMembers("yesterday", ["first"], 60_000);
+    await dedup.addMembers("today", members, 60_000);
 
     // When
-    for (let index = 0; index < DEDUP_MAX_ENTRIES; index += 1) {
-      await dedup.addMembers(`set:${index}`, ["member"], 60_000);
-    }
+    await dedup.addMembers("today", ["new"], 60_000);
 
     // Then
-    expect(await dedup.filterMembers("set:oldest", ["member"])).toEqual(new Set());
-    expect(await dedup.filterMembers(`set:${DEDUP_MAX_ENTRIES - 1}`, ["member"])).toEqual(
-      new Set(["member"]),
-    );
+    expect(await dedup.filterMembers("yesterday", ["first"])).toEqual(new Set());
+    expect(await dedup.filterMembers("today", ["0", "new"])).toEqual(new Set(["0", "new"]));
+    dedup.onModuleDestroy();
   });
 });
