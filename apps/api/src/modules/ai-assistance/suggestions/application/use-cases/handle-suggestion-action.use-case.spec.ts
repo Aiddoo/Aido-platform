@@ -213,21 +213,21 @@ describe("HandleSuggestionActionUseCase", () => {
       label: "끝없이 반복하겠다고 하면 끝나는 날 없이 지금 반복 상한으로 만든다",
       request: { repeatEnd: "NEVER" } as const,
       end: { type: "NEVER" },
-      usesLegacySeriesLimit: false,
+      seriesLimit: { limit: 30, errorCode: ErrorCode.TODO_0842 },
     },
     {
       label: "아무것도 보내지 않으면 4주 뒤에 끝나고 옛 반복 상한으로 만든다",
       request: {},
       end: { type: "UNTIL", date: "2026-04-20" },
-      usesLegacySeriesLimit: true,
+      seriesLimit: { limit: 300, errorCode: ErrorCode.TODO_0813 },
     },
     {
       label: "끝나는 날을 보내면 그 날까지이고 옛 반복 상한으로 만든다",
       request: { endDate: "2026-05-01" },
       end: { type: "UNTIL", date: "2026-05-01" },
-      usesLegacySeriesLimit: true,
+      seriesLimit: { limit: 300, errorCode: ErrorCode.TODO_0813 },
     },
-  ])("$label", async ({ request, end, usesLegacySeriesLimit }) => {
+  ])("$label", async ({ request, end, seriesLimit }) => {
     // Given
     const { useCase, todoCreator } = setup();
 
@@ -245,7 +245,7 @@ describe("HandleSuggestionActionUseCase", () => {
     expect(todoCreator.inputs).toEqual([
       expect.objectContaining({
         repeat: expect.objectContaining({ end }),
-        usesLegacySeriesLimit,
+        seriesLimit,
       }),
     ]);
   });

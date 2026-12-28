@@ -1,4 +1,6 @@
-import { TODO_LIMITS, TODO_SERIES_LIMITS } from "@aido/api/vocabulary";
+import { ErrorCode } from "@aido/api/errors";
+import { TODO_LIMITS } from "@aido/api/vocabulary";
+import { match } from "ts-pattern";
 
 import {
   type MaterializeTodoOccurrencesUseCase,
@@ -12,11 +14,11 @@ import {
   todoSeriesLimitReached,
 } from "#api/modules/planning/todo-series/planning-todo-series.public";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
-import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { TodoCategoryCapacity } from "../../../shared/domain/todo-category-capacity.vo.js";
 import { TodoTitle } from "../../../shared/domain/todo-title.vo.js";
 import type { TodoId } from "../../domain/todo-id.vo.js";
+import { admitTodoSeries } from "../../domain/todo-series-admission.domain-service.js";
 import type { CategoryOwnershipPort } from "../ports/category-ownership.port.js";
 import type { ResolvedCreateTodoData } from "../ports/staged-todo-creator.port.js";
 import type { TodoRepositoryPort } from "../ports/todo.repository.port.js";
@@ -75,7 +77,16 @@ export class WriteTodoSeriesUseCase {
     });
     series.assertWithinPastLimit(now);
     await this.#dependencies.categoryOwnership.validateOwnership(categoryId, userId);
-    await this.#assertSeriesLimit(userId, input.usesLegacySeriesLimit === true);
+    const activeCount = await this.#dependencies.todoSeriesRepository.countActiveByUserId(userId);
+    const admission = admitTodoSeries({ activeCount, policy: input.seriesLimit });
+    if (admission.kind === "rejected") {
+      throw match(admission.errorCode)
+        .with(ErrorCode.TODO_0813, () =>
+          recurringTodoCategoryLimitReached(activeCount, admission.limit),
+        )
+        .with(ErrorCode.TODO_0842, () => todoSeriesLimitReached(admission.limit, activeCount))
+        .exhaustive();
+    }
     const activeInCategory = await this.#dependencies.todoRepository.countCategoryUsage(
       userId,
       categoryId,
@@ -94,20 +105,5 @@ export class WriteTodoSeriesUseCase {
       createdCount: occurrences.length,
       occurrenceIds: occurrences.map(({ todoId }) => todoId),
     };
-  }
-
-  async #assertSeriesLimit(userId: UserId, usesLegacyLimit: boolean): Promise<void> {
-    const limit = usesLegacyLimit
-      ? TODO_SERIES_LIMITS.MAX_ACTIVE_PER_USER_LEGACY
-      : TODO_SERIES_LIMITS.MAX_ACTIVE_PER_USER;
-    const activeCount = await this.#dependencies.todoSeriesRepository.countActiveByUserId(userId);
-    if (activeCount < limit) {
-      return;
-    }
-    if (usesLegacyLimit) {
-      // 출시 앱은 TODO_0842를 몰라 SYS_0001로 보인다. 이 경로에서 이미 받는 한도 거절로 돌려준다.
-      throw recurringTodoCategoryLimitReached(activeCount, limit);
-    }
-    throw todoSeriesLimitReached(limit, activeCount);
   }
 }
