@@ -1,5 +1,4 @@
 import { currentUserSchema } from "@aido/api/contracts/auth/v1";
-import { Logger } from "@nestjs/common";
 import request from "supertest";
 import { z } from "zod";
 
@@ -18,6 +17,7 @@ import {
   type E2eTestContext,
 } from "#test/e2e/helpers/e2e-app-factory";
 import { createSubscriptionEventFixture } from "#test/fixtures/billing/subscription-event.fixture";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 const webhookSecret = "subscription-store-e2e-webhook-secret";
 const at = new Date("2027-01-04T12:00:00.000Z");
@@ -34,6 +34,7 @@ function billingIn(environment: AppEnvironment): BillingSubscriptionsConfig {
 
 describe("RevenueCat 웹훅의 스토어·환경별 처리 (실제 PostgreSQL)", () => {
   let context: E2eTestContext;
+  let logs: ReturnType<typeof recordNestLogs>;
   const alert = new RecordingOperationalAlert();
   const billing = billingIn("production");
 
@@ -56,7 +57,7 @@ describe("RevenueCat 웹훅의 스토어·환경별 처리 (실제 PostgreSQL)",
 
   beforeEach(async () => {
     deployTo("production");
-    vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+    logs = recordNestLogs();
     await context.reset();
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(at);
@@ -109,9 +110,9 @@ describe("RevenueCat 웹훅의 스토어·환경별 처리 (실제 PostgreSQL)",
   }
 
   function webhookLogEvents(): string[] {
-    return vi
-      .mocked(Logger.prototype.log)
-      .mock.calls.flatMap(([message]) => {
+    return logs
+      .messagesAt("log")
+      .flatMap((message) => {
         const logged = loggedEventSchema.safeParse(message);
         return logged.success ? [logged.data.event] : [];
       })

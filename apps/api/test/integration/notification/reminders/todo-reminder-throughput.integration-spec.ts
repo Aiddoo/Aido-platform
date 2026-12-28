@@ -43,6 +43,7 @@ import {
 } from "#test/fixtures/planning/todo-row.fixture";
 import { createSchedulerReaders } from "#test/integration/helpers/scheduler-readers";
 import { createDatabaseTransactionFixture } from "#test/setup/database-context";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 import { suppressLogger } from "#test/setup/suppress-logger";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
@@ -142,9 +143,7 @@ describe("할 일 리마인더 처리량 (실제 PostgreSQL + pg-boss)", () => {
     userId = user.id;
   }, 60_000);
 
-  beforeEach(() => {
-    suppressLogger();
-  });
+  beforeEach(suppressLogger);
 
   afterAll(async () => {
     await jobQueue?.stop();
@@ -210,7 +209,7 @@ describe("할 일 리마인더 처리량 (실제 PostgreSQL + pg-boss)", () => {
         startAfter: now,
       })),
     );
-    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const logs = recordNestLogs();
 
     // When
     const startedAt = performance.now();
@@ -226,7 +225,7 @@ describe("할 일 리마인더 처리량 (실제 PostgreSQL + pg-boss)", () => {
     // Then
     expect(elapsedMs).toBeLessThan(DRAIN_BOUND_MS);
     expect(await sentReminderCount()).toBe(REMINDER_COUNT);
-    expect(warn).not.toHaveBeenCalledWith(
+    expect(logs.messagesAt("warn")).not.toContainEqual(
       expect.objectContaining({ event: ReminderLogEvent.TODO_REMINDER_LATE_SKIPPED }),
     );
   }, 60_000);

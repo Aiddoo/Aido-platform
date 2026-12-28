@@ -1,7 +1,6 @@
 import type { IncomingHttpHeaders } from "node:http";
 
 import type { CurrentUserPayload } from "@aido/api/contracts/auth/v1";
-import { Logger } from "@nestjs/common";
 import { ExecutionContextHost } from "@nestjs/core/helpers/execution-context-host.js";
 import { of } from "rxjs";
 
@@ -12,6 +11,7 @@ import {
   createRequestClientReader,
   runWithRequestHeaders,
 } from "#test/doubles/platform/stub-request-client";
+import { suppressLogger } from "#test/setup/suppress-logger";
 
 import {
   LAST_ACTIVE_THROTTLE_MAX_ENTRIES,
@@ -52,10 +52,7 @@ describe("LastActiveInterceptor — 사용자 활동 기록", () => {
   let clock: FixedClock;
   let interceptor: LastActiveInterceptor;
 
-  beforeAll(() => {
-    // 저장 실패 로그를 테스트 출력에 남기지 않는다(vitest는 spec 파일마다 모듈을 새로 읽는다)
-    Logger.overrideLogger(false);
-  });
+  beforeAll(suppressLogger);
 
   beforeEach(() => {
     activityWriter = new RecordingActivityWriter();

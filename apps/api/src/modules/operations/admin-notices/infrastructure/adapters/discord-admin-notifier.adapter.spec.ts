@@ -1,9 +1,9 @@
-import { Logger } from "@nestjs/common";
 import { HttpClient } from "@nestjs/http-client";
 
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import {
   type AdminNotifierContractScenario,
@@ -36,13 +36,11 @@ function adapter(
 }
 
 describe("DiscordAdminNotifierAdapter 실제 HTTP wire와 로그 경계", () => {
-  let errorLog: ReturnType<typeof vi.spyOn>;
-  let debugLog: ReturnType<typeof vi.spyOn>;
+  let logs: ReturnType<typeof recordNestLogs>;
   let nativeFetch: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    errorLog = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
-    debugLog = vi.spyOn(Logger.prototype, "debug").mockImplementation(() => undefined);
+    logs = recordNestLogs();
     nativeFetch = vi
       .spyOn(globalThis, "fetch")
       .mockRejectedValue(new Error("Live network blocked"));
@@ -50,10 +48,10 @@ describe("DiscordAdminNotifierAdapter 실제 HTTP wire와 로그 경계", () => 
 
   afterEach(() => {
     vi.useRealTimers();
-    const logs = JSON.stringify([...errorLog.mock.calls, ...debugLog.mock.calls]);
-    expect(logs).not.toContain("synthetic-admin-token");
-    expect(logs).not.toContain("synthetic-payment-token");
-    expect(logs).not.toContain(PRIVATE_BODY);
+    const logged = logs.text;
+    expect(logged).not.toContain("synthetic-admin-token");
+    expect(logged).not.toContain("synthetic-payment-token");
+    expect(logged).not.toContain(PRIVATE_BODY);
   });
 
   describeAdminNotifierContract({
@@ -143,13 +141,15 @@ describe("DiscordAdminNotifierAdapter 실제 HTTP wire와 로그 경계", () => 
 
     // Then
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(errorLog).toHaveBeenCalledExactlyOnceWith({
-      event: AdminNotifierProviderLogEvent.HTTP_FAILED,
-      provider: "discord",
-      channel: "admin",
-      statusCode: 429,
-      errorType: "http",
-    });
+    expect(logs.messagesAt("error")).toEqual([
+      {
+        event: AdminNotifierProviderLogEvent.HTTP_FAILED,
+        provider: "discord",
+        channel: "admin",
+        statusCode: 429,
+        errorType: "http",
+      },
+    ]);
   });
 
   it("응답이 없는 webhook은 제한 시간 뒤 재시도 가능한 실패로 끊는다", async () => {
@@ -169,12 +169,14 @@ describe("DiscordAdminNotifierAdapter 실제 HTTP wire와 로그 경계", () => 
 
     // Then
     expect(outcome).toEqual({ status: "failed", retryable: true });
-    expect(errorLog).toHaveBeenCalledExactlyOnceWith({
-      event: AdminNotifierProviderLogEvent.REQUEST_FAILED,
-      provider: "discord",
-      channel: "admin",
-      errorType: "transport",
-    });
+    expect(logs.messagesAt("error")).toEqual([
+      {
+        event: AdminNotifierProviderLogEvent.REQUEST_FAILED,
+        provider: "discord",
+        channel: "admin",
+        errorType: "transport",
+      },
+    ]);
   });
 
   it.each([undefined, ""])("미설정 URL %s는 HTTP 호출 없이 건너뛴다", async (webhook) => {
@@ -184,10 +186,12 @@ describe("DiscordAdminNotifierAdapter 실제 HTTP wire와 로그 경계", () => 
     // Then
     expect(outcome).toEqual({ status: "skipped", reason: "not_configured" });
     expect(nativeFetch).not.toHaveBeenCalled();
-    expect(debugLog).toHaveBeenCalledExactlyOnceWith({
-      event: AdminNotifierProviderLogEvent.PROVIDER_NOT_CONFIGURED,
-      provider: "discord",
-      channel: "admin",
-    });
+    expect(logs.messagesAt("debug")).toEqual([
+      {
+        event: AdminNotifierProviderLogEvent.PROVIDER_NOT_CONFIGURED,
+        provider: "discord",
+        channel: "admin",
+      },
+    ]);
   });
 });

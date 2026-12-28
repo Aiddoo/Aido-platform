@@ -1,8 +1,8 @@
-import { Logger } from "@nestjs/common";
-
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
+import { suppressLogger } from "#test/setup/suppress-logger";
 
 import { SubscriptionLogEvent } from "../../application/subscriptions.log-events.js";
 import type { ReconcileStoreSubscriptionsResult } from "../../application/use-cases/reconcile-store-subscriptions.use-case.js";
@@ -49,7 +49,7 @@ function createProcessor(
 describe("StoreSubscriptionReconcileProcessor — 대조 잡 요약 로그", () => {
   it("고친 잡과 같은 잡을 사용자 ID 없이 요약 한 건으로 남기고 시계의 지금으로 대조한다", async () => {
     // Given
-    const log = vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+    const logs = recordNestLogs();
     const { processor, receivedNows } = createProcessor({
       "user-corrected": { correctedCount: 2, fields: ["expiresAt", "status"] },
       "user-same": { correctedCount: 0, fields: [] },
@@ -59,23 +59,25 @@ describe("StoreSubscriptionReconcileProcessor — 대조 잡 요약 로그", () 
     await processor.process([job("user-corrected"), job("user-same")]);
 
     // Then
-    expect(log).toHaveBeenCalledExactlyOnceWith({
-      event: SubscriptionLogEvent.RECONCILE_COMPLETED,
-      jobCount: 2,
-      correctedUserCount: 1,
-      correctedChainCount: 2,
-      unchangedCount: 1,
-      fields: ["expiresAt", "status"],
-      failedCount: 0,
-      errorTypes: [],
-    });
-    expect(JSON.stringify(log.mock.calls)).not.toContain("user-");
+    expect(logs.messagesAt("log")).toEqual([
+      {
+        event: SubscriptionLogEvent.RECONCILE_COMPLETED,
+        jobCount: 2,
+        correctedUserCount: 1,
+        correctedChainCount: 2,
+        unchangedCount: 1,
+        fields: ["expiresAt", "status"],
+        failedCount: 0,
+        errorTypes: [],
+      },
+    ]);
+    expect(logs.text).not.toContain("user-");
     expect(receivedNows).toEqual([NOW, NOW]);
   });
 
   it("실패는 요약에 세고 던져 재시도에 맡기며, 재시도가 끝났을 때만 경보를 올린다", async () => {
     // Given
-    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    suppressLogger();
     const failure = new Error("store read failed");
     const { processor, alerts } = createProcessor({ "user-failing": failure });
     const lastAttempt = STORE_SUBSCRIPTION_RECONCILE_QUEUE.retry.retryLimit + 1;
@@ -92,7 +94,7 @@ describe("StoreSubscriptionReconcileProcessor — 대조 잡 요약 로그", () 
 
   it("한 잡이 실패해도 나머지를 대조한 뒤 첫 실패를 던진다", async () => {
     // Given
-    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const logs = recordNestLogs();
     const failure = new TypeError("store read failed");
     const { processor, receivedNows } = createProcessor({
       "user-failing": failure,
@@ -105,8 +107,8 @@ describe("StoreSubscriptionReconcileProcessor — 대조 잡 요약 로그", () 
     // Then
     await expect(processed).rejects.toBe(failure);
     expect(receivedNows).toHaveLength(2);
-    expect(warn).toHaveBeenCalledExactlyOnceWith(
+    expect(logs.messagesAt("warn")).toEqual([
       expect.objectContaining({ failedCount: 1, unchangedCount: 1, errorTypes: ["TypeError"] }),
-    );
+    ]);
   });
 });

@@ -1,10 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import { Logger } from "@nestjs/common";
 import { ClsService } from "nestjs-cls";
 import { vi } from "vitest";
 
 import type { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { ClsUnitOfWork } from "./cls-unit-of-work.js";
 
@@ -58,13 +58,14 @@ describe("ClsUnitOfWork — commit 후 작업 등록", () => {
   let transactionHost: FakeTransactionHost;
   let unitOfWork: ClsUnitOfWork;
   let registry: AfterCommitTaskRegistryPort;
+  let logs: ReturnType<typeof recordNestLogs>;
 
   beforeEach(() => {
     const cls = new ClsService(new AsyncLocalStorage());
     transactionHost = new FakeTransactionHost(cls);
     unitOfWork = new ClsUnitOfWork(transactionHost, cls);
     registry = unitOfWork;
-    vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    logs = recordNestLogs();
   });
 
   it("root transaction이 commit된 뒤에만 등록 작업을 실행한다", async () => {
@@ -174,7 +175,7 @@ describe("ClsUnitOfWork — commit 후 작업 등록", () => {
     // Then
     await expect(result).resolves.toBe("committed");
     expect(secondTask).toHaveBeenCalledTimes(1);
-    expect(Logger.prototype.error).toHaveBeenCalledWith({
+    expect(logs.messagesAt("error")).toContainEqual({
       event: "database.after-commit-task.failed",
       errorType: "Error",
     });
@@ -221,7 +222,7 @@ describe("ClsUnitOfWork — commit 후 작업 등록", () => {
     expect(task).toHaveBeenCalledTimes(1);
     await Promise.resolve();
 
-    expect(Logger.prototype.error).toHaveBeenCalledWith({
+    expect(logs.messagesAt("error")).toContainEqual({
       event: "database.after-commit-task.failed",
       errorType: "Error",
     });
@@ -238,7 +239,7 @@ describe("ClsUnitOfWork — commit 후 작업 등록", () => {
 
     // Then
     expect(register).not.toThrow();
-    expect(Logger.prototype.error).toHaveBeenCalledWith({
+    expect(logs.messagesAt("error")).toContainEqual({
       event: "database.after-commit-task.failed",
       errorType: "Error",
     });

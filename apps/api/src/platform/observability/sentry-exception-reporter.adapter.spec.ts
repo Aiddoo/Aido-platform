@@ -1,6 +1,5 @@
-import { Logger } from "@nestjs/common";
-
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import {
   EXCEPTION_REPORT_THRESHOLD,
@@ -18,12 +17,6 @@ vi.mock("@sentry/nestjs", () => sentry);
 const scope = { setUser: vi.fn(), setTags: vi.fn(), setExtra: vi.fn(), setFingerprint: vi.fn() };
 
 describe("SentryExceptionReporter", () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-    vi.restoreAllMocks();
-    vi.useRealTimers();
-  });
-
   it("사용자 ID·태그·추가 정보를 같은 scope에 싣고 예외를 보낸다", () => {
     // Given
     sentry.withScope.mockImplementation((callback: (current: typeof scope) => void) =>
@@ -60,7 +53,7 @@ describe("SentryExceptionReporter", () => {
 
   it("Sentry가 실패해도 던지지 않고 경고만 남긴다", () => {
     // Given
-    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+    const logs = recordNestLogs();
     sentry.withScope.mockImplementation(() => {
       throw new TypeError("sentry down");
     });
@@ -71,7 +64,7 @@ describe("SentryExceptionReporter", () => {
 
     // Then
     expect(report).not.toThrow();
-    expect(warn).toHaveBeenCalledWith({
+    expect(logs.messagesAt("warn")).toContainEqual({
       event: "observability.exception-report.failed",
       errorType: "TypeError",
     });

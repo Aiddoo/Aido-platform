@@ -1,16 +1,16 @@
 import type { IncomingHttpHeaders } from "node:http";
 
-import { Logger } from "@nestjs/common";
 import { ExecutionContextHost } from "@nestjs/core/helpers/execution-context-host.js";
 import { of } from "rxjs";
 
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
-import { RecordingNestLogger } from "#test/doubles/platform/recording-nest-logger";
+import type { RecordingNestLogger } from "#test/doubles/platform/recording-nest-logger";
 import {
   createRequestClientReader,
   runWithRequestHeaders,
 } from "#test/doubles/platform/stub-request-client";
 import { createUserSettingsFixture } from "#test/fixtures/identity/user-settings-scenario.fixture";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import {
   type RefreshPushTimezoneCommand,
@@ -51,8 +51,7 @@ describe("TimezoneSelfHealInterceptor", () => {
   beforeEach(() => {
     refresh = new RecordingRefreshPushTimezone();
     clock = new FixedClock(Temporal.Instant.from("2026-01-16T09:00:00.000Z"));
-    nestLogger = new RecordingNestLogger();
-    Logger.overrideLogger(nestLogger);
+    nestLogger = recordNestLogs();
     interceptor = new TimezoneSelfHealInterceptor(refresh, createRequestClientReader(), clock);
   });
 

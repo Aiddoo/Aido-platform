@@ -1,7 +1,6 @@
 import { once } from "node:events";
 import { createServer, type AddressInfo, type Server, type Socket } from "node:net";
 
-import { Logger } from "@nestjs/common";
 import { sql } from "drizzle-orm";
 import type { Pool } from "pg";
 
@@ -9,6 +8,7 @@ import { databaseConfig } from "#api/platform/config/database.config";
 import { classifyDatabaseError } from "#api/platform/database/database-error.util";
 import { createDatabase } from "#api/platform/database/database.client";
 import { createPostgresPool } from "#api/platform/database/postgres-pool";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 const CONNECTION_TIMEOUT_MS = 300;
 const QUERY_TIMEOUT_MS = 600;
@@ -111,7 +111,7 @@ describe("PostgreSQL 풀 시간 제한 (응답하지 않는 DB)", () => {
 
   it("유휴 연결이 끊기면 프로세스를 멈추지 않고 풀에서 빼며 연결 장애로 남긴다", async () => {
     // Given
-    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const logs = recordNestLogs();
     silent = await startSilentServer("login-only");
     pool = createTimeoutPool(silent.url);
     const client = await pool.connect();
@@ -124,7 +124,7 @@ describe("PostgreSQL 풀 시간 제한 (응답하지 않는 DB)", () => {
 
     // Then
     await vi.waitFor(() =>
-      expect(warn).toHaveBeenCalledWith({
+      expect(logs.messagesAt("warn")).toContainEqual({
         event: "database.idle-connection.failed",
         kind: "connection",
         sqlState: "none",

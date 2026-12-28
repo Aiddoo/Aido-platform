@@ -1,7 +1,7 @@
-import { Logger } from "@nestjs/common";
 import { decodeJwt, decodeProtectedHeader, exportPKCS8, generateKeyPair, jwtVerify } from "jose";
 
 import { FakeTimerClock } from "#test/doubles/platform/fake-timer-clock";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { WeatherKitTokenAdapter } from "./weatherkit-token.adapter.js";
 import { WeatherKitNotConfiguredError } from "./weatherkit.errors.js";
@@ -121,16 +121,16 @@ describe("WeatherKitTokenAdapter — ES256 개발자 토큰", () => {
 
   it("서명 로그에 토큰과 개인 키를 남기지 않는다", async () => {
     // Given
-    const debugSpy = vi.spyOn(Logger.prototype, "debug").mockImplementation(() => undefined);
+    const logs = recordNestLogs();
     const { resolver } = createResolver();
     // When
     const token = await resolver.resolve();
     // Then
-    expect(debugSpy).toHaveBeenCalledWith({
+    expect(logs.messagesAt("debug")).toContainEqual({
       event: "weather.weatherkit.token.signed",
       expiresAt: "2026-11-02T07:00:00.000Z",
     });
-    const logged = JSON.stringify(debugSpy.mock.calls);
+    const logged = logs.text;
     expect(logged).not.toContain(token);
     expect(logged).not.toContain("PRIVATE KEY");
   });

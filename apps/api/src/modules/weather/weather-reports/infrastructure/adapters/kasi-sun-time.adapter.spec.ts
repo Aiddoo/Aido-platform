@@ -1,10 +1,10 @@
-import { Logger } from "@nestjs/common";
 import { HttpClient } from "@nestjs/http-client";
 import type { MockInstance } from "vitest";
 import { vi } from "vitest";
 
 import { FakeTimerClock } from "#test/doubles/platform/fake-timer-clock";
 import { createWeatherOutbound } from "#test/doubles/weather/weather-outbound";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { KasiSunTimeAdapter } from "./kasi-sun-time.adapter.js";
 import { WeatherProviderLogEvent } from "./weather-provider.log-events.js";
@@ -152,7 +152,7 @@ describe("KasiSunTimeAdapter — KASI 일출일몰 프로바이더", () => {
     const error = new Error(secret, { cause: { headers: { authorization: "HEADER_SECRET" } } });
     error.name = "NAME_SECRET";
     fetchSpy.mockRejectedValue(error);
-    const warnLog = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+    const logs = recordNestLogs();
 
     // When
     const result = await provider.findSunTime(
@@ -163,18 +163,15 @@ describe("KasiSunTimeAdapter — KASI 일출일몰 프로바이더", () => {
 
     // Then
     expect(result).toBeNull();
-    expect(warnLog.mock.calls).toEqual([
-      [
-        {
-          event: WeatherProviderLogEvent.REQUEST_FAILED,
-          provider: "kasi",
-          operation: "sun_time",
-          errorType: "error",
-        },
-      ],
+    expect(logs.messagesAt("warn")).toEqual([
+      {
+        event: WeatherProviderLogEvent.REQUEST_FAILED,
+        provider: "kasi",
+        operation: "sun_time",
+        errorType: "error",
+      },
     ]);
-    const logged = JSON.stringify(warnLog.mock.calls);
-    expect(logged).not.toMatch(/SECRET|37\.5665|126\.978|https:/);
+    expect(logs.text).not.toMatch(/SECRET|37\.5665|126\.978|https:/);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,4 +1,3 @@
-import { Logger } from "@nestjs/common";
 import type { MockInstance } from "vitest";
 
 import {
@@ -11,6 +10,7 @@ import {
   createReportAiResponse,
   createTodoDraftResponse,
 } from "#test/fixtures/ai-assistance/ai-response.fixture";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { AiGenerationError } from "../../application/ai-generations.errors.js";
 import type { AiGenerationRequest, AiTaskId } from "../../application/ports/ai-generator.port.js";
@@ -207,8 +207,7 @@ describe("GoogleProviderAdapter — 설치된 SDK·기록된 오류 본문, 외�
     async (text) => {
       // Given
       fetchSpy.mockImplementation(async () => modelResponse(text));
-      const logError = vi.spyOn(Logger.prototype, "error").mockImplementation(() => {});
-      const logWarn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+      const logs = recordNestLogs();
       // When
       const error = await createGenerator()
         .generate(request({ prompt: "PROMPT_SECRET" }))
@@ -221,9 +220,7 @@ describe("GoogleProviderAdapter — 설치된 SDK·기록된 오류 본문, 외�
         attempts: 2,
       });
       expect(fetchSpy).toHaveBeenCalledTimes(2);
-      expect(JSON.stringify([logError.mock.calls, logWarn.mock.calls])).not.toContain(
-        "PROMPT_SECRET",
-      );
+      expect(logs.text).not.toContain("PROMPT_SECRET");
     },
   );
 

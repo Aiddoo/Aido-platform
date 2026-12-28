@@ -1,4 +1,3 @@
-import { Logger } from "@nestjs/common";
 import { HttpClient } from "@nestjs/http-client";
 
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
@@ -9,6 +8,8 @@ import {
   StubHttpFetch,
 } from "#test/doubles/platform/stub-http-fetch";
 import { createWeatherOutbound } from "#test/doubles/weather/weather-outbound";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
+import { suppressLogger } from "#test/setup/suppress-logger";
 
 import { WeatherKitAttributionAdapter } from "./weatherkit-attribution.adapter.js";
 import { WeatherKitLogEvent } from "./weatherkit.log-events.js";
@@ -38,11 +39,7 @@ function createResolver(responses: readonly HttpResponseStep[]) {
 }
 
 describe("WeatherKitAttributionAdapter — Apple 날씨 출처 표기", () => {
-  let warnSpy: ReturnType<typeof vi.spyOn>;
-
-  beforeEach(() => {
-    warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-  });
+  beforeEach(suppressLogger);
 
   it("언어별 공식 로고 경로를 절대 URL로 바꾸고 출처 고지 링크와 함께 돌려준다", async () => {
     // Given
@@ -87,6 +84,7 @@ describe("WeatherKitAttributionAdapter — Apple 날씨 출처 표기", () => {
 
   it("조회에 실패하면 로고만 null로 두고 서비스 이름과 고지 링크는 유지한다", async () => {
     // Given
+    const logs = recordNestLogs();
     const { resolver } = createResolver([jsonResponse({}, 503)]);
 
     // When
@@ -95,7 +93,7 @@ describe("WeatherKitAttributionAdapter — Apple 날씨 출처 표기", () => {
     // Then
     expect(attribution.logo).toBeNull();
     expect(attribution.serviceName).toBe("Apple Weather");
-    expect(warnSpy).toHaveBeenCalledWith(
+    expect(logs.messagesAt("warn")).toContainEqual(
       expect.objectContaining({
         event: WeatherKitLogEvent.ATTRIBUTION_FAILED,
         language: "en",

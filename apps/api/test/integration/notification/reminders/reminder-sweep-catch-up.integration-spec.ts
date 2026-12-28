@@ -1,7 +1,5 @@
-import { Logger } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 import { omit } from "es-toolkit";
-import { vi } from "vitest";
 
 import { AttachTodoTargetsUseCase } from "#api/modules/notification/notifications/application/use-cases/attach-todo-targets.use-case";
 import { PersistBatchNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/persist-batch-notification.use-case";
@@ -44,6 +42,7 @@ import { StubTodoSeriesOwnerDormancy } from "#test/doubles/notification/stub-tod
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
+import { RecordingApplicationLogger } from "#test/doubles/platform/recording-application-logger";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
 import {
@@ -395,7 +394,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
         return row?.id ?? 0;
       }
 
-      function createProcessor(now: Temporal.Instant) {
+      function createProcessor(now: Temporal.Instant, logger = new RecordingApplicationLogger()) {
         return new TodoReminderQueueProcessor(
           reader.todoReminder,
           new StubTodoSeriesOwnerDormancy(),
@@ -405,7 +404,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
           new InMemoryJobQueue(),
           new FixedClock(now),
           new RecordReminderLateSkipUseCase({
-            logger: new Logger(RecordReminderLateSkipUseCase.name),
+            logger,
             alert: { raise: () => undefined },
           }),
         );
@@ -427,14 +426,14 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
         // Given
         // 배포로 16분 늦게 꺼냈다
         const todoId = await seedTodo(NINE_AM);
-        const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+        const logs = new RecordingApplicationLogger();
 
         // When
-        await createProcessor(NINE_AM.subtract({ minutes: 44 })).process(job(todoId));
+        await createProcessor(NINE_AM.subtract({ minutes: 44 }), logs).process(job(todoId));
 
         // Then
         expect(await todoReminders(todoId)).toEqual([]);
-        expect(warn).toHaveBeenCalledWith(
+        expect(logs.messagesAt("warn")).toContainEqual(
           expect.objectContaining({
             event: ReminderLogEvent.TODO_REMINDER_LATE_SKIPPED,
             reason: "late-over-15m",
