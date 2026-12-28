@@ -142,24 +142,39 @@ export function describeMemoRepositoryContract(
       expect(pages).toEqual([[], []]);
     });
 
+    it("마지막 고정 메모 뒤에는 순서 값이 더 큰 일반 메모도 빠짐없이 이어진다", async () => {
+      // Given
+      const repository = await createRepository();
+      const pinned = await saveMemo(repository, { isPinned: true, sortOrder: 0 });
+      const older = await saveMemo(repository, { sortOrder: 7 });
+      const newer = await saveMemo(repository, { sortOrder: 7 });
+      await saveMemo(repository, { userId: MEMO_FIXTURE_OTHER_USER_ID, sortOrder: 8 });
+
+      // When
+      const page = await repository.listByUserId({
+        userId: USER_ID,
+        afterMemoId: pinned.id,
+        limit: 2,
+      });
+
+      // Then
+      expect(page.map((memo) => memo.id.value)).toEqual([newer.id.value, older.id.value]);
+    });
+
     it("개수와 최대 정렬 순서는 그 사용자 메모만 보고, 메모가 없으면 최대 순서는 null이다", async () => {
       // Given
       const repository = await createRepository();
-      const emptyMax = await repository.findMaxSortOrder(USER_ID);
+      const empty = await repository.getListStats(USER_ID);
       await saveMemo(repository, { sortOrder: 4 });
       await saveMemo(repository, { sortOrder: 7 });
       await saveMemo(repository, { userId: MEMO_FIXTURE_OTHER_USER_ID, sortOrder: 50 });
 
       // When
-      const count = await repository.countByUserId(USER_ID);
-      const maxSortOrder = await repository.findMaxSortOrder(USER_ID);
+      const stats = await repository.getListStats(USER_ID);
 
       // Then
-      expect({ emptyMax, count, maxSortOrder }).toEqual({
-        emptyMax: null,
-        count: 2,
-        maxSortOrder: 7,
-      });
+      expect(empty).toEqual({ count: 0, maxSortOrder: null });
+      expect(stats).toEqual({ count: 2, maxSortOrder: 7 });
     });
 
     it.each([
@@ -212,7 +227,7 @@ export function describeMemoRepositoryContract(
 
       // Then
       expect(await repository.findByIdAndUserId(memo.id, USER_ID)).toBeNull();
-      expect(await repository.countByUserId(USER_ID)).toBe(1);
+      expect((await repository.getListStats(USER_ID)).count).toBe(1);
     });
   });
 }

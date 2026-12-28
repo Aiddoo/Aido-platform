@@ -1,6 +1,7 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, desc, eq, gte, lte, max, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, gte, lte, max, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import {
   databaseConstraint,
@@ -15,12 +16,16 @@ import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import type { SortOrderShift } from "#api/shared/domain/services/contiguous-sort-order";
 
 import { memoIdempotencyKeyTaken } from "../../application/memos.errors.js";
-import { MemoRepositoryPort } from "../../application/ports/memo.repository.port.js";
+import {
+  type MemoListStats,
+  MemoRepositoryPort,
+} from "../../application/ports/memo.repository.port.js";
 import { MemoId } from "../../domain/memo-id.vo.js";
 import type { Memo } from "../../domain/memo.aggregate.js";
 import { toMemo, toMemoRow } from "./memo-row.mapper.js";
 
 const IDEMPOTENCY_KEY_CONSTRAINT = "Memo_userId_idempotencyKey_key";
+const anchor = alias(memoTable, "anchor");
 
 @Injectable()
 export class DrizzleMemoRepository implements MemoRepositoryPort {
@@ -54,46 +59,35 @@ export class DrizzleMemoRepository implements MemoRepositoryPort {
     readonly limit: number;
   }): Promise<Memo[]> {
     const { userId, afterMemoId, limit } = params;
-    const anchor =
+    const memos = this.#db.select(getTableColumns(memoTable)).from(memoTable);
+    const page =
       afterMemoId == null
-        ? null
-        : await this.#db.query.memo.findFirst({
-            columns: { id: true, isPinned: true, sortOrder: true },
-            where: { id: afterMemoId.value, userId: userId.value },
-          });
-    if (afterMemoId != null && anchor == null) {
-      return [];
-    }
-
-    const rows = await this.#db
-      .select()
-      .from(memoTable)
-      .where(
-        and(
-          eq(memoTable.userId, userId.value),
-          anchor == null
-            ? undefined
-            : tupleLessThan(
+        ? memos
+        : memos.innerJoin(
+            anchor,
+            and(
+              eq(anchor.id, afterMemoId.value),
+              eq(anchor.userId, memoTable.userId),
+              tupleLessThan(
                 [memoTable.isPinned, memoTable.sortOrder, memoTable.id],
                 [anchor.isPinned, anchor.sortOrder, anchor.id],
               ),
-        ),
-      )
+            ),
+          );
+
+    const rows = await page
+      .where(eq(memoTable.userId, userId.value))
       .orderBy(desc(memoTable.isPinned), desc(memoTable.sortOrder), desc(memoTable.id))
       .limit(limit);
     return rows.map(toMemo);
   }
 
-  countByUserId(userId: UserId): Promise<number> {
-    return this.#db.$count(memoTable, eq(memoTable.userId, userId.value));
-  }
-
-  async findMaxSortOrder(userId: UserId): Promise<number | null> {
+  async getListStats(userId: UserId): Promise<MemoListStats> {
     const [result] = await this.#db
-      .select({ maxSortOrder: max(memoTable.sortOrder) })
+      .select({ count: count(), maxSortOrder: max(memoTable.sortOrder) })
       .from(memoTable)
       .where(eq(memoTable.userId, userId.value));
-    return result?.maxSortOrder ?? null;
+    return requireRecord(result);
   }
 
   async shiftSortOrders(

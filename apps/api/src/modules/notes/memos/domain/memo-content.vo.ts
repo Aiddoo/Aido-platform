@@ -1,6 +1,7 @@
 import { MEMO_LIMITS, TODO_LIMITS } from "@aido/api/vocabulary";
 
 import { ValueObject } from "#api/shared/domain/model/value-object";
+import { truncateGraphemes } from "#api/shared/domain/utils/grapheme.util";
 
 import { memoContentLengthOutOfRange } from "./memos.errors.js";
 
@@ -18,6 +19,6 @@ export class MemoContent extends ValueObject<string> {
   }
 
   toTodoTitle(): string {
-    return this.value.slice(0, TODO_LIMITS.TITLE_MAX_LENGTH);
+    return truncateGraphemes(this.value, TODO_LIMITS.TITLE_MAX_LENGTH);
   }
 }

@@ -1,5 +1,8 @@
 import { memoIdempotencyKeyTaken } from "#api/modules/notes/memos/application/memos.errors";
-import { MemoRepositoryPort } from "#api/modules/notes/memos/application/ports/memo.repository.port";
+import {
+  type MemoListStats,
+  MemoRepositoryPort,
+} from "#api/modules/notes/memos/application/ports/memo.repository.port";
 import { MemoId } from "#api/modules/notes/memos/domain/memo-id.vo";
 import { Memo } from "#api/modules/notes/memos/domain/memo.aggregate";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -72,15 +75,14 @@ export class InMemoryMemoRepository extends MemoRepositoryPort {
       : owned.slice(anchorIndex + 1, anchorIndex + 1 + limit).map(copyOf);
   }
 
-  async countByUserId(userId: UserId): Promise<number> {
-    return [...this.#memos.values()].filter((memo) => memo.userId.equals(userId)).length;
-  }
-
-  async findMaxSortOrder(userId: UserId): Promise<number | null> {
+  async getListStats(userId: UserId): Promise<MemoListStats> {
     const sortOrders = [...this.#memos.values()]
       .filter((memo) => memo.userId.equals(userId))
       .map((memo) => memo.sortOrder);
-    return sortOrders.length === 0 ? null : Math.max(...sortOrders);
+    return {
+      count: sortOrders.length,
+      maxSortOrder: sortOrders.length === 0 ? null : Math.max(...sortOrders),
+    };
   }
 
   async shiftSortOrders(
