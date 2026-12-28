@@ -4,8 +4,7 @@ import request from "supertest";
 import { PUSH_DELIVERY_QUEUE } from "#api/modules/notification/push-dispatches/infrastructure/jobs/push-delivery.queue";
 import { BROADCAST_DELIVERY_QUEUE } from "#api/modules/operations/broadcast-campaigns/infrastructure/jobs/broadcast-delivery.queue";
 import { BROADCAST_FAN_OUT_QUEUE } from "#api/modules/operations/broadcast-campaigns/infrastructure/jobs/broadcast-fan-out.queue";
-import { DRIZZLE, type Database } from "#api/platform/database/database.client";
-import { user as userTable, userPreference } from "#api/platform/database/schema/index";
+import { userPreference } from "#api/platform/database/schema/index";
 import { JobQueuePort, type QueueDefinition } from "#api/shared/application/ports/job-queue.port";
 import type { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
 import {
@@ -29,19 +28,14 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
     await testContext.reset();
   });
 
-  async function createAdminUser(email: string, password: string) {
-    const user = await testContext.helpers.createVerifiedUser(email, password);
-    const database = testContext.module.get<Database>(DRIZZLE);
-    await database.update(userTable).set({ role: "ADMIN" }).where(eq(userTable.id, user.userId));
-    const loginResult = await testContext.helpers.loginUser(email, password);
-    return { ...user, accessToken: loginResult.accessToken };
-  }
-
   describe("관리자 알림 발송", () => {
     describe("POST /admin/notifications/broadcast — 브로드캐스트 알림", () => {
       it("관리자가 브로드캐스트 알림을 발송한다", async () => {
         // Given
-        const adminUser = await createAdminUser("admin-e2e@example.com", "Test1234!");
+        const adminUser = await testContext.helpers.createAdminUser(
+          "admin-e2e@example.com",
+          "Test1234!",
+        );
 
         // When
         const response = await request(testContext.app.getHttpServer())
@@ -87,7 +81,10 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
     describe("POST /admin/notifications/targeted — 타겟 알림", () => {
       it("관리자가 타겟 알림을 발송한다", async () => {
         // Given
-        const adminUser = await createAdminUser("admin-target@example.com", "Test1234!");
+        const adminUser = await testContext.helpers.createAdminUser(
+          "admin-target@example.com",
+          "Test1234!",
+        );
         const regularUser = await testContext.helpers.createVerifiedUser(
           "target-user@example.com",
           "Test1234!",
@@ -154,7 +151,10 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
 
     it("접수 즉시 202와 캠페인 ID를 돌려주고 분배·발송 결과를 조회로 보여 준다", async () => {
       // Given
-      const admin = await createAdminUser("admin-campaign@example.com", "Test1234!");
+      const admin = await testContext.helpers.createAdminUser(
+        "admin-campaign@example.com",
+        "Test1234!",
+      );
       await registerRecipient("campaign-recipient-1@example.com", "ios_device-one");
       await registerRecipient("campaign-recipient-2@example.com", "android_device-two");
       jobQueue().clear();
@@ -192,7 +192,10 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
 
     it("참여 유도 캠페인은 강제 발송을 요청해도 분배 뒤 푸시를 끈 사용자에게 보내지 않는다", async () => {
       // Given
-      const admin = await createAdminUser("admin-engagement@example.com", "Test1234!");
+      const admin = await testContext.helpers.createAdminUser(
+        "admin-engagement@example.com",
+        "Test1234!",
+      );
       const recipient = await registerRecipient("engagement@example.com", "ios_device-engagement");
       const client = testContext.testDatabase.getClient();
       jobQueue().clear();
@@ -225,7 +228,10 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
 
     it("같은 요청 ID로 다시 보내면 같은 캠페인을 돌려주고 분배 작업을 하나만 남긴다", async () => {
       // Given
-      const admin = await createAdminUser("admin-replay@example.com", "Test1234!");
+      const admin = await testContext.helpers.createAdminUser(
+        "admin-replay@example.com",
+        "Test1234!",
+      );
       await registerRecipient("replay-recipient@example.com", "ios_device-replay");
       jobQueue().clear();
       const send = () =>
@@ -246,7 +252,10 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
 
     it("언어별 문구를 주면 수신자 언어로 알림을 만들고 없는 언어는 기본 문구로 보낸다", async () => {
       // Given
-      const admin = await createAdminUser("admin-localized@example.com", "Test1234!");
+      const admin = await testContext.helpers.createAdminUser(
+        "admin-localized@example.com",
+        "Test1234!",
+      );
       const korean = await registerRecipient("localized-ko@example.com", "ios_device-ko");
       const english = await registerRecipient("localized-en@example.com", "ios_device-en", "en-US");
       jobQueue().clear();
@@ -275,7 +284,10 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
 
     it("수신자 현지 시각 발송은 분배 때 알림을 만들지 않고 그 시각의 작업을 남긴다", async () => {
       // Given
-      const admin = await createAdminUser("admin-local-time@example.com", "Test1234!");
+      const admin = await testContext.helpers.createAdminUser(
+        "admin-local-time@example.com",
+        "Test1234!",
+      );
       const seoul = await registerRecipient("local-seoul@example.com", "ios_device-seoul");
       const losAngeles = await registerRecipient("local-la@example.com", "ios_device-la");
       const client = testContext.testDatabase.getClient();
@@ -335,7 +347,10 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
 
     it("같은 요청 ID로 다른 내용을 보내면 409를 반환한다", async () => {
       // Given
-      const admin = await createAdminUser("admin-conflict@example.com", "Test1234!");
+      const admin = await testContext.helpers.createAdminUser(
+        "admin-conflict@example.com",
+        "Test1234!",
+      );
       await registerRecipient("conflict-recipient@example.com", "ios_device-conflict");
       await request(testContext.app.getHttpServer())
         .post("/v2/admin/notifications/broadcasts")
@@ -356,7 +371,10 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
 
     it("대상이 없으면 404, 없는 캠페인 조회도 404, 비관리자는 403을 반환한다", async () => {
       // Given
-      const admin = await createAdminUser("admin-empty@example.com", "Test1234!");
+      const admin = await testContext.helpers.createAdminUser(
+        "admin-empty@example.com",
+        "Test1234!",
+      );
       const regular = await testContext.helpers.createVerifiedUser(
         "not-admin@example.com",
         "Test1234!",

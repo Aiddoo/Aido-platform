@@ -21,3 +21,7 @@ export function broadcastTargetsEmpty(targetFilter: BroadcastTargetFilter): Appl
 export function targetedUsersNotFound(requestedCount: number): ApplicationException {
   return new ApplicationException(ErrorCode.ADMIN_1402, { requested: requestedCount });
 }
+
+export function engagementDeliveryUnavailable(): ApplicationException {
+  return new ApplicationException(ErrorCode.ADMIN_1406);
+}

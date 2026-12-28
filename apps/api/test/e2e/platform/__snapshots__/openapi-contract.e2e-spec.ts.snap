@@ -33040,6 +33040,53 @@ SYS_0002: 잘못된 파라미터입니다.",
           },
           "description": "서버 내부 오류가 발생했습니다",
         },
+        "503": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "error": {
+                    "properties": {
+                      "code": {
+                        "example": "ADMIN_1406",
+                        "type": "string",
+                      },
+                      "details": {
+                        "example": null,
+                        "nullable": true,
+                        "type": "object",
+                      },
+                      "message": {
+                        "example": "광고성 알림을 지금 접수할 수 없습니다. 잠시 후 다시 시도해주세요.",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                    ],
+                    "type": "object",
+                  },
+                  "success": {
+                    "example": false,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "error",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "광고성 알림을 지금 접수할 수 없습니다. 잠시 후 다시 시도해주세요.",
+        },
       },
       "security": [
         {
@@ -33248,6 +33295,53 @@ SYS_0002: 잘못된 파라미터입니다.",
             },
           },
           "description": "서버 내부 오류가 발생했습니다",
+        },
+        "503": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "error": {
+                    "properties": {
+                      "code": {
+                        "example": "ADMIN_1406",
+                        "type": "string",
+                      },
+                      "details": {
+                        "example": null,
+                        "nullable": true,
+                        "type": "object",
+                      },
+                      "message": {
+                        "example": "광고성 알림을 지금 접수할 수 없습니다. 잠시 후 다시 시도해주세요.",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                    ],
+                    "type": "object",
+                  },
+                  "success": {
+                    "example": false,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "error",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "광고성 알림을 지금 접수할 수 없습니다. 잠시 후 다시 시도해주세요.",
         },
       },
       "security": [
@@ -75157,6 +75251,53 @@ GET /weekly-achievements/2026/10
             },
           },
           "description": "서버 내부 오류가 발생했습니다",
+        },
+        "503": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "error": {
+                    "properties": {
+                      "code": {
+                        "example": "ADMIN_1406",
+                        "type": "string",
+                      },
+                      "details": {
+                        "example": null,
+                        "nullable": true,
+                        "type": "object",
+                      },
+                      "message": {
+                        "example": "광고성 알림을 지금 접수할 수 없습니다. 잠시 후 다시 시도해주세요.",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "code",
+                      "message",
+                    ],
+                    "type": "object",
+                  },
+                  "success": {
+                    "example": false,
+                    "type": "boolean",
+                  },
+                  "timestamp": {
+                    "example": 1700000000000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "success",
+                  "error",
+                  "timestamp",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "description": "광고성 알림을 지금 접수할 수 없습니다. 잠시 후 다시 시도해주세요.",
         },
       },
       "security": [

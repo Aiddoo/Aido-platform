@@ -128,10 +128,10 @@ function omitTodoFieldsUnknownToOldApps(value: unknown, parentKey?: string): unk
   );
 }
 
-const ADMIN_NOTICE_REQUESTS: readonly string[] = [
-  "BroadcastNotificationDto",
-  "TargetedNotificationDto",
-  "CreateBroadcastCampaignDto",
+const ADMIN_NOTICE_REQUESTS = [
+  { name: "BroadcastNotificationDto", route: "/v1/admin/notifications/broadcast" },
+  { name: "TargetedNotificationDto", route: "/v1/admin/notifications/targeted" },
+  { name: "CreateBroadcastCampaignDto", route: "/v2/admin/notifications/broadcasts" },
 ];
 
 // 세 관리자 요청의 새 선택 필드만 뺀다. required 배열과 기존 필드의 제약은 출시 지문으로 검증한다.
@@ -139,11 +139,29 @@ function schemasForReleasedClients(
   document: Pick<OpenAPIObject, "components">,
 ): Record<string, unknown> {
   return mapValues(document.components?.schemas ?? {}, (schema, name) => {
-    if (!ADMIN_NOTICE_REQUESTS.includes(name) || !("properties" in schema) || !schema.properties) {
+    if (
+      !ADMIN_NOTICE_REQUESTS.some((notice) => notice.name === name) ||
+      !("properties" in schema) ||
+      !schema.properties
+    ) {
       return schema;
     }
     const { purpose: _purpose, ...properties } = schema.properties;
     return { ...schema, properties };
+  });
+}
+
+// 새 purpose를 명시한 관리자 요청만 워커 전환 중 ADMIN_1406을 받는다.
+function pathsForReleasedClients(paths: OpenAPIObject["paths"]) {
+  return mapValues(paths, (path, route) => {
+    if (!path?.post || !ADMIN_NOTICE_REQUESTS.some((notice) => notice.route === route)) {
+      return path;
+    }
+    const { "503": unavailable, ...responses } = path.post.responses;
+    if (!isEqual(declaredErrorCodes(unavailable), [ErrorCode.ADMIN_1406])) {
+      return path;
+    }
+    return { ...path, post: { ...path.post, responses } };
   });
 }
 
@@ -455,8 +473,8 @@ describe("OpenAPI 계약 (e2e)", () => {
   });
 
   it.each(ADMIN_NOTICE_REQUESTS)(
-    "%s의 목적은 선택이고 생략하면 이전 발송 방식을 유지한다",
-    (name) => {
+    "$name의 목적은 선택이고 광고 발송을 잠시 받지 못하면 ADMIN_1406을 쓴다",
+    ({ name, route }) => {
       // Given
       const schema = document.components?.schemas?.[name];
 
@@ -470,6 +488,9 @@ describe("OpenAPI 계약 (e2e)", () => {
         default: "TRANSACTIONAL",
       });
       expect(request?.required ?? []).not.toContain("purpose");
+      expect(declaredErrorCodes(document.paths[route]?.post?.responses["503"])).toEqual([
+        ErrorCode.ADMIN_1406,
+      ]);
     },
   );
 
@@ -480,7 +501,7 @@ describe("OpenAPI 계약 (e2e)", () => {
       // 운영과 같은 /v1 prefix가 적용된 현재 OpenAPI 계약
       const currentSchemas = schemasForReleasedClients(document);
       const currentPaths = Object.fromEntries(
-        Object.entries(document.paths).map(([route, contract]) => [
+        Object.entries(pathsForReleasedClients(document.paths)).map(([route, contract]) => [
           route === "/health" ? route : route.replace(/^\/v1/, ""),
           contract,
         ]),
@@ -521,7 +542,10 @@ describe("OpenAPI 계약 (e2e)", () => {
       // Given
       const currentSchemas = schemasForReleasedClients(document);
       const currentOperations = Object.fromEntries(
-        operations.map(({ route, operation }) => [route, operation]),
+        listApiOperations(pathsForReleasedClients(document.paths)).map(({ route, operation }) => [
+          route,
+          operation,
+        ]),
       );
 
       // When

@@ -20,19 +20,23 @@ main의 API 영향 변경에서 CI 검증이 성공하면 ARM64 API와 migrate �
 
 API 컨테이너 자리는 둘이다: blue(`127.0.0.1:8080`)와 green(`127.0.0.1:8081`). 평소에는 Nginx가 가리키는 한 슬롯만 떠 있고, 지금 어느 슬롯이 살아 있는지는 `/etc/nginx/aido-api-upstream.inc` 한 줄이 정한다.
 
-```text
-① migrate → ② 쉬는 슬롯에 새 API 기동 → ③ Docker healthy + /health 확인
-  → ④ upstream 파일을 새 슬롯으로 쓰고 nginx -t → reload(새 worker가 뜬 것을 확인)
-  → ⑤ 옛 Nginx worker가 받던 요청을 끝내고 빠질 때까지 대기 → ⑥ 옛 API 종료(하던 작업을 끝낸 뒤)
-```
+migration 뒤 빈 슬롯에 API를 띄운다. Docker와 `/health`가 정상이면 upstream을 바꾸고 `nginx -t`와 reload를 실행한다. 이전 요청이 모두 끝나면 기존 API를 종료한다.
 
-- ①~③에서 실패하면 새 컨테이너만 지운다. ④에서 `nginx -t`나 reload가 실패하면 upstream 파일을 옛 슬롯으로 되돌리고 새 컨테이너를 지운다. 어느 쪽이든 살아 있는 API는 건드리지 않는다.
-- ⑤를 두는 이유: `reload`는 비동기라 직후 잠깐은 옛 worker가 새 요청을 옛 슬롯으로 보낸다. 곧바로 옛 API를 내리면 그 요청이 502가 된다(로컬 전환 연습에서 확인).
-- ②~⑥ 동안 두 API가 같이 돌고 둘 다 worker를 돌린다. 작업 꺼내기(`SKIP LOCKED`)와 정기 작업 발행은 DB가 조정해 겹치지 않는다. 그 사이 옛 코드와 새 코드가 같은 DB를 쓰므로 migration은 옛 코드와 호환되어야 한다([영속성](architecture/persistence.md#마이그레이션)).
-- 전환 뒤에 배포가 끊겨 옛 컨테이너가 남으면 다음 배포가 시작할 때 Nginx를 upstream 파일에 맞추고 그 슬롯을 치운다. 그때까지 두 컨테이너가 같이 돈다.
-- 겹치는 동안 두 프로세스의 메모리 캐시는 따로다. 그 사이 push token을 다시 등록한 기기는 다른 프로세스의 캐시(최대 5분)가 지날 때까지 알림을 옛 token으로 받을 수 있다.
-- 운영 compose는 `JOB_WORKER_ENABLED`를 `true`로 고정한다. env 파일에서 끄면 두 슬롯이 모두 worker를 끄기 때문이다. API와 worker를 나눌 때 compose에 worker 서비스를 더하며 바꾼다([확장](scaling.md#확장-단계)).
-- 대량 공지를 보내는 중에는 배포하지 않는다. 두 프로세스가 같이 보내면 Expo 초당 한도를 넘을 수 있다([확장](scaling.md#인스턴스를-2대-이상으로-늘릴-때)).
+- 같은 작업 계약을 쓰는 두 버전은 이 순서로 한 번만 전환한다. 겹치는 동안 두 프로세스가 DB를 함께 쓰므로 [기존 코드와 호환되는 migration](architecture/persistence.md#마이그레이션)만 적용한다.
+- Nginx가 새 설정을 읽지 못하거나 전환한 서버가 응답하지 않으면 기존 슬롯의 작업 계약과 상태를 확인해 라우팅을 복구한다. 요청이 끝났는지 확인할 수 없으면 두 슬롯을 유지한다.
+- 배포가 끊긴 뒤 응답 슬롯에 장애가 있으면 다음 실행이 정상 슬롯으로 라우팅을 복구한 뒤 중단한다. 응답이 정상인지 확인한 뒤 같은 SHA로 다시 배포해 전환을 마친다.
+- 전환 중 메모리 캐시는 프로세스별로 따로다. 이때 토큰을 교체한 기기는 기존 캐시가 만료될 때까지 이전 토큰으로 푸시가 갈 수 있다.
+- 대량 공지를 보내는 중에는 배포하지 않는다. 두 프로세스가 함께 보내면 Expo 초당 한도를 넘을 수 있다([확장](scaling.md#인스턴스를-2대-이상으로-늘릴-때)).
+
+### 호환되지 않는 워커 교체
+
+이전 워커가 발송 목적이나 기기별 처리 결과를 잃을 수 있으면 [작업 계약 번호](../../../scripts/ops/worker-contract.sh)를 올린다. pg-boss의 DB 스키마 번호와 구분한다. 배포 스크립트는 기존 두 슬롯을 다음 순서로 재사용한다.
+
+1. 새 이미지로 임시 API를 연다. `JOB_WORKER_HANDOFF=true`이면 큐를 소비하지 않고 정기 작업을 등록하지 않는다. 광고성 관리자 요청에는 `503 ADMIN_1406`을 돌려준다. 목적을 생략한 일반 공지는 받는다.
+2. 임시 API로 트래픽을 옮긴다. Nginx가 받던 요청이 끝나면 이전 API를 종료하고 컨테이너가 남지 않았는지 확인한다.
+3. `~/apps/deploy-state/worker_contract`에 최소 작업 계약을 기록한 뒤 빈 슬롯에서 워커를 켠다. 이미지·역할·상태를 확인하고 트래픽을 옮긴다. 임시 API 종료 뒤 최종 확인을 마쳐야 `last_deployed_sha`를 바꾼다.
+
+3단계에서 기동에 실패하면 HTTP는 임시 API가 받지만 워커가 없다. 즉시 같은 SHA를 다시 배포한다. 정상 워커가 이미 떴으면 다시 쓰고, 같은 계약의 다른 SHA가 전환 중이면 그 배포부터 마친다. 알림은 최대 15분까지 따라잡는다. 운영자가 최소 계약 파일을 지우거나 옛 워커를 직접 켜면 재발송 위험이 있다.
 
 deploy workflow는 같은 저장소의 main push/dispatch로 끝난 CI run만 배포한다. 접속은 러너의 OpenSSH이고 host key는 `EC2_SSH_HOST_KEYS` secret(서버 `/etc/ssh/ssh_host_*_key.pub`의 `종류 키` 줄)으로 고정한다. 없으면 배포가 시작되지 않는다. 서버를 새로 만들어 host key가 바뀌면 `ssh <서버> 'for f in /etc/ssh/ssh_host_*_key.pub; do cut -d" " -f1,2 "$f"; done' | gh secret set EC2_SSH_HOST_KEYS`로 다시 넣는다. 토큰은 stdin 스크립트로만 넘긴다.
 
@@ -64,9 +68,18 @@ Actions를 쓸 수 없을 때만 Mac에서 빌드한다. 서버(메모리 2GB)�
 2. 서버: 같은 SHA로 배포한다.
 
    ```sh
-   cd ~/apps/Aido-platform && git fetch origin main \
-     && git merge-base --is-ancestor <sha> origin/main && git reset --hard <sha> \
-     && DEPLOY_SHA=<sha> bash scripts/deploy.sh
+   export DEPLOY_SHA=배포할_40자리_SHA
+   cd ~/apps/Aido-platform
+   (
+     set -euo pipefail
+     flock -n 9
+     [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]
+     git fetch origin main
+     git merge-base --is-ancestor "$DEPLOY_SHA" origin/main
+     git show "$DEPLOY_SHA:scripts/ops/worker-contract.sh" | bash
+     git reset --hard "$DEPLOY_SHA"
+     DEPLOY_LOCK_HELD=1 bash scripts/deploy.sh
+   ) 9>~/apps/deploy-state/deploy.lock
    ```
 
 수동 이미지에는 CI attestation이 없어 deploy workflow로는 배포할 수 없고(위 2번처럼 서버에서 배포한다), GHCR 보존 개수 정리는 다음 CI image job이 한다.
@@ -102,24 +115,10 @@ delivery fence·receipt·남는 전달 한계는 [푸시 발송](push-delivery.m
 
 ## 롤백의 범위
 
-실패한 배포는 살아 있는 API를 건드리지 않으므로 자동 롤백이 없다. 배포가 끝난 뒤 이전 버전으로 돌아가려면 그 SHA를 다시 배포한다: workflow 수동 실행에 SHA와 force를 주거나, 서버에서 `git reset --hard <sha> && DEPLOY_SHA=<sha> FORCE_DEPLOY=1 bash scripts/deploy.sh`다. 직전 배포 이미지는 서버에 남아 있어 pull 없이 된다. 이 배포도 migrate를 실행하지만 적용할 것이 없고, 이미지를 되돌려도 스키마와 업무 데이터는 되돌아가지 않는다.
+이전 이미지가 현재 작업 계약과 DB 스키마를 모두 지원할 때만 되돌린다. workflow에서 SHA와 force를 지정한다. 서버에서 복구할 때는 `export FORCE_DEPLOY=1`을 설정한 뒤 [수동 배포](#수동-배포) 2번을 따른다. force는 커밋 순서 검사만 해제한다. 작업 계약 검사는 checkout 전에 잠금 안에서 실행한다.
 
-Blue-Green 이전 커밋으로는 되돌리지 않는다. 그 커밋의 배포 스크립트는 슬롯과 upstream 파일을 몰라 성공으로 끝나도 Nginx가 넘어가지 않으므로 deploy workflow가 그런 SHA를 거절한다.
-
-- **pg-boss 12.41.0으로 복귀** — job schema 49를 그대로 둔다. 12.42.0이 48에 그룹 작업 조회 인덱스를 추가했고 12.43.0도 49다. 12.41.0부터는 `migrate: false`인 API도 더 높은 schema에서 시작한다. 일회용 PostgreSQL 16에서 48 → 49로 올린 뒤 12.41.0·12.42.2로 각각 시작해 기존 작업을 읽고, 49 → 48 롤백도 확인했다([pg-boss 릴리스](https://github.com/timgit/pg-boss/releases/tag/12.42.0)).
-- **pg-boss 12.41.0 미만으로 복귀** — 더 높은 schema에서 시작하면 `requires migrations`로 실패한다. 목표 SHA의 job schema를 릴리스 문서에서 확인해 아래 명령으로 먼저 내린다. 배포 잠금을 쥔 채 지금 배포된 SHA(`last_deployed_sha`)의 migrate 이미지로 한 단계씩 내리고 곧바로 옛 SHA를 배포한다. 그사이 살아 있는 API는 job 등록이 실패할 수 있다. 중간에 멈추면 같은 명령을 다시 돌려 남은 단계부터 잇는다. schema를 올린 배포가 migrate 뒤에 실패했으면 `IMAGE_TAG`에 실패한 배포의 SHA를 넣는다(`last_deployed_sha`는 아직 옛 SHA다).
-
-```sh
-OLD_SHA=<옛 SHA> TARGET=<옛 SHA의 job schema>; cd ~/apps/Aido-platform && ( flock -n 9 || exit 1
-  IMAGE_TAG="$(cat ~/apps/deploy-state/last_deployed_sha)" docker compose --env-file apps/api/.env \
-    -f docker-compose.prod.yml run --rm --pull never -e TARGET="$TARGET" migrate sh -c '
-      export PGBOSS_DATABASE_URL="${PGBOSS_DATABASE_URL:-$DATABASE_URL}" PGBOSS_SCHEMA="${JOB_SCHEMA:-pgboss}" PGOPTIONS="-c lock_timeout=5000"
-      field() { pnpm exec pg-boss version | sed -n "s/^$1 schema version: //p"; }
-      current=$(field Current); [ -n "$current" ] && [ "$current" -le "$(field Latest)" ] || exit 1
-      while [ "$current" -gt "$TARGET" ]; do pnpm exec pg-boss rollback || exit 1; current=$(field Current); done
-      [ "$current" -eq "$TARGET" ]' \
-    && git reset --hard "$OLD_SHA" && DEPLOY_LOCK_HELD=1 DEPLOY_SHA="$OLD_SHA" FORCE_DEPLOY=1 bash scripts/deploy.sh ) 9>~/apps/deploy-state/deploy.lock
-```
+- 작업 계약이 없거나 최소 번호보다 낮은 SHA는 배포할 수 없다. 새 작업을 읽을 수 있는 커밋에 수정 사항을 적용해 배포한다.
+- 이미지 교체는 이미 적용한 업무 데이터나 pg-boss 스키마를 되돌리지 않는다. 현재 스키마에서 시작하지 못하는 이미지도 배포 대상에서 제외한다.
 
 배포 순서는 서버 → 안정화 확인 → 앱이다. 모바일은 최신 서버 응답만 읽으므로 앱 출시 뒤에는 서버를 그 릴리스 이전으로 되돌리지 않고 수정 배포로 대응한다. 릴리스마다 다른 되돌리기 SQL·배포 전 건수 확인은 그 릴리스 문서(`docs/releases/<버전>/`)에 둔다.
 

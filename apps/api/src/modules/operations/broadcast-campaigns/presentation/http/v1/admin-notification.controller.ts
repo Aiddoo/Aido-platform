@@ -18,6 +18,7 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { BroadcastNotificationUseCase } from "../../../application/use-cases/broadcast-notification.use-case.js";
 import { SendTargetedNotificationUseCase } from "../../../application/use-cases/send-targeted-notification.use-case.js";
+import { BroadcastPurposePipe } from "../broadcast-purpose.pipe.js";
 import {
   toBroadcastResultResponse,
   toTargetedResultResponse,
@@ -64,9 +65,11 @@ v2와 같은 캠페인으로 접수하고 바로 응답합니다. 응답 수는 
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1403 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1402 })
+  @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1406 })
   async broadcastNotification(
     @CurrentUser() _user: CurrentUserPayload,
-    @Body({ schema: BroadcastNotificationDto }) dto: BroadcastNotificationDto,
+    @Body({ schema: BroadcastNotificationDto, pipes: [BroadcastPurposePipe] })
+    dto: BroadcastNotificationDto,
   ): Promise<BroadcastResultDto> {
     const result = await this.#broadcastNotification.execute({
       requestId: randomUUID(),
@@ -92,9 +95,11 @@ v2와 같은 캠페인으로 접수하고 바로 응답합니다. 응답 수는 
   @ApiCreatedSuccessResponse({ type: BroadcastResultDto })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1402 })
+  @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1406 })
   async sendTargetedNotification(
     @CurrentUser() _user: CurrentUserPayload,
-    @Body({ schema: TargetedNotificationDto }) dto: TargetedNotificationDto,
+    @Body({ schema: TargetedNotificationDto, pipes: [BroadcastPurposePipe] })
+    dto: TargetedNotificationDto,
   ): Promise<BroadcastResultDto> {
     const result = await this.#sendTargetedNotification.execute({
       title: dto.title,

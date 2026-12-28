@@ -108,7 +108,10 @@ jobs:
         with:
           install-scope: ${{ needs.scope.outputs.mobile == 'true' && 'all' || 'api' }}
 
-      # Oxc는 전체 저장소를 한 번 스캔한다. 패키지별 프로세스를 반복하지 않아 로컬·CI 결과가 같다.
+      - name: Deployment handoff
+        if: needs.scope.outputs.api == 'true'
+        run: node --test scripts/ops/*.test.mjs
+
       - name: Oxlint
         run: pnpm lint
 

@@ -160,6 +160,7 @@
   "AI_1319": "You had no to-dos last week, so there's nothing to report yet",
   "ADMIN_1404": "Campaign not found",
   "ADMIN_1405": "This request was already received",
+  "ADMIN_1406": "Promotional notifications are temporarily unavailable. Try again shortly.",
   "REPORT_2255": "Report not found",
   "INVITE_INVALID_CODE": "Invite codes are {{count}} characters (letters and numbers)",
   "TODO_IMPORT_2301": "A calendar import is already in progress",
