@@ -207,6 +207,36 @@ export function describeFriendshipRepositoryContract(
       expect(pendingAfter?.sortOrder).toBe(1);
     });
 
+    it("두 방향을 함께 읽고 지울 때는 상대와의 관계만 상태에 상관없이 지운다", async () => {
+      // Given
+      const repository = await createRepository();
+      const pending = await saveFriendship(repository);
+      const accepted = await saveFriendship(repository, {
+        followerId: FRIENDSHIP_FIXTURE_FRIEND_ID,
+        followingId: FRIENDSHIP_FIXTURE_USER_ID,
+        status: "ACCEPTED",
+      });
+      const other = await saveFriendship(repository, {
+        followingId: FRIENDSHIP_FIXTURE_OTHER_USER_ID,
+      });
+
+      // When
+      const pair = await repository.getPair(FRIEND_ID, USER_ID);
+      const removed = await repository.deleteBetween(USER_ID, FRIEND_ID);
+      const repeated = await repository.deleteBetween(FRIEND_ID, USER_ID);
+
+      // Then
+      expect(pair.forward?.toPrimitives()).toEqual(accepted.toPrimitives());
+      expect(pair.reverse?.toPrimitives()).toEqual(pending.toPrimitives());
+      expect([removed, repeated]).toEqual([2, 0]);
+      expect(await repository.getPair(USER_ID, FRIEND_ID)).toEqual({
+        forward: null,
+        reverse: null,
+      });
+      const remaining = await repository.findByFollowerAndFollowing(USER_ID, OTHER_USER_ID);
+      expect(remaining?.toPrimitives()).toEqual(other.toPrimitives());
+    });
+
     it("지운 관계는 다시 찾지 못하고 반대 방향은 남는다", async () => {
       // Given
       const repository = await createRepository();

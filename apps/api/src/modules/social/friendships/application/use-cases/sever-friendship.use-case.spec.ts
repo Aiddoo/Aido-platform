@@ -58,13 +58,7 @@ describe("SeverFriendshipUseCase", () => {
     ).toEqual([FRIENDSHIP_FIXTURE_OTHER_USER_ID]);
     expect(invalidatedBeforeCommit).toEqual([]);
     expect(cache.invalidated.toSorted()).toEqual(
-      [
-        `mutual:${FRIENDSHIP_FIXTURE_USER_ID}:${FRIENDSHIP_FIXTURE_FRIEND_ID}`,
-        `ids:${FRIENDSHIP_FIXTURE_USER_ID}`,
-        `ids:${FRIENDSHIP_FIXTURE_FRIEND_ID}`,
-        `count:${FRIENDSHIP_FIXTURE_USER_ID}`,
-        `count:${FRIENDSHIP_FIXTURE_FRIEND_ID}`,
-      ].toSorted(),
+      [FRIENDSHIP_FIXTURE_USER_ID, FRIENDSHIP_FIXTURE_FRIEND_ID].toSorted(),
     );
     expect(mutationLock.acquiredKeys).toEqual([
       [

@@ -10,10 +10,7 @@ import {
   USER_PROFILE_CACHE_TTL_MS,
   UserProfileCacheKey,
 } from "#api/modules/identity/users/infrastructure/cache/user-profile-cache.keyspace";
-import {
-  FRIENDSHIP_CACHE_TTL_MS,
-  FriendshipCacheKey,
-} from "#api/modules/social/friendships/infrastructure/cache/friendship-cache.keyspace";
+import { FRIENDSHIP_CACHE_TTL_MS } from "#api/modules/social/friendships/infrastructure/cache/friendship-cache.keyspace";
 describe("Context별 캐시 키 — 기존 키와 TTL 호환", () => {
   describe("TTL 상수", () => {
     it("세션 TTL은 30초이다", () => {
@@ -49,12 +46,12 @@ describe("Context별 캐시 키 — 기존 키와 TTL 호환", () => {
       expect(actualTtl).toBe(expectedTtl);
     });
 
-    it("상호 친구 TTL은 1분이다", () => {
+    it("표시용 친구 수 TTL은 5분이다", () => {
       // Given
-      const expectedTtl = 60_000;
+      const expectedTtl = 5 * 60_000;
 
       // When
-      const actualTtl = FRIENDSHIP_CACHE_TTL_MS.MUTUAL;
+      const actualTtl = FRIENDSHIP_CACHE_TTL_MS.COUNT;
 
       // Then
       expect(actualTtl).toBe(expectedTtl);
@@ -109,35 +106,6 @@ describe("Context별 캐시 키 — 기존 키와 TTL 호환", () => {
 
         // Then
         expect(key).toBe("aido:v1:subscription:status:v2:user_1");
-      });
-    });
-
-    describe("mutualFriend", () => {
-      it("상호 친구 키를 생성한다", () => {
-        // Given
-        const userId = "user_1";
-        const targetUserId = "user_2";
-
-        // When
-        const key = FriendshipCacheKey.mutual(userId, targetUserId);
-
-        // Then
-        expect(key).toBe("aido:v1:follow:mutual:user_1:user_2");
-      });
-
-      it("사용자 ID 순서를 유지한다", () => {
-        // Given
-        const userA = "user_a";
-        const userB = "user_b";
-
-        // When
-        const key1 = FriendshipCacheKey.mutual(userA, userB);
-        const key2 = FriendshipCacheKey.mutual(userB, userA);
-
-        // Then
-        expect(key1).toBe("aido:v1:follow:mutual:user_a:user_b");
-        expect(key2).toBe("aido:v1:follow:mutual:user_b:user_a");
-        expect(key1).not.toBe(key2);
       });
     });
   });

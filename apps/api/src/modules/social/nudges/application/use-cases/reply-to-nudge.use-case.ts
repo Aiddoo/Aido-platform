@@ -30,7 +30,7 @@ export interface ReplyToNudgeDependencies {
   readonly nudgeRepository: Pick<NudgeRepositoryPort, "findById" | "lockInteractionTodo" | "save">;
   readonly nudgeReader: Pick<NudgeReaderPort, "findInteraction">;
   readonly interactionConfig: NudgeInteractionConfigPort;
-  readonly mutualFriendReader: Pick<MutualFriendReaderPort, "getCurrentMutualFriendIds">;
+  readonly mutualFriendReader: Pick<MutualFriendReaderPort, "getMutualFriendIds">;
   readonly notifier: Pick<NudgeNotifierPort, "recordInteraction">;
   readonly clock: ClockPort;
 }
@@ -76,7 +76,7 @@ export class ReplyToNudgeUseCase {
       if (nudge == null || !nudge.isReceivedBy(userId)) {
         throw nudgeInteractionNotFound();
       }
-      const friendIds = await mutualFriendReader.getCurrentMutualFriendIds(userId);
+      const friendIds = await mutualFriendReader.getMutualFriendIds(userId);
       const isAvailable = isNudgeInteractionAvailable({
         receiverId: command.userId,
         isMutualFriend: friendIds.some((friendId) => friendId.equals(nudge.senderId)),

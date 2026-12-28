@@ -7,7 +7,6 @@ import { DrizzleUserSearchReader } from "#api/modules/identity/users/infrastruct
 import { DrizzleTodoBriefReader } from "#api/modules/planning/todos/infrastructure/persistence/drizzle-todo-brief.reader";
 import { DrizzleCheerReader } from "#api/modules/social/cheers/infrastructure/persistence/drizzle-cheer.reader";
 import { FriendshipLockKeys } from "#api/modules/social/friendships/application/friendships.lock-keys";
-import type { FriendshipCachePort } from "#api/modules/social/friendships/application/ports/friendship-cache.port";
 import type { FriendshipNotifierPort } from "#api/modules/social/friendships/application/ports/friendship-notifier.port";
 import { AcceptFriendRequestUseCase } from "#api/modules/social/friendships/application/use-cases/accept-friend-request.use-case";
 import { NotifyFirstFriendMilestoneUseCase } from "#api/modules/social/friendships/application/use-cases/notify-first-friend-milestone.use-case";
@@ -40,6 +39,7 @@ import { instantFromDate } from "#api/shared/domain/time/instant";
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { RecordingAfterCommitRegistry } from "#test/doubles/platform/recording-after-commit-registry";
+import { FakeFriendshipCache } from "#test/doubles/social/fake-friendship-cache";
 import { PassThroughCountCache } from "#test/doubles/social/pass-through-count-cache";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
 import {
@@ -91,15 +91,7 @@ describe("사용자 차단 (실제 PostgreSQL)", () => {
 
     const { transactionHost, uow } = createDatabaseTransactionFixture(client);
     const mutationLock = new PostgresMutationLockAdapter(transactionHost);
-    const cache: FriendshipCachePort = {
-      findMutualFriend: async () => null,
-      setMutualFriend: async () => {},
-      invalidateMutualFriend: async () => {},
-      wrapMutualFriendIds: async (_userId, read) => read(),
-      invalidateMutualFriendIds: async () => {},
-      wrapFriendCount: async (_userId, read) => read(),
-      invalidateFriendCount: async () => {},
-    };
+    const cache = new FakeFriendshipCache();
     const notifier: FriendshipNotifierPort = {
       async notifyFollowNew() {},
       async notifyFollowMutual() {},

@@ -6,10 +6,7 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { friendshipNotFound } from "../friendships.errors.js";
 import { FriendshipLockKeys } from "../friendships.lock-keys.js";
 import { FriendshipLogEvent } from "../friendships.log-events.js";
-import {
-  type FriendshipCacheInvalidator,
-  invalidateFriendshipCaches,
-} from "../ports/friendship-cache.port.js";
+import type { FriendshipCachePort } from "../ports/friendship-cache.port.js";
 import type { FriendshipRepositoryPort } from "../ports/friendship.repository.port.js";
 
 export interface RemoveFriendCommand {
@@ -22,9 +19,9 @@ export interface RemoveFriendDependencies {
   readonly mutationLock: MutationLockPort;
   readonly friendshipRepository: Pick<
     FriendshipRepositoryPort,
-    "findByFollowerAndFollowing" | "delete"
+    "findByFollowerAndFollowing" | "deleteBetween"
   >;
-  readonly cache: FriendshipCacheInvalidator;
+  readonly cache: Pick<FriendshipCachePort, "invalidateFriendCounts">;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
 
@@ -42,24 +39,15 @@ export class RemoveFriendUseCase {
     const targetUserId = UserId.reconstitute(command.targetUserId);
 
     await unitOfWork.run(async () => {
-      await mutationLock.acquire([
-        FriendshipLockKeys.pair(userId, targetUserId),
-        FriendshipLockKeys.list(userId),
-        FriendshipLockKeys.list(targetUserId),
-      ]);
+      await mutationLock.acquire(FriendshipLockKeys.relationship(userId, targetUserId));
       const mine = await friendshipRepository.findByFollowerAndFollowing(userId, targetUserId);
       if (mine == null) {
         throw friendshipNotFound(targetUserId);
       }
-      await friendshipRepository.delete(mine);
-
-      const theirs = await friendshipRepository.findByFollowerAndFollowing(targetUserId, userId);
-      if (theirs != null) {
-        await friendshipRepository.delete(theirs);
-      }
+      await friendshipRepository.deleteBetween(userId, targetUserId);
     });
 
-    await invalidateFriendshipCaches(cache, userId, targetUserId);
+    await cache.invalidateFriendCounts([userId, targetUserId]);
     logger.log({
       event: FriendshipLogEvent.REMOVED,
       userId: command.userId,

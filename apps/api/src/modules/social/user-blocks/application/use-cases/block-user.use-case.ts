@@ -66,11 +66,7 @@ export class BlockUserUseCase {
 
     const result = await unitOfWork.run(async () => {
       // 친구 요청·수락과 같은 쌍·목록 잠금을 잡아, 차단 직전에 시작한 요청이 차단 뒤에 친구 관계를 다시 만들지 못하게 한다
-      await mutationLock.acquire([
-        FriendshipLockKeys.pair(blockerId, blockedId),
-        FriendshipLockKeys.list(blockerId),
-        FriendshipLockKeys.list(blockedId),
-      ]);
+      await mutationLock.acquire(FriendshipLockKeys.relationship(blockerId, blockedId));
       if (!(await userBriefReader.existsActiveUser(blockedId))) {
         throw blockTargetNotFound(blockedId);
       }

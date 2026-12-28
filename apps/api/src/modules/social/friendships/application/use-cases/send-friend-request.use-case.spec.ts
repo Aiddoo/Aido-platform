@@ -217,7 +217,7 @@ describe("SendFriendRequestUseCase — 친구 요청 보내기", () => {
       ...createMutualFriendshipFixtures({ userId: FRIEND, friendId: OTHER, userSortOrder: 4 }),
     ]);
     cache.friendCounts.set(ME, 0);
-    cache.friendIds.set(FRIEND, [OTHER]);
+    cache.friendCounts.set(FRIEND, 1);
 
     // When
     const result = await useCase.execute({ userId: ME, targetUserId: FRIEND });
@@ -245,7 +245,7 @@ describe("SendFriendRequestUseCase — 친구 요청 보내기", () => {
       updatedAt: NOW,
     });
     expect(cache.friendCounts.has(ME)).toBe(false);
-    expect(cache.friendIds.has(FRIEND)).toBe(false);
+    expect(cache.friendCounts.has(FRIEND)).toBe(false);
     // 요청을 보내 친구가 된 사람은 화면에서 결과를 봤으므로 먼저 요청했던 상대에게만 알린다
     expect(notifier.mutual).toEqual([{ userId: FRIEND, friendId: ME, friendName: "MEME0001" }]);
     expect(notifier.milestones).toEqual([{ userId: ME }]);

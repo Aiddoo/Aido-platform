@@ -15,10 +15,7 @@ import {
   readDisplayName,
 } from "../ports/friend-profile.reader.port.js";
 import type { FriendReaderPort } from "../ports/friend.reader.port.js";
-import {
-  type FriendshipCacheInvalidator,
-  invalidateFriendshipCaches,
-} from "../ports/friendship-cache.port.js";
+import type { FriendshipCachePort } from "../ports/friendship-cache.port.js";
 import type { FriendshipNotifierPort } from "../ports/friendship-notifier.port.js";
 import type { FriendshipRepositoryPort } from "../ports/friendship.repository.port.js";
 import type { FriendReadModel } from "../read-models/friend.read-model.js";
@@ -34,11 +31,11 @@ export interface AcceptFriendRequestDependencies {
   readonly mutationLock: MutationLockPort;
   readonly friendshipRepository: Pick<
     FriendshipRepositoryPort,
-    "findByFollowerAndFollowing" | "findMaxFriendSortOrder" | "save"
+    "getPair" | "findMaxFriendSortOrder" | "save"
   >;
   readonly friendReader: Pick<FriendReaderPort, "findFriendById">;
   readonly profileReader: Pick<FriendProfileReaderPort, "findDisplayName">;
-  readonly cache: FriendshipCacheInvalidator;
+  readonly cache: Pick<FriendshipCachePort, "invalidateFriendCounts">;
   readonly notifier: Pick<FriendshipNotifierPort, "notifyFollowMutual">;
   readonly notifyFirstFriendMilestone: Pick<NotifyFirstFriendMilestoneUseCase, "execute">;
   readonly clock: ClockPort;
@@ -58,11 +55,7 @@ export class AcceptFriendRequestUseCase {
     const requesterUserId = UserId.reconstitute(command.requesterUserId);
 
     const friend = await unitOfWork.run(async () => {
-      await mutationLock.acquire([
-        FriendshipLockKeys.pair(userId, requesterUserId),
-        FriendshipLockKeys.list(userId),
-        FriendshipLockKeys.list(requesterUserId),
-      ]);
+      await mutationLock.acquire(FriendshipLockKeys.relationship(userId, requesterUserId));
       const accepted = await this.#accept(userId, requesterUserId);
       await this.#notifyRequester(userId, requesterUserId);
       return accepted;
@@ -73,18 +66,20 @@ export class AcceptFriendRequestUseCase {
       userId: userId.value,
       requesterUserId: requesterUserId.value,
     });
-    await invalidateFriendshipCaches(cache, userId, requesterUserId);
+    await cache.invalidateFriendCounts([userId, requesterUserId]);
     return friend;
   }
 
   async #accept(userId: UserId, requesterUserId: UserId): Promise<FriendReadModel> {
     const { friendshipRepository, friendReader, clock } = this.#dependencies;
-    const request = await friendshipRepository.findByFollowerAndFollowing(requesterUserId, userId);
+    const { forward, reverse: request } = await friendshipRepository.getPair(
+      userId,
+      requesterUserId,
+    );
     if (request == null || !request.isPending()) {
       throw friendRequestNotFound(requesterUserId);
     }
 
-    const userMaxSortOrder = await friendshipRepository.findMaxFriendSortOrder(userId);
     const requesterMaxSortOrder =
       await friendshipRepository.findMaxFriendSortOrder(requesterUserId);
     const now = clock.now();
@@ -92,14 +87,16 @@ export class AcceptFriendRequestUseCase {
     await friendshipRepository.save(request);
 
     const mine =
-      (await friendshipRepository.findByFollowerAndFollowing(userId, requesterUserId)) ??
+      forward ??
       Friendship.create({
         id: FriendshipId.generate(),
         followerId: userId,
         followingId: requesterUserId,
         now,
       });
-    if (mine.accept(nextFriendSortOrder(userMaxSortOrder), now)) {
+    if (!mine.isAccepted()) {
+      const userMaxSortOrder = await friendshipRepository.findMaxFriendSortOrder(userId);
+      mine.accept(nextFriendSortOrder(userMaxSortOrder), now);
       await friendshipRepository.save(mine);
     }
 

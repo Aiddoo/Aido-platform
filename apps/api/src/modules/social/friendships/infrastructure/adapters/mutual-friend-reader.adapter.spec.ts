@@ -24,7 +24,7 @@ function setup() {
   profileReader.addUser({ id: FRIEND, userTag: "FRND0002" });
   const cache = new FakeFriendshipCache();
   const reader = new MutualFriendReaderAdapter(friendshipRepository, profileReader, cache);
-  return { reader, friendshipRepository, cache };
+  return { reader, friendshipRepository };
 }
 
 async function befriend(friendshipRepository: InMemoryFriendshipRepository): Promise<void> {
@@ -34,39 +34,22 @@ async function befriend(friendshipRepository: InMemoryFriendshipRepository): Pro
 }
 
 describe("MutualFriendReaderAdapter — 다른 slice·Context가 보는 친구 판정", () => {
-  it("맞팔 아님 캐시는 두 방향 조회에 함께 쓰고 무효화한 뒤에는 다시 읽는다", async () => {
-    // Given
-    const { reader, friendshipRepository, cache } = setup();
-    const isFriendBefore = await reader.isMutualFriend(ME_ID, FRIEND_ID);
-    await befriend(friendshipRepository);
-
-    // When
-    const isFriendCached = await reader.isMutualFriend(FRIEND_ID, ME_ID);
-    await cache.invalidateMutualFriend(ME_ID, FRIEND_ID);
-    const isFriendAfter = await reader.isMutualFriend(FRIEND_ID, ME_ID);
-
-    // Then
-    expect([isFriendBefore, isFriendCached, isFriendAfter]).toEqual([false, false, true]);
-  });
-
-  it("친구 수·id 목록은 캐시를 쓰고 권한을 판단하는 current 경로는 지금 관계를 읽는다", async () => {
+  it("화면용 친구 수가 캐시에 있어도 권한·알림 수신자·한도는 현재 관계를 따른다", async () => {
     // Given
     const { reader, friendshipRepository } = setup();
+    await befriend(friendshipRepository);
     await reader.countFriends(ME_ID);
     await reader.getMutualFriendIds(ME_ID);
-    await befriend(friendshipRepository);
+    await reader.isMutualFriend(ME_ID, FRIEND_ID);
 
     // When
-    const cached = [await reader.countFriends(ME_ID), await reader.getMutualFriendIds(ME_ID)];
-    const current = [
-      await reader.countCurrentFriends(ME_ID),
-      await reader.getCurrentMutualFriendIds(ME_ID),
-      await reader.isCurrentMutualFriend(ME_ID, FRIEND_ID),
-    ];
+    await friendshipRepository.deleteBetween(ME_ID, FRIEND_ID);
 
     // Then
-    expect(cached).toEqual([0, []]);
-    expect(current).toEqual([1, [FRIEND_ID], true]);
+    expect(await reader.countFriends(ME_ID)).toBe(1);
+    expect(await reader.countCurrentFriends(ME_ID)).toBe(0);
+    expect(await reader.isMutualFriend(FRIEND_ID, ME_ID)).toBe(false);
+    expect(await reader.getMutualFriendIds(ME_ID)).toEqual([]);
   });
 
   it("표시 이름은 프로필 이름, 없으면 Aido ID(userTag)다", async () => {

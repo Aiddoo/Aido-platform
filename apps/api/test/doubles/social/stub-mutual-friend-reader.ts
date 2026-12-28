@@ -26,10 +26,6 @@ export class StubMutualFriendReader extends MutualFriendReaderPort {
     return this.#mutualPairs.has(pairKey(userId.value, targetUserId.value));
   }
 
-  async isCurrentMutualFriend(userId: UserId, targetUserId: UserId): Promise<boolean> {
-    return this.#mutualPairs.has(pairKey(userId.value, targetUserId.value));
-  }
-
   async countFriends(userId: UserId): Promise<number> {
     return (await this.getMutualFriendIds(userId)).length;
   }
@@ -50,9 +46,5 @@ export class StubMutualFriendReader extends MutualFriendReaderPort {
       }
       return right === userId.value ? [UserId.reconstitute(left)] : [];
     });
-  }
-
-  async getCurrentMutualFriendIds(userId: UserId): Promise<UserId[]> {
-    return this.getMutualFriendIds(userId);
   }
 }

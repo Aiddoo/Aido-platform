@@ -1,5 +1,8 @@
 import { friendRequestAlreadySent } from "#api/modules/social/friendships/application/friendships.errors";
-import { FriendshipRepositoryPort } from "#api/modules/social/friendships/application/ports/friendship.repository.port";
+import {
+  type FriendshipPair,
+  FriendshipRepositoryPort,
+} from "#api/modules/social/friendships/application/ports/friendship.repository.port";
 import { FriendshipId } from "#api/modules/social/friendships/domain/friendship-id.vo";
 import { Friendship } from "#api/modules/social/friendships/domain/friendship.aggregate";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -27,6 +30,13 @@ export class InMemoryFriendshipRepository extends FriendshipRepositoryPort {
   // InMemory 조회 대역이 같은 상태를 읽도록 연다(저장 순서)
   listAll(): Friendship[] {
     return [...this.#friendships.values()].map(copyOf);
+  }
+
+  async getPair(userId: UserId, targetUserId: UserId): Promise<FriendshipPair> {
+    return {
+      forward: await this.findByFollowerAndFollowing(userId, targetUserId),
+      reverse: await this.findByFollowerAndFollowing(targetUserId, userId),
+    };
   }
 
   async findByFollowerAndFollowing(
@@ -91,6 +101,17 @@ export class InMemoryFriendshipRepository extends FriendshipRepositoryPort {
 
   async delete(friendship: Friendship): Promise<void> {
     this.#friendships.delete(friendship.id.value);
+  }
+
+  async deleteBetween(userId: UserId, targetUserId: UserId): Promise<number> {
+    const { forward, reverse } = await this.getPair(userId, targetUserId);
+    const before = this.size;
+    for (const friendship of [forward, reverse]) {
+      if (friendship != null) {
+        await this.delete(friendship);
+      }
+    }
+    return before - this.size;
   }
 
   #find(followerId: string, followingId: string): Friendship | undefined {

@@ -24,10 +24,7 @@ import {
   type FriendProfileReaderPort,
   readDisplayName,
 } from "../ports/friend-profile.reader.port.js";
-import {
-  type FriendshipCacheInvalidator,
-  invalidateFriendshipCaches,
-} from "../ports/friendship-cache.port.js";
+import type { FriendshipCachePort } from "../ports/friendship-cache.port.js";
 import type { FriendshipNotifierPort } from "../ports/friendship-notifier.port.js";
 import type { FriendshipRepositoryPort } from "../ports/friendship.repository.port.js";
 import type { NotifyFirstFriendMilestoneUseCase } from "./notify-first-friend-milestone.use-case.js";
@@ -48,7 +45,7 @@ export interface SendFriendRequestDependencies {
   readonly mutationLock: MutationLockPort;
   readonly friendshipRepository: Pick<
     FriendshipRepositoryPort,
-    "countMutualFriends" | "findByFollowerAndFollowing" | "findMaxFriendSortOrder" | "save"
+    "countMutualFriends" | "getPair" | "findMaxFriendSortOrder" | "save"
   >;
   readonly profileReader: Pick<FriendProfileReaderPort, "existsActiveUser" | "findDisplayName">;
   readonly limitReader: Pick<
@@ -56,7 +53,7 @@ export interface SendFriendRequestDependencies {
     "readLimitInTransaction" | "readFeatureQuotaInTransaction"
   >;
   readonly blockReader: Pick<UserBlockReaderPort, "getRelation">;
-  readonly cache: FriendshipCacheInvalidator;
+  readonly cache: Pick<FriendshipCachePort, "invalidateFriendCounts">;
   readonly notifier: Pick<FriendshipNotifierPort, "notifyFollowNew" | "notifyFollowMutual">;
   readonly notifyFirstFriendMilestone: Pick<NotifyFirstFriendMilestoneUseCase, "execute">;
   readonly clock: ClockPort;
@@ -79,11 +76,7 @@ export class SendFriendRequestUseCase {
     }
 
     const result = await unitOfWork.run(async () => {
-      await mutationLock.acquire([
-        FriendshipLockKeys.pair(userId, targetUserId),
-        FriendshipLockKeys.list(userId),
-        FriendshipLockKeys.list(targetUserId),
-      ]);
+      await mutationLock.acquire(FriendshipLockKeys.relationship(userId, targetUserId));
       // 한도를 대상 확인보다 먼저 본다(출시 앱이 받는 오류 우선순위)
       await this.#assertBelowFriendLimit(userId);
       await this.#assertRequestable(userId, targetUserId);
@@ -99,6 +92,9 @@ export class SendFriendRequestUseCase {
   async #assertBelowFriendLimit(userId: UserId): Promise<void> {
     const { friendshipRepository, limitReader } = this.#dependencies;
     const maxFriendCount = await limitReader.readLimitInTransaction(userId);
+    if (maxFriendCount == null) {
+      return;
+    }
     const friendCount = await friendshipRepository.countMutualFriends(userId);
     if (hasReachedFriendLimit({ maxFriendCount, friendCount })) {
       throw friendLimitReached({
@@ -110,7 +106,7 @@ export class SendFriendRequestUseCase {
   }
 
   async #assertRequestable(userId: UserId, targetUserId: UserId): Promise<void> {
-    const { friendshipRepository, profileReader, blockReader } = this.#dependencies;
+    const { profileReader, blockReader } = this.#dependencies;
     if (!(await profileReader.existsActiveUser(targetUserId))) {
       throw friendTargetNotFound(targetUserId);
     }
@@ -123,18 +119,17 @@ export class SendFriendRequestUseCase {
     if (blockRelation.isBlockedBy) {
       throw friendTargetNotFound(targetUserId);
     }
-    const existing = await friendshipRepository.findByFollowerAndFollowing(userId, targetUserId);
-    if (existing?.isAccepted()) {
-      throw alreadyFriends(targetUserId);
-    }
-    if (existing != null) {
-      throw friendRequestAlreadySent(targetUserId);
-    }
   }
 
   async #request(userId: UserId, targetUserId: UserId): Promise<SendFriendRequestResult> {
     const { friendshipRepository, clock } = this.#dependencies;
-    const reverse = await friendshipRepository.findByFollowerAndFollowing(targetUserId, userId);
+    const { forward, reverse } = await friendshipRepository.getPair(userId, targetUserId);
+    if (forward?.isAccepted()) {
+      throw alreadyFriends(targetUserId);
+    }
+    if (forward != null) {
+      throw friendRequestAlreadySent(targetUserId);
+    }
     if (reverse?.isAccepted()) {
       throw alreadyFriends(targetUserId);
     }
@@ -193,7 +188,7 @@ export class SendFriendRequestUseCase {
       targetUserId: targetUserId.value,
     });
     if (isAutoAccepted) {
-      await invalidateFriendshipCaches(cache, userId, targetUserId);
+      await cache.invalidateFriendCounts([userId, targetUserId]);
     }
   }
 }

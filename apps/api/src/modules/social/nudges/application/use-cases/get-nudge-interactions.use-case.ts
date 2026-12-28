@@ -21,7 +21,7 @@ export interface GetNudgeInteractionsQuery {
 export interface GetNudgeInteractionsDependencies {
   readonly nudgeReader: Pick<NudgeReaderPort, "listInteractions">;
   readonly interactionConfig: NudgeInteractionConfigPort;
-  readonly mutualFriendReader: Pick<MutualFriendReaderPort, "getCurrentMutualFriendIds">;
+  readonly mutualFriendReader: Pick<MutualFriendReaderPort, "getMutualFriendIds">;
 }
 
 export class GetNudgeInteractionsUseCase {
@@ -48,7 +48,7 @@ export class GetNudgeInteractionsUseCase {
         afterNudgeId: query.cursor == null ? null : NudgeId.reconstitute(query.cursor),
         size,
       }),
-      mutualFriendReader.getCurrentMutualFriendIds(viewerId),
+      mutualFriendReader.getMutualFriendIds(viewerId),
     ]);
     const friends = new Set(friendIds.map((friendId) => friendId.value));
 

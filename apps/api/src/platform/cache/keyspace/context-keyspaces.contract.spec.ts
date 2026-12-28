@@ -56,7 +56,6 @@ describe("Bounded Context별 cache keyspace 계약", () => {
     // When
     const preferenceKey = UserSettingsCacheKey.preference("user-1");
     const todoCategoryListKey = TodoCategoryCacheKey.list("user-1");
-    const friendshipIdsKey = FriendshipCacheKey.ids("user-1");
     const friendshipCountKey = FriendshipCacheKey.count("user-1");
     const activeTimezonesKey = ReminderCacheKey.activeTimezones();
     const unreadCountKey = NotificationCacheKey.unreadCount("user-1");
@@ -96,7 +95,6 @@ describe("Bounded Context별 cache keyspace 계약", () => {
     expect(preferenceKey).toBe("aido:v1:user-settings:preference:user-1");
     // list-v2·friend-view-v3: 카테고리 그림이 없는 이전 서버 값을 읽지 않는다
     expect(todoCategoryListKey).toBe("aido:v1:todo-category:list-v2:user-1");
-    expect(friendshipIdsKey).toBe("aido:v1:follow:ids:user-1");
     expect(friendshipCountKey).toBe("aido:v1:follow:count:user-1");
     expect(activeTimezonesKey).toBe("aido:v1:scheduler:active-timezones");
     expect(unreadCountKey).toBe("aido:v1:notification:unread-count:user-1");
