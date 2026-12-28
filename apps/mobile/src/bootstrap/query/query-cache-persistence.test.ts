@@ -374,6 +374,7 @@ describe('createQueryPersistOptions', () => {
 
   it('실제 저장·복원을 거친 달력 요약과 목록에도 체크 결과를 날짜 순서대로 반영한다', async () => {
     // Given
+    jest.setSystemTime(new Date(2026, 10, 5, 12));
     const date = createDateKey('2026-11-05');
     const listKey = TODO_QUERY_KEYS.listByDate({ date });
     const rangeKey = TODO_QUERY_KEYS.completionsByMonth({ month: '2026-11-01' });
@@ -409,7 +410,7 @@ describe('createQueryPersistOptions', () => {
       dateRange: { startDate: createDateKey('2026-11-01'), endDate: createDateKey('2026-11-07') },
     });
     await persistQueryClientSave({ queryClient: source, ...options });
-    await jest.runAllTimersAsync();
+    options.flush();
     const restored = createClient();
     await persistQueryClientRestore({ queryClient: restored, ...options });
 

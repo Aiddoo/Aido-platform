@@ -1,7 +1,16 @@
 import type { EnumerableSyncStorage } from '@src/core/ports/sync-storage';
+import {
+  shouldPersistCompletionMonth,
+  shouldPersistTodosByDate,
+} from '@src/features/planning/todo/queries/todo-cache';
+import { TODO_QUERY_KEYS } from '@src/features/planning/todo/queries/todo-query-keys';
+import { FRIEND_QUERY_KEYS } from '@src/features/social/friend/queries/friend-query-keys';
+import { firstFriendPage } from '@src/features/social/friend/schemas/friend-list-storage.schema';
 import { appQueryMetaSchema } from '@src/shared/constants/query-meta';
 import { QUERY_CACHE_MAX_AGE_MS } from '@src/shared/constants/query-persistence';
 import { SECOND_MS } from '@src/shared/constants/time-units';
+import { readLocalDateState } from '@src/shared/date/clock';
+import { type DateKey, getDayOfMonth, isDateKey } from '@src/shared/date/date-key';
 import { logger } from '@src/shared/infra/logger/global-logger';
 import { parseStoredJson } from '@src/shared/utils/parse-stored-json';
 import {
@@ -16,6 +25,7 @@ import type {
   PersistQueryClientOptions,
 } from '@tanstack/react-query-persist-client';
 import { isEqual, noop, throttle, uniq } from 'es-toolkit';
+import { isMatching, P } from 'ts-pattern';
 import { z } from 'zod';
 
 import { QUERY_CACHE_LOG_EVENT } from './query-cache-log-events';
@@ -56,21 +66,63 @@ export const disabledQueryCacheStorage: QueryCacheStorage = {
   clear: noop,
 };
 
-// TanStack가 저장을 요청할 때마다 timestamp와 dehydratedAt은 바뀐다. 비교할 때만 두 시각을 뺀다.
-function savedState({ buster, clientState }: PersistedClient) {
+const TODO_LISTS = TODO_QUERY_KEYS.lists();
+const COMPLETION_MONTHS = TODO_QUERY_KEYS.completionMonths();
+const FRIENDS_HASH = hashKey(FRIEND_QUERY_KEYS.friends());
+
+// maxAge는 저장본 전체의 나이다. 지난 실행에서 받은 persist 표시만 보면 옛 날짜도 매번 수명이 늘어난다.
+function isInPersistenceWindow(key: QueryKey, todayKey: DateKey): boolean {
+  const params = key.at(-1);
+  if (partialMatchKey(key, TODO_LISTS)) {
+    return (
+      isMatching({ date: P.string }, params) &&
+      isDateKey(params.date) &&
+      shouldPersistTodosByDate({ date: params.date, todayKey })
+    );
+  }
+  if (partialMatchKey(key, COMPLETION_MONTHS)) {
+    return (
+      isMatching({ month: P.string }, params) &&
+      isDateKey(params.month) &&
+      getDayOfMonth(params.month) === 1 &&
+      shouldPersistCompletionMonth({ month: params.month, todayKey })
+    );
+  }
+  return true;
+}
+
+type PersistedQuery = PersistedClient['clientState']['queries'][number];
+
+// 실제 쓰기 직전에 한 번만 고른다. 비교용 값에도 버린 친구 페이지를 남기지 않는다.
+function prepareSnapshot(client: PersistedClient) {
+  const { currentLocalDateKey } = readLocalDateState();
+  const queries: PersistedQuery[] = [];
+  const comparable: Pick<PersistedQuery, 'queryHash' | 'queryType' | 'meta' | 'state'>[] = [];
+
+  for (const query of client.clientState.queries) {
+    if (!isInPersistenceWindow(query.queryKey, currentLocalDateKey)) {
+      continue;
+    }
+    const { queryHash, queryType, meta, state } = query;
+    const isFriends = queryHash === FRIENDS_HASH;
+    const data = isFriends ? firstFriendPage(state.data) : state.data;
+    if (isFriends && data == null) {
+      continue;
+    }
+    const retained = data === state.data ? query : { ...query, state: { ...state, data } };
+    queries.push(retained);
+    // timestamp와 dehydratedAt은 TanStack이 저장을 요청할 때마다 바뀐다.
+    comparable.push({ queryHash, queryType, meta, state: retained.state });
+  }
+
   return {
-    buster,
-    queries: clientState.queries.map(({ queryHash, queryType, meta, state }) => ({
-      queryHash,
-      queryType,
-      meta,
-      state,
-    })),
+    snapshot: { ...client, clientState: { ...client.clientState, queries } },
+    comparable: { buster: client.buster, queries: comparable },
   };
 }
 
 export function createQueryCacheStorage(storage: QueryCacheInstance): QueryCacheStorage {
-  let lastSaved: ReturnType<typeof savedState> | null = null;
+  let lastSaved: ReturnType<typeof prepareSnapshot>['comparable'] | null = null;
   const ownedKey = () => {
     const ownerId = storage.get(QUERY_CACHE_OWNER_KEY);
     return ownerId == null ? null : `${QUERY_CACHE_STORAGE_KEY}:${encodeURIComponent(ownerId)}`;
@@ -84,12 +136,12 @@ export function createQueryCacheStorage(storage: QueryCacheInstance): QueryCache
         if (key == null) {
           return;
         }
-        const next = savedState(client);
-        if (isEqual(lastSaved, next)) {
+        const { snapshot, comparable } = prepareSnapshot(client);
+        if (isEqual(lastSaved, comparable)) {
           return;
         }
-        storage.set(key, JSON.stringify(client));
-        lastSaved = next;
+        storage.set(key, JSON.stringify(snapshot));
+        lastSaved = comparable;
       } catch {
         // 기기 저장에 실패해도 메모리 캐시는 유효하고 다음 조회 때 다시 쓴다.
       }
@@ -202,7 +254,8 @@ function restoreQueries(
   client: z.infer<typeof persistedClientSchema>,
   schemas: readonly PersistedQuerySchema[],
 ): PersistedClient {
-  const queries: PersistedClient['clientState']['queries'] = [];
+  const { currentLocalDateKey } = readLocalDateState();
+  const queries: PersistedQuery[] = [];
   const droppedRoots: string[] = [];
 
   for (const stored of client.clientState.queries) {
@@ -215,6 +268,9 @@ function restoreQueries(
     const entry = schemas.find((schema) => matchesQueryKey(query.queryKey, schema));
     if (entry == null || query.queryHash !== hashKey(query.queryKey)) {
       droppedRoots.push('unknown');
+      continue;
+    }
+    if (!isInPersistenceWindow(query.queryKey, currentLocalDateKey)) {
       continue;
     }
     const model = entry.schema.safeParse(query.state.data);
