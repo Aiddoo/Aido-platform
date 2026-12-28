@@ -1,5 +1,6 @@
 import { PurchasesGatewayError, type PurchaseOffering } from '@src/core/ports/purchases-gateway';
 import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-access.fixtures';
+import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { i18n } from '@src/shared/i18n';
 import { createPendingResponse, getTrackedEvents } from '@src/testing/core';
 import { onlineManager } from '@tanstack/react-query';
@@ -47,8 +48,13 @@ describe('SubscriptionScreen', () => {
   });
 
   it.each([
-    // 결제 영수증은 요금제 줄에 스토어 가격을 붙이려고 요금제만 읽는다
-    ['결제', PAID, 'subscription-receipt-paid', true],
+    [
+      '월간 결제',
+      { ...PAID, me: createCurrentUserDto({ ...PAID.me, premiumPlanType: 'MONTHLY' }) },
+      'subscription-receipt-paid',
+      true,
+    ],
+    ['요금제 정보가 없는 결제', PAID, 'subscription-receipt-paid', false],
     ['초대 보상', REWARD, 'subscription-receipt-reward', false],
     ['관리자', ADMIN, 'subscription-receipt-admin', false],
   ] as const)(
