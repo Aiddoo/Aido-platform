@@ -8,9 +8,8 @@ const WORK_TARGET = { kind: 'EXISTING_CATEGORY', categoryId: 7 } as const;
 const SCHOOL_TARGET = { kind: 'NEW_CATEGORY', name: '학교', color: '#339AF0' } as const;
 const MAX_PER_CATEGORY = 300;
 
-// 서버 한도 응답 모양에서 남은 자리만 정한다
 function createLimitWithRoomLeft(roomLeft: number) {
-  return { maxPerCategory: MAX_PER_CATEGORY, activeCount: MAX_PER_CATEGORY - roomLeft };
+  return { maxPerCategory: MAX_PER_CATEGORY, roomLeft };
 }
 
 describe('createTodoImportPlacement', () => {
@@ -28,17 +27,6 @@ describe('createTodoImportPlacement', () => {
       skippedCount: 128,
       remainingCount: 0,
     });
-  });
-
-  it('아직 없는 새 카테고리는 비어 있어 한도만큼 자리가 있다', () => {
-    // When
-    const placement = createTodoImportPlacement(SCHOOL_TARGET, 4, {
-      maxPerCategory: MAX_PER_CATEGORY,
-      activeCount: null,
-    });
-
-    // Then
-    expect(placement.roomLeft).toBe(MAX_PER_CATEGORY);
   });
 });
 

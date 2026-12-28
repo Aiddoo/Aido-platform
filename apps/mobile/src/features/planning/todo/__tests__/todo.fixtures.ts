@@ -4,6 +4,7 @@ import {
   friendTodoListItemSchema,
   friendTodoListResponseSchema,
   todoItemResponseSchema,
+  todoResourceLimitsResponseSchema,
 } from '@aido/api/contracts/todo/v1';
 import { ErrorCode, type ErrorCodeType } from '@aido/api/errors';
 import { createTodoCategorySummaryDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
@@ -19,6 +20,14 @@ import {
   type TodoResponse,
 } from '../schemas/todo-response.schema';
 import { createParentTodo } from './sub-todo.fixtures';
+
+export const createTodoResourceLimitsDto = defineFixture(todoResourceLimitsResponseSchema, {
+  maxPerCategory: 300,
+  categories: [
+    { categoryId: 1, remainingCount: 295 },
+    { categoryId: 2, remainingCount: 297 },
+  ],
+});
 
 const TODO_DTO: TodoResponse = {
   id: 1,

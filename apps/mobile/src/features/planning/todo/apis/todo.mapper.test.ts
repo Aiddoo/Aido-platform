@@ -11,6 +11,7 @@ import {
   createTodoFormValues,
   createTodoItemResponseDto,
   createTodoListResponseDto,
+  createTodoResourceLimitsDto,
 } from '../__tests__/todo.fixtures';
 import { dailyCompletionsResultSchema } from '../domains/daily-completion.model';
 import { SubTodoPolicy } from '../domains/sub-todo.model';
@@ -28,7 +29,7 @@ import {
   toTodoFormValues,
   toTodoDetails,
   toTodoListResult,
-  toTodoResourceLimit,
+  toTodoResourceLimits,
   toTodoSummary,
 } from './todo.mapper';
 
@@ -245,16 +246,19 @@ describe('todo.mapper', () => {
   });
 });
 
-describe('toTodoResourceLimit', () => {
-  it('카테고리 없이 물어 응답에 수가 없으면 0이 아니라 null이다', () => {
+describe('toTodoResourceLimits', () => {
+  it('사용량을 다시 계산하지 않고 받은 남은 자리를 카테고리마다 옮긴다', () => {
     // Given
-    const dto = { maxPerCategory: 300 };
+    const dto = createTodoResourceLimitsDto({
+      maxPerCategory: 12,
+      categories: [{ categoryId: 4, remainingCount: 2 }],
+    });
 
     // When
-    const limit = toTodoResourceLimit(dto);
+    const limits = toTodoResourceLimits(dto);
 
     // Then
-    expect(limit).toEqual({ maxPerCategory: 300, activeCount: null });
+    expect(limits).toEqual({ maxPerCategory: 12, categories: [{ id: 4, roomLeft: 2 }] });
   });
 });
 

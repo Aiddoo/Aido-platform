@@ -1,12 +1,9 @@
 import { createTodoCategoryWithCount } from '@src/features/planning/category/__tests__/todo-category.fixtures';
+import type { TodoResourceLimits } from '@src/features/planning/todo/domains/todo-resource-limits.model';
 
 import { createTodoImportCollection } from '../__tests__/todo-import.fixtures';
 import type { TodoImportCollection } from './todo-import-collection.model';
-import {
-  type TodoImportCategoryLimit,
-  type TodoImportPlan,
-  TodoImportPlanPolicy,
-} from './todo-import-plan.model';
+import { type TodoImportPlan, TodoImportPlanPolicy } from './todo-import-plan.model';
 import type { TodoImportTarget } from './todo-import-target.model';
 
 const WORK = createTodoCategoryWithCount({ id: 7, name: ' 업무 ', sortOrder: 1 });
@@ -30,11 +27,11 @@ function createPlan(overrides: Partial<TodoImportPlan> = {}): TodoImportPlan {
   };
 }
 
-function createLimits(entries: [number | null, number][]): TodoImportCategoryLimit[] {
-  return entries.map(([categoryId, activeCount]) => ({
-    categoryId,
-    limit: { maxPerCategory: MAX_PER_CATEGORY, activeCount },
-  }));
+function createLimits(entries: [number, number][]): TodoResourceLimits {
+  return {
+    maxPerCategory: MAX_PER_CATEGORY,
+    categories: entries.map(([id, roomLeft]) => ({ id, roomLeft })),
+  };
 }
 
 describe('TodoImportPlanPolicy', () => {
@@ -236,10 +233,10 @@ describe('TodoImportPlanPolicy', () => {
     });
   });
 
-  describe('findLimitCategoryIds', () => {
-    it('고른 곳마다 한 번만 묻고 새 카테고리는 몇 곳이어도 null 하나다', () => {
+  describe('getLimitCategoryIds', () => {
+    it('선택 순서와 중복을 없애고 새 카테고리는 한도 조회 ID에 넣지 않는다', () => {
       // Given
-      const collections = ['a', 'b', 'c', 'd'].map((collectionKey) =>
+      const collections = ['a', 'b', 'c', 'd', 'e'].map((collectionKey) =>
         createTodoImportCollection({ collectionKey }),
       );
       const plan = createPlan({
@@ -250,14 +247,15 @@ describe('TodoImportPlanPolicy', () => {
           b: WORK_TARGET,
           c: SCHOOL_TARGET,
           d: { ...SCHOOL_TARGET, name: '알바' },
+          e: DEFAULT_TARGET,
         },
       });
 
       // When
-      const categoryIds = TodoImportPlanPolicy.findLimitCategoryIds(plan, DEFAULT_TARGET);
+      const categoryIds = TodoImportPlanPolicy.getLimitCategoryIds(plan, DEFAULT_TARGET);
 
       // Then
-      expect(categoryIds).toEqual([7, null]);
+      expect(categoryIds).toEqual([3, 7]);
     });
   });
 
@@ -265,29 +263,29 @@ describe('TodoImportPlanPolicy', () => {
     it.each([
       {
         scenario: '남은 자리보다 많으면 남은 자리만큼만 들어간다',
-        activeCount: 248,
+        roomLeft: 52,
         itemCounts: [100, 80],
         expected: { importCount: 180, roomLeft: 52, placedCount: 52, skippedCount: 128 },
       },
       {
         scenario: '290개에 10개를 더하면 300개로 모두 들어가고 자리가 남지 않는다',
-        activeCount: 290,
+        roomLeft: 10,
         itemCounts: [10],
         expected: { importCount: 10, roomLeft: 10, placedCount: 10, skippedCount: 0 },
       },
       {
         scenario: '다른 캘린더가 같은 곳에 넣는 일정도 함께 센다',
-        activeCount: 290,
+        roomLeft: 10,
         itemCounts: [6, 5],
         expected: { importCount: 11, roomLeft: 10, placedCount: 10, skippedCount: 1 },
       },
       {
         scenario: '이미 300개면 가득 차 하나도 들어가지 않는다',
-        activeCount: 300,
+        roomLeft: 0,
         itemCounts: [3],
         expected: { importCount: 3, roomLeft: 0, placedCount: 0, skippedCount: 3 },
       },
-    ])('$scenario', ({ activeCount, itemCounts, expected }) => {
+    ])('$scenario', ({ roomLeft, itemCounts, expected }) => {
       // Given
       const collections = itemCounts.map((itemCount, index) =>
         createTodoImportCollection({ collectionKey: `calendar-${index}`, itemCount }),
@@ -297,7 +295,7 @@ describe('TodoImportPlanPolicy', () => {
       // When
       const placements = TodoImportPlanPolicy.calculatePlacements(plan, {
         defaultTarget: DEFAULT_TARGET,
-        categoryLimits: createLimits([[7, activeCount]]),
+        categoryLimits: createLimits([[7, roomLeft]]),
       });
 
       // Then
@@ -321,7 +319,7 @@ describe('TodoImportPlanPolicy', () => {
       // When
       const [placement] = TodoImportPlanPolicy.calculatePlacements(plan, {
         defaultTarget: DEFAULT_TARGET,
-        categoryLimits: createLimits([[7, 290]]),
+        categoryLimits: createLimits([[7, 10]]),
       });
 
       // Then
@@ -343,7 +341,7 @@ describe('TodoImportPlanPolicy', () => {
       // When
       const placements = TodoImportPlanPolicy.calculatePlacements(plan, {
         defaultTarget: DEFAULT_TARGET,
-        categoryLimits: createLimits([[null, 0]]),
+        categoryLimits: createLimits([]),
       });
 
       // Then
@@ -370,7 +368,7 @@ describe('TodoImportPlanPolicy', () => {
       // When
       const placements = TodoImportPlanPolicy.calculatePlacements(plan, {
         defaultTarget: DEFAULT_TARGET,
-        categoryLimits: createLimits([[3, 0]]),
+        categoryLimits: createLimits([[3, MAX_PER_CATEGORY]]),
       });
 
       // Then

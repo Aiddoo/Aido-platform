@@ -1,7 +1,4 @@
-import {
-  type TodoResourceLimit,
-  TodoResourceLimitPolicy,
-} from '@src/features/planning/todo/domains/todo-resource-limit.model';
+import type { TodoResourceLimit } from '@src/features/planning/todo/domains/todo-resource-limits.model';
 import { sumBy } from 'es-toolkit';
 import { z } from 'zod';
 
@@ -46,7 +43,7 @@ export function createTodoImportPlacement(
   importCount: number,
   limit: TodoResourceLimit,
 ): TodoImportPlacement {
-  const roomLeft = TodoResourceLimitPolicy.calculateRoomLeft(limit);
+  const { roomLeft } = limit;
   const placedCount = Math.min(importCount, roomLeft);
 
   return {

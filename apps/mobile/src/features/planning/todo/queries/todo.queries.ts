@@ -355,16 +355,14 @@ export function useGetTodoOverviewQueryOptions() {
   });
 }
 
-/** 넣을 곳 여러 곳을 한 번에 읽는 곳(useSuspenseQueries)의 한도 조회 옵션. categoryId null은 아직 없는 새 카테고리다 */
-export function useGetTodoResourceLimitQueryOptionsFactory() {
+export function useGetTodoResourceLimitsQueryOptions(categoryIds: readonly number[]) {
   const todoApi = useTodoApi();
-  return ({ categoryId }: { categoryId: number | null }) =>
-    queryOptions({
-      queryKey: TODO_QUERY_KEYS.resourceLimit({ categoryId }),
-      queryFn: async ({ signal }) => unwrap(await todoApi.getResourceLimit({ categoryId }, signal)),
-      // 할 일 하나를 쓸 때마다 무효화하지 않는 대신 넣을 곳을 볼 때마다 서버 수로 다시 맞춘다
-      staleTime: 0,
-    });
+  return queryOptions({
+    queryKey: TODO_QUERY_KEYS.resourceLimits(categoryIds),
+    queryFn: async ({ signal }) => unwrap(await todoApi.getResourceLimits(categoryIds, signal)),
+    // 가져오기 직전에는 기기에서 선택하는 동안 서버에서 달라진 사용량을 다시 읽는다.
+    staleTime: 0,
+  });
 }
 
 /** 그날 할 일을 다 끝냈는지만 고른다. 하나를 끝낼 때마다 수가 바뀌어도 다시 그리지 않는다 */

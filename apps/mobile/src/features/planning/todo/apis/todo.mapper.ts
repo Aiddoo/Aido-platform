@@ -6,6 +6,7 @@ import {
   type CreateTodoBatchInput,
   type CreateTodoInput,
   type TodoOverviewResponse,
+  type TodoResourceLimitsResponse,
   type TodoSummaryResponse,
   type UpdateTodoInput,
 } from '@aido/api/contracts/todo/v1';
@@ -22,7 +23,7 @@ import type { FriendTodoListResult } from '../domains/friend-todo.model';
 import type { TodoDetails } from '../domains/todo-details.model';
 import type { TodoListResult } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
-import type { TodoResourceLimit } from '../domains/todo-resource-limit.model';
+import type { TodoResourceLimits } from '../domains/todo-resource-limits.model';
 import { TodoSchedulePolicy } from '../domains/todo-schedule.model';
 import type { TodoSearchPage } from '../domains/todo-search.model';
 import type { TodoSummary } from '../domains/todo-summary.model';
@@ -104,12 +105,14 @@ export function toTodoOverview(dto: TodoOverviewResponse): TodoOverview {
   };
 }
 
-/** 카테고리를 주지 않으면(아직 없는 새 카테고리) 서버가 세지 않아 수가 없다 */
-export function toTodoResourceLimit(dto: {
-  maxPerCategory: number;
-  activeCount?: number;
-}): TodoResourceLimit {
-  return { maxPerCategory: dto.maxPerCategory, activeCount: dto.activeCount ?? null };
+export function toTodoResourceLimits(dto: TodoResourceLimitsResponse): TodoResourceLimits {
+  return {
+    maxPerCategory: dto.maxPerCategory,
+    categories: dto.categories.map(({ categoryId, remainingCount }) => ({
+      id: categoryId,
+      roomLeft: remainingCount,
+    })),
+  };
 }
 
 export function toTodoSummary(dto: TodoSummaryResponse): TodoSummary {

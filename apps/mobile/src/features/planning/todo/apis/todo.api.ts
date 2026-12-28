@@ -3,7 +3,8 @@ import {
   deleteTodoResponseSchema,
   type GetTodosQuery,
   todoOverviewResponseSchema,
-  todoResourceLimitResponseSchema,
+  todoResourceLimitsQuerySchema,
+  todoResourceLimitsResponseSchema,
   todoSummaryResponseSchema,
   updateTodoSchedulesResponseSchema,
 } from '@aido/api/contracts/todo/v1';
@@ -20,7 +21,7 @@ import type { TodoDetails } from '../domains/todo-details.model';
 import type { TodoListResult } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
 import type { TodoEditScope, TodoUpdateScope } from '../domains/todo-repeat.model';
-import type { TodoResourceLimit } from '../domains/todo-resource-limit.model';
+import type { TodoResourceLimits } from '../domains/todo-resource-limits.model';
 import type { TodoScheduleMoveResult } from '../domains/todo-schedule.model';
 import type { TodoSearch, TodoSearchPage } from '../domains/todo-search.model';
 import type { TodoSeries } from '../domains/todo-series.model';
@@ -61,7 +62,7 @@ import {
   toTodoDetails,
   toTodoListResult,
   toTodoOverview,
-  toTodoResourceLimit,
+  toTodoResourceLimits,
   toTodoSearchPage,
   toTodoSummary,
   toUpdateTodoRequest,
@@ -120,19 +121,20 @@ export class TodoApi {
     );
   };
 
-  /** categoryId가 null이면 아직 없는 카테고리라 한도만 받는다 */
-  getResourceLimit = async (
-    { categoryId }: { categoryId: number | null },
+  getResourceLimits = async (
+    categoryIds: readonly number[],
     signal?: AbortSignal,
-  ): Promise<Result<TodoResourceLimit, ApiError>> =>
+  ): Promise<Result<TodoResourceLimits, ApiError>> =>
     parseApiResponse(
-      await this.#httpClient.get('v1/todos/resource-limit', {
+      await this.#httpClient.get('v1/todos/resource-limits', {
         signal,
-        params: { categoryId: categoryId ?? undefined },
+        params: todoResourceLimitsQuerySchema.encode({
+          categoryIds: categoryIds.length === 0 ? undefined : [...categoryIds],
+        }),
       }),
-      todoResourceLimitResponseSchema,
-      toTodoResourceLimit,
-      '[TodoApi] Invalid getResourceLimit response',
+      todoResourceLimitsResponseSchema,
+      toTodoResourceLimits,
+      '[TodoApi] Invalid getResourceLimits response',
     );
 
   getFriendTodos = async (
