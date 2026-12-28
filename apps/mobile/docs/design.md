@@ -10,7 +10,7 @@
 
 ## 면과 모양
 
-- 화면은 `background`, 카드는 `surface`, 시트·팝오버는 `overlay`, 시트 안 카드는 `surface-secondary`다. 날씨 화면만 보여 줄 날씨가 있을 때 하늘 장면을 배경으로 둔다. 하늘에 바로 놓는 글(지명·기온)만 `on-sky`이고, 카드(`WeatherCard`)도 다른 화면과 같은 토큰을 쓴다. 하늘 위에서는 `WeatherSkyTheme`이 그 토큰의 값만 하늘 색조의 면과 흰 글자로 바꾼다. 특보는 카드가 아니라 기온 아래 한 줄이다. 받기 전과 못 받은 화면은 하늘 없이 `background`다.
+- 화면은 `background`, 카드는 `surface`, 시트·팝오버는 `overlay`, 시트 안 카드는 `surface-secondary`다. 날씨 화면만 보여 줄 날씨가 있을 때 하늘 장면을 배경으로 둔다. 하늘에 바로 놓는 글(지명·기온)만 `on-sky`이고, 카드(`WeatherCard`)도 다른 화면과 같은 토큰을 쓴다. 하늘 위에서는 `WeatherScrollView.SkyTheme`이 그 토큰의 값만 하늘 색조의 면과 흰 글자로 바꾼다. 특보는 카드가 아니라 기온 아래 한 줄이다. 받기 전과 못 받은 화면은 하늘 없이 `background`다.
 - 카드는 그림자 없이 면 색으로 나눈다(heroui `Surface`). 그림자는 다른 것 위에 떠 있는 것(끌고 있는 줄, 시트, 팝오버, 토스트)만 갖는다. 시트 모서리는 `SHEET_RADIUS`(34), 안쪽 여백은 16, 최대 폭은 440이다.
 - **누를 수 없는 부품은 heroui 기본인 0.5로 흐리게 한다.** `Button`만 다르다. 면까지 흐리면 흰 화면에서 버튼이 사라지므로 면은 `track`으로 두고 글자만 흐리게 한다([대비](./design-tokens.md#대비)).
 
@@ -123,7 +123,7 @@ Reanimated의 `duration`·`delay`는 `ANIMATION` 상수(`shared/constants/animat
 - 기능 화면은 시트를 직접 그리지 않는다. 기능별 한도 다이얼로그나 인라인 한도 배너를 새로 만들지 않는다. 앱 실행·홈·할 일 완료 축하에서는 권하지 않는다.
 - **유료 기능 추가.** 기능 키와 한도는 서버가 `@aido/api/vocabulary`의 `PLAN_CATALOG`·`PLAN_FEATURE_KEYS`에 더한다([서버 유료 기능 추가](../../api/docs/entitlements.md#유료-기능-추가)). `PREMIUM_FEATURE_KEYS`는 출시 앱 `/me`가 아는 목록이라 더하지 않는다. 앱은 `EntitlementFeature` 표를 채운다: 게이트 제목 `GATE_TITLE_KEYS`(`upsell.view-model.ts`), 결제 화면 혜택 제목(`paywall.tsx`)과 예시 장면(`premium-scene.tsx`), 산 뒤 버튼 문구(`purchase-resume.view-model.ts`), 아이콘(`premium-feature-icon.tsx`), 분석 이름(`subscription-analytics.ts`), 비교에 보이면 이름표 `plan-feature-label.view-model.ts`와 `plan-comparison-table.tsx`. 표가 `satisfies Record<EntitlementFeature, …>`라 빠뜨리면 typecheck가 실패한다. 게이트를 띄우는 자리는 `EntitlementGateSurface`(`subscription.events.ts`)에 더하고 문구는 ko·en에 함께 넣는다. 구독이 바뀌면 다시 읽을 쿼리는 `meta: { refreshOnPremiumChange: true }`다([data](./architecture/data.md#무효화)).
 - **AI 기능 표시.**
-  - AI를 쓰는 실행 지점에는 `AiIcon`을 두고, 횟수를 쓰면 남은 횟수를 함께 보인다. 상태는 `useQuotaStatus`에서 읽고 문구는 `useFormatQuotaStatus`로 만든다(고양이에게 말하기의 `AiCreditLine`은 듣는 말풍선에 맞춘 짧은 문구다).
+  - AI를 쓰는 실행 지점에는 `AiIcon`을 두고, 횟수를 쓰면 남은 횟수를 함께 보인다. 상태는 `useQuotaStatus`에서 읽고 문구는 `useFormatQuotaStatus`로 만든다(고양이에게 말하기의 `QuickVoice.CreditLine`은 듣는 말풍선에 맞춘 짧은 문구다).
   - AI 동의는 업데이트나 앱 실행 때 묻지 않고, 글을 밖의 AI 업체로 보내는 기능을 처음 쓸 때 한 번 묻는다. 동의하지 않아도 통계 리포트는 그대로 오고, AI 글이 빠진 자리에만 `AiConsentAction`을 둔다.
   - 쓸 때마다 묻는 다이얼로그는 두지 않는다. 처음 한 번 AI 동의를 받고, 횟수를 다 쓰면 위 게이트만 띄운다. 실패해서 차감되지 않으면 그 자리에서 알린다.
   - 프리미엄·관리자에게는 남은 횟수를 보이지 않는다. 무료의 전체 횟수는 내 정보의 요약 카드에서, 프리미엄이 쓴 횟수는 구독 관리의 사용량 막대에서 본다. 프리미엄의 요금제는 내 정보의 구독 관리 줄 하나가 말하고 결제가 확인되지 않았을 때만 한 줄을 붙인다.

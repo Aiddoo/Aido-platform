@@ -1,5 +1,7 @@
+import { useQuotaStatus } from '@src/features/billing/subscription/hooks/use-quota-status';
 import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { ANIMATION } from '@src/shared/constants/animation';
+import { useLocaleContext } from '@src/shared/hooks/use-locale-context';
 import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
@@ -14,6 +16,7 @@ import {
   VStack,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
+import { formatCount } from '@src/shared/utils/number-format';
 import { type ComponentProps, type ReactNode, Suspense } from 'react';
 import Animated, {
   FadeIn,
@@ -38,7 +41,6 @@ import {
 import { useResendQuickVoiceAdd } from '../hooks/use-resend-quick-voice-add';
 import { findQuickVoiceNote } from '../utils/quick-voice-note.view-model';
 import { AddedTodosNotice } from './added-todos-notice';
-import { AiCreditLine } from './ai-credit-line';
 import { HeardWords } from './heard-words';
 import { QuickVoiceBubble } from './quick-voice-bubble';
 import { QuickVoiceButton } from './quick-voice-button';
@@ -161,7 +163,7 @@ function QuickVoiceSpeech({
       <>
         <HeardWords store={store} />
         <TalkingYarn level={level} isQuiet={isQuiet} />
-        {usesAi && <AiCreditLine />}
+        {usesAi && <QuickVoice.CreditLine />}
         <HStack gap={12} align="center" justify="between" wrap="wrap">
           <RecognitionLanguageTabs value={locale} onValueChange={voice.changeLocale} />
           <TextButton size="sm" variant="arrow" onPress={voice.startVoiceNote}>
@@ -277,3 +279,20 @@ function QuickVoiceSpacing() {
   return <Spacing size={QUICK_VOICE_BUTTON_HEIGHT + DOCK_BOTTOM_GAP + LIST_END_GAP} />;
 }
 QuickVoice.Spacing = QuickVoiceSpacing;
+
+/** 말하면 AI를 한 번 쓴다는 것과 남은 횟수. 무제한이거나 다 썼거나 모르면 적지 않는다 */
+function QuickVoiceCreditLine() {
+  const { t } = useTranslation('voice');
+  const { intlLocale } = useLocaleContext();
+  const { status } = useQuotaStatus('AI_PARSE');
+
+  if (status.type !== 'remaining') {
+    return null;
+  }
+  return (
+    <Text size="b4" color="muted">
+      {t('credit.use', { amount: formatCount(status.count, intlLocale) })}
+    </Text>
+  );
+}
+QuickVoice.CreditLine = QuickVoiceCreditLine;

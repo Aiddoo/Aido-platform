@@ -1,6 +1,8 @@
+import { ANIMATION } from '@src/shared/constants/animation';
 import type { DateKey } from '@src/shared/date/date-key';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
+import { useEffectLevel, type EffectLevel } from '@src/shared/hooks/use-effect-level';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { useIsHeaderInSideRail } from '@src/shared/hooks/use-is-header-in-side-rail';
 import { useShownHeaderHeight } from '@src/shared/hooks/use-shown-header-height';
@@ -11,6 +13,15 @@ import { formatTodoCount } from '@src/shared/utils/number-format';
 import { useQuery } from '@tanstack/react-query';
 import { clamp } from 'es-toolkit';
 import type { ComponentProps } from 'react';
+import type { TextStyle } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  FadeOutUp,
+  LayoutAnimationConfig,
+  ReduceMotion,
+} from 'react-native-reanimated';
 import { useReservedRegions } from 'react-native-reserved-regions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { match, P } from 'ts-pattern';
@@ -35,7 +46,6 @@ import {
   getYarnProgress,
   type TodoDaySummary as DaySummary,
 } from '../../utils/todo-day-summary.view-model';
-import { AnimatedCount } from './animated-count';
 import { TodoDaySummaryBackground } from './todo-day-summary-background';
 
 /** 주황 위 흰 글자는 이보다 작으면 대비가 모자라, 글자 크기 설정이 작아도 줄이지 않는다 */
@@ -287,4 +297,46 @@ function useFriendDayCompletion(
   });
 
   return { completion: completions?.[date] ?? null, isLoaded: completions != null };
+}
+
+/** 굴러가거나, 겹쳐 바뀌거나, 바로 바뀐다 */
+const CHANGING = {
+  full: {
+    entering: FadeInDown.duration(ANIMATION.durationMs.slow).reduceMotion(ReduceMotion.System),
+    exiting: FadeOutUp.duration(ANIMATION.durationMs.slow).reduceMotion(ReduceMotion.System),
+  },
+  light: {
+    entering: FadeIn.duration(ANIMATION.durationMs.fast).reduceMotion(ReduceMotion.System),
+    exiting: FadeOut.duration(ANIMATION.durationMs.fast).reduceMotion(ReduceMotion.System),
+  },
+  still: { entering: undefined, exiting: undefined },
+} as const satisfies Record<EffectLevel, object>;
+
+interface AnimatedCountProps {
+  /** 보이는 수. 상한을 넘으면 "999+"처럼 줄여 적은 말이다 */
+  value: string;
+  style: Pick<TextStyle, 'fontSize' | 'lineHeight'>;
+}
+
+/** 주황 머리 위의 큰 수. 처음에는 그대로 보이고 바뀔 때만 움직인다 */
+function AnimatedCount({ value, style }: AnimatedCountProps) {
+  const effectLevel = useEffectLevel();
+
+  return (
+    <LayoutAnimationConfig skipEntering>
+      <Box className="overflow-hidden">
+        <Animated.View key={value} {...CHANGING[effectLevel]}>
+          <Text
+            color="onSky"
+            weight="bold"
+            numberOfLines={1}
+            className="tabular-nums"
+            style={style}
+          >
+            {value}
+          </Text>
+        </Animated.View>
+      </Box>
+    </LayoutAnimationConfig>
+  );
 }

@@ -26,18 +26,19 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Result,
+  SearchIllustration,
   Text,
   TextSkeleton,
   VStack,
   WordWrapText,
-  SearchIllustration,
 } from '@src/shared/ui';
 import { formatPercent, formatTodoCount } from '@src/shared/utils/number-format';
 import { usePrefetchQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { useRouter } from 'expo-router';
-import { Skeleton, Surface } from 'heroui-native';
+import { Skeleton, Surface, Chip } from 'heroui-native';
 import { useState } from 'react';
+import type { ComponentProps } from 'react';
 import { match } from 'ts-pattern';
 
 import type { ReportChart } from '../constants/report.events';
@@ -51,13 +52,13 @@ import {
 import { useReportId } from '../hooks/use-report-params';
 import { useGetReportDetailQueryOptions } from '../queries/report.queries';
 import { formatDailyValueLine, getDailyCompletionLabels } from '../utils/report-chart.view-model';
+import { getReportTypeLabelKey } from '../utils/report-label.view-model';
 import { formatReportPeriodLabel } from '../utils/report-period.view-model';
 import { CompletionHourChart } from './completion-hour-chart';
 import { CompletionRateHeadline } from './completion-rate-headline';
 import { DailyCompletionChart } from './daily-completion-chart';
 import { DailyValueLine } from './daily-value-line';
 import { ReportStat } from './report-stat';
-import { ReportTypeChip } from './report-type-chip';
 
 const LOADING_STAT_COUNT = 3;
 
@@ -436,7 +437,7 @@ function ReportPeriodLabel({ report }: { report: AiReport }) {
   const todayKey = useTodayKey();
   return (
     <HStack align="center" gap={8} className="flex-wrap">
-      <ReportTypeChip type={report.type} className="self-center" />
+      <ActivityReport.TypeChip type={report.type} className="self-center" />
 
       <Text size="b2" weight="semibold">
         {formatReportPeriodLabel(report, todayKey, dateFormatContext)}
@@ -495,3 +496,27 @@ function CategoryBreakdown({ items }: { items: AiReport['categoryBreakdown'] }) 
     </Surface>
   );
 }
+
+interface ActivityReportTypeChipProps extends Omit<
+  ComponentProps<typeof Chip>,
+  'children' | 'color' | 'variant'
+> {
+  type: ReportType;
+}
+
+function ActivityReportTypeChip({ type, ...props }: ActivityReportTypeChipProps) {
+  const { t } = useTranslation('ai');
+
+  return (
+    <Chip
+      size="sm"
+      variant="soft"
+      color={type === 'WEEKLY' ? 'accent' : 'default'}
+      pointerEvents="none"
+      {...props}
+    >
+      <Chip.Label>{t(getReportTypeLabelKey(type))}</Chip.Label>
+    </Chip>
+  );
+}
+ActivityReport.TypeChip = ActivityReportTypeChip;

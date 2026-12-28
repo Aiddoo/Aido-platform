@@ -1,4 +1,5 @@
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
+import { useIsReduceTransparencyEnabled } from '@src/shared/hooks/use-is-reduce-transparency-enabled';
 import { useRefresh } from '@src/shared/hooks/use-refresh';
 import { useShownHeaderHeight } from '@src/shared/hooks/use-shown-header-height';
 import { AUTOMATIC_SCROLL_EDGES, Box, StyledSafeAreaView } from '@src/shared/ui';
@@ -8,14 +9,15 @@ import { type PropsWithChildren } from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Canvas, LinearGradient, Mask, mix, Rect, vec } from 'react-native-skia';
-import { useUniwind } from 'uniwind';
+import { useUniwind, ScopedTheme, ScopedVariables } from 'uniwind';
 
+import { getSkyCardColors } from '../constants/weather-colors.constants';
+import { WEATHER_SCENE_PALETTES } from '../constants/weather-scene-palette.constants';
 import { useIsWeatherSkyShown } from '../hooks/use-is-weather-sky-shown';
 import { useWeatherScene } from '../hooks/use-weather-scene';
 import { refreshWeather } from '../queries/weather-cache';
 import { ScrimLayer } from './weather-scene-canvas/scrim-layer';
 import { SkyGradientLayer } from './weather-scene-canvas/sky-gradient-layer';
-import { WeatherSkyTheme } from './weather-sky-theme';
 
 /** 마지막 카드 아래 여백. 안전 영역에 더한다 */
 const SCREEN_BOTTOM_PADDING = 24;
@@ -63,7 +65,7 @@ export function WeatherScrollView({
         }
       >
         <StyledSafeAreaView edges={AUTOMATIC_SCROLL_EDGES}>
-          <WeatherSkyTheme>{children}</WeatherSkyTheme>
+          <WeatherScrollView.SkyTheme>{children}</WeatherScrollView.SkyTheme>
         </StyledSafeAreaView>
       </ScrollView>
       {isSkyShown && <TopFade height={headerHeight} />}
@@ -133,3 +135,21 @@ function TopFade({ height }: { height: number }) {
     </Box>
   );
 }
+
+/** 하늘 위에서는 카드 면을 그 하늘의 색조로 물들이고 글과 그림을 흰색으로 바꾼다. 카드는 어디서나 같은 토큰을 쓴다 */
+function WeatherScrollViewSkyTheme({ children }: PropsWithChildren) {
+  const { theme } = useUniwind();
+  const isSkyShown = useIsWeatherSkyShown();
+  const { sky } = useWeatherScene();
+  const isOpaque = useIsReduceTransparencyEnabled();
+  const { tint } = WEATHER_SCENE_PALETTES[sky];
+
+  return (
+    <ScopedTheme theme={isSkyShown ? 'dark' : theme}>
+      <ScopedVariables variables={isSkyShown ? getSkyCardColors(tint, { isOpaque }) : {}}>
+        {children}
+      </ScopedVariables>
+    </ScopedTheme>
+  );
+}
+WeatherScrollView.SkyTheme = WeatherScrollViewSkyTheme;

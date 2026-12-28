@@ -14,6 +14,10 @@ function selectMe(user: User, { defaultName }: { defaultName: string }) {
   };
 }
 
+export function selectUserProfile({ name, userTag, profileImage }: User) {
+  return { name, userTag, profileImage };
+}
+
 export function selectProfileImage(user: User) {
   return user.profileImage;
 }
