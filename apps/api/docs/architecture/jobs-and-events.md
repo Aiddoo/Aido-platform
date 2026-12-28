@@ -147,15 +147,12 @@ pg-boss를 import하는 파일은 `platform/jobs`뿐이라 slice는 바뀌지 �
 
 **광고성 동의 재확인을 하루 한 번으로 줄이지 않는 이유**: 현지 야간(21:00~08:00) 사용자는 표시하지 않고 다음 실행에 남기는데, 하루 한 번 고정 시각은 어떤 시간대에서는 늘 야간이라 그 사용자들이 영영 알림을 받지 못한다. 대상이 없으면 인덱스 조회 한 번이라 매시 실행이 싸다.
 
-**워터마크 따라잡기**: 마지막 성공 시각(`ScheduledSweepCursor` 행)부터 지금까지의 분(최대 15분)을 모두 처리한다. 같은 분을 다시 돌 때의 중복은 이미 보낸 알림 조회(캐시 + DB, 유니크 제약 아님)가 막는다. 이 조회는 동시에 도는 두 sweep을 막지 못하므로 sweep 전체를 `ExclusiveRunnerPort`(트랜잭션 advisory try-lock)로 하나만 돌리고, 잠금을 얻지 못한 실행은 `…sweep.skipped`를 남기고 건너뛴다. 다음 실행이 커서로 따라잡는다. 15분 넘게 늦은 리마인더는 보내지 않고 사유를 남긴다.
+**놓친 리마인더 처리**
 
-```ts
-const lastCompletedAt = await sweepCursor.findLastCompletedAt("tz-reminder-sweep");
-for (const minute of minutesToSweep({ lastCompletedAt, now: clock.now(), maxCatchUpMinutes: 15 })) {
-  await sweepMinute(minute);
-  await sweepCursor.markCompleted("tz-reminder-sweep", minute); // 더 이른 시각으로는 되돌리지 않는다
-}
-```
+1. `SweepTimezoneRemindersUseCase`가 `ExclusiveRunnerPort`로 잠금을 잡는다. 이미 보낸 알림을 확인하는 조회는 동시 발송을 막지 못하므로 정기 처리와 실패 재시도가 같은 잠금을 쓴다.
+2. `ScheduledSweepCursor`에 기록이 없으면 첫 작업을 등록한 분의 직전 분을 저장한다. 다음 분 작업이 재시도보다 먼저 와도 처음 놓친 분부터 처리한다.
+3. 분마다 최대 세 그룹을 함께 처리한다. 실패한 그룹만 `notification.timezone-reminder-retry.v1`에 등록하고 같은 트랜잭션에서 커서를 옮긴다. 두 쓰기 중 하나라도 실패하면 다음 실행이 그 분을 다시 처리한다.
+4. 정기 작업이 잠금을 얻지 못하면 다음 분에 따라잡는다. 재시도 작업은 45초 뒤부터 다시 시도하며 원래 시각에서 15분을 넘기면 보류한 알림을 보내지 않는다.
 
 - `SweepCursorPort`(`shared/application/ports`)는 활성 UoW 트랜잭션에 쓰므로 분 처리와 커서 갱신을 같은 UoW에 넣으면 함께 커밋된다.
 - `minutesToSweep`(`shared/application/minutes-to-sweep.ts`)은 처음이면 지금 분만, 시계가 거꾸로 가면 지금 분만, 이미 지금 분을 끝냈으면 빈 목록을 준다.

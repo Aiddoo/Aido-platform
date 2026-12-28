@@ -6,7 +6,9 @@ import {
   JOB_POLLING_SECONDS,
   type JobRetryPolicy,
 } from "#api/shared/application/ports/job-queue.port";
-import { DAY_SECONDS } from "#api/shared/domain/time/time-units";
+import { DAY_SECONDS, MINUTE_MS, SECOND_MS } from "#api/shared/domain/time/time-units";
+
+import { REMINDER_LATE_LIMIT_MINUTES } from "../../../shared/domain/reminder-occurrence.domain-service.js";
 
 export const TimezoneReminderJobName = {
   SWEEP_REMINDERS: "sweep-reminders",
@@ -69,4 +71,31 @@ export const TIMEZONE_REMINDER_QUEUE = defineQueue({
       payload: { name: TimezoneReminderJobName.SWEEP_REMINDERS, data: {} },
     },
   ],
+});
+
+// 매분 시작하는 sweep과 재시도가 같은 시각에 반복해서 잠금을 다투지 않도록 한다.
+const GROUP_RETRY_DELAY_SECONDS = 45;
+const GROUP_RETRY_WINDOW_SECONDS = REMINDER_LATE_LIMIT_MINUTES * (MINUTE_MS / SECOND_MS);
+
+// 이전 worker가 알지 못하는 재시도 payload를 꺼내지 않도록 정기 sweep 큐와 분리한다.
+export const TIMEZONE_REMINDER_RETRY_QUEUE = defineQueue({
+  name: "notification.timezone-reminder-retry.v1",
+  payloadSchema: z.object({
+    minute: z.iso.datetime(),
+    timezones: z.array(z.string()).min(1),
+  }),
+  retry: {
+    ...TIMEZONE_REMINDER_RETRY,
+    // 밀린 분을 처리하는 sweep과 잠금이 겹쳐도 발송 기한 전에 재시도를 소진하지 않는다.
+    retryLimit: Math.ceil(GROUP_RETRY_WINDOW_SECONDS / GROUP_RETRY_DELAY_SECONDS),
+    retryDelaySeconds: GROUP_RETRY_DELAY_SECONDS,
+    retryBackoff: false,
+  },
+  worker: {
+    localConcurrency: 1,
+    pollingIntervalSeconds: JOB_POLLING_SECONDS.SCHEDULED,
+    batchSize: 5,
+    burstWhenBatchFull: true,
+    isolateJobFailures: true,
+  },
 });

@@ -16,8 +16,14 @@ export interface SocialDigestEnqueueRequest {
   readonly recipientUserIds: readonly UserId[];
 }
 
-// 등록 실패가 호출자(설정 변경·sweep)를 막지 않게 기다리지 않는다
+export interface TimezoneReminderRetry {
+  readonly minute: Temporal.Instant;
+  readonly timezones: readonly string[];
+}
+
 export abstract class TimezoneReminderEnqueuerPort {
   abstract enqueueReminderHourChanged(request: ReminderHourChangedRequest): void;
   abstract enqueueSocialDigest(request: SocialDigestEnqueueRequest): void;
+  // 재시도는 완료 커서와 같은 트랜잭션에 남겨야 하므로 등록을 기다린다.
+  abstract enqueueRetries(groups: readonly TimezoneReminderRetry[]): Promise<void>;
 }

@@ -563,7 +563,14 @@ describe("PgBossJobQueueAdapter — PostgreSQL 영속 큐", () => {
 
     // Then
     expect(handler).toHaveBeenCalledWith([
-      { id: "job-1", name: QUEUE, data: { documentId: 42 }, attempt: 2, signal: source.signal },
+      {
+        id: "job-1",
+        name: QUEUE,
+        data: { documentId: 42 },
+        attempt: 2,
+        enqueuedAt: Temporal.Instant.from("2026-07-22T11:59:00Z"),
+        signal: source.signal,
+      },
     ]);
   });
 

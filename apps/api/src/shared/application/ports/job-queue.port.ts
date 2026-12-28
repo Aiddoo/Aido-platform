@@ -5,6 +5,8 @@ export interface JobEnvelope<T extends object = object> {
   readonly name: string;
   readonly data: Readonly<T>;
   readonly attempt: number;
+  // 원래 등록 시각을 제공하는 큐에서는 첫 실행 전 지연과 재시도 전 대기를 포함한다.
+  readonly enqueuedAt?: Temporal.Instant;
   // 실행마다 새로 받는 신호다. 큐에 저장하는 payload에는 넣지 않는다.
   readonly signal: AbortSignal;
 }

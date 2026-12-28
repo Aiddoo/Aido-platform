@@ -1,4 +1,4 @@
-import { zip } from "es-toolkit";
+import { chunk, zip } from "es-toolkit";
 
 import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import { minutesToSweep } from "#api/shared/application/minutes-to-sweep";
@@ -7,12 +7,17 @@ import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { ExclusiveRunnerPort } from "#api/shared/application/ports/exclusive-runner.port";
 import type { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import type { SweepCursorPort } from "#api/shared/application/ports/sweep-cursor.port";
+import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
 
 import { REMINDER_LATE_LIMIT_MINUTES } from "../../../shared/domain/reminder-occurrence.domain-service.js";
 import { groupTimezonesByLocalClock } from "../../domain/local-clock.domain-service.js";
 import { REMINDER_LATE_SKIP_REASON } from "../../domain/notification-schedule.domain-service.js";
 import type { SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
+import type {
+  TimezoneReminderEnqueuerPort,
+  TimezoneReminderRetry,
+} from "../ports/timezone-reminder-enqueuer.port.js";
 import { ReminderAlerts } from "../reminders.alerts.js";
 import { ReminderLockKeys } from "../reminders.lock-keys.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
@@ -21,9 +26,14 @@ import type { DispatchDueRemindersUseCase } from "./dispatch-due-reminders.use-c
 // 스케줄 key와 따로 두는 커서 key. 바꾸면 따라잡기 기록을 잃는다
 export const TIMEZONE_REMINDER_SWEEP_CURSOR_KEY = "tz-reminder-sweep";
 
+// 잠금이 연결 하나를 쓰고 묶음 안에서도 여러 조회가 앱 풀을 함께 쓴다.
+const MAX_CONCURRENT_TIMEZONE_GROUPS = 3;
+
 interface SweepTimezoneRemindersDependencies {
   readonly preferenceReader: Pick<SchedulerPreferenceReaderPort, "listActiveTimezones">;
   readonly dueReminders: Pick<DispatchDueRemindersUseCase, "execute">;
+  readonly enqueuer: Pick<TimezoneReminderEnqueuerPort, "enqueueRetries">;
+  readonly unitOfWork: Pick<UnitOfWorkPort, "run">;
   readonly sweepCursor: Pick<SweepCursorPort, "findLastCompletedAt" | "markCompleted">;
   readonly exclusiveRunner: Pick<ExclusiveRunnerPort, "run">;
   readonly clock: Pick<ClockPort, "now">;
@@ -42,7 +52,8 @@ export class SweepTimezoneRemindersUseCase {
     this.#dependencies = dependencies;
   }
 
-  async execute(): Promise<void> {
+  async execute(enqueuedAt?: Temporal.Instant): Promise<void> {
+    currentJobSignal()?.throwIfAborted();
     const { logger } = this.#dependencies;
     logger.log({ event: ReminderLogEvent.TIMEZONE_AWARE_REMINDER_SWEEP_STARTED });
 
@@ -50,7 +61,7 @@ export class SweepTimezoneRemindersUseCase {
       // 배포가 겹쳐 두 인스턴스가 같은 분을 돌면 고정 시각 알림이 두 번 갈 수 있다. 진 쪽은 건너뛰고 다음 실행이 커서로 따라잡는다
       const run = await this.#dependencies.exclusiveRunner.run(
         ReminderLockKeys.timezoneSweep(),
-        () => this.#sweepPendingMinutes(),
+        () => this.#sweepPendingMinutes(enqueuedAt),
       );
       if (run.status === "held") {
         logger.log({
@@ -64,17 +75,25 @@ export class SweepTimezoneRemindersUseCase {
         event: ReminderLogEvent.TIMEZONE_AWARE_REMINDER_SWEEP_FAILED,
         errorType: toErrorType(error),
       });
+      throw error;
     }
   }
 
-  async #sweepPendingMinutes(): Promise<void> {
+  async #sweepPendingMinutes(enqueuedAt?: Temporal.Instant): Promise<void> {
     const { logger, sweepCursor } = this.#dependencies;
-    const lastCompletedAt = await sweepCursor.findLastCompletedAt(
-      TIMEZONE_REMINDER_SWEEP_CURSOR_KEY,
-    );
+    let lastCompletedAt = await sweepCursor.findLastCompletedAt(TIMEZONE_REMINDER_SWEEP_CURSOR_KEY);
+    const now = this.#dependencies.clock.now();
+    // 최초 작업이 실패한 뒤 다음 분 작업이 재시도보다 먼저 도착할 수 있다.
+    if (lastCompletedAt == null && enqueuedAt != null) {
+      const start = Temporal.Instant.compare(enqueuedAt, now) > 0 ? now : enqueuedAt;
+      lastCompletedAt = start
+        .round({ smallestUnit: "minute", roundingMode: "floor" })
+        .subtract({ minutes: 1 });
+      await sweepCursor.markCompleted(TIMEZONE_REMINDER_SWEEP_CURSOR_KEY, lastCompletedAt);
+    }
     const minutes = minutesToSweep({
       lastCompletedAt,
-      now: this.#dependencies.clock.now(),
+      now,
       maxCatchUpMinutes: REMINDER_LATE_LIMIT_MINUTES,
     });
     const skippedMinutes = countSkippedMinutes(lastCompletedAt, minutes);
@@ -91,12 +110,15 @@ export class SweepTimezoneRemindersUseCase {
       });
     }
 
+    if (minutes.length === 0) {
+      return;
+    }
+    currentJobSignal()?.throwIfAborted();
     const timezones = await this.#dependencies.preferenceReader.listActiveTimezones();
     for (const minute of minutes) {
       currentJobSignal()?.throwIfAborted();
-      await this.#sweepMinute(minute, timezones);
-      // 분을 끝낸 뒤에만 옮겨 중간에 멈추면 그 분부터 다시 처리한다. 다시 보내는 사용자는 일간 중복 방지가 막는다
-      await sweepCursor.markCompleted(TIMEZONE_REMINDER_SWEEP_CURSOR_KEY, minute);
+      const retries = await this.#sweepMinute(minute, timezones);
+      await this.#completeMinute(minute, retries);
     }
 
     logger.log({
@@ -106,21 +128,54 @@ export class SweepTimezoneRemindersUseCase {
     });
   }
 
-  async #sweepMinute(minute: Temporal.Instant, timezones: readonly string[]): Promise<void> {
+  async #sweepMinute(
+    minute: Temporal.Instant,
+    timezones: readonly string[],
+  ): Promise<TimezoneReminderRetry[]> {
     const groups = groupTimezonesByLocalClock(minute, timezones);
-    const results = await Promise.allSettled(
-      groups.map((timezoneContext) => this.#dependencies.dueReminders.execute(timezoneContext)),
-    );
-    currentJobSignal()?.throwIfAborted();
-    for (const [group, result] of zip(groups, results)) {
-      if (result.status === "rejected") {
-        this.#dependencies.logger.error({
-          event: ReminderLogEvent.TIMEZONE_AWARE_REMINDER_TIMEZONE_FAILED,
-          timezones: group.timezones,
-          errorType: toErrorType(result.reason),
-        });
+    const retries: TimezoneReminderRetry[] = [];
+    const signal = currentJobSignal();
+    for (const batch of chunk(groups, MAX_CONCURRENT_TIMEZONE_GROUPS)) {
+      const results = await Promise.allSettled(
+        batch.map(async (group) => {
+          signal?.throwIfAborted();
+          await this.#dependencies.dueReminders.execute(group);
+        }),
+      );
+      signal?.throwIfAborted();
+      for (const [group, result] of zip(batch, results)) {
+        if (result.status === "rejected") {
+          retries.push({ minute, timezones: group.timezones });
+          this.#dependencies.logger.error({
+            event: ReminderLogEvent.TIMEZONE_AWARE_REMINDER_TIMEZONE_FAILED,
+            timezones: group.timezones,
+            errorType: toErrorType(result.reason),
+          });
+        }
       }
     }
+    return retries;
+  }
+
+  async #completeMinute(
+    minute: Temporal.Instant,
+    retries: readonly TimezoneReminderRetry[],
+  ): Promise<void> {
+    const { sweepCursor, enqueuer, unitOfWork } = this.#dependencies;
+    const signal = currentJobSignal();
+    signal?.throwIfAborted();
+    if (retries.length === 0) {
+      return sweepCursor.markCompleted(TIMEZONE_REMINDER_SWEEP_CURSOR_KEY, minute);
+    }
+
+    // 작업만 남으면 같은 분을 sweep과 재시도가 나눠 돌고, 커서만 남으면 실패한 묶음을 잃는다.
+    await unitOfWork.run(async () => {
+      signal?.throwIfAborted();
+      await enqueuer.enqueueRetries(retries);
+      signal?.throwIfAborted();
+      await sweepCursor.markCompleted(TIMEZONE_REMINDER_SWEEP_CURSOR_KEY, minute);
+      signal?.throwIfAborted();
+    });
   }
 }
 
