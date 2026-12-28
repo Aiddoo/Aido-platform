@@ -83,38 +83,36 @@ export function decideInviteRedemption(params: {
 }): InviteRedeemDecision {
   const { invite, previousRedemption } = params;
   const previousInviterId = previousRedemption?.inviterId ?? null;
-  return (
-    match({
-      isSelf: invite.inviterId.equals(params.inviteeId),
-      isBlocked: params.isBlockedBetween,
-      // 응답을 못 받고 다시 누른 같은 초대는 처음 결과를 다시 돌려준다
-      isRetry: previousInviterId != null && previousInviterId.equals(invite.inviterId),
-      isRevoked: !invite.isActive,
-      areAlreadyFriends: params.areAlreadyFriends,
-      hasRedeemedOther: previousRedemption != null,
-      isNewInvitee: isWithinRedeemWindow({ joinedAt: params.inviteeJoinedAt, now: params.now }),
-    })
-      .returnType<InviteRedeemDecision>()
-      .with({ isSelf: true }, () => ({ kind: "reject", reason: "SELF_INVITE" }))
-      // 차단 관계에서는 다시 누른 수락도 친구를 맺지 않는다
-      .with({ isBlocked: true }, () => ({ kind: "reject", reason: "BLOCKED" }))
-      .with({ isRetry: true }, () => ({ kind: "replay" }))
-      .with({ isRevoked: true }, () => ({ kind: "reject", reason: "INVITE_REVOKED" }))
-      .with({ areAlreadyFriends: true }, () => ({ kind: "already-friends" }))
-      .with({ hasRedeemedOther: true }, () => ({ kind: "reject", reason: "ALREADY_REDEEMED" }))
-      .with({ isNewInvitee: false }, () => ({ kind: "connect" }))
-      .with(
-        {
-          isSelf: false,
-          isBlocked: false,
-          isRetry: false,
-          isRevoked: false,
-          areAlreadyFriends: false,
-          hasRedeemedOther: false,
-          isNewInvitee: true,
-        },
-        () => ({ kind: "redeem", rewardEligible: !params.hasClaimedReward }),
-      )
-      .exhaustive()
-  );
+  return match({
+    isSelf: invite.inviterId.equals(params.inviteeId),
+    isBlocked: params.isBlockedBetween,
+    // 응답을 못 받고 다시 누른 같은 초대는 처음 결과를 다시 돌려준다
+    isRetry: previousInviterId != null && previousInviterId.equals(invite.inviterId),
+    isRevoked: !invite.isActive,
+    areAlreadyFriends: params.areAlreadyFriends,
+    hasRedeemedOther: previousRedemption != null,
+    isNewInvitee: isWithinRedeemWindow({ joinedAt: params.inviteeJoinedAt, now: params.now }),
+  })
+    .returnType<InviteRedeemDecision>()
+    .with({ isSelf: true }, () => ({ kind: "reject", reason: "SELF_INVITE" }))
+    // 차단 관계에서는 다시 누른 수락도 친구를 맺지 않는다
+    .with({ isBlocked: true }, () => ({ kind: "reject", reason: "BLOCKED" }))
+    .with({ isRetry: true }, () => ({ kind: "replay" }))
+    .with({ isRevoked: true }, () => ({ kind: "reject", reason: "INVITE_REVOKED" }))
+    .with({ areAlreadyFriends: true }, () => ({ kind: "already-friends" }))
+    .with({ hasRedeemedOther: true }, () => ({ kind: "reject", reason: "ALREADY_REDEEMED" }))
+    .with({ isNewInvitee: false }, () => ({ kind: "connect" }))
+    .with(
+      {
+        isSelf: false,
+        isBlocked: false,
+        isRetry: false,
+        isRevoked: false,
+        areAlreadyFriends: false,
+        hasRedeemedOther: false,
+        isNewInvitee: true,
+      },
+      () => ({ kind: "redeem", rewardEligible: !params.hasClaimedReward }),
+    )
+    .exhaustive();
 }

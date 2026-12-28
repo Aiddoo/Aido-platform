@@ -106,57 +106,55 @@ function chainEventOf(event: RevenueCatEvent): StoreSubscriptionEvent {
       purchasedCurrency: event.currency,
     },
   } as const;
-  return (
-    match(event.type)
-      .returnType<StoreSubscriptionEvent>()
-      .with("INITIAL_PURCHASE", "NON_RENEWING_PURCHASE", (type) => ({
-        ...common,
-        kind: "STARTED",
-        isOneTime: type === "NON_RENEWING_PURCHASE",
-        startedAt: instantOf(event.purchased_at_ms),
-      }))
-      .with("RENEWAL", () => ({
-        ...common,
-        kind: "RENEWED",
-        startedAt: instantOf(event.purchased_at_ms),
-        isTrialConversion: event.is_trial_conversion === true,
-      }))
-      .with("CANCELLATION", () => ({
-        ...common,
-        kind: event.cancel_reason === REFUND_CANCEL_REASON ? "REFUNDED" : "CANCELLED",
-        reason: endReasonOf(event.cancel_reason),
-      }))
-      .with("EXPIRATION", () => ({
-        ...common,
-        kind: "EXPIRED",
-        reason: endReasonOf(event.expiration_reason),
-      }))
-      .with("BILLING_ISSUE", () => ({
-        ...common,
-        kind: "BILLING_ISSUE",
-        gracePeriodEndsAt: instantOf(event.grace_period_expiration_at_ms) ?? null,
-      }))
-      // RevenueCat 문서상 PRODUCT_CHANGE는 정보성이고 적용은 이후 RENEWAL(Apple)·INITIAL_PURCHASE(Play)다
-      .with("PRODUCT_CHANGE", () => ({
-        ...common,
-        kind: "PRODUCT_CHANGE_SCHEDULED",
-        newProductId: event.new_product_id,
-      }))
-      .with("UNCANCELLATION", () => ({ ...common, kind: "UNCANCELLED" }))
-      .with("SUBSCRIPTION_EXTENDED", () => ({ ...common, kind: "EXTENDED" }))
-      .with("TRANSFER", () => ({
-        provider: PROVIDER,
-        providerEventId: common.providerEventId,
-        providerEventType: event.type,
-        environment: common.environment,
-        store: common.store,
-        details: common.details,
-        kind: "TRANSFERRED",
-        receivers: [event.app_user_id, ...(event.transferred_to ?? [])],
-        transferredFrom: event.transferred_from ?? [],
-      }))
-      .otherwise(() => ({ ...common, kind: "IGNORED" }))
-  );
+  return match(event.type)
+    .returnType<StoreSubscriptionEvent>()
+    .with("INITIAL_PURCHASE", "NON_RENEWING_PURCHASE", (type) => ({
+      ...common,
+      kind: "STARTED",
+      isOneTime: type === "NON_RENEWING_PURCHASE",
+      startedAt: instantOf(event.purchased_at_ms),
+    }))
+    .with("RENEWAL", () => ({
+      ...common,
+      kind: "RENEWED",
+      startedAt: instantOf(event.purchased_at_ms),
+      isTrialConversion: event.is_trial_conversion === true,
+    }))
+    .with("CANCELLATION", () => ({
+      ...common,
+      kind: event.cancel_reason === REFUND_CANCEL_REASON ? "REFUNDED" : "CANCELLED",
+      reason: endReasonOf(event.cancel_reason),
+    }))
+    .with("EXPIRATION", () => ({
+      ...common,
+      kind: "EXPIRED",
+      reason: endReasonOf(event.expiration_reason),
+    }))
+    .with("BILLING_ISSUE", () => ({
+      ...common,
+      kind: "BILLING_ISSUE",
+      gracePeriodEndsAt: instantOf(event.grace_period_expiration_at_ms) ?? null,
+    }))
+    // RevenueCat 문서상 PRODUCT_CHANGE는 정보성이고 적용은 이후 RENEWAL(Apple)·INITIAL_PURCHASE(Play)다
+    .with("PRODUCT_CHANGE", () => ({
+      ...common,
+      kind: "PRODUCT_CHANGE_SCHEDULED",
+      newProductId: event.new_product_id,
+    }))
+    .with("UNCANCELLATION", () => ({ ...common, kind: "UNCANCELLED" }))
+    .with("SUBSCRIPTION_EXTENDED", () => ({ ...common, kind: "EXTENDED" }))
+    .with("TRANSFER", () => ({
+      provider: PROVIDER,
+      providerEventId: common.providerEventId,
+      providerEventType: event.type,
+      environment: common.environment,
+      store: common.store,
+      details: common.details,
+      kind: "TRANSFERRED",
+      receivers: [event.app_user_id, ...(event.transferred_to ?? [])],
+      transferredFrom: event.transferred_from ?? [],
+    }))
+    .otherwise(() => ({ ...common, kind: "IGNORED" }));
 }
 
 /**

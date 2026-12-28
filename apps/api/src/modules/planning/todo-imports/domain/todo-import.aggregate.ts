@@ -390,7 +390,7 @@ export class TodoImport extends AggregateRoot<TodoImportId, TodoImportProps> {
   }
 
   #assertWorking(): void {
-    if (!TODO_IMPORT_WORKING_STATUSES.some((status) => status === this.props.status)) {
+    if (!TODO_IMPORT_WORKING_STATUSES.includes(this.props.status)) {
       throw todoImportStatusConflict(this.props.status);
     }
   }

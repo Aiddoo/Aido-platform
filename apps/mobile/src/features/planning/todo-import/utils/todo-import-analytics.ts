@@ -13,17 +13,15 @@ import type { TodoImport } from '../domains/todo-import.model';
 export function toTodoImportOutcome(
   todoImport: TodoImport,
 ): 'completed' | TodoImportFailureReason | null {
-  return (
-    match(todoImport.status)
-      .returnType<'completed' | TodoImportFailureReason | null>()
-      .with('COMPLETED', () => 'completed')
-      // 되돌리기 실패는 가져오기 실패가 아니라 세지 않는다
-      .with('FAILED', () => (todoImport.failureReason === 'UNDO_FAILED' ? null : 'server_failed'))
-      .with('CANCELED', () => 'canceled')
-      .with('ABANDONED', () => 'abandoned')
-      .with(P.union('UPLOADING', 'QUEUED', 'RUNNING', 'UNDOING', 'UNDONE'), () => null)
-      .exhaustive()
-  );
+  return match(todoImport.status)
+    .returnType<'completed' | TodoImportFailureReason | null>()
+    .with('COMPLETED', () => 'completed')
+    // 되돌리기 실패는 가져오기 실패가 아니라 세지 않는다
+    .with('FAILED', () => (todoImport.failureReason === 'UNDO_FAILED' ? null : 'server_failed'))
+    .with('CANCELED', () => 'canceled')
+    .with('ABANDONED', () => 'abandoned')
+    .with(P.union('UPLOADING', 'QUEUED', 'RUNNING', 'UNDOING', 'UNDONE'), () => null)
+    .exhaustive();
 }
 
 export function toTodoImportCountBucket(count: number): TodoImportCountBucket {

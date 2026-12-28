@@ -129,14 +129,12 @@ function toEndingNotice(
   access: PremiumAccess,
   { now, timezone }: Pick<SubscriptionReceiptContext, 'now' | 'timezone'>,
 ): PremiumEndingNotice | null {
-  return (
-    match(PremiumAccessPolicy.findExpiringSoonDaysLeft(access, now, timezone))
-      .returnType<PremiumEndingNotice | null>()
-      .with(0, () => 'today')
-      .with(1, () => 'tomorrow')
-      // 알리는 날수가 늘어도 이틀 넘게 남은 끝을 "내일"이라고 하지 않는다
-      .otherwise(() => null)
-  );
+  return match(PremiumAccessPolicy.findExpiringSoonDaysLeft(access, now, timezone))
+    .returnType<PremiumEndingNotice | null>()
+    .with(0, () => 'today')
+    .with(1, () => 'tomorrow')
+    // 알리는 날수가 늘어도 이틀 넘게 남은 끝을 "내일"이라고 하지 않는다
+    .otherwise(() => null);
 }
 
 function toBankedReward(access: PremiumAccess): BankedReward | null {
@@ -244,15 +242,13 @@ function toPaidReceipt(
 
 /** 체험을 해지했으면 첫 결제가 없다 */
 function toTrialBilling(billing: PremiumBilling): TrialBilling | null {
-  return (
-    match(billing)
-      .returnType<TrialBilling | null>()
-      .with({ type: 'renews' }, ({ date }) => ({ type: 'firstBillingDate', date }))
-      .with({ type: 'renewalPending' }, () => ({ type: 'renewalPending' }))
-      // 첫 결제가 실패한 유예는 체험이 아니라 결제 영수증이라 여기 오지 않는다
-      .with({ type: 'ends' }, { type: 'unconfirmed' }, () => null)
-      .exhaustive()
-  );
+  return match(billing)
+    .returnType<TrialBilling | null>()
+    .with({ type: 'renews' }, ({ date }) => ({ type: 'firstBillingDate', date }))
+    .with({ type: 'renewalPending' }, () => ({ type: 'renewalPending' }))
+    // 첫 결제가 실패한 유예는 체험이 아니라 결제 영수증이라 여기 오지 않는다
+    .with({ type: 'ends' }, { type: 'unconfirmed' }, () => null)
+    .exhaustive();
 }
 
 function toTrialDetails(access: PremiumAccess, now: Instant): TrialReceiptDetails | null {
@@ -350,13 +346,11 @@ export function getSubscriptionReceiptViewModel(
 ): SubscriptionReceiptViewModel {
   const access = user.premiumAccess;
 
-  return (
-    match(UserPolicy.findMembershipSource(user))
-      .with('admin', () => toAdminReceipt(access))
-      .with('reward', () => toRewardReceipt(access, context))
-      .with('trial', () => toTrialReceipt(access, context))
-      // 구독 상태만 ACTIVE이고 출처를 아직 모르는 계정도 결제 영수증을 본다
-      .with('paid', null, () => toPaidReceipt(access, context))
-      .exhaustive()
-  );
+  return match(UserPolicy.findMembershipSource(user))
+    .with('admin', () => toAdminReceipt(access))
+    .with('reward', () => toRewardReceipt(access, context))
+    .with('trial', () => toTrialReceipt(access, context))
+    // 구독 상태만 ACTIVE이고 출처를 아직 모르는 계정도 결제 영수증을 본다
+    .with('paid', null, () => toPaidReceipt(access, context))
+    .exhaustive();
 }

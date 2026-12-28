@@ -153,190 +153,186 @@ function toPlannedState(
 export const QuickVoicePolicy = {
   /** 말하기의 모든 상태 변화. 맞지 않는 때에 온 일은 상태를 바꾸지 않아 늦은 답이 새 말하기를 덮지 못한다 */
   transition(state: QuickVoiceState, event: QuickVoiceEvent): QuickVoiceState {
-    return (
-      match([state, event] as const)
-        .returnType<QuickVoiceState>()
-        .with(
-          [
-            {
-              status: P.union(
-                'resting',
-                'added',
-                'reopenable',
-                'mic-blocked',
-                'reviewing',
-                'ai-missed',
-              ),
-            },
-            { type: 'ask-permission' },
-          ],
-          () => ({ status: 'asking-permission' }),
-        )
-        .with([{ status: 'asking-permission' }, { type: 'open' }], () => ({ status: 'opening' }))
-        .with([{ status: 'asking-permission' }, { type: 'refuse-permission' }], () => ({
-          status: 'mic-blocked',
-          problem: 'permission-off',
-        }))
-        .with([{ status: 'opening' }, { type: 'start' }], () => ({
-          status: 'listening',
-          hasWords: false,
-        }))
-        .with([{ status: 'listening', hasWords: false }, { type: 'hear' }], () => ({
-          status: 'listening',
-          hasWords: true,
-        }))
-        .with(
-          [{ status: P.union('opening', 'listening') }, { type: 'close' }],
-          ([, { reason }]) => ({ status: 'closing', reason }),
-        )
-        .with([{ status: 'closing' }, { type: 'closed' }], ([current, closed]) =>
-          toClosedState(current, closed),
-        )
-        .with([{ status: 'limit-reached' }, { type: 'finish-here' }], ([{ text }]) => ({
-          status: 'reading',
+    return match([state, event] as const)
+      .returnType<QuickVoiceState>()
+      .with(
+        [
+          {
+            status: P.union(
+              'resting',
+              'added',
+              'reopenable',
+              'mic-blocked',
+              'reviewing',
+              'ai-missed',
+            ),
+          },
+          { type: 'ask-permission' },
+        ],
+        () => ({ status: 'asking-permission' }),
+      )
+      .with([{ status: 'asking-permission' }, { type: 'open' }], () => ({ status: 'opening' }))
+      .with([{ status: 'asking-permission' }, { type: 'refuse-permission' }], () => ({
+        status: 'mic-blocked',
+        problem: 'permission-off',
+      }))
+      .with([{ status: 'opening' }, { type: 'start' }], () => ({
+        status: 'listening',
+        hasWords: false,
+      }))
+      .with([{ status: 'listening', hasWords: false }, { type: 'hear' }], () => ({
+        status: 'listening',
+        hasWords: true,
+      }))
+      .with([{ status: P.union('opening', 'listening') }, { type: 'close' }], ([, { reason }]) => ({
+        status: 'closing',
+        reason,
+      }))
+      .with([{ status: 'closing' }, { type: 'closed' }], ([current, closed]) =>
+        toClosedState(current, closed),
+      )
+      .with([{ status: 'limit-reached' }, { type: 'finish-here' }], ([{ text }]) => ({
+        status: 'reading',
+        text,
+      }))
+      .with([{ status: 'reading' }, { type: 'exceed-length' }], ([{ text }]) => ({
+        status: 'limit-reached',
+        limit: 'length',
+        text,
+      }))
+      .with(
+        [{ status: P.union('reading', 'splitting', 'ai-missed') }, { type: 'ask-consent' }],
+        ([{ text }, { isRenewal }]) => ({ status: 'asking-consent', text, isRenewal }),
+      )
+      .with(
+        [{ status: P.union('reading', 'asking-consent', 'ai-missed') }, { type: 'split' }],
+        ([{ text }]) => ({ status: 'splitting', text }),
+      )
+      .with([{ status: 'splitting' }, { type: 'planned' }], ([current, planned]) =>
+        toPlannedState(current, planned),
+      )
+      .with(
+        [{ status: P.union('reading', 'asking-consent', 'splitting') }, { type: 'miss-ai' }],
+        ([{ text }, { kind, miss }]) => ({ status: 'ai-missed', text, kind, miss }),
+      )
+      .with(
+        [
+          { status: P.union('reading', 'asking-consent', 'splitting', 'ai-missed') },
+          { type: 'add' },
+        ],
+        ([{ text }, { origin, actions }]) => ({
+          status: 'adding',
           text,
-        }))
-        .with([{ status: 'reading' }, { type: 'exceed-length' }], ([{ text }]) => ({
-          status: 'limit-reached',
-          limit: 'length',
+          adding: { origin, actions, review: null },
+        }),
+      )
+      .with(
+        [{ status: 'reviewing' }, { type: 'add-chosen' }],
+        ([{ text, review }, { plan, actions }]) => ({
+          status: 'adding',
           text,
-        }))
-        .with(
-          [{ status: P.union('reading', 'splitting', 'ai-missed') }, { type: 'ask-consent' }],
-          ([{ text }, { isRenewal }]) => ({ status: 'asking-consent', text, isRenewal }),
-        )
-        .with(
-          [{ status: P.union('reading', 'asking-consent', 'ai-missed') }, { type: 'split' }],
-          ([{ text }]) => ({ status: 'splitting', text }),
-        )
-        .with([{ status: 'splitting' }, { type: 'planned' }], ([current, planned]) =>
-          toPlannedState(current, planned),
-        )
-        .with(
-          [{ status: P.union('reading', 'asking-consent', 'splitting') }, { type: 'miss-ai' }],
-          ([{ text }, { kind, miss }]) => ({ status: 'ai-missed', text, kind, miss }),
-        )
-        .with(
-          [
-            { status: P.union('reading', 'asking-consent', 'splitting', 'ai-missed') },
-            { type: 'add' },
-          ],
-          ([{ text }, { origin, actions }]) => ({
-            status: 'adding',
-            text,
-            adding: { origin, actions, review: null },
-          }),
-        )
-        .with(
-          [{ status: 'reviewing' }, { type: 'add-chosen' }],
-          ([{ text, review }, { plan, actions }]) => ({
-            status: 'adding',
-            text,
-            adding: { origin: 'plan', actions, review: { ...review, plan } },
-          }),
-        )
-        .with(
-          [
-            { status: 'add-failed', problem: P.union('not-sent', 'unconfirmed') },
-            { type: 'retry-add' },
-          ],
-          ([{ text, adding }]) => ({ status: 'adding', text, adding }),
-        )
-        .with(
-          [{ status: 'add-failed', problem: 'repeat-limit' }, { type: 'add-once' }],
-          ([{ text, adding }]) => ({
-            status: 'adding',
-            text,
-            adding: {
-              ...adding,
-              actions: adding.actions.map((action) => PlannedActionPolicy.withoutRepeat(action)),
-            },
-          }),
-        )
-        .with(
-          [{ status: 'adding' }, { type: 'added' }],
-          ([{ text, adding }, { todos, isCharged }]) => ({
-            status: 'added',
-            text,
-            origin: adding.origin,
-            todos,
-            isCharged,
-            undo: 'available',
-          }),
-        )
-        // 여럿 가운데 어느 반복이 넘쳤는지 서버가 알려 주지 않는다. 고르는 자리로 돌려보내 고치게 한다
-        .with([{ status: 'adding' }, { type: 'add-failed' }], ([{ text, adding }, { problem }]) =>
-          problem === 'repeat-limit' && adding.review != null && 1 < adding.actions.length
-            ? { status: 'reviewing', text, review: adding.review, hasRepeatLimit: true }
-            : { status: 'add-failed', text, adding, problem },
-        )
-        .with(
-          [{ status: 'adding', adding: { review: P.nonNullable } }, { type: 'choose-again' }],
-          ([{ text, adding }, { plan }]) => ({
-            status: 'reviewing',
-            text,
-            review: { ...adding.review, plan },
-            hasRepeatLimit: false,
-          }),
-        )
-        .with([{ status: 'added', undo: P.not('sending') }, { type: 'undo' }], ([current]) => ({
-          ...current,
-          undo: 'sending',
-        }))
-        .with([{ status: 'added' }, { type: 'undo-failed' }], ([current]) => ({
-          ...current,
-          undo: 'failed',
-        }))
-        // 이미 차감한 결과는 다시 고를 수 있게 돌려준다. 차감 없는 말은 되돌리면 끝이다
-        .with([{ status: 'added' }, { type: 'undone' }], ([{ text, isCharged }]) =>
-          isCharged ? { status: 'reopenable', text, cause: 'set-aside' } : RESTING,
-        )
-        .with([{ status: 'resting' }, { type: 'offer-earlier' }], ([, { text }]) => ({
-          status: 'reopenable',
+          adding: { origin: 'plan', actions, review: { ...review, plan } },
+        }),
+      )
+      .with(
+        [
+          { status: 'add-failed', problem: P.union('not-sent', 'unconfirmed') },
+          { type: 'retry-add' },
+        ],
+        ([{ text, adding }]) => ({ status: 'adding', text, adding }),
+      )
+      .with(
+        [{ status: 'add-failed', problem: 'repeat-limit' }, { type: 'add-once' }],
+        ([{ text, adding }]) => ({
+          status: 'adding',
           text,
-          cause: 'earlier',
-        }))
-        .with([{ status: 'reopenable' }, { type: 'reopen' }], ([{ text }, { review }]) =>
-          review == null
-            ? { status: 'reading', text }
-            : { status: 'reviewing', text, review, hasRepeatLimit: false },
-        )
-        .with(
-          [
-            {
-              status: P.union(
-                'asking-consent',
-                'ai-missed',
-                'limit-reached',
-                'reviewing',
-                'add-failed',
-              ),
-            },
-            { type: 'dismiss' },
-          ],
-          ([{ text }]) => ({ status: 'reopenable', text, cause: 'set-aside' }),
-        )
-        .with(
-          [{ status: P.union('added', 'reopenable', 'mic-blocked') }, { type: 'dismiss' }],
-          () => RESTING,
-        )
-        .with([P._, { type: 'rest' }], () => RESTING)
-        .otherwise(([current]) => current)
-    );
+          adding: {
+            ...adding,
+            actions: adding.actions.map((action) => PlannedActionPolicy.withoutRepeat(action)),
+          },
+        }),
+      )
+      .with(
+        [{ status: 'adding' }, { type: 'added' }],
+        ([{ text, adding }, { todos, isCharged }]) => ({
+          status: 'added',
+          text,
+          origin: adding.origin,
+          todos,
+          isCharged,
+          undo: 'available',
+        }),
+      )
+      // 여럿 가운데 어느 반복이 넘쳤는지 서버가 알려 주지 않는다. 고르는 자리로 돌려보내 고치게 한다
+      .with([{ status: 'adding' }, { type: 'add-failed' }], ([{ text, adding }, { problem }]) =>
+        problem === 'repeat-limit' && adding.review != null && 1 < adding.actions.length
+          ? { status: 'reviewing', text, review: adding.review, hasRepeatLimit: true }
+          : { status: 'add-failed', text, adding, problem },
+      )
+      .with(
+        [{ status: 'adding', adding: { review: P.nonNullable } }, { type: 'choose-again' }],
+        ([{ text, adding }, { plan }]) => ({
+          status: 'reviewing',
+          text,
+          review: { ...adding.review, plan },
+          hasRepeatLimit: false,
+        }),
+      )
+      .with([{ status: 'added', undo: P.not('sending') }, { type: 'undo' }], ([current]) => ({
+        ...current,
+        undo: 'sending',
+      }))
+      .with([{ status: 'added' }, { type: 'undo-failed' }], ([current]) => ({
+        ...current,
+        undo: 'failed',
+      }))
+      // 이미 차감한 결과는 다시 고를 수 있게 돌려준다. 차감 없는 말은 되돌리면 끝이다
+      .with([{ status: 'added' }, { type: 'undone' }], ([{ text, isCharged }]) =>
+        isCharged ? { status: 'reopenable', text, cause: 'set-aside' } : RESTING,
+      )
+      .with([{ status: 'resting' }, { type: 'offer-earlier' }], ([, { text }]) => ({
+        status: 'reopenable',
+        text,
+        cause: 'earlier',
+      }))
+      .with([{ status: 'reopenable' }, { type: 'reopen' }], ([{ text }, { review }]) =>
+        review == null
+          ? { status: 'reading', text }
+          : { status: 'reviewing', text, review, hasRepeatLimit: false },
+      )
+      .with(
+        [
+          {
+            status: P.union(
+              'asking-consent',
+              'ai-missed',
+              'limit-reached',
+              'reviewing',
+              'add-failed',
+            ),
+          },
+          { type: 'dismiss' },
+        ],
+        ([{ text }]) => ({ status: 'reopenable', text, cause: 'set-aside' }),
+      )
+      .with(
+        [{ status: P.union('added', 'reopenable', 'mic-blocked') }, { type: 'dismiss' }],
+        () => RESTING,
+      )
+      .with([P._, { type: 'rest' }], () => RESTING)
+      .otherwise(([current]) => current);
   },
 
   /** 지금은 기다리는 일만 있으면 null이다 */
   getAvailableAction(state: QuickVoiceState): QuickVoiceAction | null {
-    return (
-      match(state)
-        .returnType<QuickVoiceAction | null>()
-        .with({ status: P.union('resting', 'reopenable', 'mic-blocked') }, () => 'listen')
-        // 지우는 답을 기다리는 동안 새로 들으면 되돌린 결과를 보일 곳이 없다
-        .with({ status: 'added' }, ({ undo }) => (undo === 'sending' ? null : 'listen'))
-        .with({ status: 'opening' }, { status: 'listening', hasWords: false }, () => 'stop')
-        .with({ status: 'listening', hasWords: true }, () => 'finish')
-        .otherwise(() => null)
-    );
+    return match(state)
+      .returnType<QuickVoiceAction | null>()
+      .with({ status: P.union('resting', 'reopenable', 'mic-blocked') }, () => 'listen')
+      // 지우는 답을 기다리는 동안 새로 들으면 되돌린 결과를 보일 곳이 없다
+      .with({ status: 'added' }, ({ undo }) => (undo === 'sending' ? null : 'listen'))
+      .with({ status: 'opening' }, { status: 'listening', hasWords: false }, () => 'stop')
+      .with({ status: 'listening', hasWords: true }, () => 'finish')
+      .otherwise(() => null);
   },
 
   /** 마이크를 열려는 때마다 묻는다: 누를 때, 권한 답을 받은 뒤, 마이크를 열기 바로 전 */

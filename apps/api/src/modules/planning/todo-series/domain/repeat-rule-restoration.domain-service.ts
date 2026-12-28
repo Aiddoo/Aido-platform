@@ -1,9 +1,9 @@
 import {
   DAYS_OF_WEEK,
-  type DayOfWeek,
   type TodoRepeatFrequency,
   type TodoRepeatInterval,
 } from "@aido/api/vocabulary";
+import { isMatching, P } from "ts-pattern";
 
 import { RepeatRule, type RepeatEnd } from "./repeat-rule.vo.js";
 
@@ -27,9 +27,7 @@ function toRepeatEnd(stored: StoredRepeatRule): RepeatEnd {
   return { type: "NEVER" };
 }
 
-function isDayOfWeek(value: string): value is DayOfWeek {
-  return DAYS_OF_WEEK.some((weekday) => weekday === value);
-}
+const isDayOfWeek = isMatching(P.union(...DAYS_OF_WEEK));
 
 function toInterval(value: number): TodoRepeatInterval {
   return value === 2 ? 2 : 1;

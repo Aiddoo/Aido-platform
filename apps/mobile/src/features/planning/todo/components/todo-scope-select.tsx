@@ -34,7 +34,7 @@ export function TodoScopeSelect<TScope extends TodoEditScope>({
   const [selectedScope, setSelectedScope] = useState(scopes.at(0));
   const isDelete = action === 'delete';
   const dateLabel = formatYearAwareDateKeyLabel(date, todayKey, dateFormatContext);
-  const canSelect = (target: TodoEditScope) => scopes.some((scope) => scope === target);
+  const availableScopes: readonly TodoEditScope[] = scopes;
 
   return (
     <VStack gap={16} testID="todo-scope-select">
@@ -49,7 +49,7 @@ export function TodoScopeSelect<TScope extends TodoEditScope>({
         onValueChange={(value) => setSelectedScope(scopes.find((scope) => scope === value))}
         className="gap-3"
       >
-        {canSelect('THIS_ONLY') && (
+        {availableScopes.includes('THIS_ONLY') && (
           <ChoiceOption
             value="THIS_ONLY"
             title={t('scope.thisOnly')}
@@ -59,7 +59,7 @@ export function TodoScopeSelect<TScope extends TodoEditScope>({
             testID="todo-scope-this-only"
           />
         )}
-        {canSelect('THIS_AND_FOLLOWING') && (
+        {availableScopes.includes('THIS_AND_FOLLOWING') && (
           <ChoiceOption
             value="THIS_AND_FOLLOWING"
             title={t('scope.thisAndFollowing')}
@@ -69,7 +69,7 @@ export function TodoScopeSelect<TScope extends TodoEditScope>({
             testID="todo-scope-this-and-following"
           />
         )}
-        {canSelect('ALL') && (
+        {availableScopes.includes('ALL') && (
           <ChoiceOption
             value="ALL"
             tone="danger"

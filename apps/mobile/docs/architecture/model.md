@@ -119,19 +119,17 @@ export function toNotificationTarget(
   if (navigation == null) {
     return { kind: 'NOTIFICATIONS' };
   }
-  return (
-    match(navigation)
-      .returnType<NotificationTarget>()
-      .with({ kind: 'FRIEND_FEED' }, ({ friendId }) => ({ kind: 'FRIEND_FEED', friendId }))
-      .with({ kind: 'TODO' }, ({ todoId, todoOwnerId, todoDate }) => ({
-        kind: 'TODO',
-        todoId,
-        ownerId: todoOwnerId ?? null,
-        dateKey: todoDate == null ? null : dateKeySchema.parse(todoDate),
-      }))
-      // … 종류마다 .with 한 줄
-      .exhaustive()
-  );
+  return match(navigation)
+    .returnType<NotificationTarget>()
+    .with({ kind: 'FRIEND_FEED' }, ({ friendId }) => ({ kind: 'FRIEND_FEED', friendId }))
+    .with({ kind: 'TODO' }, ({ todoId, todoOwnerId, todoDate }) => ({
+      kind: 'TODO',
+      todoId,
+      ownerId: todoOwnerId ?? null,
+      dateKey: todoDate == null ? null : dateKeySchema.parse(todoDate),
+    }))
+    // … 종류마다 .with 한 줄
+    .exhaustive();
 }
 ```
 

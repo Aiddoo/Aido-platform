@@ -136,11 +136,11 @@ export const WEATHER_BRIEFING_RULES = {
 } as const;
 
 /** 눈으로 보는 강수 형태. 앱 브리핑과 날씨 푸시가 같은 기준으로 눈 소식을 고른다. */
-export const WEATHER_FROZEN_PRECIPITATION_TYPES = [
+export const WEATHER_FROZEN_PRECIPITATION_TYPES: readonly WeatherPrecipitationType[] = [
   "SNOW",
   "SLEET",
   "HAIL",
-] as const satisfies readonly WeatherPrecipitationType[];
+];
 
 /** 할 일과 겹친 비·눈 날씨의 종류. 아침 날씨 알림과 날씨 화면 머리글(`headline`)이 함께 쓴다. */
 export const WEATHER_WET_HAZARDS = ["rain", "storm", "snow"] as const;

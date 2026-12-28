@@ -78,26 +78,24 @@ export class DrizzleAdminUserDirectoryReader extends AdminUserDirectoryReaderPor
     const activeSince = (days: number) => now.subtract({ hours: days * 24 });
     const activeUsers = (narrowing: Partial<UserAudienceFilter>) =>
       userAudience({ activeOnly: true, lastLoginSince: null, refine: null, ...narrowing });
-    return (
-      match(filter)
-        .with(BROADCAST_TARGET_FILTER.ALL, () => activeUsers({}))
-        .with(BROADCAST_TARGET_FILTER.WITH_PUSH_TOKEN, () =>
-          activeUsers({ refine: (target) => hasPushTokenCondition(target.id) }),
-        )
-        .with(BROADCAST_TARGET_FILTER.ACTIVE_LAST_7_DAYS, () =>
-          activeUsers({ lastLoginSince: activeSince(7) }),
-        )
-        .with(BROADCAST_TARGET_FILTER.ACTIVE_LAST_30_DAYS, () =>
-          activeUsers({ lastLoginSince: activeSince(30) }),
-        )
-        // User projection이 보상 기간도 ACTIVE로 쓰므로 "구독자"에는 초대 보상으로 프리미엄인 사용자도 들어간다
-        .with(BROADCAST_TARGET_FILTER.SUBSCRIBERS, () =>
-          activeUsers({
-            refine: (target) => activeSubscriptionCondition(target, instantToDate(now)),
-          }),
-        )
-        .exhaustive()
-    );
+    return match(filter)
+      .with(BROADCAST_TARGET_FILTER.ALL, () => activeUsers({}))
+      .with(BROADCAST_TARGET_FILTER.WITH_PUSH_TOKEN, () =>
+        activeUsers({ refine: (target) => hasPushTokenCondition(target.id) }),
+      )
+      .with(BROADCAST_TARGET_FILTER.ACTIVE_LAST_7_DAYS, () =>
+        activeUsers({ lastLoginSince: activeSince(7) }),
+      )
+      .with(BROADCAST_TARGET_FILTER.ACTIVE_LAST_30_DAYS, () =>
+        activeUsers({ lastLoginSince: activeSince(30) }),
+      )
+      // User projection이 보상 기간도 ACTIVE로 쓰므로 "구독자"에는 초대 보상으로 프리미엄인 사용자도 들어간다
+      .with(BROADCAST_TARGET_FILTER.SUBSCRIBERS, () =>
+        activeUsers({
+          refine: (target) => activeSubscriptionCondition(target, instantToDate(now)),
+        }),
+      )
+      .exhaustive();
   }
 
   get #db() {

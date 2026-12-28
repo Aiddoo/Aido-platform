@@ -97,85 +97,83 @@ export function getNotificationDestination(
   target: NotificationTarget,
   { windowSizeClass, accountId, openedAt }: NotificationDestinationContext,
 ): NotificationDestination {
-  return (
-    match(target)
-      .returnType<NotificationDestination>()
-      .with({ kind: 'NONE' }, () => ({ kind: 'none' }))
-      .with({ kind: 'EXTERNAL_URL', opensIn: 'BROWSER' }, ({ url }) => ({
-        kind: 'browser',
-        url,
-      }))
-      .with({ kind: 'EXTERNAL_URL', opensIn: 'WEBVIEW' }, ({ url }) => ({
-        kind: 'webview',
-        url,
-      }))
-      .with({ kind: 'FEED' }, () => ({
-        kind: 'route',
-        href: { pathname: '/feed', params: { date: 'today' } },
-      }))
-      // 응원은 친구 피드로 연다. cheerId는 이동에 쓰지 않는다
-      .with({ kind: P.union('FRIEND_FEED', 'CHEER') }, ({ friendId }) => ({
-        kind: 'route',
-        href: { pathname: '/feed', params: { friendId, date: 'today' } },
-      }))
-      .with({ kind: 'FRIENDS' }, () => ({ kind: 'route', href: '/friends' }))
-      .with({ kind: 'FRIEND_REQUESTS' }, () => ({
-        kind: 'route',
-        href: { pathname: '/friends', params: { view: 'receiver' } },
-      }))
-      .with({ kind: 'TODO' }, ({ todoId, ownerId, dateKey }) => ({
-        kind: 'route',
-        href: toTodoDetailRoute(windowSizeClass, {
-          todoId,
-          ...toTodoFeed({ ownerId, dateKey }, accountId),
-        }),
-      }))
-      // 댓글 알림은 할 일 상세 한 화면을 그 댓글 위치(`?comment=`)로 연다. 펼친 화면은 피드 pane이다
-      .with({ kind: 'TODO_COMMENT' }, ({ todoId, commentId, ownerId, dateKey }) => ({
-        kind: 'route',
-        href: toTodoDetailRoute(windowSizeClass, {
-          todoId,
-          comment: commentId,
-          ...toTodoFeed({ ownerId, dateKey }, accountId),
-        }),
-      }))
-      .with({ kind: 'NUDGE' }, ({ nudgeId }) => ({
-        kind: 'route',
-        href: { pathname: '/nudges/[nudgeId]', params: { nudgeId } },
-      }))
-      .with({ kind: 'WEATHER' }, () => ({
-        kind: 'route',
-        href: toWeatherHref({ entry: 'notification', openedAt }),
-      }))
-      .with({ kind: 'WEATHER_RESCHEDULE' }, ({ todoIds, reason }) => ({
-        kind: 'route',
-        href: toWeatherRescheduleHref({ todoIds, reason }),
-      }))
-      .with({ kind: 'ACHIEVEMENTS' }, () => ({ kind: 'route', href: '/achievements' }))
-      .with({ kind: 'REPORTS' }, () => ({ kind: 'route', href: '/reports' }))
-      .with({ kind: 'SUGGESTIONS' }, () => ({ kind: 'route', href: '/suggestions' }))
-      .with({ kind: 'INVITE' }, () => ({
-        kind: 'route',
-        href: { pathname: '/friends/invite' },
-      }))
-      .with({ kind: 'SUBSCRIPTION' }, () => ({
-        kind: 'route',
-        href: { pathname: '/settings/subscription' },
-      }))
-      .with({ kind: 'NOTIFICATIONS' }, () => NOTIFICATION_INBOX_DESTINATION)
-      .with({ kind: 'NOTIFICATION_SETTINGS' }, () => ({
-        kind: 'route',
-        href: '/settings/notifications',
-      }))
-      .with({ kind: 'VOICE_NOTE' }, ({ noteId }) => ({
-        kind: 'route',
-        href: {
-          pathname: '/voice-notes/[draftId]',
-          params: { draftId: noteId, isDigestReady: 'true' },
-        },
-      }))
-      .exhaustive()
-  );
+  return match(target)
+    .returnType<NotificationDestination>()
+    .with({ kind: 'NONE' }, () => ({ kind: 'none' }))
+    .with({ kind: 'EXTERNAL_URL', opensIn: 'BROWSER' }, ({ url }) => ({
+      kind: 'browser',
+      url,
+    }))
+    .with({ kind: 'EXTERNAL_URL', opensIn: 'WEBVIEW' }, ({ url }) => ({
+      kind: 'webview',
+      url,
+    }))
+    .with({ kind: 'FEED' }, () => ({
+      kind: 'route',
+      href: { pathname: '/feed', params: { date: 'today' } },
+    }))
+    // 응원은 친구 피드로 연다. cheerId는 이동에 쓰지 않는다
+    .with({ kind: P.union('FRIEND_FEED', 'CHEER') }, ({ friendId }) => ({
+      kind: 'route',
+      href: { pathname: '/feed', params: { friendId, date: 'today' } },
+    }))
+    .with({ kind: 'FRIENDS' }, () => ({ kind: 'route', href: '/friends' }))
+    .with({ kind: 'FRIEND_REQUESTS' }, () => ({
+      kind: 'route',
+      href: { pathname: '/friends', params: { view: 'receiver' } },
+    }))
+    .with({ kind: 'TODO' }, ({ todoId, ownerId, dateKey }) => ({
+      kind: 'route',
+      href: toTodoDetailRoute(windowSizeClass, {
+        todoId,
+        ...toTodoFeed({ ownerId, dateKey }, accountId),
+      }),
+    }))
+    // 댓글 알림은 할 일 상세 한 화면을 그 댓글 위치(`?comment=`)로 연다. 펼친 화면은 피드 pane이다
+    .with({ kind: 'TODO_COMMENT' }, ({ todoId, commentId, ownerId, dateKey }) => ({
+      kind: 'route',
+      href: toTodoDetailRoute(windowSizeClass, {
+        todoId,
+        comment: commentId,
+        ...toTodoFeed({ ownerId, dateKey }, accountId),
+      }),
+    }))
+    .with({ kind: 'NUDGE' }, ({ nudgeId }) => ({
+      kind: 'route',
+      href: { pathname: '/nudges/[nudgeId]', params: { nudgeId } },
+    }))
+    .with({ kind: 'WEATHER' }, () => ({
+      kind: 'route',
+      href: toWeatherHref({ entry: 'notification', openedAt }),
+    }))
+    .with({ kind: 'WEATHER_RESCHEDULE' }, ({ todoIds, reason }) => ({
+      kind: 'route',
+      href: toWeatherRescheduleHref({ todoIds, reason }),
+    }))
+    .with({ kind: 'ACHIEVEMENTS' }, () => ({ kind: 'route', href: '/achievements' }))
+    .with({ kind: 'REPORTS' }, () => ({ kind: 'route', href: '/reports' }))
+    .with({ kind: 'SUGGESTIONS' }, () => ({ kind: 'route', href: '/suggestions' }))
+    .with({ kind: 'INVITE' }, () => ({
+      kind: 'route',
+      href: { pathname: '/friends/invite' },
+    }))
+    .with({ kind: 'SUBSCRIPTION' }, () => ({
+      kind: 'route',
+      href: { pathname: '/settings/subscription' },
+    }))
+    .with({ kind: 'NOTIFICATIONS' }, () => NOTIFICATION_INBOX_DESTINATION)
+    .with({ kind: 'NOTIFICATION_SETTINGS' }, () => ({
+      kind: 'route',
+      href: '/settings/notifications',
+    }))
+    .with({ kind: 'VOICE_NOTE' }, ({ noteId }) => ({
+      kind: 'route',
+      href: {
+        pathname: '/voice-notes/[draftId]',
+        params: { draftId: noteId, isDigestReady: 'true' },
+      },
+    }))
+    .exhaustive();
 }
 
 /** 펼친 화면 목록 pane의 피드. 남의 할 일이면 그 친구 피드, 내 할 일이거나 나를 모르면 내 피드다. */

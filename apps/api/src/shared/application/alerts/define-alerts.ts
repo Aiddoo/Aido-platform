@@ -1,4 +1,5 @@
 import { mapValues } from "es-toolkit";
+import { isMatching, P } from "ts-pattern";
 
 const ALERT_SEVERITIES = ["warning", "error"] as const;
 
@@ -38,19 +39,10 @@ export function defineAlerts<
 }
 
 /** 카탈로그 검사가 `*.alerts.ts`의 export에서 정의만 고른다. */
-export function isAlertDefinition(value: unknown): value is AlertDefinition {
-  return (
-    typeof value === "object" &&
-    value != null &&
-    "key" in value &&
-    typeof value.key === "string" &&
-    "context" in value &&
-    typeof value.context === "string" &&
-    "severity" in value &&
-    ALERT_SEVERITIES.some((severity) => severity === value.severity) &&
-    "summary" in value &&
-    typeof value.summary === "string" &&
-    "runbook" in value &&
-    typeof value.runbook === "string"
-  );
-}
+export const isAlertDefinition: (value: unknown) => value is AlertDefinition = isMatching({
+  key: P.string,
+  context: P.string,
+  severity: P.union(...ALERT_SEVERITIES),
+  summary: P.string,
+  runbook: P.string,
+});

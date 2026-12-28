@@ -3,7 +3,6 @@ import {
   PLAN_CATALOG,
   USER_ROLE,
   type AccessTier,
-  type GrantableFeature,
   type Plan,
   type PlanFeature,
   type PlanFlagFeatureKey,
@@ -15,7 +14,7 @@ import {
   type UserRole,
 } from "@aido/api/vocabulary";
 import { mapValues } from "es-toolkit";
-import { match } from "ts-pattern";
+import { isMatching, match, P } from "ts-pattern";
 
 import { type FeatureGrants, NO_FEATURE_GRANTS } from "./access.constants.js";
 import { hasPaidAccess, type PaidAccessState } from "./paid-access.domain-service.js";
@@ -122,9 +121,7 @@ function isHorizonFeature(feature: PlanFeature): feature is PlanHorizonFeatureKe
   return PLAN_CATALOG[feature].kind === "horizon";
 }
 
-function isGrantableFeature(feature: PlanFeature): feature is GrantableFeature {
-  return GRANTABLE_FEATURE_KEYS.some((grantable) => grantable === feature);
-}
+const isGrantableFeature = isMatching(P.union(...GRANTABLE_FEATURE_KEYS));
 
 /** 받은 자리 합계. 0 이하(잘못 저장된 값)는 더하지 않는다. */
 function grantedQuantity(grants: FeatureGrants, feature: PlanFeature): number {

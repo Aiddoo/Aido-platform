@@ -42,10 +42,11 @@ export class FailTodoImportUseCase {
     const isFailed = await unitOfWork.run(async () => {
       await mutationLock.acquire([TodoImportLockKeys.userImports(owner.userId)]);
       const todoImport = await todoImportRepository.findById(importId);
-      const isWorking = TODO_IMPORT_WORKING_STATUSES.some(
-        (status) => status === todoImport?.status,
-      );
-      if (todoImport == null || !isWorking || !todoImport.fail(command.reason, clock.now())) {
+      if (
+        todoImport == null ||
+        !TODO_IMPORT_WORKING_STATUSES.includes(todoImport.status) ||
+        !todoImport.fail(command.reason, clock.now())
+      ) {
         return false;
       }
       await todoImportRepository.save(todoImport);
