@@ -9,6 +9,7 @@ import { NetworkError } from '@src/shared/errors';
 import {
   createAnalyticsStub,
   createHttpClientStub,
+  createPendingResponse,
   createMemoryObservableSyncStorage,
   createMemorySyncStorage,
   createSystemShareGatewayStub,
@@ -81,6 +82,37 @@ describe('MemoExportRow', () => {
       expect(getTrackedEvents(analytics, 'memo_export_opened')).toEqual([{ memo_count: 1 }]),
     );
     expect(systemShare.shareTextFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('서로 다른 진입점에서 동시에 내보내도 한 번만 조회하고 공유창 하나만 연다', async () => {
+    // Given
+    const httpClient = createServer(MEMOS);
+    const systemShare = createSystemShareGatewayStub();
+    const availability = createPendingResponse(true);
+    systemShare.isFileShareAvailable.mockReturnValue(availability.response);
+    await render(
+      <>
+        <MemoExportRow />
+        <MemoExportNotice />
+      </>,
+      {
+        httpClient,
+        systemShare,
+        queryClient: createSignedInQueryClient(),
+      },
+    );
+    const actions = await screen.findAllByText('메모 내보내기');
+
+    // When
+    await act(async () => {
+      await Promise.all(actions.map((action) => fireEvent.press(action)));
+      availability.settle();
+    });
+
+    // Then
+    await waitFor(() => expect(systemShare.shareTextFile).toHaveBeenCalledTimes(1));
+    expect(actions).toHaveLength(2);
+    expect(countMemoRequests(httpClient)).toBe(1);
   });
 
   it('연결이 끊겨 받지 못하면 이유를 알리고, 다시 누르면 공유 창이 열린다', async () => {

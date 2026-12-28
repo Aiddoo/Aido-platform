@@ -77,8 +77,12 @@ export const expoLocalFileSystem: LocalFileSystem = {
     }
   },
 
-  writeCacheTextFile: async (name, text) => {
-    const file = new File(Paths.cache, name);
+  writeCacheTextFile: async (directory, name, text) => {
+    const target = new Directory(Paths.cache, ...directory);
+    if (directory.length > 0) {
+      target.create({ intermediates: true, idempotent: true });
+    }
+    const file = new File(target, name);
     await file.write(text);
     return file.uri;
   },
@@ -87,6 +91,13 @@ export const expoLocalFileSystem: LocalFileSystem = {
     const file = new File(Paths.cache, name);
     if (file.exists) {
       file.delete();
+    }
+  },
+
+  removeCacheDirectory: (directory) => {
+    const target = new Directory(Paths.cache, ...directory);
+    if (target.exists) {
+      target.delete();
     }
   },
 

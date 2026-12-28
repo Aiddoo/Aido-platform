@@ -20,8 +20,9 @@ export interface LocalFileSystem {
   removeFileAt(uri: string): void;
   removeDirectory(directory: readonly string[]): void;
   /** 다른 앱에 건넬 글 파일. 시스템이 지울 수 있는 캐시 폴더에 쓰고, 같은 이름이 있으면 덮어쓴다 */
-  writeCacheTextFile(name: string, text: string): Promise<string>;
+  writeCacheTextFile(directory: readonly string[], name: string, text: string): Promise<string>;
   removeCacheFile(name: string): void;
+  removeCacheDirectory(directory: readonly [string, ...string[]]): void;
   /** 기기에 남은 저장 공간(바이트). 알 수 없으면 null이다 */
   getAvailableBytes(): number | null;
 }
