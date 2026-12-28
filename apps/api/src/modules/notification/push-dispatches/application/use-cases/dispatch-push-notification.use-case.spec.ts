@@ -660,7 +660,7 @@ describe("푸시 단건 발송·배치 준비·배치 전송 — 토큰 선택�
     ]);
   });
 
-  it("배치 invalid token은 기존 계약대로 배치 수신자 전체 token cache를 무효화한다", async () => {
+  it("발송 배치에서 토큰을 비활성화한 사용자의 캐시만 지운다", async () => {
     // Given
     const { service, pushTokenRepository, pushProvider, pushTokenCache } = createDispatchUseCase({
       activeTokens: [
@@ -705,7 +705,7 @@ describe("푸시 단건 발송·배치 준비·배치 전송 — 토큰 선택�
     expect(await activeTokensOf(pushTokenRepository, ["user-1", "user-2"])).toEqual([
       "valid-token",
     ]);
-    expect(pushTokenCache.invalidatedPushTokenUserIds).toEqual(["user-1", "user-2"]);
+    expect(pushTokenCache.invalidatedPushTokenUserIds).toEqual(["user-1"]);
   });
 
   it("배치 provider transport 오류는 token 상태를 변경하지 않고 같은 오류를 재전파한다", async () => {

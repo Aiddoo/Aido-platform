@@ -262,7 +262,7 @@ describe("receipt 정합성 (실제 PostgreSQL)", () => {
     );
 
     // Then
-    expect(result.count).toBe(0);
+    expect(result.userIds).toEqual([]);
     expect(
       await f.tokens.listPushTokensByUser({
         userId: UserId.reconstitute(f.user.id),

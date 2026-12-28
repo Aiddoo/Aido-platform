@@ -171,14 +171,14 @@ export class InMemoryPushTokenRepository extends PushTokenRepositoryPort {
   }
 
   async deactivateInvalidTokens(
-    tokens: string[],
+    tokens: readonly string[],
     deactivatedAt: Temporal.Instant,
-  ): Promise<{ count: number }> {
+  ): Promise<{ readonly userIds: readonly UserId[] }> {
     const targets = [...this.#tokens.values()].filter((row) => tokens.includes(row.token));
     for (const row of targets) {
       this.#tokens.set(row.id, { ...row, isActive: false, updatedAt: deactivatedAt });
     }
-    return { count: targets.length };
+    return { userIds: targets.map((row) => UserId.reconstitute(row.userId)) };
   }
 
   async deactivateUnreportedSince(command: {

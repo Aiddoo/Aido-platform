@@ -4,6 +4,7 @@ import type { ApplicationLoggerPort } from "#api/shared/application/ports/applic
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
+import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type {
   PushTokenCachePort,
@@ -22,10 +23,7 @@ import {
 import type { PushTicketId } from "../../domain/push-ticket-id.vo.js";
 import type { PushChannelRegistryPort } from "../ports/push-channel-registry.port.js";
 import type { PushChannelPort } from "../ports/push-channel.port.js";
-import type {
-  InvalidPushToken,
-  PushReceiptRepositoryPort,
-} from "../ports/push-receipt.repository.port.js";
+import type { PushReceiptRepositoryPort } from "../ports/push-receipt.repository.port.js";
 import { PushDispatchAlerts } from "../push-dispatches.alerts.js";
 import { PushDispatchLogEvent } from "../push-dispatches.log-events.js";
 
@@ -136,24 +134,29 @@ export class ReconcilePushReceiptsUseCase {
   }> {
     const receipts = await channel.readReceipts(ticketIds);
     // 비활성화 실패 시 terminal receipt도 롤백되어 다음 실행에서 다시 처리할 수 있다.
-    const invalidTokens = await this.#dependencies.unitOfWork.run(async () => {
+    const { invalidCount, userIds } = await this.#dependencies.unitOfWork.run(async () => {
       const invalid = await this.#dependencies.pushReceiptRepository.recordPushReceipts({
         requestedTicketIds: ticketIds,
         results: receipts,
         checkedAt: this.#dependencies.clock.now(),
       });
-      if (invalid.length > 0) {
-        await this.#dependencies.pushTokenRepository.deactivateInvalidTokens(
-          invalid.map(({ token }) => token),
-          this.#dependencies.clock.now(),
-        );
+      if (invalid.length === 0) {
+        return { invalidCount: 0, userIds: [] };
       }
-      return invalid;
+      const deactivated = await this.#dependencies.pushTokenRepository.deactivateInvalidTokens(
+        invalid.map(({ token }) => token),
+        this.#dependencies.clock.now(),
+      );
+      // 영수증 조회와 비활성화 사이에 기기 소유자가 바뀌면 양쪽 캐시를 비운다.
+      return {
+        invalidCount: invalid.length,
+        userIds: [...invalid.map(({ userId }) => userId), ...deactivated.userIds],
+      };
     });
-    await this.#settleTokenCache(invalidTokens);
+    await this.#settleTokenCache(userIds);
     return {
       received: receipts.length,
-      invalidCount: invalidTokens.length,
+      invalidCount,
       providerFailures: receipts.flatMap((receipt) =>
         receipt.status === "failed" && !revokesPushToken(receipt.failure.kind)
           ? [receipt.failure.kind]
@@ -162,22 +165,16 @@ export class ReconcilePushReceiptsUseCase {
     };
   }
 
-  async #settleTokenCache(invalidTokens: readonly InvalidPushToken[]): Promise<void> {
-    if (invalidTokens.length === 0) {
+  async #settleTokenCache(userIds: readonly UserId[]): Promise<void> {
+    if (userIds.length === 0) {
       return;
     }
-    const userIds = uniqBy(
-      invalidTokens.map(({ userId }) => userId),
-      (userId) => userId.value,
-    );
-    const settled = await Promise.allSettled(
-      userIds.map((userId) => this.#dependencies.cache.invalidatePushTokens(userId)),
-    );
-    const failedCount = settled.filter((result) => result.status === "rejected").length;
-    if (failedCount > 0) {
+    try {
+      await this.#dependencies.cache.invalidatePushTokens(userIds);
+    } catch {
       this.#dependencies.logger.warn({
         event: PushDispatchLogEvent.RECONCILE_PUSH_RECEIPTS_CACHE_SETTLE_FAILED,
-        count: failedCount,
+        affectedUserCount: uniqBy(userIds, (userId) => userId.value).length,
         errorType: "cache-invalidation",
       });
     }

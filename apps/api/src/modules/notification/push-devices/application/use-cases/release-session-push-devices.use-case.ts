@@ -48,7 +48,7 @@ export class ReleaseSessionPushDevicesUseCase {
         tokenCount: tokens.userIds.length,
       };
     });
-    await Promise.all(userIds.map((userId) => cache.invalidatePushTokens(userId)));
+    await cache.invalidatePushTokens(userIds);
     logger.log({
       event: PushDeviceLogEvent.RELEASE_SESSION_PUSH_DEVICES_RELEASED,
       sessionCount: sessionIds.length,

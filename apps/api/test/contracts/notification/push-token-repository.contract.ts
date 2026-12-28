@@ -153,7 +153,7 @@ export function describePushTokenRepositoryContract(
       const tokens = await repository.listPushTokensByUser({
         userId: UserId.reconstitute(USER_ID),
       });
-      expect(result.count).toBe(1);
+      expect(result.userIds).toEqual([UserId.reconstitute(USER_ID)]);
       expect(
         tokens.map((row) => ({
           token: row.token,

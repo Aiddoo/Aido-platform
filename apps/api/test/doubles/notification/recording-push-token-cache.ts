@@ -8,10 +8,10 @@ export class RecordingPushTokenCache extends PushTokenCachePort implements UserP
   readonly invalidatedPreferenceUserIds: string[] = [];
   readonly failPushTokenInvalidationFor = new Set<string>();
 
-  async invalidatePushTokens(user: UserId): Promise<void> {
-    const userId = user.value;
-    this.invalidatedPushTokenUserIds.push(userId);
-    if (this.failPushTokenInvalidationFor.has(userId)) {
+  async invalidatePushTokens(userIds: readonly UserId[]): Promise<void> {
+    const ids = [...new Set(userIds.map((userId) => userId.value))];
+    this.invalidatedPushTokenUserIds.push(...ids);
+    if (ids.some((id) => this.failPushTokenInvalidationFor.has(id))) {
       throw new Error("synthetic cache failure");
     }
   }

@@ -2,7 +2,6 @@ import { groupBy } from "es-toolkit";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
-import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type {
   PushTokenCachePort,
@@ -41,15 +40,11 @@ export class SendPushBatchUseCase {
     const results = await this.#dependencies.sendMessages.execute(prepared.messages);
     const revokedTokens = tokensToRevoke(results);
     if (revokedTokens.length > 0) {
-      await this.#dependencies.pushTokenRepository.deactivateInvalidTokens(
+      const { userIds } = await this.#dependencies.pushTokenRepository.deactivateInvalidTokens(
         revokedTokens,
         this.#dependencies.clock.now(),
       );
-      await Promise.all(
-        prepared.recipientUserIds.map((userId) =>
-          this.#dependencies.pushTokenCache.invalidatePushTokens(UserId.reconstitute(userId)),
-        ),
-      );
+      await this.#dependencies.pushTokenCache.invalidatePushTokens(userIds);
       this.#dependencies.logger.warn({
         event: PushDispatchLogEvent.PUSH_NOTIFICATION_DELIVERY_BATCH_INVALID_TOKENS_DEACTIVATED,
         count: revokedTokens.length,

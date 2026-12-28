@@ -47,7 +47,7 @@ export class UnregisterPushDeviceByTokenUseCase {
       }
       return released;
     });
-    await Promise.all(userIds.map((userId) => cache.invalidatePushTokens(userId)));
+    await cache.invalidatePushTokens(userIds);
     logger.log({
       event: PushDeviceLogEvent.PUSH_DEVICE_UNREGISTERED_BY_TOKEN,
       userIds: userIds.map((userId) => userId.value),

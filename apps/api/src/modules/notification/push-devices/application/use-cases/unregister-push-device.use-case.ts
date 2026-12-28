@@ -40,7 +40,7 @@ export class UnregisterPushDeviceUseCase {
         await pushDeviceRepository.deleteAllPushDevicesByUser(owner);
         return pushTokenRepository.deleteAllPushTokensByUser(owner);
       });
-      await cache.invalidatePushTokens(owner);
+      await cache.invalidatePushTokens([owner]);
       logger.log({
         event: PushDeviceLogEvent.UNREGISTER_PUSH_DEVICE_ALL_UNREGISTERED,
         userId,
@@ -54,7 +54,7 @@ export class UnregisterPushDeviceUseCase {
       await pushDeviceRepository.deletePushDevice(owner, device);
       return pushTokenRepository.deletePushTokensByDevice(owner, device);
     });
-    await cache.invalidatePushTokens(owner);
+    await cache.invalidatePushTokens([owner]);
     logger.log({
       event: PushDeviceLogEvent.UNREGISTER_PUSH_DEVICE_UNREGISTERED,
       userId,

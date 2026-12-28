@@ -144,7 +144,7 @@ describe("CachedActivePushTokenReaderAdapter - 활성 푸시 토큰 cache-aside"
     const findTokens = pushTokenRepository.listPushTokensByUser.bind(pushTokenRepository);
     vi.spyOn(pushTokenRepository, "listPushTokensByUser").mockImplementationOnce(async (query) => {
       const stale = await findTokens(query);
-      await invalidator.invalidatePushTokens(UserId.reconstitute(userId));
+      await invalidator.invalidatePushTokens([UserId.reconstitute(userId)]);
       return stale;
     });
 
