@@ -1,4 +1,5 @@
 import { voiceNoteDigestResponseSchema } from '@aido/api/contracts/voice/v1';
+import type { SpeechCapabilities } from '@src/core/ports/speech-recognizer';
 import { createTodoDto } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import { toInstant } from '@src/shared/date/instant';
 import { createDateKey } from '@src/testing/date-key';
@@ -13,6 +14,19 @@ import {
 import { voiceCaptureStateSchema, type VoiceCaptureState } from '../domains/voice-capture.model';
 import { type TodoPlan, voicePlanIdSchema } from '../domains/voice-plan.model';
 import { createVoiceTranscript, voiceTranscriptSchema } from '../domains/voice-transcript.model';
+
+export function createSpeechCapabilities(
+  overrides: Partial<SpeechCapabilities> = {},
+): SpeechCapabilities {
+  return {
+    isAvailable: true,
+    canRecognizeOnDevice: true,
+    canDownloadOnDeviceModel: false,
+    canSaveRecording: true,
+    canContinue: true,
+    ...overrides,
+  };
+}
 
 export const createTranscript = defineFixture(voiceTranscriptSchema, {
   sentences: [],

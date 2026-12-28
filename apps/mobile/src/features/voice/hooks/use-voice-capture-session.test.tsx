@@ -15,6 +15,7 @@ import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { Activity } from 'react';
 import { Pressable } from 'react-native';
 
+import { createSpeechCapabilities } from '../__tests__/voice.fixtures';
 import { VOICE_LOG_EVENT } from '../constants/voice-log-events';
 import { VOICE_PREPARING_TIMEOUT_MS } from '../constants/voice.constants';
 import { useVoiceCaptureSession } from './use-voice-capture-session';
@@ -862,10 +863,10 @@ describe('useVoiceCaptureSession', () => {
       expect(screen.getByTestId('status')).toHaveTextContent('listening');
     });
 
-    it('권한을 묻는 사이 이미 뒤로 갔으면 시작 신호가 와도 듣지 않고 바로 놓는다', async () => {
+    it('권한을 묻는 사이 이미 뒤로 갔으면 마이크를 열지 않고 돌아와 직접 이어 듣는다', async () => {
       // Given
       const user = userEvent.setup();
-      const { speechRecognizer, appLifecycle } = await renderSession();
+      const { speechRecognizer, appLifecycle } = await renderSession({ mode: 'note' });
       await act(async () => appLifecycle.emit('background'));
       await user.press(screen.getByRole('button', { name: 'begin' }));
 
@@ -874,7 +875,44 @@ describe('useVoiceCaptureSession', () => {
 
       // Then
       expect(screen.getByTestId('status')).toHaveTextContent('paused');
+      expect(speechRecognizer.start).not.toHaveBeenCalled();
+      expect(speechRecognizer.abort).not.toHaveBeenCalled();
+
+      // When
+      await user.press(screen.getByRole('button', { name: 'resume' }));
+      await act(async () => appLifecycle.emit('active'));
+
+      // Then
+      expect(speechRecognizer.start).not.toHaveBeenCalled();
+      expect(screen.getByTestId('status')).toHaveTextContent('paused');
+
+      // When
+      await user.press(screen.getByRole('button', { name: 'resume' }));
+      await act(async () => speechRecognizer.emit({ type: 'start' }));
+
+      // Then
+      expect(speechRecognizer.start).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('status')).toHaveTextContent('listening');
+    });
+
+    it('로그아웃 뒤 이전 화면에 남은 이어 듣기와 시작 요청은 마이크를 열지 않는다', async () => {
+      // Given
+      const user = userEvent.setup();
+      const { speechRecognizer, di } = await renderSession({ mode: 'note' });
+      await user.press(screen.getByRole('button', { name: 'begin' }));
+      await act(async () => speechRecognizer.emit({ type: 'start' }));
+
+      // When
+      await act(async () => di.signOutEpoch.advance());
+      await act(async () => speechRecognizer.emit({ type: 'end' }));
+      await user.press(screen.getByRole('button', { name: 'resume' }));
+      await user.press(screen.getByRole('button', { name: 'cancel' }));
+      await user.press(screen.getByRole('button', { name: 'begin' }));
+
+      // Then
       expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);
+      expect(speechRecognizer.start).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('status')).toHaveTextContent('idle');
     });
 
     it('끝내는 중에 뒤로 가면 답을 기다리지 않고 놓고 지금까지 들은 글자를 한 번만 넘긴다', async () => {
@@ -1009,13 +1047,34 @@ describe('useVoiceCaptureSession', () => {
   });
 
   describe('기능 확인을 기다리는 사이 화면이 내려가면', () => {
-    const FULL = {
-      isAvailable: true,
-      canRecognizeOnDevice: true,
-      canDownloadOnDeviceModel: false,
-      canSaveRecording: true,
-      canContinue: true,
-    };
+    const FULL = createSpeechCapabilities();
+
+    it('같은 화면이 다시 붙어도 앞 준비가 마이크를 열지 않고 직접 재개할 수 있다', async () => {
+      // Given
+      const speechRecognizer = createSpeechRecognizerStub();
+      const capabilities = Promise.withResolvers<typeof FULL>();
+      speechRecognizer.getCapabilities.mockReturnValueOnce(capabilities.promise);
+      const probe = <SessionProbe mode="note" onCaptured={jest.fn()} />;
+      const { rerender } = await renderScreen(<Activity mode="visible">{probe}</Activity>, {
+        di: createTestDi({ ports: { speechRecognizer, logger } }),
+      });
+      await userEvent.press(screen.getByRole('button', { name: 'begin-without-waiting' }));
+      await rerender(<Activity mode="hidden">{probe}</Activity>);
+      await rerender(<Activity mode="visible">{probe}</Activity>);
+
+      // When
+      await act(async () => capabilities.resolve(FULL));
+
+      // Then
+      expect(speechRecognizer.start).not.toHaveBeenCalled();
+      expect(screen.getByTestId('status')).toHaveTextContent('paused');
+
+      // When
+      await userEvent.press(screen.getByRole('button', { name: 'resume' }));
+
+      // Then
+      await waitFor(() => expect(speechRecognizer.start).toHaveBeenCalledTimes(1));
+    });
 
     const beginThenUnmount = async () => {
       const session = await renderSession();
@@ -1686,13 +1745,7 @@ describe('useVoiceCaptureSession', () => {
   });
 
   describe('기능 확인이 늦거나 실패할 때', () => {
-    const FULL = {
-      isAvailable: true,
-      canRecognizeOnDevice: true,
-      canDownloadOnDeviceModel: false,
-      canSaveRecording: true,
-      canContinue: true,
-    };
+    const FULL = createSpeechCapabilities();
 
     setupFakeTimersPerTest();
 
@@ -1779,6 +1832,54 @@ describe('useVoiceCaptureSession', () => {
         expect.objectContaining({ hintWords: expect.not.arrayContaining(['기획팀']) }),
       );
     });
+
+    it.each(['새로 시작', '앱 전환 뒤 수동 재개', '다른 화면에서 돌아와 수동 재개'])(
+      '%s 뒤 도착한 앞 구간의 언어 확인으로 새 구간을 멈추지 않는다',
+      async (action) => {
+        // Given
+        const { speechRecognizer, appLifecycle } = await renderSession({ mode: 'note' });
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const press = (name: string) => user.press(screen.getByRole('button', { name }));
+        await press('begin');
+        await flushPromises();
+        await act(async () => speechRecognizer.emit({ type: 'start' }));
+        const localeCheck = Promise.withResolvers<typeof FULL>();
+        speechRecognizer.getCapabilities.mockReturnValueOnce(localeCheck.promise);
+        await press('change-locale-without-waiting');
+        if (action === '새로 시작') {
+          await press('cancel');
+          await press('begin');
+        } else if (action === '앱 전환 뒤 수동 재개') {
+          await act(async () => appLifecycle.emit('background'));
+          await act(async () => appLifecycle.emit('active'));
+          await press('resume');
+        } else {
+          await press('interrupt');
+          await act(async () => speechRecognizer.emit({ type: 'end' }));
+          await press('resume');
+        }
+        await flushPromises();
+        await act(async () => speechRecognizer.emit({ type: 'start' }));
+        speechRecognizer.stop.mockClear();
+
+        // When
+        await act(async () => localeCheck.resolve(FULL));
+        await flushPromises();
+
+        // Then
+        expect(speechRecognizer.stop).not.toHaveBeenCalled();
+        expect(screen.getByTestId('status')).toHaveTextContent('listening');
+
+        // When
+        await act(async () => speechRecognizer.emit({ type: 'end' }));
+
+        // Then
+        expect(speechRecognizer.start).toHaveBeenCalledTimes(3);
+        expect(speechRecognizer.start).toHaveBeenLastCalledWith(
+          expect.objectContaining({ locale: 'ko-KR' }),
+        );
+      },
+    );
 
     it('언어 확인을 기다리는 사이 새로 시작한 듣기가 실패해도 앞 듣기의 옵션을 되살리지 않는다', async () => {
       // Given
