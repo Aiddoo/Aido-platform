@@ -299,7 +299,6 @@ function useFriendDayCompletion(
   return { completion: completions?.[date] ?? null, isLoaded: completions != null };
 }
 
-/** 굴러가거나, 겹쳐 바뀌거나, 바로 바뀐다 */
 const CHANGING = {
   full: {
     entering: FadeInDown.duration(ANIMATION.durationMs.slow).reduceMotion(ReduceMotion.System),
@@ -318,7 +317,6 @@ interface AnimatedCountProps {
   style: Pick<TextStyle, 'fontSize' | 'lineHeight'>;
 }
 
-/** 주황 머리 위의 큰 수. 처음에는 그대로 보이고 바뀔 때만 움직인다 */
 function AnimatedCount({ value, style }: AnimatedCountProps) {
   const effectLevel = useEffectLevel();
 

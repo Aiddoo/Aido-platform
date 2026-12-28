@@ -203,7 +203,6 @@ const LIST_STYLE = { overflow: 'visible' } as const;
 
 interface SubTodosProps {
   todo: Todo;
-  /** 보고 있는 날짜 */
   date: DateKey;
 }
 
@@ -278,12 +277,10 @@ interface SubTodoRowProps {
   isLast: boolean;
   /** 아래에 줄이 더 있어 실이 이어 내려가는지. 추가 줄도 센다 */
   hasMore: boolean;
-  /** 더 아래에 끝낸 하위 할 일이 있어 지나가는 실도 물드는지 */
   hasDoneBelow: boolean;
   onMove: (subTodoId: number, offset: MoveOffset) => MovedPosition | null;
 }
 
-/** 부모의 실에 매달린 하위 할 일. 줄 어디를 눌러도 체크되고, 길게 누르면 순서를 옮긴다 */
 function SubTodoRow({
   todo,
   subTodo,

@@ -234,11 +234,9 @@ interface CategoryMappingListProps {
   onItemChange: (collectionKey: string, target: TodoImportTarget) => void;
 }
 
-// 캘린더가 이보다 많으면 출처 계정마다 나눠 묶는다
 const GROUP_THRESHOLD_COUNT = 8;
 const MAPPING_ARROW_SIZE = 16;
 
-// 캘린더마다 넣을 곳. 캘린더가 많으면 출처 계정마다 묶어 줄마다 적던 계정을 묶음 이름으로 알린다
 function CategoryMappingList({ value, errorMessages, onItemChange }: CategoryMappingListProps) {
   const { t } = useTranslation('todoImport');
   const { placements, categoriesById, defaultTarget } = useSuspenseTodoImportPlacements({
@@ -422,7 +420,6 @@ interface CategoryMappingLoadingProps {
   rowCount: number;
 }
 
-/** 고른 캘린더 수만큼 받은 뒤와 같은 높이의 줄을 그린다 */
 function CategoryMappingListLoading({ rowCount }: CategoryMappingLoadingProps) {
   return (
     <SettingsListGroup>

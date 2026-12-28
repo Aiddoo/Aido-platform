@@ -236,7 +236,6 @@ function WeeklyAchievementListEmpty() {
 }
 WeeklyAchievementList.Empty = WeeklyAchievementListEmpty;
 
-/** 지난 주 배지 하나의 뜻과 그 주의 숫자. 목록을 떠나지 않고 `useOpenSheet`로 띄운다 */
 function WeeklyAchievementListBadgeMeaning({ achievement }: { achievement: WeeklyAchievement }) {
   const { t } = useTranslation('achievement');
   const dateFormatContext = useDateFormatContext();

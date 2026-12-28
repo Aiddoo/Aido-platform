@@ -93,9 +93,7 @@ interface PickerDateCellProps {
   dayNumber: string;
   /** 읽어 줄 날짜. 달을 그릴 때 한 번 만들어 칸에서 Intl을 부르지 않는다 */
   label: string;
-  /** 고른 날·오늘·주말 가운데 하나. 색과 테두리를 함께 정한다 */
   dayType: CalendarDayType;
-  /** 고를 수 없는 날(반복 시작 전) */
   isDisabled?: boolean;
   onPress: (dateKey: DateKey) => void;
 }
@@ -143,7 +141,6 @@ const PickerDateCell = memo(function PickerDateCell({
   );
 });
 
-// 보고 있는 달 밖의 칸. 자리만 잡아 주 줄의 칸 폭을 맞춘다
 function DatePickerCalendarEmptyDay() {
   return <Box className="flex-1" style={{ height: PICKER_DATE_CELL_HEIGHT }} />;
 }
@@ -155,7 +152,6 @@ interface DatePickerCalendarMonthBarProps {
   onChange: (monthKey: DateKey) => void;
 }
 
-/** 보이는 달의 이름과 이전·다음 달 버튼 */
 function DatePickerCalendarMonthBar({ value, onChange }: DatePickerCalendarMonthBarProps) {
   const { t } = useTranslation('common');
   const fontScaledSize = useFontScaledSize();

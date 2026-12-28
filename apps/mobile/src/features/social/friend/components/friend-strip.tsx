@@ -622,7 +622,6 @@ interface FriendRequestBottomSheetProps {
   onSeeAll: () => void;
 }
 
-/** 받은 친구 요청에 그 자리에서 답하는 시트 내용 */
 function FriendRequestBottomSheet({ onClose, onSeeAll }: FriendRequestBottomSheetProps) {
   const { t } = useTranslation('friend');
   const { data: requests, hasNextPage } = useInfiniteQuery(

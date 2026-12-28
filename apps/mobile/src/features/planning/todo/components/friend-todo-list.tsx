@@ -402,7 +402,6 @@ const NUDGE_ICON_SIZE = 24;
 
 interface FriendTodoMenuTarget {
   title: string;
-  /** 지금 콕 찌를 수 있는지. 없으면 그 줄을 그리지 않는다 */
   canNudge: boolean;
 }
 
