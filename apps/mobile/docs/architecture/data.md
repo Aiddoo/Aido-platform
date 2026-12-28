@@ -47,11 +47,11 @@ export class TodoCategoryApi {
 기기 값 하나는 정의 하나다(`schemas/{name}-storage.schema.ts`의 `{name}StoredValue`). 키·모양·기본값·저장 영역이 바뀌면 그 정의만 고친다.
 
 ```ts
-// features/voice/schemas/offline-model-declined-storage.schema.ts
+const scope = accountStorageScope('aido_offline_model_declined_v1');
 export const offlineModelDeclinedStoredValue = defineStoredValue({
+  ...scope,
   key: ({ accountId, locale }: { accountId: string; locale: SpeechLocale }) =>
-    `aido_offline_model_declined_v1:${encodeURIComponent(accountId)}:${locale}`,
-  area: 'account',
+    `${scope.key(accountId)}:${locale}`,
   schema: z.literal('declined'),
   fallback: null,
 });
@@ -62,6 +62,7 @@ const storage = useStoredValueStorage(upsellDismissalStoredValue); // 핸들러�
 ```
 
 - **키와 범위.** `defineStoredValue({ key, area?, schema, fallback, migrate? })`의 `key`는 문자열이거나 범위를 받는 함수다. 범위는 계정 id이거나 `{ accountId, locale }` 같은 객체다. 범위 키에 범위를 넘기지 않거나 문자열 키에 범위를 넘기면 타입 오류다. 범위가 `null`·`undefined`면(로그인 전) `fallback`으로 읽고 쓰지 않는다.
+- **계정 교체.** 암호화 저장 값은 `...accountStorageScope('aido_{feature}_{name}_v1')`로 선언하고 `use-claim-device-data-for-user.ts`에 등록한다. 세션이 만료돼도 같은 계정이면 이어 쓴다. 새로 받은 내 정보로 소유자를 확인한 뒤에만 다른 계정의 값을 지운다.
 - **영역.** `area`는 `'device'`(기본, 로그아웃해도 남는 MMKV)나 `'account'`(로그아웃 때 통째로 비우는 암호화 MMKV)다. 탈퇴 때만 지울 계정 기록은 device에 두고 `UserDeviceDataService`가 지운다. 범위 키를 쓰는 device 값은 모두 계정 기록이라 조립(`create-app-container.ts`)의 탈퇴 등록부에 `clear(accountId)`를 넣는다. 넣지 않으면 정의 파일을 모두 읽는 완전성 테스트(`create-app-container.test.ts`)가 실패한다.
 - **원문과 실패.** `schema`는 원문 문자열을 값으로 읽는다(입력 타입 `string`). 원문이 JSON이면 `storedJsonSchema(schema)`로 감싸고(`upsellDismissalStoredValue`), 감싸지 않은 객체 스키마는 타입 오류다. 쓰기는 문자열 값이면 원문 그대로, 그 밖의 값이면 `JSON.stringify`이고 스키마의 변환(초대 코드 정규화)을 거꾸로 돌리지 않는다. 정수는 `String(n)`과 같은 원문이다. `fallback: null`이면 값은 `T | null`이다. 읽기는 던지지 않는다. 없거나 깨진 값은 `fallback`이고, 지금 스키마로 못 읽는 옛 원문은 `migrate(raw)`가 읽는다. `null`을 쓰면 키를 지운다. 쓰기 실패는 삼키고(다음에 한 번 더 묻거나 보일 뿐이다) `writeStoredValue`가 `false`를 돌려준다. 남지 않으면 돈이 걸리는 값(AI 요청 키)은 이 결과를 보고 보내지 않는다. `removeStoredValue`는 로그아웃·탈퇴 정리가 실패를 기록하도록 던진다.
 - **React.** `useStoredValue(def, scope?)`는 `[value, setValue]` 튜플이다. 원문 문자열이 같으면 다시 파싱하지 않고 같은 참조를 준다. 핸들러·effect에서만 읽고 쓰는 값은 `useStoredValueStorage(def)`로 그 영역의 저장소를 꺼내 `readStoredValue`·`writeStoredValue`·`removeStoredValue`를 쓴다. Service는 생성자로 받은 저장 포트에 같은 정의를 쓴다. 도구는 `shared/storage/`이고 포트 `ObservableSyncStorage` 위에 있다. react-native-mmkv 훅을 직접 쓰지 않는다. 포트 하나로 저장소 두 곳(기기 MMKV·암호화 초안)을 같은 방식으로 다루고 정의가 zod로 값을 검증하기 때문이다. iOS App Group 주의는 [widgets](../widgets.md#지킬-것)에 있다.

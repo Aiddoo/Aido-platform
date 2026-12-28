@@ -15,6 +15,7 @@ export interface StoredValueDefinition<TValue, TScope = never> {
   /** 범위 값이면 범위로 키를 만든다(`aido_{feature}_{name}_v{n}:{accountId}`) */
   readonly key: string | ((scope: TScope) => string);
   readonly area: StoredValueArea;
+  readonly accountPrefix?: string;
   /** 원문 문자열 → 값. 원문이 JSON이면 `storedJsonSchema`로 감싼다 */
   readonly schema: z.ZodType<NonNullable<TValue>, string>;
   /** 값이 없거나 읽지 못하면 이 값이다 */
@@ -29,9 +30,18 @@ type StoredValueSchema = z.ZodType<{}, string>;
 interface StoredValueOptions<TSchema extends StoredValueSchema, TScope, TFallback> {
   key: string | ((scope: TScope) => string);
   area?: StoredValueArea;
+  accountPrefix?: string;
   schema: TSchema;
   fallback: TFallback;
   migrate?: (raw: string) => z.output<TSchema> | null;
+}
+
+export function accountStorageScope(prefix: string) {
+  return {
+    area: 'account' as const,
+    accountPrefix: prefix,
+    key: (accountId: string) => `${prefix}:${encodeURIComponent(accountId)}`,
+  };
 }
 
 /** 기기에 남기는 값 하나의 키·모양·기본값. `fallback: null`이면 값이 없을 때 null로 읽는다 */

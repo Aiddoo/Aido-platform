@@ -75,6 +75,35 @@ describe('useClaimDeviceDataForUser', () => {
     });
   });
 
+  it('다른 계정의 검색·가져오기와 음성 설정만 지우고 내 기록과 다른 저장 키는 보존한다', async () => {
+    // Given
+    const storage = di.accountSyncStorage;
+    const keys = [
+      'aido_todo_recent_searches_v1',
+      'aido_todo_import_last_v1',
+      'aido_todo_import_session_v1',
+      'aido_recognition_language_v1',
+      'aido_offline_model_declined_v1',
+    ];
+    const owner = encodeURIComponent(CURRENT_USER_ID);
+    for (const key of keys) {
+      const suffix = key === 'aido_offline_model_declined_v1' ? ':ko-KR' : '';
+      storage.set(`${key}:${owner}${suffix}`, 'mine');
+      storage.set(`${key}:${owner}%3Aother${suffix}`, 'other');
+    }
+    storage.set('other:preserved', 'value');
+
+    // When
+    await renderScreenHook(useClaimDeviceDataForUser, { di });
+
+    // Then
+    await waitFor(() =>
+      expect(storage.keys().filter((key) => storage.get(key) === 'other')).toHaveLength(0),
+    );
+    expect(storage.keys().filter((key) => storage.get(key) === 'mine')).toHaveLength(keys.length);
+    expect(storage.get('other:preserved')).toBe('value');
+  });
+
   it('로그인한 사용자의 빠른 말하기 기록은 남기고 이전 사용자의 것은 지운다', async () => {
     // Given
     const spokenAt = getNowInstant();
