@@ -152,7 +152,7 @@ catalogs:
     '@shopify/flash-list': '~2.3.2'
     '@types/jest': '30.0.0'
     '@types/react': '19.3.4'
-    'babel-preset-expo': '~59.0.5'
+    'babel-preset-expo': '~59.0.6'
     'expo': '59.0.7'
     'expo-apple-authentication': '~59.0.0'
     'expo-application': '~59.0.0'
