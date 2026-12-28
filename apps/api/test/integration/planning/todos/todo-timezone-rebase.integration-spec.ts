@@ -14,6 +14,7 @@ import { MaterializeDueTodoSeriesUseCase } from "#api/modules/planning/todo-seri
 import { MaterializeTodoSeriesUseCase } from "#api/modules/planning/todo-series/application/use-cases/materialize-todo-series.use-case";
 import { TodoSeriesId } from "#api/modules/planning/todo-series/domain/todo-series-id.vo";
 import { DrizzleTodoSeriesRepository } from "#api/modules/planning/todo-series/infrastructure/persistence/drizzle-todo-series.repository";
+import { TodoLockKeys } from "#api/modules/planning/todos/application/todos.lock-keys";
 import { CreateTodoUseCase } from "#api/modules/planning/todos/application/use-cases/create-todo.use-case";
 import { EditTodoUseCase } from "#api/modules/planning/todos/application/use-cases/edit-todo.use-case";
 import { RebaseTodoTimezoneUseCase } from "#api/modules/planning/todos/application/use-cases/rebase-todo-timezone.use-case";
@@ -55,6 +56,7 @@ import {
 import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { createDatabaseTransactionFixture, createTestClient } from "#test/setup/database-context";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
+import { waitForBlockedQuery } from "#test/setup/wait-for-blocked-query";
 
 import {
   createE2eApp,
@@ -333,6 +335,64 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
     expect(await queuedStarts(id, "10min")).toHaveLength(1);
   });
 
+  async function seedSeries(owner: string, timezone: string, id: string) {
+    const [category] = await client
+      .insert(todoCategory)
+      .values(omit(createTodoCategoryRowFixture({ userId: owner, sortOrder: 1 }), ["id"]))
+      .returning();
+    await client.insert(todoSeries).values({
+      id,
+      originSeriesId: id,
+      userId: owner,
+      categoryId: category?.id ?? 0,
+      title: "회차",
+      visibility: "PUBLIC",
+      scheduledLocalTime: "10:00",
+      timezone,
+      repeatFrequency: "DAILY",
+      repeatInterval: 1,
+      startDate: Temporal.PlainDate.from(today),
+      checklistTemplate: [],
+      nextOccurrenceDate: Temporal.PlainDate.from(today),
+      generatedCount: 0,
+      updatedAt: nowInstant(),
+    });
+  }
+
+  it("사용자 잠금을 기다리는 사이 바뀐 시간대로 규칙과 기존 회차를 함께 맞춘다", async () => {
+    // Given
+    const date = shiftDateKey(today, 3);
+    const todoId = await seedTodo(date, "10:00", {
+      scheduledTime: wallClockInstant(date, "10:00", NEW_YORK),
+    });
+    const seriesId = "00000000-0000-4000-8000-000000000a03";
+    await seedSeries(userId, NEW_YORK, seriesId);
+    const held = Promise.withResolvers<void>();
+    const changing = client.transaction(async (writer) => {
+      await writer.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${TodoLockKeys.sortOrder(userId)}, 0))`,
+      );
+      held.resolve();
+      await waitForBlockedQuery(writer);
+      await writer
+        .update(userPreference)
+        .set({ timezone: SEOUL })
+        .where(eq(userPreference.userId, userId));
+    });
+
+    // When
+    const [, result] = await Promise.all([
+      changing,
+      held.promise.then(() => useCase.execute({ userId })),
+    ]);
+
+    // Then
+    expect(result).toMatchObject({ outcome: "COMPLETED", seriesCount: 1, rebasedCount: 1 });
+    const series = await client.query.todoSeries.findFirst({ where: { id: seriesId } });
+    expect(series?.timezone).toBe(SEOUL);
+    expect(await readInstant(todoId)).toBe(toIsoString(wallClockInstant(date, "10:00", SEOUL)));
+  });
+
   it("규칙 시간대를 바꾸고 다른 사용자의 규칙은 건드리지 않는다", async () => {
     // Given
     const other = createUserRowFixture({
@@ -341,29 +401,6 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
       userTag: "REBASE02",
     });
     await client.insert(userTable).values(other);
-    const seedSeries = async (owner: string, timezone: string, id: string) => {
-      const [category] = await client
-        .insert(todoCategory)
-        .values(omit(createTodoCategoryRowFixture({ userId: owner, sortOrder: 1 }), ["id"]))
-        .returning();
-      await client.insert(todoSeries).values({
-        id,
-        originSeriesId: id,
-        userId: owner,
-        categoryId: category?.id ?? 0,
-        title: "회차",
-        visibility: "PUBLIC",
-        scheduledLocalTime: "10:00",
-        timezone,
-        repeatFrequency: "DAILY",
-        repeatInterval: 1,
-        startDate: Temporal.PlainDate.from(today),
-        checklistTemplate: [],
-        nextOccurrenceDate: Temporal.PlainDate.from(today),
-        generatedCount: 0,
-        updatedAt: nowInstant(),
-      });
-    };
     await seedSeries(userId, SEOUL, "00000000-0000-4000-8000-000000000a01");
     await seedSeries(other.id, SEOUL, "00000000-0000-4000-8000-000000000a02");
     // When
@@ -380,7 +417,8 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
     const date = shiftDateKey(today, 3);
     const ids = [await seedTodo(date, "10:00"), await seedTodo(date, "11:00")];
     const transaction = createDatabaseTransactionFixture(client);
-    let failed = false;
+    let attempts = 0;
+    const invalidated: string[] = [];
     const flaky = new RebaseTodoTimezoneUseCase({
       clock: new DateClock(),
       todoRepository: new DrizzleTodoRepository(transaction.transactionHost, new DateClock()),
@@ -392,13 +430,17 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
       todoReminder: {
         cancelReminders: async () => undefined,
         scheduleReminders: async () => {
-          if (!failed) {
-            failed = true;
+          attempts += 1;
+          if (attempts === 2) {
             throw new Error("synthetic queue failure");
           }
         },
       },
-      todoCache: { invalidateFriendTodos: async () => undefined },
+      todoCache: {
+        invalidateFriendTodos: async (owner) => {
+          invalidated.push(owner.value);
+        },
+      },
       unitOfWork: transaction.uow,
       mutationLock: new PostgresMutationLockAdapter(transaction.transactionHost),
       logger: { log: () => undefined },
@@ -406,11 +448,16 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
     });
     // When
     await expect(flaky.execute({ userId })).rejects.toThrow("synthetic queue failure");
-    const afterFailure = await readInstant(ids[0] ?? 0);
+    const committed = await readInstant(ids[0] ?? 0);
+    const rolledBack = await readInstant(ids[1] ?? 0);
+    const beforeRetry = [...invalidated];
     const retried = await flaky.execute({ userId });
     // Then
-    expect(afterFailure).toBe(toIsoString(wallClockInstant(date, "10:00", SEOUL)));
-    expect(retried).toMatchObject({ outcome: "COMPLETED", rebasedCount: 2 });
+    expect(committed).toBe(toIsoString(wallClockInstant(date, "10:00", NEW_YORK)));
+    expect(rolledBack).toBe(toIsoString(wallClockInstant(date, "11:00", SEOUL)));
+    expect(beforeRetry).toEqual([userId]);
+    expect(invalidated).toEqual([userId, userId]);
+    expect(retried).toMatchObject({ outcome: "COMPLETED", rebasedCount: 1 });
     expect(await readInstant(ids[1] ?? 0)).toBe(
       toIsoString(wallClockInstant(date, "11:00", NEW_YORK)),
     );

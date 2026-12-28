@@ -321,7 +321,7 @@ describe("시간대 재계산", () => {
     expect(drafts?.[0]?.scheduledTime).toEqual(Temporal.Instant.from("2026-11-10T15:00:00.000Z"));
   });
 
-  it("묶음을 나눠도 모든 행을 처리한다", async () => {
+  it("변경을 커밋한 묶음마다 친구 목록 캐시를 비운다", async () => {
     // Given
     const useCase = setUp(
       [1, 2, 3, 4, 5].map((id) => timedTodo(id, "2026-11-10")),
@@ -332,7 +332,7 @@ describe("시간대 재계산", () => {
     const result = await useCase.execute({ userId: "planning-user" });
     // Then
     expect(result).toMatchObject({ outcome: "COMPLETED", scannedCount: 5, rebasedCount: 5 });
-    expect(fixture.todoCache.generations.get(fixture.userId)).toBe(1);
+    expect(fixture.todoCache.generations.get(fixture.userId)).toBe(3);
   });
 
   it("실행 중 시간대가 또 바뀌면 남은 묶음을 멈추고 다음 작업에 맡긴다", async () => {

@@ -70,43 +70,51 @@ export class RebaseTodoTimezoneUseCase {
     const { userId } = input;
     const ownerId = UserId.reconstitute(userId);
     const startedAt = performance.now();
-    const stored = await this.#dependencies.ownerTimezone.findTimezone(ownerId);
-    const timezone = stored == null ? null : resolveWallClockTimezone(stored);
-    const result =
-      timezone == null
-        ? { ...EMPTY_RESULT, outcome: "NO_PREFERENCE" as const }
-        : await this.#rebase(userId, timezone);
-    if (result.rebasedCount > 0) {
-      await this.#dependencies.todoCache.invalidateFriendTodos(ownerId);
-    }
+    const preparation = await this.#dependencies.unitOfWork.run(async () => {
+      const timezone = await this.#lockAndReadTimezone(ownerId);
+      if (timezone == null) {
+        return null;
+      }
+      // 다음 회차가 새 시간대로 만들어지도록 규칙부터 저장한다.
+      const seriesCount = await this.#dependencies.seriesRepository.updateTimezoneByUserId(
+        ownerId,
+        timezone,
+      );
+      return { timezone, seriesCount };
+    });
+    const result: RebaseTodoTimezoneResult =
+      preparation == null
+        ? { ...EMPTY_RESULT, outcome: "NO_PREFERENCE" }
+        : await this.#rebase(ownerId, preparation);
     this.#dependencies.logger.log({
       event: TodoLogEvent.TIMEZONE_REBASED,
       userId,
-      timezone,
+      timezone: preparation?.timezone ?? null,
       durationMs: performance.now() - startedAt,
       ...result,
     });
     return result;
   }
 
-  async #rebase(userId: string, timezone: string): Promise<RebaseTodoTimezoneResult> {
-    const { unitOfWork, seriesRepository } = this.#dependencies;
+  async #rebase(
+    ownerId: UserId,
+    { timezone, seriesCount }: { readonly timezone: string; readonly seriesCount: number },
+  ): Promise<RebaseTodoTimezoneResult> {
+    const { unitOfWork, todoCache } = this.#dependencies;
     const batchSize = this.#dependencies.batchSize ?? TODO_TIMEZONE_REBASE_BUDGET.BATCH_SIZE;
-    // 규칙을 먼저 바꾼다. 그 뒤 밤 작업이 만드는 회차는 새 시간대이고, 그 전에 만든 회차는 아래에서 읽힌다.
-    const seriesCount = await unitOfWork.run(async () => {
-      await this.#acquireLocks(userId);
-      return seriesRepository.updateTimezoneByUserId(UserId.reconstitute(userId), timezone);
-    });
-
     let afterId: TodoId | null = null;
     let scannedCount = 0;
     let rebasedCount = 0;
     for (;;) {
       const batch: RebasedBatch = await unitOfWork.run(() =>
-        this.#rebaseBatch(userId, timezone, { afterId, limit: batchSize }),
+        this.#rebaseBatch(ownerId, timezone, { afterId, limit: batchSize }),
       );
       if (batch.superseded) {
         return { outcome: "SUPERSEDED", seriesCount, scannedCount, rebasedCount };
+      }
+      // 다음 묶음이 실패하더라도 이미 커밋한 시각을 친구 목록에서 볼 수 있어야 한다.
+      if (batch.rebasedCount > 0) {
+        await todoCache.invalidateFriendTodos(ownerId);
       }
       scannedCount += batch.scannedCount;
       rebasedCount += batch.rebasedCount;
@@ -118,16 +126,13 @@ export class RebaseTodoTimezoneUseCase {
   }
 
   async #rebaseBatch(
-    userId: string,
+    ownerId: UserId,
     timezone: string,
     page: { readonly afterId: TodoId | null; readonly limit: number },
   ): Promise<RebasedBatch> {
     const { afterId, limit } = page;
-    const { todoRepository, ownerTimezone, todoReminder } = this.#dependencies;
-    await this.#acquireLocks(userId);
-    const ownerId = UserId.reconstitute(userId);
-    const latest = await ownerTimezone.findTimezone(ownerId);
-    if (latest == null || resolveWallClockTimezone(latest) !== timezone) {
+    const { todoRepository, todoReminder } = this.#dependencies;
+    if ((await this.#lockAndReadTimezone(ownerId)) !== timezone) {
       return { ...EMPTY_BATCH, superseded: true };
     }
     const candidates = await todoRepository.lockRebaseCandidates({
@@ -158,11 +163,13 @@ export class RebaseTodoTimezoneUseCase {
   }
 
   /** 카테고리 삭제·회차 채우기·이후 모두 수정과 같은 순서(사용자 잠금 → 규칙 행 → 할 일 행)다. */
-  #acquireLocks(userId: string): Promise<void> {
-    return this.#dependencies.mutationLock.acquire([
-      TodoCategoryLockKeys.userCategories(userId),
-      TodoLockKeys.sortOrder(userId),
+  async #lockAndReadTimezone(ownerId: UserId): Promise<string | null> {
+    await this.#dependencies.mutationLock.acquire([
+      TodoCategoryLockKeys.userCategories(ownerId.value),
+      TodoLockKeys.sortOrder(ownerId.value),
     ]);
+    const stored = await this.#dependencies.ownerTimezone.findTimezone(ownerId);
+    return stored == null ? null : resolveWallClockTimezone(stored);
   }
 }
 
