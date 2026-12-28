@@ -59,7 +59,10 @@ import { match, P } from 'ts-pattern';
 
 import { VOICE_LOG_EVENT } from '../../constants/voice-log-events';
 import { VOICE_CLOCK_TICK_MS } from '../../constants/voice.constants';
-import { VoiceCapturePolicy, type VoiceCaptureProgress } from '../../domains/voice-capture.model';
+import {
+  type VoiceCaptureProgress,
+  VoiceCaptureProgressPolicy,
+} from '../../domains/voice-capture-progress.model';
 import { useEnsureMicrophonePermission } from '../../hooks/use-ensure-microphone-permission';
 import { useListeningLanguage } from '../../hooks/use-listening-language';
 import { useOnMicrophoneLeave } from '../../hooks/use-on-microphone-leave';
@@ -474,7 +477,7 @@ function RecordClock({
 function useCaptureElapsedMs(state: VoiceCaptureProgress): number {
   const now = useNow({ tickMs: VOICE_CLOCK_TICK_MS, isEnabled: state.status === 'listening' });
 
-  return VoiceCapturePolicy.getElapsedMs(state, toEpochMs(now));
+  return VoiceCaptureProgressPolicy.getElapsedMs(state, toEpochMs(now));
 }
 
 function useHeroSize() {
@@ -737,7 +740,7 @@ function useRecordClose({
 
   const handleClose = async () => {
     // 저장하지 못한 채 기다리는 중이면 나갈 수 있어야 한다
-    if (VoiceCapturePolicy.isWrappingUp(state) && !isUnsaved) {
+    if (VoiceCaptureProgressPolicy.isWrappingUp(state) && !isUnsaved) {
       return;
     }
     if (!hasContent && !isUnsaved) {

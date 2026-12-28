@@ -129,42 +129,44 @@ describe('VoiceRecognizerLinkPolicy', () => {
       },
     ])('$why', ({ level, gapMs, expected }) => {
       // Given
-      const stallWatch = VoiceRecognizerLinkPolicy.withVolumeSample(createVoiceStallWatch(NOW), {
+      const link = VoiceRecognizerLinkPolicy.withVolumeSample(createVoiceRecognizerLink(), {
         level: 0,
         at: NOW,
       });
 
       // When
-      const next = VoiceRecognizerLinkPolicy.withVolumeSample(stallWatch, {
-        level,
-        at: NOW + gapMs,
-      });
+      const next = VoiceRecognizerLinkPolicy.withVolumeSample(link, { level, at: NOW + gapMs });
 
       // Then
-      expect(next.voicedMs).toBe(expected);
+      expect(next.stallWatch.voicedMs).toBe(expected);
+      expect(next.stallWatch.lastSampleAt).toBe(NOW + gapMs);
+      expect(link.stallWatch.lastSampleAt).toBe(NOW);
     });
   });
 
   describe('withTextHeard', () => {
-    it('글자가 오면 들은 시간과 다시 연 시각을 지운다', () => {
+    it('새 글자는 기록하고 들은 시간과 다시 연 시각은 지운다', () => {
       // Given
-      const stallWatch = VoiceRecognizerLinkPolicy.withVolumeSample(
-        createVoiceStallWatch(NOW, NOW),
-        { level: SPEAKING_LEVEL, at: NOW },
-      );
+      const link = {
+        ...createVoiceRecognizerLink(),
+        isRunning: true,
+        stallWatch: { ...createVoiceStallWatch(NOW, NOW), lastSampleAt: NOW, voicedMs: 5_000 },
+      };
 
       // When
-      const next = VoiceRecognizerLinkPolicy.withTextHeard(
-        { ...stallWatch, voicedMs: 5_000 },
-        NOW + 7_000,
-      );
+      const next = VoiceRecognizerLinkPolicy.withTextHeard(link, '장보기', NOW + 7_000);
 
       // Then
       expect(next).toMatchObject({
+        isRunning: true,
+        lastTranscript: '장보기',
         lastTextAt: NOW + 7_000,
-        voicedMs: 0,
-        lastRestartAt: null,
-        lastSampleAt: NOW,
+        stallWatch: {
+          lastTextAt: NOW + 7_000,
+          voicedMs: 0,
+          lastRestartAt: null,
+          lastSampleAt: NOW,
+        },
       });
     });
   });
@@ -250,6 +252,7 @@ describe('VoiceRecognizerLinkPolicy', () => {
 
       // Then
       expect(repeated.lastTextAt).toBe(NOW);
+      expect(repeated.stallWatch.lastTextAt).toBe(NOW + 1_000);
     });
 
     it('stop 뒤의 마지막 글자는 다시 연 간격을 지우지 않는다', () => {
@@ -270,7 +273,9 @@ describe('VoiceRecognizerLinkPolicy', () => {
       });
 
       // Then
-      expect(next.stallWatch.lastRestartAt).toBe(NOW);
+      expect(next.stallWatch).toBe(link.stallWatch);
+      expect(next.lastTranscript).toBe('마지막 글자');
+      expect(next.lastTextAt).toBe(NOW + 500);
     });
 
     it('인식기 시작 신호는 다시 연 간격을 남기고 감시를 새로 센다', () => {

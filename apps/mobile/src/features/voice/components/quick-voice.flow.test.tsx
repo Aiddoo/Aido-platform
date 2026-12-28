@@ -855,6 +855,27 @@ describe('QuickVoice', () => {
       expect(second).toEqual(first);
     });
 
+    it('다른 내용으로 쓴 키가 거절되면 같은 말을 새 키로 다시 정리한다', async () => {
+      // Given
+      const { httpClient } = await renderFailedSplit((post) => {
+        post.mockResolvedValueOnce(fail(createApiError(ErrorCode.AI_1318)));
+        post.mockResolvedValueOnce(ok(createQuickPlanDto([LAUNDRY, CLEANING])));
+      });
+
+      // When
+      await pressButton('다시 정리하기');
+
+      // Then
+      expect(await screen.findByTestId('quick-voice-review')).toBeOnTheScreen();
+      const requests = findSplitRequests(httpClient);
+      expect(requests).toHaveLength(2);
+      const [first, second] = requests;
+      expect(second?.body).toEqual(first?.body);
+      expect(first?.key).toEqual(expect.any(String));
+      expect(second?.key).toEqual(expect.any(String));
+      expect(second?.key).not.toBe(first?.key);
+    });
+
     it('횟수를 세지 않는 프리미엄에게는 차감하지 않았다고 말하지 않는다', async () => {
       // Given
       const { httpClient, speechRecognizer } = await renderQuickVoice({

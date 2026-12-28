@@ -6,13 +6,15 @@ import { type PlanReviewDraft, PlanReviewDraftPolicy } from './plan-review-draft
 import { PlannedActionPolicy, type PlannedTodo } from './planned-action.model';
 import type { MicProblem } from './voice-capture.model';
 import type { SpokenKind } from './voice-transcript.model';
-import type { AddingProblem } from './voice.error';
 
 /** 듣기를 닫는 까닭. 모르면 나갈 곳을 고를 수 없다. 전화·Siri가 끼어든 것은 떠난 것과 같다 */
 export type ClosingReason = 'finished' | 'stopped' | 'left' | 'limit' | 'failed';
 
 /** `spoken`은 휴대폰이 하나로 읽은 말, `whole`은 나누지 않고 그대로 하나로 적은 말, `plan`은 AI가 정리한 결과다 */
 export type AddingOrigin = 'spoken' | 'whole' | 'plan';
+
+/** `not-sent`는 보내지도 못했고, `unconfirmed`는 답을 받지 못해 저장됐는지 모른다 */
+export type AddingProblem = 'not-sent' | 'refused' | 'unconfirmed' | 'repeat-limit';
 
 /** AI가 정리한 결과와 그것을 고르는 중인 값 */
 interface Review {
@@ -146,7 +148,11 @@ function toPlannedState(
   return {
     status: 'adding',
     text,
-    adding: { origin: 'plan', actions: PlanReviewDraftPolicy.getPlannedActions(actions), review },
+    adding: {
+      origin: 'plan',
+      actions: PlanReviewDraftPolicy.getPlannedActions(review.plan),
+      review,
+    },
   };
 }
 

@@ -57,9 +57,13 @@ export function createDraftVoicePlan(
   return {
     planId,
     source,
-    actions: PlanReviewDraftPolicy.getPlannedActions(draft.form.actions),
+    actions: PlanReviewDraftPolicy.getPlannedActions(draft),
     omittedTodoCount: draft.omittedTodoCount,
   };
+}
+
+function toPlannedTodo(todo: SelectablePlannedTodo): PlannedTodo {
+  return plannedTodoSchema.parse(todo);
 }
 
 export const PlanReviewDraftPolicy = {
@@ -114,11 +118,17 @@ export const PlanReviewDraftPolicy = {
     };
   },
 
-  getPlannedActions(actions: readonly SelectablePlannedTodo[]): PlannedTodo[] {
-    return actions.map(({ isSelected: _isSelected, ...todo }) => plannedTodoSchema.parse(todo));
+  getPlannedActions(draft: PlanReviewDraft): PlannedTodo[] {
+    return draft.form.actions.map(toPlannedTodo);
   },
 
-  getSelection(actions: readonly SelectablePlannedTodo[]): PlanSelection {
-    return Object.fromEntries(actions.map((action) => [action.actionId, action.isSelected]));
+  getSelectedActions(draft: PlanReviewDraft): PlannedTodo[] {
+    return draft.form.actions.filter((action) => action.isSelected).map(toPlannedTodo);
+  },
+
+  getSelection(draft: PlanReviewDraft): PlanSelection {
+    return Object.fromEntries(
+      draft.form.actions.map((action) => [action.actionId, action.isSelected]),
+    );
   },
 };

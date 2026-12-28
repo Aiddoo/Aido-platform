@@ -100,12 +100,12 @@ function createTodo(title: string, completed: boolean, scheduledLocalTime: strin
 }
 
 describe('WidgetSnapshotDayPolicy', () => {
-  describe('getRemaining', () => {
+  describe('getRemainingCount', () => {
     it.each([
-      { totalTodos: 99, completedTodos: 0, expected: { count: 99, isOverLimit: false } },
-      { totalTodos: 100, completedTodos: 0, expected: { count: 99, isOverLimit: true } },
-      { totalTodos: 100, completedTodos: 1, expected: { count: 99, isOverLimit: false } },
-      { totalTodos: 1, completedTodos: 2, expected: { count: 0, isOverLimit: false } },
+      { totalTodos: 99, completedTodos: 0, expected: 99 },
+      { totalTodos: 100, completedTodos: 0, expected: 100 },
+      { totalTodos: 100, completedTodos: 1, expected: 99 },
+      { totalTodos: 1, completedTodos: 2, expected: 0 },
     ])(
       '$totalTodos개 가운데 $completedTodos개를 끝내면 $expected다',
       ({ totalTodos, completedTodos, expected }) => {
@@ -113,10 +113,10 @@ describe('WidgetSnapshotDayPolicy', () => {
         const day = createWidgetDay({ totalTodos, completedTodos });
 
         // When
-        const remaining = WidgetSnapshotDayPolicy.getRemaining(day);
+        const remaining = WidgetSnapshotDayPolicy.getRemainingCount(day);
 
         // Then
-        expect(remaining).toEqual(expected);
+        expect(remaining).toBe(expected);
       },
     );
   });

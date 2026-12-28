@@ -4,8 +4,9 @@ import { useRef } from 'react';
 
 import { createPreparedPlanRequest, type PlanRequestKey } from '../domains/plan-request.model';
 import {
+  createDraftVoicePlan,
+  type PlanReviewDraft,
   PlanReviewDraftPolicy,
-  type SelectablePlannedTodo,
 } from '../domains/plan-review-draft.model';
 import { PlannedActionPolicy, type PlannedTodo } from '../domains/planned-action.model';
 import {
@@ -31,7 +32,7 @@ interface PlanApplyRequestStore {
 }
 
 interface UsePlanApplyOptions {
-  plan: TodoPlan;
+  plan: Pick<TodoPlan, 'planId' | 'source'>;
   fallbackCategoryId: number;
   /** 저장 요청의 키를 화면 밖에 남길 곳. 없으면 이 화면이 떠 있는 동안만 기억한다 */
   requestStore?: PlanApplyRequestStore;
@@ -42,7 +43,7 @@ interface UsePlanApplyOptions {
 }
 
 interface PlanApply {
-  apply: (actions: readonly SelectablePlannedTodo[]) => void;
+  apply: (draft: PlanReviewDraft) => void;
   isPending: boolean;
   /** 성공하면 키를 잊어 같은 카드를 다시 보내면 또 저장된다. 시트가 내려가거나 화면이 바뀌는 동안 카드가 남아 있으니 그동안 막는다 */
   isApplied: boolean;
@@ -61,11 +62,11 @@ export function usePlanApply({
   const memoryRequestRef = useRef<PlanRequestKey | null>(null);
 
   // 두 번 보내지 않게 막는 일은 부르는 쪽이 한다: 같은 프레임의 탭은 `useSingleTap`, 응답 대기와 성공 뒤는 버튼의 `isPending || isApplied`
-  const apply = (actions: readonly SelectablePlannedTodo[]) => {
+  const apply = (draft: PlanReviewDraft) => {
     const selected = sortPlanActionsByGroup(
       VoicePlanPolicy.getSelectedActions(
-        { ...plan, actions: PlanReviewDraftPolicy.getPlannedActions(actions) },
-        PlanReviewDraftPolicy.getSelection(actions),
+        createDraftVoicePlan(plan, draft),
+        PlanReviewDraftPolicy.getSelection(draft),
       ),
       fallbackCategoryId,
     );
@@ -92,7 +93,7 @@ export function usePlanApply({
         source: plan.source,
         actions: selected,
         fallbackCategoryId,
-        skippedCount: actions.length - selected.length,
+        skippedCount: draft.form.actions.length - selected.length,
         idempotencyKey,
       },
       {

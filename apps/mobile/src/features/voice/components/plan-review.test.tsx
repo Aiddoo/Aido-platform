@@ -95,7 +95,9 @@ function PlanReviewScreen({
     });
   }, [form, onValues]);
 
-  const submitPlan = form.handleSubmit(({ actions }) => planApply.apply(actions));
+  const submitPlan = form.handleSubmit((values) =>
+    planApply.apply({ omittedTodoCount: plan.omittedTodoCount, form: values }),
+  );
 
   return (
     <Controller

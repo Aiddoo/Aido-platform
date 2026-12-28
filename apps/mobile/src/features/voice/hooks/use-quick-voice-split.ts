@@ -1,6 +1,5 @@
 import { useHaptics, useIdGenerator, useLogger } from '@src/bootstrap/providers/di-context';
 import type { LimitReachedTrigger } from '@src/features/billing/subscription/constants/subscription.events';
-import { isLimitedFeatureError } from '@src/features/billing/subscription/domains/entitlement.error';
 import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
 import { invalidateEntitlements } from '@src/features/billing/subscription/queries/entitlement-cache';
 import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
@@ -21,17 +20,14 @@ import { match } from 'ts-pattern';
 
 import { VOICE_LOG_EVENT } from '../constants/voice-log-events';
 import { PHONE_READABLE_PLAN_TIMEOUT_MS } from '../constants/voice.constants';
-import { type AiMiss, toAiMiss } from '../domains/ai-miss.model';
-import {
-  createPreparedPlanRequest,
-  PlanRequestPolicy,
-  type PreparedPlanRequest,
-} from '../domains/plan-request.model';
+import type { AiMiss } from '../domains/ai-miss.model';
+import { createPreparedPlanRequest, type PreparedPlanRequest } from '../domains/plan-request.model';
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
 import type { PlannedTodo } from '../domains/planned-action.model';
 import { type QuickVoiceDraft, QuickVoiceDraftPolicy } from '../domains/quick-voice-draft.model';
 import type { QuickVoiceEvent, QuickVoiceState } from '../domains/quick-voice.model';
 import { type QuickPlanResult, VoicePlanPolicy } from '../domains/voice-plan.model';
+import { getQuickPlanFailure } from '../domains/voice.error';
 import { useCreateQuickPlanMutationOptions } from '../queries/voice.mutations';
 import type { CreateQuickPlanInput } from '../schemas/quick-plan-request.schema';
 import { useMatchCategory } from './use-match-category';
@@ -250,19 +246,15 @@ function useSplitRequest({
     send({ type: 'planned', review: { plan: createPlanReviewDraft(matchedPlan), isCharged } });
   };
 
-  const handleFailure = (request: QuickPlanRequest, error: unknown) => {
-    // 한도에 걸린 요청은 서버가 받지 않았다. 구독한 뒤에는 새 키로 보낸다
-    if (
-      isLimitedFeatureError(error) ||
-      PlanRequestPolicy.findRequestToRetry(request, error) == null
-    ) {
-      draft.update((current) => QuickVoiceDraftPolicy.withPlanRequest(current, null));
-    }
+  const handleFailure = (error: unknown) => {
     if (isAiDataSharingConsentRequiredError(error)) {
       onConsentRequired();
       return;
     }
-    const miss = toAiMiss(error);
+    const { miss, shouldClearRequest } = getQuickPlanFailure(error);
+    if (shouldClearRequest) {
+      draft.update((current) => QuickVoiceDraftPolicy.withPlanRequest(current, null));
+    }
     if (miss.cause !== 'quota-used-up') {
       reportUnexpectedError(error);
     }
@@ -289,7 +281,7 @@ function useSplitRequest({
       },
       (error: unknown) => {
         if (!signal.aborted) {
-          handleFailure(request, error);
+          handleFailure(error);
         }
       },
     );
