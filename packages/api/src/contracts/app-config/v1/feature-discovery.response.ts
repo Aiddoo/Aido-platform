@@ -2,15 +2,12 @@ import { z } from "zod";
 
 import { semanticVersionPattern } from "../../../vocabulary/semantic-version.js";
 
-/** Shared by the Zod API contract and its OpenAPI projection. */
 export const featureDiscoveryMinAppVersionPattern = semanticVersionPattern;
 
-/**
- * UTC-only ISO datetime pattern matching Zod's default `z.iso.datetime()`
- * precision and calendar-date rules, with offsets intentionally excluded.
- */
-export const featureDiscoveryUtcDateTimePattern =
-  "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?Z$";
+// 출시 앱은 초를 생략한 UTC도 읽는다. Zod의 날짜·시각 패턴에서 가운데 경계만 걷고 UTC로 한정한다.
+const calendarDate = z.regexes.date.source.slice(0, -1);
+const wallTime = z.regexes.time({}).source.slice(1, -1);
+export const featureDiscoveryUtcDateTimePattern = `${calendarDate}T${wallTime}Z$`;
 
 export const featureDiscoveryMinAppVersionSchema = z
   .string()

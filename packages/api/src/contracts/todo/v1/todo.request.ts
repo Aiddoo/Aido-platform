@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { dateSchema, timeOfDaySchema } from "../../../common/datetime.js";
+import { calendarDaysBetween, dateSchema, timeOfDaySchema } from "../../../common/datetime.js";
 import { cursorPageQuerySchema } from "../../../common/pagination.js";
 import {
   RECURRING_TODO_LIMITS,
@@ -30,6 +30,22 @@ const todoTitleSchema = z
     `제목은 ${TODO_LIMITS.TITLE_MAX_LENGTH}자 이하로 입력해주세요`,
   );
 
+const todoDateSchema = z.iso.date("유효한 날짜 형식이 아닙니다");
+const endDateError = {
+  error: "종료 날짜는 시작 날짜 이후여야 합니다",
+  path: ["endDate"],
+};
+
+function hasOrderedDates({
+  startDate,
+  endDate,
+}: {
+  readonly startDate?: string | undefined;
+  readonly endDate?: string | null | undefined;
+}): boolean {
+  return startDate == null || endDate == null || startDate <= endDate;
+}
+
 export const createTodoSchema = z
   .object({
     title: todoTitleSchema.meta({ description: "할 일 제목 (1-200자, 예: 운동하기)" }),
@@ -37,11 +53,8 @@ export const createTodoSchema = z
       .int()
       .positive("유효하지 않은 카테고리 ID입니다")
       .meta({ description: "카테고리 ID (양의 정수, 예: 1)" }),
-    startDate: z.iso
-      .date("유효한 날짜 형식이 아닙니다")
-      .meta({ description: "시작 날짜 (YYYY-MM-DD, 예: 2024-01-15)" }),
-    endDate: z.iso
-      .date("유효한 날짜 형식이 아닙니다")
+    startDate: todoDateSchema.meta({ description: "시작 날짜 (YYYY-MM-DD, 예: 2024-01-15)" }),
+    endDate: todoDateSchema
       .nullish()
       .meta({ description: "종료 날짜 (YYYY-MM-DD, 예: 2024-01-31, 단일 날짜는 null)" }),
     scheduledTime: timeOfDaySchema
@@ -68,18 +81,7 @@ export const createTodoSchema = z
       description: "반복 규칙 (선택). 있으면 endDate는 비워야 하고 startDate부터 회차를 만든다",
     }),
   })
-  .refine(
-    (data) => {
-      if (data.endDate && data.startDate) {
-        return new Date(data.endDate) >= new Date(data.startDate);
-      }
-      return true;
-    },
-    {
-      error: "종료 날짜는 시작 날짜 이후여야 합니다",
-      path: ["endDate"],
-    },
-  );
+  .refine(hasOrderedDates, endDateError);
 
 export type CreateTodoInput = z.infer<typeof createTodoSchema>;
 
@@ -110,12 +112,8 @@ export const updateTodoSchema = z
       .positive("유효하지 않은 카테고리 ID입니다")
       .optional()
       .meta({ description: "카테고리 ID (선택, 양의 정수)" }),
-    startDate: z.iso
-      .date("유효한 날짜 형식이 아닙니다")
-      .optional()
-      .meta({ description: "시작 날짜 (선택, YYYY-MM-DD)" }),
-    endDate: z.iso
-      .date("유효한 날짜 형식이 아닙니다")
+    startDate: todoDateSchema.optional().meta({ description: "시작 날짜 (선택, YYYY-MM-DD)" }),
+    endDate: todoDateSchema
       .nullish()
       .meta({ description: "종료 날짜 (선택, YYYY-MM-DD, 단일 날짜는 null)" }),
     scheduledTime: timeOfDaySchema
@@ -150,18 +148,7 @@ export const updateTodoSchema = z
           "새로 만드는 회차에 복사할 체크리스트 (선택, scope=THIS_AND_FOLLOWING 전용). 이미 만든 회차의 진행은 그대로다",
       }),
   })
-  .refine(
-    (data) => {
-      if (data.endDate && data.startDate) {
-        return new Date(data.endDate) >= new Date(data.startDate);
-      }
-      return true;
-    },
-    {
-      error: "종료 날짜는 시작 날짜 이후여야 합니다",
-      path: ["endDate"],
-    },
-  );
+  .refine(hasOrderedDates, endDateError);
 
 export type UpdateTodoInput = z.infer<typeof updateTodoSchema>;
 
@@ -191,11 +178,11 @@ export const getTodosQuerySchema = z.object({
     .positive()
     .optional()
     .meta({ description: "카테고리 ID 필터 (선택, 양의 정수)" }),
-  startDate: z.iso.date("유효한 날짜 형식이 아닙니다").optional().meta({
+  startDate: todoDateSchema.optional().meta({
     description:
       "시작 날짜 필터 (선택, YYYY-MM-DD). 단독이면 그 날짜의 할 일만, endDate와 함께면 범위를 조회한다",
   }),
-  endDate: z.iso.date("유효한 날짜 형식이 아닙니다").optional().meta({
+  endDate: todoDateSchema.optional().meta({
     description:
       "종료 날짜 필터 (선택, YYYY-MM-DD). 단독이면 그 날짜의 할 일만 조회하고 startDate보다 이르면 400이다",
   }),
@@ -266,11 +253,8 @@ export const changeTodoCategorySchema = z.object({
 export const updateTodoScheduleSchema = z
   .object({
     reminderMinutes: todoPreferenceFields.reminderMinutes,
-    startDate: z.iso
-      .date("유효한 날짜 형식이 아닙니다")
-      .meta({ description: "시작 날짜 (YYYY-MM-DD, 예: 2025-01-15)" }),
-    endDate: z.iso
-      .date("유효한 날짜 형식이 아닙니다")
+    startDate: todoDateSchema.meta({ description: "시작 날짜 (YYYY-MM-DD, 예: 2025-01-15)" }),
+    endDate: todoDateSchema
       .nullable()
       .optional()
       .meta({ description: "종료 날짜 (YYYY-MM-DD, 단일 날짜는 null, 예: 2025-01-31)" }),
@@ -283,18 +267,7 @@ export const updateTodoScheduleSchema = z
       .optional()
       .meta({ description: "종일 일정 여부 (true: 종일, false: 시간 지정, 기본값: false)" }),
   })
-  .refine(
-    (data) => {
-      if (data.endDate && data.startDate) {
-        return new Date(data.endDate) >= new Date(data.startDate);
-      }
-      return true;
-    },
-    {
-      error: "종료 날짜는 시작 날짜 이후여야 합니다",
-      path: ["endDate"],
-    },
-  );
+  .refine(hasOrderedDates, endDateError);
 
 const todoScheduleChangeSchema = z
   .object({
@@ -302,21 +275,15 @@ const todoScheduleChangeSchema = z
       .int()
       .positive("유효하지 않은 Todo ID입니다")
       .meta({ description: "옮길 할 일 ID (양의 정수)" }),
-    startDate: z.iso
-      .date("유효한 날짜 형식이 아닙니다")
-      .meta({ description: "시작 날짜 (YYYY-MM-DD, 예: 2026-12-26)" }),
-    endDate: z.iso
-      .date("유효한 날짜 형식이 아닙니다")
+    startDate: todoDateSchema.meta({ description: "시작 날짜 (YYYY-MM-DD, 예: 2026-12-26)" }),
+    endDate: todoDateSchema
       .nullable()
       .meta({ description: "종료 날짜 (YYYY-MM-DD, 하루짜리면 null)" }),
     scheduledTime: timeOfDaySchema
       .nullable()
       .meta({ description: "예정 시간 (HH:mm 24시간 형식, 종일이면 null)" }),
   })
-  .refine((change) => change.endDate == null || change.startDate <= change.endDate, {
-    error: "종료 날짜는 시작 날짜 이후여야 합니다",
-    path: ["endDate"],
-  });
+  .refine(hasOrderedDates, endDateError);
 
 export const updateTodoSchedulesSchema = z.object({
   items: z
@@ -358,12 +325,8 @@ export const createRecurringTodoSchema = z
       .int()
       .positive("유효하지 않은 카테고리 ID입니다")
       .meta({ description: "카테고리 ID (양의 정수)" }),
-    startDate: z.iso
-      .date("유효한 날짜 형식이 아닙니다")
-      .meta({ description: "반복 시작 날짜 (YYYY-MM-DD, 예: 2026-03-01)" }),
-    endDate: z.iso
-      .date("유효한 날짜 형식이 아닙니다")
-      .meta({ description: "반복 종료 날짜 (YYYY-MM-DD, 예: 2026-03-31)" }),
+    startDate: todoDateSchema.meta({ description: "반복 시작 날짜 (YYYY-MM-DD, 예: 2026-03-01)" }),
+    endDate: todoDateSchema.meta({ description: "반복 종료 날짜 (YYYY-MM-DD, 예: 2026-03-31)" }),
     daysOfWeek: z
       .array(dayOfWeekSchema)
       .min(1, "요일을 최소 1개 선택해주세요")
@@ -376,18 +339,10 @@ export const createRecurringTodoSchema = z
       .default("PUBLIC")
       .meta({ description: "공개 범위 (PUBLIC/PRIVATE, 기본값: PUBLIC)" }),
   })
-  .refine((data) => new Date(data.endDate) >= new Date(data.startDate), {
-    error: "종료 날짜는 시작 날짜 이후여야 합니다",
-    path: ["endDate"],
-  })
+  .refine(hasOrderedDates, endDateError)
   .refine(
-    (data) => {
-      const diffDays = Math.ceil(
-        (new Date(data.endDate).getTime() - new Date(data.startDate).getTime()) /
-          (1000 * 60 * 60 * 24),
-      );
-      return diffDays <= RECURRING_TODO_LIMITS.MAX_DAYS_RANGE;
-    },
+    (data) =>
+      calendarDaysBetween(data.startDate, data.endDate) <= RECURRING_TODO_LIMITS.MAX_DAYS_RANGE,
     {
       error: `날짜 범위는 최대 ${RECURRING_TODO_LIMITS.MAX_DAYS_RANGE}일입니다`,
       path: ["endDate"],

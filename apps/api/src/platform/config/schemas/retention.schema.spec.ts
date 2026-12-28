@@ -24,6 +24,20 @@ describe("retentionSchema — 신규 가입자 리텐션 실험 설정", () => {
     expect(config.RETENTION_ONBOARDING_V2_TREATMENT_PERCENT).toBe(25);
   });
 
+  it.each(["TRUE", "1", "on", "yes", " false ", ""])(
+    "환경변수가 %j이면 기존 설정에 없던 값이므로 거부한다",
+    (value) => {
+      // Given
+      const input = { RETENTION_ONBOARDING_V2_ENABLED: value };
+
+      // When
+      const result = retentionSchema.safeParse(input);
+
+      // Then
+      expect(result.success).toBe(false);
+    },
+  );
+
   it.each([-1, 101])("treatment 비율 %s를 거부한다", (treatmentPercent) => {
     // When
     const parse = () =>
