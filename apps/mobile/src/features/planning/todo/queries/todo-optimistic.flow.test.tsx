@@ -204,6 +204,29 @@ const progress = (todo: Todo | undefined) => todo && SubTodoPolicy.getSubTodoSta
 
 describe('useTodoMutations', () => {
   describe('하위 할 일 낙관적 갱신', () => {
+    it('완료한 하위 항목을 다시 체크해 실패해도 완료 수가 줄지 않는다', async () => {
+      // Given
+      const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
+      const subTodo = createSubTodo({ id: 5, completed: true });
+      const todo = createParentTodo({ startDate: DAY_1, subTodos: [subTodo] });
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [todo] }));
+      httpClient.patch.mockResolvedValue(fail(createTodoApiError()));
+
+      // When
+      await act(async () => {
+        mutations().toggleSubTodo.mutate({
+          todoId: todo.id,
+          subTodoId: subTodo.id,
+          isCompleted: true,
+          date: DAY_1,
+        });
+      });
+      await flush();
+
+      // Then
+      expect(progress(cachedTodo(LIST_DAY_1))).toEqual({ total: 1, completed: 1 });
+    });
+
     it('여러 날 할 일은 시작일이 아니라 보고 있는 날짜 목록에 첫 항목이 바로 들어간다', async () => {
       // Given
       const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
@@ -813,6 +836,57 @@ describe('useTodoMutations', () => {
   });
 
   describe('할 일 낙관적 갱신', () => {
+    it.each([true, false])(
+      '이미 완료 여부가 %s인 할 일에 같은 요청이 실패해도 반대로 바뀌지 않는다',
+      async (completed) => {
+        // Given
+        const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
+        const todo = createParentTodo({ startDate: DAY_1, completed });
+        queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [todo] }));
+        httpClient.patch.mockResolvedValue(fail(createTodoApiError()));
+
+        // When
+        await act(async () => {
+          mutations().toggleTodo.mutate({ todoId: todo.id, body: { completed }, date: DAY_1 });
+        });
+        await flush();
+
+        // Then
+        expect(cachedTodo(LIST_DAY_1)?.completed).toBe(completed);
+      },
+    );
+
+    it('두 화면이 함께 체크하고 뒤의 체크가 먼저 성공하면 앞선 실패로 취소하지 않는다', async () => {
+      // Given
+      const { httpClient, queryClient, mutations, cachedTodo, isInvalidated } =
+        await renderMutations();
+      const todo = createParentTodo({ startDate: DAY_1 });
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [todo] }));
+      queryClient.setQueryData(MONTH_COMPLETIONS, createCompletions(1, 0));
+      const first = createPendingResponse(fail(createTodoApiError()));
+      const second = respondWith({ id: todo.id, completed: true });
+      httpClient.patch.mockReturnValueOnce(first.response).mockReturnValueOnce(second.response);
+      const check = () =>
+        mutations().toggleTodo.mutate({ todoId: todo.id, body: { completed: true }, date: DAY_1 });
+      await act(async () => {
+        check();
+      });
+      await act(async () => {
+        check();
+      });
+
+      // When
+      second.settle();
+      await flush();
+      first.settle();
+      await flush();
+
+      // Then
+      expect(cachedTodo(LIST_DAY_1)?.completed).toBe(true);
+      expect(queryClient.getQueryData(MONTH_COMPLETIONS)?.completions[0]?.completedTodos).toBe(1);
+      expect(isInvalidated(LIST_DAY_1)).toBe(true);
+    });
+
     it('체크하면 달력의 그날 숫자가 바로 바뀌고 실패하면 돌아온다', async () => {
       // Given
       const { httpClient, queryClient, mutations } = await renderMutations();

@@ -460,6 +460,103 @@ export interface TodoWriteTicket {
   interruptedKeys: readonly QueryKey[];
 }
 
+interface CompletionTarget {
+  todoId: number;
+  subTodoId?: number;
+}
+
+interface CompletionChange extends CompletionTarget {
+  date: DateKey;
+  completed: boolean;
+}
+
+export interface CompletionWrite {
+  span: TodoDateSpan;
+  ticket: TodoWriteTicket;
+  wasCompleted: boolean | null;
+}
+
+function applyCompletion(
+  queryClient: QueryClient,
+  { todoId, subTodoId, date, completed }: CompletionChange,
+) {
+  if (subTodoId == null) {
+    updateCachedTodo(queryClient, { date, todoId }, (todo) =>
+      TodoPolicy.withCompleted(todo, completed),
+    );
+    syncDailyCompletionWithList(queryClient, { date });
+    return;
+  }
+
+  updateCachedTodo(queryClient, { date, todoId }, (todo) =>
+    TodoPolicy.withSubTodoCompleted(todo, subTodoId, completed),
+  );
+}
+
+export async function beginCompletionWrite(
+  queryClient: QueryClient,
+  change: CompletionChange,
+): Promise<CompletionWrite> {
+  const { date, todoId, subTodoId } = change;
+  const ticket = await beginTodoWrite(queryClient, {
+    date,
+    todoId,
+    isCompletionAffected: subTodoId == null,
+  });
+  const todo = findCachedTodo(queryClient, { date, todoId });
+  if (todo == null) {
+    return { ticket, span: createTodoDateSpan(date, null), wasCompleted: null };
+  }
+
+  const wasCompleted =
+    subTodoId == null
+      ? todo.completed
+      : (TodoPolicy.findSubTodo(todo, subTodoId)?.completed ?? null);
+  if (wasCompleted != null && wasCompleted !== change.completed) {
+    applyCompletion(queryClient, change);
+  }
+  return { ticket, span: TodoPolicy.getDateSpan(todo), wasCompleted };
+}
+
+export function rollbackCompletionWrite(
+  queryClient: QueryClient,
+  change: CompletionChange,
+  before: CompletionWrite | undefined,
+) {
+  if (before?.wasCompleted == null || before.wasCompleted === change.completed) {
+    return;
+  }
+  const { todoId, subTodoId } = change;
+  if (hasNewerCompletionWrite(queryClient, { todoId, subTodoId, ticket: before.ticket })) {
+    return;
+  }
+  applyCompletion(queryClient, { ...change, completed: before.wasCompleted });
+}
+
+// 먼저 성공한 후속 변경은 진행 중인 개수에 잡히지 않아 순서도 확인한다.
+export function hasNewerCompletionWrite(
+  queryClient: QueryClient,
+  { todoId, subTodoId, ticket }: CompletionTarget & { ticket: TodoWriteTicket },
+): boolean {
+  if (todoWriteSequences.get(queryClient) === ticket.sequence) {
+    return false;
+  }
+  const mutationKey =
+    subTodoId == null
+      ? TODO_MUTATION_KEYS.completionWrites()
+      : TODO_MUTATION_KEYS.subTodoCompletionWrites();
+  const target = subTodoId == null ? { todoId } : { todoId, subTodoId };
+
+  const newerWrite = queryClient.getMutationCache().find({
+    mutationKey,
+    predicate: ({ state }) =>
+      state.status !== 'error' &&
+      isMatching(target, state.variables) &&
+      isMatching({ ticket: { sequence: P.number.gt(ticket.sequence) } }, state.context),
+  });
+  return newerWrite != null;
+}
+
 function overlapsOtherWrites(queryClient: QueryClient, ticket: TodoWriteTicket | undefined) {
   return (
     ticket == null ||
