@@ -1,6 +1,6 @@
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
 import { type Href, useNavigation, useRouter } from 'expo-router';
-import { use, useRef, useState } from 'react';
+import { use, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { ToastLayerClosingContext } from '../toast/toast-layer';
 import { exitSheetRoute, type SheetRouteExit } from './sheet-route';
@@ -19,7 +19,7 @@ export function useSheetRoute(fallbackHref: Href): SheetRouteActions {
   const router = useRouter();
   const navigation = useNavigation();
   const toastLayerClosing = use(ToastLayerClosingContext);
-  const [isOpen, setIsOpen] = useState(true);
+  const [visibility, setVisibility] = useState<'open' | 'closing' | 'covered'>('open');
   const pendingExitRef = useRef<SheetRouteExit>(BACK);
   const hasExitedRef = useRef(false);
   const isCloseRequestedRef = useRef(false);
@@ -29,6 +29,7 @@ export function useSheetRoute(fallbackHref: Href): SheetRouteActions {
       return;
     }
     hasExitedRef.current = true;
+    setVisibility('closing');
     toastLayerClosing?.start();
     exitSheetRoute(
       {
@@ -49,34 +50,45 @@ export function useSheetRoute(fallbackHref: Href): SheetRouteActions {
     pendingExitRef.current = next;
     isCloseRequestedRef.current = true;
     toastLayerClosing?.start();
-    setIsOpen(false);
+    setVisibility((current) => (current === 'covered' ? current : 'closing'));
   };
 
   // 알림·위젯 링크가 시트 위에 화면을 쌓으면 iOS가 새 화면을 띄우려고 이 시트를 내린다. 그 사이 스택을 바꾸면 새 화면이
   // 뜨지 못하고 앱이 멈추므로, 돌아왔을 때 쓰던 시트를 다시 연다. 차단처럼 기다리던 일이 그 사이 끝나 닫기로 했으면 떠난다
-  const waitForReturn = () => {
-    const unsubscribe = navigation.addListener('focus', () => {
-      unsubscribe();
-      if (isCloseRequestedRef.current) {
-        exit();
-        return;
-      }
-      toastLayerClosing?.cancel();
-      setIsOpen(true);
-    });
-  };
-
-  const handleOpenChange = (nextIsOpen: boolean) => {
-    if (nextIsOpen) {
+  const handleReturn = useEffectEvent(() => {
+    if (hasExitedRef.current) {
       return;
     }
-    setIsOpen(false);
+    if (isCloseRequestedRef.current) {
+      exit();
+      return;
+    }
+    toastLayerClosing?.cancel();
+    setVisibility('open');
+  });
+
+  useEffect(() => {
+    if (visibility !== 'covered') {
+      return;
+    }
+    // 구독이 붙기 전에 이미 돌아왔을 수도 있다
+    if (navigation.isFocused()) {
+      handleReturn();
+      return;
+    }
+    return navigation.addListener('focus', () => handleReturn());
+  }, [navigation, visibility]);
+
+  const handleOpenChange = (nextIsOpen: boolean) => {
+    if (nextIsOpen || hasExitedRef.current) {
+      return;
+    }
     if (navigation.isFocused()) {
       exit();
       return;
     }
-    waitForReturn();
+    setVisibility('covered');
   };
 
-  return { isOpen, close, exit, onOpenChange: handleOpenChange };
+  return { isOpen: visibility === 'open', close, exit, onOpenChange: handleOpenChange };
 }

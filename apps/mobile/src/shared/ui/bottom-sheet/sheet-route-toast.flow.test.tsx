@@ -63,13 +63,20 @@ function coverRoute() {
     canGoBack: () => true,
     goBack: () => router.back(),
     isFocused: () => isFocused,
-    addListener: (_type: string, listener: () => void) => {
+    addListener: (type: string, listener: () => void) => {
+      if (type !== 'focus') {
+        return noop;
+      }
       focusListeners.add(listener);
       return () => focusListeners.delete(listener);
     },
   });
 
   return {
+    getFocusListenerCount: () => focusListeners.size,
+    coverAgain: () => {
+      isFocused = false;
+    },
     returnToRoute: () => {
       isFocused = true;
       for (const listener of focusListeners) {
@@ -80,9 +87,43 @@ function coverRoute() {
 }
 
 describe('시트 위에 다른 화면이 쌓일 때', () => {
+  it('내려갔다는 신호가 겹쳐도 한 번만 구독하고 돌아오기 전에 화면이 사라지면 해제한다', async () => {
+    // Given
+    const { coverAgain, getFocusListenerCount, returnToRoute } = coverRoute();
+    const { RouteSheet, getSheet } = createRouteSheet();
+    await renderSheetRoute(<RouteSheet />);
+
+    // When
+    await act(async () => dismissTopSheetByUser());
+    await act(async () => getSheet()?.onOpenChange(false));
+
+    // Then
+    expect(getFocusListenerCount()).toBe(1);
+
+    // When
+    await act(async () => returnToRoute());
+    coverAgain();
+    await act(async () => dismissTopSheetByUser());
+
+    // Then
+    expect(getFocusListenerCount()).toBe(1);
+
+    // When
+    await screen.unmount();
+
+    // Then
+    expect(getFocusListenerCount()).toBe(0);
+
+    // When
+    await act(async () => returnToRoute());
+
+    // Then
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
   it('덮여 내려간 시트는 위 화면을 닫지 않고, 돌아오면 다시 열려 토스트도 시트 위에 띄운다', async () => {
     // Given
-    const { returnToRoute } = coverRoute();
+    const { getFocusListenerCount, returnToRoute } = coverRoute();
     const { RouteSheet, getToast } = createRouteSheet();
     await renderSheetRoute(<RouteSheet />);
 
@@ -100,6 +141,7 @@ describe('시트 위에 다른 화면이 쌓일 때', () => {
 
     // Then
     const sheetRoute = screen.getByTestId('sheet-route');
+    expect(getFocusListenerCount()).toBe(0);
     expect(within(sheetRoute).getAllByText('저장하지 못했어요')).not.toHaveLength(0);
 
     // When
