@@ -27,7 +27,7 @@
 | `onChange`                 | `(value: string) => void`      | -          | 글자가 바뀌면 부른다(필수)                                                    |
 | `variant`                  | `'filled' \| 'title' \| 'row'` | `'filled'` | 칸의 모양. 글자 크기도 정한다                                                 |
 | `label`                    | `string`                       | -          | 칸 위의 이름. 읽기 도구도 이 이름으로 읽는다                                  |
-| `isDisabled`               | `boolean`                      | `false`    | 쓸 수 없는 칸. 투명도 0.5                                                     |
+| `isDisabled`               | `boolean`                      | `false`    | 편집 불가. `editable`·`readOnly`보다 우선한다                                 |
 | `isInvalid`                | `boolean`                      | `false`    | 이름과 `filled`의 테두리를 빨강으로 바꾼다                                    |
 | `errorMessage`             | `string`                       | -          | 칸 아래 오류 문장. 나올 때 읽기 도구가 한 번 읽는다                           |
 | `counter`                  | `ReactNode`                    | -          | 오류 문장 줄 오른쪽(글자 수). 칸에 함께 있어야 키보드가 올라올 때 같이 보인다 |
