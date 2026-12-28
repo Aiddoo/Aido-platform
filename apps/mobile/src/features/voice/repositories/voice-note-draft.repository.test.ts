@@ -101,17 +101,15 @@ describe('VoiceNoteDraftRepository', () => {
   it('문장이 이어서 들어오면 마지막 상태로 한 번만 쓴다', () => {
     // Given
     const { storage, repository } = createRepository();
-    const write = jest.spyOn(storage, 'set');
     const note = createSpokenVoiceNote();
+    const superseded = jest.fn(() => note);
 
     // When
-    repository.scheduleSave('user-1', note);
-    repository.scheduleSave(
-      'user-1',
+    repository.scheduleSave('user-1', note.draftId, superseded);
+    repository.scheduleSave('user-1', note.draftId, () =>
       VoiceNotePolicy.withSentences(note, [createVoiceNoteSentence()], 1_000),
     );
-    repository.scheduleSave(
-      'user-1',
+    repository.scheduleSave('user-1', note.draftId, () =>
       VoiceNotePolicy.withSentences(
         note,
         [createVoiceNoteSentence(), createVoiceNoteSentence()],
@@ -121,7 +119,8 @@ describe('VoiceNoteDraftRepository', () => {
     jest.advanceTimersByTime(VOICE_NOTE_DRAFT_SAVE_DEBOUNCE_MS);
 
     // Then
-    expect(write).toHaveBeenCalledTimes(1);
+    expect(superseded).not.toHaveBeenCalled();
+    expect(storage.set).toHaveBeenCalledTimes(1);
     expect(repository.find('user-1', note.draftId)?.sentences).toHaveLength(2);
   });
 
@@ -129,7 +128,7 @@ describe('VoiceNoteDraftRepository', () => {
     // Given
     const { repository } = createRepository();
     const note = createSpokenVoiceNote();
-    repository.scheduleSave('user-1', note);
+    repository.scheduleSave('user-1', note.draftId, () => note);
 
     // When
     repository.flush('user-1', note.draftId);
@@ -142,7 +141,7 @@ describe('VoiceNoteDraftRepository', () => {
     // Given
     const { repository } = createRepository();
     const note = createSpokenVoiceNote();
-    repository.scheduleSave('user-1', note);
+    repository.scheduleSave('user-1', note.draftId, () => note);
 
     // When
     repository.remove('user-1', note.draftId);
@@ -202,7 +201,7 @@ describe('VoiceNoteDraftRepository', () => {
 
       // When
       const result = repository.save('user-1', createSpokenVoiceNote());
-      repository.scheduleSave('user-1', createSpokenVoiceNote(), onFailed);
+      repository.scheduleSave('user-1', 'draft-1', () => createSpokenVoiceNote(), onFailed);
       jest.advanceTimersByTime(VOICE_NOTE_DRAFT_SAVE_DEBOUNCE_MS);
 
       // Then
@@ -302,7 +301,9 @@ describe('VoiceNoteDraftRepository', () => {
 
     // When
     for (let elapsed = 0; elapsed < 6_000; elapsed += 500) {
-      repository.scheduleSave('user-1', createSpokenVoiceNote({ durationMs: elapsed }));
+      repository.scheduleSave('user-1', 'draft-1', () =>
+        createSpokenVoiceNote({ durationMs: elapsed }),
+      );
       jest.advanceTimersByTime(500);
     }
 
@@ -333,7 +334,7 @@ describe('VoiceNoteDraftRepository', () => {
   it('저장소에 아직 없는 초안의 대기 쓰기도 전체 삭제 뒤에 되살아나지 않는다', () => {
     // Given
     const { repository } = createRepository();
-    repository.scheduleSave('user-1', createSpokenVoiceNote());
+    repository.scheduleSave('user-1', 'draft-1', () => createSpokenVoiceNote());
 
     // When
     repository.removeAll();
@@ -346,7 +347,7 @@ describe('VoiceNoteDraftRepository', () => {
   it('다른 계정의 대기 쓰기는 소유자만 남길 때 함께 취소한다', () => {
     // Given
     const { repository } = createRepository();
-    repository.scheduleSave('user-2', createSpokenVoiceNote());
+    repository.scheduleSave('user-2', 'draft-1', () => createSpokenVoiceNote());
 
     // When
     repository.removeAllExceptOwner('user-1');

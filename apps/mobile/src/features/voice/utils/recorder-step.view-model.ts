@@ -17,7 +17,11 @@ export type RecorderStep =
 
 export function getRecorderStep(
   state: VoiceCaptureProgress,
-  { limitMs, isUnsaved }: { limitMs: number | null; isUnsaved: boolean },
+  {
+    limitMs,
+    isUnsaved,
+    hasContent,
+  }: { limitMs: number | null; isUnsaved: boolean; hasContent: boolean },
 ): RecorderStep {
   // 끝내다 저장하지 못하면 글자를 든 채(`captured`) 기다린다. 상태보다 먼저 본다
   if (isUnsaved) {
@@ -26,7 +30,7 @@ export function getRecorderStep(
   if (state.status !== 'paused' && state.status !== 'failed') {
     return { type: 'listening', canPress: state.status === 'listening' };
   }
-  const hasHeard = VoiceCapturePolicy.canFinish(state);
+  const hasHeard = hasContent || VoiceCapturePolicy.canFinish(state);
   const canResume = VoiceCapturePolicy.canResumeWithinLimit(state, limitMs);
   if (VoiceCapturePolicy.isBlockedByPermission(state)) {
     return { type: 'permission-off', hasHeard };

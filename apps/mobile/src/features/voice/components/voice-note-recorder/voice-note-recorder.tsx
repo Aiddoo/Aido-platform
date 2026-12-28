@@ -140,13 +140,14 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
   const { state } = recording;
   const step = getRecorderStep(state, {
     limitMs: toLimitMs(maxSeconds),
+    hasContent: recording.hasContent,
     isUnsaved: recording.isUnsaved,
   });
   useOnScreenBlur(recorder.interrupt);
   useStartOnOpen({ start: recorder.start, onDenied: goBack });
   const requestClose = useRecordClose({
     state,
-    hasText: recording.hasText,
+    hasContent: recording.hasContent,
     isUnsaved: recording.isUnsaved,
     discard: recorder.discard,
     finish: recorder.finish,
@@ -315,7 +316,7 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
               >
                 <ButtonGroup
                   secondary={
-                    // 저장하지 못한 글자가 이 화면에만 있어 위에 연다
+                    // 돌아와 다시 저장할 수 있게 녹음 화면을 유지한다
                     <Button variant="tertiary" onPress={() => router.push('/voice-notes')}>
                       {t('record.viewRecordings')}
                     </Button>
@@ -718,7 +719,7 @@ function useStartOnOpen({ start, onDenied }: UseStartOnOpenOptions) {
 
 interface RecordCloseOptions {
   state: VoiceCaptureProgress;
-  hasText: boolean;
+  hasContent: boolean;
   isUnsaved: boolean;
   discard: () => void;
   finish: () => void;
@@ -728,7 +729,7 @@ interface RecordCloseOptions {
 /** 닫기·Android 뒤로 가기. 들은 글자가 있으면 끝낼지 묻고, 실패는 다시 누르면 되니 진단만 남긴다 */
 function useRecordClose({
   state,
-  hasText,
+  hasContent,
   isUnsaved,
   discard,
   finish,
@@ -743,13 +744,13 @@ function useRecordClose({
     if (VoiceCapturePolicy.isWrappingUp(state) && !isUnsaved) {
       return;
     }
-    if (!hasText) {
+    if (!hasContent && !isUnsaved) {
       discard();
       goBack();
       return;
     }
     // 듣기를 시작하기 전이면 끝낼 것이 없다. 넘겨받은 글자는 기기의 초안에 그대로 있다
-    if (state.status === 'idle') {
+    if (state.status === 'idle' && !isUnsaved) {
       goBack();
       return;
     }

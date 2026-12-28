@@ -75,11 +75,9 @@ interface VoiceNoteRecordingView {
   level: SharedValue<number>;
   draftId: string;
   captions: VoiceNoteCaptionSource;
-  /** 이어 받은 글자까지 포함해 들은 글자가 있다. 있으면 묻지 않고 지우면 안 된다 */
-  hasText: boolean;
+  hasContent: boolean;
   bookmarksMs: readonly number[];
   markCount: number;
-  /** 들은 글자를 기기에 쓰지 못해 이 화면에만 있다 */
   isUnsaved: boolean;
 }
 
@@ -111,11 +109,13 @@ export function useVoiceNoteRecording({
   const [seedNote, baseNote] = useVoiceNoteBase({ accountId, locale, seedDraftId });
   // 저장은 아래의 세션·자막을 읽고, 세션·자막은 바뀔 때 저장을 부른다. 서로 물려 가장 최근 저장을 ref로 잇는다
   const persistRef = useRef<PersistDraft>(() => Promise.resolve(true));
+  const [hasRecording, setHasRecording] = useState(baseNote.recordings.length > 0);
   const intake = useRecordingIntake({
     accountId,
     baseNote,
     // 소리는 앱이 뒤로 간 뒤에 온다. Android는 뒤에서 JS 타이머를 멈춰, 미루면 그대로 끈 앱에 소리 기록이 남지 않는다
     onRecordingSaved: () => {
+      setHasRecording(true);
       persistRef.current('now');
     },
   });
@@ -152,9 +152,14 @@ export function useVoiceNoteRecording({
   useLayoutEffect(() => {
     persistRef.current = persist;
   });
-  useNoteSpeechEvents({ getElapsedMs: session.getElapsedMs, captions, intake });
+  useNoteSpeechEvents({
+    getElapsedMs: session.getElapsedMs,
+    captions,
+    intake,
+    onRecordingStarted: () => setHasRecording(true),
+  });
   useFlushDraftWhenStopped({ status: state.status, onStopped: () => persist('now') });
-  useSettleWordless({
+  const handOffSound = useSettleWordless({
     state,
     intake,
     persist,
@@ -172,7 +177,7 @@ export function useVoiceNoteRecording({
     maxSeconds,
     begin: session.begin,
     onNoSpace,
-    isAbandoned: () => isUnmountedRef.current || intake.isDiscarded(),
+    isAbandoned: () => isUnmountedRef.current || !intake.canWriteDraft(),
   });
 
   const recording: VoiceNoteRecordingView = {
@@ -180,7 +185,7 @@ export function useVoiceNoteRecording({
     level: capture.level,
     draftId: baseNote.draftId,
     captions: captions.source,
-    hasText: captions.hasText,
+    hasContent: captions.hasText || hasRecording,
     bookmarksMs: captions.bookmarksMs,
     markCount: captions.markCount,
     isUnsaved,
@@ -194,9 +199,14 @@ export function useVoiceNoteRecording({
     changeLocale: session.changeLocale,
     mark: captions.mark,
     saveAgain: () => {
-      if (saveAgain()) {
-        session.handOverAgain();
+      if (!saveAgain()) {
+        return;
       }
+      if (state.status === 'idle') {
+        handOffSound();
+        return;
+      }
+      session.handOverAgain();
     },
     discard: () => {
       session.cancel();
@@ -421,23 +431,23 @@ function usePersistDraft({
   // 자리를 만드는 중이면 함께 기다린다. 소리 조각을 두 번 지우지 않는다
   const recoveryRef = useRef<Promise<boolean> | null>(null);
 
-  const toNote = (): VoiceNote => {
-    const nowMs = getElapsedMs();
+  const findWritableNote = (nowMs: number): VoiceNote | null => {
+    if (!intake.canWriteDraft()) {
+      return null;
+    }
+    const recordings = intake.getRecordings();
+    const sentences = captions.getSentencesAt(nowMs);
+    if (sentences.length === 0 && recordings.length === 0) {
+      return null;
+    }
     return VoiceNotePolicy.withRecordings(
-      VoiceNotePolicy.withSentences(baseNote, captions.getSentencesAt(nowMs), nowMs),
-      intake.getRecordings(),
+      VoiceNotePolicy.withSentences(baseNote, sentences, nowMs),
+      recordings,
     );
   };
 
-  /** 쓸 것이 없거나 초안의 주인이 바뀌었으면 null이다 */
-  const findWritableNote = (): VoiceNote | null => {
-    const note = toNote();
-    const hasContent = note.sentences.length > 0 || note.recordings.length > 0;
-    return intake.canWriteDraft() && hasContent ? note : null;
-  };
-
   const writeNow = (): boolean => {
-    const note = findWritableNote();
+    const note = findWritableNote(getElapsedMs());
     const isSaved = note == null || draftRepository.save(accountId, note) !== 'failed';
     setIsUnsaved(!isSaved);
     return isSaved;
@@ -451,8 +461,11 @@ function usePersistDraft({
         // 듣던 구간의 파일은 멈춘 뒤에 온다. 받은 다음이라야 그 조각을 지울 수 있다
         .waitUntilSettled()
         .then(() => {
-          if (intake.canWriteDraft()) {
-            intake.removeLastRecording();
+          if (
+            intake.canWriteDraft() &&
+            VoiceNoteCaptionsPolicy.hasCaptionText(captions.source.getSnapshot())
+          ) {
+            intake.removeUnsavedRecording();
           }
           return writeNow();
         })
@@ -467,12 +480,15 @@ function usePersistDraft({
     if (timing === 'now') {
       return writeNow() ? Promise.resolve(true) : freeUpAndWrite();
     }
-    const note = findWritableNote();
-    if (note != null) {
-      draftRepository.scheduleSave(accountId, note, () => {
+    const nowMs = getElapsedMs();
+    draftRepository.scheduleSave(
+      accountId,
+      baseNote.draftId,
+      () => findWritableNote(nowMs),
+      () => {
         freeUpAndWrite();
-      });
-    }
+      },
+    );
     return Promise.resolve(true);
   };
 
@@ -480,12 +496,18 @@ function usePersistDraft({
 }
 
 interface UseNoteSpeechEventsOptions {
+  onRecordingStarted: () => void;
   getElapsedMs: () => number;
   captions: VoiceNoteCaptionsView;
   intake: VoiceRecordingIntakeSession;
 }
 
-function useNoteSpeechEvents({ getElapsedMs, captions, intake }: UseNoteSpeechEventsOptions) {
+function useNoteSpeechEvents({
+  getElapsedMs,
+  captions,
+  intake,
+  onRecordingStarted,
+}: UseNoteSpeechEventsOptions) {
   const currentSegmentStartRef = useRef(0);
 
   useSpeechEvent((event) => {
@@ -495,6 +517,7 @@ function useNoteSpeechEvents({ getElapsedMs, captions, intake }: UseNoteSpeechEv
       })
       .with({ type: 'recording-started' }, ({ uri }) => {
         intake.segmentStarted(uri, getElapsedMs());
+        onRecordingStarted();
       })
       .with({ type: 'result' }, (result) => {
         captions.applyResult(result, currentSegmentStartRef.current);
@@ -543,19 +566,25 @@ function useSettleWordless({
   onEmpty,
 }: UseSettleWordlessOptions) {
   const previousStateRef = useRef(state);
-
-  const settle = async () => {
-    await intake.waitUntilSettled();
-    if (intake.isDiscarded()) {
-      return;
-    }
-    if (intake.getRecordings().length > 0 && (await persist('now'))) {
+  const handOffSound = () => {
+    if (intake.canWriteDraft() && intake.getRecordings().length > 0) {
       intake.handOff();
       onSoundKept();
+    }
+  };
+  const settle = async () => {
+    await intake.waitUntilSettled();
+    if (!intake.canWriteDraft()) {
       return;
     }
-    intake.discard();
-    onEmpty();
+    if (intake.getRecordings().length === 0) {
+      intake.discard();
+      onEmpty();
+      return;
+    }
+    if (await persist('now')) {
+      handOffSound();
+    }
   };
 
   // 시작이 성공했는지가 아니라 상태가 열렸다 빈 채로 돌아온 것을 본다. 기능 확인이 실패한 뒤 이어 듣기로 연 녹음도 같은 길로 알린다
@@ -570,6 +599,7 @@ function useSettleWordless({
   useEffect(() => {
     settleIfEndedEmpty();
   }, [state.status]);
+  return handOffSound;
 }
 
 interface UseStartRecordingOptions {

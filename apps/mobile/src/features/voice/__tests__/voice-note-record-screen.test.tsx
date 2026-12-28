@@ -350,6 +350,33 @@ describe('VoiceNoteRecordScreen', () => {
       expect(router.back).not.toHaveBeenCalled();
     });
 
+    it('자막 없이 녹음만 남을 때 공간이 부족해도 유일한 음성을 지우지 않고 다시 저장한다', async () => {
+      // Given
+      const { speechRecognizer, di, files, draftStorage } = await renderRecordScreen();
+      const uri = files.addFile(RECORDING_DIRECTORY, 'recording_a.wav');
+      const writeDraft = draftStorage.set.getMockImplementation();
+      await act(async () => speechRecognizer.emit({ type: 'recording-started', uri }));
+      draftStorage.set.mockImplementation(() => {
+        throw new Error('disk full');
+      });
+      await fireEvent.press(screen.getByTestId('voice-note-finish'));
+      await act(async () => speechRecognizer.emit({ type: 'recording-saved', uri }));
+      await act(async () => speechRecognizer.emit({ type: 'end' }));
+      const retry = await screen.findByRole('button', { name: '다시 저장' });
+      expect(files.listFiles(RECORDING_DIRECTORY)).toHaveLength(1);
+      expect(router.replace).not.toHaveBeenCalled();
+
+      // When
+      draftStorage.set.mockImplementation((key, value) => writeDraft?.(key, value));
+      await fireEvent.press(retry);
+
+      // Then
+      await waitFor(() => expect(router.replace).toHaveBeenCalledTimes(1));
+      const [saved] = di.voiceNoteDraftRepository.findAll(ACCOUNT_ID);
+      expect(saved?.recordings).toHaveLength(1);
+      expect(saved?.sentences).toEqual([]);
+    });
+
     it('저장 공간이 없어 끝내지 못하면 알리고, 자리를 만든 뒤 다시 저장하면 그 녹음을 연다', async () => {
       // Given
       const { speechRecognizer, di, draftStorage } = await renderRecordScreen();
@@ -391,6 +418,20 @@ describe('VoiceNoteRecordScreen', () => {
       // Then
       expect(router.back).toHaveBeenCalledTimes(1);
       expect(di.voiceNoteDraftRepository.findAll(ACCOUNT_ID)).toEqual([]);
+    });
+
+    it('자막이 늦어져도 녹음이 시작된 뒤에는 지우기 전에 묻는다', async () => {
+      // Given
+      const { speechRecognizer, files } = await renderRecordScreen();
+      const uri = files.addFile(RECORDING_DIRECTORY, 'recording_a.wav');
+      await act(async () => speechRecognizer.emit({ type: 'recording-started', uri }));
+
+      // When
+      await fireEvent.press(screen.getByLabelText('닫기'));
+
+      // Then
+      expect(await screen.findByText('녹음을 끝낼까요?')).toBeTruthy();
+      expect(router.back).not.toHaveBeenCalled();
     });
 
     it('글자가 있을 때 닫으면 바로 나가지 않고 묻는다', async () => {
