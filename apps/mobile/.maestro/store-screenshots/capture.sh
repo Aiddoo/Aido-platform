@@ -112,7 +112,20 @@ fi
 ENV_FILE="$HERE/.env.screens"
 [[ -f "$ENV_FILE" ]] || { echo "$ENV_FILE 가 없습니다. --skip-seed 없이 다시 실행하세요." >&2; exit 1; }
 
-env_value() { grep -E "^$1=" "$ENV_FILE" | head -1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/'; }
+# 값은 셸 코드로 실행하지 않고 한 번만 읽는다. NUL 구분으로 공백·따옴표를 보존한다.
+while IFS= read -r -d '' key && IFS= read -r -d '' value; do
+  printf -v "aido_${key}" '%s' "$value"
+done < <(node -e '
+  const entries = require("node:util").parseEnv(require("node:fs").readFileSync(process.argv[1], "utf8"));
+  for (const [key, value] of Object.entries(entries)) {
+    if (/^SCREENS_[A-Z0-9_]+$/.test(key)) process.stdout.write(key + "\0" + value + "\0");
+  }
+' "$ENV_FILE")
+
+env_value() {
+  local key="aido_$1"
+  printf '%s' "${!key-}"
+}
 
 ANDROID_SERIAL=""
 started_ios=()

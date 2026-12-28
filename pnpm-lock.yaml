@@ -1242,6 +1242,9 @@ importers:
       pg:
         specifier: 'catalog:'
         version: 8.23.1
+      pg-boss:
+        specifier: 'catalog:'
+        version: 12.43.0(@opentelemetry/api@1.9.1)
       react-native-svg-transformer:
         specifier: 1.5.3
         version: 1.5.3(react-native-svg@15.16.2(react-native@0.89.1(patch_hash=c28149809d11164b8eddc93a42e329898b5b5ca73eb62287853738d22071ce77)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react-native@0.89.1(patch_hash=c28149809d11164b8eddc93a42e329898b5b5ca73eb62287853738d22071ce77)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
