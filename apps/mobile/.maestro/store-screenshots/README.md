@@ -2,17 +2,17 @@
 
 랜딩·스토어 이미지에도 쓰는 화면 모음을 기기 × 계정(일반/프리미엄) × 테마(라이트/다크) × 언어로 찍는다.
 로컬 Docker API와 로컬 빌드 앱에서만 실행한다. 데모 데이터 스크립트와 흐름의 API 호출은 localhost 계열이 아니면
-시작 전에 멈춘다(`scripts/lib.js`, `../../scripts/maestro/accounts.ts`와 같은 규칙).
+시작 전에 멈춘다(`scripts/lib.js`, `../../scripts/maestro/local-database.ts`와 같은 규칙).
 
 화면 목록과 번호: [SCREENS.md](SCREENS.md).
 
 ## 실행
 
 ```sh
-pnpm --filter mobile store:screens seed all      # 데모 계정 + AI 생성(약 10~15분). ko만이면 seed ko
-pnpm --filter mobile store:screens status all    # 계정·리포트·제안이 AI로 만들어졌는지 확인
-pnpm --filter mobile store:screens:capture -- --skip-seed --build "<앱 버전> (local release)"
-pnpm --filter mobile store:screens reset all     # 끝나면 데모 계정 삭제
+pnpm --filter @aido/mobile store:screens seed all      # 데모 계정 + AI 생성(약 10~15분). ko만이면 seed ko
+pnpm --filter @aido/mobile store:screens status all    # 계정·리포트·제안이 AI로 만들어졌는지 확인
+pnpm --filter @aido/mobile store:screens:capture -- --skip-seed --build "<앱 버전> (local release)"
+pnpm --filter @aido/mobile store:screens reset all     # 끝나면 데모 계정 삭제
 ```
 
 - `capture.sh`는 `--skip-seed`가 없으면 `seed ko`(iPhone 17 Pro가 포함되면 `seed en`도)를 먼저 돌린다.
@@ -34,10 +34,10 @@ pnpm --filter mobile store:screens reset all     # 끝나면 데모 계정 삭�
 
 ```sh
 # 리팩터링 전 빌드를 설치한 뒤
-pnpm --filter mobile store:screens:capture -- --skip-seed --devices iphone17pro,iphonese --themes light \
+pnpm --filter @aido/mobile store:screens:capture -- --skip-seed --devices iphone17pro,iphonese --themes light \
   --font-scales xsmall,medium,xlarge --out ~/Desktop/Aido-Screens-before --build "<전 빌드>"
 # 리팩터링 후 빌드로 바꿔 같은 인자로
-pnpm --filter mobile store:screens:capture -- ... --out ~/Desktop/Aido-Screens-after
+pnpm --filter @aido/mobile store:screens:capture -- ... --out ~/Desktop/Aido-Screens-after
 ```
 
 1. 두 실행의 기기·계정·테마·글자 크기 인자와 데모 데이터(`seed` 한 번 뒤 `--skip-seed`)를 같게 한다. 날짜 때문에 같은 날 이어서 돌린다.

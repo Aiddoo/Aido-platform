@@ -1,41 +1,22 @@
-/**
- * 화면 캡처용 데모 데이터. 로컬 개발 서버(Docker API + PostgreSQL) 전용이다.
- *
- * 사용: node demo-seed.ts <seed|ai|reset|reset-newbie|status> [ko|en|all]
- *
- * - seed          데모 계정을 지우고 다시 만든다(실제 가입 API + 로컬 DB). 끝나면 ai 단계까지 이어서 돌린다.
- *                 계정 비밀번호와 화면 이동에 쓰는 ID는 gitignore된 `.env.screens`에만 쓴다(출력하지 않는다).
- * - ai            프리미엄 계정에 실제 AI 경로를 돌린다. parse-todo API로 할 일을 만들고, 로컬 job 큐(pg-boss)에
- *                 주간·월간 리포트와 반복 제안 job을 넣어 서버 worker가 Gemini로 만들게 한다. 실패하면 저장 행으로 대체하고
- *                 어떤 화면이 대체됐는지 `.env.screens`의 SCREENS_<L>_AI_* 값과 출력으로 남긴다.
- * - reset         데모 계정(@demo.aido.kr)과 그 데이터를 모두 지운다.
- * - reset-newbie  초대 카드·환영 시트 캡처로 소비한 신규 계정의 수락·보상·친구 관계를 되돌린다.
- * - status        계정별 프리미엄·리포트·제안 상태만 출력한다.
- *
- * 안전장치: apps/mobile/scripts/maestro/accounts.ts와 같은 규칙이다. API_BASE_URL과 DATABASE_URL의 host가 로컬이 아니거나
- * NODE_ENV=production, DB 이름에 prod가 있으면 어떤 요청도 보내기 전에 멈춘다. 대상은 host:port/db만 출력한다.
- * AI 키는 서버 환경 변수에만 있고 이 스크립트는 읽지 않는다.
- */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { pathToFileURL } from 'node:url';
 
+import type { Client } from 'pg';
+import { PgBoss } from 'pg-boss';
 import { z } from 'zod';
 
-const LOCAL_HOSTS = new Set([
-  'localhost',
-  '127.0.0.1',
-  '::1',
-  '[::1]',
-  'db',
-  'api',
-  'host.docker.internal',
-]);
-const DEFAULT_API_BASE_URL = 'http://localhost:8080';
-const DEFAULT_DATABASE_URL = 'postgresql://postgres:postgres@localhost:5433/aido';
+import { readEnvFile, writeEnvFile } from '../../../scripts/maestro/environment-file.ts';
+import {
+  connectDatabase,
+  deleteLocalUsers,
+  demoEmailSchema,
+  type LocalTarget,
+  resolveLocalTarget,
+  withTransaction,
+} from '../../../scripts/maestro/local-database.ts';
+
 const DEMO_EMAIL_DOMAIN = 'demo.aido.kr';
 const TAG_ALPHABET = '23456789BCDFGHJKMNPQRSTVWXZ';
 const DAY_MS = 86_400_000;
@@ -48,22 +29,17 @@ const REPORT_FALLBACK_PREFIXES = [
 ];
 const LOCALES = ['ko', 'en'] as const;
 type Locale = (typeof LOCALES)[number];
-type Role = 'premium' | 'free' | 'grant' | 'newbie';
-const ROLES: readonly Role[] = ['premium', 'free', 'grant', 'newbie'];
+const ROLES = ['premium', 'free', 'grant', 'newbie'] as const;
+type Role = (typeof ROLES)[number];
 
 const SCRIPT_DIR = import.meta.dirname;
 const ENV_FILE = resolve(SCRIPT_DIR, '..', '.env.screens');
 const CONTENT_FILE = join(SCRIPT_DIR, 'demo-content.json');
 
-// ---------- 콘텐츠 스키마 ----------
-
 const dayOfWeekSchema = z.enum(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']);
 type DayOfWeek = z.infer<typeof dayOfWeekSchema>;
-const timeSchema = z
-  .string()
-  .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
-  .nullable();
-const ownerSchema = z.object({ name: z.string(), email: z.string(), icon: z.string() });
+const timeSchema = z.iso.time({ precision: -1 }).nullable();
+const ownerSchema = z.object({ name: z.string(), email: demoEmailSchema, icon: z.string() });
 const todoSpecSchema = z.object({ title: z.string(), time: timeSchema, done: z.boolean() });
 const fillerSchema = z.object({ title: z.string(), category: z.string(), time: timeSchema });
 const localeContentSchema = z.object({
@@ -91,7 +67,7 @@ const localeContentSchema = z.object({
   weekendFillers: z.array(fillerSchema),
   oneOffs: z.array(
     z.object({
-      offset: z.number().int(),
+      offset: z.int(),
       title: z.string(),
       category: z.string(),
       time: timeSchema,
@@ -109,7 +85,7 @@ const localeContentSchema = z.object({
       icon: z.string(),
       account: z.literal('grant').optional(),
       invite: z.enum(['rewarded', 'waiting']).optional(),
-      joinedDaysAgo: z.number().int().optional(),
+      joinedDaysAgo: z.int().optional(),
       freeFriend: z.boolean(),
       allDone: z.boolean().optional(),
       todos: z.array(todoSpecSchema),
@@ -132,8 +108,8 @@ const localeContentSchema = z.object({
         category: z.string(),
         reason: z.string(),
         evidence: z.object({
-          recordedCount: z.number().int().positive(),
-          completedCount: z.number().int().nonnegative(),
+          recordedCount: z.int().positive(),
+          completedCount: z.int().nonnegative(),
         }),
       }),
     ),
@@ -142,112 +118,24 @@ const localeContentSchema = z.object({
 type LocaleContent = z.infer<typeof localeContentSchema>;
 const contentSchema = z.object({ ko: localeContentSchema, en: localeContentSchema });
 
-// ---------- 공용 ----------
-
-interface PgClient {
-  query(text: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
-  connect(): Promise<void>;
-  end(): Promise<void>;
-}
-
-interface Target {
-  apiBaseUrl: string;
-  databaseUrl: string;
-  label: string;
-}
-
 interface Context {
-  db: PgClient;
-  target: Target;
+  db: Client;
+  target: LocalTarget;
   env: Map<string, string>;
   now: Date;
 }
 
 function fail(message: string): never {
-  process.stderr.write(`[demo-seed] ${message}\n`);
-  process.exit(1);
+  throw new Error(`[demo-seed] ${message}`);
 }
 
 function log(message: string): void {
   process.stdout.write(`[demo-seed] ${message}\n`);
 }
 
-/** apps/mobile/scripts/maestro/accounts.ts와 같은 로컬 전용 확인. 어떤 변경보다 먼저 호출한다. */
-function resolveTarget(): Target {
-  if (process.env.NODE_ENV === 'production') {
-    fail('NODE_ENV=production에서는 실행하지 않습니다.');
-  }
-  const apiBaseUrl = process.env.API_BASE_URL ?? DEFAULT_API_BASE_URL;
-  const databaseUrl = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL;
-  let api: URL;
-  let db: URL;
-  try {
-    api = new URL(apiBaseUrl);
-    db = new URL(databaseUrl);
-  } catch {
-    return fail('API_BASE_URL 또는 DATABASE_URL을 해석할 수 없습니다.');
-  }
-  if (api.protocol !== 'http:' || !LOCAL_HOSTS.has(api.hostname.toLowerCase())) {
-    fail(`로컬 HTTP API만 허용합니다. 현재 host: ${api.hostname}`);
-  }
-  if (!db.protocol.startsWith('postgres') || !LOCAL_HOSTS.has(db.hostname.toLowerCase())) {
-    fail(`로컬 PostgreSQL만 허용합니다. 현재 host: ${db.hostname}`);
-  }
-  const dbName = db.pathname.replace(/^\//, '');
-  if (dbName.length === 0 || /prod/i.test(dbName)) {
-    fail('DATABASE_URL의 database 이름이 비었거나 prod를 포함합니다.');
-  }
-  return { apiBaseUrl: api.origin, databaseUrl, label: `api=${api.host} db=${db.host}/${dbName}` };
-}
-
-function apiRequire() {
-  // pg, pg-boss는 apps/api의 의존성이다. 모바일 패키지에 추가하지 않고 그 위치에서 해석한다
-  return createRequire(join(SCRIPT_DIR, '..', '..', '..', '..', 'api', 'package.json'));
-}
-
-function isPgModule(
-  value: unknown,
-): value is { Client: new (config: { connectionString: string }) => PgClient } {
-  return typeof value === 'object' && value !== null && 'Client' in value;
-}
-
-async function connectDatabase(databaseUrl: string): Promise<PgClient> {
-  const pg: unknown = apiRequire()('pg');
-  if (!isPgModule(pg)) {
-    return fail('apps/api의 pg 모듈을 불러오지 못했습니다. pnpm install을 먼저 실행하세요.');
-  }
-  const client = new pg.Client({ connectionString: databaseUrl });
-  await client.connect();
-  // TimestampString 열은 timestamp without time zone(UTC 저장)이라 세션도 UTC로 맞춘다
-  await client.query("SET TIME ZONE 'UTC'");
-  return client;
-}
-
-interface BossLike {
-  start(): Promise<unknown>;
-  stop(options?: Record<string, unknown>): Promise<void>;
-  send(name: string, data: object, options?: Record<string, unknown>): Promise<string | null>;
-}
-
-function isBossModule(
-  value: unknown,
-): value is { PgBoss: new (options: Record<string, unknown>) => BossLike } {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'PgBoss' in value &&
-    typeof value.PgBoss === 'function'
-  );
-}
-
-async function openJobQueue(databaseUrl: string): Promise<BossLike> {
-  const resolved = apiRequire().resolve('pg-boss');
-  const imported: unknown = await import(pathToFileURL(resolved).href);
-  if (!isBossModule(imported)) {
-    return fail('apps/api의 pg-boss 모듈 형태가 예상과 다릅니다.');
-  }
+async function openJobQueue(databaseUrl: string): Promise<PgBoss> {
   // 서버가 이미 스키마와 큐를 만들어 둔다. 여기서는 job만 넣고 유지보수·스케줄러는 돌리지 않는다
-  const boss = new imported.PgBoss({
+  const boss = new PgBoss({
     connectionString: databaseUrl,
     schema: process.env.JOB_SCHEMA ?? 'pgboss',
     migrate: false,
@@ -256,31 +144,9 @@ async function openJobQueue(databaseUrl: string): Promise<BossLike> {
     schedule: false,
     max: 2,
   });
+  boss.on('error', (error) => log(`큐 오류: ${error.name}`));
   await boss.start();
   return boss;
-}
-
-function readEnvFile(): Map<string, string> {
-  const entries = new Map<string, string>();
-  if (!existsSync(ENV_FILE)) {
-    return entries;
-  }
-  for (const line of readFileSync(ENV_FILE, 'utf8').split('\n')) {
-    const match = /^([A-Z0-9_]+)=(.*)$/.exec(line);
-    if (match?.[1] !== undefined) {
-      entries.set(match[1], (match[2] ?? '').replace(/^"(.*)"$/, '$1'));
-    }
-  }
-  return entries;
-}
-
-function writeEnvFile(entries: Map<string, string>): void {
-  const quote = (value: string) => (/^[A-Za-z0-9_.@+:/-]*$/.test(value) ? value : `"${value}"`);
-  const body = [...entries]
-    .toSorted(([a], [b]) => a.localeCompare(b))
-    .map(([key, value]) => `${key}=${quote(value)}`)
-    .join('\n');
-  writeFileSync(ENV_FILE, `${body}\n`, { mode: 0o600 });
 }
 
 function envKey(locale: Locale, ...parts: string[]): string {
@@ -319,8 +185,6 @@ function friendEmail(key: string, locale: Locale): string {
 function utc(date: Date): string {
   return date.toISOString();
 }
-
-// ---------- 날짜 (사용자 timezone 기준 달력) ----------
 
 function localDate(date: Date, timezone: string): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -363,18 +227,18 @@ function instant(dateKey: string, time: string, timezone: string): Date {
   return new Date(`${dateKey}T${time}:00${offsetOf(dateKey, timezone)}`);
 }
 
-// ---------- API ----------
-
 const loginResponseSchema = z.object({
   data: z.object({ accessToken: z.string(), userId: z.string() }),
 });
 
 async function register(
-  target: Target,
+  target: LocalTarget,
   input: { email: string; password: string; name: string },
 ): Promise<void> {
   for (let attempt = 0; attempt < 8; attempt += 1) {
-    const response = await fetch(`${target.apiBaseUrl}/v1/auth/register`, {
+    const response = await fetch(`${target.apiUrl}/v1/auth/register`, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(60_000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
@@ -400,8 +264,10 @@ async function register(
   fail('가입 API 제한이 풀리지 않았습니다. 잠시 후 다시 실행하세요.');
 }
 
-async function login(target: Target, email: string, password: string): Promise<string> {
-  const response = await fetch(`${target.apiBaseUrl}/v1/auth/login`, {
+async function login(target: LocalTarget, email: string, password: string): Promise<string> {
+  const response = await fetch(`${target.apiUrl}/v1/auth/login`, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(60_000),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ email, password, deviceName: 'screens-seed', deviceType: 'IOS' }),
@@ -413,13 +279,15 @@ async function login(target: Target, email: string, password: string): Promise<s
 }
 
 async function callApi(
-  target: Target,
+  target: LocalTarget,
   method: string,
   path: string,
   token: string,
   body?: unknown,
 ): Promise<{ ok: boolean; status: number; json: unknown }> {
-  const response = await fetch(`${target.apiBaseUrl}${path}`, {
+  const response = await fetch(`${target.apiUrl}${path}`, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(60_000),
     method,
     headers: {
       'Content-Type': 'application/json',
@@ -440,7 +308,7 @@ async function callApi(
 
 const parsedTodoSchema = z.object({
   title: z.string().min(1),
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  startDate: z.iso.date(),
   scheduledTime: timeSchema,
   isAllDay: z.boolean(),
   isRecurring: z.boolean().optional(),
@@ -488,48 +356,19 @@ function findInviteCode(value: unknown, depth = 0): string | null {
   return null;
 }
 
-// ---------- DB 도우미 ----------
-
-async function insertReturningId(db: PgClient, sql: string, values: unknown[]): Promise<number> {
-  const { rows } = await db.query(`${sql} RETURNING "id"`, values);
+async function insertReturningId(db: Client, sql: string, values: unknown[]): Promise<number> {
+  const { rows } = await db.query<Record<string, unknown>>(`${sql} RETURNING "id"`, values);
   const id = rows[0]?.id;
   return typeof id === 'number' ? id : fail('INSERT 결과에 숫자 id가 없습니다.');
 }
 
-async function findUserId(db: PgClient, email: string): Promise<string | null> {
-  const { rows } = await db.query('SELECT "id" FROM "User" WHERE "email" = $1', [email]);
+async function findUserId(db: Client, email: string): Promise<string | null> {
+  const { rows } = await db.query<Record<string, unknown>>(
+    'SELECT "id" FROM "User" WHERE "email" = $1',
+    [email],
+  );
   const id = rows[0]?.id;
   return typeof id === 'string' ? id : null;
-}
-
-/** "User"를 참조하는 FK 테이블을 따라 지운다. */
-async function deleteUsersCascade(db: PgClient, userIds: string[]): Promise<void> {
-  if (userIds.length === 0) {
-    return;
-  }
-  const { rows: fks } = await db.query(
-    `SELECT c.conrelid::regclass::text AS tbl, a.attname AS col
-       FROM pg_constraint c
-       JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
-      WHERE c.contype = 'f' AND c.confrelid = '"User"'::regclass`,
-  );
-  await db.query('BEGIN');
-  try {
-    // 할 일이 카테고리를 Restrict로 잡고 있어 먼저 지운다
-    await db.query('DELETE FROM "Todo" WHERE "userId" = ANY($1::text[])', [userIds]);
-    await db.query('DELETE FROM "Notification" WHERE "friendId" = ANY($1::text[])', [userIds]);
-    for (const fk of fks) {
-      if (typeof fk.tbl === 'string' && typeof fk.col === 'string') {
-        await db.query(`DELETE FROM ${fk.tbl} WHERE "${fk.col}" = ANY($1::text[])`, [userIds]);
-      }
-    }
-    await db.query('DELETE FROM "User" WHERE "id" = ANY($1::text[])', [userIds]);
-    await db.query('COMMIT');
-  } catch (error) {
-    await db.query('ROLLBACK');
-    const message = error instanceof Error ? error.message : String(error);
-    fail(`삭제 중 오류로 되돌렸습니다: ${message}`);
-  }
 }
 
 function demoEmails(content: LocaleContent, locale: Locale): string[] {
@@ -541,8 +380,6 @@ function demoEmails(content: LocaleContent, locale: Locale): string[] {
     friendEmail(content.stranger.key, locale),
   ];
 }
-
-// ---------- 씨드 ----------
 
 interface Owner {
   role: Role;
@@ -1168,7 +1005,10 @@ async function ensureInvite(context: Context, owner: Owner): Promise<{ id: strin
   const response = await callApi(context.target, 'GET', '/v1/invites/me', token);
   const code = response.ok ? findInviteCode(response.json) : null;
   if (code !== null) {
-    const { rows } = await context.db.query('SELECT "id" FROM "Invite" WHERE "code" = $1', [code]);
+    const { rows } = await context.db.query<Record<string, unknown>>(
+      'SELECT "id" FROM "Invite" WHERE "code" = $1',
+      [code],
+    );
     const id = rows[0]?.id;
     if (typeof id === 'string') {
       return { id, code };
@@ -1436,10 +1276,8 @@ async function seedLocale(context: Context, locale: Locale, content: LocaleConte
   }
   log(`[${locale}] 초대·보상 상태를 만듭니다.`);
   await seedInvites(context, state, premium);
-  writeEnvFile(context.env);
+  writeEnvFile(ENV_FILE, context.env);
 }
-
-// ---------- AI ----------
 
 async function waitFor<T>(
   check: () => Promise<T | null>,
@@ -1474,7 +1312,7 @@ async function runAiForLocale(
   const today = localDate(context.now, content.timezone);
 
   // 1) parse-todo: 자연어 문장을 실제 AI로 할 일로 바꿔 저장한다
-  const { rows: categoryRows } = await context.db.query(
+  const { rows: categoryRows } = await context.db.query<Record<string, unknown>>(
     'SELECT "id", "name" FROM "TodoCategory" WHERE "userId" = $1 ORDER BY "sortOrder"',
     [userId],
   );
@@ -1548,7 +1386,7 @@ async function runAiForLocale(
   for (const reportType of ['WEEKLY', 'MONTHLY'] as const) {
     const report = await waitFor(
       async () => {
-        const { rows } = await context.db.query(
+        const { rows } = await context.db.query<Record<string, unknown>>(
           `SELECT "id", "aiSummary" FROM "AiReport" WHERE "userId" = $1 AND "type" = $2 ORDER BY "generatedAt" DESC LIMIT 1`,
           [userId, reportType],
         );
@@ -1598,7 +1436,7 @@ async function runAiForLocale(
 
   const suggestionCount = await waitFor(
     async () => {
-      const { rows } = await context.db.query(
+      const { rows } = await context.db.query<Record<string, unknown>>(
         `SELECT count(*)::int AS n FROM "RecurringSuggestion" WHERE "userId" = $1 AND "status" = 'PENDING'`,
         [userId],
       );
@@ -1621,7 +1459,7 @@ async function runAiForLocale(
     body: content.copy.suggestionBody ?? '',
     minutesAgo: 5 * 60,
   });
-  writeEnvFile(context.env);
+  writeEnvFile(ENV_FILE, context.env);
 }
 
 async function insertFallbackReport(
@@ -1652,7 +1490,7 @@ async function insertFallbackReport(
     year = month.getUTCFullYear();
     period = month.getUTCMonth() + 1;
   }
-  const { rows } = await context.db.query(
+  const { rows } = await context.db.query<Record<string, unknown>>(
     `SELECT t."startDate"::text AS date, t."completed", t."scheduledTime", c."name", c."color"
        FROM "Todo" t JOIN "TodoCategory" c ON c."id" = t."categoryId"
       WHERE t."userId" = $1 AND t."startDate" >= $2 AND t."startDate" < $3`,
@@ -1696,7 +1534,7 @@ async function insertFallbackReport(
       byHour.set(hour, (byHour.get(hour) ?? 0) + 1);
     }
   }
-  const { rows: streakRows } = await context.db.query(
+  const { rows: streakRows } = await context.db.query<Record<string, unknown>>(
     'SELECT "currentStreak" FROM "UserPreference" WHERE "userId" = $1',
     [userId],
   );
@@ -1759,7 +1597,7 @@ async function insertFallbackSuggestions(
   userId: string,
   content: LocaleContent,
 ): Promise<void> {
-  const { rows } = await context.db.query(
+  const { rows } = await context.db.query<Record<string, unknown>>(
     'SELECT "id", "name" FROM "TodoCategory" WHERE "userId" = $1',
     [userId],
   );
@@ -1789,21 +1627,12 @@ async function insertFallbackSuggestions(
   }
 }
 
-// ---------- reset ----------
-
 async function resetLocale(
   context: Context,
   locale: Locale,
   content: LocaleContent,
 ): Promise<void> {
-  const ids: string[] = [];
-  for (const email of demoEmails(content, locale)) {
-    const id = await findUserId(context.db, email);
-    if (id !== null) {
-      ids.push(id);
-    }
-  }
-  await deleteUsersCascade(context.db, ids);
+  await deleteLocalUsers(context.db, demoEmails(content, locale));
   for (const key of context.env.keys()) {
     if (key.startsWith(`SCREENS_${locale.toUpperCase()}_`)) {
       context.env.delete(key);
@@ -1811,58 +1640,68 @@ async function resetLocale(
   }
 }
 
-/** 초대 카드 → 수락 → 환영 시트 캡처로 바뀐 신규 계정 상태를 되돌린다(같은 기기에서 다시 보상받게) */
 async function resetNewbie(context: Context, content: LocaleContent): Promise<void> {
-  const newbie = await findUserId(context.db, content.owners.newbie.email);
-  const premium = await findUserId(context.db, content.owners.premium.email);
-  if (newbie === null || premium === null) {
-    fail('신규·프리미엄 데모 계정이 없습니다. 먼저 seed를 실행하세요.');
-  }
-  await context.db.query('BEGIN');
-  try {
-    const { rows } = await context.db.query(
-      'SELECT "id" FROM "InviteRedemption" WHERE "inviteeId" = $1',
-      [newbie],
+  const { db } = context;
+  const { newbie, premium } = content.owners;
+  await withTransaction(db, async () => {
+    const { rows: users } = await db.query<{ id: string; email: string }>(
+      'SELECT "id", "email" FROM "User" WHERE "email" IN ($1, $2) ORDER BY "id" FOR UPDATE',
+      [newbie.email, premium.email],
     );
-    const redemptionIds = rows.flatMap((row) => (typeof row.id === 'string' ? [row.id] : []));
-    // 서버가 실제 수락에서 만든 초대 알림(INVITE_JOINED 등)은 friendId 없이 metadata.redemptionId로만 수락과 이어진다
-    await context.db.query(
-      `DELETE FROM "Notification" WHERE "metadata"->>'redemptionId' = ANY($1::text[])`,
-      [redemptionIds],
+    const invitee = users.find((user) => user.email === newbie.email)?.id;
+    const inviter = users.find((user) => user.email === premium.email)?.id;
+    if (invitee == null || inviter == null || invitee === inviter) {
+      fail('서로 다른 신규·프리미엄 데모 계정이 필요합니다. 먼저 seed를 실행하세요.');
+    }
+
+    const { rows } = await db.query<{ id: string }>(
+      'DELETE FROM "InviteRedemption" WHERE "inviteeId" = $1 AND "inviterId" = $2 RETURNING "id"',
+      [invitee, inviter],
     );
-    const { rows: grantRows } = await context.db.query(
-      'SELECT "id" FROM "RewardGrant" WHERE "sourceId" = ANY($1::text[])',
-      [redemptionIds],
+    const redemptionId = rows[0]?.id;
+    if (redemptionId != null) {
+      const pair = [invitee, inviter];
+      await db.query(
+        `DELETE FROM "Notification" WHERE "userId" = ANY($1::text[])
+          AND "metadata"->>'redemptionId' = $2`,
+        [pair, redemptionId],
+      );
+      const { rows: grants } = await db.query<{ id: string }>(
+        `DELETE FROM "RewardGrant" WHERE "sourceType" = 'INVITE_REDEMPTION'
+          AND "sourceId" = $1 AND "recipientId" = ANY($2::text[]) RETURNING "id"`,
+        [redemptionId, pair],
+      );
+      const sourceKeys = grants.map((grant) => `reward-grant:${grant.id}`);
+      if (sourceKeys.length > 0) {
+        await db.query(
+          'DELETE FROM "ResourceBonus" WHERE "sourceKey" = ANY($1::text[]) AND "userId" = ANY($2::text[])',
+          [sourceKeys, pair],
+        );
+        const deleted = await db.query(
+          'DELETE FROM "PremiumGrant" WHERE "sourceKey" = ANY($1::text[]) AND "userId" = $2',
+          [sourceKeys, invitee],
+        );
+        if (deleted.rowCount) {
+          await db.query(
+            `UPDATE "User" SET "subscriptionStatus" = 'FREE', "subscriptionExpiresAt" = NULL, "updatedAt" = now()
+              WHERE "id" = $1
+              AND NOT EXISTS (SELECT 1 FROM "Subscription" WHERE "userId" = $1)
+              AND NOT EXISTS (SELECT 1 FROM "PremiumGrant" WHERE "userId" = $1)`,
+            [invitee],
+          );
+        }
+      }
+    }
+    await db.query(
+      'DELETE FROM "Follow" WHERE ("followerId", "followingId") IN (($1, $2), ($2, $1))',
+      [invitee, inviter],
     );
-    const sourceKeys = grantRows.flatMap((row) =>
-      typeof row.id === 'string' ? [`reward-grant:${row.id}`] : [],
+    await db.query(
+      `DELETE FROM "Notification" WHERE ("userId", "friendId") IN (($1, $2), ($2, $1))
+       AND "type" IN ('FOLLOW_NEW', 'FOLLOW_ACCEPTED')`,
+      [invitee, inviter],
     );
-    await context.db.query('DELETE FROM "PremiumGrant" WHERE "sourceKey" = ANY($1::text[])', [
-      sourceKeys,
-    ]);
-    await context.db.query('DELETE FROM "ResourceBonus" WHERE "sourceKey" = ANY($1::text[])', [
-      sourceKeys,
-    ]);
-    await context.db.query('DELETE FROM "RewardGrant" WHERE "sourceId" = ANY($1::text[])', [
-      redemptionIds,
-    ]);
-    await context.db.query('DELETE FROM "InviteRedemption" WHERE "inviteeId" = $1', [newbie]);
-    await context.db.query(`DELETE FROM "Follow" WHERE "followerId" = $1 OR "followingId" = $1`, [
-      newbie,
-    ]);
-    await context.db.query(
-      `DELETE FROM "Notification" WHERE "userId" = $1 OR ("userId" = $2 AND "friendId" = $1)`,
-      [newbie, premium],
-    );
-    await context.db.query(
-      `UPDATE "User" SET "subscriptionStatus" = 'FREE', "subscriptionExpiresAt" = NULL WHERE "id" = $1`,
-      [newbie],
-    );
-    await context.db.query('COMMIT');
-  } catch (error) {
-    await context.db.query('ROLLBACK');
-    throw error;
-  }
+  });
 }
 
 async function printStatus(
@@ -1876,7 +1715,7 @@ async function printStatus(
       log(`[${locale}] ${role}: 없음`);
       continue;
     }
-    const { rows } = await context.db.query(
+    const { rows } = await context.db.query<Record<string, unknown>>(
       `SELECT u."subscriptionStatus" AS status,
               (SELECT count(*)::int FROM "Todo" t WHERE t."userId" = u."id") AS todos,
               (SELECT count(*)::int FROM "Follow" f WHERE f."followerId" = u."id" AND f."status" = 'ACCEPTED') AS friends,
@@ -1902,7 +1741,7 @@ async function printStatus(
 
 async function main(): Promise<void> {
   const [command, argument = 'ko'] = process.argv.slice(2);
-  const target = resolveTarget();
+  const target = resolveLocalTarget(process.env.API_BASE_URL);
   log(`대상: ${target.label}`);
   const locales: Locale[] =
     argument === 'all' ? [...LOCALES] : LOCALES.filter((locale) => locale === argument);
@@ -1911,7 +1750,7 @@ async function main(): Promise<void> {
   }
   const content = loadContent();
   const db = await connectDatabase(target.databaseUrl);
-  const context: Context = { db, target, env: readEnvFile(), now: new Date() };
+  const context: Context = { db, target, env: readEnvFile(ENV_FILE), now: new Date() };
   try {
     for (const locale of locales) {
       const localeContent = content[locale];
@@ -1927,7 +1766,7 @@ async function main(): Promise<void> {
           break;
         case 'reset':
           await resetLocale(context, locale, localeContent);
-          writeEnvFile(context.env);
+          writeEnvFile(ENV_FILE, context.env);
           log(`[${locale}] 데모 계정을 지웠습니다.`);
           break;
         case 'reset-newbie':
