@@ -14,6 +14,8 @@ describe("redis-client.factory — Redis 클라이언트 옵션 팩토리", () =
       // Then
       expect(options.enableOfflineQueue).toBe(false);
       expect(options.commandTimeout).toBe(1500);
+      expect(options.socketTimeout).toBe(1500);
+      expect(options.autoResendUnfulfilledCommands).toBe(false);
       expect(options.connectTimeout).toBe(5000);
       expect(options.maxRetriesPerRequest).toBe(1);
       expect(options.enableReadyCheck).toBe(true);
@@ -40,6 +42,7 @@ describe("redis-client.factory — Redis 클라이언트 옵션 팩토리", () =
 
       // Then
       expect(options.commandTimeout).toBe(800);
+      expect(options.socketTimeout).toBe(800);
       expect(options.connectTimeout).toBe(3000);
     });
   });
