@@ -102,6 +102,28 @@ describe("CreateInquiryUseCase — 문의 접수", () => {
     expect(logger.messages).toEqual([]);
   });
 
+  it("전달 중 예외가 나면 재시도 없이 INQUIRY_1501로 알리고 원인은 응답에서 제외한다", async () => {
+    // Given
+    const command = createCommand();
+    const failure = new Error(command.userEmail);
+    const mailer = new StubInquiryMailer();
+    mailer.result = failure;
+    const useCase = createUseCase({ mailer });
+
+    // When
+    const error = await useCase.execute(command).catch((cause: unknown) => cause);
+
+    // Then
+    expect(error).toMatchObject({
+      errorCode: ErrorCode.INQUIRY_1501,
+      message: Errors[ErrorCode.INQUIRY_1501].message,
+      details: { userId: command.userId },
+      cause: failure,
+    });
+    expect(JSON.stringify(error)).not.toContain(command.userEmail);
+    expect(mailer.attempts).toHaveLength(1);
+  });
+
   it("내용이 길이 한도를 벗어나면 전달하지 않고 SYS_0002를 던진다", async () => {
     // Given
     const mailer = new StubInquiryMailer();

@@ -9,7 +9,7 @@ import { Inquiry } from "../../domain/inquiry.aggregate.js";
 import { inquiryDeliveryFailed } from "../inquiries.errors.js";
 import { InquiryLogEvent } from "../inquiries.log-events.js";
 import { toInquirySubmission } from "../messages/inquiry-submission.messages.js";
-import type { InquiryMailerPort } from "../ports/inquiry-mailer.port.js";
+import type { InquiryDeliveryResult, InquiryMailerPort } from "../ports/inquiry-mailer.port.js";
 
 export interface CreateInquiryCommand {
   readonly userId: string;
@@ -42,7 +42,13 @@ export class CreateInquiryUseCase {
       now: clock.now(),
     });
 
-    const result = await mailer.deliver(toInquirySubmission(inquiry));
+    const submission = toInquirySubmission(inquiry);
+    let result: InquiryDeliveryResult;
+    try {
+      result = await mailer.deliver(submission);
+    } catch (cause) {
+      throw inquiryDeliveryFailed(inquiry.userId, cause);
+    }
     if (result.status === "rejected") {
       throw inquiryDeliveryFailed(inquiry.userId);
     }

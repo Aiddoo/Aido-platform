@@ -29,13 +29,7 @@ export class EmailInquiryMailerAdapter extends InquiryMailerPort {
   deliver(submission: InquirySubmissionReadModel): Promise<InquiryDeliveryResult> {
     return this.#sendInquiryEmail.execute({
       to: this.#supportEmail,
-      templateData: {
-        userEmail: submission.userEmail,
-        category: submission.category,
-        categoryLabel: submission.categoryLabel,
-        content: submission.content,
-        submittedAt: submission.submittedAt,
-      },
+      templateData: submission,
     });
   }
 }
