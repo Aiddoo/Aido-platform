@@ -36,33 +36,6 @@ export class DrizzleWeeklyAchievementRepository implements WeeklyAchievementRepo
     return values.map((value) => WeeklyAchievementId.reconstitute(value));
   }
 
-  async listByYear(params: {
-    readonly userId: UserId;
-    readonly year: number;
-    readonly afterWeek: number | null;
-    readonly limit: number;
-  }): Promise<WeeklyAchievement[]> {
-    const { year, afterWeek, limit } = params;
-    const userId = params.userId.value;
-    if (afterWeek != null) {
-      const anchor = await this.#db.query.weeklyAchievement.findFirst({
-        columns: { id: true },
-        where: { userId, year, week: afterWeek },
-      });
-      if (anchor == null) {
-        return [];
-      }
-    }
-
-    const rows = await this.#db.query.weeklyAchievement.findMany({
-      columns: ROW_COLUMNS,
-      where: { userId, year, ...(afterWeek == null ? {} : { week: { lt: afterWeek } }) },
-      orderBy: { week: "desc" },
-      limit,
-    });
-    return rows.map(toWeeklyAchievement);
-  }
-
   async listThroughYear(params: {
     readonly userId: UserId;
     readonly year: number;

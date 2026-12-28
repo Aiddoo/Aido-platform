@@ -280,7 +280,7 @@ describe("Insights 집계·주간 기록 실제 PostgreSQL 회귀", () => {
       achievedAt: AT_INSTANT,
     });
   });
-  it("주간 목록은 summary·저장 시간대와 함께 세 번, 시간대가 캐시된 뒤 cursor가 있으면 기준 행까지 세 번 조회한다", async () => {
+  it("주간 목록은 커서가 있어도 요약과 함께 한 번 읽고 저장 시간대만 따로 읽는다", async () => {
     // Given
     await weekly.saveAll([snapshot(1), snapshot(2), snapshot(3)]);
     const useCase = context.module.get(ListWeeklyAchievementsUseCase);
@@ -295,11 +295,12 @@ describe("Insights 집계·주간 기록 실제 PostgreSQL 회귀", () => {
 
     // Then
     // 라벨의 올해를 정할 저장 시간대는 설정 캐시를 거쳐 처음 한 번만 읽는다
-    expect(first.count).toBe(3);
+    expect(first.count).toBe(2);
     expect(first.result.page.items.map((row) => row.isoWeek.week)).toEqual([3, 2]);
     expect(first.result.summary.totalWeeks).toBe(3);
-    expect(next.count).toBe(3);
+    expect(next.count).toBe(1);
     expect(next.result.page.items.map((row) => row.isoWeek.week)).toEqual([1]);
+    expect(next.result.summary).toEqual(first.result.summary);
   });
   it("같은 user/year/week 중복입력은 기존순서대로 마지막 값이 이긴다", async () => {
     // Given
@@ -312,40 +313,6 @@ describe("Insights 집계·주간 기록 실제 PostgreSQL 회귀", () => {
     expect(result.count).toBe(1);
     expect((await findWeek(1))?.completedTodos).toBe(4);
     expect(await client.select({ count: count() }).from(weeklyAchievement)).toEqual([{ count: 1 }]);
-  });
-  it("같은 사용자·연도에 존재하는 cursor만 기준으로 주차 내림차순 목록을 읽는다", async () => {
-    // Given
-    await weekly.saveAll([snapshot(1), snapshot(2), snapshot(3), snapshot(4)]);
-    const foreign = createUserRowFixture();
-    await client.insert(userTable).values(foreign);
-    await weekly.saveAll([snapshot(7, { userId: foreign.id }), snapshot(8, { year: 2026 })]);
-    const cases = [
-      { name: "valid-anchor", cursor: 4, expected: [3, 2, 1], statements: 2 },
-      { name: "no-anchor-input", cursor: undefined, expected: [4, 3, 2], statements: 1 },
-      { name: "missing-anchor", cursor: 99, expected: [], statements: 1 },
-      { name: "foreign-user-anchor", cursor: 7, expected: [], statements: 1 },
-      { name: "other-year-anchor", cursor: 8, expected: [], statements: 1 },
-      { name: "first-week-anchor", cursor: 1, expected: [], statements: 2 },
-    ];
-    for (const item of cases) {
-      // When
-      const result = await measure("weekly-cursor-" + item.name, () =>
-        weekly.listByYear({
-          userId: UserId.reconstitute(userId),
-          year: 2027,
-          afterWeek: item.cursor ?? null,
-          limit: 3,
-        }),
-      );
-
-      // Then
-      expect(result.count).toBe(item.statements);
-      expect(result.result.map((row) => row.isoWeek.week)).toEqual(item.expected);
-      for (const record of result.result) {
-        expect(record.isoWeek.year).toBe(2027);
-        expect(record.achievedAt.equals(AT_INSTANT)).toBe(true);
-      }
-    }
   });
   it("실제 주간 상세는 locale로 직렬화하고 없는 기록은 기존 오류로 거부한다", async () => {
     // Given

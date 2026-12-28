@@ -2,18 +2,21 @@ import { InMemoryWeeklyAchievementRepository } from "#test/doubles/insights/in-m
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import {
   createWeeklyAchievementFixture,
+  WEEKLY_ACHIEVEMENT_FIXTURE_OTHER_USER_ID,
   WEEKLY_ACHIEVEMENT_FIXTURE_USER_ID,
 } from "#test/fixtures/insights/weekly-achievement.fixture";
 
+import type { WeeklyAchievement } from "../../domain/weekly-achievement.aggregate.js";
 import { ListWeeklyAchievementsUseCase } from "./list-weekly-achievements.use-case.js";
 
-function useCaseWith(weeks: readonly number[]) {
+function useCaseWith(weeks: readonly number[], others: readonly WeeklyAchievement[] = []) {
   return new ListWeeklyAchievementsUseCase({
-    weeklyAchievementRepository: new InMemoryWeeklyAchievementRepository(
-      weeks.map((week) =>
+    weeklyAchievementRepository: new InMemoryWeeklyAchievementRepository([
+      ...weeks.map((week) =>
         createWeeklyAchievementFixture({ id: week, week, totalTodos: 5, completedTodos: 5 }),
       ),
-    ),
+      ...others,
+    ]),
     ownerTimezoneReader: { read: async () => "Asia/Seoul" },
     clock: new FixedClock(Temporal.Instant.from("2026-11-12T00:00:00Z")),
   });
@@ -58,6 +61,38 @@ describe("ListWeeklyAchievementsUseCase", () => {
     // Then
     expect(result.page.items.map((item) => item.isoWeek.week)).toEqual([2, 1]);
     expect(result.page.pagination).toEqual({ nextCursor: null, hasNext: false, size: 2 });
+  });
+
+  it.each([
+    { reason: "기록 없는 주", cursor: 6 },
+    { reason: "다른 사용자의 주", cursor: 7 },
+    { reason: "지난해에만 있는 주", cursor: 8 },
+    { reason: "그해 첫 주", cursor: 1 },
+  ])("$reason 뒤에는 빈 페이지와 그해 전체 요약을 준다", async ({ cursor }) => {
+    // Given
+    const useCase = useCaseWith(
+      [1, 2],
+      [
+        createWeeklyAchievementFixture({ id: 3, week: 8, year: 2025 }),
+        createWeeklyAchievementFixture({
+          id: 4,
+          week: 7,
+          userId: WEEKLY_ACHIEVEMENT_FIXTURE_OTHER_USER_ID,
+        }),
+      ],
+    );
+
+    // When
+    const result = await useCase.execute({
+      userId: WEEKLY_ACHIEVEMENT_FIXTURE_USER_ID,
+      year: 2026,
+      cursor,
+    });
+
+    // Then
+    expect(result.page.items).toEqual([]);
+    expect(result.page.pagination).toEqual({ nextCursor: null, hasNext: false, size: 20 });
+    expect(result.summary.totalWeeks).toBe(2);
   });
 
   describe("ISO 연도가 바뀌는 주", () => {

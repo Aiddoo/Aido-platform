@@ -6,13 +6,6 @@ import type { WeeklyAchievement } from "../../domain/weekly-achievement.aggregat
 
 export abstract class WeeklyAchievementRepositoryPort {
   abstract nextIds(count: number): Promise<WeeklyAchievementId[]>;
-  /** 주 내림차순. afterWeek 주가 그 사용자·연도에 없으면 빈 목록이다 */
-  abstract listByYear(params: {
-    readonly userId: UserId;
-    readonly year: number;
-    readonly afterWeek: number | null;
-    readonly limit: number;
-  }): Promise<WeeklyAchievement[]>;
   /** 그해와 앞 해들의 기록 전부(연도·주 오름차순). 연속 주가 해를 넘어 이어져 앞 해도 읽는다 */
   abstract listThroughYear(params: {
     readonly userId: UserId;
