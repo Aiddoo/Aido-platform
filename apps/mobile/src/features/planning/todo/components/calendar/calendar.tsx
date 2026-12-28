@@ -21,9 +21,8 @@ import { CALENDAR_ROW_METRICS } from '../../utils/calendar-grid.geometry';
 import { getCalendarPageKey, getCalendarPageWeekCount } from '../../utils/calendar-grid.view-model';
 import { getCalendarYearLayout } from '../../utils/calendar-year.geometry';
 import { CalendarGrid, type CalendarGridPage } from './calendar-grid';
-import { CalendarMonthPager } from './calendar-month-pager';
+import { CalendarPager } from './calendar-pager';
 import { CalendarTitleBar } from './calendar-title-bar';
-import { CalendarWeekPager } from './calendar-week-pager';
 import { type CalendarYearPage, CalendarYearPager } from './calendar-year-pager';
 import { WeekdayRow } from './weekday-row';
 
@@ -87,15 +86,16 @@ export function Calendar({
         {/* 높이가 바뀌는 바깥이 아니라 내용에서 재어 애니메이션 동안 layout 이벤트가 이어지지 않는다 */}
         <Box onLayout={handlePagerLayout}>
           {match(view)
-            .with('week', () => (
-              <CalendarWeekPager value={value} onChange={onChange} pageWidth={pageWidth}>
+            .with('week', 'month', (viewMode) => (
+              <CalendarPager
+                key={viewMode}
+                viewMode={viewMode}
+                value={value}
+                onChange={onChange}
+                pageWidth={pageWidth}
+              >
                 {children}
-              </CalendarWeekPager>
-            ))
-            .with('month', () => (
-              <CalendarMonthPager value={value} onChange={onChange} pageWidth={pageWidth}>
-                {children}
-              </CalendarMonthPager>
+              </CalendarPager>
             ))
             .with('year', (viewMode) =>
               children({ viewMode, value, pageWidth, onMonthPress: openMonth }),
