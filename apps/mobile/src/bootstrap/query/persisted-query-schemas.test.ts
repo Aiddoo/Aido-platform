@@ -28,7 +28,7 @@ import {
   createTestQueryClient,
 } from '@src/testing/core';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
-import { partialMatchKey, type QueryKey } from '@tanstack/react-query';
+import { dehydrate, partialMatchKey, type QueryKey } from '@tanstack/react-query';
 import {
   persistQueryClientRestore,
   persistQueryClientSave,
@@ -43,6 +43,7 @@ import {
   QUERY_CACHE_STORAGE_KEY,
 } from './query-cache-persistence';
 
+const SNAPSHOT_KEY = QUERY_CACHE_STORAGE_KEY + ':user-1';
 const ME_KEY = USER_QUERY_KEYS.me();
 const LIST_KEY = TODO_QUERY_KEYS.listByDate({ date: '2026-11-07' });
 const REPORT_KEY = WEATHER_QUERY_KEYS.report({ locationRevision: 1 });
@@ -89,25 +90,31 @@ function replaceData(cache: CacheEntry[], target: QueryKey, data: unknown): Cach
   return cache.map(([queryKey, current]) => [queryKey, isEqual(queryKey, target) ? data : current]);
 }
 
+function createSourceClient(cache: CacheEntry[]) {
+  const source = createTestQueryClient();
+  for (const [queryKey, data] of cache) {
+    source.getQueryCache().build(source, { queryKey, ...PERSISTED_QUERY_OPTIONS });
+    source.setQueryData(queryKey, data);
+  }
+  return source;
+}
+
 async function saveThenRestore(cache: CacheEntry[]) {
-  const storage = createQueryCacheStorage(createMemorySyncStorage());
+  const backing = createMemorySyncStorage();
+  const storage = createQueryCacheStorage(backing);
   storage.setOwner('user-1');
   const options = createQueryPersistOptions({
     storage,
     buster: '5:1.15.0:ko',
     schemas: PERSISTED_QUERY_SCHEMAS,
   });
-  const source = createTestQueryClient();
-  for (const [queryKey, data] of cache) {
-    source.getQueryCache().build(source, { queryKey, ...PERSISTED_QUERY_OPTIONS });
-    source.setQueryData(queryKey, data);
-  }
+  const source = createSourceClient(cache);
   await persistQueryClientSave({ queryClient: source, ...options });
   await jest.runAllTimersAsync();
 
   const restored = createTestQueryClient();
   await persistQueryClientRestore({ queryClient: restored, ...options });
-  return { restored, storage, options };
+  return { restored, backing, storage, options };
 }
 
 describe('영속 캐시 복원 검증', () => {
@@ -241,21 +248,80 @@ describe('영속 캐시 복원 검증', () => {
     });
   });
 
-  it('JSON이 깨지면 복원 실패로 저장값을 지운다', async () => {
+  it('키가 다르거나 형식이 틀린 조회와 중단한 변경 요청은 버리고 정상 조회만 복원한다', async () => {
     // Given
-    const { storage, options } = await saveThenRestore(createValidCache());
-    storage.setItem(QUERY_CACHE_STORAGE_KEY, '{깨진 JSON');
+    const backing = createMemorySyncStorage();
+    const storage = createQueryCacheStorage(backing);
+    storage.setOwner('user-1');
+    const options = createQueryPersistOptions({
+      storage,
+      buster: 'b',
+      schemas: PERSISTED_QUERY_SCHEMAS,
+    });
+    const state = dehydrate(createSourceClient(createValidCache()));
+    const queries = state.queries.map((query) =>
+      isEqual(query.queryKey, ME_KEY) ? { ...query, queryHash: 'other-user' } : query,
+    );
+    backing.set(
+      SNAPSHOT_KEY,
+      JSON.stringify({
+        buster: 'b',
+        timestamp: Date.now(),
+        clientState: {
+          queries: [...queries, null, { queryKey: ['invalid'] }],
+          mutations: [{ mutationKey: ['oldWrite'], state: { status: 'pending', isPaused: true } }],
+        },
+      }),
+    );
     const restored = createTestQueryClient();
 
     // When
-    await expect(
-      persistQueryClientRestore({ queryClient: restored, ...options }),
-    ).rejects.toBeInstanceOf(SyntaxError);
+    await persistQueryClientRestore({ queryClient: restored, ...options });
 
     // Then
     expect(restored.getQueryData(ME_KEY)).toBeUndefined();
-    expect(storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
+    expect(restored.getQueryData(LIST_KEY)).toBeDefined();
+    expect(restored.getMutationCache().getAll()).toEqual([]);
+    expect(logger.warn).toHaveBeenCalledWith(QUERY_CACHE_LOG_EVENT.RESTORED_QUERIES_DROPPED, {
+      droppedCount: 3,
+      totalCount: 11,
+      droppedRoots: 'unknown',
+    });
   });
+
+  it('이름만 같은 키와 유효하지 않은 날짜는 조회 모델이 맞아도 버린다', async () => {
+    // Given
+    const invalidUserKey = [...ME_KEY, 'user-2'];
+    const invalidDateKey = TODO_QUERY_KEYS.listByDate({ date: '2026-02-30' });
+    const cache: CacheEntry[] = [
+      [invalidUserKey, toUser(createCurrentUserDto())],
+      [invalidDateKey, { todos: [createParentTodo()], hasNext: false, nextCursor: null }],
+    ];
+
+    // When
+    const { restored } = await saveThenRestore(cache);
+
+    // Then
+    expect(restored.getQueryData(invalidUserKey)).toBeUndefined();
+    expect(restored.getQueryData(invalidDateKey)).toBeUndefined();
+  });
+
+  it.each(['{깨진 JSON', 'null', '{"clientState":{"queries":42}}'])(
+    '복원할 수 없는 저장값 %s은 지우고 계속한다',
+    async (raw) => {
+      // Given
+      const { storage, backing, options } = await saveThenRestore(createValidCache());
+      backing.set(SNAPSHOT_KEY, raw);
+      const restored = createTestQueryClient();
+
+      // When
+      await persistQueryClientRestore({ queryClient: restored, ...options });
+
+      // Then
+      expect(restored.getQueryData(ME_KEY)).toBeUndefined();
+      expect(storage.readSnapshot()).toBeNull();
+    },
+  );
 });
 
 describe('PERSISTED_QUERY_SCHEMAS', () => {

@@ -1,9 +1,12 @@
 import type { EnumerableSyncStorage } from '@src/core/ports/sync-storage';
+import { appQueryMetaSchema } from '@src/shared/constants/query-meta';
 import { QUERY_CACHE_MAX_AGE_MS } from '@src/shared/constants/query-persistence';
 import { SECOND_MS } from '@src/shared/constants/time-units';
 import { logger } from '@src/shared/infra/logger/global-logger';
+import { parseStoredJson } from '@src/shared/utils/parse-stored-json';
 import {
   defaultShouldDehydrateQuery,
+  hashKey,
   partialMatchKey,
   type Query,
   type QueryKey,
@@ -12,8 +15,8 @@ import type {
   PersistedClient,
   PersistQueryClientOptions,
 } from '@tanstack/react-query-persist-client';
-import { noop, throttle, uniq } from 'es-toolkit';
-import type { z } from 'zod';
+import { isEqual, noop, throttle, uniq } from 'es-toolkit';
+import { z } from 'zod';
 
 import { QUERY_CACHE_LOG_EVENT } from './query-cache-log-events';
 
@@ -24,13 +27,11 @@ const QUERY_CACHE_OWNER_KEY = 'aido.query-cache.owner';
 /** 영속 쿼리의 키나 클라이언트 모델의 모양이 바뀌면 올려 이전 캐시를 버린다 */
 const QUERY_CACHE_SCHEMA_VERSION = 9;
 
-// 영속하지 않는 조회도 저장을 유발해 3초 폴링 중에는 분당 12번으로 묶는다.
 const QUERY_CACHE_PERSIST_THROTTLE_MS = 5 * SECOND_MS;
 
 /** persister가 쓰는 저장소. 캐시는 주인(사용자 id)별 키에 두고, 주인이 없으면 읽지도 쓰지도 않는다 */
 export interface QueryCacheStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
+  readSnapshot(): string | null;
   scheduleSave(client: PersistedClient): void;
   flush(): void;
   cancel(): void;
@@ -46,8 +47,7 @@ type QueryCacheInstance = Pick<EnumerableSyncStorage, 'get' | 'set' | 'remove' |
 
 /** 암호화 저장소를 열지 못했을 때. 캐시를 기기에 남기지 않고 주인 지정·삭제도 할 일이 없다 */
 export const disabledQueryCacheStorage: QueryCacheStorage = {
-  getItem: () => null,
-  setItem: noop,
+  readSnapshot: () => null,
   scheduleSave: noop,
   flush: noop,
   cancel: noop,
@@ -56,24 +56,40 @@ export const disabledQueryCacheStorage: QueryCacheStorage = {
   clear: noop,
 };
 
-export function createQueryCacheStorage(storage: QueryCacheInstance): QueryCacheStorage {
-  const ownedKey = (key: string) => {
-    const ownerId = storage.get(QUERY_CACHE_OWNER_KEY);
-    return ownerId == null ? null : `${key}:${encodeURIComponent(ownerId)}`;
+// TanStack가 저장을 요청할 때마다 timestamp와 dehydratedAt은 바뀐다. 비교할 때만 두 시각을 뺀다.
+function savedState({ buster, clientState }: PersistedClient) {
+  return {
+    buster,
+    queries: clientState.queries.map(({ queryHash, queryType, meta, state }) => ({
+      queryHash,
+      queryType,
+      meta,
+      state,
+    })),
   };
+}
 
-  const setItem = (key: string, value: string) => {
-    const owned = ownedKey(key);
-    if (owned != null) {
-      storage.set(owned, value);
-    }
+export function createQueryCacheStorage(storage: QueryCacheInstance): QueryCacheStorage {
+  let lastSaved: ReturnType<typeof savedState> | null = null;
+  const ownedKey = () => {
+    const ownerId = storage.get(QUERY_CACHE_OWNER_KEY);
+    return ownerId == null ? null : `${QUERY_CACHE_STORAGE_KEY}:${encodeURIComponent(ownerId)}`;
   };
 
   // 직렬화와 동기 쓰기를 한 번에 끝내야 그 사이에 캐시 주인이 바뀌지 않는다.
   const scheduleSave = throttle(
     (client: PersistedClient) => {
       try {
-        setItem(QUERY_CACHE_STORAGE_KEY, JSON.stringify(client));
+        const key = ownedKey();
+        if (key == null) {
+          return;
+        }
+        const next = savedState(client);
+        if (isEqual(lastSaved, next)) {
+          return;
+        }
+        storage.set(key, JSON.stringify(client));
+        lastSaved = next;
       } catch {
         // 기기 저장에 실패해도 메모리 캐시는 유효하고 다음 조회 때 다시 쓴다.
       }
@@ -82,26 +98,30 @@ export function createQueryCacheStorage(storage: QueryCacheInstance): QueryCache
     { edges: ['trailing'] },
   );
 
-  const clear = () => {
+  const cancel = () => {
     scheduleSave.cancel();
+    lastSaved = null;
+  };
+
+  const clear = () => {
+    cancel();
     storage.clear();
   };
 
   return {
-    getItem: (key) => {
-      const owned = ownedKey(key);
+    readSnapshot: () => {
+      const owned = ownedKey();
       return owned == null ? null : (storage.get(owned) ?? null);
     },
-    setItem,
     scheduleSave,
     flush: () => {
       scheduleSave.flush();
       scheduleSave.cancel();
     },
-    cancel: scheduleSave.cancel,
+    cancel,
     removeClient: () => {
-      scheduleSave.cancel();
-      const owned = ownedKey(QUERY_CACHE_STORAGE_KEY);
+      cancel();
+      const owned = ownedKey();
       if (owned != null) {
         storage.remove(owned);
       }
@@ -123,7 +143,11 @@ export function removePlaintextQueryCache(
   storage: Pick<EnumerableSyncStorage, 'keys' | 'remove'>,
 ): void {
   for (const key of storage.keys()) {
-    if (key === QUERY_CACHE_OWNER_KEY || key.startsWith(`${QUERY_CACHE_STORAGE_KEY}:`)) {
+    if (
+      key === QUERY_CACHE_STORAGE_KEY ||
+      key === QUERY_CACHE_OWNER_KEY ||
+      key.startsWith(`${QUERY_CACHE_STORAGE_KEY}:`)
+    ) {
       storage.remove(key);
     }
   }
@@ -135,45 +159,93 @@ export function shouldPersistQuery(query: Query): boolean {
 }
 
 export interface PersistedQuerySchema {
-  /** 앞부분이 같은 키를 모두 이 스키마로 검증한다 */
   queryKey: QueryKey;
+  /** 날짜·위치처럼 키 마지막에 인자 객체가 붙는 조회만 지정한다. */
+  params?: z.ZodType;
   schema: z.ZodType;
 }
 
-/** 버전이 같아도 저장값이 깨졌으면 화면이 죽으므로 그 조회만 버리고 서버에서 다시 받는다. 남긴 조회는 스키마 출력(앱 모델)으로 바꿔 나중에 더한 칸의 기본값을 채운다 */
-function keepValidPersistedQueries(
-  client: PersistedClient,
+const persistedClientSchema = z.object({
+  buster: z.string(),
+  timestamp: z.int().nonnegative(),
+  clientState: z.object({ queries: z.array(z.unknown()) }),
+});
+
+const persistedQuerySchema = z.object({
+  queryKey: z.array(z.unknown()),
+  queryHash: z.string(),
+  queryType: z.literal('infinite').optional(),
+  dehydratedAt: z.int().nonnegative(),
+  meta: appQueryMetaSchema.extend({ persist: z.literal(true) }),
+  state: z.object({
+    data: z.unknown(),
+    status: z.literal('success'),
+    dataUpdatedAt: z.int().nonnegative(),
+    dataUpdateCount: z.int().nonnegative(),
+    errorUpdatedAt: z.int().nonnegative(),
+    errorUpdateCount: z.int().nonnegative(),
+    isInvalidated: z.boolean(),
+  }),
+});
+
+function matchesQueryKey(key: QueryKey, { queryKey, params }: PersistedQuerySchema): boolean {
+  if (!partialMatchKey(key, queryKey)) {
+    return false;
+  }
+  if (params == null) {
+    return key.length === queryKey.length;
+  }
+  return key.length === queryKey.length + 1 && params.safeParse(key.at(-1)).success;
+}
+
+function restoreQueries(
+  client: z.infer<typeof persistedClientSchema>,
   schemas: readonly PersistedQuerySchema[],
 ): PersistedClient {
-  const { queries } = client.clientState;
-  const parsedQueries = queries.map((query) => {
-    const entry = schemas.find(({ queryKey }) => partialMatchKey(query.queryKey, queryKey));
-    const parsed = entry?.schema.safeParse(query.state.data);
-    return { query, parsed };
-  });
-  const droppedQueries = parsedQueries
-    .filter(({ parsed }) => parsed?.success !== true)
-    .map(({ query }) => query);
+  const queries: PersistedClient['clientState']['queries'] = [];
+  const droppedRoots: string[] = [];
 
-  if (droppedQueries.length > 0) {
-    logger.warn(QUERY_CACHE_LOG_EVENT.RESTORED_QUERIES_DROPPED, {
-      droppedCount: droppedQueries.length,
-      totalCount: queries.length,
-      droppedRoots: uniq(droppedQueries.map(({ queryKey }) => String(queryKey[0]))).join(','),
+  for (const stored of client.clientState.queries) {
+    const parsed = persistedQuerySchema.safeParse(stored);
+    if (!parsed.success) {
+      droppedRoots.push('unknown');
+      continue;
+    }
+    const query = parsed.data;
+    const entry = schemas.find((schema) => matchesQueryKey(query.queryKey, schema));
+    if (entry == null || query.queryHash !== hashKey(query.queryKey)) {
+      droppedRoots.push('unknown');
+      continue;
+    }
+    const model = entry.schema.safeParse(query.state.data);
+    if (!model.success || model.data == null) {
+      droppedRoots.push(String(entry.queryKey[0]));
+      continue;
+    }
+
+    // 이전 프로세스의 재시도·통신 상태와 변경 요청은 이어받지 않는다.
+    queries.push({
+      ...query,
+      state: {
+        ...query.state,
+        data: model.data,
+        error: null,
+        fetchStatus: 'idle',
+        fetchMeta: null,
+        fetchFailureCount: 0,
+        fetchFailureReason: null,
+      },
     });
   }
 
-  return {
-    ...client,
-    clientState: {
-      ...client.clientState,
-      queries: parsedQueries.flatMap(({ query, parsed }) =>
-        parsed?.success === true
-          ? [{ ...query, state: { ...query.state, data: parsed.data } }]
-          : [],
-      ),
-    },
-  };
+  if (droppedRoots.length > 0) {
+    logger.warn(QUERY_CACHE_LOG_EVENT.RESTORED_QUERIES_DROPPED, {
+      droppedCount: droppedRoots.length,
+      totalCount: client.clientState.queries.length,
+      droppedRoots: uniq(droppedRoots).join(','),
+    });
+  }
+  return { ...client, clientState: { queries, mutations: [] } };
 }
 
 /** 앱 버전이 바뀌면 모델 모양이 달라질 수 있고, 서버가 표시 언어로 만든 값(날씨·알림·AI 결과)이 있어 다른 언어의 캐시도 복원하지 않는다 */
@@ -206,8 +278,16 @@ export function createQueryPersistOptions({
     persister: {
       persistClient: storage.scheduleSave,
       restoreClient: () => {
-        const text = storage.getItem(QUERY_CACHE_STORAGE_KEY);
-        return text == null ? undefined : keepValidPersistedQueries(JSON.parse(text), schemas);
+        const text = storage.readSnapshot();
+        if (text == null) {
+          return undefined;
+        }
+        const client = parseStoredJson(text, persistedClientSchema);
+        if (client == null) {
+          storage.removeClient();
+          return undefined;
+        }
+        return restoreQueries(client, schemas);
       },
       removeClient: storage.removeClient,
     },

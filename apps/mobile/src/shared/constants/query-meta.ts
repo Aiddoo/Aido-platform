@@ -1,27 +1,29 @@
 import type { ErrorReportFeature } from '@src/core/observability/telemetry-keys';
 import type { DefaultError, MutationMeta, QueryMeta } from '@tanstack/react-query';
 import type { DefaultNamespace, FlatNamespace, ParseKeysWithoutVariables } from 'i18next';
+import { z } from 'zod';
 
 /** 전역 `t`가 받는 키 모양(기본 네임스페이스는 접두사 없이, 나머지는 `ns:key`) */
 type AppNamespaces = [DefaultNamespace, ...Exclude<FlatNamespace, DefaultNamespace>[]];
 
-// 반드시 type이다. 인덱스 시그니처 없는 interface는 QueryMeta의 등록 조건을 통과하지 못해 Record로 돌아간다
-export type AppQueryMeta = {
+export const appQueryMetaSchema = z.object({
   /** 기기에 저장해 오프라인으로 앱을 다시 열어도 마지막 데이터를 보여 준다 */
-  persist?: boolean;
+  persist: z.boolean().optional(),
   /** 프리미엄 여부에 따라 서버가 한도·사용량·접근을 다르게 주는 조회. 프리미엄이 바뀌면 다시 불러온다 */
-  refreshOnPremiumChange?: boolean;
+  refreshOnPremiumChange: z.boolean().optional(),
   /** 할 일이 바뀌면 보이는 값이 달라지는 조회(콕 상태 등). 할 일을 바꾼 뒤 다시 불러온다 */
-  refreshOnTodoChange?: boolean;
+  refreshOnTodoChange: z.boolean().optional(),
   /** 차단·해제에 따라 서버가 가리는 사람이 달라지는 조회(친구, 댓글, 콕). 차단을 바꾼 뒤 다시 불러온다 */
-  refreshOnBlockChange?: boolean;
+  refreshOnBlockChange: z.boolean().optional(),
   /** 초대로 친구가 되면 달라지는 조회(친구, 요청, 검색). 초대를 수락했거나 초대 알림을 받은 뒤 다시 불러온다 */
-  refreshOnInviteChange?: boolean;
+  refreshOnInviteChange: z.boolean().optional(),
   /** 사람마다 콕 상태(`id`, `remindNudgeAvailability`)를 싣는 쪽 목록(친구, 초대한 친구). 콕을 보내면 그 사람의 상태를 고치고, 보낸 뒤와 날이 바뀐 뒤 다시 불러온다 */
-  refreshOnRemindNudge?: boolean;
+  refreshOnRemindNudge: z.boolean().optional(),
   /** AI 데이터 제공 동의에 따라 서버가 상태를 다르게 주는 조회(AI 제안). 동의를 바꾼 뒤 다시 불러온다 */
-  refreshOnAiConsentChange?: boolean;
-};
+  refreshOnAiConsentChange: z.boolean().optional(),
+});
+
+export type AppQueryMeta = z.infer<typeof appQueryMetaSchema>;
 
 export type MutationErrorFeedbackMeta = {
   /** 예측하지 못한 오류를 보고할 때 붙는 기능 */

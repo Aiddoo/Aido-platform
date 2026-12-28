@@ -1,4 +1,5 @@
 import { createAppMutationCache } from '@src/bootstrap/query/mutation-error-feedback-cache';
+import type { QueryCacheStorage } from '@src/bootstrap/query/query-cache-persistence';
 import { createAppQueryCache } from '@src/bootstrap/query/query-error-report-cache';
 import { notifyManager, QueryClient, type QueryClientConfig } from '@tanstack/react-query';
 
@@ -30,6 +31,11 @@ export function createTestQueryClient(config: QueryClientConfig = {}): QueryClie
   });
   createdClients.add(client);
   return client;
+}
+
+export function seedQueryCacheStorage(storage: QueryCacheStorage, buster: string): void {
+  storage.scheduleSave({ buster, timestamp: 1, clientState: { queries: [], mutations: [] } });
+  storage.flush();
 }
 
 export function clearTestQueryClients(): void {
