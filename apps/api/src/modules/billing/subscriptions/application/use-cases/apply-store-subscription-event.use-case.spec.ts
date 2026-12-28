@@ -173,6 +173,7 @@ function setup(
       userLock,
       mutationLock,
       unitOfWork,
+      projectPremiumAccess,
       changeSubscriptionChain: new ChangeSubscriptionChainUseCase({
         subscriptionRepository,
         projectPremiumAccess,
@@ -529,6 +530,73 @@ describe("ApplyStoreSubscriptionEventUseCase — 스토어 구독 이벤트 반�
   });
 
   describe("이전", () => {
+    it("다른 계정으로 같은 기간이 갱신되면 이전 계정의 권한을 회수하고 두 캐시를 비운다", async () => {
+      // Given
+      const { useCase, userSubscriptionProjection, cache } = setup({
+        subscriptions: [createSubscriptionFixture({ userId: PREVIOUS_OWNER.id })],
+        extraUsers: [PREVIOUS_OWNER],
+      });
+
+      await userSubscriptionProjection.seedUser({
+        id: PREVIOUS_OWNER.id,
+        subscriptionStatus: "ACTIVE",
+        subscriptionExpiresAt: EXPIRES_AT,
+      });
+
+      // When
+      await useCase.execute(renewedEvent({ periodEndsAt: EXPIRES_AT }));
+
+      // Then
+      expect(userSubscriptionProjection.projections.get(USER.id)?.subscriptionStatus).toBe(
+        "ACTIVE",
+      );
+      expect(
+        userSubscriptionProjection.projections.get(PREVIOUS_OWNER.id)?.subscriptionStatus,
+      ).toBe("FREE");
+      expect(cache.invalidatedUserIds.toSorted()).toEqual([USER.id, PREVIOUS_OWNER.id].toSorted());
+    });
+
+    it("이전 계정에 다른 유효한 체인이 남으면 그 계정의 프리미엄을 유지한다", async () => {
+      // Given
+      const { useCase, userSubscriptionProjection } = setup({
+        subscriptions: [
+          createSubscriptionFixture({ userId: PREVIOUS_OWNER.id }),
+          createSubscriptionFixture({
+            id: 2,
+            userId: PREVIOUS_OWNER.id,
+            storeSubscriptionId: "other-chain",
+          }),
+        ],
+        extraUsers: [PREVIOUS_OWNER],
+      });
+
+      // When
+      await useCase.execute(renewedEvent());
+
+      // Then
+      expect(userSubscriptionProjection.projections.get(PREVIOUS_OWNER.id)).toMatchObject({
+        subscriptionStatus: "ACTIVE",
+        subscriptionExpiresAt: EXPIRES_AT,
+      });
+    });
+
+    it("지난 기간의 갱신이 뒤늦게 도착해도 현재 소유권과 캐시를 건드리지 않는다", async () => {
+      // Given
+      const { useCase, subscriptionRepository, cache } = setup({
+        subscriptions: [
+          createSubscriptionFixture({ userId: PREVIOUS_OWNER.id, expiresAt: NEXT_EXPIRES_AT }),
+        ],
+        extraUsers: [PREVIOUS_OWNER],
+      });
+
+      // When
+      await useCase.execute(renewedEvent({ periodEndsAt: EXPIRES_AT }));
+
+      // Then
+      expect((await storedChain(subscriptionRepository))?.userId).toBe(PREVIOUS_OWNER.id);
+      expect(cache.invalidatedUserIds).toEqual([]);
+    });
+
     it("넘겨받은 사용자에게 체인을 옮기고 두 사용자의 프리미엄을 다시 계산해 알린다", async () => {
       // Given
       const { useCase, subscriptionRepository, userSubscriptionProjection, notifier } = setup({

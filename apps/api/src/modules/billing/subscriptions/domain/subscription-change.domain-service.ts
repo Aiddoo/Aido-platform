@@ -90,6 +90,7 @@ export function applySubscriptionChange(params: {
 }
 
 function renew(params: {
+  readonly isTransferred?: boolean;
   readonly subscription: Subscription;
   readonly event: Extract<SubscriptionChangeEvent, { kind: "RENEWED" }>;
   readonly renewalExpiresAt: Instant | undefined;
@@ -101,6 +102,7 @@ function renew(params: {
   if (
     renewalExpiresAt == null ||
     !subscription.renew({
+      isTransferred: params.isTransferred,
       expiresAt: renewalExpiresAt,
       now,
       ...(eventId != null && { eventId }),
