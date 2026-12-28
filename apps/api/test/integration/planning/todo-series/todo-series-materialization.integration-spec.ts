@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common";
 import { and, eq, sql } from "drizzle-orm";
 import { omit } from "es-toolkit";
 
+import { DrizzleAccessStateReader } from "#api/modules/access/feature-grants/infrastructure/persistence/drizzle-access-state.reader";
 import { DrizzleUserRepository } from "#api/modules/identity/users/infrastructure/persistence/drizzle-user.repository";
 import { TodoTitle } from "#api/modules/planning/shared/domain/todo-title.vo";
 import { MaterializeDueTodoSeriesUseCase } from "#api/modules/planning/todo-series/application/use-cases/materialize-due-todo-series.use-case";
@@ -28,7 +29,6 @@ import { createEntityId } from "#api/shared/domain/model/entity-id";
 import { instantFromDate } from "#api/shared/domain/time/instant";
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
-import { StubCurrentUserAccess } from "#test/fixtures/identity/auth-credential-scenario.fixture";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
 import {
   createTodoCategoryRowFixture,
@@ -102,13 +102,12 @@ describe("회차 채우기 작업 (실제 PostgreSQL)", () => {
       fixture.transactionHost,
       new DateClock(),
     );
-    const entitlements = new StubCurrentUserAccess();
     return new MaterializeDueTodoSeriesUseCase({
       clock: new DateClock(),
       seriesRepository,
       seriesOwner: new TodoSeriesOwnerAdapter(
         new DrizzleUserRepository(fixture.transactionHost, new DateClock()),
-        entitlements,
+        new DrizzleAccessStateReader(fixture.transactionHost),
       ),
       dueRunner: new MaterializeTodoSeriesUseCase({
         clock: new DateClock(),

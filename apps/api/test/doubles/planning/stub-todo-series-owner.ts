@@ -2,14 +2,13 @@ import { TodoSeriesOwnerPort } from "#api/modules/planning/todo-series/applicati
 import type { SeriesOwnerActivity } from "#api/modules/planning/todo-series/domain/series-dormancy.domain-service";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-/** 저장한 규칙을 메모리에 두고 복원해 돌려주는 Fake. 잠금은 흉내 내지 않는다. */
 export class StubTodoSeriesOwner extends TodoSeriesOwnerPort {
   /** 비워 두면 소유자가 방금 활동한 것으로 읽는다. */
   activity: SeriesOwnerActivity | null = null;
   readonly exemptUserIds = new Set<string>();
   /** 정지·탈퇴 대기 계정 */
   readonly suspendedUserIds = new Set<string>();
-  exemptionChecks = 0;
+  readonly exemptionChecks: string[][] = [];
   async listOperatingOwners(
     userIds: readonly UserId[],
   ): Promise<ReadonlyMap<string, SeriesOwnerActivity>> {
@@ -27,8 +26,9 @@ export class StubTodoSeriesOwner extends TodoSeriesOwnerPort {
         ]),
     );
   }
-  async isExemptFromDormancy(userId: UserId): Promise<boolean> {
-    this.exemptionChecks += 1;
-    return this.exemptUserIds.has(userId.value);
+  async listDormancyExemptUserIds(userIds: readonly UserId[]): Promise<ReadonlySet<string>> {
+    const ids = userIds.map((userId) => userId.value);
+    this.exemptionChecks.push(ids);
+    return new Set(ids.filter((id) => this.exemptUserIds.has(id)));
   }
 }

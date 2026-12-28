@@ -10,6 +10,11 @@ export abstract class AccessStateReaderPort {
     userId: UserId,
     filter: { readonly activeOnly: boolean },
   ): Promise<AccessSnapshotReadModel>;
+  /** 반복 규칙을 멈추지 않을 활성 사용자만 한 번에 확인한다. */
+  abstract listDormancyExemptUserIds(
+    userIds: readonly UserId[],
+    at: Temporal.Instant,
+  ): Promise<ReadonlySet<string>>;
   /** 계정 상태와 무관하게 사용자가 있으면 돌려준다. 원장이 사용자 잠금 안에서 쓴다. */
   abstract findAccessState(userId: UserId): Promise<AccessState | null>;
 }
