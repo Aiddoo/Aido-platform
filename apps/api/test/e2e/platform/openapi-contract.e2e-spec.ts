@@ -228,11 +228,9 @@ describe("OpenAPI 계약 (e2e)", () => {
 
   it.each(["app", "admin"] as const)("%s 명세는 OpenAPI 3.0 구조와 참조를 지킨다", async (name) => {
     // Given
-    // 출시한 updateTodoCategory 두 경로는 이름 계약에서 따로 고정한다.
-    const config = await createConfig({
-      extends: ["spec"],
-      rules: { "operation-operationId-unique": "off" },
-    });
+    const config = await createConfig({ extends: ["spec"] });
+    // 두 PATCH 경로의 updateTodoCategory 중복은 describeOpenApiNames에서 경로까지 고정한다.
+    const expected = name === "app" ? [{ ruleId: "operation-operationId-unique" }] : [];
 
     // When
     const problems = await lintFromString({ config, source: JSON.stringify(documents[name]) });
@@ -244,7 +242,7 @@ describe("OpenAPI 계약 (e2e)", () => {
         message,
         path: location[0]?.pointer,
       })),
-    ).toEqual([]);
+    ).toMatchObject(expected);
   });
 
   it("JSON Schema의 title·description 사용자 필드 변경을 fingerprint에 반영한다", () => {
