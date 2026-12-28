@@ -9,10 +9,7 @@ import type {
   QueryKey,
 } from '@tanstack/react-query';
 
-import type {
-  TodoCommentReplyPage,
-  TodoCommentThreadPage,
-} from '../domains/todo-comment-thread.model';
+import type { TodoCommentThreadPage } from '../domains/todo-comment-thread.model';
 import type { TodoComment } from '../domains/todo-comment.model';
 import { TODO_COMMENT_MUTATION_KEYS } from './todo-comment-mutation-keys';
 import {
@@ -36,6 +33,7 @@ import {
   type TodoCommentTransform,
 } from './todo-comment-pages-cache';
 import { TODO_COMMENT_QUERY_KEYS } from './todo-comment-query-keys';
+import type { TodoCommentRepliesOptions } from './todo-comment.queries';
 
 /** 조회 함수가 DI Api를 써서 `useGetTodoCommentThreadsInfiniteQueryOptions`가 만든다 */
 type TodoCommentThreadsQueryOptions<TData> = InfiniteQueryExecuteOptions<
@@ -43,15 +41,6 @@ type TodoCommentThreadsQueryOptions<TData> = InfiniteQueryExecuteOptions<
   DefaultError,
   TData,
   ReturnType<typeof TODO_COMMENT_QUERY_KEYS.threads>,
-  TodoCommentPageParam
->;
-
-/** 조회 함수가 DI Api를 써서 `useGetTodoCommentRepliesInfiniteQueryOptions`가 만든다 */
-type TodoCommentRepliesQueryOptions<TData> = InfiniteQueryExecuteOptions<
-  TodoCommentReplyPage,
-  DefaultError,
-  TData,
-  ReturnType<typeof TODO_COMMENT_QUERY_KEYS.replies>,
   TodoCommentPageParam
 >;
 
@@ -266,9 +255,9 @@ export function fetchTodoCommentThreads<TData>(
 }
 
 /** 펼치기 전에 답글을 받는다. 한 번 받은 답글은 다시 받지 않는다 */
-export function ensureTodoCommentReplies<TData>(
+export function ensureTodoCommentReplies(
   queryClient: QueryClient,
-  options: TodoCommentRepliesQueryOptions<TData>,
+  options: TodoCommentRepliesOptions,
 ) {
   return queryClient.infiniteQuery({ ...options, staleTime: 'static' });
 }

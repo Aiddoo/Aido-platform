@@ -17,6 +17,7 @@ import { noop } from 'es-toolkit';
 import { router } from 'expo-router';
 
 import TodoDetailRoute from '../../../../../app/(app)/todo/[todoId]';
+import { TODO_COMMENT_QUERY_KEYS } from '../queries/todo-comment-query-keys';
 import { createTodoCommentDto, TODO_ID } from './todo-comment.fixtures';
 
 const USER_ID = 'clz7x5p8k0001qz0z8z8z8z8z';
@@ -114,14 +115,14 @@ async function renderTodoComments({
     todoId: String(TODO_ID),
     ...(comment == null ? {} : { comment }),
   });
-  await renderScreen(<TodoDetailRoute />, {
+  const { queryClient } = await renderScreen(<TodoDetailRoute />, {
     di: createTestDi({ ports: { httpClient } }),
     withLocalDate: true,
     withOverlay: true,
   });
   await screen.findByTestId(`todo-comment-thread-${SECOND_COMMENT_ID}`);
 
-  return { httpClient };
+  return { httpClient, queryClient };
 }
 
 describe('TodoDetailRoute 댓글 묶음', () => {
@@ -200,6 +201,25 @@ describe('TodoDetailRoute 댓글 묶음', () => {
   });
 
   describe('답글 펼치기', () => {
+    it('접힌 묶음은 대표 답글만 쓰고 펼친 묶음의 페이지만 캐시에 남긴다', async () => {
+      // Given
+      const { httpClient, queryClient } = await renderTodoComments();
+      const replyLists = { queryKey: TODO_COMMENT_QUERY_KEYS.replyLists({ todoId: TODO_ID }) };
+      expect(queryClient.getQueriesData(replyLists)).toHaveLength(0);
+
+      // When
+      await fireEvent.press(screen.getByRole('button', { name: '답글 2개 더 보기' }));
+      await fireEvent.press(await screen.findByRole('button', { name: '답글 숨기기' }));
+      await fireEvent.press(screen.getByRole('button', { name: '답글 2개 더 보기' }));
+
+      // Then
+      expect(await screen.findByTestId(`todo-comment-body-${ANCHORED_REPLY_ID}`)).toBeOnTheScreen();
+      expect(queryClient.getQueriesData(replyLists)).toHaveLength(1);
+      expect(
+        httpClient.get.mock.calls.filter(([path]) => path === FIRST_REPLIES_PATH),
+      ).toHaveLength(1);
+    });
+
     it('더 보기를 누르면 그 묶음의 답글을 받아 펼치고 숨기기를 누르면 대표 답글로 접는다', async () => {
       // Given
       const { httpClient } = await renderTodoComments();
