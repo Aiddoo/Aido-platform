@@ -1,4 +1,4 @@
-import { GRANTABLE_FEATURE_KEYS } from "@aido/api/vocabulary";
+import { GRANTABLE_FEATURE_KEYS, SUBSCRIPTION_STATUS, USER_ROLE } from "@aido/api/vocabulary";
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 
@@ -11,20 +11,52 @@ import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { EntitlementCacheInvalidatorPort } from "../../application/ports/entitlement-cache-invalidator.port.js";
 import type {
-  CachedAccessState,
   EntitlementCachePort,
+  StoredAccess,
 } from "../../application/ports/entitlement-cache.port.js";
 import {
   ENTITLEMENT_CACHE_TTL_MS,
   EntitlementCacheKey,
 } from "../cache/entitlement-cache.keyspace.js";
 
-const CACHED_ACCESS_STATE_SCHEMA = z.looseObject({
-  status: z.string().nullable(),
+// v2 캐시의 resourceBonuses는 기능별 지급 합계다. 1.13.0 이전 값에는 만료 시각이 없다.
+const cachedAccessStateSchema = z.object({
+  status: z.string().pipe(z.enum(SUBSCRIPTION_STATUS).catch("FREE")).nullable(),
   isAdmin: z.boolean(),
-  accessDeadlineMs: z.number().nullable().optional(),
-  resourceBonuses: z.partialRecord(z.enum(GRANTABLE_FEATURE_KEYS), z.number()),
-}) satisfies z.ZodType<CachedAccessState>;
+  accessDeadlineMs: z
+    .int()
+    .pipe(z.coerce.date())
+    .transform((date) => date.getTime())
+    .nullish(),
+  resourceBonuses: z.partialRecord(z.enum(GRANTABLE_FEATURE_KEYS), z.int().nonnegative()),
+});
+
+type CachedAccessState = z.infer<typeof cachedAccessStateSchema>;
+
+function toCachedAccessState({ state, grants }: StoredAccess): CachedAccessState {
+  return {
+    status: state?.subscriptionStatus ?? null,
+    isAdmin: state?.role === USER_ROLE.ADMIN,
+    accessDeadlineMs: state?.accessDeadline?.epochMilliseconds ?? null,
+    resourceBonuses: grants,
+  };
+}
+
+function fromCachedAccessState(cached: CachedAccessState): StoredAccess {
+  const { status, isAdmin, accessDeadlineMs, resourceBonuses: grants } = cached;
+  if (status == null && !isAdmin && accessDeadlineMs == null) {
+    return { state: null, grants };
+  }
+  return {
+    state: {
+      role: isAdmin ? USER_ROLE.ADMIN : USER_ROLE.USER,
+      subscriptionStatus: status ?? "FREE",
+      accessDeadline:
+        accessDeadlineMs == null ? null : Temporal.Instant.fromEpochMilliseconds(accessDeadlineMs),
+    },
+    grants,
+  };
+}
 
 function subscriptionKey(userId: UserId): GenerationGuardedCacheKey {
   return {
@@ -44,23 +76,17 @@ export class EntitlementCacheAdapter
     this.#cache = new GenerationGuardedCache(cacheService, ENTITLEMENT_CACHE_TTL_MS);
   }
 
-  wrap(
-    userId: UserId,
-    factory: () => Promise<CachedAccessState>,
-  ): Promise<CachedAccessState | null> {
-    return this.#cache.wrap({
+  async wrap(userId: UserId, factory: () => Promise<StoredAccess>): Promise<StoredAccess> {
+    const cached = await this.#cache.wrap<CachedAccessState>({
       key: subscriptionKey(userId),
-      schema: CACHED_ACCESS_STATE_SCHEMA,
-      factory,
+      schema: cachedAccessStateSchema,
+      factory: async () => toCachedAccessState(await factory()),
       ttlMs: ENTITLEMENT_CACHE_TTL_MS,
     });
+    return fromCachedAccessState(cached);
   }
 
-  async invalidate(userId: UserId): Promise<void> {
-    await this.invalidateEntitlements(userId);
-  }
-
-  async invalidateEntitlements(userId: UserId): Promise<void> {
-    await this.#cache.invalidate(subscriptionKey(userId));
+  invalidateEntitlements(userId: UserId): Promise<void> {
+    return this.#cache.invalidate(subscriptionKey(userId));
   }
 }

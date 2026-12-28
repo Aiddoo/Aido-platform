@@ -1,10 +1,12 @@
 import { PLAN_CATALOG } from "@aido/api/vocabulary";
+import { z } from "zod";
 
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { createAccessUserFixture } from "#test/fixtures/access/access-user.fixture";
 import { createEntitlementFixture } from "#test/fixtures/access/entitlement.fixture";
 
 import { NO_FEATURE_GRANTS } from "../../../shared/domain/access.constants.js";
+import { EntitlementCacheKey } from "../cache/entitlement-cache.keyspace.js";
 
 describe("EntitlementReaderAdapter", () => {
   it.each(["CHEER", "NUDGE", "AI_PARSE", "FRIEND", "TODO_CATEGORY"] as const)(
@@ -57,7 +59,7 @@ describe("EntitlementReaderAdapter", () => {
     fixture.users.delete(fixture.userId.value);
     // When
     const warm = await fixture.reader.findFeatureLimit(fixture.userId, "AI_PARSE");
-    fixture.cache.entries.delete(fixture.userId.value);
+    await fixture.cache.invalidateEntitlements(fixture.userId);
     const cold = await fixture.reader.findFeatureLimit(fixture.userId, "AI_PARSE");
     // Then
     expect([warm, cold]).toEqual([null, PLAN_CATALOG.AI_PARSE.free]);
@@ -152,24 +154,47 @@ describe("EntitlementReaderAdapter", () => {
     expect([cached, fresh]).toEqual([PLAN_CATALOG.CHEER.free, PLAN_CATALOG.CHEER.free]);
   });
 
-  it("캐시에 남은 알 수 없는 구독 상태는 무료 기본 한도로 안전하게 판정한다", async () => {
+  it("캐시의 구독 상태를 알 수 없어도 무료 한도에 받은 자리는 더한다", async () => {
     // Given
-    const fixture = createEntitlementFixture();
-    fixture.cache.entries.set(fixture.userId.value, {
+    const fixture = createEntitlementFixture({ subscriptionStatus: "ACTIVE" });
+    await fixture.cacheStore.set(EntitlementCacheKey.subscription(fixture.userId.value), {
       status: "UNRECOGNIZED",
       isAdmin: false,
       accessDeadlineMs: null,
-      resourceBonuses: NO_FEATURE_GRANTS,
+      resourceBonuses: { FRIEND: 2 },
     });
+
     // When
-    const aiParse = await fixture.reader.findFeatureLimit(fixture.userId, "AI_PARSE");
-    const category = await fixture.reader.findFeatureLimit(fixture.userId, "TODO_CATEGORY");
+    const access = await fixture.reader.getEntitlements(fixture.userId);
+
     // Then
-    expect([aiParse, category]).toEqual([
-      PLAN_CATALOG.AI_PARSE.free,
-      PLAN_CATALOG.TODO_CATEGORY.free,
-    ]);
-    expect(await fixture.reader.can(fixture.userId, "AI_REPORT")).toBe(false);
+    expect(access).toMatchObject({ tier: "FREE", plan: "free", isPremium: false });
+    expect(access.features.AI_PARSE.limit).toBe(PLAN_CATALOG.AI_PARSE.free);
+    expect(access.features.TODO_CATEGORY.limit).toBe(PLAN_CATALOG.TODO_CATEGORY.free);
+    expect(access.features.FRIEND.limit).toBe(PLAN_CATALOG.FRIEND.free + 2);
+    expect(access.features.AI_REPORT.allowed).toBe(false);
+  });
+
+  it.each([
+    { resourceBonuses: { FRIEND: "2" } },
+    { resourceBonuses: { FRIEND: 1.5 } },
+    { accessDeadlineMs: Number.MAX_SAFE_INTEGER },
+  ])("캐시 형식이 잘못되면 최신 권한을 조회한다 (%j)", async (invalid) => {
+    // Given
+    const fixture = createEntitlementFixture({ subscriptionStatus: "ACTIVE" });
+    await fixture.cacheStore.set(EntitlementCacheKey.subscription(fixture.userId.value), {
+      status: "FREE",
+      isAdmin: false,
+      resourceBonuses: {},
+      ...invalid,
+    });
+
+    // When
+    const access = await fixture.reader.getEntitlements(fixture.userId);
+
+    // Then
+    expect(access).toMatchObject({ tier: "PREMIUM", plan: "premium", isPremium: true });
+    expect(access.features.FRIEND.limit).toBeNull();
   });
 
   it.each([
@@ -254,7 +279,7 @@ describe("EntitlementReaderAdapter", () => {
           "TODO_CATEGORY",
         );
         const stale = await fixture.reader.findFeatureLimit(fixture.userId, "TODO_CATEGORY");
-        await fixture.cache.invalidate(fixture.userId);
+        await fixture.cache.invalidateEntitlements(fixture.userId);
         const invalidated = await fixture.reader.getEntitlements(fixture.userId);
 
         // Then
@@ -364,6 +389,28 @@ describe("EntitlementReaderAdapter", () => {
   describe("보상 기간 종료 경계", () => {
     const ENDS_AT = Temporal.Instant.from("2028-03-04T00:00:00.000Z");
 
+    it("기존 서버가 읽는 v2 형식으로 역할·구독·만료 시각과 받은 자리를 저장한다", async () => {
+      // Given
+      const clock = new FixedClock(ENDS_AT.subtract({ seconds: 1 }));
+      const fixture = createEntitlementFixture(
+        { role: "ADMIN", subscriptionStatus: "ACTIVE", accessDeadline: ENDS_AT },
+        { clock },
+      );
+      fixture.accessStateReader.featureGrants.seed(fixture.userId.value, { FRIEND: 2 });
+      const key = EntitlementCacheKey.subscription(fixture.userId.value);
+
+      // When
+      await fixture.reader.getEntitlements(fixture.userId);
+
+      // Then
+      expect(await fixture.cacheStore.get(key, z.unknown())).toEqual({
+        status: "ACTIVE",
+        isAdmin: true,
+        accessDeadlineMs: ENDS_AT.epochMilliseconds,
+        resourceBonuses: { FRIEND: 2 },
+      });
+    });
+
     it("캐시가 남아 있어도 끝나는 시각부터는 정리 작업 전이라도 프리미엄이 아니다", async () => {
       // Given
       const clock = new FixedClock(ENDS_AT.subtract({ milliseconds: 1 }));
@@ -387,7 +434,7 @@ describe("EntitlementReaderAdapter", () => {
     it("기한이 없는 1.13.0 이전 캐시는 기존처럼 상태를 그대로 쓴다", async () => {
       // Given
       const fixture = createEntitlementFixture({ subscriptionStatus: "FREE" });
-      fixture.cache.entries.set(fixture.userId.value, {
+      await fixture.cacheStore.set(EntitlementCacheKey.subscription(fixture.userId.value), {
         status: "ACTIVE",
         isAdmin: false,
         resourceBonuses: NO_FEATURE_GRANTS,

@@ -3,7 +3,7 @@ import type { ClockPort } from "#api/shared/application/ports/clock.port";
 
 import { FeatureGrantId } from "../../domain/feature-grant-id.vo.js";
 import { FeatureGrant } from "../../domain/feature-grant.aggregate.js";
-import type { EntitlementCachePort } from "../ports/entitlement-cache.port.js";
+import type { EntitlementCacheInvalidatorPort } from "../ports/entitlement-cache-invalidator.port.js";
 import type { FeatureGrantRepositoryPort } from "../ports/feature-grant.repository.port.js";
 import type { FeatureGrantInput, FeatureGrantResult } from "../ports/feature-granter.port.js";
 
@@ -11,7 +11,7 @@ export type GrantFeatureCommand = FeatureGrantInput;
 
 export interface GrantFeatureDependencies {
   readonly featureGrantRepository: Pick<FeatureGrantRepositoryPort, "findBySourceKey" | "save">;
-  readonly entitlementCache: Pick<EntitlementCachePort, "invalidate">;
+  readonly entitlementCache: Pick<EntitlementCacheInvalidatorPort, "invalidateEntitlements">;
   readonly afterCommit: Pick<AfterCommitTaskRegistryPort, "register">;
   readonly clock: ClockPort;
 }
@@ -41,7 +41,7 @@ export class GrantFeatureUseCase {
 
     await featureGrantRepository.save(grant);
     // 늘어난 자리가 커밋된 뒤에만 캐시에 보이도록 한다
-    afterCommit.register(() => entitlementCache.invalidate(userId));
+    afterCommit.register(() => entitlementCache.invalidateEntitlements(userId));
     return { status: "granted" };
   }
 }
