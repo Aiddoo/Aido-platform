@@ -1,6 +1,6 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, type SQL } from "drizzle-orm";
 
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { subscription } from "#api/platform/database/schema/billing.schema";
@@ -29,22 +29,18 @@ export class DrizzleSubscriptionRepository implements SubscriptionRepositoryPort
   async findByStoreSubscriptionId(
     storeSubscriptionId: StoreSubscriptionId,
   ): Promise<Subscription | null> {
-    const row = await this.#db.query.subscription.findFirst({
-      where: { storeSubscriptionId: storeSubscriptionId.value },
-    });
-    return row == null ? null : toSubscription(row);
+    const [chain] = await this.#readChains(
+      eq(subscription.storeSubscriptionId, storeSubscriptionId.value),
+    );
+    return chain ?? null;
   }
 
   async listReconcilableByUserId(userId: UserId): Promise<Subscription[]> {
-    const rows = await this.#db.query.subscription.findMany({
-      where: {
-        userId: userId.value,
-        deletedAt: { isNull: true },
-        status: { in: [...ENTITLED_STORE_STATUSES] },
-      },
-      orderBy: { id: "asc" },
-    });
-    return rows.map(toSubscription);
+    return this.#readChains(
+      eq(subscription.userId, userId.value),
+      isNull(subscription.deletedAt),
+      inArray(subscription.status, ENTITLED_STORE_STATUSES),
+    );
   }
 
   async existsByUserId(userId: UserId): Promise<boolean> {
@@ -93,5 +89,18 @@ export class DrizzleSubscriptionRepository implements SubscriptionRepositoryPort
 
   get #db() {
     return this.#transactionHost.tx;
+  }
+
+  async #readChains(...conditions: SQL[]): Promise<Subscription[]> {
+    const query = this.#db
+      .select()
+      .from(subscription)
+      .where(and(...conditions))
+      .orderBy(asc(subscription.id));
+    // 이전 전후에는 같은 체인의 웹훅이 서로 다른 사용자 잠금을 잡으므로 저장할 행도 잠근다
+    const rows = await (this.#transactionHost.isTransactionActive()
+      ? query.for("no key update")
+      : query);
+    return rows.map(toSubscription);
   }
 }

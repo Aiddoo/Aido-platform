@@ -70,6 +70,14 @@ interface CreateSubscriptionParams {
   readonly now: Instant;
 }
 
+interface PeriodChange {
+  readonly expiresAt?: Instant;
+  readonly now: Instant;
+  readonly eventId?: ProviderEventId;
+  // 상태가 같아도 소유자가 바뀌면 받은 사용자의 프리미엄을 다시 계산한다
+  readonly isTransferred?: boolean;
+}
+
 export class Subscription extends AggregateRoot<SubscriptionId, SubscriptionProps> {
   static create(params: CreateSubscriptionParams): Subscription {
     return new Subscription(params.id, {
@@ -160,11 +168,7 @@ export class Subscription extends AggregateRoot<SubscriptionId, SubscriptionProp
     return true;
   }
 
-  /**
-   * 새 기간으로 갱신한다. 같은 만료 시각의 재전송과 지난 기간의 늦은 갱신은 false다.
-   * periodType을 비우면 지금 유형을 둔다(체험 전환 갱신은 NORMAL을 넘긴다).
-   * App Store는 상품 변경을 갱신에 적용하므로 갱신의 상품을 저장한다.
-   */
+  // App Store는 상품 변경을 갱신에 적용하므로 갱신의 상품을 저장한다
   renew(input: {
     readonly expiresAt: Instant;
     readonly now: Instant;
@@ -173,8 +177,8 @@ export class Subscription extends AggregateRoot<SubscriptionId, SubscriptionProp
     readonly productId?: string;
   }): boolean {
     if (
-      (this.isActive() && this.props.expiresAt.equals(input.expiresAt)) ||
-      Temporal.Instant.compare(input.expiresAt, this.props.expiresAt) < 0
+      this.#isPreviousPeriod(input.expiresAt) ||
+      (this.isActive() && this.props.expiresAt.equals(input.expiresAt))
     ) {
       return false;
     }
@@ -200,10 +204,7 @@ export class Subscription extends AggregateRoot<SubscriptionId, SubscriptionProp
     readonly now: Instant;
     readonly eventId?: ProviderEventId;
   }): boolean {
-    if (
-      input.gracePeriodEndsAt == null ||
-      !ENTITLED_STORE_STATUSES.some((status) => status === this.props.status)
-    ) {
+    if (input.gracePeriodEndsAt == null || !ENTITLED_STORE_STATUSES.includes(this.props.status)) {
       return false;
     }
     if (this.#isPreviousPeriod(input.periodExpiresAt)) {
@@ -214,26 +215,28 @@ export class Subscription extends AggregateRoot<SubscriptionId, SubscriptionProp
     return true;
   }
 
-  /**
-   * 해지·환불을 기록한다. 이미 결제로 넘어간 체인에 늦게 온 체험 기간의 해지(이벤트 기간 유형이 TRIAL인데
-   * 행은 더 이상 체험이 아님)나 갱신 뒤 늦게 온 지난 기간의 해지는 갱신된 상태를 되돌리지 않고 false다.
-   * 환불은 기간과 관계없이 끝낸다.
-   */
+  // 환불은 기간과 관계없이 끝낸다
   cancel(input: {
     readonly refunded: boolean;
+    readonly isTransferred?: boolean;
     readonly now: Instant;
     readonly eventId?: ProviderEventId;
     readonly eventPeriodType?: StorePeriodType | null;
     readonly eventExpiresAt?: Instant | null;
   }): boolean {
-    if (
-      !input.refunded &&
-      ((input.eventPeriodType === STORE_PERIOD_TYPE.TRIAL &&
+    if (!input.refunded) {
+      const isConvertedTrial =
+        input.eventPeriodType === STORE_PERIOD_TYPE.TRIAL &&
         this.props.periodType != null &&
-        !this.isTrial()) ||
-        this.#isPreviousPeriod(input.eventExpiresAt))
-    ) {
-      return false;
+        !this.isTrial();
+      const alreadyCancelled =
+        !input.isTransferred &&
+        this.props.status === "CANCELLED" &&
+        this.props.cancelledAt != null &&
+        this.#keepsExpiry(input.eventExpiresAt);
+      if (isConvertedTrial || alreadyCancelled || this.#isPreviousPeriod(input.eventExpiresAt)) {
+        return false;
+      }
     }
     this.props.status = input.refunded ? "EXPIRED" : "CANCELLED";
     if (input.refunded) {
@@ -244,13 +247,11 @@ export class Subscription extends AggregateRoot<SubscriptionId, SubscriptionProp
     return true;
   }
 
-  /** 갱신 뒤 늦게 온 지난 기간의 해지 철회는 갱신된 기간을 앞당기지 않고 false다. */
-  uncancel(input: {
-    readonly expiresAt?: Instant;
-    readonly now: Instant;
-    readonly eventId?: ProviderEventId;
-  }): boolean {
-    if (this.#isPreviousPeriod(input.expiresAt)) {
+  uncancel(input: PeriodChange): boolean {
+    if (
+      this.#isPreviousPeriod(input.expiresAt) ||
+      (this.#keepsActivePeriod(input) && this.props.cancelledAt == null)
+    ) {
       return false;
     }
     this.props.status = "ACTIVE";
@@ -267,13 +268,17 @@ export class Subscription extends AggregateRoot<SubscriptionId, SubscriptionProp
    */
   expire(input: {
     readonly expirationAt: Instant | null;
+    readonly isTransferred?: boolean;
     readonly now: Instant;
     readonly eventId?: ProviderEventId;
   }): boolean {
-    if (this.#isPreviousPeriod(input.expirationAt)) {
+    const graceEndsAt = this.props.gracePeriodEndsAt;
+    if (
+      this.#isPreviousPeriod(input.expirationAt) ||
+      (!input.isTransferred && this.props.status === "EXPIRED" && graceEndsAt == null)
+    ) {
       return false;
     }
-    const graceEndsAt = this.props.gracePeriodEndsAt;
     if (graceEndsAt != null) {
       const graceEndedAt =
         Temporal.Instant.compare(graceEndsAt, input.now) <= 0 ? graceEndsAt : input.now;
@@ -287,32 +292,22 @@ export class Subscription extends AggregateRoot<SubscriptionId, SubscriptionProp
     return true;
   }
 
-  /**
-   * 상품 변경 예약을 기록한다. 상품 변경은 정보성 안내라 지금 기간의 상품·만료·상태는 실제 결제 이벤트
-   * (App Store는 RENEWED, Play는 새 체인의 STARTED)가 맞추므로, 이 이벤트의 상품이 바꾸기 전·후 어느 값이든
-   * 결과가 같도록 바꾼 대상(newProductId)만 남긴다. 갱신 뒤 늦게 온 지난 기간의 안내는 false다.
-   */
-  reserveProductChange(input: {
-    readonly newProductId?: string;
-    readonly expiresAt?: Instant;
-    readonly now: Instant;
-    readonly eventId?: ProviderEventId;
-  }): boolean {
-    if (this.#isPreviousPeriod(input.expiresAt)) {
+  // 지금 상품은 실제 결제(App Store는 갱신, Play는 새 체인 구매)에서만 바꾼다
+  reserveProductChange(input: PeriodChange & { readonly newProductId?: string }): boolean {
+    const nextProductId = input.newProductId ?? null;
+    if (
+      this.#isPreviousPeriod(input.expiresAt) ||
+      (!input.isTransferred && this.props.nextProductId === nextProductId)
+    ) {
       return false;
     }
-    this.props.nextProductId = input.newProductId ?? null;
+    this.props.nextProductId = nextProductId;
     this.#markEventApplied(input.eventId, input.now);
     return true;
   }
 
-  /** 갱신 뒤 늦게 온 지난 기간의 연장은 갱신된 기간을 앞당기지 않고 false다. */
-  extend(input: {
-    readonly expiresAt?: Instant;
-    readonly now: Instant;
-    readonly eventId?: ProviderEventId;
-  }): boolean {
-    if (this.#isPreviousPeriod(input.expiresAt)) {
+  extend(input: PeriodChange): boolean {
+    if (this.#isPreviousPeriod(input.expiresAt) || this.#keepsActivePeriod(input)) {
       return false;
     }
     this.props.status = "ACTIVE";
@@ -362,6 +357,14 @@ export class Subscription extends AggregateRoot<SubscriptionId, SubscriptionProp
     return (
       eventExpiresAt != null && Temporal.Instant.compare(eventExpiresAt, this.props.expiresAt) < 0
     );
+  }
+
+  #keepsActivePeriod({ expiresAt, isTransferred }: PeriodChange): boolean {
+    return !isTransferred && this.isActive() && this.#keepsExpiry(expiresAt);
+  }
+
+  #keepsExpiry(expiresAt: Instant | null | undefined): boolean {
+    return expiresAt == null || this.props.expiresAt.equals(expiresAt);
   }
 
   /** 결제 이벤트의 상품이 지금 기간의 상품이다. 예약해 둔 변경은 적용됐으므로 비운다. */

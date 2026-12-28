@@ -6,7 +6,6 @@ import { StoreEntitlementReaderPort } from "#api/modules/billing/premium-grants/
 import { SubscriptionEventNotifierPort } from "#api/modules/billing/subscriptions/application/ports/subscription-event-notifier.port";
 import { SubscriptionEventReceiptRepositoryPort } from "#api/modules/billing/subscriptions/application/ports/subscription-event-receipt.repository.port";
 import { SubscriptionRepositoryPort } from "#api/modules/billing/subscriptions/application/ports/subscription.repository.port";
-import type { SubscriptionEventPayloadReadModel } from "#api/modules/billing/subscriptions/application/read-models/subscription-event-payload.read-model";
 import { STORE_RENEWAL_GRACE_MS } from "#api/modules/billing/subscriptions/billing-subscriptions.public";
 import { ProviderEventId } from "#api/modules/billing/subscriptions/domain/provider-event-id.vo";
 import { StoreSubscriptionId } from "#api/modules/billing/subscriptions/domain/store-subscription-id.vo";
@@ -25,6 +24,7 @@ import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port"
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
 import { instantFromDate, toIsoString } from "#api/shared/domain/time/instant";
+import { RecordingSubscriptionEventNotifier } from "#test/doubles/billing/recording-subscription-event-notifier";
 import {
   createE2eApp,
   destroyE2eApp,
@@ -41,17 +41,8 @@ const nextExpiry = new Date("2027-02-03T12:00:00.000Z");
 const previousEventAt = at.getTime() - 2000;
 const renewedEventAt = at.getTime() - 1000;
 
-const events: SubscriptionEventPayloadReadModel[] = [];
-const failures: unknown[] = [];
-const notifier: SubscriptionEventNotifierPort = {
-  notifySubscriptionEvent: (payload) => {
-    events.push(payload);
-  },
-  recordBillingIssue: async () => {},
-  reportWebhookFailure: (error) => {
-    failures.push(error);
-  },
-};
+const notifier = new RecordingSubscriptionEventNotifier();
+const { events, failures, billingIssueUserIds } = notifier;
 
 describe("구독 이벤트 처리 원장과 상태 전이 (실제 PostgreSQL)", () => {
   let database: TestDatabase;
@@ -90,6 +81,7 @@ describe("구독 이벤트 처리 원장과 상태 전이 (실제 PostgreSQL)", 
     vi.setSystemTime(at);
     events.length = 0;
     failures.length = 0;
+    billingIssueUserIds.length = 0;
     const user = createUserRowFixture({
       id: createEntityId(),
       email: "billing-owner@example.com",
@@ -277,6 +269,83 @@ describe("구독 이벤트 처리 원장과 상태 전이 (실제 PostgreSQL)", 
     expect(afterDelayedEvent.lastProcessedEventId).toBe("B-new-renewal");
     expect(events).toHaveLength(1);
     expect(await client.select().from(subscriptionEventReceipt)).toHaveLength(2);
+  });
+
+  it.each([
+    { type: "CANCELLATION", extra: {} },
+    { type: "UNCANCELLATION", extra: {} },
+    { type: "EXPIRATION", extra: {} },
+    { type: "PRODUCT_CHANGE", extra: { new_product_id: "premium_yearly" } },
+    {
+      type: "SUBSCRIPTION_EXTENDED",
+      extra: { expiration_at_ms: new Date("2027-02-10T12:00:00.000Z").getTime() },
+    },
+  ])("같은 $type 전이를 다른 ID로 받으면 원장에만 남긴다", async ({ type, extra }) => {
+    // Given
+    await useCase.receive(renewal());
+    const period = {
+      app_user_id: userId,
+      original_transaction_id: transactionId,
+      expiration_at_ms: nextExpiry.getTime(),
+    };
+    if (type === "UNCANCELLATION") {
+      await useCase.receive(createSubscriptionEventFixture("CANCELLATION", period));
+    }
+    const first = createSubscriptionEventFixture(type, { ...period, ...extra, id: "first" });
+    await useCase.receive(first);
+    const beforeReplay = await snapshot();
+    const notified = events.map((event) => event.eventId);
+
+    // When
+    const response = await useCase.receive({
+      ...first,
+      event: { ...first.event, id: "same-change" },
+    });
+
+    // Then
+    expect(response).toEqual({ received: true });
+    expect(failures).toEqual([]);
+    expect(beforeReplay.lastProcessedEventId).toBe("first");
+    expect(await snapshot()).toEqual(beforeReplay);
+    expect(notified.at(-1)).toBe("first");
+    expect(events.map((event) => event.eventId)).toEqual(notified);
+    expect(
+      await client.query.subscriptionEventReceipt.findFirst({
+        columns: { eventType: true },
+        where: { eventId: "same-change" },
+      }),
+    ).toEqual({ eventType: type });
+  });
+
+  it("지난 기간의 결제 문제는 갱신을 되돌리지 않고 재전송돼도 한 번만 알린다", async () => {
+    // Given
+    await useCase.receive(renewal());
+    const issue = createSubscriptionEventFixture("BILLING_ISSUE", {
+      app_user_id: userId,
+      original_transaction_id: transactionId,
+      id: "previous-billing-issue",
+      expiration_at_ms: previousExpiry.getTime(),
+      grace_period_expiration_at_ms: new Date("2027-01-19T12:00:00.000Z").getTime(),
+    });
+
+    // When
+    await useCase.receive(issue);
+    await useCase.receive(issue);
+
+    // Then
+    expect(failures).toEqual([]);
+    expect(events.map((event) => event.kind)).toEqual(["RENEWED", "BILLING_ISSUE"]);
+    expect(billingIssueUserIds).toEqual([userId]);
+    expect(
+      await client.query.subscription.findFirst({
+        columns: { lastProcessedEventId: true, gracePeriodEndsAt: true, expiresAt: true },
+        where: { storeSubscriptionId: transactionId },
+      }),
+    ).toEqual({
+      lastProcessedEventId: "B-new-renewal",
+      gracePeriodEndsAt: null,
+      expiresAt: instantFromDate(nextExpiry),
+    });
   });
 
   function initialPurchase(appUserId = userId) {

@@ -1,10 +1,13 @@
+import { eq, sql } from "drizzle-orm";
+
 import { PremiumAccessReaderPort } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
 import { StoreSubscriptionStatusReaderPort } from "#api/modules/billing/subscriptions/application/ports/store-subscription-status.reader.port";
 import { SubscriptionEventNotifierPort } from "#api/modules/billing/subscriptions/application/ports/subscription-event-notifier.port";
+import { ReconcileStoreSubscriptionsUseCase } from "#api/modules/billing/subscriptions/application/use-cases/reconcile-store-subscriptions.use-case";
 import type { RevenueCatWebhookPayload } from "#api/modules/billing/subscriptions/infrastructure/adapters/revenuecat/revenuecat-webhook.wire";
 import { STORE_SUBSCRIPTION_RECONCILE_QUEUE } from "#api/modules/billing/subscriptions/infrastructure/jobs/store-subscription-reconcile.queue";
 import { RevenueCatWebhookController } from "#api/modules/billing/subscriptions/presentation/http/v1/revenuecat-webhook.controller";
-import { user as userTable } from "#api/platform/database/schema/index";
+import { subscription, user as userTable } from "#api/platform/database/schema/index";
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
@@ -69,6 +72,7 @@ describe("구독 웹훅 뒤 스토어 상태 대조 (실제 PostgreSQL)", () => 
   beforeEach(async () => {
     await context.reset();
     statusReader.states.clear();
+    statusReader.beforeReturn = null;
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(at);
   });
@@ -103,16 +107,212 @@ describe("구독 웹훅 뒤 스토어 상태 대조 (실제 PostgreSQL)", () => 
     };
   }
 
-  it("같은 1분 안의 웹훅은 대조 잡 하나로 묶이고, 대조가 놓친 갱신·해지 철회를 스토어 상태로 맞춘다", async () => {
-    // Given
+  async function givenUser() {
     const user = createUserRowFixture({
       id: createEntityId(),
       createdAt: instantFromDate(startedAt),
     });
     await client.insert(userTable).values(user);
-    await webhook.receive(
-      storeEvent(user.id, createSubscriptionEventFixture("INITIAL_PURCHASE"), "purchase"),
+    return user;
+  }
+
+  async function givenPurchasedChain(overrides: Partial<RevenueCatWebhookPayload["event"]> = {}) {
+    const user = await givenUser();
+    const purchase = createSubscriptionEventFixture("INITIAL_PURCHASE", overrides);
+    await webhook.receive(storeEvent(user.id, purchase, "purchase"));
+    return user;
+  }
+
+  function givenStoreAccess(givesAccess: boolean) {
+    statusReader.states.set(CHAIN, {
+      storeSubscriptionId: CHAIN,
+      productId: null,
+      periodEndsAt: instantFromDate(expiresAt),
+      willRenew: givesAccess,
+      isTrial: false,
+      givesAccess,
+    });
+  }
+
+  async function duringRenewal<T>(ownerId: string, run: () => Promise<T>): Promise<T> {
+    const { pending } = await client.transaction(async (transaction) => {
+      const [writer] = await transaction
+        .update(subscription)
+        .set({
+          userId: ownerId,
+          expiresAt: instantFromDate(renewedExpiresAt),
+          lastProcessedEventId: "renewal",
+        })
+        .where(eq(subscription.storeSubscriptionId, CHAIN))
+        .returning({ pid: sql<number>`pg_backend_pid()` });
+      if (writer == null) {
+        throw new Error("갱신할 체인이 없습니다.");
+      }
+      const pending = Promise.allSettled([run()]);
+      await vi.waitFor(
+        async () => {
+          const waiting = await client.execute<{ blocked: boolean }>(sql`
+            SELECT EXISTS (
+              SELECT 1 FROM pg_stat_activity
+              WHERE datname = current_database() AND ${writer.pid} = ANY(pg_blocking_pids(pid))
+            ) AS blocked
+          `);
+          expect(waiting.rows[0]?.blocked).toBe(true);
+        },
+        { timeout: 10_000, interval: 20 },
+      );
+      return { pending };
+    });
+    const [result] = await pending;
+    if (result.status === "rejected") {
+      throw result.reason;
+    }
+    return result.value;
+  }
+
+  it("다른 사용자가 갱신 중인 체인을 넘겨받아 해지해도 갱신한 기간까지 이용한다", async () => {
+    // Given
+    const owner = await givenPurchasedChain();
+    const receiver = await givenUser();
+    const cancellation = createSubscriptionEventFixture("CANCELLATION", {
+      app_user_id: receiver.id,
+      original_transaction_id: CHAIN,
+      expiration_at_ms: renewedExpiresAt.getTime(),
+    });
+
+    // When
+    const response = await duringRenewal(owner.id, () => webhook.receive(cancellation));
+
+    // Then
+    expect(response).toEqual({ received: true });
+    expect(await premiumAccess.getPremiumAccess(UserId.reconstitute(receiver.id))).toMatchObject({
+      source: "STORE",
+      periodEndsAt: renewedExpiresAt,
+      willRenew: false,
+    });
+  });
+
+  it("해지 상태가 같아도 체인을 넘겨받은 계정에는 남은 이용 기간을 반영한다", async () => {
+    // Given
+    const owner = await givenPurchasedChain();
+    const receiver = await givenUser();
+    const cancellation = createSubscriptionEventFixture("CANCELLATION");
+    await webhook.receive(storeEvent(owner.id, cancellation, "cancel-owner"));
+
+    // When
+    await webhook.receive(storeEvent(receiver.id, cancellation, "cancel-receiver"));
+
+    // Then
+    expect(
+      await client.query.user.findFirst({
+        columns: { subscriptionStatus: true, subscriptionExpiresAt: true },
+        where: { id: receiver.id },
+      }),
+    ).toEqual({ subscriptionStatus: "ACTIVE", subscriptionExpiresAt: instantFromDate(expiresAt) });
+    expect(await premiumAccess.getPremiumAccess(UserId.reconstitute(receiver.id))).toMatchObject({
+      source: "STORE",
+      periodEndsAt: expiresAt,
+      willRenew: false,
+    });
+  });
+
+  it("이전 사용자의 만료 응답으로 새 소유자가 갱신한 체인을 끝내지 않는다", async () => {
+    // Given
+    const owner = await givenPurchasedChain();
+    const receiver = await givenUser();
+    givenStoreAccess(false);
+
+    // When
+    const result = await duringRenewal(receiver.id, () =>
+      context.module.get(ReconcileStoreSubscriptionsUseCase).execute({
+        userId: owner.id,
+        now: instantFromDate(at),
+      }),
     );
+
+    // Then
+    expect(result).toEqual({ correctedCount: 0, fields: [] });
+    expect(await premiumAccess.getPremiumAccess(UserId.reconstitute(receiver.id))).toMatchObject({
+      source: "STORE",
+      periodEndsAt: renewedExpiresAt,
+      willRenew: true,
+    });
+  });
+
+  it.each([
+    { response: "접근 종료", givesAccess: false, eventId: "renewal" },
+    { response: "갱신 전 만료 시각", givesAccess: true, eventId: undefined },
+  ])("늦은 $response 응답은 새 갱신을 되돌리지 않는다", async ({ givesAccess, eventId }) => {
+    // Given
+    const user = await givenPurchasedChain();
+    givenStoreAccess(givesAccess);
+    statusReader.beforeReturn = async () => {
+      await webhook.receive(
+        createSubscriptionEventFixture("RENEWAL", {
+          app_user_id: user.id,
+          original_transaction_id: CHAIN,
+          id: eventId,
+          expiration_at_ms: renewedExpiresAt.getTime(),
+        }),
+      );
+    };
+
+    // When
+    const result = await context.module.get(ReconcileStoreSubscriptionsUseCase).execute({
+      userId: user.id,
+      now: instantFromDate(at),
+    });
+
+    // Then
+    expect(result).toEqual({ correctedCount: 0, fields: [] });
+    expect(await premiumAccess.getPremiumAccess(UserId.reconstitute(user.id))).toMatchObject({
+      source: "STORE",
+      periodEndsAt: renewedExpiresAt,
+      willRenew: true,
+    });
+    expect(
+      await client.query.user.findFirst({
+        columns: { subscriptionStatus: true, subscriptionExpiresAt: true },
+        where: { id: user.id },
+      }),
+    ).toEqual({
+      subscriptionStatus: "ACTIVE",
+      subscriptionExpiresAt: instantFromDate(renewedExpiresAt),
+    });
+  });
+
+  it("대조 중 갱신 안내만 기록한 체인에는 스토어가 알린 만료를 반영한다", async () => {
+    // Given
+    const owner = await givenPurchasedChain({ product_id: "com.aido.pro.yearly" });
+    const noticeAt = instantFromDate(expiresAt).subtract({ hours: 5 * 24 });
+    givenStoreAccess(false);
+    statusReader.beforeReturn = async () => {
+      await client
+        .update(subscription)
+        .set({
+          renewalNoticeExpiresAt: instantFromDate(expiresAt),
+          updatedAt: noticeAt,
+        })
+        .where(eq(subscription.storeSubscriptionId, CHAIN));
+    };
+
+    // When
+    const result = await context.module.get(ReconcileStoreSubscriptionsUseCase).execute({
+      userId: owner.id,
+      now: noticeAt,
+    });
+
+    // Then
+    expect(result.correctedCount).toBe(1);
+    expect(await premiumAccess.getPremiumAccess(UserId.reconstitute(owner.id))).toMatchObject({
+      source: null,
+      periodEndsAt: null,
+    });
+  });
+
+  it("같은 1분 안의 웹훅은 대조 잡 하나로 묶이고, 대조가 놓친 갱신·해지 철회를 스토어 상태로 맞춘다", async () => {
+    // Given
+    const user = await givenPurchasedChain();
     await webhook.receive(
       storeEvent(user.id, createSubscriptionEventFixture("CANCELLATION"), "cancel"),
     );

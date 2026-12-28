@@ -40,6 +40,7 @@ export function applySubscriptionChange(params: {
   readonly subscription: Subscription;
   readonly event: SubscriptionChangeEvent;
   readonly renewalExpiresAt: Instant | undefined;
+  readonly isTransferred?: boolean;
   readonly eventId: ProviderEventId | undefined;
   readonly now: Instant;
 }): SubscriptionChange | null {
@@ -47,6 +48,7 @@ export function applySubscriptionChange(params: {
   const expiresAt = event.periodEndsAt;
   const eventFields = {
     now,
+    isTransferred: params.isTransferred,
     ...(eventId != null && { eventId }),
     ...(expiresAt != null && { expiresAt }),
   };
@@ -66,6 +68,7 @@ export function applySubscriptionChange(params: {
     .with({ kind: "EXPIRED" }, () =>
       subscription.expire({
         expirationAt: expiresAt ?? null,
+        isTransferred: params.isTransferred,
         now,
         ...(eventId != null && { eventId }),
       })
@@ -117,6 +120,7 @@ function renew(params: {
 function cancel(params: {
   readonly subscription: Subscription;
   readonly event: Extract<SubscriptionChangeEvent, { kind: "CANCELLED" | "REFUNDED" }>;
+  readonly isTransferred?: boolean;
   readonly eventId: ProviderEventId | undefined;
   readonly now: Instant;
 }): SubscriptionChange | null {
@@ -127,6 +131,7 @@ function cancel(params: {
     !subscription.cancel({
       refunded,
       now,
+      isTransferred: params.isTransferred,
       ...(eventId != null && { eventId }),
       eventPeriodType: event.periodKind,
       ...(event.periodEndsAt != null && { eventExpiresAt: event.periodEndsAt }),
