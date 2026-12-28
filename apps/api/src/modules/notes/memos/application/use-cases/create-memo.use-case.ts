@@ -30,7 +30,7 @@ export interface CreateMemoDependencies {
   readonly mutationLock: MutationLockPort;
   readonly memoRepository: Pick<
     MemoRepositoryPort,
-    "nextId" | "findByIdempotencyKey" | "countByUserId" | "findMaxSortOrder" | "save"
+    "nextId" | "findByIdempotencyKey" | "getListStats" | "save"
   >;
   readonly clock: ClockPort;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
@@ -101,13 +101,12 @@ export class CreateMemoUseCase {
         return { memo: replayed, isReplayed: true };
       }
       // 한도를 내용 검증보다 먼저 본다(출시 앱이 받는 오류 우선순위)
-      const memoCount = await memoRepository.countByUserId(userId);
+      const { count: memoCount, maxSortOrder } = await memoRepository.getListStats(userId);
       if (memoCount >= MEMO_LIMITS.MAX_PER_USER) {
         throw memoLimitReached(memoCount);
       }
 
       const memoContent = MemoContent.create(content);
-      const maxSortOrder = await memoRepository.findMaxSortOrder(userId);
       const created = Memo.create({
         id: await memoRepository.nextId(),
         userId,

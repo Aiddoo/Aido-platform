@@ -31,7 +31,7 @@ export interface ReorderMemoDependencies {
   readonly mutationLock: MutationLockPort;
   readonly memoRepository: Pick<
     MemoRepositoryPort,
-    "findByIdAndUserId" | "findMaxSortOrder" | "shiftSortOrders" | "save"
+    "findByIdAndUserId" | "getListStats" | "shiftSortOrders" | "save"
   >;
   readonly clock: ClockPort;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
@@ -62,9 +62,9 @@ export class ReorderMemoUseCase {
 
       const plan = await this.#planMove(found, userId, command);
       const now = clock.now();
-      await memoRepository.shiftSortOrders(userId, plan.shift, now);
       const hasMoved = found.moveTo(plan.sortOrder, now);
       if (hasMoved) {
+        await memoRepository.shiftSortOrders(userId, plan.shift, now);
         await memoRepository.save(found);
       }
       return { memo: found, isMoved: hasMoved };
@@ -98,8 +98,11 @@ export class ReorderMemoUseCase {
     }
 
     // 맨 뒤 이동만 최대 순서가 필요하다(맨 앞은 0)
-    const maxSortOrder =
-      command.position === "after" ? ((await memoRepository.findMaxSortOrder(userId)) ?? 0) : 0;
-    return planMoveToEdge({ currentSortOrder, position: command.position, maxSortOrder });
+    const stats = command.position === "after" ? await memoRepository.getListStats(userId) : null;
+    return planMoveToEdge({
+      currentSortOrder,
+      position: command.position,
+      maxSortOrder: stats?.maxSortOrder ?? 0,
+    });
   }
 }

@@ -424,7 +424,7 @@ describe("메모 변경 원자성 (실제 PostgreSQL)", () => {
     ).toEqual(before);
   });
 
-  it("세 메모의 수정·조회·재정렬은 실제 잠금을 포함한 SQL 예산을 지킨다", async () => {
+  it("메모 수정·조회·재정렬·생성은 실제 잠금을 포함한 SQL 예산을 지킨다", async () => {
     // Given
     const rows = await seedMemos(3);
     const source = rows.at(0);
@@ -434,6 +434,10 @@ describe("메모 변경 원자성 (실제 PostgreSQL)", () => {
     }
     const owner = UserId.reconstitute(userId);
     const measures = [];
+    const reorder = () =>
+      context.module
+        .get(ReorderMemoUseCase)
+        .execute({ userId, memoId: source.id, targetMemoId: target.id, position: "after" });
     const actions = [
       {
         name: "update-content",
@@ -456,15 +460,25 @@ describe("메모 변경 원자성 (실제 PostgreSQL)", () => {
             afterMemoId: MemoId.reconstitute(target.id),
             limit: 4,
           }),
-        expected: { total: 2, queries: 2, mutationLocks: 0, rangeUpdates: 0 },
+        expected: { total: 1, queries: 1, mutationLocks: 0, rangeUpdates: 0 },
       },
       {
         name: "reorder-relative",
+        run: reorder,
+        expected: { total: 5, queries: 3, mutationLocks: 1, rangeUpdates: 1 },
+      },
+      {
+        name: "reorder-relative-replay",
+        run: reorder,
+        expected: { total: 3, queries: 2, mutationLocks: 1, rangeUpdates: 0 },
+      },
+      {
+        name: "create-without-key",
         run: () =>
           context.module
-            .get(ReorderMemoUseCase)
-            .execute({ userId, memoId: source.id, targetMemoId: target.id, position: "after" }),
-        expected: { total: 5, queries: 3, mutationLocks: 1, rangeUpdates: 1 },
+            .get(CreateMemoUseCase)
+            .execute({ userId, content: "새 메모", idempotencyKey: null }),
+        expected: { total: 4, queries: 3, mutationLocks: 1, rangeUpdates: 0 },
       },
     ];
 

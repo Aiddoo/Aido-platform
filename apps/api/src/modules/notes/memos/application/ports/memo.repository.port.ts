@@ -4,6 +4,11 @@ import type { SortOrderShift } from "#api/shared/domain/services/contiguous-sort
 import type { MemoId } from "../../domain/memo-id.vo.js";
 import type { Memo } from "../../domain/memo.aggregate.js";
 
+export interface MemoListStats {
+  readonly count: number;
+  readonly maxSortOrder: number | null;
+}
+
 export abstract class MemoRepositoryPort {
   abstract nextId(): Promise<MemoId>;
   abstract findByIdAndUserId(memoId: MemoId, userId: UserId): Promise<Memo | null>;
@@ -14,8 +19,7 @@ export abstract class MemoRepositoryPort {
     readonly afterMemoId: MemoId | null;
     readonly limit: number;
   }): Promise<Memo[]>;
-  abstract countByUserId(userId: UserId): Promise<number>;
-  abstract findMaxSortOrder(userId: UserId): Promise<number | null>;
+  abstract getListStats(userId: UserId): Promise<MemoListStats>;
   abstract shiftSortOrders(
     userId: UserId,
     shift: SortOrderShift,

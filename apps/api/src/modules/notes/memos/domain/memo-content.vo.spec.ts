@@ -58,4 +58,16 @@ describe("MemoContent 내용 검증·할 일 제목", () => {
     // Then
     expect(title).toBe(raw.slice(0, TODO_LIMITS.TITLE_MAX_LENGTH));
   });
+
+  it.each(["📆", "e\u0301"])("제목 길이 경계에 걸친 %s는 일부만 남기지 않는다", (character) => {
+    // Given
+    const prefix = "가".repeat(TODO_LIMITS.TITLE_MAX_LENGTH - 1);
+    const content = MemoContent.create(`${prefix}${character} 일정`);
+
+    // When
+    const title = content.toTodoTitle();
+
+    // Then
+    expect(title).toBe(prefix);
+  });
 });

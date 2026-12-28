@@ -10,7 +10,7 @@ export interface GetMemoResourceLimitQuery {
 }
 
 export interface GetMemoResourceLimitDependencies {
-  readonly memoRepository: Pick<MemoRepositoryPort, "countByUserId">;
+  readonly memoRepository: Pick<MemoRepositoryPort, "getListStats">;
 }
 
 export class GetMemoResourceLimitUseCase {
@@ -21,7 +21,7 @@ export class GetMemoResourceLimitUseCase {
   }
 
   async execute(query: GetMemoResourceLimitQuery): Promise<MemoResourceLimitReadModel> {
-    const currentCount = await this.#dependencies.memoRepository.countByUserId(
+    const { count: currentCount } = await this.#dependencies.memoRepository.getListStats(
       UserId.reconstitute(query.userId),
     );
     return { currentCount, maxPerUser: MEMO_LIMITS.MAX_PER_USER };
