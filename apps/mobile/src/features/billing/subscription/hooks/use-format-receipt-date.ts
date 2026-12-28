@@ -6,8 +6,12 @@ import { match } from 'ts-pattern';
 
 import type { getReceiptDateLabel } from '../utils/subscription-receipt.view-model';
 
+export type ReceiptDateFormatter = (date: Instant) => string;
+
 /** 영수증과 마이 탭 요약이 같은 날짜 표기를 쓴다 */
-export function useFormatReceiptDate(dateLabel: ReturnType<typeof getReceiptDateLabel>) {
+export function useFormatReceiptDate(
+  dateLabel: ReturnType<typeof getReceiptDateLabel>,
+): ReceiptDateFormatter {
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
 

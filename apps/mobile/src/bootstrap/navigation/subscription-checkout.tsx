@@ -1,3 +1,4 @@
+import { usePurchasesSession } from '@src/bootstrap/providers/di-context';
 import { Paywall } from '@src/features/billing/subscription/components/paywall';
 import { PlanComparisonTable } from '@src/features/billing/subscription/components/plan-comparison-table';
 import { PlanPicker } from '@src/features/billing/subscription/components/plan-picker';
@@ -9,13 +10,15 @@ import { SubscriptionReceipt } from '@src/features/billing/subscription/componen
 import { SubscriptionResult } from '@src/features/billing/subscription/components/subscription-result';
 import { SubscriptionWelcome } from '@src/features/billing/subscription/components/subscription-welcome';
 import { TrialTimeline } from '@src/features/billing/subscription/components/trial-timeline';
-import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
+import {
+  EntitlementPolicy,
+  type EntitlementSnapshot,
+} from '@src/features/billing/subscription/domains/entitlement.model';
 import type { SubscriptionPlan } from '@src/features/billing/subscription/domains/subscription-plan.model';
 import { useCheckoutRoute } from '@src/features/billing/subscription/hooks/use-checkout-route';
 import { useOpenSubscriptionManagement } from '@src/features/billing/subscription/hooks/use-open-subscription-management';
 import { useResumableFeature } from '@src/features/billing/subscription/hooks/use-resumable-feature';
 import { useSubscriptionParams } from '@src/features/billing/subscription/hooks/use-subscription-params';
-import { useSuspenseSubscriptionReceipt } from '@src/features/billing/subscription/hooks/use-suspense-subscription-receipt';
 import {
   selectHasFullAccess,
   useGetEntitlementsQueryOptions,
@@ -24,6 +27,10 @@ import { useGetOfferingsQueryOptions } from '@src/features/billing/subscription/
 import type { SubscriptionView } from '@src/features/billing/subscription/schemas/subscription-params.schema';
 import { getPurchaseResumeLabelKey } from '@src/features/billing/subscription/utils/purchase-resume.view-model';
 import { getSubscriptionLoadFailure } from '@src/features/billing/subscription/utils/subscription-failure.view-model';
+import {
+  getSubscriptionReceiptViewModel,
+  type SubscriptionReceiptViewModel,
+} from '@src/features/billing/subscription/utils/subscription-receipt.view-model';
 import { findTrialSchedule } from '@src/features/billing/subscription/utils/trial-schedule.view-model';
 import {
   selectIsNeverSubscribed,
@@ -33,13 +40,16 @@ import { PushPermissionToggle } from '@src/features/notification/components/push
 import { useTrack } from '@src/shared/analytics';
 import type { DateKey } from '@src/shared/date/date-key';
 import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
+import type { Instant } from '@src/shared/date/instant';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useGoBack } from '@src/shared/hooks/use-go-back';
 import { useIsOnline } from '@src/shared/hooks/use-is-online';
+import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useStepper } from '@src/shared/hooks/use-stepper';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
+import { useLocalDate } from '@src/shared/providers/local-date-provider';
 import {
   ActionBar,
   Box,
@@ -99,11 +109,17 @@ interface PurchaseFlowProps {
 }
 
 function SubscriptionCheckoutStatus({ onPurchased }: PurchaseFlowProps) {
-  // 권한과 내 정보는 서로 몰라 한 번에 시작한다. 영수증은 같은 내 정보 캐시를 읽는다
-  const [{ data: entitlements }] = useSuspenseQueries({
+  const [{ data: entitlements }, { data: user }] = useSuspenseQueries({
     queries: [useGetEntitlementsQueryOptions(), useGetMeQueryOptions()],
   });
-  const receipt = useSuspenseSubscriptionReceipt();
+  const session = usePurchasesSession();
+  const { currentTimezone } = useLocalDate();
+  const now = useMinuteNow();
+  const receipt = getSubscriptionReceiptViewModel(user, {
+    isStoreConfigured: session.isConfigured(),
+    now,
+    timezone: currentTimezone,
+  });
   const [{ view }] = useSubscriptionParams();
 
   // 보상 기간만 있으면 요금제를 보여 주고, 영수증은 서버 값으로만 그려 스토어가 실패해도 이용 중인 사람은 본다
@@ -113,16 +129,25 @@ function SubscriptionCheckoutStatus({ onPurchased }: PurchaseFlowProps) {
     view,
   })
     .with({ canSubscribe: true, view: 'plans' }, { hasFullAccess: false }, () => (
-      <SubscriptionCheckout.Plans onPurchased={onPurchased} />
+      <SubscriptionCheckout.Plans onPurchased={onPurchased} entitlements={entitlements} now={now} />
     ))
-    .with({ hasFullAccess: true }, () => <SubscriptionCheckout.Receipt />)
+    .with({ hasFullAccess: true }, () => (
+      <SubscriptionCheckout.Receipt receipt={receipt} entitlements={entitlements} />
+    ))
     .exhaustive();
 }
 SubscriptionCheckout.Status = SubscriptionCheckoutStatus;
 
-function SubscriptionCheckoutPlans({ onPurchased }: PurchaseFlowProps) {
-  // 혜택·요금제·비교표가 형제 경계라 서로를 기다리지 않게 한 번에 시작한다
-  usePrefetchQuery(useGetEntitlementsQueryOptions());
+interface SubscriptionCheckoutPlansProps extends PurchaseFlowProps {
+  entitlements: EntitlementSnapshot;
+  now: Instant;
+}
+
+function SubscriptionCheckoutPlans({
+  onPurchased,
+  entitlements,
+  now,
+}: SubscriptionCheckoutPlansProps) {
   usePrefetchQuery(useGetOfferingsQueryOptions());
   // 아래 버튼이 상품을 다시 받으면 요금제 자리의 오류도 함께 풀린다
   const { dataUpdatedAt: plansUpdatedAt } = useQuery({
@@ -137,11 +162,7 @@ function SubscriptionCheckoutPlans({ onPurchased }: PurchaseFlowProps) {
     >
       <PremiumNotice.GrantEnded />
 
-      <QueryErrorBoundary fallback={Paywall.Error}>
-        <Suspense fallback={<Paywall.Loading />}>
-          <Paywall />
-        </Suspense>
-      </QueryErrorBoundary>
+      <Paywall entitlements={entitlements} now={now} />
 
       <QueryErrorBoundary fallback={PlanPicker.Error} resetKeys={[plansUpdatedAt]}>
         <Suspense fallback={<PlanPickerFallback />}>
@@ -163,11 +184,7 @@ function SubscriptionCheckoutPlans({ onPurchased }: PurchaseFlowProps) {
 
       <VStack gap={12}>
         <PlanComparisonHeading />
-        <QueryErrorBoundary fallback={PlanComparisonTable.Error}>
-          <Suspense fallback={<PlanComparisonTable.Loading />}>
-            <PlanComparisonTable />
-          </Suspense>
-        </QueryErrorBoundary>
+        <PlanComparisonTable entitlements={entitlements} />
       </VStack>
 
       <VStack gap={8} align="center">
@@ -237,9 +254,13 @@ function SubscriptionCheckoutWelcome({
 }
 SubscriptionCheckout.Welcome = SubscriptionCheckoutWelcome;
 
-function SubscriptionCheckoutReceipt() {
+interface SubscriptionCheckoutReceiptProps {
+  receipt: SubscriptionReceiptViewModel;
+  entitlements: EntitlementSnapshot;
+}
+
+function SubscriptionCheckoutReceipt({ receipt, entitlements }: SubscriptionCheckoutReceiptProps) {
   const { t } = useTranslation('subscription');
-  const { primaryAction } = useSuspenseSubscriptionReceipt();
   const openSubscriptionManagement = useOpenSubscriptionManagement();
   const isOnline = useIsOnline();
   const router = useRouter();
@@ -251,13 +272,13 @@ function SubscriptionCheckoutReceipt() {
       <ReadableContent>
         <Spacing size={16} />
 
-        <PremiumNotice className="mb-3" />
+        <PremiumNotice receipt={receipt} className="mb-3" />
 
-        <SubscriptionReceipt />
+        <SubscriptionReceipt receipt={receipt} entitlements={entitlements} />
 
         <Spacing size={12} />
 
-        {match(primaryAction)
+        {match(receipt.primaryAction)
           .with('subscribe', () => (
             <Button
               onPress={() =>

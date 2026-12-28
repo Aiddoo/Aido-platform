@@ -1,24 +1,30 @@
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import { CheckIcon, H3, HStack, Mascot, Text, TextSkeleton, VStack } from '@src/shared/ui';
-import { useQuery } from '@tanstack/react-query';
 import { Separator, Surface } from 'heroui-native';
 import { match } from 'ts-pattern';
 
-import { EntitlementPolicy } from '../domains/entitlement.model';
+import { EntitlementPolicy, type EntitlementSnapshot } from '../domains/entitlement.model';
 import { useFormatPlanValue } from '../hooks/use-format-plan-value';
-import { useFormatReceiptDate } from '../hooks/use-format-receipt-date';
-import { useSuspenseSubscriptionReceipt } from '../hooks/use-suspense-subscription-receipt';
-import { useGetEntitlementsQueryOptions } from '../queries/entitlement.queries';
+import { type ReceiptDateFormatter, useFormatReceiptDate } from '../hooks/use-format-receipt-date';
 import { getPlanFeatureLabelKeys, type PlanFeature } from '../utils/plan-feature-label.view-model';
-import { getReceiptDateLabel } from '../utils/subscription-receipt.view-model';
+import {
+  getReceiptDateLabel,
+  type SubscriptionReceiptViewModel,
+} from '../utils/subscription-receipt.view-model';
 import { PlanSummary } from './plan-summary';
 import { SubscriptionBillingList } from './subscription-billing-list';
 
+interface SubscriptionReceiptProps {
+  receipt: SubscriptionReceiptViewModel;
+  entitlements: EntitlementSnapshot;
+}
+
 /** 이용 중인 구독. 지금 상태와 다음 결제, 이번 달 쓴 만큼, 쓸 수 있는 혜택 순서다 */
-export function SubscriptionReceipt() {
+export function SubscriptionReceipt({ receipt, entitlements }: SubscriptionReceiptProps) {
   const { t } = useTranslation('subscription');
-  const { variant } = useSuspenseSubscriptionReceipt();
+  const { variant, footnote } = receipt;
+  const formatDate = useFormatReceiptDate(getReceiptDateLabel(variant));
 
   return (
     <VStack gap={12}>
@@ -36,14 +42,14 @@ export function SubscriptionReceipt() {
         <Separator />
 
         <VStack gap={4}>
-          <SubscriptionBillingList />
-          <Footnote />
+          <SubscriptionBillingList receipt={receipt} formatDate={formatDate} />
+          <SubscriptionReceipt.Footnote footnote={footnote} formatDate={formatDate} />
         </VStack>
       </Surface>
 
-      <PlanSummary.Quota />
+      <PlanSummary.Quota entitlements={entitlements} />
 
-      <Benefits />
+      <SubscriptionReceipt.Benefits entitlements={entitlements} />
     </VStack>
   );
 }
@@ -68,16 +74,19 @@ function SubscriptionReceiptLoading() {
 
       <PlanSummary.Quota.Loading />
 
-      <Benefits />
+      <SubscriptionReceipt.Benefits />
     </VStack>
   );
 }
 SubscriptionReceipt.Loading = SubscriptionReceiptLoading;
 
-function Footnote() {
+interface FootnoteProps {
+  footnote: SubscriptionReceiptViewModel['footnote'];
+  formatDate: ReceiptDateFormatter;
+}
+
+function SubscriptionReceiptFootnote({ footnote, formatDate }: FootnoteProps) {
   const { t } = useTranslation('subscription');
-  const { variant, footnote } = useSuspenseSubscriptionReceipt();
-  const formatDate = useFormatReceiptDate(getReceiptDateLabel(variant));
 
   if (footnote == null) {
     return null;
@@ -103,10 +112,22 @@ function Footnote() {
     </Text>
   );
 }
+SubscriptionReceipt.Footnote = SubscriptionReceiptFootnote;
 
 /** 결제 안내의 비교표와 같은 이름과 순서다. 이름은 바로 보이고 숫자는 받는 대로 채운다 */
-function Benefits() {
+function SubscriptionReceiptBenefits({ entitlements }: { entitlements?: EntitlementSnapshot }) {
   const { t } = useTranslation('subscription');
+  const formatPlanValue = useFormatPlanValue();
+  const getBenefitProps = (feature: PlanFeature) => {
+    const premium =
+      entitlements == null
+        ? null
+        : EntitlementPolicy.getPlanFeatureComparison(entitlements, feature).premium;
+    return {
+      label: t(getPlanFeatureLabelKeys(feature).label),
+      amount: premium == null || premium.type === 'included' ? undefined : formatPlanValue(premium),
+    };
+  };
 
   return (
     <Surface className="gap-2">
@@ -114,42 +135,22 @@ function Benefits() {
         {t('subscriber.benefitsTitle')}
       </Text>
       <VStack>
-        <FeatureBenefit feature="VOICE_NOTE" />
-        <FeatureBenefit feature="AI_PARSE" />
-        <FeatureBenefit feature="NUDGE" />
-        <FeatureBenefit feature="FRIEND" />
-        <FeatureBenefit feature="TODO_CATEGORY" />
-        <FeatureBenefit feature="CALENDAR_IMPORT" />
-        <FeatureBenefit feature="AI_REPORT" />
-        <FeatureBenefit feature="AI_SUGGESTION" />
-        <FeatureBenefit feature="CUSTOM_REMINDER_TIME" />
-        <FeatureBenefit feature="APP_ICON" />
+        <Benefit {...getBenefitProps('VOICE_NOTE')} />
+        <Benefit {...getBenefitProps('AI_PARSE')} />
+        <Benefit {...getBenefitProps('NUDGE')} />
+        <Benefit {...getBenefitProps('FRIEND')} />
+        <Benefit {...getBenefitProps('TODO_CATEGORY')} />
+        <Benefit {...getBenefitProps('CALENDAR_IMPORT')} />
+        <Benefit {...getBenefitProps('AI_REPORT')} />
+        <Benefit {...getBenefitProps('AI_SUGGESTION')} />
+        <Benefit {...getBenefitProps('CUSTOM_REMINDER_TIME')} />
+        <Benefit {...getBenefitProps('APP_ICON')} />
         <Benefit label={t('benefits.future')} />
       </VStack>
     </Surface>
   );
 }
-
-function FeatureBenefit({ feature }: { feature: PlanFeature }) {
-  const { t } = useTranslation('subscription');
-  // 화면이 권한을 이미 받아 실패도 그쪽이 다룬다. 여기서는 숫자만 비워 둔다
-  const { data: entitlements } = useQuery({
-    ...useGetEntitlementsQueryOptions(),
-    throwOnError: false,
-  });
-  const formatPlanValue = useFormatPlanValue();
-  const premium =
-    entitlements == null
-      ? null
-      : EntitlementPolicy.getPlanFeatureComparison(entitlements, feature).premium;
-
-  return (
-    <Benefit
-      label={t(getPlanFeatureLabelKeys(feature).label)}
-      amount={premium == null || premium.type === 'included' ? undefined : formatPlanValue(premium)}
-    />
-  );
-}
+SubscriptionReceipt.Benefits = SubscriptionReceiptBenefits;
 
 function Benefit({ label, amount }: { label: string; amount?: string }) {
   const fontScaledSize = useFontScaledSize();

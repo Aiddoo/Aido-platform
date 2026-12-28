@@ -1,18 +1,10 @@
 import { useTrackView } from '@src/shared/analytics';
 import { getLegalUrl } from '@src/shared/constants/legal-urls';
-import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
+import type { Instant } from '@src/shared/date/instant';
 import { useOpenInAppBrowser } from '@src/shared/hooks/use-open-in-app-browser';
 import { Trans, useTranslation } from '@src/shared/i18n';
 import { useLanguage } from '@src/shared/providers/language-provider';
-import {
-  H3,
-  QueryErrorFallback,
-  type QueryErrorFallbackProps,
-  Text,
-  TextSkeleton,
-  VStack,
-} from '@src/shared/ui';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { H3, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { match, P } from 'ts-pattern';
 
 import type { EntitlementSnapshot } from '../domains/entitlement.model';
@@ -21,7 +13,6 @@ import { useFormatPlanAmount } from '../hooks/use-format-plan-amount';
 import { useFormatPlanValue } from '../hooks/use-format-plan-value';
 import { useFormatRefillSentence } from '../hooks/use-format-refill-sentence';
 import { useSubscriptionParams } from '../hooks/use-subscription-params';
-import { useGetEntitlementsQueryOptions } from '../queries/entitlement.queries';
 import { getPaywallPitch, type PaywallPitch } from '../utils/paywall-pitch.view-model';
 import { getPremiumBenefitAmounts } from '../utils/plan-benefit.view-model';
 import { getPremiumGateAnalyticsFeature } from '../utils/subscription-analytics';
@@ -41,11 +32,15 @@ const RENEWAL_NOTICE_KEYS = {
 } as const satisfies Record<RenewalNoticeStore, string>;
 
 /** 결제 안내 첫 장. 막힌 까닭, 무엇이 되는지, 쓰는 모습 하나, 무료와 프리미엄의 차이 순서다 */
-export function Paywall() {
+export function Paywall({
+  entitlements,
+  now,
+}: {
+  entitlements: EntitlementSnapshot;
+  now: Instant;
+}) {
   const [{ feature: blockedFeature }] = useSubscriptionParams();
   const feature = blockedFeature ?? DEFAULT_PITCH_FEATURE;
-  const { data: entitlements } = useSuspenseQuery(useGetEntitlementsQueryOptions());
-  const now = useMinuteNow();
   const formatBenefitTitle = useFormatBenefitTitle();
   const formatRefillSentence = useFormatRefillSentence();
   const pitch = getPaywallPitch(entitlements, feature, now);
@@ -104,11 +99,6 @@ function PaywallLoading() {
   );
 }
 Paywall.Loading = PaywallLoading;
-
-function PaywallError({ reset }: QueryErrorFallbackProps) {
-  return <QueryErrorFallback placement="inline" reset={reset} />;
-}
-Paywall.Error = PaywallError;
 
 function PaywallRenewalNotice() {
   const { t } = useTranslation('subscription');

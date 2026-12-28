@@ -8,22 +8,22 @@ import {
   HintPopoverContent,
   HStack,
   InfoIcon,
-  type QueryErrorFallbackProps,
-  QueryErrorFallback,
   ScallopedCheck,
   Text,
   TextSkeleton,
   VStack,
 } from '@src/shared/ui';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { Popover, PressableFeedback, Separator, Surface } from 'heroui-native';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
 
-import { EntitlementPolicy, type PlanValue } from '../domains/entitlement.model';
+import {
+  EntitlementPolicy,
+  type EntitlementSnapshot,
+  type PlanValue,
+} from '../domains/entitlement.model';
 import { useFormatPlanValue } from '../hooks/use-format-plan-value';
 import { useSubscriptionParams } from '../hooks/use-subscription-params';
-import { useGetEntitlementsQueryOptions } from '../queries/entitlement.queries';
 import {
   getPlanFeatureLabelKeys,
   getPlanLimitFeatures,
@@ -40,10 +40,9 @@ const NBSP = '\u00A0';
 const TERM_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
 
 /** 무료와 프리미엄 비교표. 숫자는 모두 서버 스냅샷에서 오고, 이름을 누르면 설명이 떠서 줄이 밀리지 않는다 */
-export function PlanComparisonTable() {
+export function PlanComparisonTable({ entitlements }: { entitlements: EntitlementSnapshot }) {
   const { t } = useTranslation('subscription');
   const [{ feature: blockedFeature }] = useSubscriptionParams();
-  const { data: entitlements } = useSuspenseQuery(useGetEntitlementsQueryOptions());
   // 서버가 무료에도 연 기능은 프리미엄에만 있다고 말하지 않는다
   const isPremiumOnly = (feature: PlanFeature) =>
     !EntitlementPolicy.canUseOnPlan(entitlements, feature, 'free');
@@ -53,7 +52,11 @@ export function PlanComparisonTable() {
       <VStack>
         <PlanColumns />
         {getPlanLimitFeatures(blockedFeature).map((feature) => (
-          <LimitRow key={feature} feature={feature} />
+          <LimitRow
+            key={feature}
+            feature={feature}
+            {...EntitlementPolicy.getPlanFeatureComparison(entitlements, feature)}
+          />
         ))}
       </VStack>
 
@@ -106,11 +109,6 @@ function PlanComparisonTableLoading() {
 }
 PlanComparisonTable.Loading = PlanComparisonTableLoading;
 
-function PlanComparisonTableError({ reset }: QueryErrorFallbackProps) {
-  return <QueryErrorFallback placement="inline" reset={reset} />;
-}
-PlanComparisonTable.Error = PlanComparisonTableError;
-
 /** 두 요금제 이름. 프리미엄 칸 뒤에 옅은 띠를 깔아 위아래로 훑어 읽게 한다 */
 function PlanColumns() {
   const { t } = useTranslation('subscription');
@@ -151,10 +149,13 @@ function PlanColumns() {
   );
 }
 
-function LimitRow({ feature }: { feature: PlanFeature }) {
-  const { data: entitlements } = useSuspenseQuery(useGetEntitlementsQueryOptions());
-  const { free, premium } = EntitlementPolicy.getPlanFeatureComparison(entitlements, feature);
+interface LimitRowProps {
+  feature: PlanFeature;
+  free: PlanValue;
+  premium: PlanValue;
+}
 
+function LimitRow({ feature, free, premium }: LimitRowProps) {
   return (
     <HStack align="center" className="min-h-12 pl-4" style={{ paddingRight: PREMIUM_BAND_INSET }}>
       <Box className="flex-1 items-start py-3 pr-3">

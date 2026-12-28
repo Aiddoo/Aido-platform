@@ -5,6 +5,7 @@ import { type CurrentUserResponse } from '@src/features/identity/user/schemas/us
 import { type Instant, toInstant } from '@src/shared/date/instant';
 
 import {
+  getBillingPricePlanType,
   getReceiptDateLabel,
   getSubscriptionReceiptViewModel,
 } from './subscription-receipt.view-model';
@@ -33,6 +34,24 @@ describe('getSubscriptionReceiptViewModel', () => {
     function createTrialMe(overrides: Partial<CurrentUserResponse> = {}): CurrentUserResponse {
       return { ...PREMIUM_ME_EXAMPLES.trialDuringReward, ...overrides };
     }
+
+    it.each([
+      {
+        name: '자동 갱신 예정이면 체험 뒤 첫 결제 가격만 연간으로 찾는다',
+        willRenew: true,
+        expected: 'annual',
+      },
+      { name: '갱신을 취소했으면 가격을 조회하지 않는다', willRenew: false, expected: null },
+    ])('요금제를 모르는 체험에서 $name', ({ willRenew, expected }) => {
+      // Given
+      const receipt = createReceipt(createTrialMe({ willRenew }));
+
+      // When
+      const result = getBillingPricePlanType(receipt);
+
+      // Then
+      expect(result).toBe(expected);
+    });
 
     it('G. 보상 중에 체험을 시작했으면 체험 종료일과 첫 결제일을 서버 기간 끝으로 보이고 해지 방법을 안내한다', () => {
       // When

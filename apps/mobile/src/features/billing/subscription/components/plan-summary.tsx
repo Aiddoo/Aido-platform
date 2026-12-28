@@ -163,9 +163,8 @@ function ViewPremiumButton({ variant }: Pick<ComponentProps<typeof Button>, 'var
 }
 
 /** 구독 화면이 보이는 이번 달 쓴 만큼. 프리미엄의 넉넉한 한도도 숫자로 보이고, 서버가 세지 않는 기능은 줄을 그리지 않는다 */
-function PlanSummaryQuota() {
+function PlanSummaryQuota({ entitlements }: { entitlements: EntitlementSnapshot }) {
   const { t } = useTranslation('subscription');
-  const { data: entitlements } = useSuspenseQuery(useGetEntitlementsQueryOptions());
   const { aiParse, voiceNote } = useQuotaValues(entitlements, 'used');
 
   if (aiParse == null && voiceNote == null) {
