@@ -15,17 +15,6 @@ export class NotificationAdminBroadcastNotifierAdapter extends AdminBroadcastNot
   }
 
   sendBatch(messages: readonly BroadcastMessageReadModel[]): Promise<{ count: number }> {
-    return this.#publisher.execute(
-      messages.map((message) => ({
-        userId: message.userId,
-        type: message.type,
-        title: message.title,
-        body: message.body,
-        action: message.action,
-        metadata: message.metadata,
-        force: message.force,
-        campaignKey: message.campaignKey,
-      })),
-    );
+    return this.#publisher.execute([...messages]);
   }
 }

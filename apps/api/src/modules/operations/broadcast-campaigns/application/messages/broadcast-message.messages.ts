@@ -13,6 +13,7 @@ import type { BroadcastRecipientReadModel } from "../read-models/broadcast-recip
 interface MessageSource {
   readonly content: BroadcastContent;
   readonly type: AdminBroadcastType;
+  readonly purpose: BroadcastMessageReadModel["purpose"];
   readonly action: BroadcastAction | null;
   readonly force: boolean;
   readonly campaignKey?: string;
@@ -23,6 +24,7 @@ function toMessage(source: MessageSource, userId: UserId): BroadcastMessageReadM
   return {
     userId: userId.value,
     type: source.type,
+    purpose: source.purpose,
     title: content.title,
     body: content.body,
     action: action?.toPrimitives(),
@@ -53,6 +55,7 @@ export function buildCampaignMessages(params: {
       {
         content: contentOf(locale),
         type: "ADMIN_BROADCAST",
+        purpose: campaign.purpose,
         action: campaign.action,
         force: campaign.isForced(),
         campaignKey: campaign.campaignKey,

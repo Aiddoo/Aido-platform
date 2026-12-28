@@ -19,6 +19,7 @@ export function createBroadcastCampaignFixture(
     body: "지금 확인해 보세요.",
     localizedContent: null,
     targetFilter: "ALL",
+    purpose: "TRANSACTIONAL",
     action: null,
     force: false,
     delivery: { mode: "NOW" },

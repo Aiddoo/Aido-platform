@@ -1,4 +1,4 @@
-import { NOTIFICATION_PURPOSES } from "@aido/api/vocabulary";
+import { NOTIFICATION_PURPOSES, type NotificationPurpose } from "@aido/api/vocabulary";
 
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { AggregateRoot } from "#api/shared/domain/model/aggregate-root";
@@ -11,8 +11,6 @@ import {
 } from "./push-delivery-status.constants.js";
 import type { PushDispatchId } from "./push-dispatch-id.vo.js";
 import { pushDispatchFieldInvalid } from "./push-dispatches.errors.js";
-
-type NotificationPurpose = (typeof NOTIFICATION_PURPOSES)[number];
 
 // 캠페인 키·변형 id 칸 길이(varchar 100)다
 const CAMPAIGN_LABEL_MAX_LENGTH = 100;

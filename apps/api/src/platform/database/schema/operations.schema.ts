@@ -3,6 +3,7 @@ import {
   type BroadcastCampaignStatus,
   type BroadcastDeliveryMode,
   type BroadcastTargetFilter,
+  type NotificationPurpose,
   type SupportedLocale,
 } from "@aido/api/vocabulary";
 import { sql } from "drizzle-orm";
@@ -29,14 +30,15 @@ export type BroadcastLocalizedContentColumn = Partial<
   Record<SupportedLocale, { title: string; body: string }>
 >;
 
-/** 발송 시점. 컬럼이 null이면 NOW다(이 기능 전에 접수한 캠페인) */
-export type BroadcastDeliveryColumn =
+/** 기존 캠페인은 발송 목적을 저장하지 않았다. */
+export type BroadcastDeliveryColumn = { purpose?: NotificationPurpose } & (
   | { mode: Extract<BroadcastDeliveryMode, "NOW"> }
   | {
       mode: Extract<BroadcastDeliveryMode, "RECIPIENT_LOCAL_TIME">;
       localTime: string;
       date: string;
-    };
+    }
+);
 
 export const broadcastCampaign = pgTable(
   "BroadcastCampaign",

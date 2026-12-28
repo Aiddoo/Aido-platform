@@ -2,6 +2,7 @@ import {
   BROADCAST_CAMPAIGN_STATUS,
   type BroadcastCampaignStatus,
   type BroadcastTargetFilter,
+  type NotificationPurpose,
   type SupportedLocale,
 } from "@aido/api/vocabulary";
 
@@ -25,6 +26,7 @@ import {
 /** 접수한 요청 내용 */
 interface BroadcastCampaignRequest {
   readonly content: BroadcastContent;
+  readonly purpose: NotificationPurpose;
   readonly localizedContent: BroadcastLocalizedContent;
   readonly targetFilter: BroadcastTargetFilter;
   readonly action: BroadcastAction | null;
@@ -37,6 +39,7 @@ export interface BroadcastCampaignPrimitives {
   readonly requestId: string;
   readonly title: string;
   readonly body: string;
+  readonly purpose: NotificationPurpose;
   readonly localizedContent: BroadcastLocalizedCopy | null;
   readonly targetFilter: BroadcastTargetFilter;
   readonly action: BroadcastActionPrimitives | null;
@@ -89,6 +92,7 @@ export class BroadcastCampaign extends AggregateRoot<BroadcastCampaignId, Broadc
     return new BroadcastCampaign(params.id, {
       requestId: params.requestId,
       content: params.content,
+      purpose: params.purpose,
       localizedContent: params.localizedContent,
       targetFilter: params.targetFilter,
       action: params.action,
@@ -110,6 +114,7 @@ export class BroadcastCampaign extends AggregateRoot<BroadcastCampaignId, Broadc
     return new BroadcastCampaign(BroadcastCampaignId.reconstitute(primitives.id), {
       requestId: primitives.requestId,
       content: BroadcastContent.reconstitute({ title: primitives.title, body: primitives.body }),
+      purpose: primitives.purpose,
       localizedContent: BroadcastLocalizedContent.reconstitute(primitives.localizedContent),
       targetFilter: primitives.targetFilter,
       action: primitives.action == null ? null : BroadcastAction.reconstitute(primitives.action),
@@ -155,6 +160,10 @@ export class BroadcastCampaign extends AggregateRoot<BroadcastCampaignId, Broadc
 
   get title(): string {
     return this.props.content.title;
+  }
+
+  get purpose(): NotificationPurpose {
+    return this.props.purpose;
   }
 
   get targetFilter(): BroadcastTargetFilter {
@@ -203,6 +212,7 @@ export class BroadcastCampaign extends AggregateRoot<BroadcastCampaignId, Broadc
     const { props } = other;
     return (
       this.props.content.equals(props.content) &&
+      this.props.purpose === props.purpose &&
       this.props.localizedContent.equals(props.localizedContent) &&
       this.props.targetFilter === props.targetFilter &&
       this.props.force === props.force &&
@@ -274,6 +284,7 @@ export class BroadcastCampaign extends AggregateRoot<BroadcastCampaignId, Broadc
       requestId: this.props.requestId,
       title: this.props.content.title,
       body: this.props.content.body,
+      purpose: this.props.purpose,
       localizedContent: localizedContent.isEmpty ? null : localizedContent.value,
       targetFilter: this.props.targetFilter,
       action: this.props.action?.toPrimitives() ?? null,

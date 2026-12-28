@@ -1,3 +1,5 @@
+import type { NotificationPurpose } from "@aido/api/vocabulary";
+
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -15,6 +17,7 @@ import type { AdminUserDirectoryReaderPort } from "../ports/admin-user-directory
 export interface SendTargetedNotificationCommand {
   readonly title: string;
   readonly body: string;
+  readonly purpose: NotificationPurpose;
   readonly userIds: readonly UserId[];
   readonly action?: BroadcastActionPrimitives;
   readonly force: boolean;
@@ -51,6 +54,7 @@ export class SendTargetedNotificationUseCase {
       buildTargetedMessages(
         {
           content,
+          purpose: command.purpose,
           action: command.action == null ? null : BroadcastAction.create(command.action),
           force: command.force,
         },
