@@ -1,5 +1,9 @@
 import { openSupportMail } from '@src/bootstrap/navigation/open-support-mail';
 import { useErrorReporter } from '@src/bootstrap/providers/di-context';
+import {
+  refetchOnQuotaReset,
+  useGetEntitlementsQueryOptions,
+} from '@src/features/billing/subscription/queries/entitlement.queries';
 import { useRecordTodoCompletion } from '@src/features/device/activation/hooks/use-record-todo-completion';
 import { useRecordTodoCreated } from '@src/features/device/activation/hooks/use-record-todo-created';
 import { useAuthStatus } from '@src/features/identity/auth/hooks/use-auth-status';
@@ -25,7 +29,7 @@ import {
   VStack,
   ErrorIllustration,
 } from '@src/shared/ui';
-import { useMutation, useQueryErrorResetBoundary } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { type ErrorBoundaryProps, Stack } from 'expo-router';
 import { useNavigationState } from 'expo-router/react-navigation';
 import { useEffect } from 'react';
@@ -146,6 +150,7 @@ export default function AppLayout() {
         </Stack.Protected>
       </Stack>
       <FeedStatusBar />
+      <EntitlementWatcher />
       <TodoEventWatchers />
       <TodoImportWatchers />
       <NudgeWatcher />
@@ -174,6 +179,18 @@ function FeedStatusBar() {
       options={{ statusBarStyle: isOnOrange || resolvedTheme === 'dark' ? 'light' : 'dark' }}
     />
   );
+}
+
+// 쿼리 구독마다 타이머가 생기므로 로그인한 동안 이곳 하나만 초기화 시각에 다시 받는다.
+function EntitlementWatcher() {
+  useQuery({
+    ...useGetEntitlementsQueryOptions(),
+    refetchInterval: refetchOnQuotaReset,
+    notifyOnChangeProps: [],
+    throwOnError: false,
+  });
+
+  return null;
 }
 
 /** 레이아웃은 내비게이터만 둔다. 할 일 이벤트를 듣는 훅은 null을 그리는 형제에서 부른다 */

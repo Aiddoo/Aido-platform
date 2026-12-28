@@ -7,7 +7,7 @@ import { useTranslation } from '@src/shared/i18n';
 import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-stored-value';
 import { useStoredValueStorage } from '@src/shared/storage/use-stored-value';
 import { useAppToast, useOpenSheet } from '@src/shared/ui';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import type { ComponentProps } from 'react';
 import { match } from 'ts-pattern';
@@ -19,7 +19,6 @@ import { EntitlementPolicy } from '../domains/entitlement.model';
 import { type EntitlementFeature } from '../domains/feature-quota.model';
 import { LimitedFeaturePolicy } from '../domains/limited-feature.model';
 import { getCachedEntitlements, reflectFeatureQuota } from '../queries/entitlement-cache';
-import { useGetEntitlementsQueryOptions } from '../queries/entitlement.queries';
 import { upsellDismissalStoredValue } from '../schemas/upsell-dismissal-storage.schema';
 import { getPremiumGateAnalyticsFeature } from '../utils/subscription-analytics';
 import {
@@ -64,7 +63,6 @@ export function useEntitlementGate(
   const queryClient = useQueryClient();
   const upsellDismissalStorage = useStoredValueStorage(upsellDismissalStoredValue);
   const todayKey = useTodayKey();
-  const { data: snapshot } = useQuery(useGetEntitlementsQueryOptions());
   const { t } = useTranslation('subscription');
   const formatRefillSentence = useFormatRefillSentence();
   const openPaywall = useOpenPaywall({ surface });
@@ -82,7 +80,7 @@ export function useEntitlementGate(
       alternativeAction,
     }: EntitlementGatePromptOptions = {},
   ) => {
-    const latest = getCachedEntitlements(queryClient) ?? snapshot;
+    const latest = getCachedEntitlements(queryClient);
     const promptTitle = title ?? t(getGateTitleKey(target));
     // 부른 쪽이 상황을 설명했으면 토스트도 시트처럼 그 글을 쓴다. 한 번 길이처럼 횟수와 다른 한도에 초기화 날을 붙이지 않는다
     const toastDescription =
@@ -171,6 +169,8 @@ export function useEntitlementGate(
   };
 
   const findBlockedDecision = (): BlockedDecision | null => {
+    // 시트가 열려 있는 사이 다른 요청이 마지막 횟수를 쓸 수 있다.
+    const snapshot = getCachedEntitlements(queryClient);
     if (snapshot == null) {
       return null;
     }
