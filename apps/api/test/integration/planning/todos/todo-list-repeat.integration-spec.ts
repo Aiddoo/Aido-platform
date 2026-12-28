@@ -122,10 +122,19 @@ describe("할 일 목록의 반복 정보 조회 (실제 PostgreSQL)", () => {
     const large = await countStatements(() =>
       repository.listByUserId({ userId: UserId.reconstitute(userId), size: 30 }),
     );
+    const next = await countStatements(() =>
+      repository.listByUserId({
+        userId: UserId.reconstitute(userId),
+        size: 3,
+        cursor: small.result[2]?.id,
+      }),
+    );
     // Then
     expect(small.result).toHaveLength(4);
+    expect(next.result.map(({ id }) => id)).toEqual(large.result.slice(3, 7).map(({ id }) => id));
+    expect(next.count).toBe(1);
     expect(large.result).toHaveLength(31);
-    expect(small.count).toBe(2);
+    expect(small.count).toBe(1);
     expect(large.count).toBe(small.count);
   });
 
@@ -183,6 +192,6 @@ describe("할 일 목록의 반복 정보 조회 (실제 PostgreSQL)", () => {
       expect(item).not.toHaveProperty("repeat");
       expect(item).not.toHaveProperty("occurrenceDate");
     }
-    expect(count).toBe(2);
+    expect(count).toBe(1);
   });
 });
