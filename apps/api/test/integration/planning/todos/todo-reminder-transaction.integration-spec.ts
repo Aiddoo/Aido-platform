@@ -33,6 +33,7 @@ import {
   createTodoRowFixture,
 } from "#test/fixtures/planning/todo-row.fixture";
 import { wallClockInstant } from "#test/fixtures/platform/clock.fixture";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { createDatabaseTransactionFixture, createTestClient } from "#test/setup/database-context";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
@@ -81,10 +82,12 @@ describe("할 일 리마인더를 같은 트랜잭션에서 예약·취소한다
     await migrator.stop({ graceful: true, timeout: 10_000, close: true });
     boss = new PgBoss({ connectionString, schema: SCHEMA, migrate: false, max: 3 });
     const { transactionHost, uow } = createDatabaseTransactionFixture(client);
-    jobQueue = new PgBossJobQueueAdapter(boss, transactionHost, new JobQueueRegistry(), {
-      shutdownTimeoutMs: 10_000,
-      workerEnabled: true,
-    });
+    jobQueue = new PgBossJobQueueAdapter(
+      boss,
+      transactionHost,
+      new JobQueueRegistry(),
+      createJobQueueConfig(),
+    );
     await jobQueue.start();
     reminderAdapter = new ReminderSchedulerAdapter(
       new TodoReminderSchedulerAdapter(

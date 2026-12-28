@@ -10,6 +10,7 @@ import {
   type JobRetryPolicy,
   type QueueDefinition,
 } from "#api/shared/application/ports/job-queue.port";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { FAST_JOB_POLLING_SECONDS, WORKER_WAIT } from "#test/integration/helpers/fast-job-timing";
 import { createDatabaseTransactionFixture } from "#test/setup/database-context";
 import { TestDatabase } from "#test/setup/test-database";
@@ -55,10 +56,12 @@ describe("PgBossJobQueueAdapter 내구성 통합 테스트 (실제 PostgreSQL)",
       createSchema: false,
       max: 3,
     });
-    return new PgBossJobQueueAdapter(boss, transaction.transactionHost, new JobQueueRegistry(), {
-      shutdownTimeoutMs: 10_000,
-      workerEnabled: true,
-    });
+    return new PgBossJobQueueAdapter(
+      boss,
+      transaction.transactionHost,
+      new JobQueueRegistry(),
+      createJobQueueConfig(),
+    );
   }
 
   beforeAll(async () => {

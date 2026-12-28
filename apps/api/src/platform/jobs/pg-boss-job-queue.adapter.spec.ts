@@ -22,6 +22,7 @@ import {
 } from "#api/shared/application/ports/job-queue.port";
 import { createFakeDatabase, type ExecutedStatement } from "#test/doubles/platform/fake-database";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 
 import { JobQueueRegistry } from "./job-queue.registry.js";
 import { QueueAlerts } from "./jobs.alerts.js";
@@ -260,10 +261,12 @@ describe("PgBossJobQueueAdapter — PostgreSQL 영속 큐", () => {
     const fake = createFakeDatabase();
     statements = fake.statements;
     registry = new JobQueueRegistry();
-    jobQueue = new PgBossJobQueueAdapter(boss, { tx: fake.database }, registry, {
-      shutdownTimeoutMs: 90_000,
-      workerEnabled: true,
-    });
+    jobQueue = new PgBossJobQueueAdapter(
+      boss,
+      { tx: fake.database },
+      registry,
+      createJobQueueConfig({ shutdownTimeoutMs: 90_000 }),
+    );
   });
 
   it("enqueue 옵션과 현재 CLS 트랜잭션을 pg-boss에 그대로 매핑한다", async () => {
@@ -367,7 +370,7 @@ describe("PgBossJobQueueAdapter — PostgreSQL 영속 큐", () => {
       alertingBoss,
       { tx: createFakeDatabase().database },
       new JobQueueRegistry(),
-      { shutdownTimeoutMs: 90_000, workerEnabled: true },
+      createJobQueueConfig({ shutdownTimeoutMs: 90_000 }),
       alerts,
     );
 
@@ -400,7 +403,7 @@ describe("PgBossJobQueueAdapter — PostgreSQL 영속 큐", () => {
       alertingBoss,
       { tx: createFakeDatabase().database },
       new JobQueueRegistry(),
-      { shutdownTimeoutMs: 90_000, workerEnabled: true },
+      createJobQueueConfig({ shutdownTimeoutMs: 90_000 }),
       alerts,
     );
 
@@ -571,10 +574,7 @@ describe("PgBossJobQueueAdapter — PostgreSQL 영속 큐", () => {
       boss,
       { tx: createFakeDatabase().database },
       registry,
-      {
-        shutdownTimeoutMs: 90_000,
-        workerEnabled: false,
-      },
+      createJobQueueConfig({ shutdownTimeoutMs: 90_000, workerEnabled: false }),
     );
     const scheduled = defineQueue({
       ...DOCUMENT_QUEUE,
@@ -610,7 +610,7 @@ describe("PgBossJobQueueAdapter — PostgreSQL 영속 큐", () => {
       unopened,
       { tx: createFakeDatabase().database },
       registry,
-      { shutdownTimeoutMs: 90_000, workerEnabled: false },
+      createJobQueueConfig({ shutdownTimeoutMs: 90_000, workerEnabled: false }),
     );
 
     // When

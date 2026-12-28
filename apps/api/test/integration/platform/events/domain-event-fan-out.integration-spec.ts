@@ -22,6 +22,7 @@ import {
 } from "#api/shared/application/ports/domain-event-publisher.port";
 import { defineQueue } from "#api/shared/application/ports/job-queue.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { suppressLogger } from "#test/setup/suppress-logger";
 import { TestDatabase } from "#test/setup/test-database";
 
@@ -144,10 +145,12 @@ describe("도메인 이벤트 fan-out (실제 PostgreSQL·pg-boss)", () => {
     eventEmitter = new EventEmitter2();
     publisher = new FanOutDomainEventPublisher(
       new EventSubscriptionCatalog(SUBSCRIPTIONS),
-      new PgBossJobQueueAdapter(boss, transactionHost, new JobQueueRegistry(), {
-        shutdownTimeoutMs: 10_000,
-        workerEnabled: true,
-      }),
+      new PgBossJobQueueAdapter(
+        boss,
+        transactionHost,
+        new JobQueueRegistry(),
+        createJobQueueConfig(),
+      ),
       module.get(AfterCommitTaskRegistryPort),
       eventEmitter,
     );

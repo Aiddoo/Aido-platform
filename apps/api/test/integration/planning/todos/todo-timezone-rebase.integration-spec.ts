@@ -52,6 +52,7 @@ import {
   todayIn,
   wallClockInstant,
 } from "#test/fixtures/platform/clock.fixture";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { createDatabaseTransactionFixture, createTestClient } from "#test/setup/database-context";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
@@ -105,10 +106,7 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
       boss,
       transaction.transactionHost,
       new JobQueueRegistry(),
-      {
-        shutdownTimeoutMs: 10_000,
-        workerEnabled: true,
-      },
+      createJobQueueConfig(),
     );
     await jobQueue.start();
     reminderAdapter = new ReminderSchedulerAdapter(
@@ -511,10 +509,12 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
     // Given
     const transaction = createDatabaseTransactionFixture(client);
     const localQueue = new TodoTimezoneRebaseQueueAdapter(
-      new PgBossJobQueueAdapter(boss, transaction.transactionHost, new JobQueueRegistry(), {
-        shutdownTimeoutMs: 10_000,
-        workerEnabled: true,
-      }),
+      new PgBossJobQueueAdapter(
+        boss,
+        transaction.transactionHost,
+        new JobQueueRegistry(),
+        createJobQueueConfig(),
+      ),
     );
     const at = nowInstant().add({ milliseconds: 10 * TODO_TIMEZONE_REBASE_WINDOW_MS });
     // When

@@ -13,6 +13,7 @@ import { PgBossJobQueueAdapter } from "#api/platform/jobs/pg-boss-job-queue.adap
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { nowInstant } from "#test/fixtures/platform/clock.fixture";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { createDatabaseTransactionFixture } from "#test/setup/database-context";
 import { suppressLogger } from "#test/setup/suppress-logger";
 import { TestDatabase } from "#test/setup/test-database";
@@ -68,10 +69,7 @@ describe("리마인더 재예약 (실제 pg-boss)", () => {
       boss,
       transaction.transactionHost,
       new JobQueueRegistry(),
-      {
-        shutdownTimeoutMs: 10_000,
-        workerEnabled: true,
-      },
+      createJobQueueConfig(),
     );
     await jobQueue.start();
     scheduler = new TodoReminderSchedulerAdapter(jobQueue, new DateClock());

@@ -23,6 +23,7 @@ import { type PublishedDomainEvent } from "#api/shared/application/ports/domain-
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { createTestClient } from "#test/setup/database-context";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
@@ -76,7 +77,7 @@ describe("초대 사용 시작 기록의 내구성 구독 (실제 PostgreSQL·pg
       boss,
       context.module.get<TransactionHost<DrizzleTransactionalAdapter>>(TransactionHost),
       new JobQueueRegistry(),
-      { shutdownTimeoutMs: 10_000, workerEnabled: true },
+      createJobQueueConfig(),
     );
     // 커밋 뒤 in-process 전달을 받을 리스너가 하나도 없는 emitter다
     eventEmitter = new EventEmitter2();

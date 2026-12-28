@@ -22,6 +22,7 @@ import { alertIssueKey } from "#api/shared/application/ports/operational-alert.p
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { RecordingJobHeartbeat } from "#test/doubles/platform/recording-job-heartbeat";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { createDatabaseTransactionFixture } from "#test/setup/database-context";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
@@ -118,7 +119,7 @@ describe("작업 실패 경보 통합 테스트 (실제 PostgreSQL·pg-boss)", (
       boss,
       transactionHost,
       registry,
-      { shutdownTimeoutMs: 10_000, workerEnabled: true },
+      createJobQueueConfig(),
       alerts,
     );
   }
@@ -350,7 +351,7 @@ describe("작업 실패 경보 통합 테스트 (실제 PostgreSQL·pg-boss)", (
       supervising,
       transactionHost,
       new JobQueueRegistry(),
-      { shutdownTimeoutMs: 10_000, workerEnabled: true },
+      createJobQueueConfig(),
       alerts,
     );
     const queue = documentQueue("integration-backlog", { backlogWarningSize: 1 });

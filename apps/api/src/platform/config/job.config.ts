@@ -1,3 +1,5 @@
+import type { ConfigType } from "@nestjs/config";
+
 import { defineConfig } from "./define-config.js";
 import { jobSchema } from "./schemas/job.schema.js";
 
@@ -8,11 +10,18 @@ export const jobConfig = defineConfig(
     shutdownTimeoutMs: env.JOB_SHUTDOWN_TIMEOUT_MS,
     workerEnabled: env.JOB_WORKER_ENABLED,
     poolMax: env.JOB_POOL_MAX,
+    listenNotifyEnabled: env.JOB_LISTEN_NOTIFY_ENABLED,
   })),
   (env) => ({
     JOB_SCHEMA: env.JOB_SCHEMA,
     JOB_SHUTDOWN_TIMEOUT_MS: env.JOB_SHUTDOWN_TIMEOUT_MS,
     JOB_WORKER_ENABLED: env.JOB_WORKER_ENABLED,
     JOB_POOL_MAX: env.JOB_POOL_MAX,
+    JOB_LISTEN_NOTIFY_ENABLED: env.JOB_LISTEN_NOTIFY_ENABLED,
   }),
 );
+
+export type JobQueueRuntimeConfig = Pick<
+  ConfigType<typeof jobConfig>,
+  "shutdownTimeoutMs" | "workerEnabled" | "listenNotifyEnabled"
+>;

@@ -100,6 +100,7 @@ import {
 } from "#test/doubles/notification/fake-push-channel";
 import { InspectableCacheStore } from "#test/doubles/platform/inspectable-cache-store";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { suppressLogger } from "#test/setup/suppress-logger";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
@@ -190,10 +191,7 @@ export async function createCriticalQueueProcessorHarness(): Promise<CriticalQue
           registry: JobQueueRegistry,
         ) =>
           new FastJobQueue(
-            new PgBossJobQueueAdapter(boss, transactionHost, registry, {
-              shutdownTimeoutMs: 10_000,
-              workerEnabled: true,
-            }),
+            new PgBossJobQueueAdapter(boss, transactionHost, registry, createJobQueueConfig()),
           ),
       },
       ...notificationProviders(pushProvider, cacheStore),

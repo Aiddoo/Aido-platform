@@ -165,6 +165,7 @@ export const NOTIFICATION_QUEUE = defineQueue({
     pollingIntervalSeconds: JOB_POLLING_SECONDS.INTERACTIVE,
     batchSize: 5,
     burstWhenBatchFull: true,
+    wakeOnEnqueue: true,
     isolateJobFailures: true,
   },
 });

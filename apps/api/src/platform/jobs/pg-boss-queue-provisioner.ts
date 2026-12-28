@@ -14,6 +14,7 @@ interface QueueProvisioningClient {
 export interface PgBossQueueSettings {
   readonly retry: JobRetryPolicy;
   readonly backlogWarningSize?: number;
+  readonly notify?: boolean;
   // 같은 singletonKey의 활성 작업을 하나로 둔다. pg-boss는 큐를 만들 때만 정책을 정한다
   readonly singleActivePerKey?: boolean;
 }
@@ -90,14 +91,17 @@ type QueueRetentionOptions = Pick<
   | "retentionSeconds"
   | "deleteAfterSeconds"
   | "warningQueueSize"
+  | "notify"
 >;
 
 function toPgBossQueueOptions({
   retry,
   backlogWarningSize,
+  notify,
 }: PgBossQueueSettings): QueueRetentionOptions {
   return {
     ...toPgBossRetryOptions(retry),
+    ...(notify != null && { notify }),
     ...(backlogWarningSize != null && { warningQueueSize: backlogWarningSize }),
   };
 }

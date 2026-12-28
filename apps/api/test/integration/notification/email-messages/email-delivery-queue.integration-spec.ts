@@ -25,6 +25,7 @@ import {
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { InMemoryUsageMeterAdapter } from "#test/doubles/platform/in-memory-usage-meter.adapter";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { createDatabaseTransactionFixture } from "#test/setup/database-context";
 import { suppressLogger } from "#test/setup/suppress-logger";
 import { TestDatabase } from "#test/setup/test-database";
@@ -92,7 +93,7 @@ describe("이메일 발송 큐 (실제 pg-boss + PostgreSQL)", () => {
         boss,
         createDatabaseTransactionFixture(client).transactionHost,
         new JobQueueRegistry(),
-        { shutdownTimeoutMs: 10_000, workerEnabled: true },
+        createJobQueueConfig(),
       ),
     );
 

@@ -11,6 +11,7 @@ describe("jobSchema — 작업 런타임 설정", () => {
       JOB_SHUTDOWN_TIMEOUT_MS: 90_000,
       JOB_WORKER_ENABLED: true,
       JOB_POOL_MAX: 3,
+      JOB_LISTEN_NOTIFY_ENABLED: false,
     });
   });
 
@@ -20,6 +21,17 @@ describe("jobSchema — 작업 런타임 설정", () => {
 
     // Then
     expect(config).toMatchObject({ JOB_WORKER_ENABLED: false, JOB_POOL_MAX: 1 });
+  });
+
+  it("명시적으로 켠 환경에서만 작업 등록 신호를 쓴다", () => {
+    // Given
+    const input = { JOB_LISTEN_NOTIFY_ENABLED: "true" };
+
+    // When
+    const config = jobSchema.parse(input);
+
+    // Then
+    expect(config.JOB_LISTEN_NOTIFY_ENABLED).toBe(true);
   });
 
   it("배포 env에 남은 이전 backend 선택·폴링 값은 무시한다", () => {
