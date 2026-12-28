@@ -82,7 +82,3 @@ export const AI_REPORT_QUEUE = defineQueue({
     },
   ],
 });
-
-export interface ReportDispatcher {
-  dispatchReports(reportType: ReportType): Promise<void>;
-}

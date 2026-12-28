@@ -4,7 +4,6 @@ import {
   type TodayRangeParams,
   type WinbackParams,
 } from "#api/modules/notification/reminders/application/ports/re-engagement.reader.port";
-import type { RecipientPage } from "#api/modules/notification/reminders/application/ports/recipient-page.port";
 import type {
   ActiveUserReadModel,
   FollowPairReadModel,
@@ -16,6 +15,7 @@ import type {
   UserWithTodosAndStreakReadModel,
   WinbackUserReadModel,
 } from "#api/modules/notification/reminders/application/read-models/scheduler.read-model";
+import type { RecipientPage } from "#api/shared/application/recipient-page";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { recipientPageOf } from "#test/doubles/notification/recipient-page-of";
 

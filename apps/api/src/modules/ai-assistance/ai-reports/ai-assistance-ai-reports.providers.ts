@@ -11,6 +11,7 @@ import { UserLocalePreferenceReaderPort } from "../ai-generations/application/po
 import { CheckScheduledAiConsentUseCase } from "../ai-generations/application/use-cases/check-scheduled-ai-consent.use-case.js";
 import { ResolveRequestLocaleUseCase } from "../ai-generations/application/use-cases/resolve-request-locale.use-case.js";
 import { AiReportRepositoryPort } from "./application/ports/ai-report.repository.port.js";
+import { ReportRecipientReaderPort } from "./application/ports/report-recipient.reader.port.js";
 import { TodoStatsReaderPort } from "./application/ports/todo-stats.reader.port.js";
 import { CreateFirstReportUseCase } from "./application/use-cases/create-first-report.use-case.js";
 import { DraftReportUseCase } from "./application/use-cases/draft-report.use-case.js";
@@ -21,6 +22,7 @@ import { ListReportsUseCase } from "./application/use-cases/list-reports.use-cas
 import { ReportGenerationProcessor } from "./infrastructure/jobs/report-generation.processor.js";
 import { ReportGenerationScheduler } from "./infrastructure/jobs/report-generation.scheduler.js";
 import { DrizzleAiReportRepository } from "./infrastructure/persistence/drizzle-ai-report.repository.js";
+import { DrizzleReportRecipientReader } from "./infrastructure/persistence/drizzle-report-recipient.reader.js";
 import { DrizzleTodoStatsReader } from "./infrastructure/persistence/drizzle-todo-stats.reader.js";
 
 export const AI_ASSISTANCE_AI_REPORTS_PROVIDERS = [
@@ -71,6 +73,7 @@ export const AI_ASSISTANCE_AI_REPORTS_PROVIDERS = [
     localePreferenceReader: UserLocalePreferenceReaderPort,
     clock: ClockPort,
   }),
+  { provide: ReportRecipientReaderPort, useClass: DrizzleReportRecipientReader },
   ReportGenerationScheduler,
   ReportGenerationProcessor,
 ] satisfies Provider[];

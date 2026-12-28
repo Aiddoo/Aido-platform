@@ -1,3 +1,4 @@
+import type { RecipientPage } from "#api/shared/application/recipient-page";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { LastUseRange } from "../../domain/recipient-activity.domain-service.js";
@@ -12,7 +13,6 @@ import type {
   UserWithTodosAndStreakReadModel,
   WinbackUserReadModel,
 } from "../read-models/scheduler.read-model.js";
-import type { RecipientPage } from "./recipient-page.port.js";
 
 export interface WinbackParams {
   readonly timezones: readonly string[];

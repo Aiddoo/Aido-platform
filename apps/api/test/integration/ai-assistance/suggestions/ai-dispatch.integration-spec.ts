@@ -1,6 +1,6 @@
 import { AI_REPORT_QUEUE } from "#api/modules/ai-assistance/ai-reports/infrastructure/jobs/ai-report.queue";
-import { ReportGenerationProcessor } from "#api/modules/ai-assistance/ai-reports/infrastructure/jobs/report-generation.processor";
 import { ReportGenerationScheduler } from "#api/modules/ai-assistance/ai-reports/infrastructure/jobs/report-generation.scheduler";
+import { DrizzleReportRecipientReader } from "#api/modules/ai-assistance/ai-reports/infrastructure/persistence/drizzle-report-recipient.reader";
 import { DispatchSuggestionAnalysesUseCase } from "#api/modules/ai-assistance/suggestions/application/use-cases/dispatch-suggestion-analyses.use-case";
 import {
   AI_SUGGESTION_QUEUE,
@@ -9,6 +9,7 @@ import {
 import { SuggestionAnalysisQueueAdapter } from "#api/modules/ai-assistance/suggestions/infrastructure/jobs/suggestion-analysis-queue.adapter";
 import { SuggestionAnalysisScheduler } from "#api/modules/ai-assistance/suggestions/infrastructure/jobs/suggestion-analysis.scheduler";
 import { DrizzleSuggestionAnalysisRunRepository } from "#api/modules/ai-assistance/suggestions/infrastructure/persistence/drizzle-suggestion-analysis-run.repository";
+import { DrizzleSuggestionCandidateReader } from "#api/modules/ai-assistance/suggestions/infrastructure/persistence/drizzle-suggestion-candidate.reader";
 import { requireRecord } from "#api/platform/database/database-error.util";
 import { PostgresMutationLockAdapter } from "#api/platform/database/postgres-mutation-lock.adapter";
 import {
@@ -68,7 +69,7 @@ describe("AI 제안·리포트 디스패치 — 사용자 현지 시각 (실제 
   function createSuggestionScheduler(): SuggestionAnalysisScheduler {
     const { transactionHost, uow } = createDatabaseTransactionFixture(client);
     return new SuggestionAnalysisScheduler(
-      transactionHost,
+      new DrizzleSuggestionCandidateReader(transactionHost),
       queue,
       clock,
       new DispatchSuggestionAnalysesUseCase({
@@ -232,9 +233,8 @@ describe("AI 제안·리포트 디스패치 — 사용자 현지 시각 (실제 
     function reportScheduler() {
       reportQueue = new InMemoryJobQueue();
       return new ReportGenerationScheduler(
-        createDatabaseTransactionFixture(client).transactionHost,
+        new DrizzleReportRecipientReader(createDatabaseTransactionFixture(client).transactionHost),
         reportQueue,
-        new ReportGenerationProcessor({ execute: async () => null }, new DateClock()),
         new DateClock(),
       );
     }

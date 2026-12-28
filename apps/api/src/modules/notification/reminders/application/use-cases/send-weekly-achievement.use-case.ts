@@ -1,5 +1,6 @@
 import type { NewCatBadgeReaderPort } from "#api/modules/insights/weekly-achievements/insights-weekly-achievements-queries.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import { readRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type {
@@ -11,7 +12,6 @@ import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-camp
 import { supportsCatBadges } from "../../../shared/domain/notification-client-capability.domain-service.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { previousIsoWeekOf } from "../../domain/reminder-day.domain-service.js";
-import { readRecipientPages } from "../ports/recipient-page.port.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type {

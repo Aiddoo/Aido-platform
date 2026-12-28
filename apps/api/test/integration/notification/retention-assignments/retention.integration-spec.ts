@@ -2,11 +2,13 @@ import { eq } from "drizzle-orm";
 
 import { ProcessRetentionStagesUseCase } from "#api/modules/notification/retention-assignments/application/use-cases/process-retention-stages.use-case";
 import { isRetentionStageDue } from "#api/modules/notification/retention-assignments/domain/retention-stage.domain-service";
+import { CachedRetentionTimezoneReader } from "#api/modules/notification/retention-assignments/infrastructure/adapters/cached-retention-timezone.reader";
 import {
   RETENTION_CACHE_TTL_MS,
   RetentionCacheKey,
 } from "#api/modules/notification/retention-assignments/infrastructure/cache/retention-cache.keyspace";
 import { DrizzleRetentionAssignmentRepository } from "#api/modules/notification/retention-assignments/infrastructure/persistence/drizzle-retention-assignment.repository";
+import { DrizzleRetentionTimezoneReader } from "#api/modules/notification/retention-assignments/infrastructure/persistence/drizzle-retention-timezone.reader";
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import {
   retentionExperimentStage,
@@ -42,7 +44,10 @@ describe("신규 사용자 리텐션 V2 통합 테스트 (실제 DB)", () => {
     unitOfWork = uow;
     repository = new DrizzleRetentionAssignmentRepository(
       transactionHost,
-      new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 10 }),
+      new CachedRetentionTimezoneReader(
+        new DrizzleRetentionTimezoneReader(transactionHost),
+        new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 10 }),
+      ),
     );
   }, 60_000);
 
@@ -259,7 +264,10 @@ describe("신규 사용자 리텐션 V2 통합 테스트 (실제 DB)", () => {
       RETENTION_CACHE_TTL_MS.POSTGRES_TIMEZONE_NAMES,
     );
     const { transactionHost } = createDatabaseTransactionFixture(db);
-    const staleTzdataRepository = new DrizzleRetentionAssignmentRepository(transactionHost, cache);
+    const staleTzdataRepository = new DrizzleRetentionAssignmentRepository(
+      transactionHost,
+      new CachedRetentionTimezoneReader(new DrizzleRetentionTimezoneReader(transactionHost), cache),
+    );
     const userId = await createUser("seoultz1@example.com", { timezone: "Asia/Seoul" });
     await enrollRetentionAssignment(staleTzdataRepository, {
       userId: userId,

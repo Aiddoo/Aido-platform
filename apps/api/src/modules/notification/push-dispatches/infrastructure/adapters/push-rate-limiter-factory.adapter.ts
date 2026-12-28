@@ -3,8 +3,8 @@ import type { Redis } from "ioredis";
 import type { PushRateLimitBackend } from "#api/platform/config/schemas/push.schema";
 
 import type { PushRateLimiterPort } from "../../application/ports/push-rate-limiter.port.js";
+import type { PostgresPushRateLimiterAdapter } from "../persistence/postgres-push-rate-limiter.adapter.js";
 import { InMemoryPushRateLimiterAdapter } from "./in-memory-push-rate-limiter.adapter.js";
-import type { PostgresPushRateLimiterAdapter } from "./postgres-push-rate-limiter.adapter.js";
 import { RedisPushRateLimiterAdapter } from "./redis-push-rate-limiter.adapter.js";
 
 interface PushRateLimiterSources {

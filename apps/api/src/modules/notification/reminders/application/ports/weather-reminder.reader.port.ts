@@ -1,3 +1,4 @@
+import type { RecipientPage } from "#api/shared/application/recipient-page";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { ReminderTime } from "../../domain/local-clock.domain-service.js";
@@ -6,7 +7,6 @@ import type {
   WeatherFallbackUserReadModel,
   WeatherReminderUserReadModel,
 } from "../read-models/scheduler.read-model.js";
-import type { RecipientPage } from "./recipient-page.port.js";
 
 export interface WeatherReminderParams {
   /** 이 분에 현지 날짜·시·분이 같은 시간대들 */

@@ -1,10 +1,8 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { inArray } from "drizzle-orm";
-import { z } from "zod";
 
 import { userDeliveryPreference } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { CacheStorePort } from "#api/platform/cache/cache-store.port";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -13,34 +11,19 @@ import {
   recipientLocaleOf,
 } from "../../../shared/domain/recipient-locale.domain-service.js";
 import type { SchedulerPreferenceReaderPort } from "../../application/ports/scheduler-preference.reader.port.js";
-import { ReminderCacheKey, REMINDER_CACHE_TTL_MS } from "../cache/reminder-cache.keyspace.js";
 
 @Injectable()
 export class DrizzleSchedulerPreferenceReader implements SchedulerPreferenceReaderPort {
   readonly #transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
-  readonly #cacheService: CacheStorePort;
 
-  constructor(
-    transactionHost: TransactionHost<DrizzleTransactionalAdapter>,
-    cacheService: CacheStorePort,
-  ) {
+  constructor(transactionHost: TransactionHost<DrizzleTransactionalAdapter>) {
     this.#transactionHost = transactionHost;
-    this.#cacheService = cacheService;
   }
 
   async listActiveTimezones(): Promise<string[]> {
-    return this.#cacheService.wrap({
-      key: ReminderCacheKey.activeTimezones(),
-      schema: z.array(z.string()),
-      factory: async (): Promise<string[]> => {
-        const preference = userDeliveryPreference();
-        const rows = await this.#db
-          .selectDistinct({ timezone: preference.timezone })
-          .from(preference);
-        return rows.map((row) => row.timezone);
-      },
-      ttlMs: REMINDER_CACHE_TTL_MS,
-    });
+    const preference = userDeliveryPreference();
+    const rows = await this.#db.selectDistinct({ timezone: preference.timezone }).from(preference);
+    return rows.map((row) => row.timezone);
   }
 
   async getUserLocales(userIds: readonly UserId[]): Promise<RecipientLocaleOf> {

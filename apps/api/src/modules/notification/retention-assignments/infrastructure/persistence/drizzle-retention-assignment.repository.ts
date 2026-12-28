@@ -1,11 +1,10 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, type SQL } from "drizzle-orm";
 import { match } from "ts-pattern";
 import { z } from "zod";
 
 import { userDeliveryPreference } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { CacheStorePort } from "#api/platform/cache/cache-store.port";
 import { requireRecord } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import {
@@ -18,6 +17,7 @@ import { parseTimezoneName } from "#api/shared/domain/time/timezone-name";
 
 import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
 import type { RetentionAssignmentRepositoryPort } from "../../application/ports/retention-assignment.repository.port.js";
+import { RetentionTimezoneReaderPort } from "../../application/ports/retention-timezone.reader.port.js";
 import type {
   RetentionStageCandidateReadModel,
   RetentionStageCursorReadModel,
@@ -30,7 +30,6 @@ import type {
   RetentionStage,
   RetentionStagePrimitives,
 } from "../../domain/retention-stage.entity.js";
-import { RETENTION_CACHE_TTL_MS, RetentionCacheKey } from "../cache/retention-cache.keyspace.js";
 import { toRetentionAssignments } from "./retention-assignment-row.mapper.js";
 import {
   dueRetentionStageCandidates,
@@ -40,14 +39,14 @@ import {
 @Injectable()
 export class DrizzleRetentionAssignmentRepository implements RetentionAssignmentRepositoryPort {
   readonly #transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
-  readonly #cache: Pick<CacheStorePort, "wrap">;
+  readonly #timezones: RetentionTimezoneReaderPort;
 
   constructor(
     transactionHost: TransactionHost<DrizzleTransactionalAdapter>,
-    cache: CacheStorePort,
+    timezones: RetentionTimezoneReaderPort,
   ) {
     this.#transactionHost = transactionHost;
-    this.#cache = cache;
+    this.#timezones = timezones;
   }
 
   async findByUserId(userId: UserId): Promise<RetentionAssignment | null> {
@@ -221,10 +220,9 @@ export class DrizzleRetentionAssignmentRepository implements RetentionAssignment
     return true;
   }
 
-  // AT TIME ZONE에 넘길 수 있는 저장값만 고른다. PG가 아는 이름(하루 캐시)이면서 앱 규칙(parseTimezoneName)도
-  // 받는 값이다. 고르지 못한 값은 SQL에서 UTC가 되어 PG가 모르는 이름으로 묶음이 실패하지 않는다
+  // DB와 앱의 tzdata 버전이 다를 수 있어 양쪽에 있는 이름만 AT TIME ZONE에 넘긴다.
   async #scheduledStageTimezones(): Promise<string[]> {
-    const postgresNames = new Set(await this.#postgresTimezoneNames());
+    const postgresNames = new Set(await this.#timezones.listAvailableTimezones());
     const preference = userDeliveryPreference();
     const rows = await this.#db
       .selectDistinct({ timezone: preference.timezone })
@@ -244,24 +242,6 @@ export class DrizzleRetentionAssignmentRepository implements RetentionAssignment
     return rows.flatMap(({ timezone }) =>
       postgresNames.has(timezone) && parseTimezoneName(timezone) != null ? [timezone] : [],
     );
-  }
-
-  #postgresTimezoneNames(): Promise<string[]> {
-    return this.#cache.wrap({
-      key: RetentionCacheKey.postgresTimezoneNames(),
-      schema: z.array(z.string()),
-      factory: async () => {
-        // 시스템 뷰라 Drizzle 스키마에 없다. 시간대 파일 600여 개를 읽으므로 캐시 미스 때만 부른다
-        const result = await this.#db.execute<{ name: string }>(
-          sql`SELECT name FROM pg_timezone_names`,
-        );
-        return z
-          .array(z.object({ name: z.string() }))
-          .parse(result.rows)
-          .map((row) => row.name);
-      },
-      ttlMs: RETENTION_CACHE_TTL_MS.POSTGRES_TIMEZONE_NAMES,
-    });
   }
 }
 

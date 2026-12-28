@@ -1,14 +1,3 @@
-// 아래 두 목록은 줄어들기만 한다. 그 파일을 고칠 때 옮기고 줄을 지운다
-const DRIZZLE_OUTSIDE_PERSISTENCE = [
-  "^src/modules/ai-assistance/ai-reports/infrastructure/jobs/report-generation\\.scheduler\\.ts$",
-  "^src/modules/ai-assistance/suggestions/infrastructure/jobs/suggestion-analysis\\.scheduler\\.ts$",
-  "^src/modules/notification/push-dispatches/infrastructure/adapters/postgres-push-rate-limiter\\.adapter\\.ts$",
-];
-const CACHED_READ_IN_PERSISTENCE = [
-  "^src/modules/notification/reminders/infrastructure/persistence/drizzle-scheduler-preference\\.reader\\.ts$",
-  "^src/modules/notification/retention-assignments/infrastructure/persistence/drizzle-retention-assignment\\.repository\\.ts$",
-];
-
 // 아래에서 위로 쌓은 Context 층. 위층은 아래층의 public을 부르고, 아래층은 위층의 -queries만 부른다
 const CONTEXT_LAYERS = [
   ["identity"],
@@ -159,7 +148,7 @@ module.exports = {
       severity: "error",
       from: {
         path: "^src/modules/",
-        pathNot: ["/infrastructure/persistence/", ...DRIZZLE_OUTSIDE_PERSISTENCE],
+        pathNot: "/infrastructure/persistence/",
       },
       to: { path: "node_modules/drizzle-orm/" },
     },
@@ -170,7 +159,6 @@ module.exports = {
       severity: "error",
       from: {
         path: "^src/modules/.+/infrastructure/persistence/",
-        pathNot: CACHED_READ_IN_PERSISTENCE,
       },
       to: {
         path: "^src/(?:platform/(?:cache|jobs|events|redis)/|shared/application/ports/(?:job-queue|domain-event-publisher)\\.port\\.ts$)",

@@ -1,10 +1,10 @@
+import type { RecipientPage } from "#api/shared/application/recipient-page";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type {
   UserTodoCountReadModel,
   WeeklyAchievementRecipientReadModel,
 } from "../read-models/scheduler.read-model.js";
-import type { RecipientPage } from "./recipient-page.port.js";
 
 /** [periodStart, periodEnd) 로컬 날짜 범위 */
 export interface WeeklyStatsParams {

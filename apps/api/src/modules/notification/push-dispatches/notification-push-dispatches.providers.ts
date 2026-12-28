@@ -61,7 +61,6 @@ import { SendPushMessagesUseCase } from "./application/use-cases/send-push-messa
 import { CachedNotificationRecipientPreferenceAdapter } from "./infrastructure/adapters/cached-notification-recipient-preference.adapter.js";
 import { ExpoPushChannelAdapter } from "./infrastructure/adapters/expo-push-channel.adapter.js";
 import { HmacMarketingPushOptOutTokenAdapter } from "./infrastructure/adapters/hmac-marketing-push-opt-out-token.adapter.js";
-import { PostgresPushRateLimiterAdapter } from "./infrastructure/adapters/postgres-push-rate-limiter.adapter.js";
 import { PushChannelRegistryAdapter } from "./infrastructure/adapters/push-channel-registry.adapter.js";
 import { PushNotificationPayloadMapper } from "./infrastructure/adapters/push-notification-payload.mapper.js";
 import { PushQuietHoursReaderAdapter } from "./infrastructure/adapters/push-quiet-hours-reader.adapter.js";
@@ -75,6 +74,7 @@ import { DrizzlePushDeliveryLeaseRepository } from "./infrastructure/persistence
 import { DrizzlePushDeliveryOutboxRepository } from "./infrastructure/persistence/drizzle-push-delivery-outbox.repository.js";
 import { DrizzlePushDispatchRepository } from "./infrastructure/persistence/drizzle-push-dispatch.repository.js";
 import { DrizzlePushReceiptRepository } from "./infrastructure/persistence/drizzle-push-receipt.repository.js";
+import { PostgresPushRateLimiterAdapter } from "./infrastructure/persistence/postgres-push-rate-limiter.adapter.js";
 import { notificationPushDispatchesConfig } from "./notification-push-dispatches.config.js";
 
 // 운영은 PostgreSQL, 설정으로 Redis·메모리를 고른다

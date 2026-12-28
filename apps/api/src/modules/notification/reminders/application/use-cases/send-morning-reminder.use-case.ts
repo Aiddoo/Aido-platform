@@ -2,6 +2,7 @@ import { USER_PREFERENCE_DEFAULTS } from "@aido/api/vocabulary";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
+import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type {
@@ -21,7 +22,6 @@ import {
   recipientActivityStatusOf,
 } from "../../domain/recipient-activity.domain-service.js";
 import { toMorningReminderNotification } from "../daily-reminder-notification.mapper.js";
-import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { MorningReminderUserReadModel } from "../read-models/scheduler.read-model.js";
