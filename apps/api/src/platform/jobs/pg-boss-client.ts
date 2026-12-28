@@ -28,10 +28,16 @@ import { createPostgresPoolConfig } from "#api/platform/database/postgres-pool";
 // 업무 포트가 아니라 pg-boss 클라이언트 인스턴스라 Symbol 토큰으로 둔다(platform/jobs 어댑터만 주입받는다)
 export const PG_BOSS_CLIENT = Symbol("PG_BOSS_CLIENT");
 
-/** health가 읽는 큐 수만 받는다. */
 export type PgBossQueueCounts = Pick<
   QueueResult,
-  "name" | "queuedCount" | "activeCount" | "failedCount"
+  | "name"
+  | "queuedCount"
+  | "activeCount"
+  | "failedCount"
+  | "readyCount"
+  | "deferredCount"
+  | "blockedCount"
+  | "readyOldestSeconds"
 >;
 
 // pg-boss 유지보수(큐 통계 집계·만료 정리)와 스케줄 감시 집계는 job 표를 넓게 읽어 앱 풀 상한(15초)을 넘을 수 있다.

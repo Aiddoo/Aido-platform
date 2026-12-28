@@ -138,16 +138,18 @@ curl https://api.aido.com/health
   async check(): Promise<
     Pick<HealthCheckResult, "status"> | (HealthCheckResult & { instanceId: string })
   > {
+    const database = () => this.#databaseHealth.isHealthy("database");
+    // 준비 상태는 DB만 결정한다. 상세를 공개하지 않을 때 큐 통계를 읽어 응답을 늦추지 않는다.
+    if (!this.#exposeDetails) {
+      const { status } = await this.#health.check([database]);
+      return { status };
+    }
     const result = await this.#health.check([
-      () => this.#databaseHealth.isHealthy("database"),
+      database,
       () => this.#jobQueueHealth.isHealthy("queues"),
       () => this.#outboundHealth.isHealthy("outbound"),
       () => this.#runtimeStatsHealth.isHealthy("runtime"),
     ]);
-    // 운영은 공개 응답에 큐 이름·실패 수·런타임 수치를 싣지 않는다. 실패는 지금처럼 503이다
-    if (!this.#exposeDetails) {
-      return { status: result.status };
-    }
     return { ...result, instanceId: this.#instanceId };
   }
 }

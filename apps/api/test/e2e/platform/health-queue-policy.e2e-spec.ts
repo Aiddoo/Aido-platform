@@ -1,7 +1,6 @@
 import request from "supertest";
-import { vi, type MockInstance } from "vitest";
 
-import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
+import { JobQueuePort, type JobQueueHealth } from "#api/shared/application/ports/job-queue.port";
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
 import {
   createE2eApp,
@@ -9,15 +8,30 @@ import {
   type E2eTestContext,
 } from "#test/e2e/helpers/e2e-app-factory";
 
+class HealthQueueStub extends InMemoryJobQueue {
+  unavailable = false;
+
+  override async health(): Promise<JobQueueHealth> {
+    if (!this.unavailable) {
+      return super.health();
+    }
+    return {
+      backend: "postgres",
+      degraded: true,
+      reason: "job_runtime_unavailable",
+      pool: null,
+      queues: {},
+    };
+  }
+}
+
 describe("작업 큐 상태 확인 E2E", () => {
   let testContext: E2eTestContext;
-  const jobQueue = new InMemoryJobQueue();
-  let health: MockInstance<typeof jobQueue.health>;
+  const jobQueue = new HealthQueueStub();
 
   beforeAll(async () => {
     testContext = await createE2eApp({
       customizeBuilder: (builder) => builder.overrideProvider(JobQueuePort).useValue(jobQueue),
-      additionalResetters: [() => health?.mockClear()],
     });
   });
 
@@ -26,7 +40,7 @@ describe("작업 큐 상태 확인 E2E", () => {
   });
 
   beforeEach(async () => {
-    health = vi.spyOn(jobQueue, "health");
+    jobQueue.unavailable = false;
     await testContext.reset();
   });
 
@@ -62,12 +76,7 @@ describe("작업 큐 상태 확인 E2E", () => {
 
   it("backend 장애도 200/up을 유지하고 degraded 필드로만 알린다", async () => {
     // Given
-    health.mockResolvedValueOnce({
-      backend: "postgres",
-      degraded: true,
-      reason: "job_runtime_unavailable",
-      queues: {},
-    });
+    jobQueue.unavailable = true;
 
     // When
     const response = await request(testContext.app.getHttpServer()).get("/health").expect(200);

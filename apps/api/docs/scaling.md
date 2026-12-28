@@ -7,10 +7,17 @@
 - 운영은 서버 한 대(EC2 2 vCPU·RAM 1.8GB)의 API 컨테이너 하나(512MB, 힙 384MiB)와 RDS `db.t4g.micro` 하나다. 한 프로세스가 HTTP·worker·정기 작업을 모두 돌린다.
 - DB 연결은 프로세스당 앱 풀 `DATABASE_POOL_MAX` 10 + pg-boss `JOB_POOL_MAX` 3 = 최대 13이고 `max_connections`는 79다. 배포 중에는 두 컨테이너가 겹쳐 최대 26 + migrate다.
 - worker 슬롯(`defineQueue`의 `worker.localConcurrency`를 `work` 호출마다 더한 값)은 49개로 앱 풀 10보다 크다(DLQ 4개, 거래성 푸시·AI 지금 받기 전용 worker 포함). handler의 DB 작업은 HTTP와 같은 앱 풀을 나눠 쓰고, pg-boss 풀 3은 작업 꺼내기·완료 표시·유지보수에 쓴다. 몰리면 handler가 연결을 기다리다 `DATABASE_POOL_CONNECTION_TIMEOUT_MS`(5초)에 실패해 재시도되고 HTTP는 503이 된다. 지금은 이 한계를 알고 둔다.
-- 앱 풀 대기는 [runtime-stats](../src/platform/observability/runtime-stats.ts)가 60초마다 재고 30초 넘게 이어지면 `runtime.pool.waiting.sustained` 경보다. 이 표본은 앱 풀만 본다. 큐 풀은 아래 `pg_stat_activity`로, 큐 적체는 `jobs.queue.backlogged` 경보로 본다. worker 동시성·프로세스 수를 바꿀 때는 (프로세스 수 × 13)이 79 안에 드는지와 함께 본다.
+- 앱 풀 대기는 [runtime-stats](../src/platform/observability/runtime-stats.ts)가 60초마다 재고 30초 넘게 이어지면 `runtime.pool.waiting.sustained` 경보다. 상세 상태에서 앱 풀은 `runtime.pool`, 작업 전용 풀은 `queues.pool`의 `waitingCount`로 나눠 본다. 풀을 열지 않았거나 수집을 지원하지 않으면 `null`이다. worker 동시성·프로세스 수를 바꿀 때는 (프로세스 수 × 13)이 79 안에 드는지와 함께 본다.
 - 병목은 연결 수가 아니라 RDS 메모리다. 연결 하나가 수 MB를 쓰므로 풀을 키우지 않는다.
 - `CACHE_TYPE=memory`이고 운영 env에 `REDIS_URL`을 두지 않는다. 프로세스가 상시 둘 이상이 될 때 아래 체크리스트대로 켠다.
 - 실제 연결 수는 `SELECT application_name, state, count(*) FROM pg_stat_activity WHERE backend_type = 'client backend' GROUP BY 1, 2`로 본다(`aido-api`·`aido-pg-boss`).
+
+## 대기 작업 읽기
+
+[pg-boss가 집계한 큐 통계](https://pgboss.io/api/queues)를 한 번에 읽는다. 새 타이머나 작업 테이블 집계는 추가하지 않는다. 운영의 공개 상태 확인은 준비 상태를 결정하는 DB만 검사한다. 큐와 런타임 수치는 개발 환경의 상세 응답에서 본다. 운영은 pg-boss의 경보와 DB 연결 수를 함께 확인한다.
+
+- `jobs.queue.backlogged` 경보의 `waiting` 합계에는 실행 가능(`ready`), 예약 시각 전(`deferred`), 선행 작업 대기(`blocked`)가 모두 들어간다.
+- 예약 작업만 늘었다면 동시성을 올리지 않는다. `ready`와 `oldestAgeSeconds`가 함께 증가하면 worker 오류와 두 풀의 대기를 확인한다. 가장 오래 기다린 실행 가능 작업의 대기 시간은 집계 전이거나 대상이 없으면 `null`이다.
 
 ## 캐시
 
