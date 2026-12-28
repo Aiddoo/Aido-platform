@@ -13,7 +13,7 @@ export interface GetPreferenceQuery {
 
 interface GetPreferenceDependencies {
   readonly preferenceReader: Pick<ReadUserPreferencesUseCase, "execute">;
-  readonly entitlement: PreferenceEntitlementPort;
+  readonly entitlement: Pick<PreferenceEntitlementPort, "can">;
 }
 
 export class GetPreferenceUseCase {

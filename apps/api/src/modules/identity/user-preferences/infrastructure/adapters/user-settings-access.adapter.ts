@@ -7,6 +7,7 @@ import {
   type MarketingReconfirmTarget,
   UserConsentRepositoryPort,
 } from "../../application/ports/user-consent.repository.port.js";
+import { UserPreferenceRepositoryPort } from "../../application/ports/user-preference.repository.port.js";
 import type {
   TodoToggle,
   UserNotificationSettingsAccessPort,
@@ -14,10 +15,6 @@ import type {
   UserStreakAccessPort,
   UserTimezoneReaderPort,
 } from "../../application/ports/user-settings-access.port.js";
-import { GetConsentReadModelUseCase } from "../../application/use-cases/get-consent-read-model.use-case.js";
-import { GetConsentReadModelsUseCase } from "../../application/use-cases/get-consent-read-models.use-case.js";
-import { GetPreferenceReadModelUseCase } from "../../application/use-cases/get-preference-read-model.use-case.js";
-import { GetPreferenceReadModelsUseCase } from "../../application/use-cases/get-preference-read-models.use-case.js";
 import { OnTodoToggledUseCase } from "../../application/use-cases/on-todo-toggled.use-case.js";
 import { SeedUserSettingsUseCase } from "../../application/use-cases/seed-user-settings.use-case.js";
 import { UpdateMarketingPushConsentUseCase } from "../../application/use-cases/update-marketing-push-consent.use-case.js";
@@ -25,7 +22,15 @@ import { UpsertPushLocaleUseCase } from "../../application/use-cases/upsert-push
 import { UpsertPushTimezoneUseCase } from "../../application/use-cases/upsert-push-timezone.use-case.js";
 import type { ConsentAgreement } from "../../domain/user-consent.entity.js";
 
-/** 외부 컨텍스트에 공개한 좁은 capability를 내부 endpoint UseCase에 연결한다. */
+type PreferenceQueries = Pick<
+  UserPreferenceRepositoryPort,
+  "findReadModelByUserId" | "listReadModelsByUserIds"
+>;
+type ConsentOperations = Pick<
+  UserConsentRepositoryPort,
+  "findByUserId" | "listByUserIds" | "listMarketingReconfirmTargets" | "claimMarketingReconfirm"
+>;
+
 @Injectable()
 export class UserSettingsAccessAdapter
   implements
@@ -36,43 +41,27 @@ export class UserSettingsAccessAdapter
 {
   readonly #seedUserSettingsUseCase: SeedUserSettingsUseCase;
   readonly #onTodoToggledUseCase: OnTodoToggledUseCase;
-  readonly #getPreferenceReadModelUseCase: GetPreferenceReadModelUseCase;
-  readonly #getPreferenceReadModelsUseCase: GetPreferenceReadModelsUseCase;
-  readonly #getConsentReadModelUseCase: GetConsentReadModelUseCase;
-  readonly #getConsentReadModelsUseCase: GetConsentReadModelsUseCase;
   readonly #upsertPushTimezoneUseCase: UpsertPushTimezoneUseCase;
   readonly #upsertPushLocaleUseCase: UpsertPushLocaleUseCase;
   readonly #updateMarketingPushConsentUseCase: UpdateMarketingPushConsentUseCase;
-  readonly #consentRepository: Pick<
-    UserConsentRepositoryPort,
-    "listMarketingReconfirmTargets" | "claimMarketingReconfirm"
-  >;
+  readonly #preferenceRepository: PreferenceQueries;
+  readonly #consentRepository: ConsentOperations;
 
   constructor(
     seedUserSettingsUseCase: SeedUserSettingsUseCase,
     onTodoToggledUseCase: OnTodoToggledUseCase,
-    getPreferenceReadModelUseCase: GetPreferenceReadModelUseCase,
-    getPreferenceReadModelsUseCase: GetPreferenceReadModelsUseCase,
-    getConsentReadModelUseCase: GetConsentReadModelUseCase,
-    getConsentReadModelsUseCase: GetConsentReadModelsUseCase,
     upsertPushTimezoneUseCase: UpsertPushTimezoneUseCase,
     upsertPushLocaleUseCase: UpsertPushLocaleUseCase,
     updateMarketingPushConsentUseCase: UpdateMarketingPushConsentUseCase,
-    @Inject(UserConsentRepositoryPort)
-    consentRepository: Pick<
-      UserConsentRepositoryPort,
-      "listMarketingReconfirmTargets" | "claimMarketingReconfirm"
-    >,
+    @Inject(UserPreferenceRepositoryPort) preferenceRepository: PreferenceQueries,
+    @Inject(UserConsentRepositoryPort) consentRepository: ConsentOperations,
   ) {
     this.#seedUserSettingsUseCase = seedUserSettingsUseCase;
     this.#onTodoToggledUseCase = onTodoToggledUseCase;
-    this.#getPreferenceReadModelUseCase = getPreferenceReadModelUseCase;
-    this.#getPreferenceReadModelsUseCase = getPreferenceReadModelsUseCase;
-    this.#getConsentReadModelUseCase = getConsentReadModelUseCase;
-    this.#getConsentReadModelsUseCase = getConsentReadModelsUseCase;
     this.#upsertPushTimezoneUseCase = upsertPushTimezoneUseCase;
     this.#upsertPushLocaleUseCase = upsertPushLocaleUseCase;
     this.#updateMarketingPushConsentUseCase = updateMarketingPushConsentUseCase;
+    this.#preferenceRepository = preferenceRepository;
     this.#consentRepository = consentRepository;
   }
 
@@ -90,28 +79,24 @@ export class UserSettingsAccessAdapter
   }
 
   findPreferenceReadModel(userId: UserId) {
-    return this.#getPreferenceReadModelUseCase.execute({ userId: userId.value });
+    return this.#preferenceRepository.findReadModelByUserId(userId);
   }
 
   async findStoredTimezone(userId: UserId): Promise<string | null> {
-    const record = await this.#getPreferenceReadModelUseCase.execute({ userId: userId.value });
+    const record = await this.#preferenceRepository.findReadModelByUserId(userId);
     return record?.timezone ?? null;
   }
 
   listPreferenceReadModelsByUserIds(userIds: readonly UserId[]) {
-    return this.#getPreferenceReadModelsUseCase.execute({
-      userIds: userIds.map((userId) => userId.value),
-    });
+    return this.#preferenceRepository.listReadModelsByUserIds(userIds);
   }
 
   findConsentReadModel(userId: UserId) {
-    return this.#getConsentReadModelUseCase.execute({ userId: userId.value });
+    return this.#consentRepository.findByUserId(userId);
   }
 
   listConsentReadModelsByUserIds(userIds: readonly UserId[]) {
-    return this.#getConsentReadModelsUseCase.execute({
-      userIds: userIds.map((userId) => userId.value),
-    });
+    return this.#consentRepository.listByUserIds(userIds);
   }
 
   upsertPushTimezone(userId: UserId, timezone: string): Promise<void> {

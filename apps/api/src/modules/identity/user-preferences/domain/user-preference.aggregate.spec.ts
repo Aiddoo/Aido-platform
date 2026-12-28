@@ -80,6 +80,37 @@ describe("UserPreference — 설정·동의·연속 완료 전이와 바뀐 칸"
     expect(preference.changesSinceLoad().settings).toEqual(DEFAULT_USER_PREFERENCE_SETTINGS);
   });
 
+  it("설정 행이 없으면 기본값을 읽고 동의만 바꿔도 설정 행을 만들지 않는다", () => {
+    // Given
+    const preference = loaded({ settings: null, streak: null });
+
+    // When
+    const settings = preference.settings;
+    preference.changeMarketingConsent(true, NOW);
+
+    // Then
+    expect(settings).toEqual(DEFAULT_USER_PREFERENCE_SETTINGS);
+    expect(preference.toPrimitives().settings).toBeNull();
+    expect(preference.changesSinceLoad()).toEqual({
+      settings: {},
+      streak: null,
+      consent: { marketingAgreedAt: NOW },
+    });
+  });
+
+  it("완료를 취소해 원래 연속 완료 날짜와 횟수로 돌아오면 저장할 변경이 없다", () => {
+    // Given
+    const preference = loaded();
+    preference.recordAllTodosCompleted(today);
+
+    // When
+    const reopened = preference.recordTodoReopened(today, true);
+
+    // Then
+    expect(reopened).toBe(true);
+    expect(preference.changesSinceLoad()).toEqual({ settings: {}, streak: null, consent: {} });
+  });
+
   it("광고성 수신은 다시 동의하면 동의 시각을 지금으로 바꾸고 이미 철회했으면 false다", () => {
     // Given
     const preference = loaded();

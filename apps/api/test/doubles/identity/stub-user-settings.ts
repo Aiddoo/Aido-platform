@@ -47,8 +47,11 @@ export class StubReminderTimezoneCache implements ReminderTimezoneCachePort {
 
 export class StubPreferenceEntitlement implements PreferenceEntitlementPort {
   readonly premiumUserIds = new Set<string>();
-  async can(userId: UserId, _feature: PremiumFeature): Promise<boolean> {
+  async canInTransaction(userId: UserId, _feature: PremiumFeature): Promise<boolean> {
     return this.premiumUserIds.has(userId.value);
+  }
+  can(userId: UserId, feature: PremiumFeature): Promise<boolean> {
+    return this.canInTransaction(userId, feature);
   }
 }
 

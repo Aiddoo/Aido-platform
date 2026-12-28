@@ -35,7 +35,9 @@ describe("GetPreference — 원본 캐시와 요청 시점의 프리미엄 게�
     // Then
     expect(free).toMatchObject({
       morningReminderHour: USER_PREFERENCE_DEFAULTS.MORNING_REMINDER_HOUR,
+      morningReminderMinute: USER_PREFERENCE_DEFAULTS.MORNING_REMINDER_MINUTE,
       eveningReminderHour: USER_PREFERENCE_DEFAULTS.EVENING_REMINDER_HOUR,
+      eveningReminderMinute: USER_PREFERENCE_DEFAULTS.EVENING_REMINDER_MINUTE,
       timezone: "Asia/Tokyo",
       timeFormat: "TWENTY_FOUR_HOUR",
     });
@@ -53,6 +55,22 @@ describe("GetPreference — 원본 캐시와 요청 시점의 프리미엄 게�
     });
     expect(premium).not.toHaveProperty("locale");
   });
+
+  it("캐시에 사용자 정보와 연속 완료가 남아 있어도 앱에는 설정만 돌려준다", async () => {
+    // Given
+    const fixture = createUserSettingsFixture({ preference: { currentStreak: 3, locale: "ja" } });
+    fixture.cache.snapshots.set(fixture.userId, fixture.preference);
+
+    // When
+    const settings = await new GetPreferenceUseCase(fixture).execute({ userId: fixture.userId });
+
+    // Then
+    expect(settings.timezone).toBe(fixture.preference.timezone);
+    expect(settings).not.toHaveProperty("locale");
+    expect(settings).not.toHaveProperty("userId");
+    expect(settings).not.toHaveProperty("currentStreak");
+  });
+
   it("행이 없으면 응답 기본값을 반환하고 조회만으로 설정이나 동의를 생성하지 않는다", async () => {
     // Given
     const fixture = createUserSettingsFixture({ preference: null, consent: null, premium: true });

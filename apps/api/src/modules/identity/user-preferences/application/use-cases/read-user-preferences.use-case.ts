@@ -4,7 +4,6 @@ import type { UserPreferenceRepositoryPort } from "../ports/user-preference.repo
 import type { UserSettingsCachePort } from "../ports/user-settings-cache.port.js";
 import {
   toPreferenceSettingsReadModel,
-  DEFAULT_PREFERENCE_SETTINGS,
   type PreferenceSettingsReadModel,
 } from "../read-models/preference.read-model.js";
 
@@ -24,9 +23,7 @@ export class ReadUserPreferencesUseCase {
     return this.#dependencies.cache.wrapUserPreference(userId, async () => {
       const preference =
         await this.#dependencies.preferenceRepository.findReadModelByUserId(userId);
-      return preference == null
-        ? { ...DEFAULT_PREFERENCE_SETTINGS }
-        : toPreferenceSettingsReadModel(preference);
+      return toPreferenceSettingsReadModel(preference);
     });
   }
 }
