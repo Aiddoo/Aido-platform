@@ -1,3 +1,4 @@
+import { USER_STATUS } from "@aido/api/vocabulary";
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 
@@ -20,14 +21,14 @@ import {
 } from "../cache/session-cache.keyspace.js";
 
 /** in-memory는 Date, Redis는 ISO 문자열을 돌려주므로 둘 다 받는다(포트 타입과 같다). */
-const CACHED_TIMESTAMP_SCHEMA = z.union([z.date(), z.string()]);
+const CACHED_TIMESTAMP_SCHEMA = z.union([z.date(), z.iso.datetime({ offset: true })]);
 
-const CACHED_SESSION_SCHEMA = z.looseObject({
-  userId: z.string(),
+const CACHED_SESSION_SCHEMA = z.object({
+  userId: z.string().min(1),
   expiresAt: CACHED_TIMESTAMP_SCHEMA,
   revokedAt: CACHED_TIMESTAMP_SCHEMA.nullable(),
-  userStatus: z.string().optional(),
-  userDeletedAt: z.string().nullable().optional(),
+  userStatus: z.enum(USER_STATUS),
+  userDeletedAt: z.iso.datetime({ offset: true }).nullable().optional(),
 });
 
 type CachedSessionValue = z.infer<typeof CACHED_SESSION_SCHEMA>;

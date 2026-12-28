@@ -1,12 +1,13 @@
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
+import type { UserStatus } from "../../../users/domain/users.constants.js";
 import type { SessionId } from "../../domain/session-id.vo.js";
 
 export interface CachedSession {
   readonly userId: UserId;
   readonly expiresAt: Date | string;
   readonly revokedAt: Date | string | null;
-  readonly userStatus?: string;
+  readonly userStatus: UserStatus;
   readonly userDeletedAt?: string | null;
 }
 

@@ -61,7 +61,11 @@ export class AuthenticateSessionUseCase {
 
     const sessionId = SessionId.reconstitute(claims.sessionId);
     // 캐시 값은 저장한 뒤 만료됐을 수 있어 꺼낼 때마다 다시 판단한다
-    this.#assertUsable(await this.#readSession(sessionId), sessionId);
+    const session = await this.#readSession(sessionId);
+    if (session.userId.value !== claims.sub) {
+      throw invalidAccessToken("Session subject mismatch");
+    }
+    this.#assertUsable(session, sessionId);
     return {
       userId: claims.sub,
       email: claims.email,
@@ -141,13 +145,7 @@ export class AuthenticateSessionUseCase {
 }
 
 function assertUserAllowed(session: CachedSession): void {
-  if (session.userStatus) {
-    assertStatusAllowsLogin(
-      session.userStatus,
-      "User",
-      session.userDeletedAt != null && session.userDeletedAt !== "",
-    );
-  }
+  assertStatusAllowsLogin(session.userStatus, "User", session.userDeletedAt != null);
 }
 
 // 메모리 캐시는 Date, Redis 캐시는 ISO 문자열을 돌려준다
