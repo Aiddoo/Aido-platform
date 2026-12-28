@@ -69,7 +69,11 @@ export { createTodoImportSourceStub } from './ports/todo-import-source.stub';
 export { createViewCaptureGatewayStub } from './ports/view-capture-gateway.stub';
 export { createWidgetBridgeStub } from './ports/widget-bridge.stub';
 export { createVoiceNoteStorageFake } from './fakes/voice-note-storage.fake';
-export { createTestQueryClient, deliverQueryNotifications } from './query-client';
+export {
+  createTestQueryClient,
+  deliverQueryNotifications,
+  seedQueryCacheStorage,
+} from './query-client';
 export { runKyAfterResponseHook } from './ky-after-response-hook';
 export { setupFakeTimersPerTest } from './timers';
 export { getTrackedEvents } from './tracked-events';

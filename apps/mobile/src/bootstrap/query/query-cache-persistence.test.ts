@@ -5,7 +5,11 @@ import { syncDailyCompletionWithList } from '@src/features/planning/todo/queries
 import { TODO_QUERY_KEYS } from '@src/features/planning/todo/queries/todo-query-keys';
 import { PERSISTED_QUERY_OPTIONS } from '@src/shared/constants/query-persistence';
 import { SECOND_MS } from '@src/shared/constants/time-units';
-import { createMemorySyncStorage, createTestQueryClient } from '@src/testing/core';
+import {
+  createMemorySyncStorage,
+  createTestQueryClient,
+  seedQueryCacheStorage,
+} from '@src/testing/core';
 import { createDateKey } from '@src/testing/date-key';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import type { QueryClient } from '@tanstack/react-query';
@@ -44,10 +48,10 @@ describe('createQueryCacheStorage', () => {
     const storage = createQueryCacheStorage(createMemorySyncStorage());
 
     // When
-    storage.setItem(QUERY_CACHE_STORAGE_KEY, '캐시');
+    seedQueryCacheStorage(storage, '캐시');
 
     // Then
-    expect(storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
+    expect(storage.readSnapshot()).toBeNull();
   });
 
   it('주인이 바뀌면 이전 사용자의 캐시를 지워 새 사용자에게 복원하지 않는다', () => {
@@ -55,42 +59,42 @@ describe('createQueryCacheStorage', () => {
     const backing = createMemorySyncStorage();
     const storage = createQueryCacheStorage(backing);
     storage.setOwner('user-1');
-    storage.setItem(QUERY_CACHE_STORAGE_KEY, 'user-1 캐시');
+    seedQueryCacheStorage(storage, 'user-1 캐시');
 
     // When
     storage.setOwner('user-2');
 
     // Then
-    expect(storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
+    expect(storage.readSnapshot()).toBeNull();
     storage.setOwner('user-1');
-    expect(storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
+    expect(storage.readSnapshot()).toBeNull();
   });
 
   it('같은 주인을 다시 정하면 저장한 캐시를 그대로 둔다', () => {
     // Given
     const storage = createQueryCacheStorage(createMemorySyncStorage());
     storage.setOwner('user-1');
-    storage.setItem(QUERY_CACHE_STORAGE_KEY, '내 캐시');
+    seedQueryCacheStorage(storage, '내 캐시');
 
     // When
     storage.setOwner('user-1');
 
     // Then
-    expect(storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBe('내 캐시');
+    expect(storage.readSnapshot()).toContain('"buster":"내 캐시"');
   });
 
   it('비우면 캐시와 주인을 함께 지워 늦게 도착한 저장도 버린다', () => {
     // Given
     const storage = createQueryCacheStorage(createMemorySyncStorage());
     storage.setOwner('user-1');
-    storage.setItem(QUERY_CACHE_STORAGE_KEY, '내 캐시');
+    seedQueryCacheStorage(storage, '내 캐시');
 
     // When
     storage.clear();
-    storage.setItem(QUERY_CACHE_STORAGE_KEY, '로그아웃 뒤 저장');
+    seedQueryCacheStorage(storage, '로그아웃 뒤 저장');
 
     // Then
-    expect(storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
+    expect(storage.readSnapshot()).toBeNull();
   });
 
   it.each([
@@ -104,7 +108,7 @@ describe('createQueryCacheStorage', () => {
     const backing = createMemorySyncStorage();
     const storage = createQueryCacheStorage(backing);
     storage.setOwner('user-1');
-    storage.setItem(QUERY_CACHE_STORAGE_KEY, '내 캐시');
+    seedQueryCacheStorage(storage, '내 캐시');
     backing.set('aido.query-cache.legacy:user-1', '옛 키로 남은 캐시');
 
     // When
@@ -119,6 +123,7 @@ describe('removePlaintextQueryCache', () => {
   it('평문 저장소에 남은 사용자별 캐시와 주인만 지우고 다른 설정은 남긴다', () => {
     // Given
     const plaintext = createMemorySyncStorage();
+    plaintext.set(QUERY_CACHE_STORAGE_KEY, '평문 캐시');
     plaintext.set(`${QUERY_CACHE_STORAGE_KEY}:user-1`, '평문 캐시');
     plaintext.set(`${QUERY_CACHE_STORAGE_KEY}:user-2`, '다른 사용자 평문 캐시');
     plaintext.set('aido.query-cache.owner', 'user-1');
@@ -204,10 +209,10 @@ describe('createQueryPersistOptions', () => {
     client.setQueryData(['opted'], { version: 0 });
     const options = createQueryPersistOptions({ storage, buster: 'b', schemas: TEST_SCHEMAS });
     const unsubscribe = persistQueryClientSubscribe({ queryClient: client, ...options });
-    return { client, storage, countCacheWrites, options, unsubscribe };
+    return { backing, client, storage, countCacheWrites, options, unsubscribe };
   };
 
-  it('영속하지 않는 조회를 3초마다 1분 폴링하는 동안 영속 캐시는 12번만 쓴다', async () => {
+  it('저장 대상이 그대로면 다른 조회를 3초마다 1분 폴링해도 처음 한 번만 쓴다', async () => {
     // Given
     const { client, countCacheWrites, unsubscribe } = subscribeCountingStorage();
 
@@ -222,7 +227,62 @@ describe('createQueryPersistOptions', () => {
     }
 
     // Then
-    expect(countCacheWrites()).toBe(12);
+    expect(countCacheWrites()).toBe(1);
+    unsubscribe();
+  });
+
+  it('백그라운드 전환 때 변경된 조회만 새 스냅샷을 만들고 제거도 반영한다', async () => {
+    // Given
+    const { client, storage, countCacheWrites, options, unsubscribe } = subscribeCountingStorage();
+    await persistQueryClientSave({ queryClient: client, ...options });
+    options.flush();
+
+    // When
+    client.setQueryData(['polled'], '관심 없는 변경');
+    options.flush();
+    client.setQueryData(['opted'], { version: 1 });
+    options.flush();
+    client.removeQueries({ queryKey: ['opted'] });
+    options.flush();
+
+    // Then
+    expect(countCacheWrites()).toBe(3);
+    expect(storage.readSnapshot()).toContain('"queries":[]');
+    unsubscribe();
+  });
+
+  it('저장 실패 뒤 같은 내용을 다시 받으면 저장을 재시도한다', async () => {
+    // Given
+    const { backing, client, storage, options, unsubscribe } = subscribeCountingStorage();
+    backing.set.mockImplementationOnce(() => {
+      throw new Error('기기 저장 공간 부족');
+    });
+    await persistQueryClientSave({ queryClient: client, ...options });
+    options.flush();
+
+    // When
+    await persistQueryClientSave({ queryClient: client, ...options });
+    options.flush();
+
+    // Then
+    expect(storage.readSnapshot()).toContain('"version":0');
+    unsubscribe();
+  });
+
+  it('캐시를 비우고 같은 사용자가 돌아오면 같은 조회도 다시 저장한다', async () => {
+    // Given
+    const { client, storage, options, unsubscribe } = subscribeCountingStorage();
+    await persistQueryClientSave({ queryClient: client, ...options });
+    options.flush();
+    storage.clear();
+
+    // When
+    storage.setOwner('user-1');
+    await persistQueryClientSave({ queryClient: client, ...options });
+    options.flush();
+
+    // Then
+    expect(storage.readSnapshot()).toContain('"version":0');
     unsubscribe();
   });
 
@@ -237,7 +297,7 @@ describe('createQueryPersistOptions', () => {
     await jest.advanceTimersByTimeAsync(5 * SECOND_MS);
 
     // Then
-    expect(storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
+    expect(storage.readSnapshot()).toBeNull();
     unsubscribe();
   });
 
@@ -254,7 +314,7 @@ describe('createQueryPersistOptions', () => {
     await jest.advanceTimersByTimeAsync(0);
 
     // Then
-    expect(storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
+    expect(storage.readSnapshot()).toBeNull();
     unsubscribe();
   });
 
@@ -284,7 +344,7 @@ describe('createQueryPersistOptions', () => {
     await jest.advanceTimersByTimeAsync(0);
 
     // Then
-    expect(storage.getItem(QUERY_CACHE_STORAGE_KEY)).toContain('"version":2');
+    expect(storage.readSnapshot()).toContain('"version":2');
     unsubscribe();
   });
 

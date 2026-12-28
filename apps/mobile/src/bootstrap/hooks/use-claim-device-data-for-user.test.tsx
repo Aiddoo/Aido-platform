@@ -1,6 +1,5 @@
 import {
   createQueryCacheStorage,
-  QUERY_CACHE_STORAGE_KEY,
   type QueryCacheStorage,
 } from '@src/bootstrap/query/query-cache-persistence';
 import { ok } from '@src/core/errors/result';
@@ -25,6 +24,7 @@ import {
   createTestDi,
   createTestQueryClient,
   type TestDi,
+  seedQueryCacheStorage,
 } from '@src/testing/core';
 import { renderScreenHook } from '@src/testing/render';
 import { waitFor } from '@testing-library/react-native';
@@ -93,15 +93,15 @@ describe('useClaimDeviceDataForUser', () => {
     // 이전 사용자가 남긴 캐시
     // Given
     queryCacheStorage.setOwner('user-2');
-    queryCacheStorage.setItem(QUERY_CACHE_STORAGE_KEY, '이전 사용자 캐시');
+    seedQueryCacheStorage(queryCacheStorage, '이전 사용자 캐시');
 
     // When
     await renderScreenHook(useClaimDeviceDataForUser, { di });
 
     // Then
-    await waitFor(() => expect(queryCacheStorage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull());
-    queryCacheStorage.setItem(QUERY_CACHE_STORAGE_KEY, '내 캐시');
-    expect(queryCacheStorage.getItem(QUERY_CACHE_STORAGE_KEY)).toBe('내 캐시');
+    await waitFor(() => expect(queryCacheStorage.readSnapshot()).toBeNull());
+    seedQueryCacheStorage(queryCacheStorage, '내 캐시');
+    expect(queryCacheStorage.readSnapshot()).toContain('"buster":"내 캐시"');
   });
 
   it('복원한 캐시의 내 정보(지난 실행의 다른 계정)로는 주인을 정하지 않고 이번에 받은 내 정보를 기다린다', async () => {

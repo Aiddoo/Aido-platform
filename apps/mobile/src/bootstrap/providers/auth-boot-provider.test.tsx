@@ -22,6 +22,7 @@ import {
   createWidgetBridgeStub,
   respondByPath,
   type TestDi,
+  seedQueryCacheStorage,
 } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
@@ -30,11 +31,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { z } from 'zod';
 
-import {
-  createQueryCacheStorage,
-  QUERY_CACHE_STORAGE_KEY,
-  type QueryCacheStorage,
-} from '../query/query-cache-persistence';
+import { createQueryCacheStorage, type QueryCacheStorage } from '../query/query-cache-persistence';
 import { AuthBootProvider } from './auth-boot-provider';
 
 const PUSH_RELEASE_PATH = 'v1/notifications/push-devices/unregister';
@@ -617,16 +614,16 @@ describe('AuthBootProvider', () => {
       await renderProvider();
       await expectStatus('authenticated');
       queryCacheStorage.setOwner('user-1');
-      queryCacheStorage.setItem(QUERY_CACHE_STORAGE_KEY, '내 캐시');
+      seedQueryCacheStorage(queryCacheStorage, '내 캐시');
 
       // When
       await fireEvent.press(screen.getByTestId('logout'));
 
       // Then
       await expectStatus('unauthenticated');
-      expect(queryCacheStorage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
-      queryCacheStorage.setItem(QUERY_CACHE_STORAGE_KEY, '주인 없는 캐시');
-      expect(queryCacheStorage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
+      expect(queryCacheStorage.readSnapshot()).toBeNull();
+      seedQueryCacheStorage(queryCacheStorage, '주인 없는 캐시');
+      expect(queryCacheStorage.readSnapshot()).toBeNull();
     });
 
     it('세션이 만료되어도 작성 중 초안은 남겨 같은 사용자가 다시 로그인하면 이어 쓰게 한다', async () => {
