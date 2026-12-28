@@ -179,6 +179,31 @@ describe("ExpoPushChannelAdapter — 설치된 SDK와 차단된 외부 네트워
     ]);
   });
 
+  it("크기가 다른 발송이 겹쳐도 직전 1초 동안 500건을 보냈으면 기다린다", async () => {
+    // Given
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    const sizes = [100, 100, 100, 100, 75, 25, 1];
+    for (const size of sizes) {
+      reply(sendPath, 200, {
+        data: Array.from({ length: size }, (_, index) => ({ status: "ok", id: `ticket-${index}` })),
+      });
+    }
+
+    // When
+    const deliveries = sizes.map((size) =>
+      provider.sendBatch(Array.from({ length: size }, payload)),
+    );
+    await vi.advanceTimersByTimeAsync(999);
+    const requestsBeforeReset = nativeFetch.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(1);
+    const delivered = await Promise.all(deliveries);
+
+    // Then
+    expect(requestsBeforeReset).toBe(6);
+    expect(delivered.map((results) => results.length)).toEqual(sizes);
+    expect(delivered.flat().every((result) => result.status === "accepted")).toBe(true);
+  });
+
   it("두 번째 청크 전송이 실패하면 앞선 ticket은 보존하고 미확인 기기만 재시도 대상으로 둔다", async () => {
     // Given
     reply(sendPath, 200, {
