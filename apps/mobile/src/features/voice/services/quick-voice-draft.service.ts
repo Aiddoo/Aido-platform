@@ -1,9 +1,8 @@
-import type { EnumerableSyncStorage, SyncStorage } from '@src/core/ports/sync-storage';
+import type { SyncStorage } from '@src/core/ports/sync-storage';
 import type { Instant } from '@src/shared/date/instant';
 import {
   readStoredValue,
   removeStoredValue,
-  resolveStoredValueKey,
   writeStoredValue,
 } from '@src/shared/storage/define-stored-value';
 import { throttle } from 'es-toolkit';
@@ -11,14 +10,11 @@ import { throttle } from 'es-toolkit';
 import { QUICK_VOICE_DRAFT_SAVE_INTERVAL_MS } from '../constants/voice.constants';
 import { type QuickVoiceDraft, QuickVoiceDraftPolicy } from '../domains/quick-voice-draft.model';
 import type { DraftSaveResult } from '../repositories/voice-note-draft.repository';
-import {
-  isQuickVoiceDraftKey,
-  quickVoiceDraftStoredValue,
-} from '../schemas/quick-voice-draft-storage.schema';
+import { quickVoiceDraftStoredValue } from '../schemas/quick-voice-draft-storage.schema';
 
 interface QuickVoiceDraftServicePorts {
   /** 로그아웃 때 통째로 비우는 암호화 저장소 */
-  storage: SyncStorage & Pick<EnumerableSyncStorage, 'keys'>;
+  storage: SyncStorage;
   /** 암호화 저장소를 열었는지. 열지 못한 실행의 쓰기는 앱을 끄면 사라진다 */
   isStorageOpen: boolean;
   now: () => Instant;
@@ -80,16 +76,6 @@ export class QuickVoiceDraftService {
     const draft = this.find(accountId);
     if (draft != null && QuickVoiceDraftPolicy.getRecovery(draft, this.#now()) === 'discard') {
       this.remove(accountId);
-    }
-  };
-
-  removeAllExceptOwner = (accountId: string): void => {
-    const ownKey = resolveStoredValueKey(quickVoiceDraftStoredValue, accountId);
-    const otherOwnerKeys = this.#storage
-      .keys()
-      .filter((key) => isQuickVoiceDraftKey(key) && key !== ownKey);
-    for (const key of otherOwnerKeys) {
-      this.#storage.remove(key);
     }
   };
 
