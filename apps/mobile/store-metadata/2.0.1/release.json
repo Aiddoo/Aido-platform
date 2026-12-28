@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "releaseVersion": "2.0.1",
+  "patchNotes": {
+    "appStore": {
+      "ko": [
+        "캘린더 일정을 가져올 때 여러 카테고리에 남은 자리를 한 번에 확인해요.",
+        "할 일이나 하위 할 일의 완료 상태를 저장하지 못했을 때 체크 표시가 잘못 바뀌던 문제를 고쳤어요.",
+        "녹음 초안을 저장하지 못해도 기기에 남아 있는 녹음 파일을 지우지 않도록 고쳤어요."
+      ],
+      "en": [
+        "When you import calendar events, Aido now checks the space left in all selected categories at once.",
+        "Fixed a bug that could show the wrong checkmark when a change to a to-do or subtask failed to save.",
+        "Aido now keeps audio files on your device if it can’t save a recording draft."
+      ],
+      "en-GB": [
+        "When you import calendar events, Aido now checks the space left in all selected categories at once.",
+        "Fixed a bug that could show the wrong tick when a change to a to-do or subtask failed to save.",
+        "Aido now keeps audio files on your device if it cannot save a recording draft."
+      ]
+    },
+    "googlePlay": {
+      "ko": [
+        "캘린더 일정을 가져올 때 카테고리마다 남은 자리를 한 번에 확인해요.",
+        "저장에 실패했을 때 할 일의 체크 표시가 잘못 바뀌던 문제를 고쳤어요.",
+        "초안 저장에 실패해도 기기에 남은 녹음 파일을 보관해요."
+      ],
+      "en": [
+        "Calendar imports now check available space across categories in one go.",
+        "Fixed a bug that could show the wrong completion status after a failed save.",
+        "Recordings stay on your device if a draft fails to save."
+      ]
+    }
+  }
+}
