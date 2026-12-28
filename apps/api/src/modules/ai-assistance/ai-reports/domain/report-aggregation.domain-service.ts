@@ -1,64 +1,32 @@
-import { completionRate, DAYS_OF_WEEK, type DayOfWeek, isAllCompleted } from "@aido/api/vocabulary";
-import { groupBy, keyBy, mapValues, orderBy, range, sumBy } from "es-toolkit";
+import { completionRate, DAYS_OF_WEEK, isAllCompleted } from "@aido/api/vocabulary";
+import { groupBy, keyBy, orderBy, range, sumBy } from "es-toolkit";
 
 import { instantFromDate } from "#api/shared/domain/time/instant";
-import { plainDateFromDate } from "#api/shared/domain/time/plain-date";
 import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
-import { dayOfWeekOf, localDateTimeAt } from "../../shared/domain/user-calendar.domain-service.js";
+import { dayOfWeekOf } from "../../shared/domain/user-calendar.domain-service.js";
 import type {
-  DailyCompletionItem,
-  DayPatternItem,
-  StoredCategoryBreakdownItem,
-  TimePatternItem,
+  ActivityPeriod,
   AggregationInputs,
   CategoryTodoGroup,
-  ReportCategory,
-  CompletedTodoTime,
-  DailyTodoGroup,
+  DailyCompletionItem,
+  DayPatternItem,
   ReportAggregation,
+  ReportCategory,
+  StoredCategoryBreakdownItem,
+  TimePatternItem,
 } from "./ai-reports.constants.js";
 
-function sumCountsBy<K extends PropertyKey>(
-  groups: readonly DailyTodoGroup[],
-  toKey: (group: DailyTodoGroup) => K,
-): Partial<Record<K, number>> {
-  return mapValues(groupBy(groups, toKey), (rows) => sumBy(rows, (row) => row._count.id));
-}
-
-/** 지운 카테고리의 집계에 쓰는 색. 이름은 리포트 언어에 맞게 호출자가 넘긴다 */
 export const FALLBACK_CATEGORY_COLOR = "#808080";
 
-function toDayOfWeek(group: DailyTodoGroup): DayOfWeek {
-  return dayOfWeekOf(plainDateFromDate(group.startDate));
-}
-
-/** 전체·완료 할 일 수 묶음 */
-interface TodoGroups<TGroup> {
-  readonly total: readonly TGroup[];
-  readonly completed: readonly TGroup[];
-}
-
-/** 집계하는 기간. 끝은 다음 기간 첫날의 시작이다 */
-export interface AggregationRange {
-  readonly startDate: Date;
-  readonly endDate: Date;
-  readonly timezone: string;
-}
-
 export function computeCategoryBreakdown(
-  groups: TodoGroups<CategoryTodoGroup>,
+  groups: readonly CategoryTodoGroup[],
   categories: readonly ReportCategory[],
   fallbackCategoryName: string,
 ): StoredCategoryBreakdownItem[] {
-  const { total: totalGroups, completed: completedGroups } = groups;
-  const completedByCategoryId = keyBy(completedGroups, (g) => g.categoryId);
-  const categoryById = keyBy(categories, (c) => c.id);
-
-  const breakdown = totalGroups.map((g) => {
-    const category = categoryById[g.categoryId];
-    const total = g._count.id;
-    const completed = completedByCategoryId[g.categoryId]?._count.id ?? 0;
+  const categoryById = keyBy(categories, (category) => category.id);
+  const breakdown = groups.map(({ categoryId, total, completed }) => {
+    const category = categoryById[categoryId];
     return {
       name: category?.name ?? fallbackCategoryName,
       color: category?.color ?? FALLBACK_CATEGORY_COLOR,
@@ -72,188 +40,94 @@ export function computeCategoryBreakdown(
   return orderBy(breakdown, ["total"], ["desc"]);
 }
 
-export function computeDayPatterns(
-  totalGroups: DailyTodoGroup[],
-  completedGroups: DailyTodoGroup[],
-): DayPatternItem[] {
-  const totalByDay = sumCountsBy(totalGroups, toDayOfWeek);
-  const completedByDay = sumCountsBy(completedGroups, toDayOfWeek);
-
+export function computeDayPatterns(dailyCounts: readonly DailyCompletionItem[]): DayPatternItem[] {
+  const byWeekday = groupBy(dailyCounts, ({ date }) => dayOfWeekOf(date));
   return DAYS_OF_WEEK.map((day) => {
-    const total = totalByDay[day] ?? 0;
-    const completed = completedByDay[day] ?? 0;
-    return {
-      day,
-      total,
-      completed,
-      rate: completionRate(completed, total),
-    };
+    const days = byWeekday[day] ?? [];
+    const total = sumBy(days, (item) => item.total);
+    const completed = sumBy(days, (item) => item.completed);
+    return { day, total, completed, rate: completionRate(completed, total) };
   });
 }
 
-// 많이 끝낸 시간부터, 같은 수면 이른 시간부터다. 저장된 옛 리포트도 읽을 때 같은 순서로 맞춘다
+// 동률이면 이른 시간을 먼저 고른다. 저장된 옛 리포트도 같은 순서로 읽는다.
 export function orderTimePatterns(patterns: readonly TimePatternItem[]): TimePatternItem[] {
   return orderBy(patterns, ["count", "hour"], ["desc", "asc"]);
 }
 
-// 주로 끝낸 시간. 끝낸 할 일이 없으면 null이다
 export function findPeakHour(patterns: readonly TimePatternItem[]): number | null {
   const [peak] = orderTimePatterns(patterns.filter(({ count }) => count > 0));
   return peak?.hour ?? null;
 }
 
-// 기간에서 할 일을 모두 끝낸 날 수. 날짜별 값이 없는 1.16.0 전 리포트는 null이다
+// 날짜별 기록이 없는 1.16.0 전 리포트에서는 완벽한 날 수를 알 수 없다.
 export function countPerfectDays(
   dailyCompletions: readonly DailyCompletionItem[] | null,
 ): number | null {
-  if (dailyCompletions == null) {
-    return null;
-  }
-  return dailyCompletions.filter(({ completed, total }) => isAllCompleted(completed, total)).length;
+  return (
+    dailyCompletions?.filter(({ completed, total }) => isAllCompleted(completed, total)).length ??
+    null
+  );
 }
 
-/** 끝낸 할 일이 있는 시간대만 센다 */
-export function computeTimePatterns(
-  completedTodos: CompletedTodoTime[],
-  timezone: string,
-): TimePatternItem[] {
-  const hourCounts = new Map<number, number>();
-
-  for (const todo of completedTodos) {
-    if (todo.completedAt != null) {
-      const { hour } = localDateTimeAt(todo.completedAt, timezone);
-      hourCounts.set(hour, (hourCounts.get(hour) ?? 0) + 1);
-    }
-  }
-
-  return orderTimePatterns([...hourCounts].map(([hour, count]) => ({ hour, count })));
-}
-
-export function computeDailyCompletions(params: {
-  readonly totalGroups: readonly DailyTodoGroup[];
-  readonly completedGroups: readonly DailyTodoGroup[];
-  readonly period: { readonly firstDay: Temporal.PlainDate; readonly lastDay: Temporal.PlainDate };
-}): DailyCompletionItem[] {
-  const { totalGroups, completedGroups, period } = params;
-  const toDateKey = (group: DailyTodoGroup) => plainDateFromDate(group.startDate).toString();
-  const totalByDate = keyBy(totalGroups, toDateKey);
-  const completedByDate = keyBy(completedGroups, toDateKey);
+export function computeDailyCompletions(
+  dailyCounts: readonly DailyCompletionItem[],
+  period: { readonly firstDay: Temporal.PlainDate; readonly lastDay: Temporal.PlainDate },
+): DailyCompletionItem[] {
+  const byDate = keyBy(dailyCounts, ({ date }) => date.toString());
   const dayCount = period.firstDay.until(period.lastDay, { largestUnit: "days" }).days + 1;
-
   return range(dayCount).map((offset) => {
     const date = period.firstDay.add({ days: offset });
-    return {
-      date,
-      total: totalByDate[date.toString()]?._count.id ?? 0,
-      completed: completedByDate[date.toString()]?._count.id ?? 0,
-    };
+    return byDate[date.toString()] ?? { date, total: 0, completed: 0 };
   });
 }
 
-/**
- * 연속 달성일 계산 (endDate부터 역순으로)
- *
- * 할 일이 0개인 날은 건너뜁니다 (streak을 끊지 않음).
- * 예: 주말에 할 일을 안 만들었다면 금-월 연속 달성이 가능합니다.
- * 할 일이 있었지만 하나라도 미완료라면 streak이 끊깁니다.
- */
-export function computeStreakDays(
-  groups: TodoGroups<DailyTodoGroup>,
-  range: AggregationRange,
-): number {
-  const { total: totalGroups, completed: completedGroups } = groups;
-  const { startDate, endDate, timezone } = range;
-  const dateKeyOf = (group: DailyTodoGroup) => plainDateFromDate(group.startDate).toString();
-  const totalByDate = sumCountsBy(totalGroups, dateKeyOf);
-  const completedByDate = sumCountsBy(completedGroups, dateKeyOf);
-
-  // endDate 전날부터 역순으로 연속 달성일 계산
-  // DATE 그룹은 UTC 달력 label이고, 조회 경계만 사용자의 실제 instant다.
-  const rangeStart = localDateIn(instantFromDate(startDate), timezone);
-
+// 빈 날은 연속 달성을 끊지 않는다. 날짜를 채운 리포트에서 마지막 미완료 날까지만 센다.
+export function computeStreakDays(days: readonly DailyCompletionItem[]): number {
   let streak = 0;
-  let cursor = localDateIn(instantFromDate(endDate), timezone).subtract({ days: 1 });
-  while (Temporal.PlainDate.compare(cursor, rangeStart) >= 0) {
-    const dateKey = cursor.toString();
-    const total = totalByDate[dateKey] ?? 0;
-    const completed = completedByDate[dateKey] ?? 0;
-
-    if (total === 0) {
-      cursor = cursor.subtract({ days: 1 });
+  for (let index = days.length - 1; index >= 0; index--) {
+    const day = days[index];
+    if (day == null || day.total === 0) {
       continue;
     }
-
-    if (isAllCompleted(completed, total)) {
-      streak++;
-      cursor = cursor.subtract({ days: 1 });
-    } else {
+    if (!isAllCompleted(day.completed, day.total)) {
       break;
     }
+    streak++;
   }
-
   return streak;
 }
 
 export function assembleAggregatedData(
   inputs: AggregationInputs,
-  range: AggregationRange,
+  period: Pick<ActivityPeriod, "startDate" | "endDate" | "timezone">,
   fallbackCategoryName: string,
 ): ReportAggregation {
-  const { startDate, endDate, timezone } = range;
   const {
-    dailyTotalGroups,
-    dailyCompletedGroups,
-    prevTotalCount,
-    prevCompletedCount,
-    catTotalGroups,
-    catCompletedGroups,
+    dailyCounts,
+    previousTotal,
+    previousCompleted,
+    categoryCounts,
     categories,
-    completedTodos,
+    completionHours,
   } = inputs;
-
-  const totalTodos = sumBy(dailyTotalGroups, (g) => g._count.id);
-  const completedTodosCount = sumBy(dailyCompletedGroups, (g) => g._count.id);
-  const overallCompletionRate = completionRate(completedTodosCount, totalTodos);
-
-  const prevCompletionRate =
-    prevTotalCount > 0 ? completionRate(prevCompletedCount, prevTotalCount) : null;
-
-  const categoryBreakdown = computeCategoryBreakdown(
-    { total: catTotalGroups, completed: catCompletedGroups },
-    categories,
-    fallbackCategoryName,
-  );
-
-  const dayPatterns = computeDayPatterns(dailyTotalGroups, dailyCompletedGroups);
-
-  const timePatterns = computeTimePatterns(completedTodos, timezone);
-
-  const streakDays = computeStreakDays(
-    { total: dailyTotalGroups, completed: dailyCompletedGroups },
-    range,
-  );
-
-  const dailyCompletions = computeDailyCompletions({
-    totalGroups: dailyTotalGroups,
-    completedGroups: dailyCompletedGroups,
-    period: {
-      firstDay: localDateIn(instantFromDate(startDate), timezone),
-      lastDay: localDateIn(instantFromDate(endDate), timezone).subtract({ days: 1 }),
-    },
+  const totalTodos = sumBy(dailyCounts, (day) => day.total);
+  const completedTodos = sumBy(dailyCounts, (day) => day.completed);
+  const dailyCompletions = computeDailyCompletions(dailyCounts, {
+    firstDay: localDateIn(instantFromDate(period.startDate), period.timezone),
+    lastDay: localDateIn(instantFromDate(period.endDate), period.timezone).subtract({ days: 1 }),
   });
-
-  const hasActivity = totalTodos > 0;
 
   return {
     totalTodos,
-    completedTodos: completedTodosCount,
-    completionRate: overallCompletionRate,
-    prevCompletionRate,
-    streakDays,
-    categoryBreakdown,
-    dayPatterns,
-    timePatterns,
+    completedTodos,
+    completionRate: completionRate(completedTodos, totalTodos),
+    prevCompletionRate: previousTotal > 0 ? completionRate(previousCompleted, previousTotal) : null,
+    streakDays: computeStreakDays(dailyCompletions),
+    categoryBreakdown: computeCategoryBreakdown(categoryCounts, categories, fallbackCategoryName),
+    dayPatterns: computeDayPatterns(dailyCounts),
+    timePatterns: orderTimePatterns(completionHours),
     dailyCompletions,
-    hasActivity,
+    hasActivity: totalTodos > 0,
   };
 }

@@ -11,9 +11,14 @@ import type {
   AggregateParams,
 } from "#api/modules/ai-assistance/ai-reports/domain/ai-reports.constants";
 import { assembleAggregatedData } from "#api/modules/ai-assistance/ai-reports/domain/report-aggregation.domain-service";
+import { resolveLastReportWindow } from "#api/modules/ai-assistance/ai-reports/domain/report-period.domain-service";
 import { DrizzleTodoStatsReader } from "#api/modules/ai-assistance/ai-reports/infrastructure/persistence/drizzle-todo-stats.reader";
+import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
+import { CacheStorePort } from "#api/platform/cache/cache-store.port";
+import { DatabaseCacheKey } from "#api/platform/cache/keyspace/database.keyspace";
 import { ClsUnitOfWork } from "#api/platform/database/cls-unit-of-work";
 import { DRIZZLE, type DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
+import { PostgresTimezoneReader } from "#api/platform/database/postgres-timezone.reader";
 import { todo, todoCategory, user } from "#api/platform/database/schema/index";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
 import { instantFromDate } from "#api/shared/domain/time/instant";
@@ -76,6 +81,11 @@ describe("ReportAggregator 통합 테스트 (실제 DB)", () => {
         }),
       ],
       providers: [
+        PostgresTimezoneReader,
+        {
+          provide: CacheStorePort,
+          useValue: new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 10 }),
+        },
         { provide: TodoStatsReaderPort, useClass: DrizzleTodoStatsReader },
         ClsUnitOfWork,
       ],
@@ -302,6 +312,95 @@ describe("ReportAggregator 통합 테스트 (실제 DB)", () => {
       const hourTen = result.timePatterns.find((p) => p.hour === 10);
       expect(hourTen).toBeDefined();
       expect(hourTen?.count).toBe(2);
+    });
+
+    it.each([
+      {
+        timezone: "America/Los_Angeles",
+        nextMonday: "2026-03-09",
+        before: "2026-03-08T09:59:59.999Z",
+        after: "2026-03-08T10:00:00.001Z",
+        timePatterns: [
+          { hour: 3, count: 2 },
+          { hour: 1, count: 1 },
+        ],
+      },
+      {
+        timezone: "US/Pacific",
+        nextMonday: "2026-11-02",
+        before: "2026-11-01T08:59:59.999Z",
+        after: "2026-11-01T09:00:00.001Z",
+        timePatterns: [{ hour: 1, count: 3 }],
+      },
+      {
+        timezone: "CET",
+        nextMonday: "2026-07-13",
+        before: "2026-07-12T08:59:59.999Z",
+        after: "2026-07-12T09:00:00.001Z",
+        timePatterns: [
+          { hour: 11, count: 2 },
+          { hour: 10, count: 1 },
+        ],
+      },
+    ])(
+      "[$timezone] 서머타임을 반영하고 같은 순간에 끝낸 할 일도 각각 센다",
+      async ({ timezone, nextMonday, before, after, timePatterns }) => {
+        // Given
+        const window = resolveLastReportWindow({
+          type: "WEEKLY",
+          localToday: Temporal.PlainDate.from(nextMonday),
+          timezone,
+        });
+        const params = createParams({ ...window, timezone });
+        const first = {
+          startDate: new Date(`${window.periodStart}T00:00:00.000Z`),
+          completedAt: new Date(before),
+        };
+        const last = {
+          startDate: new Date(`${window.periodEnd}T00:00:00.000Z`),
+          completedAt: new Date(after),
+        };
+        await createTodo({ ...first, completed: true });
+        await createTodo({ ...last, completed: true });
+        await createTodo({ ...last, completed: true });
+        await createTodo({ startDate: last.startDate, completed: true });
+        await createTodo({ ...first, completed: false });
+
+        // When
+        const result = await aggregate(params);
+
+        // Then
+        expect(result.dailyCompletions[0]).toMatchObject({ total: 2, completed: 1 });
+        expect(result.dailyCompletions.at(-1)).toMatchObject({ total: 3, completed: 3 });
+        expect(result).toMatchObject({ totalTodos: 5, completedTodos: 4, timePatterns });
+      },
+    );
+
+    it("DB에서 아직 지원하지 않는 시간대도 완료 순간의 현지 시각으로 집계한다", async () => {
+      // Given
+      const cache = module.get(CacheStorePort);
+      const key = DatabaseCacheKey.timezoneNames();
+      await cache.set(key, ["UTC"], 60_000);
+      const params = createParams({ timezone: "Asia/Kathmandu" });
+      const completed = {
+        startDate: params.startDate,
+        completed: true,
+        completedAt: new Date("2026-02-23T17:15:00.000Z"),
+      };
+      try {
+        await createTodo(completed);
+        await createTodo(completed);
+        await createTodo({ startDate: params.startDate, completed: true });
+
+        // When
+        const result = await aggregate(params);
+
+        // Then
+        expect(result.timePatterns).toEqual([{ hour: 23, count: 2 }]);
+        expect(result.completedTodos).toBe(3);
+      } finally {
+        await cache.del(key);
+      }
     });
 
     it("이전 기간 달성률을 정확하게 계산해야 한다", async () => {

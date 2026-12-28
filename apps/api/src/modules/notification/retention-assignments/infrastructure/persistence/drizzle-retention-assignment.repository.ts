@@ -8,16 +8,18 @@ import { userDeliveryPreference } from "#api/modules/identity/user-preferences/i
 import { requireRecord } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import {
+  PostgresTimezoneReader,
+  resolvePostgresTimezone,
+} from "#api/platform/database/postgres-timezone.reader";
+import {
   retentionExperimentAssignment,
   retentionExperimentResult,
   retentionExperimentStage,
 } from "#api/platform/database/schema/index";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
-import { parseTimezoneName } from "#api/shared/domain/time/timezone-name";
 
 import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
 import type { RetentionAssignmentRepositoryPort } from "../../application/ports/retention-assignment.repository.port.js";
-import { RetentionTimezoneReaderPort } from "../../application/ports/retention-timezone.reader.port.js";
 import type {
   RetentionStageCandidateReadModel,
   RetentionStageCursorReadModel,
@@ -39,11 +41,11 @@ import {
 @Injectable()
 export class DrizzleRetentionAssignmentRepository implements RetentionAssignmentRepositoryPort {
   readonly #transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
-  readonly #timezones: RetentionTimezoneReaderPort;
+  readonly #timezones: PostgresTimezoneReader;
 
   constructor(
     transactionHost: TransactionHost<DrizzleTransactionalAdapter>,
-    timezones: RetentionTimezoneReaderPort,
+    timezones: PostgresTimezoneReader,
   ) {
     this.#transactionHost = transactionHost;
     this.#timezones = timezones;
@@ -220,9 +222,8 @@ export class DrizzleRetentionAssignmentRepository implements RetentionAssignment
     return true;
   }
 
-  // DB와 앱의 tzdata 버전이 다를 수 있어 양쪽에 있는 이름만 AT TIME ZONE에 넘긴다.
-  async #scheduledStageTimezones(): Promise<string[]> {
-    const postgresNames = new Set(await this.#timezones.listAvailableTimezones());
+  async #scheduledStageTimezones() {
+    const postgresNames = await this.#timezones.listAvailableTimezones();
     const preference = userDeliveryPreference();
     const rows = await this.#db
       .selectDistinct({ timezone: preference.timezone })
@@ -239,9 +240,10 @@ export class DrizzleRetentionAssignmentRepository implements RetentionAssignment
           isNotNull(retentionExperimentAssignment.startedAt),
         ),
       );
-    return rows.flatMap(({ timezone }) =>
-      postgresNames.has(timezone) && parseTimezoneName(timezone) != null ? [timezone] : [],
-    );
+    return rows.flatMap(({ timezone }) => {
+      const databaseName = resolvePostgresTimezone(timezone, postgresNames);
+      return databaseName == null ? [] : [{ storedName: timezone, databaseName }];
+    });
   }
 }
 

@@ -26,7 +26,7 @@ function setup(
   if (options.hasLastWeekTodo) {
     todoStatsReader.inputs = {
       ...todoStatsReader.inputs,
-      dailyTotalGroups: [{ startDate: new Date("2026-03-02T00:00:00Z"), _count: { id: 1 } }],
+      dailyCounts: [{ date: Temporal.PlainDate.from("2026-03-02"), total: 1, completed: 0 }],
     };
   }
   const localePreferenceReader = new StubUserLocalePreferenceReader();

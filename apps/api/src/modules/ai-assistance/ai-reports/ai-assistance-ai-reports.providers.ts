@@ -2,6 +2,7 @@ import type { Provider } from "@nestjs/common";
 
 import { EntitlementReaderPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import { UserMutationLockPort } from "#api/modules/identity/users/identity-users.public";
+import { PostgresTimezoneReader } from "#api/platform/database/postgres-timezone.reader";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -27,6 +28,7 @@ import { DrizzleTodoStatsReader } from "./infrastructure/persistence/drizzle-tod
 
 export const AI_ASSISTANCE_AI_REPORTS_PROVIDERS = [
   { provide: AiReportRepositoryPort, useClass: DrizzleAiReportRepository },
+  PostgresTimezoneReader,
   { provide: TodoStatsReaderPort, useClass: DrizzleTodoStatsReader },
   provideUseCase(DraftReportUseCase, {
     aiReportRepository: AiReportRepositoryPort,

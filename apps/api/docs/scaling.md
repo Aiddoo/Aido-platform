@@ -107,4 +107,6 @@
 - `setInterval`·`setTimeout`·`EventEmitter.on`·`monitorEventLoopDelay`는 `OnModuleInit`에서 만들고 `OnModuleDestroy`·`beforeApplicationShutdown`에서 해제한다.
 - CLS 값·요청 객체를 클로저·모듈 상수에 붙잡아 두지 않는다. after-commit 작업은 UoW가 끝나면 비운다.
 - 대상자는 `readRecipientPages`로 사용자 ID 순서대로 읽는다. 리마인더는 500명, AI 리포트와 제안은 50명씩 처리한다. 앞 묶음의 발송이나 작업 등록이 끝난 뒤 다음 묶음을 읽는다.
+- 리포트 통계는 연결 하나에서 날짜·완료 시각, 직전 기간, 카테고리별 수, 카테고리 정보를 차례로 읽는다. 독립 조회는 읽기 전용 `REPEATABLE READ`로 시점을 맞추고 이미 열린 트랜잭션이 있으면 참여한다. AI 호출은 이 조회가 끝난 뒤에 한다.
+- 리포트와 알림 대상 조회는 PostgreSQL의 시간대 이름 목록을 하루 동안 공유한다. DB에는 UTC나 지역 이름만 넘긴다. 고정 약어와 겹칠 수 있는 `CET` 등은 서버의 ICU로 지역 이름을 찾고 사용자 설정에는 저장한 이름을 유지한다. 지역 이름을 DB에서 쓸 수 없으면 리포트는 UTC 밀리초별로 받은 뒤 서버에서 환산한다. 이 경우 완료 시각이 다양할수록 전송량이 커진다. 리텐션 후보는 기존대로 UTC를 쓴다.
 - 검증: `performance` 프로젝트의 소크 테스트(수동, 주요 경로 반복 호출·큐 처리 뒤 `global.gc()` 힙 증가), `app.close()` 뒤 남은 handle 0, 운영은 힙·RSS 추세 경보([관측](observability.md#지연포화도-신호)).
