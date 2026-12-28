@@ -1,6 +1,8 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, asc, eq, gt, gte, inArray, isNotNull, lte, ne } from "drizzle-orm";
+import { and, asc, eq, getColumns, gt, gte, inArray, isNotNull, lte, ne } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { chunk, omit } from "es-toolkit";
 
 import { requireRecord } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
@@ -16,6 +18,15 @@ import type {
 import { TodoSeriesId } from "../../domain/todo-series-id.vo.js";
 import type { TodoSeries } from "../../domain/todo-series.aggregate.js";
 import { toTodoSeries, toTodoSeriesRow } from "./todo-series-row.mapper.js";
+
+const segmentUpdates = omit(getColumns(alias(todoSeries, "excluded")), [
+  "id",
+  "originSeriesId",
+  "userId",
+  "createdAt",
+]);
+// 종료한 구간은 사용자별 활성 규칙 한도에 포함되지 않는다. 긴 이력도 바인드 한도 안에 둔다.
+const SEGMENTS_PER_WRITE = 500;
 
 @Injectable()
 export class DrizzleTodoSeriesRepository implements TodoSeriesRepositoryPort {
@@ -60,6 +71,25 @@ export class DrizzleTodoSeriesRepository implements TodoSeriesRepositoryPort {
       .where(eq(todoSeries.id, id))
       .returning({ id: todoSeries.id });
     requireRecord(updated[0]);
+  }
+
+  async saveLockedSegments(segments: readonly TodoSeries[]): Promise<void> {
+    const [first] = segments;
+    if (first == null) {
+      return;
+    }
+    if (segments.length === 1) {
+      return this.save(first);
+    }
+
+    // 행 잠금이 삭제를 막는다. 새로 분할한 구간은 이 경로로 보내지 않고 insert로 만든다.
+    const updatedAt = this.#clock.now();
+    for (const batch of chunk(segments, SEGMENTS_PER_WRITE)) {
+      await this.#db
+        .insert(todoSeries)
+        .values(batch.map((segment) => ({ ...toTodoSeriesRow(segment), updatedAt })))
+        .onConflictDoUpdate({ target: todoSeries.id, set: segmentUpdates });
+    }
   }
 
   async lockFamilyIds(

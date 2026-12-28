@@ -37,7 +37,11 @@ interface DeleteTodoOccurrencesDependencies {
   readonly occurrenceWriter: Pick<TodoOccurrenceWriterPort, "deleteOccurrences">;
   readonly seriesRepository: Pick<
     TodoSeriesRepositoryPort,
-    "lockForUpdate" | "save" | "lockFamilyIds" | "lockFollowingSegments" | "deleteMany"
+    | "lockForUpdate"
+    | "saveLockedSegments"
+    | "lockFamilyIds"
+    | "lockFollowingSegments"
+    | "deleteMany"
   >;
   readonly todoReminder: Pick<TodoReminderSchedulerPort, "cancelReminders">;
   readonly applyTodoEvents: Pick<ApplyTodoEventsUseCase, "execute">;
@@ -146,11 +150,9 @@ export class DeleteTodoOccurrencesUseCase {
       includeCompleted: false,
     });
     const segments = series == null ? [] : [series, ...following];
-    for (const segment of segments) {
-      if (segment.stopAfter(pivot.subtract({ days: 1 }))) {
-        await seriesRepository.save(segment);
-      }
-    }
+    const lastDate = pivot.subtract({ days: 1 });
+    const stopped = segments.filter((segment) => segment.stopAfter(lastDate));
+    await seriesRepository.saveLockedSegments(stopped);
     return { deletedTodoIds, events: segments.flatMap((segment) => segment.pullDomainEvents()) };
   }
 }
