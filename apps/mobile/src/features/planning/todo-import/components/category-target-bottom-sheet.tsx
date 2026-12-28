@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
-import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
+import {
+  selectCategoryCreationAccess,
+  useGetEntitlementsQueryOptions,
+} from '@src/features/billing/subscription/queries/entitlement.queries';
 import { CategoryColorInput } from '@src/features/planning/category/components/category-color-input';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import {
@@ -33,7 +35,7 @@ import {
   Text,
   VStack,
 } from '@src/shared/ui';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useSuspenseQueries } from '@tanstack/react-query';
 import { noop, pick } from 'es-toolkit';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -88,7 +90,19 @@ export function CategoryTargetBottomSheet({
   onLockedPress,
 }: CategoryTargetBottomSheetProps) {
   const { t } = useTranslation(['todoImport', 'common']);
-  const categories = useSuspenseSelectableCategories();
+  const [
+    {
+      data: { categories },
+    },
+    { data: access },
+  ] = useSuspenseQueries({
+    queries: [
+      useGetTodoCategoriesQueryOptions({
+        filters: (category) => !TodoCategoryPolicy.isOptimisticCategory(category),
+      }),
+      { ...useGetEntitlementsQueryOptions(), select: selectCategoryCreationAccess },
+    ],
+  });
   const newCategoryDefaults = useNewCategoryDefaults();
   const [view, setView] = useState<SheetView>('pick');
 
@@ -137,8 +151,14 @@ export function CategoryTargetBottomSheet({
         .with('pick', () => (
           <VStack gap={20}>
             <CategoryTargetBottomSheet.Title subject={subject} />
-            <CategoryTargetBottomSheet.Choices value={value} onChange={onChange} />
+            <CategoryTargetBottomSheet.Choices
+              categories={categories}
+              value={value}
+              onChange={onChange}
+            />
             <CategoryTargetBottomSheet.NewCategoryOption
+              categories={categories}
+              access={access}
               newCategory={newCategory}
               otherTargets={otherTargets}
               onChange={onChange}
@@ -219,14 +239,14 @@ function CategoryTargetBottomSheetTitle({ subject }: { subject: CategoryTargetSu
 CategoryTargetBottomSheet.Title = CategoryTargetBottomSheetTitle;
 
 interface ChoicesProps {
+  categories: readonly TodoCategory[];
   value: TodoImportTarget;
   onChange: (target: TodoImportTarget) => void;
 }
 
 /** 남은 자리는 고른 뒤 넣을 곳 카드가 서버 값으로 알려 줄마다 묻지 않는다 */
-function CategoryTargetBottomSheetChoices({ value, onChange }: ChoicesProps) {
+function CategoryTargetBottomSheetChoices({ categories, value, onChange }: ChoicesProps) {
   const { t } = useTranslation('todoImport');
-  const categories = useSuspenseSelectableCategories();
   const [query, setQuery] = useState('');
 
   const visibleCategories = categories.filter((category) => filterByName(category, query));
@@ -282,6 +302,8 @@ function CategoryTargetBottomSheetChoices({ value, onChange }: ChoicesProps) {
 CategoryTargetBottomSheet.Choices = CategoryTargetBottomSheetChoices;
 
 interface NewCategoryOptionProps {
+  categories: readonly TodoCategory[];
+  access: ReturnType<typeof selectCategoryCreationAccess>;
   /** 만들기로 하면 채워 줄 이름과 색 */
   newCategory: NewCategoryTarget;
   otherTargets: readonly TodoImportTarget[];
@@ -293,6 +315,8 @@ interface NewCategoryOptionProps {
 
 /** 누르면 늘 무언가 보인다: 이름·색 입력, 같은 이름의 카테고리 고르기, 또는 왜 더 만들 수 없는지 알리는 안내 */
 function CategoryTargetBottomSheetNewCategoryOption({
+  categories,
+  access,
   newCategory,
   otherTargets,
   onChange,
@@ -302,19 +326,14 @@ function CategoryTargetBottomSheetNewCategoryOption({
   const { t } = useTranslation('todoImport');
   const fontScaledSize = useFontScaledSize();
   const iconSize = fontScaledSize(ICON_SIZE);
-  const categories = useSuspenseSelectableCategories();
-  const { data: snapshot } = useSuspenseQuery(useGetEntitlementsQueryOptions());
+  const { remainingCategoryCount, freeCategoryLimit } = access;
 
   const sameNameCategoryId =
     TodoImportTargetPolicy.findSameNameCategory(newCategory, categories)?.id ?? null;
   const availability = TodoImportTargetPolicy.getNewCategoryAvailability(newCategory, {
     otherTargets,
-    remainingCategoryCount: EntitlementPolicy.findRemainingCount(snapshot, 'TODO_CATEGORY'),
+    remainingCategoryCount,
   });
-  // 초대로 늘어난 한도도 서버가 준 값이다. 프리미엄이면 null이다
-  const freeCategoryLimit = EntitlementPolicy.hasFullAccess(snapshot)
-    ? null
-    : EntitlementPolicy.findLimit(snapshot, 'TODO_CATEGORY');
 
   const creatable = { isLocked: false, onPress: onCreate };
   const locked = { isLocked: true, onPress: onLockedPress };
@@ -408,12 +427,3 @@ function CategoryTargetBottomSheetError({ isOpen, onOpenChange, reset }: ErrorPr
   );
 }
 CategoryTargetBottomSheet.Error = CategoryTargetBottomSheetError;
-
-/** 고를 수 있는 내 카테고리. 만드는 중인 카테고리는 아직 id가 없어 뺀다 */
-function useSuspenseSelectableCategories(): TodoCategory[] {
-  const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
-
-  return categoriesResult.categories.filter(
-    (category) => !TodoCategoryPolicy.isOptimisticCategory(category),
-  );
-}

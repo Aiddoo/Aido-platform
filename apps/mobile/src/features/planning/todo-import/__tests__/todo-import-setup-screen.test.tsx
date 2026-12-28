@@ -18,6 +18,7 @@ import {
   createPendingResponse,
   createTestDi,
   createTodoImportSourceStub,
+  deliverQueryNotifications,
   getTrackedEvents,
   respondByPath,
   type TestDi,
@@ -136,7 +137,7 @@ async function renderSetup({
   await seedQueryCache?.(di.queryClient);
   await renderScreen(<TodoImportSetupScreen />, { di, withLocalDate: true, withOverlay: true });
 
-  return { httpClient, todoImportSource, analytics };
+  return { httpClient, todoImportSource, analytics, queryClient: di.queryClient };
 }
 
 function findStartRequests(httpClient: ReturnType<typeof createHttpClientStub>) {
@@ -1065,6 +1066,26 @@ describe('TodoImportSetupScreen', () => {
   });
 
   describe('기간을 바꿔 다시 읽기', () => {
+    it('종료일을 고르는 중 구독이 반영되면 무료 마감일 다음 날도 선택할 수 있다', async () => {
+      // Given
+      const { queryClient } = await renderSetup({
+        seedQueryCache: seedEntitlements({ tier: 'FREE', usedCategoryCount: 0 }),
+      });
+      await fireEvent.press(await screen.findByRole('button', { name: /^종료일, / }));
+      const nextDay = { name: /2026년 12월 24일/ };
+      expect(await screen.findByRole('button', nextDay)).toBeDisabled();
+
+      // When
+      await act(async () => {
+        seedEntitlements({ tier: 'PREMIUM', usedCategoryCount: 0 })(queryClient);
+        await deliverQueryNotifications();
+      });
+
+      // Then
+      expect(screen.getByRole('button', nextDay)).toBeEnabled();
+      expect(screen.queryByText(/^무료는 30일/)).toBeNull();
+    });
+
     it('바꾼 기간의 일정을 읽는 동안 다음 버튼이 꺼졌다가 다 읽으면 켜진다', async () => {
       // Given
       const { todoImportSource } = await renderSetup();

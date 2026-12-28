@@ -28,6 +28,22 @@ export function selectAccessTier(snapshot: EntitlementSnapshot) {
   return snapshot.tier;
 }
 
+export function selectCalendarImportAccess(snapshot: EntitlementSnapshot) {
+  return {
+    horizonDays: EntitlementPolicy.findLimit(snapshot, 'CALENDAR_IMPORT'),
+    canUpgrade: EntitlementPolicy.shouldOfferPremium(snapshot),
+  };
+}
+
+export function selectCategoryCreationAccess(snapshot: EntitlementSnapshot) {
+  return {
+    remainingCategoryCount: EntitlementPolicy.findRemainingCount(snapshot, 'TODO_CATEGORY'),
+    freeCategoryLimit: EntitlementPolicy.hasFullAccess(snapshot)
+      ? null
+      : EntitlementPolicy.findLimit(snapshot, 'TODO_CATEGORY'),
+  };
+}
+
 export function selectVoiceRecordingAccess(snapshot: EntitlementSnapshot) {
   return {
     maxSeconds: EntitlementPolicy.findMaxSeconds(snapshot, 'VOICE_NOTE'),
