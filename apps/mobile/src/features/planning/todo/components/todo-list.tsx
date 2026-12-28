@@ -16,6 +16,7 @@ import { TodoListPolicy } from '../domains/todo-list.model';
 import { useDayCompletion } from '../hooks/use-day-completion';
 import { useFeedDateKey } from '../hooks/use-feed-params';
 import { PushOffProvider } from '../hooks/use-is-push-off';
+import { TodoListTimeFormatProvider } from '../hooks/use-todo-list-time-format';
 import { useGetTodosByDateQueryOptions } from '../queries/todo.queries';
 import { getInitialRowCounts, getLoadingRowCount } from '../utils/todo-group.view-model';
 import { TodoGroup } from './todo-group';
@@ -45,26 +46,29 @@ export function TodoList({ isPushOff = false, onRowHeldChange = noop }: TodoList
   const initialRowCounts = getInitialRowCounts(categoryGroups.map((group) => group.todos.length));
   const canReorderTodos = categoryGroups.some((group) => canReorderItems(group.todos.length));
 
+  const hasRows = categoryGroups.some((group) => group.todos.length > 0);
   return (
     <PushOffProvider isPushOff={isPushOff}>
-      <VStack gap={GROUP_GAP}>
-        {categoryGroups.map((group, index) => (
-          <TodoGroup
-            key={group.category.id}
-            group={group}
-            date={date}
-            initialRowCount={initialRowCounts[index] ?? 0}
-            onRowHeldChange={onRowHeldChange}
-          />
-        ))}
-        {/* 목록 위에 나타나면 행이 통째로 밀려 누르려던 곳이 움직인다. 나타나고 닫혀도 행은 그 자리다 */}
-        {canReorderTodos && (
-          <Box className="px-4">
-            <ReorderCoachmark kind="todo" />
-          </Box>
-        )}
-        <TodoList.RefetchError />
-      </VStack>
+      <TodoListTimeFormatProvider hasRows={hasRows}>
+        <VStack gap={GROUP_GAP}>
+          {categoryGroups.map((group, index) => (
+            <TodoGroup
+              key={group.category.id}
+              group={group}
+              date={date}
+              initialRowCount={initialRowCounts[index] ?? 0}
+              onRowHeldChange={onRowHeldChange}
+            />
+          ))}
+          {/* 목록 위에 나타나면 행이 통째로 밀려 누르려던 곳이 움직인다. 나타나고 닫혀도 행은 그 자리다 */}
+          {canReorderTodos && (
+            <Box className="px-4">
+              <ReorderCoachmark kind="todo" />
+            </Box>
+          )}
+          <TodoList.RefetchError />
+        </VStack>
+      </TodoListTimeFormatProvider>
     </PushOffProvider>
   );
 }
