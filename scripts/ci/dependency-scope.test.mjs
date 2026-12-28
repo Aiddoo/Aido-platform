@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { dependencyScope, touchesDocumentation } from './dependency-scope.mjs';
+import { dependencyScope, touchesDocumentation, touchesGenerator } from './dependency-scope.mjs';
 
 const none = { api: false, mobile: false, shared: false };
 const all = { api: true, mobile: true, shared: true };
@@ -57,4 +57,23 @@ test('documentation in the diff asks for the docs check; an unavailable diff lea
   assert.equal(touchesDocumentation(['apps/api/src/main.ts']), false);
   assert.equal(touchesDocumentation([]), false);
   assert.equal(touchesDocumentation(null), false);
+});
+
+test('생성기 코드나 템플릿이 바뀌었거나 기준을 모르면 새 slice의 DB 계약까지 검사한다', () => {
+  // Given
+  const changes = [
+    ['turbo/generators/templates/api-slice/domain/id.vo.ts.hbs'],
+    ['turbo/generators/config.ts'],
+    ['README.md', 'turbo/generators/smoke.mjs'],
+    ['turbo/generators/README.md'],
+    ['apps/api/src/main.ts'],
+    [],
+    null,
+  ];
+
+  // When
+  const results = changes.map(touchesGenerator);
+
+  // Then
+  assert.deepEqual(results, [true, true, true, false, false, false, true]);
 });

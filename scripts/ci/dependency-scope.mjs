@@ -46,6 +46,13 @@ export function touchesDocumentation(paths) {
   return paths !== null && paths.some(isDocumentation);
 }
 
+export function touchesGenerator(paths) {
+  return (
+    paths === null ||
+    paths.some((path) => path.startsWith('turbo/generators/') && !isDocumentation(path))
+  );
+}
+
 // 비교 기준이 없거나(수동 실행·새 브랜치 push) diff가 실패하면 null을 돌려 전체 범위로 검증한다.
 function changedPaths(base, head) {
   if (base == null || base === '' || /^0+$/.test(base)) {
@@ -63,7 +70,11 @@ function changedPaths(base, head) {
 
 if (import.meta.main) {
   const paths = changedPaths(process.argv[2], process.argv[3]);
-  const scope = { ...dependencyScope(paths), docs: touchesDocumentation(paths) };
+  const scope = {
+    ...dependencyScope(paths),
+    docs: touchesDocumentation(paths),
+    generator: touchesGenerator(paths),
+  };
   process.stdout.write(
     `${Object.entries(scope)
       .map(([key, value]) => `${key}=${value}`)
