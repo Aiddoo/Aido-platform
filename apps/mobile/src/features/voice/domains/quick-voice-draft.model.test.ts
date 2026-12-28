@@ -1,3 +1,4 @@
+import { TODO_LIMITS } from '@aido/api/vocabulary';
 import { createEntitlementSnapshot } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { toInstant } from '@src/shared/date/instant';
 
@@ -14,6 +15,29 @@ const SPOKEN_AT = '2026-11-05T03:00:00.000Z';
 const REQUEST = { idempotencyKey: 'key-1', fingerprint: '내일 장보기' };
 
 describe('QuickVoiceDraftPolicy', () => {
+  describe('isWithinTodoTitleLimit', () => {
+    const longestTitle = '가'.repeat(TODO_LIMITS.TITLE_MAX_LENGTH);
+
+    it.each([
+      { description: '최대 길이까지는 한 번에 적는다', text: longestTitle, expected: true },
+      {
+        description: '입력 양끝의 빈칸은 제목 길이에서 뺀다',
+        text: ' ' + longestTitle + ' ',
+        expected: true,
+      },
+      { description: '한 글자라도 넘으면 나눠야 한다', text: longestTitle + '나', expected: false },
+    ])('$description', ({ text, expected }) => {
+      // Given
+      const draft = createSpokenDraft({ text });
+
+      // When
+      const fits = QuickVoiceDraftPolicy.isWithinTodoTitleLimit(draft);
+
+      // Then
+      expect(fits).toBe(expected);
+    });
+  });
+
   describe('getRecovery', () => {
     it.each([
       { scenario: '말한 지 23시간 59분이면', now: '2026-11-06T02:59:00.000Z', expected: 'offer' },

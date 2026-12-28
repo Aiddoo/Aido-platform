@@ -60,20 +60,25 @@ export function getTimedDates(
 }
 
 export const TodoImportItemPolicy = {
-  isInRange(item: TodoImportItemPreview, { startDate, endDate }: TodoImportRange): boolean {
-    return item.startDate <= endDate && startDate <= (item.endDate ?? item.startDate);
+  overlapsRange(importItem: TodoImportItemPreview, range: TodoImportRange): boolean {
+    const lastDate = importItem.endDate ?? importItem.startDate;
+    return importItem.startDate <= range.endDate && range.startDate <= lastDate;
   },
 
-  // 서버는 기간 전에 시작한 일정을 거절한다. 기간 안까지 이어지는 여러 날 일정은 첫날을 기간 첫날로 당긴다
+  // 여러 날 일정의 시작일만 선택 범위에 맞춘다. 종료일이 범위를 벗어나도 그대로 가져온다.
   withStartInRange<TItem extends TodoImportItemPreview>(
-    item: TItem,
-    { startDate }: TodoImportRange,
+    importItem: TItem,
+    range: TodoImportRange,
   ): TItem {
-    if (startDate <= item.startDate) {
-      return item;
+    if (range.startDate <= importItem.startDate) {
+      return importItem;
     }
-    const lastDate = item.endDate ?? item.startDate;
-    return { ...item, startDate, endDate: findMultiDayEndDate(startDate, lastDate) };
+    const lastDate = importItem.endDate ?? importItem.startDate;
+    return {
+      ...importItem,
+      startDate: range.startDate,
+      endDate: findMultiDayEndDate(range.startDate, lastDate),
+    };
   },
 
   getItemsInRange<TItem extends TodoImportItemPreview>(
@@ -81,7 +86,7 @@ export const TodoImportItemPolicy = {
     range: TodoImportRange,
   ): TItem[] {
     return items
-      .filter((item) => this.isInRange(item, range))
+      .filter((item) => this.overlapsRange(item, range))
       .map((item) => this.withStartInRange(item, range));
   },
 
