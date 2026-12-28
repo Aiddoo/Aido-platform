@@ -30,7 +30,12 @@ onFlowComplete:
 # 개발 서버가 같은 기기에 있어 응답이 빨라 "응답 전"을 따로 잡지 못한다. 실패 시 되돌림은 complete-offline-rolls-back이 본다
 - assertVisible:
     id: ${output.ids.todo.completion(output.todo.id, true)}
-- evalScript: ${output.main.waitForTodo(output.category.id, output.todoTitle, true)}
+- retry:
+    maxRetries: 3
+    commands:
+      - assertTrue:
+          condition: ${output.main.isTodoCompleted(output.todo.id) === true}
+          label: 서버에서 같은 할 일이 완료됐다
 - runFlow: ../../subflows/notification/dismiss-marketing-opt-in.yaml
 
 # When: 다시 누른다
@@ -39,7 +44,12 @@ onFlowComplete:
 # Then: 화면과 서버가 미완료로 돌아온다
 - assertVisible:
     id: ${output.ids.todo.completion(output.todo.id, false)}
-- evalScript: ${output.main.waitForTodo(output.category.id, output.todoTitle, false)}
+- retry:
+    maxRetries: 3
+    commands:
+      - assertTrue:
+          condition: ${output.main.isTodoCompleted(output.todo.id) === false}
+          label: 서버에서 같은 할 일이 미완료로 돌아왔다
 
 # When: 100ms 간격으로 두 번 누른다(응답 전 두 번째 탭은 꺼진 체크박스라 무시되고, 응답 뒤면 다시 바뀐다)
 - tapOn:

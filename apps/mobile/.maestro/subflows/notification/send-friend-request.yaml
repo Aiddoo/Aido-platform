@@ -3,4 +3,10 @@ name: 두 번째 계정이 보낸 친구 요청이 주 계정의 알림함에 �
 ---
 - evalScript: ${output.api.prepareFixture('friend-request')}
 - evalScript: ${output.second.sendFriendRequest(output.main.userTag)}
-- evalScript: ${output.notification = output.main.waitForNotification('FOLLOW_NEW', output.second.userId)}
+- retry:
+    maxRetries: 3
+    commands:
+      - evalScript: ${output.notification = output.main.findUnreadNotification('FOLLOW_NEW', output.second.userId)}
+      - assertTrue:
+          condition: ${output.notification != null}
+          label: 보낸 친구 요청이 읽지 않은 알림에 있다

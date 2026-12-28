@@ -47,15 +47,35 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: ${output.labels.todo.undo}
     timeout: 10000
-- evalScript: ${output.main.waitForTodoDate(output.firstTodo.id, output.api.dateKeyFromToday(0))}
-- evalScript: ${output.main.waitForTodoDate(output.secondTodo.id, output.api.dateKeyFromToday(0))}
+- retry:
+    maxRetries: 3
+    commands:
+      - assertTrue:
+          condition: ${output.main.isTodoScheduledFor(output.firstTodo.id, output.api.dateKeyFromToday(0))}
+          label: 첫 번째 할 일이 오늘로 옮겨졌다
+- retry:
+    maxRetries: 3
+    commands:
+      - assertTrue:
+          condition: ${output.main.isTodoScheduledFor(output.secondTodo.id, output.api.dateKeyFromToday(0))}
+          label: 두 번째 할 일이 오늘로 옮겨졌다
 
 # When: 되돌린다
 - tapOn: ${output.labels.todo.undo}
 
 # Then: 둘 다 서버의 날짜가 어제로 돌아가고 카드가 다시 뜬다
-- evalScript: ${output.main.waitForTodoDate(output.firstTodo.id, output.yesterday)}
-- evalScript: ${output.main.waitForTodoDate(output.secondTodo.id, output.yesterday)}
+- retry:
+    maxRetries: 3
+    commands:
+      - assertTrue:
+          condition: ${output.main.isTodoScheduledFor(output.firstTodo.id, output.yesterday)}
+          label: 첫 번째 할 일이 어제로 돌아갔다
+- retry:
+    maxRetries: 3
+    commands:
+      - assertTrue:
+          condition: ${output.main.isTodoScheduledFor(output.secondTodo.id, output.yesterday)}
+          label: 두 번째 할 일이 어제로 돌아갔다
 - extendedWaitUntil:
     visible:
       id: ${output.ids.todo.carryOverMove}

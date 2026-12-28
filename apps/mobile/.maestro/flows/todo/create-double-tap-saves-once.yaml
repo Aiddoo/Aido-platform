@@ -37,7 +37,11 @@ onFlowComplete:
     notVisible:
       id: ${output.ids.todo.addSheet}
     timeout: 10000
-- evalScript: ${output.main.waitForTodo(output.category.id, output.todoTitle, false)}
+- runFlow:
+    file: ../../subflows/todo/read-created.yaml
+    env:
+      CATEGORY_ID: ${output.category.id}
+      TODO_TITLE: ${output.todoTitle}
 - assertTrue:
     condition: ${output.main.countTodos(output.category.id, output.todoTitle) === 1}
     label: 서버에 같은 제목의 할 일이 하나만 있다

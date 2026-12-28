@@ -61,16 +61,16 @@
 
 ## 이름과 태그
 
-| 대상          | 규칙                                                                                                                      | 예                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| 흐름 폴더     | 앱 기능 폴더 이름(`src/features/*/<기능>`). 앱 전체(실행·네트워크)는 `app`. 폴더 이름을 태그로도 단다                     | `flows/todo-import/`                    |
-| 흐름 파일     | `<동작>-<결과>` kebab-case, 결과는 3인칭 동사(saves·opens·keeps). 작업 공간 전체에서 하나                                 | `delete-moves-todos.yaml`               |
-| 흐름 `name`   | "…하면 …한다" 한 문장. 보고서에 그대로 보인다                                                                             | `할 일이 있는 카테고리를 지우며 …`      |
-| 하위 흐름     | `subflows/<기능>/<동작>.yaml`, 입력은 머리 `# env:` 주석의 UPPER_SNAKE                                                    | `subflows/todo/write-new.yaml`          |
-| 실행 설정     | `.env.maestro`의 `MAESTRO_` 접두 UPPER_SNAKE                                                                              | `MAESTRO_APP_ID`, `MAESTRO_MAIN_EMAIL`  |
-| testID        | `<feature>-<element>[-<action>]`, 목록 행은 끝에 id                                                                       | `todo-add-submit`, `todo-checkbox-4200` |
-| API 도우미    | 준비 `create*`·`send*`·`accept*`·`complete*`, 정리 `remove*`, 조회 `find*`, 확인 `has*`·`is*`·`count*`, 기다림 `waitFor*` | `waitForTodo`                           |
-| 테스트 데이터 | `E2E ` 접두 + `output.config.runId`(실행마다 새로), Android 입력이라 ASCII                                                | `E2E todo k3x9a1`                       |
+| 대상          | 규칙                                                                                                   | 예                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| 흐름 폴더     | 앱 기능 폴더 이름(`src/features/*/<기능>`). 앱 전체(실행·네트워크)는 `app`. 폴더 이름을 태그로도 단다  | `flows/todo-import/`                    |
+| 흐름 파일     | `<동작>-<결과>` kebab-case, 결과는 3인칭 동사(saves·opens·keeps). 작업 공간 전체에서 하나              | `delete-moves-todos.yaml`               |
+| 흐름 `name`   | "…하면 …한다" 한 문장. 보고서에 그대로 보인다                                                          | `할 일이 있는 카테고리를 지우며 …`      |
+| 하위 흐름     | `subflows/<기능>/<동작>.yaml`, 입력은 머리 `# env:` 주석의 UPPER_SNAKE                                 | `subflows/todo/write-new.yaml`          |
+| 실행 설정     | `.env.maestro`의 `MAESTRO_` 접두 UPPER_SNAKE                                                           | `MAESTRO_APP_ID`, `MAESTRO_MAIN_EMAIL`  |
+| testID        | `<feature>-<element>[-<action>]`, 목록 행은 끝에 id                                                    | `todo-add-submit`, `todo-checkbox-4200` |
+| API 도우미    | 준비 `create*`·`send*`·`accept*`·`complete*`, 정리 `remove*`, 조회 `find*`, 확인 `has*`·`is*`·`count*` | `findOpenTodo`                          |
+| 테스트 데이터 | `E2E ` 접두 + `output.config.runId`(실행마다 새로), Android 입력이라 ASCII                             | `E2E todo k3x9a1`                       |
 
 - `smoke`: 몇 분 안에 끝나는 핵심 경로. 출시 빌드마다 먼저 돈다. `regression`: 지난 버그·정책 경계. 출시 전에 전체로 돈다.
 - 기능 태그(`todo`, `invite`, `app`, …): `pnpm e2e:feature <태그>`로 그 기능만 돈다.
@@ -147,8 +147,8 @@ onFlowComplete:
   ([Hooks](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/hooks)).
 - 개발 앱 링크는 [공통 흐름](subflows/app/open-link.yaml)에 `APP_LINK`로 넘긴다. iOS의 [첫 앱 열기 확인](https://docs.maestro.dev/reference/commands-available/openlink)은 이 흐름에서만 처리한다.
 - 선택자는 `output.ids.<기능>.*`(testID)와 `output.labels.<묶음>.*`(글자)만 쓴다. 흐름에 id·글자를 직접 적지 않는다. 서버가 준 글자는 `output.containing(text)`로 찾는다.
-- [기본 7초](https://docs.maestro.dev/reference/commands-available/extendedwaituntil)는 `assertVisible`·`assertNotVisible`을 쓴다. 더 오래 걸리는 전환과 짧게 지나가는 안내에만 `extendedWaitUntil`을 쓴다. 고정 sleep·좌표 누르기를 쓰지 않는다. 서버 반영은 `api.js`의 `waitFor*`가 기다린다.
-- `retry`는 네트워크처럼 본래 흔들리는 단계에만 쓴다. 플랫폼 차이는 `runFlow: when: platform:`으로 나눈다.
+- [기본 7초](https://docs.maestro.dev/reference/commands-available/extendedwaituntil)는 `assertVisible`·`assertNotVisible`을 쓴다. 더 오래 걸리는 전환과 짧게 지나가는 안내에만 `extendedWaitUntil`을 쓴다. 고정 sleep·좌표 누르기를 쓰지 않는다. 삭제처럼 되돌릴 수 있는 변경은 안내가 사라진 뒤에 서버를 읽는다.
+- [`retry`](https://docs.maestro.dev/reference/commands-available/retry)는 반영을 기다리는 조회와 단언만 최대 3번 다시 시도한다. 탭이나 쓰기는 한 번만 한다. 플랫폼 차이는 `runFlow: when: platform:`으로 나눈다.
 - 권한은 `launchApp`의 `permissions`로 미리 정하고, 흐름 도중 허용은 `setPermissions`로 한다(iOS에서 거두면 앱이 끝난다).
 - 화면 결과는 UI로, 저장 결과는 `assertTrue`+API로 확인한다([assertTrue](https://docs.maestro.dev/reference/commands-available/asserttrue)).
 - `${…}` 안에는 `$`를 쓸 수 없고, YAML 평문이라 `: `가 들어간 객체 리터럴을 쓰지 않는다. 그런 계산은 `api.js`·`selectors.js`에 둔다.
