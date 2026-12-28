@@ -73,9 +73,10 @@ export class InMemoryTodoOccurrenceWriter extends TodoOccurrenceWriterPort {
     return created;
   }
 
-  async listOccurrencesFrom(
+  async lockOccurrencesForEdit(
     seriesIds: readonly TodoSeriesId[],
     fromDate: string,
+    options: { readonly includeCompleted: boolean },
   ): Promise<readonly TodoOccurrenceReadModel[]> {
     const ids = seriesIds.map((seriesId) => seriesId.value);
     return [...this.records.values()]
@@ -83,6 +84,7 @@ export class InMemoryTodoOccurrenceWriter extends TodoOccurrenceWriterPort {
         (record) =>
           record.seriesId != null &&
           ids.includes(record.seriesId) &&
+          (options.includeCompleted || !record.completed) &&
           record.occurrenceDate !== null &&
           record.occurrenceDate.toString() >= fromDate,
       )
@@ -95,7 +97,10 @@ export class InMemoryTodoOccurrenceWriter extends TodoOccurrenceWriterPort {
         scheduledTime: record.scheduledTime,
         completed: record.completed,
       }))
-      .sort((left, right) => left.occurrenceDate.localeCompare(right.occurrenceDate));
+      .sort(
+        (left, right) =>
+          left.occurrenceDate.localeCompare(right.occurrenceDate) || left.todoId - right.todoId,
+      );
   }
 
   async updateFollowingOccurrences(
@@ -108,9 +113,9 @@ export class InMemoryTodoOccurrenceWriter extends TodoOccurrenceWriterPort {
     if (isEmptyObject(values)) {
       return 0;
     }
-    const open = (await this.listOccurrencesFrom([seriesId], fromDate)).filter(
-      (row) => !row.completed,
-    );
+    const open = await this.lockOccurrencesForEdit([seriesId], fromDate, {
+      includeCompleted: false,
+    });
     for (const row of open) {
       Object.assign(this.#record(row.todoId), values);
     }
@@ -119,7 +124,11 @@ export class InMemoryTodoOccurrenceWriter extends TodoOccurrenceWriterPort {
 
   async updateOccurrenceTimes(times: readonly TodoOccurrenceTime[]): Promise<void> {
     for (const { todoId, scheduledLocalTime, scheduledTime } of times) {
-      Object.assign(this.#record(todoId.value), {
+      const record = this.#record(todoId.value);
+      if (record.completed) {
+        continue;
+      }
+      Object.assign(record, {
         scheduledLocalTime,
         scheduledTime,
         isAllDay: scheduledTime === null,
@@ -135,7 +144,11 @@ export class InMemoryTodoOccurrenceWriter extends TodoOccurrenceWriterPort {
 
   async moveOccurrence(todoId: TodoId, move: TodoOccurrenceMove): Promise<void> {
     const date = Temporal.PlainDate.from(move.occurrenceDate);
-    Object.assign(this.#record(todoId.value), {
+    const record = this.#record(todoId.value);
+    if (record.completed) {
+      throw new Error("Cannot move a completed occurrence");
+    }
+    Object.assign(record, {
       occurrenceDate: date,
       startDate: date,
       scheduledLocalTime: move.scheduledLocalTime,
@@ -158,13 +171,17 @@ export class InMemoryTodoOccurrenceWriter extends TodoOccurrenceWriterPort {
             (record.occurrenceDate != null && record.occurrenceDate.toString() >= fromDate)),
       )
       .map((record) => record.id);
-    await this.deleteMany(ids.map((id) => TodoId.reconstitute(id)));
+    for (const id of ids) {
+      this.records.delete(id);
+    }
     return ids;
   }
 
-  async deleteMany(todoIds: readonly TodoId[]): Promise<void> {
+  async deletePendingOccurrences(todoIds: readonly TodoId[]): Promise<void> {
     for (const todoId of todoIds) {
-      this.records.delete(todoId.value);
+      if (!this.records.get(todoId.value)?.completed) {
+        this.records.delete(todoId.value);
+      }
     }
   }
 

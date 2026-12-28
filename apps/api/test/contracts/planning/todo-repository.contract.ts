@@ -353,7 +353,9 @@ export function describeTodoRepositoryContract(
         seriesId,
         [{ title: "물병 채우기" }, { title: "마시기" }],
       );
-      const rows = await context.occurrenceWriter.listOccurrencesFrom([seriesId], "2026-11-10");
+      const rows = await context.occurrenceWriter.lockOccurrencesForEdit([seriesId], "2026-11-10", {
+        includeCompleted: true,
+      });
 
       // Then
       expect(created).toEqual([
@@ -433,7 +435,9 @@ export function describeTodoRepositoryContract(
       );
 
       // When
-      const rows = await context.occurrenceWriter.listOccurrencesFrom([seriesId], "2026-11-10");
+      const rows = await context.occurrenceWriter.lockOccurrencesForEdit([seriesId], "2026-11-10", {
+        includeCompleted: true,
+      });
 
       // Then
       expect(rows).toEqual([

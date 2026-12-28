@@ -28,7 +28,7 @@ export interface RemappedOccurrences {
 interface RemapFollowingOccurrencesDependencies {
   readonly occurrenceWriter: Pick<
     TodoOccurrenceWriterPort,
-    "listOccurrencesFrom" | "deleteMany" | "moveOccurrence" | "reassignOccurrences"
+    "lockOccurrencesForEdit" | "deletePendingOccurrences" | "moveOccurrence" | "reassignOccurrences"
   >;
   readonly mutationLock: MutationLockPort;
 }
@@ -45,9 +45,10 @@ export class RemapFollowingOccurrencesUseCase {
   async execute(input: RemapFollowingOccurrencesInput): Promise<RemappedOccurrences> {
     const { pivotTodoId, source, following, target, pivot, now } = input;
     const { occurrenceWriter } = this.#dependencies;
-    const rows = await occurrenceWriter.listOccurrencesFrom(
+    const rows = await occurrenceWriter.lockOccurrencesForEdit(
       [source, ...following].map((segment) => segment.id),
       pivot.toString(),
+      { includeCompleted: true },
     );
     const lastRow = rows.at(-1);
     const lastRowDate = lastRow == null ? pivot : Temporal.PlainDate.from(lastRow.occurrenceDate);
@@ -70,7 +71,7 @@ export class RemapFollowingOccurrencesUseCase {
       await this.#dependencies.mutationLock.acquire([TodoLockKeys.todo(plan.responseTodoId)]);
     }
     // 유니크 인덱스 때문에 자리를 비운 뒤 기준 회차를 옮긴다
-    await occurrenceWriter.deleteMany(
+    await occurrenceWriter.deletePendingOccurrences(
       plan.deletedTodoIds.map((todoId) => TodoId.reconstitute(todoId)),
     );
 

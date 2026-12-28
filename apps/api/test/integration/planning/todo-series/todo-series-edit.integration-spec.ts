@@ -5,6 +5,7 @@ import { ErrorCode } from "@aido/api/errors";
 import { TODO_LIMITS, TODO_SERIES_LIMITS } from "@aido/api/vocabulary";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { omit } from "es-toolkit";
+import { assert } from "vitest";
 
 import { TodoSeriesOwnerDormancyPort } from "#api/modules/notification/reminders/application/ports/todo-series-owner-dormancy.port";
 import { TODO_REMINDER_QUEUE } from "#api/modules/notification/reminders/infrastructure/jobs/todo-reminder.queue";
@@ -25,6 +26,7 @@ import {
   todo,
   todoCategory,
   todoComment,
+  todoItem,
   todoSeries,
   user as userTable,
 } from "#api/platform/database/schema/index";
@@ -44,6 +46,7 @@ import {
 import { nowInstant, wallClockInstant } from "#test/fixtures/platform/clock.fixture";
 import { createTestClient } from "#test/setup/database-context";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
+import { waitForBlockedQuery } from "#test/setup/wait-for-blocked-query";
 
 import {
   createE2eApp,
@@ -199,6 +202,20 @@ describe("반복 할 일 범위 수정·삭제 (실제 PostgreSQL)", () => {
       .where(eq(todo.id, todoId));
   }
 
+  async function editWhileCompleting<T>(todoId: number, change: () => Promise<T>) {
+    const completed = Promise.withResolvers<void>();
+    const completing = client.transaction(async (transaction) => {
+      await transaction
+        .update(todo)
+        .set({ completed: true, completedAt: instantFromDate(AT) })
+        .where(eq(todo.id, todoId));
+      completed.resolve();
+      await waitForBlockedQuery(transaction);
+    });
+    const [, result] = await Promise.all([completing, completed.promise.then(change)]);
+    return result;
+  }
+
   describe("이 할 일만", () => {
     it("회차 날짜를 옮겨도 원래 회차 날짜는 그대로라 다시 만들어지지 않는다", async () => {
       // Given
@@ -336,6 +353,33 @@ describe("반복 할 일 범위 수정·삭제 (실제 PostgreSQL)", () => {
   });
 
   describe("이 할 일과 이후 — 제자리 수정", () => {
+    it("시간을 바꾸는 사이 완료한 회차는 원래 시각을 유지하고 미완료 회차만 옮긴다", async () => {
+      // Given
+      const { seriesId, todos } = await start(
+        { frequency: "DAILY", end: { type: "COUNT", count: 3 } },
+        "09:00",
+      );
+      const [pivot, completed] = todos;
+      assert.isDefined(pivot);
+      assert.isDefined(completed);
+      const completedId = completed.id;
+
+      // When
+      await editWhileCompleting(completedId, () =>
+        following({ id: pivot.id, scheduledTime: "10:00" }),
+      );
+
+      // Then
+      const rows = await rowsOf(seriesId);
+      expect(rows.map((row) => row.scheduledLocalTime)).toEqual(["10:00", "09:00", "10:00"]);
+      expect(rows[1]).toMatchObject({
+        id: completedId,
+        completed: true,
+        completedAt: instantFromDate(AT),
+        scheduledTime: wallClockInstant("2026-11-03", "09:00", "America/New_York"),
+      });
+    });
+
     it("제목·공개는 이후 미완료 회차만 바꾸고 앞 회차와 완료 회차는 그대로다", async () => {
       // Given
       const { seriesId, todos } = await start();
@@ -417,6 +461,61 @@ describe("반복 할 일 범위 수정·삭제 (실제 PostgreSQL)", () => {
   });
 
   describe("이 할 일과 이후 — 규칙 변경", () => {
+    it("새 규칙의 첫 날짜를 수정 도중 완료하면 기준 회차 대신 완료한 회차를 돌려준다", async () => {
+      // Given
+      const { todos } = await start({ frequency: "DAILY", end: { type: "COUNT", count: 8 } });
+      const pivot = todos[1];
+      const firstMonday = todos[7];
+      assert.isDefined(pivot);
+      assert.isDefined(firstMonday);
+      const pivotId = pivot.id;
+      const firstMondayId = firstMonday.id;
+
+      // When
+      const response = await editWhileCompleting(firstMondayId, () =>
+        following({ id: pivotId, repeat: WEEKLY_MON }),
+      );
+
+      // Then
+      expect(response).toMatchObject({
+        id: firstMondayId,
+        completed: true,
+        occurrenceDate: "2026-11-09",
+      });
+      expect(await client.$count(todo, eq(todo.id, pivotId))).toBe(0);
+    });
+
+    it("규칙을 바꾸는 사이 완료한 회차는 새 규칙에 없어도 하위 항목과 댓글까지 남긴다", async () => {
+      // Given
+      const { todos } = await start({ frequency: "DAILY", end: { type: "COUNT", count: 3 } });
+      const [pivot, completed] = todos;
+      assert.isDefined(pivot);
+      assert.isDefined(completed);
+      const completedId = completed.id;
+      await client.insert(todoComment).values({
+        todoId: completedId,
+        authorId: userId,
+        content: "완료한 회차의 댓글",
+        clientRequestId: randomUUID(),
+        requestFingerprint: "series-edit",
+        updatedAt: instantFromDate(AT),
+      });
+
+      // When
+      await editWhileCompleting(completedId, () => following({ id: pivot.id, repeat: WEEKLY_MON }));
+
+      // Then
+      const kept = await client.query.todo.findFirst({ where: { id: completedId } });
+      expect(kept).toMatchObject({
+        completed: true,
+        completedAt: instantFromDate(AT),
+        occurrenceDate: Temporal.PlainDate.from("2026-11-03"),
+      });
+      expect(await client.$count(todoItem, eq(todoItem.todoId, completedId))).toBe(1);
+      expect(await client.$count(todoComment, eq(todoComment.todoId, completedId))).toBe(1);
+      expect(await client.$count(todo, eq(todo.id, todos[2]?.id ?? 0))).toBe(0);
+    });
+
     it("나눠도 맞는 회차는 id·댓글이 유지되고 완료 회차는 내용이 그대로다", async () => {
       // Given
       const { seriesId, todos } = await start({
@@ -1148,7 +1247,7 @@ describe("반복 할 일 범위 수정·삭제 (실제 PostgreSQL)", () => {
         // When
         const edited = await following({ id: earlier[0]?.id ?? 0, repeat: WEEKLY_TUE });
         // Then
-        expect(edited.seriesId).toBeTruthy();
+        expect(edited.seriesId).toEqual(expect.any(String));
         expect(
           await client.$count(
             todoSeries,
