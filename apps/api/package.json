@@ -32,7 +32,7 @@
     "lint:deps": "depcruise src --config .dependency-cruiser.cjs",
     "start": "nest start",
     "test": "vitest run --project unit",
-    "test:contract": "vitest run --project e2e test/e2e/platform/openapi-contract.e2e-spec.ts",
+    "test:contract": "vitest run --project e2e test/e2e/platform/openapi-contract.e2e-spec.ts test/e2e/platform/released-client-compatibility.e2e-spec.ts test/e2e/platform/authentication-required.e2e-spec.ts",
     "test:cov": "vitest run --project unit --coverage",
     "test:e2e": "vitest run --project e2e",
     "test:integration": "vitest run --project integration",
