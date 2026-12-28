@@ -3,7 +3,6 @@ import type { ConfigType } from "@nestjs/config";
 import { HttpClient, InjectHttpClient } from "@nestjs/http-client";
 import { OAuth2Client } from "google-auth-library";
 
-import { readJson } from "#api/platform/http/read-json";
 import type { OutboundPolicy } from "#api/platform/resilience/outbound-policy";
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
 
@@ -85,10 +84,10 @@ export class GoogleOAuthIdentityAdapter extends OAuthIdentityProviderPort {
       throw invalidCredentials();
     }
 
-    const { data: tokenResponse } = await this.#policy.execute((signal) =>
+    const tokenResponse = await this.#policy.execute((signal) =>
       this.#http.request("https://oauth2.googleapis.com/token", {
         method: "POST",
-        responseType: "response",
+        responseType: "json",
         retry: false,
         throwOnHttpError: false,
         signal,
@@ -108,12 +107,12 @@ export class GoogleOAuthIdentityAdapter extends OAuthIdentityProviderPort {
         event: LinkedAccountsLogEvent.OAUTH_TOKEN_EXCHANGE_FAILED,
         provider: this.provider,
         statusCode: tokenResponse.status,
-        providerError: await readOAuthProviderError(tokenResponse),
+        providerError: readOAuthProviderError(tokenResponse.data),
       });
       throw invalidCredentials();
     }
 
-    const tokenData = await readJson(tokenResponse, googleTokenResponseSchema);
+    const tokenData = googleTokenResponseSchema.safeParse(tokenResponse.data);
     if (!tokenData.success) {
       this.#logger.error({
         event: LinkedAccountsLogEvent.OAUTH_TOKEN_EXCHANGE_INVALID,

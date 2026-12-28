@@ -134,12 +134,14 @@ describe("DiscordAdminNotifierAdapter 실제 HTTP wire와 로그 경계", () => 
 
   it("HTTP 실패는 재시도 없이 한 번만 보내고 로그에는 상태 코드만 남긴다", async () => {
     // Given
-    const fetch = nativeFetch.mockResolvedValue(new Response(PRIVATE_BODY, { status: 429 }));
+    const response = new Response(PRIVATE_BODY, { status: 429 });
+    const fetch = nativeFetch.mockResolvedValue(response);
 
     // When
     await adapter().send("admin", CONTRACT_NOTICE);
 
     // Then
+    expect(response.bodyUsed).toBe(true);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(logs.messagesAt("error")).toEqual([
       {
