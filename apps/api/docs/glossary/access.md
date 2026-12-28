@@ -25,11 +25,10 @@
 | 횟수 원장           | `QuotaLedgerPort`                                                      | AI처럼 돈이 드는 기능의 공개 문. 호출 전 `reserve`, 결과를 주면 `commit`, 실패·빈 결과면 `refund`, 결과를 잃으면 `reopen`                   |
 | 차감                | `QuotaCharge`(Aggregate), `QuotaChargeId`                              | 고객 문의 때 설명하는 차감 한 건. 같은 Idempotency-Key 재요청은 같은 행을 잇고 시도(`attempt`)마다 1씩 는다                                 |
 | 예약                | `QuotaReservationReadModel`, `ReserveQuotaUseCase`                     | 이번 시도의 차감을 가리키는 핸들(`chargeId`·`attempt`). `isAlreadyCommitted`면 이미 결과를 준 요청이라 차감하지 않았다                      |
-| 계량기              | `QuotaMeter`, `QUOTA_METER_FEATURES`                                   | 차감을 세는 단위. `AI_PLAN`은 AI_PARSE(할 일·메모 정리·빠른 계획), `VOICE_NOTE`는 녹음 정리                                                 |
+| 계량기              | `QuotaMeter`, `PLAN_CATALOG[feature].meter`                            | 차감을 세는 단위. `AI_PLAN`은 AI_PARSE(할 일·메모 정리·빠른 계획), `VOICE_NOTE`는 녹음 정리                                                 |
 | 기간                | `QuotaWindow`(VO), `QuotaWindow.create(now)`                           | 사용량을 세는 KST 달력 월(`periodKey` `2026-M04`). 사용자 시간대와 무관한 출시 계약이다                                                     |
 | 사용량 카운터       | `QuotaUsageRepositoryPort`, `UserAiUsageCounterPort`                   | 기간 사용량. AI_PLAN은 출시 앱과 같은 `User.aiUsageCount`(identity 포트), 나머지는 `QuotaUsage`를 사용자 잠금 안에서 한도까지만 더하고 뺀다 |
 | 한도 판단           | `QuotaAllowance`(VO)                                                   | 잠금 안 최신 권한으로 정한 계량기 기능 하나의 요금제·집행 한도·기간                                                                         |
-| 선검사              | `@RequireQuota(meter)`, `CheckQuotaRemainingUseCase`                   | 남은 횟수가 0이면 AI를 부르기 전에 같은 오류로 막는다. 실제 차감은 예약 한 번이다                                                           |
 | 멈춘 예약 정리      | `RefundAbandonedQuotaReservationsUseCase`, `quota-abandoned-refund.v1` | 10분마다 이어받기 기준(`QUOTA_RESERVATION_TAKEOVER_AFTER_MS`, 120초)이 지난 RESERVED를 돌려주고, 7일 지난 요청 해시를 지운다                |
 
 받은 자리는 만든 뒤 바뀌지 않는다. 차감의 전이는 모두 "이번 시도가 아니거나 이미 다른 상태면 `false`"로 정한다. 늦게 도착한 이전 시도의 확정·환불이 정상 경로라 이름 있는 오류를 쓰지 않고, 저장도 읽은 상태·시도가 그대로일 때만 한다(`saveIfUnchanged`).

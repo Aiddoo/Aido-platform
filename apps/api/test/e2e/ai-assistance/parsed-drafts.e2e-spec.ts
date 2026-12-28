@@ -159,7 +159,6 @@ describe("AI E2E", () => {
       it("확정 뒤 한도를 읽지 못해도 파싱 결과를 주고 featureQuota만 뺀다", async () => {
         // Given
         fakeAiGenerator.setResponse({ title: "회의", date: onDate(2025, 1, 26) });
-        // 남은 횟수 선검사(@RequireQuota)는 원장 read를 거치지 않아 확정 뒤 읽기만 실패시킨다
         const ledger = testContext.module.get(QuotaLedgerPort);
         vi.spyOn(ledger, "read").mockRejectedValueOnce(new TypeError("db down"));
 
@@ -777,6 +776,34 @@ describe("AI E2E", () => {
         // Then
         expect(usageResponse.body.data.data.used).toBe(1);
       });
+    });
+
+    it("마지막 메모의 응답을 놓치면 같은 키로 다시 받고 새 키는 한도에서 거절한다", async () => {
+      // Given
+      const parse = (key: string) =>
+        request(testContext.app.getHttpServer())
+          .post("/v1/ai/parse-memo")
+          .set("Authorization", `Bearer ${accessToken}`)
+          .set("X-Timezone", "Asia/Seoul")
+          .set("Idempotency-Key", key)
+          .send({ content: "내일 자료 준비", categoryId: 1 });
+      await setUsage(testUserId, FREE_AI_LIMIT - 1);
+      fakeAiGenerator.setRawResponse(createMemoDraftResponse(1));
+      const first = await parse("last-memo");
+      fakeAiGenerator.setRawResponse(createMemoDraftResponse(1));
+
+      // When
+      const retry = await parse("last-memo");
+      const next = await parse("next-memo");
+
+      // Then
+      expect([first.status, retry.status, next.status]).toEqual([200, 200, 429]);
+      expect(retry.body.data.data.todos).toEqual(first.body.data.data.todos);
+      expect(next.body.error).toMatchObject({
+        code: ErrorCode.AI_1303,
+        details: { charged: false, featureQuota: { used: FREE_AI_LIMIT, remaining: 0 } },
+      });
+      expect(fakeAiGenerator.getCallCount()).toBe(2);
     });
 
     describe("에러 케이스", () => {

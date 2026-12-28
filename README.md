@@ -206,14 +206,14 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-  Req["AI 할 일 만들기 요청"] --> Pre{"@RequireQuota 선검사<br/>남은 횟수 0?"}
-  Pre -- 예 --> Deny["기존 ErrorCode<br/>details: charged false, featureQuota"]
-  Pre -- 아니오 --> Lock["UoW + 사용자 잠금"]
+  Req["AI 요청"] --> Auth["인증 · AI 동의 · 요청 빈도 검사"]
+  Auth --> Lock["UoW + 사용자 잠금"]
   Lock --> Tier["주체 tier: FREE · PREMIUM · ADMIN<br/>(스토어 구독·보상 기간·역할)"]
   Tier --> Plan["요금제 plan: free · premium<br/>ADMIN → premium"]
-  Plan --> Limit["PLAN_CATALOG 값 + 받은 자리(grant)<br/>공정 사용 상한으로 집행 한도"]
-  Limit --> Reserve{"QuotaLedger.reserve"}
-  Reserve -- 한도 초과 --> Deny
+  Plan --> Reserve{"QuotaLedgerPort.reserve"}
+  Reserve -- 이미 확정된 같은 요청 --> Replay["추가 차감 없이 복구"]
+  Reserve -- 같은 요청 처리 중 --> Wait["AI_1314"]
+  Reserve -- 새 요청 한도 초과 --> Deny["charged false · featureQuota"]
   Reserve -- 예약 --> Call["AI 공급자 체인 (트랜잭션 밖)"]
   Call -- 결과 있음 --> Commit["commit"]
   Call -- 실패·빈 결과 --> Refund["refund, charged false"]

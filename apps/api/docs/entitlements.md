@@ -11,7 +11,7 @@
 | 이 기능을 쓸 수 있나·한도는  | `EntitlementReaderPort`의 `can`/`findFeatureLimit`(잠금 뒤 재확인은 `canInTransaction`/`findFeatureLimitInTransaction`), 전체는 `getEntitlements`(tier·plan·isPremium·features), 거부는 `assertEntitled`(기능별 기존 ErrorCode) |
 | 여러 사용자를 SQL로 고를 때  | `access-feature-grants.public`의 `premiumAccessCondition`/`freeAccessCondition`/`activeSubscriptionCondition`                                                                                                                   |
 | 프리미엄 출처·기간 표시(/me) | `PremiumAccessReaderPort`(`billing-premium-grants.public`). 권한 판단에는 쓰지 않는다                                                                                                                                           |
-| 돈이 드는 횟수(AI·녹음 정리) | `QuotaLedgerPort`(`access-quota-charges.public`)의 `reserve`→`commit`/`refund`, 표시는 `read`가 주는 `featureQuota`. 남은 0을 미리 막을 때는 `@RequireQuota(meter)`                                                             |
+| 돈이 드는 횟수(AI·녹음 정리) | `QuotaLedgerPort`(`access-quota-charges.public`)의 `reserve`→`commit`/`refund`, 표시는 `read`가 주는 `featureQuota`.                                                                                                            |
 
 ## 사용 횟수 원장
 
@@ -19,14 +19,14 @@
 
 녹음 길이와 횟수는 같은 사용자 잠금에서 읽은 등급을 따른다. 녹음 기능은 원문을 넘기지 않고 한 번의 사용량을 판단하는 순수 함수(`QuotaPerUsePolicy`)를 준다. 원장은 같은 사용자·계량기·키·작업·내용으로 이미 처리 중이거나 확정된 요청만 재판정을 생략한다. 환불한 요청과 내용이 달라진 요청에는 현재 한도를 적용한다. 길이 거절 시점에만 오류에 담을 사용량을 조회한다.
 
-`@RequireQuota(meter)`(`access-quota-charges.public`)는 남은 횟수가 0이면 AI를 부르기 전에 같은 코드·`{ charged: false, featureQuota }`로 막는 선검사다. 실제 차감은 여전히 UseCase 잠금 트랜잭션 안의 예약 한 번이고, 라우트의 모듈은 `AccessQuotaChargesModule`을 import한다.
+남은 횟수가 0이어도 마지막 승인 요청은 다시 받을 수 있다. 파싱 라우트는 인증·제공 동의·분당 요청 제한을 확인하고, 공급자를 부르기 전에 원장에서 사용량을 예약한다. 키가 없는 출시 앱의 각 요청은 새 요청이다.
 
 ## 유료 기능 추가
 
 1. `@aido/api/vocabulary`의 `PLAN_CATALOG`(plan-catalog.constants.ts)에 kind(quota·resource·flag·horizon)와 free/premium 값을 추가한다. 출시 앱 /me가 아는 기능만 `PREMIUM_FEATURE_KEYS`·`PREMIUM_FEATURES`에 두고, 새 키는 `PLAN_FEATURE_KEYS`·`PLAN_CATALOG`에만 더해 `GET /v1/entitlements`의 `features`(내 한도)·`plans`(결제 화면의 요금제 비교, `resolvePlanComparisons`)로 내보낸다. 계약의 `featureQuotasShape`·`planComparisonsShape`에도 키를 더한다. 앱만 막는 기능은 `clientOnly`.
 2. 서버가 막는 flag면 [feature-grants.errors](../src/modules/access/feature-grants/application/feature-grants.errors.ts)에 기존 ErrorCode를 연결하고 UseCase에서 `assertEntitled`를 호출한다. quota·resource는 `findFeatureLimit`로 한도를 읽고 사용량은 소유 Context가 센다. horizon은 오늘부터 며칠 뒤까지 쓸 수 있는지(일 수)이고 세지 않는다(`used` null). 잠금 뒤 `getHorizonDaysInTransaction`으로 일 수만 읽고, 오늘은 부르는 UseCase가 자기 시간대로 정한다(`CALENDAR_IMPORT`). 기간을 넘긴 오류의 `featureQuota`는 `getFeatureQuotaInTransaction(userId, feature, null)`이다([캘린더 가져오기](todo-imports.md#시간대)).
 3. `/me.entitlements` 계약(`premiumEntitlementsSchema`)은 출시 앱 키(`PREMIUM_FEATURE_KEYS`)로 고정하고 새 키를 더하지 않는다. 새 앱은 `GET /v1/entitlements`를 읽는다.
-4. 사용량이 있는 quota는 `GetCurrentUser`에 `used`·`resetsAt`을 붙인다. 돈이 드는 횟수는 `QUOTA_METERS`에 계량기를 더하고(`QUOTA_METER_FEATURES`에 기능을 잇는다) 원장으로 센다. resource는 소유 Context가 한도 검사와 같은 개수를 읽는 포트(`MutualFriendReaderPort.countCurrentFriends`·`TodoCategoryCountReaderPort`)를 내보내고 access의 `OwnedFeatureUsageReaderAdapter`가 모아 `GetEntitlementUsageUseCase`(`feature-grants` slice)에 넘긴다.
+4. 사용량이 있는 quota는 `GetCurrentUser`에 `used`·`resetsAt`을 붙인다. 돈이 드는 횟수는 `QUOTA_METERS`에 계량기를 더하고 `PLAN_CATALOG`의 기능에 `meter`를 지정해 원장으로 센다. resource는 소유 Context가 한도 검사와 같은 개수를 읽는 포트(`MutualFriendReaderPort.countCurrentFriends`·`TodoCategoryCountReaderPort`)를 내보내고 access의 `OwnedFeatureUsageReaderAdapter`가 모아 `GetEntitlementUsageUseCase`(`feature-grants` slice)에 넘긴다.
 5. 한도 오류는 기존 ErrorCode와 `details: { charged: false, featureQuota }`를 싣는다. 서버 판단(한도·남은 횟수)은 응답에 실어 앱이 다시 계산하지 않게 한다. 전체 순서는 [새 기능 추가](new-feature.md)다.
 
 ## 무료 첫 리포트
