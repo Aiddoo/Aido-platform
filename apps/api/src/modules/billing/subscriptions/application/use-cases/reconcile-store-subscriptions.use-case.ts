@@ -1,4 +1,4 @@
-import { uniq } from "es-toolkit";
+import { isEqualWith, omit, uniq } from "es-toolkit";
 
 import type {
   PremiumAccessCachePort,
@@ -7,8 +7,10 @@ import type {
 import type { UserMutationLockPort } from "#api/modules/identity/users/identity-users.public";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { compareTemporal } from "#api/shared/domain/model/value-object";
 
 import type { SubscriptionReconcileField } from "../../domain/store-subscription-reconcile.domain-service.js";
+import type { Subscription } from "../../domain/subscription.aggregate.js";
 import type { StoreSubscriptionStatusReaderPort } from "../ports/store-subscription-status.reader.port.js";
 import type { SubscriptionRepositoryPort } from "../ports/subscription.repository.port.js";
 
@@ -37,6 +39,11 @@ export interface ReconcileStoreSubscriptionsDependencies {
 
 const UNCHANGED: ReconcileStoreSubscriptionsResult = { correctedCount: 0, fields: [] };
 
+// 체험·갱신 안내만 보내도 updatedAt이 바뀌고, 같은 ms에 ID 없는 웹훅으로 구독이 바뀔 수도 있다
+function chainStateOf(subscription: Subscription) {
+  return omit(subscription.toPrimitives(), ["updatedAt"]);
+}
+
 /**
  * 웹훅은 신호로 보고 스토어 상태를 다시 읽어 사용자의 체인 행을 맞춘다. 스토어 읽기는 트랜잭션 밖에서 하고,
  * 실패하면 아무것도 바꾸지 않고 던져 잡이 다시 시도한다. 고친 것이 있을 때만 프리미엄을 다시 계산한다.
@@ -56,12 +63,15 @@ export class ReconcileStoreSubscriptionsUseCase {
     const { now } = command;
     const userId = UserId.reconstitute(command.userId);
     const candidates = await subscriptionRepository.listReconcilableByUserId(userId);
-    const states =
-      candidates.length === 0
-        ? []
-        : await statusReader.read(
-            candidates.map((subscription) => subscription.storeSubscriptionId),
-          );
+    if (candidates.length === 0) {
+      return UNCHANGED;
+    }
+    const beforeReadById = new Map(
+      candidates.map((candidate) => [candidate.id.value, chainStateOf(candidate)]),
+    );
+    const states = await statusReader.read(
+      candidates.map((candidate) => candidate.storeSubscriptionId),
+    );
     if (states == null || states.length === 0) {
       return UNCHANGED;
     }
@@ -71,12 +81,15 @@ export class ReconcileStoreSubscriptionsUseCase {
       if (!(await this.#dependencies.userLock.lockById(userId))) {
         return [];
       }
-      // 읽는 동안 처리된 웹훅이 있을 수 있어 잠근 뒤 행을 다시 읽는다
       const subscriptions = await subscriptionRepository.listReconcilableByUserId(userId);
       const corrected: SubscriptionReconcileField[][] = [];
       for (const subscription of subscriptions) {
         const state = stateByChain.get(subscription.storeSubscriptionId.value);
-        const fields = state == null ? [] : subscription.reconcileWithStore(state, now);
+        const previous = beforeReadById.get(subscription.id.value);
+        if (state == null || !isEqualWith(previous, chainStateOf(subscription), compareTemporal)) {
+          continue;
+        }
+        const fields = subscription.reconcileWithStore(state, now);
         if (fields.length === 0) {
           continue;
         }

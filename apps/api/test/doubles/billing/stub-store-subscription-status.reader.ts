@@ -6,6 +6,7 @@ import type { StoreSubscriptionState } from "#api/modules/billing/subscriptions/
 export class StubStoreSubscriptionStatusReader extends StoreSubscriptionStatusReaderPort {
   readonly states = new Map<string, StoreSubscriptionState>();
   failure: Error | null = null;
+  beforeReturn: (() => Promise<void>) | null = null;
 
   async read(
     storeSubscriptionIds: readonly StoreSubscriptionId[],
@@ -13,9 +14,11 @@ export class StubStoreSubscriptionStatusReader extends StoreSubscriptionStatusRe
     if (this.failure != null) {
       throw this.failure;
     }
-    return storeSubscriptionIds.flatMap((id) => {
+    const states = storeSubscriptionIds.flatMap((id) => {
       const state = this.states.get(id.value);
       return state == null ? [] : [{ ...state }];
     });
+    await this.beforeReturn?.();
+    return states;
   }
 }

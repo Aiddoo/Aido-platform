@@ -100,14 +100,9 @@ export class ChangeSubscriptionChainUseCase {
       });
     }
     if (subscription == null) {
-      throw subscriptionChainUnresolved(
-        event.kind === "RENEWED"
-          ? {
-              reason: `Subscription not found for renewal: ${storeSubscriptionId.value}`,
-              eventType: event.kind,
-            }
-          : { reason: `Subscription not found: ${storeSubscriptionId.value}` },
-      );
+      throw subscriptionChainUnresolved({
+        reason: `Subscription not found: ${storeSubscriptionId.value}`,
+      });
     }
     return this.#change({ user, event, subscription, renewalExpiresAt });
   }
@@ -262,6 +257,7 @@ export class ChangeSubscriptionChainUseCase {
       subscription,
       event,
       renewalExpiresAt,
+      isTransferred,
       eventId: providerEventIdOf(event),
       now,
     });
