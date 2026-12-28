@@ -47,6 +47,7 @@ import { z } from 'zod';
 import { ACCOUNT_A_TOKENS, createAuthSession, ME_PATH } from '../__tests__/auth-session.test-utils';
 import {
   createAppleSignInSuccess,
+  createOAuthSuccess,
   createAuthTokensDto,
   createDeleteAccountDto,
 } from '../__tests__/auth.fixtures';
@@ -57,9 +58,8 @@ import {
   useAuthSession,
   useDeleteAccountMutationOptions,
   useEmailLoginMutationOptions,
-  useExchangeCodeMutationOptions,
+  useSocialLoginMutationOptions,
   useLogoutMutationOptions,
-  useOpenAppleLoginMutationOptions,
   useVerifyEmailMutationOptions,
 } from './auth.mutations';
 
@@ -863,13 +863,13 @@ describe('로그인', () => {
     session.socialAuthGateway.signInWithApple.mockResolvedValue(createAppleSignInSuccess());
     session.publicHttp.post.mockResolvedValue(ok(dto));
     const { result } = await session.renderSession(
-      () => ({ status: useAuthStatus(), login: useMutation(useOpenAppleLoginMutationOptions()) }),
+      () => ({ status: useAuthStatus(), login: useMutation(useSocialLoginMutationOptions()) }),
       'unauthenticated',
     );
 
     // When
     await act(async () => {
-      await result.current.login.mutateAsync();
+      await result.current.login.mutateAsync('apple');
     });
 
     // Then
@@ -879,15 +879,18 @@ describe('로그인', () => {
   it('구글·카카오·네이버 교환 코드는 토큰을 저장하고 인증 상태가 된다', async () => {
     // Given
     const session = createAuthSession();
+    session.socialAuthGateway.openOAuthSession.mockResolvedValue(
+      createOAuthSuccess('aido://auth/kakao?code=exchange-code'),
+    );
     session.publicHttp.post.mockResolvedValue(ok(dto));
     const { result } = await session.renderSession(
-      () => ({ status: useAuthStatus(), login: useMutation(useExchangeCodeMutationOptions()) }),
+      () => ({ status: useAuthStatus(), login: useMutation(useSocialLoginMutationOptions()) }),
       'unauthenticated',
     );
 
     // When
     await act(async () => {
-      await result.current.login.mutateAsync({ code: 'exchange-code', provider: 'kakao' });
+      await result.current.login.mutateAsync('kakao');
     });
 
     // Then

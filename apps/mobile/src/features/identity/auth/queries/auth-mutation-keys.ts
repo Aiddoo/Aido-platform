@@ -1,11 +1,7 @@
 export const AUTH_MUTATION_KEYS = {
   all: ['auth', 'mutation'] as const,
   emailLogin: () => [...AUTH_MUTATION_KEYS.all, 'email-login'] as const,
-  exchangeCode: () => [...AUTH_MUTATION_KEYS.all, 'exchange-code'] as const,
-  openAppleLogin: () => [...AUTH_MUTATION_KEYS.all, 'open-apple-login'] as const,
-  openGoogleLogin: () => [...AUTH_MUTATION_KEYS.all, 'open-google-login'] as const,
-  openKakaoLogin: () => [...AUTH_MUTATION_KEYS.all, 'open-kakao-login'] as const,
-  openNaverLogin: () => [...AUTH_MUTATION_KEYS.all, 'open-naver-login'] as const,
+  socialLogin: () => [...AUTH_MUTATION_KEYS.all, 'social-login'] as const,
   logout: () => [...AUTH_MUTATION_KEYS.all, 'logout'] as const,
   deleteAccount: () => [...AUTH_MUTATION_KEYS.all, 'delete-account'] as const,
   register: () => [...AUTH_MUTATION_KEYS.all, 'register'] as const,

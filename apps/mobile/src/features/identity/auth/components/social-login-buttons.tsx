@@ -14,31 +14,18 @@ import { cn } from '@src/shared/utils/cn';
 import { useMutation } from '@tanstack/react-query';
 import type { ComponentProps, ReactNode } from 'react';
 
-import { type OAuthStartProvider } from '../domains/oauth.model';
-import {
-  useExchangeCodeMutationOptions,
-  useOpenAppleLoginMutationOptions,
-  useOpenGoogleLoginMutationOptions,
-  useOpenKakaoLoginMutationOptions,
-  useOpenNaverLoginMutationOptions,
-} from '../queries/auth.mutations';
-import type { ExchangeCodeInput } from '../schemas/auth-request.schema';
+import type { OAuthProviderSlug } from '../domains/oauth.model';
+import { useSocialLoginMutationOptions } from '../queries/auth.mutations';
 import { getOAuthProviderLabelKey } from '../utils/oauth-provider.view-model';
 
 export function SocialLoginButtons() {
   const { t } = useTranslation(['auth']);
   const fontScaledSize = useFontScaledSize();
-  const exchangeCode = useMutation(useExchangeCodeMutationOptions());
-  const appleLogin = useMutation(useOpenAppleLoginMutationOptions());
-  const kakaoLogin = useMutation(useOpenKakaoLoginMutationOptions());
-  const googleLogin = useMutation(useOpenGoogleLoginMutationOptions());
-  const naverLogin = useMutation(useOpenNaverLoginMutationOptions());
-
-  // 교환에 성공하면 인증 상태로 바뀌고 Stack.Protected가 (app)으로 보낸다.
-  const exchangeOnSuccess = (provider: OAuthStartProvider) => ({
-    onSuccess: (exchange: ExchangeCodeInput) => {
-      exchangeCode.mutate({ ...exchange, provider });
-    },
+  const login = useMutation(useSocialLoginMutationOptions());
+  const loginProps = (provider: OAuthProviderSlug) => ({
+    onPress: () => login.mutate(provider),
+    isLoading: login.isPending && login.variables === provider,
+    isDisabled: login.isPending,
   });
 
   return (
@@ -53,8 +40,7 @@ export function SocialLoginButtons() {
             />
           }
           label={t('login.continueWith', { provider: t(getOAuthProviderLabelKey('APPLE')) })}
-          onPress={() => appleLogin.mutate()}
-          isLoading={appleLogin.isPending}
+          {...loginProps('apple')}
           className="bg-apple-button"
           labelClassName="text-background"
         />
@@ -62,16 +48,14 @@ export function SocialLoginButtons() {
       <SocialLoginButton
         icon={<KakaoIcon width={fontScaledSize(20)} height={fontScaledSize(20)} />}
         label={t('login.continueWith', { provider: t(getOAuthProviderLabelKey('KAKAO')) })}
-        onPress={() => kakaoLogin.mutate(undefined, exchangeOnSuccess('kakao'))}
-        isLoading={kakaoLogin.isPending || exchangeCode.isPending}
+        {...loginProps('kakao')}
         className="bg-kakao"
         labelClassName="text-kakao-foreground"
       />
       <SocialLoginButton
         icon={<GoogleIcon width={fontScaledSize(20)} height={fontScaledSize(20)} />}
         label={t('login.continueWith', { provider: t(getOAuthProviderLabelKey('GOOGLE')) })}
-        onPress={() => googleLogin.mutate(undefined, exchangeOnSuccess('google'))}
-        isLoading={googleLogin.isPending || exchangeCode.isPending}
+        {...loginProps('google')}
         className="border border-separator bg-background"
       />
       <SocialLoginButton
@@ -83,8 +67,7 @@ export function SocialLoginButtons() {
           />
         }
         label={t('login.continueWith', { provider: t(getOAuthProviderLabelKey('NAVER')) })}
-        onPress={() => naverLogin.mutate(undefined, exchangeOnSuccess('naver'))}
-        isLoading={naverLogin.isPending || exchangeCode.isPending}
+        {...loginProps('naver')}
         className="bg-naver"
         labelClassName="text-naver-foreground"
       />

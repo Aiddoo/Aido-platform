@@ -3,6 +3,7 @@ import { fail, ok, type Result } from '@src/core/errors/result';
 import type { AppLogger } from '@src/core/ports/app-logger';
 import type { AppleSignInResult, SocialAuthGateway } from '@src/core/ports/social-auth-gateway';
 import type { TokenStore } from '@src/core/ports/token-store';
+import type { SessionEpoch } from '@src/core/session/session-epoch';
 import { BusinessError, getErrorMessage } from '@src/shared/errors';
 import { match } from 'ts-pattern';
 
@@ -15,7 +16,7 @@ import {
 } from '../apis/auth.mapper';
 import { findOAuthCode } from '../apis/oauth.mapper';
 import { AUTH_LOG_EVENT } from '../constants/auth-log-events';
-import { type AuthTokens } from '../domains/auth-tokens.model';
+import { type AuthTokens, AuthTokensPolicy } from '../domains/auth-tokens.model';
 import { AUTH_ERROR_CODE } from '../domains/auth.error';
 import {
   type OAuthProviderSlug,
@@ -31,6 +32,10 @@ import type {
 type SignInError = ApiError | BusinessError;
 type AppleCredential = Extract<AppleSignInResult, { type: 'success' }>;
 
+function cancelledLogin() {
+  return fail(new BusinessError(AUTH_ERROR_CODE.LOGIN_CANCELLED));
+}
+
 interface SignInServicePorts {
   authApi: Pick<
     AuthApi,
@@ -42,6 +47,7 @@ interface SignInServicePorts {
     | 'linkWithIdToken'
     | 'deleteAccount'
   >;
+  sessionEpoch: Pick<SessionEpoch, 'current'>;
   tokenStore: Pick<TokenStore, 'save' | 'clear'>;
   socialAuth: Pick<SocialAuthGateway, 'openOAuthSession' | 'signInWithApple'>;
   /** 서버가 기기 종류별로 세션을 구분한다. 조립이 실행 플랫폼에서 정해 앱에는 WEB이 없다 */
@@ -51,45 +57,60 @@ interface SignInServicePorts {
 
 /** 소셜 인증 창과 이 기기의 토큰을 엮는다. 인증 상태 전환과 추적은 mutation이 한다 */
 export class SignInService {
+  #latestAttempt = 0;
+  #committedEpoch: number | null = null;
+  readonly #sessionEpoch: SignInServicePorts['sessionEpoch'];
   readonly #authApi: SignInServicePorts['authApi'];
   readonly #tokenStore: SignInServicePorts['tokenStore'];
   readonly #socialAuth: SignInServicePorts['socialAuth'];
   readonly #deviceType: SignInServicePorts['deviceType'];
   readonly #logger: SignInServicePorts['logger'];
 
-  constructor({ authApi, tokenStore, socialAuth, deviceType, logger }: SignInServicePorts) {
+  constructor({
+    authApi,
+    sessionEpoch,
+    tokenStore,
+    socialAuth,
+    deviceType,
+    logger,
+  }: SignInServicePorts) {
     this.#authApi = authApi;
+    this.#sessionEpoch = sessionEpoch;
     this.#tokenStore = tokenStore;
     this.#socialAuth = socialAuth;
     this.#deviceType = deviceType;
     this.#logger = logger;
   }
 
-  emailLogin = async (credentials: { email: string; password: string }) =>
-    this.#saveTokens(await this.#authApi.login(toEmailLoginRequest(credentials, this.#deviceType)));
+  emailLogin = (credentials: { email: string; password: string }) =>
+    this.#signIn(() => this.#authApi.login(toEmailLoginRequest(credentials, this.#deviceType)));
 
-  /** 브라우저 로그인이 돌려준 일회용 코드를 토큰으로 바꾼다 */
-  exchangeCode = async (input: ExchangeCodeInput) =>
-    this.#saveTokens(await this.#authApi.exchangeCode(input));
+  verifyEmail = (input: VerifyEmailInput) => this.#signIn(() => this.#authApi.verifyEmail(input));
 
-  verifyEmail = async (input: VerifyEmailInput) =>
-    this.#saveTokens(await this.#authApi.verifyEmail(input));
+  socialLogin = (provider: OAuthProviderSlug) =>
+    this.#signIn(async (isCurrent) => {
+      if (provider === 'apple') {
+        const credential = await this.#signInWithApple();
+        if (!credential.ok) {
+          return credential;
+        }
+        if (!isCurrent()) {
+          return cancelledLogin();
+        }
+        return this.#authApi.signInWithApple(
+          toAppleSignInRequest(credential.value, this.#deviceType),
+        );
+      }
 
-  openKakaoLogin = () => this.#openOAuth('kakao', 'login');
-
-  openNaverLogin = () => this.#openOAuth('naver', 'login');
-
-  openGoogleLogin = () => this.#openOAuth('google', 'login');
-
-  openAppleLogin = async (): Promise<Result<AuthTokens, SignInError>> => {
-    const credential = await this.#signInWithApple();
-    if (!credential.ok) {
-      return credential;
-    }
-    return this.#saveTokens(
-      await this.#authApi.signInWithApple(toAppleSignInRequest(credential.value, this.#deviceType)),
-    );
-  };
+      const exchange = await this.#openOAuth(provider, 'login');
+      if (!exchange.ok) {
+        return exchange;
+      }
+      if (!isCurrent()) {
+        return cancelledLogin();
+      }
+      return this.#authApi.exchangeCode(exchange.value);
+    });
 
   /** 인증된 요청이라 토큰을 저장하지 않는다 */
   linkAccount = async (
@@ -124,13 +145,39 @@ export class SignInService {
     return result;
   };
 
-  /** 저장이 실패하면(잠긴 키체인) 던져 로그인 실패로 끝난다. 인증 상태는 바뀌지 않는다 */
-  #saveTokens = async (result: Result<AuthTokens, ApiError>) => {
-    if (result.ok) {
-      const { accessToken, refreshToken } = result.value;
-      await this.#tokenStore.save({ accessToken, refreshToken });
+  // 저장이 시작되기 전에는 마지막 시도가, 시작된 뒤에는 그 계정이 세션을 소유한다.
+  #signIn = async (
+    request: (isCurrent: () => boolean) => Promise<Result<AuthTokens, SignInError>>,
+  ) => {
+    const epoch = this.#sessionEpoch.current();
+    if (this.#committedEpoch === epoch) {
+      return cancelledLogin();
     }
-    return result;
+    const attempt = ++this.#latestAttempt;
+    const isCurrent = () =>
+      this.#latestAttempt === attempt && this.#sessionEpoch.current() === epoch;
+    try {
+      const result = await request(isCurrent);
+      if (!isCurrent()) {
+        return cancelledLogin();
+      }
+      if (!result.ok) {
+        return result;
+      }
+      this.#committedEpoch = epoch;
+      const { accessToken, refreshToken, accountRestored } = result.value;
+      await this.#tokenStore.save({ accessToken, refreshToken });
+      if (!isCurrent()) {
+        return cancelledLogin();
+      }
+      return ok({ accountRestored, isSignUp: AuthTokensPolicy.isSignUp(result.value) });
+    } catch (error) {
+      if (!isCurrent()) {
+        return cancelledLogin();
+      }
+      this.#committedEpoch = null;
+      throw error;
+    }
   };
 
   #openOAuth = async (
@@ -156,7 +203,7 @@ export class SignInService {
         }
         return fail(new BusinessError(AUTH_ERROR_CODE.NO_CODE_RECEIVED));
       })
-      .with({ type: 'cancelled' }, () => fail(new BusinessError(AUTH_ERROR_CODE.LOGIN_CANCELLED)))
+      .with({ type: 'cancelled' }, () => cancelledLogin())
       .with({ type: 'failed' }, () => fail(new BusinessError(AUTH_ERROR_CODE.UNKNOWN)))
       .exhaustive();
   };
@@ -167,7 +214,7 @@ export class SignInService {
     return match(result)
       .returnType<Result<AppleCredential, BusinessError>>()
       .with({ type: 'success' }, (credential) => ok(credential))
-      .with({ type: 'cancelled' }, () => fail(new BusinessError(AUTH_ERROR_CODE.LOGIN_CANCELLED)))
+      .with({ type: 'cancelled' }, () => cancelledLogin())
       .with({ type: 'no-token' }, () => fail(new BusinessError(AUTH_ERROR_CODE.APPLE_NO_TOKEN)))
       .with({ type: 'invalid-response' }, () =>
         fail(new BusinessError(AUTH_ERROR_CODE.APPLE_INVALID_RESPONSE)),

@@ -365,6 +365,7 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
     loginEmailHandoffStore: createLoginEmailHandoffStore(),
     signInService: new SignInService({
       authApi,
+      sessionEpoch,
       tokenStore,
       socialAuth: ports.socialAuth,
       deviceType: ports.platform === 'ios' ? 'IOS' : 'ANDROID',

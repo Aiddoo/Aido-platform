@@ -78,6 +78,15 @@ export function createAuthApiError(
   });
 }
 
+export function createOAuthSuccess(url: string) {
+  return {
+    type: 'success' as const,
+    url,
+    queryParams: Object.fromEntries(new URL(url).searchParams.entries()),
+    codeVerifier: 'verifier',
+  };
+}
+
 export function createAppleSignInSuccess(): AppleSignInResult {
   return {
     type: 'success',
