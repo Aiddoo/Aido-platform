@@ -35,6 +35,28 @@ describe("DrizzleUserRepository (실제 PostgreSQL)", () => {
 
   describeUserRepositoryContract(async () => createRepository());
 
+  it("여러 사용자 잠금은 ID 순으로 한 번씩 잡고 없는 사용자는 건너뛴다", async () => {
+    // Given
+    const repository = createRepository();
+    const ids = [UserId.generate(), UserId.generate()];
+    await client.insert(user).values(
+      ids.map((id, index) => ({
+        id: id.value,
+        email: `lock-${index}@example.com`,
+        userTag: `LOCK000${index}`,
+        updatedAt: CREATED_AT,
+      })),
+    );
+    const requested = [...ids, UserId.generate(), ...ids];
+
+    // When
+    const locked = await repository.lockByIds(requested);
+
+    // Then
+    expect([...locked]).toEqual(ids.map((id) => id.value).toSorted());
+    expect((await repository.lockByIds([])).size).toBe(0);
+  });
+
   it("새 사용자 행은 User.create의 시각 하나로 createdAt·updatedAt을 쓴다", async () => {
     // Given
     const repository = createRepository();

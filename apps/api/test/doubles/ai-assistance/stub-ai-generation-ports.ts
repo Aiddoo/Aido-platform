@@ -28,7 +28,9 @@ export class StubAiGenerationUnitOfWork implements UnitOfWorkPort {
 }
 
 export class StubAiGenerationAccess
-  implements Pick<EntitlementReaderPort, "can" | "canInTransaction">, UserMutationLockPort
+  implements
+    Pick<EntitlementReaderPort, "can" | "canInTransaction">,
+    Pick<UserMutationLockPort, "lockById">
 {
   role = "USER";
   subscriptionStatus = "ACTIVE";

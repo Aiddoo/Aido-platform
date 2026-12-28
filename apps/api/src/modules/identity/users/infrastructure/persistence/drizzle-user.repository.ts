@@ -10,6 +10,7 @@ import type {
   UserActivityReaderPort,
 } from "#api/modules/identity/users/application/ports/user-activity.reader.port";
 import type { UserAppVersionReaderPort } from "#api/modules/identity/users/application/ports/user-app-version.reader.port";
+import type { UserMutationLockPort } from "#api/modules/identity/users/application/ports/user-mutation-lock.port";
 import {
   type UserProfileReadModel,
   UserRepositoryPort,
@@ -46,7 +47,11 @@ const PURGE_GRACE_PERIOD = Temporal.Duration.from({
 @Injectable()
 export class DrizzleUserRepository
   extends UserRepositoryPort
-  implements UserActivityWriterPort, UserAppVersionReaderPort, UserActivityReaderPort
+  implements
+    UserMutationLockPort,
+    UserActivityWriterPort,
+    UserAppVersionReaderPort,
+    UserActivityReaderPort
 {
   readonly #transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
   readonly #clock: ClockPort;
@@ -246,6 +251,28 @@ export class DrizzleUserRepository
       .orderBy(asc(user.id))
       .limit(query.limit);
     return rows.map(toUser);
+  }
+
+  async lockById(id: UserId): Promise<boolean> {
+    return (await this.lockByIds([id])).has(id.value);
+  }
+
+  async lockByIds(userIds: readonly UserId[]): Promise<ReadonlySet<string>> {
+    if (userIds.length === 0) {
+      return new Set();
+    }
+    const rows = await this.#db
+      .select({ id: user.id })
+      .from(user)
+      .where(
+        inArray(
+          user.id,
+          userIds.map((id) => id.value),
+        ),
+      )
+      .orderBy(asc(user.id))
+      .for("no key update");
+    return new Set(rows.map(({ id }) => id));
   }
 
   async findByIdForUpdate(id: UserId): Promise<User | null> {

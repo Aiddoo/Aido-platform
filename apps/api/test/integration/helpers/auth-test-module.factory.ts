@@ -32,7 +32,6 @@ import { UserProfileInvalidatorPort } from "#api/modules/identity/users/applicat
 import { UserRegistrationNotifierPort } from "#api/modules/identity/users/application/ports/user-registration-notifier.port";
 import { UserTagGeneratorPort } from "#api/modules/identity/users/application/ports/user-tag-generator.port";
 import { UserRepositoryPort } from "#api/modules/identity/users/application/ports/user.repository.port";
-import { UserMutationLockAdapter } from "#api/modules/identity/users/infrastructure/adapters/user-mutation-lock.adapter";
 import { UserProfileCacheAdapter } from "#api/modules/identity/users/infrastructure/adapters/user-profile-cache.adapter";
 import { RandomUserTagGeneratorAdapter } from "#api/modules/identity/users/infrastructure/adapters/user-tag-generator.adapter";
 import { DrizzleSecurityLogRepository } from "#api/modules/identity/users/infrastructure/persistence/drizzle-security-log.repository";
@@ -184,7 +183,7 @@ export async function createAuthTestModule(
       DrizzleVerificationRepository,
       { provide: UserRepositoryPort, useExisting: DrizzleUserRepository },
       { provide: UserTagGeneratorPort, useClass: RandomUserTagGeneratorAdapter },
-      { provide: UserMutationLockPort, useClass: UserMutationLockAdapter },
+      { provide: UserMutationLockPort, useExisting: DrizzleUserRepository },
       { provide: LinkedAccountsRepositoryPort, useExisting: DrizzleLinkedAccountsRepository },
       { provide: SessionRepositoryPort, useExisting: DrizzleSessionRepository },
       {

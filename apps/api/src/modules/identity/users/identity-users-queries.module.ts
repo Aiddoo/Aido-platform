@@ -12,7 +12,6 @@ import { UserSearchReaderPort } from "./application/ports/user-search.reader.por
 import { UserSignupReaderPort } from "./application/ports/user-signup.reader.port.js";
 import { UserSubscriptionProjectionPort } from "./application/ports/user-subscription-projection.port.js";
 import { UserRepositoryPort } from "./application/ports/user.repository.port.js";
-import { UserMutationLockAdapter } from "./infrastructure/adapters/user-mutation-lock.adapter.js";
 import { UserProfileCacheAdapter } from "./infrastructure/adapters/user-profile-cache.adapter.js";
 import { DrizzleSecurityLogRepository } from "./infrastructure/persistence/drizzle-security-log.repository.js";
 import { DrizzleStoreAppUserReader } from "./infrastructure/persistence/drizzle-store-app-user.reader.js";
@@ -29,12 +28,13 @@ import { DrizzleUserRepository } from "./infrastructure/persistence/drizzle-user
 // 같은 트랜잭션에서 써야 해 여기에 둔다(access feature-grants-queries의 FeatureGranterPort와 같은 예외)
 @Module({
   providers: [
-    { provide: UserRepositoryPort, useClass: DrizzleUserRepository },
+    DrizzleUserRepository,
+    { provide: UserRepositoryPort, useExisting: DrizzleUserRepository },
     { provide: SecurityLogRepositoryPort, useClass: DrizzleSecurityLogRepository },
-    { provide: UserMutationLockPort, useClass: UserMutationLockAdapter },
+    { provide: UserMutationLockPort, useExisting: DrizzleUserRepository },
     { provide: UserProfileInvalidatorPort, useClass: UserProfileCacheAdapter },
-    { provide: UserAppVersionReaderPort, useClass: DrizzleUserRepository },
-    { provide: UserActivityReaderPort, useClass: DrizzleUserRepository },
+    { provide: UserAppVersionReaderPort, useExisting: DrizzleUserRepository },
+    { provide: UserActivityReaderPort, useExisting: DrizzleUserRepository },
     { provide: UserAiUsageCounterPort, useClass: DrizzleUserAiUsageCounterAdapter },
     { provide: UserBriefReaderPort, useClass: DrizzleUserBriefReader },
     { provide: UserSearchReaderPort, useClass: DrizzleUserSearchReader },

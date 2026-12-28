@@ -1,4 +1,4 @@
-import { sortBy, uniq } from "es-toolkit";
+import { uniq } from "es-toolkit";
 
 import type { ProjectPremiumAccessUseCase } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
 import type { UserMutationLockPort } from "#api/modules/identity/users/identity-users.public";
@@ -37,7 +37,7 @@ export interface TransferSubscriptionsDependencies {
     "findFirstByStoreCustomerIds" | "listByStoreCustomerIds"
   >;
   readonly receiptRepository: SubscriptionEventReceiptRepositoryPort;
-  readonly userLock: Pick<UserMutationLockPort, "lockById">;
+  readonly userLock: Pick<UserMutationLockPort, "lockByIds">;
   readonly mutationLock: Pick<MutationLockPort, "tryAcquire">;
   readonly unitOfWork: UnitOfWorkPort;
   readonly projectPremiumAccess: Pick<ProjectPremiumAccessUseCase, "execute">;
@@ -104,11 +104,12 @@ export class TransferSubscriptionsUseCase {
     previousOwners: readonly SubscriptionUserReadModel[],
     receiverAppUserId: string,
   ): Promise<void> {
-    for (const user of sortBy([receiver, ...previousOwners], [(user) => user.id.value])) {
-      const isLocked = await this.#dependencies.userLock.lockById(user.id);
-      if (!isLocked && user.id.equals(receiver.id)) {
-        throw subscriptionUserNotFound(receiverAppUserId);
-      }
+    const locked = await this.#dependencies.userLock.lockByIds([
+      receiver.id,
+      ...previousOwners.map((owner) => owner.id),
+    ]);
+    if (!locked.has(receiver.id.value)) {
+      throw subscriptionUserNotFound(receiverAppUserId);
     }
   }
 
