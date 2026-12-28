@@ -19,7 +19,7 @@ import { QuotaChargedGenerationAdapter } from "./infrastructure/adapters/quota-c
 import { TodoCategoryReaderAdapter } from "./infrastructure/adapters/todo-category-reader.adapter.js";
 import { UpcomingTodoReaderAdapter } from "./infrastructure/adapters/upcoming-todo-reader.adapter.js";
 import { AiDataSharingConsentGuard } from "./presentation/http/guards/ai-data-sharing-consent.guard.js";
-import { ParseTodoQuotaInterceptor } from "./presentation/http/interceptors/parse-todo-quota.interceptor.js";
+import { ParseQuotaInterceptor } from "./presentation/http/interceptors/parse-quota.interceptor.js";
 
 const chargedGenerationProvider: FactoryProvider<ChargedGenerationPort> = {
   provide: ChargedGenerationPort,
@@ -61,5 +61,5 @@ export const AI_ASSISTANCE_PARSED_DRAFTS_PROVIDERS = [
     logger: loggerFor(ParseMemoUseCase),
   }),
   AiDataSharingConsentGuard,
-  ParseTodoQuotaInterceptor,
+  ParseQuotaInterceptor,
 ] satisfies Provider[];

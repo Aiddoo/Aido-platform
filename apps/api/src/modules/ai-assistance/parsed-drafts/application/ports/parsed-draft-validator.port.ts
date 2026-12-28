@@ -1,6 +1,7 @@
-import type { ParsedMemoTodo, ParsedTodo } from "../../domain/parsed-drafts.constants.js";
+import type { ParsedMemoTodo } from "../../domain/parsed-drafts.constants.js";
+import type { ParsedDraftContentReadModel } from "../read-models/parsed-draft.read-model.js";
 
 export abstract class ParsedDraftValidatorPort {
-  abstract validateTodo(todo: ParsedTodo): void;
-  abstract validateMemo(todos: readonly ParsedMemoTodo[]): void;
+  abstract validateTodo(output: ParsedDraftContentReadModel): void;
+  abstract validateMemo(output: ParsedDraftContentReadModel<ParsedMemoTodo>): void;
 }

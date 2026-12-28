@@ -6,7 +6,7 @@ AI 작업의 프롬프트 버전·설정·평가를 바꿀 때 읽는다. 코드
 
 - LLM은 언어 해석만 한다. 파싱의 모델 출력은 날짜가 아니라 일정 표현(`TodoDraft`)이고, 날짜·요일·시각은 순수 함수 `shared/domain/todo-schedule.domain-service.ts`(`resolveTodoSchedule`, 날짜·시각·반복은 `schedule-{date,time,recurrence}.domain-service.ts`)가 사용자 시간대 기준으로 계산한다. 결과는 생성만 하는 Aggregate로 남는다: 파싱은 `ParsedDraft`(`parsed-drafts`), 계획은 `ActionPlanDraft`(`action-plan-drafts`), 업체 응답 한 건은 `AiGeneration`(`ai-generations`, 응답 업체가 시도 경로 안에 있고 첫 업체가 아니면 그 업체에서 넘어왔다는 불변식)이다.
 - 할 일과 메모의 정리 결과는 `ParsedDraftValidatorPort`를 통해 과금 확정 전에 검증한다. 공개 계약과 다르면 예약을 환불한다.
-- 1.14.x 이하의 `parse-todo` 요청에서 본문 검증이 실패하면 동의를 통과한 사용자만 한도를 조회한다. 한도를 다 썼으면 구독 안내에 쓰는 `AI_1303`이 본문 오류보다 앞선다. 유효한 본문은 예약 시 한 번만 판정한다.
+- `parse-todo`·`parse-memo` 요청에서 본문 검증이 실패하면 동의를 통과한 사용자만 한도를 조회한다. 한도를 다 썼으면 구독 안내에 쓰는 `AI_1303`이 본문 오류보다 앞선다. 유효한 본문은 예약 시 한 번만 판정한다.
 - 스키마는 세 단계다. LLM 스키마(관대, 길이·개수 제한 없음, 아래 업체 공통 규칙) → 서버 정규화 → `@aido/api` 공개 계약으로 최종 검증. 공개 계약에 더한 칸은 모두 optional이다(`meta.promptVersion`, parse-memo의 `meta.omittedTodoCount`, `featureQuota`, `repeat`).
 - 빠른 계획(`POST /v1/quick-plans`)·녹음 정리(`POST /v1/voice-notes/digest`) 응답에는 `meta`가 없다. 앱이 읽지 않는 업체·모델·토큰·프롬프트 버전을 내보내지 않고 서버 로그 `ai-assistance.generation.*`에만 남긴다. 출시 앱이 쓰는 `parse-todo`·`parse-memo` 응답에는 `meta`가 있다.
 - parse-memo는 빠른 계획·녹음 정리와 같은 맥락(`buildPlanningContext`, 다가오는 할 일 30개)을 받아 겹침을 판정한다. 모델이 고른 id는 준 목록 안의 것만 남기고, 못 골랐으면 `findDuplicateTodoId`가 제목과 날짜로 다시 찾아 응답의 선택 칸 `duplicateOfTodoId`에 싣는다.

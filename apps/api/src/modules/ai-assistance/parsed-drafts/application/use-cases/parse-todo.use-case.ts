@@ -124,7 +124,12 @@ export class ParseTodoUseCase {
         userId: owner,
         signal: command.signal,
       });
-      this.#dependencies.draftValidator.validateTodo(value.draft.todos[0]);
+      const processingTimeMs = this.#dependencies.clock.now().epochMilliseconds - startTime;
+      const parsed = {
+        draft: value.draft,
+        meta: toParseMeta(meta, { promptVersion: definition.version, processingTimeMs }),
+      };
+      this.#dependencies.draftValidator.validateTodo(parsed);
       const charge = value.draft.hasAction();
       this.#dependencies.logger.log({
         ...buildGenerationCompletedLog(
@@ -133,11 +138,7 @@ export class ParseTodoUseCase {
         ),
         warnings: value.warnings,
       });
-      const processingTimeMs = this.#dependencies.clock.now().epochMilliseconds - startTime;
-      return {
-        draft: value.draft,
-        meta: toParseMeta(meta, { promptVersion: definition.version, processingTimeMs }),
-      };
+      return parsed;
     } catch (error) {
       const failure = describeGenerationFailure(error);
       this.#dependencies.logger.error(

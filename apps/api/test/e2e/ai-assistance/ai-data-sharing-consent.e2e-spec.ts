@@ -137,6 +137,39 @@ describe("AI 데이터 처리 동의 E2E", () => {
     },
   );
 
+  it.each([
+    { consent: false, used: PLAN_CATALOG.AI_PARSE.free, status: 403, code: ErrorCode.AI_1311 },
+    { consent: true, used: PLAN_CATALOG.AI_PARSE.free, status: 429, code: ErrorCode.AI_1303 },
+    { consent: true, used: 0, status: 400, code: ErrorCode.SYS_0002 },
+  ])(
+    "1.19.0 앱의 빈 메모는 동의 $consent, 사용량 $used일 때 $code를 반환한다",
+    async ({ consent, used, status, code }) => {
+      // Given
+      if (consent) {
+        await answerConsent(true).expect(200);
+      }
+      await setUsage(used);
+
+      // When
+      const response = await request(testContext.app.getHttpServer())
+        .post("/v1/ai/parse-memo")
+        .set("Authorization", `Bearer ${user.accessToken}`)
+        .set("X-App-Version", "1.19.0")
+        .set("X-Timezone", "Asia/Seoul")
+        .send({ content: "", categoryId: 1 });
+
+      // Then
+      expect(response.status).toBe(status);
+      expect(response.body.error.code).toBe(code);
+      expect(fakeAiGenerator.getCallCount()).toBe(0);
+      const usage = await request(testContext.app.getHttpServer())
+        .get("/v1/ai/usage")
+        .set("Authorization", `Bearer ${user.accessToken}`)
+        .expect(200);
+      expect(usage.body.data.data.used).toBe(used);
+    },
+  );
+
   it("동의하면 1.13.0 앱의 AI 요청을 처리하고 동의 조회에 상태가 보인다", async () => {
     // Given
     const answered = await answerConsent(true).expect(200);

@@ -149,7 +149,12 @@ export class ParseMemoUseCase {
         signal: command.signal,
       });
       const { draft } = value;
-      this.#dependencies.draftValidator.validateMemo(draft.todos);
+      const processingTimeMs = this.#dependencies.clock.now().epochMilliseconds - startTime;
+      const parsed = {
+        draft,
+        meta: toParseMeta(meta, { promptVersion: definition.version, processingTimeMs }),
+      };
+      this.#dependencies.draftValidator.validateMemo(parsed);
       const charge = draft.hasAction();
       this.#dependencies.logger.log({
         ...buildGenerationCompletedLog(
@@ -162,11 +167,7 @@ export class ParseMemoUseCase {
         warnings: value.warnings,
         dateRefs: value.dateRefs,
       });
-      const processingTimeMs = this.#dependencies.clock.now().epochMilliseconds - startTime;
-      return {
-        draft,
-        meta: toParseMeta(meta, { promptVersion: definition.version, processingTimeMs }),
-      };
+      return parsed;
     } catch (error) {
       this.#logFailure(error, { ...logBase, latencyMs: this.#elapsedSince(startTime) });
       throw generationFailed(describeGenerationFailure(error).errorCode, error);
