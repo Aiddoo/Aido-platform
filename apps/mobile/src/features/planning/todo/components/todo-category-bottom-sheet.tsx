@@ -3,14 +3,19 @@ import { PickerChoice } from '@src/features/planning/category/components/picker-
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { useTranslation } from '@src/shared/i18n';
-import { RouteBottomSheet, SheetHeaderLayout, VStack } from '@src/shared/ui';
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { RouteBottomSheet, SheetHeaderLayout, VStack, useAppToast } from '@src/shared/ui';
+import { useMutation, useSuspenseQuery, mutationOptions } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 
+import { affectsFollowingOccurrences } from '../domains/todo-repeat.model';
 import { TodoPolicy } from '../domains/todo.model';
-import { useMoveTodoCategoryMutationOptions } from '../hooks/use-move-todo-category-mutation-options';
 import { useSelectTodoScope } from '../hooks/use-select-todo-scope';
 import { useSuspenseSheetTodo } from '../hooks/use-suspense-sheet-todo';
+import {
+  type ChangeTodoCategoryVariables,
+  useChangeTodoCategoryMutationOptions,
+  useRestoreTodoCategoryMutationOptions,
+} from '../queries/todo.mutations';
 import { PickerTitleBar } from './picker-title-bar';
 import { TodoCategoryPicker } from './todo-category-picker';
 import { TodoScopeStep } from './todo-scope-step';
@@ -110,3 +115,30 @@ function TodoCategoryBottomSheetCategoryList({ onClose }: { onClose: () => void 
 TodoCategoryBottomSheet.CategoryList = TodoCategoryBottomSheetCategoryList;
 
 TodoCategoryBottomSheet.Loading = TodoCategoryPicker.Loading;
+
+/** 할 일을 다른 카테고리로 옮긴다. 누르면 바로 옮기므로 옮긴 곳과 되돌리기를 토스트로 보인다 */
+function useMoveTodoCategoryMutationOptions() {
+  const { t } = useTranslation(['todo', 'common']);
+  const changeCategoryOptions = useChangeTodoCategoryMutationOptions();
+  // 옵션의 콜백은 시트가 닫혀도 돌아 토스트에서 눌러도 끝까지 간다
+  const { mutate: restoreCategory } = useMutation(useRestoreTodoCategoryMutationOptions());
+  const toast = useAppToast();
+
+  return mutationOptions({
+    ...changeCategoryOptions,
+    onSuccess: (moved, variables: ChangeTodoCategoryVariables, onMutateResult, context) => {
+      changeCategoryOptions.onSuccess?.(moved, variables, onMutateResult, context);
+      const { before } = onMutateResult;
+      // 이후 회차는 저마다 다른 카테고리였을 수 있어 하나로 되돌리지 않는다
+      const canUndo = before != null && !affectsFollowingOccurrences(variables.scope);
+      toast.success(t('toast.movedToCategory', { name: moved.category.name }), {
+        action: canUndo
+          ? {
+              label: t('common:actions.undo'),
+              onPress: () => restoreCategory({ before, moved }),
+            }
+          : undefined,
+      });
+    },
+  });
+}

@@ -5,7 +5,7 @@ import { isEqual } from 'es-toolkit';
 import type { ComponentProps } from 'react';
 
 import { hasTimedReminder } from '../domains/todo-reminder.model';
-import type { TodoUpdateScope } from '../domains/todo-repeat.model';
+import { affectsFollowingOccurrences, type TodoUpdateScope } from '../domains/todo-repeat.model';
 import { findScheduledTime } from '../domains/todo-schedule.model';
 import { TodoPolicy } from '../domains/todo.model';
 import { useSelectTodoScope } from '../hooks/use-select-todo-scope';
@@ -91,7 +91,7 @@ function TodoTimeBottomSheetTimeForm({
                 input: {
                   startDate: todo.startDate,
                   endDate: todo.endDate,
-                  ...((timeChanged || scope !== 'THIS_AND_FOLLOWING') && {
+                  ...((timeChanged || !affectsFollowingOccurrences(scope)) && {
                     scheduledTime: findScheduledTime(isAllDay, scheduledTime),
                     isAllDay,
                   }),

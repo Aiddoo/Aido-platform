@@ -23,6 +23,7 @@ import {
   ErrorIllustration,
   HStack,
   IconButton,
+  MemoIllustration,
   MoreIcon,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
@@ -32,7 +33,10 @@ import {
   Text,
   TextSkeleton,
   VStack,
-  MemoIllustration,
+  SettingsListGroup,
+  SoundOffIcon,
+  TrashIcon,
+  useOpenSheet,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { formatCount, formatFileSize } from '@src/shared/utils/number-format';
@@ -46,7 +50,6 @@ import { match } from 'ts-pattern';
 import { type VoiceNote, VoiceNotePolicy, type VoiceNoteStatus } from '../domains/voice-note.model';
 import { useConfirmSoundRemoval } from '../hooks/use-confirm-sound-removal';
 import { useDeleteVoiceNote } from '../hooks/use-delete-voice-note';
-import { useOpenVoiceNoteMenu } from '../hooks/use-open-voice-note-menu';
 import { useRemoveVoiceNoteSound } from '../hooks/use-remove-voice-note-sound';
 import { useStartVoiceNote } from '../hooks/use-start-voice-note';
 import { useVoiceNotes } from '../hooks/use-voice-notes';
@@ -386,3 +389,64 @@ function VoiceNoteListError({ reset }: QueryErrorFallbackProps) {
   return <QueryErrorFallback title={t('list.loadFailed')} reset={reset} />;
 }
 VoiceNoteList.Error = VoiceNoteListError;
+
+/** 녹음 한 줄에서 지울 것을 시트로 고른다. 고르면 시트를 내리고 확인을 받는다 */
+function useOpenVoiceNoteMenu(): (note: VoiceNote) => Promise<void> {
+  const openSheet = useOpenSheet();
+  const removeSound = useRemoveVoiceNoteSound();
+  const deleteVoiceNote = useDeleteVoiceNote();
+
+  return async (note) => {
+    const choice = await openSheet<'remove-sound' | 'delete'>((close) => (
+      <VoiceNoteMenu
+        note={note}
+        onRemoveSound={() => close('remove-sound')}
+        onDelete={() => close('delete')}
+      />
+    ));
+
+    if (choice === 'remove-sound') {
+      await removeSound(note);
+    }
+    if (choice === 'delete') {
+      await deleteVoiceNote(note);
+    }
+  };
+}
+
+interface VoiceNoteMenuProps {
+  note: VoiceNote;
+  onRemoveSound: () => void;
+  onDelete: () => void;
+}
+
+function VoiceNoteMenu({ note, onRemoveSound, onDelete }: VoiceNoteMenuProps) {
+  const { t } = useTranslation('voiceNote');
+
+  return (
+    <VStack gap={12}>
+      <Text size="b1" weight="bold" numberOfLines={1} accessibilityRole="header">
+        {VoiceNotePolicy.findDigestTitle(note) ?? t('result.defaultTitle')}
+      </Text>
+      <SettingsListGroup className="-mx-4 bg-transparent py-0">
+        {VoiceNotePolicy.canRemoveSound(note) && (
+          <SettingsListGroup.Item
+            icon={<SettingsListGroup.Icon Icon={SoundOffIcon} />}
+            label={t('list.removeSound')}
+            hasArrow={false}
+            onPress={onRemoveSound}
+            testID="voice-storage-remove"
+          />
+        )}
+        <SettingsListGroup.Item
+          icon={<SettingsListGroup.Icon Icon={TrashIcon} tone="danger" />}
+          label={t('result.delete')}
+          tone="danger"
+          hasArrow={false}
+          onPress={onDelete}
+          testID="voice-note-delete"
+        />
+      </SettingsListGroup>
+    </VStack>
+  );
+}

@@ -1,4 +1,5 @@
 import { INVITEE_REWARDS } from '@aido/api/vocabulary';
+import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
 import {
   UserList,
   useUserListContentStyle,
@@ -7,6 +8,10 @@ import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-
 import { InviteRewardPolicy } from '@src/features/social/invite/domains/invite-reward.model';
 import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
 import { useGetInviteAvailabilityQueryOptions } from '@src/features/social/invite/queries/invite.queries';
+import {
+  type ModerationAction,
+  ModerationMenu,
+} from '@src/features/social/moderation/components/moderation-menu';
 import { createProfileReportTarget } from '@src/features/social/moderation/domains/user-report.model';
 import { RemindNudgeButton } from '@src/features/social/nudge/components/remind-nudge-button';
 import { useExplainSentNudge } from '@src/features/social/nudge/hooks/use-explain-sent-nudge';
@@ -32,12 +37,13 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   Box,
   Button,
+  FriendIllustration,
   HStack,
   IconButton,
   InfiniteListFooter,
+  LiftedRow,
   ListRow,
   MenuIcon,
-  LiftedRow,
   MoreIcon,
   PILL_TABS_HEIGHT,
   PlusIcon,
@@ -51,7 +57,7 @@ import {
   useConfirmBottomSheet,
   useFetchNextPage,
   VStack,
-  FriendIllustration,
+  useOpenSheet,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
 import {
@@ -70,7 +76,6 @@ import { match } from 'ts-pattern';
 import type { FriendUser } from '../domains/friend.model';
 import { useFriendLimit } from '../hooks/use-friend-limit';
 import { useFriendListIsEditing } from '../hooks/use-friend-list-params';
-import { useOpenFriendMenu } from '../hooks/use-open-friend-menu';
 import { refreshFriends } from '../queries/friend-cache';
 import {
   useRemoveFriendMutationOptions,
@@ -519,3 +524,53 @@ function FriendListEmpty() {
   );
 }
 FriendList.Empty = FriendListEmpty;
+
+interface FriendMenuTarget {
+  id: string;
+  displayName: string;
+  profileImage: string | null;
+}
+
+/** 친구 한 사람에게 할 수 있는 일을 시트로 연다. 고르면 시트를 내리고 그 화면으로 간다 */
+function useOpenFriendMenu() {
+  const openSheet = useOpenSheet();
+  const router = useRouter();
+
+  return async ({ id, displayName, profileImage }: FriendMenuTarget) => {
+    const choice = await openSheet<ModerationAction>((close) => (
+      <FriendMenu displayName={displayName} profileImage={profileImage} onChange={close} />
+    ));
+
+    if (choice === 'report') {
+      const { targetType } = createProfileReportTarget({ userId: id });
+      router.push({
+        pathname: '/users/[userId]/report',
+        params: { userId: id, name: displayName, targetType },
+      });
+    }
+    if (choice === 'block') {
+      router.push({
+        pathname: '/users/[userId]/block',
+        params: { userId: id, name: displayName },
+      });
+    }
+  };
+}
+
+interface FriendMenuProps extends Omit<FriendMenuTarget, 'id'> {
+  onChange: (action: ModerationAction) => void;
+}
+
+function FriendMenu({ displayName, profileImage, onChange }: FriendMenuProps) {
+  return (
+    <VStack gap={12}>
+      <HStack align="center" gap={12}>
+        <UserAvatar alt={displayName} className="size-11" profileImage={profileImage} />
+        <Text size="b1" weight="bold" numberOfLines={1} className="flex-1">
+          {displayName}
+        </Text>
+      </HStack>
+      <ModerationMenu className="-mx-4" onChange={onChange} />
+    </VStack>
+  );
+}

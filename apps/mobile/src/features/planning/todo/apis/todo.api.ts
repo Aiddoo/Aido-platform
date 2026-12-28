@@ -20,7 +20,11 @@ import type { FriendTodoListResult } from '../domains/friend-todo.model';
 import type { TodoDetails } from '../domains/todo-details.model';
 import type { TodoListResult } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
-import type { TodoEditScope, TodoUpdateScope } from '../domains/todo-repeat.model';
+import {
+  affectsFollowingOccurrences,
+  type TodoEditScope,
+  type TodoUpdateScope,
+} from '../domains/todo-repeat.model';
 import type { TodoResourceLimits } from '../domains/todo-resource-limits.model';
 import type { TodoScheduleMoveResult } from '../domains/todo-schedule.model';
 import type { TodoSearch, TodoSearchPage } from '../domains/todo-search.model';
@@ -223,10 +227,9 @@ export class TodoApi {
     input: TodoScheduleChange,
     scope?: TodoUpdateScope,
   ): Promise<Result<Todo, ApiError>> => {
-    const result =
-      scope === 'THIS_AND_FOLLOWING'
-        ? await this.#httpClient.patch(`v1/todos/${todoId}`, toFollowingScheduleRequest(input))
-        : await this.#httpClient.patch(`v1/todos/${todoId}/schedule`, input);
+    const result = affectsFollowingOccurrences(scope)
+      ? await this.#httpClient.patch(`v1/todos/${todoId}`, toFollowingScheduleRequest(input))
+      : await this.#httpClient.patch(`v1/todos/${todoId}/schedule`, input);
 
     return parseApiResponse(
       result,
@@ -381,10 +384,9 @@ export class TodoApi {
     input: TodoCategoryMove,
     scope?: TodoUpdateScope,
   ): Promise<Result<Todo, ApiError>> => {
-    const result =
-      scope === 'THIS_AND_FOLLOWING'
-        ? await this.#httpClient.patch(`v1/todos/${todoId}`, toFollowingCategoryRequest(input))
-        : await this.#httpClient.patch(`v1/todos/${todoId}/category`, input);
+    const result = affectsFollowingOccurrences(scope)
+      ? await this.#httpClient.patch(`v1/todos/${todoId}`, toFollowingCategoryRequest(input))
+      : await this.#httpClient.patch(`v1/todos/${todoId}/category`, input);
 
     return parseApiResponse(
       result,

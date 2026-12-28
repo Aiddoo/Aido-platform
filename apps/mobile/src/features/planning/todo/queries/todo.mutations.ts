@@ -21,7 +21,7 @@ import { pick } from 'es-toolkit';
 
 import { TodoListPolicy } from '../domains/todo-list.model';
 import { TodoOverviewPolicy } from '../domains/todo-overview.model';
-import type { TodoUpdateScope } from '../domains/todo-repeat.model';
+import { affectsFollowingOccurrences, type TodoUpdateScope } from '../domains/todo-repeat.model';
 import { createTodoDateSpan, TodoSchedulePolicy } from '../domains/todo-schedule.model';
 import { isTodoSeriesFailure } from '../domains/todo-series.error';
 import { isCategoryTodoLimitError } from '../domains/todo.error';
@@ -549,7 +549,7 @@ export function useUpdateTodoMutationOptions() {
     onMutate: ({ todoId }) => ({ before: findCachedTodo(queryClient, { todoId }) }),
     onSuccess: (saved, variables) => {
       const isFollowingRepeatChanged =
-        variables.options?.repeat != null && variables.options.scope === 'THIS_AND_FOLLOWING';
+        variables.options?.repeat != null && affectsFollowingOccurrences(variables.options.scope);
       toast.success(
         t(isFollowingRepeatChanged ? 'todo:toast.followingUpdated' : 'todo:toast.todoUpdated'),
       );

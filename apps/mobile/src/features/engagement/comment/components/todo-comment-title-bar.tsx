@@ -11,17 +11,18 @@ import {
   ModerationMenu,
 } from '@src/features/social/moderation/components/moderation-menu';
 import { useAndroidBackHandler } from '@src/shared/hooks/use-android-back-handler';
+import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import {
-  STACK_MENU_ICON,
   HStack,
   IconButton,
   MoreIcon,
   STACK_BACK_ICON,
+  STACK_MENU_ICON,
   STACK_MORE_ICON,
   Text,
   useOpenSheet,
@@ -30,8 +31,13 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { Stack, useRouter } from 'expo-router';
+import { useWatch } from 'react-hook-form';
+import { match } from 'ts-pattern';
 
-import { useTodoCommentBack } from '../hooks/use-todo-comment-back';
+import type { TodoCommentComposer } from '../domains/todo-comment-composer.model';
+import { useIsTodoCommentSubmitting } from '../hooks/use-is-todo-comment-submitting';
+import { useTodoCommentForm } from '../hooks/use-todo-comment-form';
+import { EMPTY_TODO_COMMENT_FORM_VALUES } from '../schemas/todo-comment-form.schema';
 
 const MORE_ICON_SIZE = 20;
 
@@ -236,4 +242,45 @@ function useTodoModerationActions() {
         params: { userId: owner.id, name: formatUserName(owner.name, 'friend') },
       }),
   } as const;
+}
+
+type TodoCommentBackAction = 'blocked' | 'closeComposer' | 'native';
+
+interface TodoCommentBackActions {
+  backAction: TodoCommentBackAction;
+  interceptBack: () => boolean;
+}
+
+/** Header back과 Android back이 같은 순서로 동작한다. 작성기를 닫았으면 true를 돌려준다 */
+function useTodoCommentBack(): TodoCommentBackActions {
+  const dismissKeyboard = useDismissKeyboard();
+  const { control, reset } = useTodoCommentForm();
+  const mode = useWatch({ control, name: 'mode' });
+  const isSubmitting = useIsTodoCommentSubmitting();
+  const backAction = getBackAction(mode, { isSubmitting });
+
+  const interceptBack = () =>
+    match(backAction)
+      .with('blocked', () => true)
+      .with('native', () => false)
+      .with('closeComposer', () => {
+        dismissKeyboard({ animated: false });
+        reset(EMPTY_TODO_COMMENT_FORM_VALUES);
+        return true;
+      })
+      .exhaustive();
+
+  return { backAction, interceptBack };
+}
+
+/** 작성기가 열려 있으면 먼저 닫고, 아니면 화면을 닫는다. 보내는 중에는 초안을 지키려고 막는다 */
+function getBackAction(
+  composer: TodoCommentComposer,
+  { isSubmitting }: { isSubmitting: boolean },
+): TodoCommentBackAction {
+  return match({ type: composer.type, isSubmitting })
+    .returnType<TodoCommentBackAction>()
+    .with({ isSubmitting: true }, () => 'blocked')
+    .with({ type: 'new' }, () => 'native')
+    .otherwise(() => 'closeComposer');
 }
