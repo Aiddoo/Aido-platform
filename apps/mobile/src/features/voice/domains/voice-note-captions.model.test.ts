@@ -103,6 +103,22 @@ describe('createVoiceNoteCaptions', () => {
 
 describe('VoiceNoteCaptionsPolicy', () => {
   describe('applyCaptionResult', () => {
+    it('같은 중간 인식 결과가 다시 와도 문장 시작 시각을 바꾸거나 다시 저장하지 않는다', () => {
+      // Given
+      const result = interim('내일 장보기');
+      const captions = VoiceNoteCaptionsPolicy.applyCaptionResult(
+        createVoiceNoteCaptions(),
+        result,
+        clock(300),
+      );
+
+      // When
+      const repeated = VoiceNoteCaptionsPolicy.applyCaptionResult(captions, result, clock(900));
+
+      // Then
+      expect(repeated).toBe(captions);
+    });
+
     it('인식기 조각과 띄어쓰기가 달라도 문장 시작을 조각 시각으로 잡는다', () => {
       // Given
       const segments = [

@@ -81,7 +81,7 @@ interface BeginOptions {
 /** 듣는 동안 바뀌는 값. 글자와 음량이 올 때마다 부른 화면을 다시 그리지 않게 값이 아니라 읽을 곳을 준다 */
 interface VoiceCapture {
   /** 필요한 조각이 `useVoiceCaptureState`로 고른 값만 구독한다 */
-  store: Pick<VoiceCaptureStore, 'getSnapshot' | 'subscribe'>;
+  store: Omit<VoiceCaptureStore, 'dispatch'>;
   /** 파형이 UI 스레드에서 읽는 음량 */
   level: SharedValue<number>;
   /** 말이 멈춰 곧 알아서 끝낼 참이다 */

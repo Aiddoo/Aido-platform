@@ -1,6 +1,6 @@
 import {
   VoiceCapturePolicy,
-  type VoiceCaptureState,
+  type VoiceCaptureProgress,
   type VoicePauseCause,
 } from '../domains/voice-capture.model';
 
@@ -16,7 +16,7 @@ export type RecorderStep =
   | { type: 'failed'; hasHeard: boolean; canResume: boolean };
 
 export function getRecorderStep(
-  state: VoiceCaptureState,
+  state: VoiceCaptureProgress,
   { limitMs, isUnsaved }: { limitMs: number | null; isUnsaved: boolean },
 ): RecorderStep {
   // 끝내다 저장하지 못하면 글자를 든 채(`captured`) 기다린다. 상태보다 먼저 본다
