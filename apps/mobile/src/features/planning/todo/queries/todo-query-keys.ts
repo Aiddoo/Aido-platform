@@ -5,7 +5,7 @@ import type { FriendTodoListResult } from '../domains/friend-todo.model';
 import type { TodoDetails } from '../domains/todo-details.model';
 import type { TodoListResult } from '../domains/todo-list.model';
 import type { TodoOverview } from '../domains/todo-overview.model';
-import type { TodoResourceLimit } from '../domains/todo-resource-limit.model';
+import type { TodoResourceLimits } from '../domains/todo-resource-limits.model';
 import type { TodoSearch, TodoSearchPage } from '../domains/todo-search.model';
 import type { TodoSummary } from '../domains/todo-summary.model';
 
@@ -39,9 +39,9 @@ export const TODO_QUERY_KEYS = {
       .queryKey,
 
   // 카테고리마다 남은 자리(캘린더 가져오기의 넣을 곳). completions() 하위라 넓은 할 일 무효화(가져오기 완료 등)를 상속한다
-  resourceLimit: ({ categoryId }: { categoryId: number | null }) =>
-    queryOptions<TodoResourceLimit>({
-      queryKey: [...TODO_QUERY_KEYS.completions(), 'resource-limit', { categoryId }],
+  resourceLimits: (categoryIds: readonly number[]) =>
+    queryOptions<TodoResourceLimits>({
+      queryKey: [...TODO_QUERY_KEYS.completions(), 'resource-limits', categoryIds],
     }).queryKey,
 
   // 날짜 목록(lists)과 따로 둬 할 일 쓰기의 날짜별 무효화·낙관적 갱신이 이 범위를 건드리지 않는다

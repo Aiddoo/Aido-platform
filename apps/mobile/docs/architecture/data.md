@@ -88,6 +88,8 @@ const storage = useStoredValueStorage(upsellDismissalStoredValue); // 핸들러�
 
 ## 쿼리 키
 
+목록을 한 번에 읽을 수 있으면 항목마다 조회를 만들지 않는다. 가져오기의 `TodoImportPlanPolicy.getLimitCategoryIds`는 기존 카테고리 ID만 중복 없이 정렬한다. 같은 배열을 조회 키와 `GET /v1/todos/resource-limits`에 쓰고, 서버가 준 자리에 현재 선택이 얼마나 들어가는지만 앱에서 계산한다.
+
 ```ts
 // features/notification/queries/notification-query-keys.ts
 export const NOTIFICATION_QUERY_KEYS = {

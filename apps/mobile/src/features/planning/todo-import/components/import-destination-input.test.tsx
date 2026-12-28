@@ -5,6 +5,7 @@ import { createCoachmarkStorage } from '@src/features/device/coachmark/__tests__
 import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { createTodoCategoryListDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
+import { createTodoResourceLimitsDto } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import { QueryErrorBoundary } from '@src/shared/ui';
 import {
   createAnalyticsStub,
@@ -33,7 +34,7 @@ async function renderDestinationWithCoachmark() {
       'v1/auth/me': ok(createCurrentUserDto()),
       'v1/entitlements': ok(createEntitlementSnapshotDto()),
       'v1/todo-categories': ok(createTodoCategoryListDto()),
-      'v1/todos/resource-limit': ok({ maxPerCategory: 300, activeCount: 5 }),
+      'v1/todos/resource-limits': ok(createTodoResourceLimitsDto()),
     }),
   );
   const { syncStorage, records } = createCoachmarkStorage();

@@ -1,7 +1,6 @@
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
-import { useGetTodoResourceLimitQueryOptionsFactory } from '@src/features/planning/todo/queries/todo.queries';
-import { useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
-import { zip } from 'es-toolkit';
+import { useGetTodoResourceLimitsQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
+import { useSuspenseQuery } from '@tanstack/react-query';
 
 import type { TodoImportPlacement } from '../domains/todo-import-placement.model';
 import { type TodoImportPlan, TodoImportPlanPolicy } from '../domains/todo-import-plan.model';
@@ -20,7 +19,6 @@ export function useSuspenseTodoImportPlacements({
   refetchOnMount = true,
 }: TodoImportPlacementsInput): TodoImportPlacement[] {
   const newCategoryDefaults = useNewCategoryDefaults();
-  const getResourceLimitQueryOptions = useGetTodoResourceLimitQueryOptionsFactory();
 
   const { data: categoriesResult } = useSuspenseQuery({
     ...useGetTodoCategoriesQueryOptions(),
@@ -28,18 +26,11 @@ export function useSuspenseTodoImportPlacements({
   });
 
   const defaultTarget = createDefaultTarget(categoriesResult.categories, newCategoryDefaults);
-  const categoryIds = TodoImportPlanPolicy.findLimitCategoryIds(plan, defaultTarget);
-  // 넣을 곳은 카테고리 목록을 받아야 정해져 한도 조회가 그 뒤에 나간다. 구조 공유가 되도록 Map이 아니라 배열로 모은다
-  const limits = useSuspenseQueries({
-    queries: categoryIds.map((categoryId) => ({
-      ...getResourceLimitQueryOptions({ categoryId }),
-      refetchOnMount,
-    })),
-    combine: (results) => results.map(({ data: limit }) => limit),
+  const categoryIds = TodoImportPlanPolicy.getLimitCategoryIds(plan, defaultTarget);
+  const { data: categoryLimits } = useSuspenseQuery({
+    ...useGetTodoResourceLimitsQueryOptions(categoryIds),
+    refetchOnMount,
   });
 
-  return TodoImportPlanPolicy.calculatePlacements(plan, {
-    defaultTarget,
-    categoryLimits: zip(categoryIds, limits).map(([categoryId, limit]) => ({ categoryId, limit })),
-  });
+  return TodoImportPlanPolicy.calculatePlacements(plan, { defaultTarget, categoryLimits });
 }

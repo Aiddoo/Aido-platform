@@ -1,5 +1,8 @@
 import type { TodoCategory } from '@src/features/planning/category/domains/todo-category.model';
-import type { TodoResourceLimit } from '@src/features/planning/todo/domains/todo-resource-limit.model';
+import {
+  type TodoResourceLimits,
+  TodoResourceLimitsPolicy,
+} from '@src/features/planning/todo/domains/todo-resource-limits.model';
 import { sumBy, uniq, uniqWith } from 'es-toolkit';
 import { z } from 'zod';
 
@@ -28,12 +31,6 @@ export const todoImportPlanSchema = z.object({
   targets: z.record(z.string(), todoImportTargetSchema),
 });
 export type TodoImportPlan = z.infer<typeof todoImportPlanSchema>;
-
-export interface TodoImportCategoryLimit {
-  // 새 카테고리는 아직 없어 null이다
-  categoryId: number | null;
-  limit: TodoResourceLimit;
-}
 
 interface TodoImportDefaults {
   // 아직 고르지 않은 캘린더가 들어갈 곳
@@ -125,28 +122,24 @@ export const TodoImportPlanPolicy = {
     );
   },
 
-  // 고른 넣을 곳마다 한 번만 한도를 묻는다. 새 카테고리는 몇 곳이어도 한 번(null)이다
-  findLimitCategoryIds(plan: TodoImportPlan, defaultTarget: TodoImportTarget): (number | null)[] {
-    return uniq(
-      this.getAssignments(plan, defaultTarget).map(({ target }) =>
-        TodoImportTargetPolicy.findLimitCategoryId(target),
-      ),
-    );
+  // 선택 순서와 중복은 한도에 영향이 없다. 새 카테고리는 공통 한도만 쓴다.
+  getLimitCategoryIds(plan: TodoImportPlan, defaultTarget: TodoImportTarget): number[] {
+    const ids = this.getAssignments(plan, defaultTarget)
+      .map(({ target }) => TodoImportTargetPolicy.findLimitCategoryId(target))
+      .filter((id) => id != null);
+    return uniq(ids).sort((left, right) => left - right);
   },
 
   // 고른 곳마다 넣을 일정 수와 실제로 들어가는 수. 같은 곳을 고른 캘린더는 합쳐 세고 한도를 모르는 곳은 세지 않는다
   calculatePlacements(
     plan: TodoImportPlan,
-    {
-      defaultTarget,
-      categoryLimits,
-    }: TodoImportDefaults & { categoryLimits: readonly TodoImportCategoryLimit[] },
+    { defaultTarget, categoryLimits }: TodoImportDefaults & { categoryLimits: TodoResourceLimits },
   ): TodoImportPlacement[] {
     const assignments = this.getAssignments(plan, defaultTarget);
 
     return this.getUniqueTargets(plan, defaultTarget).flatMap((target) => {
       const categoryId = TodoImportTargetPolicy.findLimitCategoryId(target);
-      const categoryLimit = categoryLimits.find((entry) => entry.categoryId === categoryId);
+      const categoryLimit = TodoResourceLimitsPolicy.findCategoryLimit(categoryLimits, categoryId);
       if (categoryLimit == null) {
         return [];
       }
@@ -154,7 +147,7 @@ export const TodoImportPlanPolicy = {
         assignments.filter((entry) => TodoImportTargetPolicy.isSameTarget(entry.target, target)),
         ({ collection }) => collection.itemCount,
       );
-      return [createTodoImportPlacement(target, importCount, categoryLimit.limit)];
+      return [createTodoImportPlacement(target, importCount, categoryLimit)];
     });
   },
 };

@@ -1,7 +1,8 @@
 import '@src/shared/i18n/init';
 import { ErrorCode } from '@aido/api/errors';
 import { TODO_IMPORT_LIMITS } from '@aido/api/vocabulary';
-import { fail, ok } from '@src/core/errors/result';
+import type { ApiError } from '@src/core/errors/api-error';
+import { fail, ok, type Result } from '@src/core/errors/result';
 import type { HttpClient } from '@src/core/ports/http-client';
 import type { OsPermission } from '@src/core/ports/os-permission';
 import type { ImportCollectionRecord, ImportEventRecord } from '@src/core/ports/todo-import-source';
@@ -10,6 +11,7 @@ import { toEntitlementSnapshot } from '@src/features/billing/subscription/apis/e
 import { ENTITLEMENT_QUERY_KEYS } from '@src/features/billing/subscription/queries/entitlement-query-keys';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { createTodoCategoryListDto } from '@src/features/planning/category/__tests__/todo-category.fixtures';
+import { createTodoResourceLimitsDto } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import {
   createAnalyticsStub,
   createHttpClientStub,
@@ -68,6 +70,7 @@ function createEvents(collectionKey: string, count: number, digit: string): Impo
 type StartResponse = Awaited<ReturnType<HttpClient['post']>>;
 
 interface RenderSetupOptions {
+  resourceLimits?: Result<ReturnType<typeof createTodoResourceLimitsDto>, ApiError>;
   permission?: OsPermission;
   /** 기기에 있는 캘린더 */
   calendars?: readonly ImportCollectionRecord[];
@@ -82,6 +85,7 @@ interface RenderSetupOptions {
 
 async function renderSetup({
   permission = { status: 'granted', canAskAgain: true },
+  resourceLimits = ok(createTodoResourceLimitsDto()),
   calendars = [PERSONAL, WORK],
   personalEventCount = 2,
   workEventCount = 3,
@@ -103,7 +107,7 @@ async function renderSetup({
       'v1/entitlements': ok(createEntitlementSnapshotDto()),
       // 기본(id 1)·업무(id 2)
       'v1/todo-categories': ok(createTodoCategoryListDto()),
-      'v1/todos/resource-limit': ok({ maxPerCategory: 300, activeCount: 5 }),
+      'v1/todos/resource-limits': resourceLimits,
       // 시작 뒤 업로드는 이 화면의 일이 아니다. 서버가 이미 넘겼다고 답해 업로드가 바로 끝난다
       [`v1/todo-imports/${IMPORT_ID}`]: ok({
         todoImport: createTodoImportDto({ status: 'QUEUED' }),
@@ -676,24 +680,7 @@ describe('TodoImportSetupScreen', () => {
   });
 
   const CATEGORIES_PATH = 'v1/todo-categories';
-  const RESOURCE_LIMIT_PATH = 'v1/todos/resource-limit';
-
-  /** 한도 응답만 카테고리 id마다 바꾼다(새 카테고리는 undefined). 나머지 응답은 그대로다 */
-  function respondResourceLimit(
-    httpClient: ReturnType<typeof createHttpClientStub>,
-    findLimit: (categoryId: unknown) => { maxPerCategory: number; activeCount: number },
-  ) {
-    const respondDefault = httpClient.get.getMockImplementation();
-    httpClient.get.mockImplementation(async (url, config) => {
-      if (url === RESOURCE_LIMIT_PATH) {
-        return ok(findLimit(config?.params?.categoryId));
-      }
-      if (respondDefault == null) {
-        throw new Error('기본 응답을 정하지 않았습니다');
-      }
-      return respondDefault(url, config);
-    });
-  }
+  const RESOURCE_LIMIT_PATH = 'v1/todos/resource-limits';
 
   /** 서버가 센 카테고리 사용량을 받아 둔 요금제 */
   function seedEntitlements({
@@ -773,11 +760,16 @@ describe('TodoImportSetupScreen', () => {
 
     it('가득 찬 카테고리의 줄에만 카테고리당 한도를 알린다', async () => {
       // Given
-      const { httpClient } = await renderSetup();
-      respondResourceLimit(httpClient, (categoryId) => ({
-        maxPerCategory: 300,
-        activeCount: categoryId === 1 ? 300 : 5,
-      }));
+      const { httpClient } = await renderSetup({
+        resourceLimits: ok(
+          createTodoResourceLimitsDto({
+            categories: [
+              { categoryId: 1, remainingCount: 0 },
+              { categoryId: 2, remainingCount: 295 },
+            ],
+          }),
+        ),
+      });
       await waitFor(() => expect(screen.getByRole('button', NEXT_BUTTON)).toBeEnabled());
       await pressNext();
       await screen.findByText(CATEGORIES_TITLE);
@@ -786,6 +778,10 @@ describe('TodoImportSetupScreen', () => {
       await splitAndMoveWorkTo('업무');
 
       // Then
+      const selectedLimitRequests = httpClient.get.mock.calls.filter(
+        ([url, config]) => url === RESOURCE_LIMIT_PATH && config?.params?.categoryIds === '1,2',
+      );
+      expect(selectedLimitRequests).toHaveLength(1);
       expect(
         await screen.findAllByText(
           "'기본'에는 할 일을 300개까지 넣을 수 있어요. 가득 찼으니 다른 곳을 골라주세요",
@@ -889,16 +885,8 @@ describe('TodoImportSetupScreen', () => {
 
     it('한도를 읽지 못한 채 와도 요약 자리에 다시 시도를 보이고 가져오기는 그대로 눌린다', async () => {
       // Given
-      const { httpClient } = await renderSetup();
-      const respondDefault = httpClient.get.getMockImplementation();
-      httpClient.get.mockImplementation(async (url, config) => {
-        if (url === RESOURCE_LIMIT_PATH) {
-          return fail(createTodoImportApiError({ code: ErrorCode.SYS_0001 }));
-        }
-        if (respondDefault == null) {
-          throw new Error('기본 응답을 정하지 않았습니다');
-        }
-        return respondDefault(url, config);
+      const { httpClient } = await renderSetup({
+        resourceLimits: fail(createTodoImportApiError({ code: ErrorCode.SYS_0001 })),
       });
       await waitFor(() => expect(screen.getByRole('button', NEXT_BUTTON)).toBeEnabled());
       await pressNext();
@@ -916,8 +904,13 @@ describe('TodoImportSetupScreen', () => {
 
     it('자리가 모자라면 카테고리 단계처럼 실제로 들어가는 수를 보인다', async () => {
       // Given
-      const { httpClient } = await renderSetup();
-      respondResourceLimit(httpClient, () => ({ maxPerCategory: 300, activeCount: 297 }));
+      await renderSetup({
+        resourceLimits: ok(
+          createTodoResourceLimitsDto({
+            categories: [{ categoryId: 1, remainingCount: 3 }],
+          }),
+        ),
+      });
       await waitFor(() => expect(screen.getByRole('button', NEXT_BUTTON)).toBeEnabled());
       await pressNext();
       expect(
