@@ -1,25 +1,25 @@
 import { toInstant } from '@src/shared/date/instant';
 
 import {
-  createBriefingDto,
+  createBriefingHours,
   createBriefingTodo,
-  createHourlySeries,
-  createRescheduleOptionDto,
+  createReportBriefing,
+  createRescheduleOption,
   createWeatherReport,
 } from '../__tests__/weather-report.fixtures';
 import { WeatherReportPolicy } from './weather-report.model';
 import { WeatherReschedulePolicy } from './weather-reschedule.model';
 
-/** 서울 15:26. 16~18시(07:00Z~09:00Z) 비, 나머지는 맑다. */
+/** 서울 15:26 */
 const NOW = toInstant('2026-11-02T06:26:00.000Z');
-const HOURLY = createHourlySeries('2026-11-02T06:00:00.000Z', [10, 70, 80, 20, 10, 30, 10, 10, 60]);
+const HOURLY = createBriefingHours();
 
 describe('WeatherReschedulePolicy', () => {
   describe('getTodoIdsWithout', () => {
     /** 서버가 16:30 할 일 1과 17:30 할 일 2가 비와 겹친다고 본다 */
     const report = createWeatherReport({
       hourly: HOURLY,
-      briefing: createBriefingDto({ reason: 'rain', affectedTodoIds: [1, 2] }),
+      briefing: createReportBriefing({ reason: 'rain', affectedTodoIds: [1, 2] }),
     });
     const reschedule = WeatherReportPolicy.getReschedule(
       report,
@@ -55,15 +55,15 @@ describe('WeatherReschedulePolicy', () => {
     /** 서버가 할 일 1에 19시·21시를 후보로 고르고, 할 일 2에는 고르지 않는다 */
     const report = createWeatherReport({
       hourly: HOURLY,
-      briefing: createBriefingDto({
+      briefing: createReportBriefing({
         reason: 'rain',
         affectedTodoIds: [1, 2],
         rescheduleOptions: [
           {
             todoId: 1,
             options: [
-              createRescheduleOptionDto('2026-11-02T10:00:00.000Z', { isRecommended: true }),
-              createRescheduleOptionDto('2026-11-02T12:00:00.000Z'),
+              createRescheduleOption({ isRecommended: true }),
+              createRescheduleOption({ startsAt: toInstant('2026-11-02T12:00:00.000Z') }),
             ],
           },
         ],

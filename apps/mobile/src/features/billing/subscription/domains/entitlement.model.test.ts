@@ -3,11 +3,10 @@ import { toInstant } from '@src/shared/date/instant';
 
 import {
   createEntitlementSnapshot,
-  createFeatureQuotaDto,
+  createFeatureQuota,
   DAILY_RESETS_AT,
   MONTHLY_RESETS_AT,
 } from '../__tests__/entitlement.fixtures';
-import { toFeatureQuota } from '../apis/entitlement.mapper';
 import { EntitlementPolicy } from './entitlement.model';
 
 const NOW = toInstant('2026-11-15T00:00:00.000Z');
@@ -99,13 +98,12 @@ describe('EntitlementPolicy', () => {
       ['초기화 시각 없음', null, 'limit-reached'],
     ] as const)('남은 횟수가 0일 때 %s이면 %s다', (_label, resetsAt, expected) => {
       // Given
-      const usedUp = createEntitlementSnapshot({
-        used: { AI_PARSE: PLAN_CATALOG.AI_PARSE.free },
-      });
-      const snapshot = EntitlementPolicy.withFeatureQuota(usedUp, {
-        ...toFeatureQuota(createFeatureQuotaDto('AI_PARSE', { used: PLAN_CATALOG.AI_PARSE.free })),
+      const quota = createFeatureQuota('AI_PARSE', {
+        used: PLAN_CATALOG.AI_PARSE.free,
+        remaining: 0,
         resetsAt,
       });
+      const snapshot = EntitlementPolicy.withFeatureQuota(createEntitlementSnapshot(), quota);
 
       // When
       const decision = EntitlementPolicy.getAccessDecision(snapshot, 'AI_PARSE', NOW);
@@ -187,11 +185,12 @@ describe('EntitlementPolicy', () => {
 
     it('다 쓴 상태라도 초기화 시각이 이미 지났으면 소진으로 보이지 않는다', () => {
       // Given
-      const usedUp = createEntitlementSnapshot({ used: { AI_PARSE: PLAN_CATALOG.AI_PARSE.free } });
-      const snapshot = EntitlementPolicy.withFeatureQuota(usedUp, {
-        ...toFeatureQuota(createFeatureQuotaDto('AI_PARSE', { used: PLAN_CATALOG.AI_PARSE.free })),
+      const quota = createFeatureQuota('AI_PARSE', {
+        used: PLAN_CATALOG.AI_PARSE.free,
+        remaining: 0,
         resetsAt: toInstant('2026-11-01T00:00:00.000Z'),
       });
+      const snapshot = EntitlementPolicy.withFeatureQuota(createEntitlementSnapshot(), quota);
 
       // When
       const status = EntitlementPolicy.getQuotaStatus(snapshot, 'AI_PARSE', NOW);
@@ -343,7 +342,7 @@ describe('EntitlementPolicy', () => {
       // Given
       const snapshot = EntitlementPolicy.withFeatureQuota(
         createEntitlementSnapshot(),
-        toFeatureQuota({ ...createFeatureQuotaDto('FRIEND'), limit: 7 }),
+        createFeatureQuota('FRIEND', { limit: 7 }),
       );
 
       // When
@@ -369,7 +368,7 @@ describe('EntitlementPolicy', () => {
     it('AI 응답이 준 한도로 그 기능만 바꾼다', () => {
       // Given
       const snapshot = createEntitlementSnapshot();
-      const quota = toFeatureQuota(createFeatureQuotaDto('AI_PARSE', { used: 4 }));
+      const quota = createFeatureQuota('AI_PARSE', { used: 4, remaining: 6 });
 
       // When
       const next = EntitlementPolicy.withFeatureQuota(snapshot, quota);
@@ -400,7 +399,7 @@ describe('EntitlementPolicy', () => {
       // Given
       const snapshot = EntitlementPolicy.withFeatureQuota(
         createEntitlementSnapshot(),
-        toFeatureQuota({ ...createFeatureQuotaDto('FRIEND'), limit: 7 }),
+        createFeatureQuota('FRIEND', { limit: 7 }),
       );
 
       // When

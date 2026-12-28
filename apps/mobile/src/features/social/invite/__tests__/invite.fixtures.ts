@@ -1,5 +1,4 @@
 import {
-  type InviteRewardProgram,
   invitedFriendResponseSchema,
   invitePreviewResponseSchema,
   myInviteResponseSchema,
@@ -11,7 +10,10 @@ import { defineFixture } from '@src/testing/fixture';
 
 import { invitePreviewSchema } from '../domains/invite-preview.model';
 import { redemptionResultSchema } from '../domains/invite-redemption.model';
-import { inviteRewardProgramSchema } from '../domains/invite-reward-program.model';
+import {
+  type InviteRewardProgram,
+  inviteRewardProgramSchema,
+} from '../domains/invite-reward-program.model';
 import { inviteSchema } from '../domains/invite.model';
 import { invitedFriendSchema } from '../domains/invited-friend.model';
 import { pendingRedemptionSchema } from '../domains/pending-redemption.model';
@@ -22,7 +24,7 @@ export const createPendingRedemption = defineFixture(pendingRedemptionSchema, {
   savedAt: '2028-02-23T00:00:00Z',
 });
 
-const REWARD_PROGRAM: InviteRewardProgram = {
+const REWARD_PROGRAM = {
   inviteeRewards: [{ rewardType: 'PREMIUM_DAYS', quantity: 7 }],
   inviterRewardMilestones: [
     {
@@ -36,7 +38,7 @@ const REWARD_PROGRAM: InviteRewardProgram = {
   ],
   minActiveDays: 2,
   rewardCaps: { premiumDaysPer30Days: 30, premiumDaysTotal: 90 },
-};
+} satisfies InviteRewardProgram;
 
 export const createInviteRewardProgram = defineFixture(inviteRewardProgramSchema, REWARD_PROGRAM);
 

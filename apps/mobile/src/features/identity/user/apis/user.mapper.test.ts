@@ -1,64 +1,26 @@
-import { toInstant } from '@src/shared/date/instant';
+import { mapValues } from 'es-toolkit';
 
-import { PREMIUM_ME_EXAMPLES } from '../__tests__/premium-access.fixtures';
+import { PREMIUM_ACCESS_EXAMPLES } from '../__tests__/premium-access.fixtures';
+import { PREMIUM_ME_EXAMPLES } from '../__tests__/premium-me.fixtures';
 import { createCurrentUserDto } from '../__tests__/user.fixtures';
 import { currentUserResponseSchema } from '../schemas/user-response.schema';
 import { toUser } from './user.mapper';
 
 describe('toUser', () => {
-  it.each([
-    [
-      'A. 보상 중 구독: 지금 기간은 스토어 만료, 전체 끝은 쌓아 둔 5일까지',
-      PREMIUM_ME_EXAMPLES.buyDuringReward,
-      {
-        source: 'STORE',
-        endsAt: toInstant('2028-03-15T07:00:00.000Z'),
-        periodEndsAt: toInstant('2028-03-10T04:00:00.000Z'),
-        billingGraceEndsAt: null,
-        willRenew: true,
-        isTrial: false,
-        bankedDays: 5,
-        grantEndedAt: null,
-        planType: null,
-      },
-    ],
-    [
-      'B. 보상 중 보상: 지금 보상의 끝과 이어 붙인 전체 끝을 따로 옮긴다',
-      PREMIUM_ME_EXAMPLES.rewardDuringReward,
-      {
-        source: 'GRANT',
-        endsAt: toInstant('2028-03-11T04:00:00.000Z'),
-        periodEndsAt: toInstant('2028-03-04T04:00:00.000Z'),
-        billingGraceEndsAt: null,
-        willRenew: false,
-        isTrial: false,
-        bankedDays: 7,
-        grantEndedAt: null,
-        planType: null,
-      },
-    ],
-    [
-      'D. 보상이 끝나 무료면 끝난 시각만 옮긴다',
-      PREMIUM_ME_EXAMPLES.endedReward,
-      {
-        source: null,
-        endsAt: null,
-        periodEndsAt: null,
-        billingGraceEndsAt: null,
-        willRenew: false,
-        isTrial: false,
-        bankedDays: 0,
-        grantEndedAt: toInstant('2028-03-04T04:00:00.000Z'),
-        planType: null,
-      },
-    ],
-  ] as const)('%s', (_case, dto, expected) => {
-    // When
-    const result = toUser(dto);
+  const examples = mapValues(PREMIUM_ME_EXAMPLES, (dto, scenario) => ({ scenario, dto }));
+  it.each(Object.values(examples))(
+    '내 정보 응답의 이용권을 앱 모델로 옮긴다 ($scenario)',
+    ({ scenario, dto }) => {
+      // Given
+      const expected = PREMIUM_ACCESS_EXAMPLES[scenario];
 
-    // Then
-    expect(result.premiumAccess).toEqual(expected);
-  });
+      // When
+      const result = toUser(dto);
+
+      // Then
+      expect(result.premiumAccess).toEqual(expected);
+    },
+  );
 
   it.each([
     ['서버가 체험이라고 보내면 체험으로 옮긴다', true, true],

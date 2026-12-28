@@ -21,6 +21,7 @@ Jest + `jest-expo`(Expo 권장, Vitest로 바꾸지 않는다), React Native Tes
 - 기존 테스트가 "쓰지 않는다"에 들면 사유를 적어 지워도 된다. 규칙을 지키던 테스트를 형식 때문에 지우지는 않는다.
 - 경계(오늘·자정·DST·언어, route·푸시·위젯 URI 해석, 저장 JSON 버전)는 순수 함수 테스트로 고정한다([날짜 경계](../../../docs/conventions/dates.md#4-테스트할-경계)).
 - 모델 테스트는 원시 인자 순수 함수를 `describe(함수 이름)`, Policy를 `describe('XPolicy')` > `describe(메서드 이름)`으로 묶는다.
+- 모델·뷰모델 단위 테스트는 앱 모델 픽스처를 쓴다. 응답을 앱 모델로 옮기는 일은 mapper 테스트, 서버와 공유하는 입력표와 앱 결과를 함께 대조하는 일은 `__tests__/*-contract.test.ts`에 둔다. `model-test-contract` 규칙이 직접 의존을 막는다.
 - 화면의 구조(폼 소유, 단계 조립, 컴포넌트 자리)를 옮기는 변경은 먼저 그 화면의 흐름 테스트(`{route}-screen.test.tsx`: 단계 전환, 제출 성공·실패, 두 번 누름, 요청 body)를 붙이고, 옮긴 뒤 테스트를 고치지 않고 통과시킨다.
 
 ## 파일 위치와 이름

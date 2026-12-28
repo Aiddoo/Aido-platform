@@ -1,4 +1,4 @@
-import { createAttributionDto, createWeatherReport } from '../__tests__/weather-report.fixtures';
+import { createAttribution } from '../__tests__/weather-report.fixtures';
 import { getAttributionMark } from './weather-attribution.view-model';
 
 describe('getAttributionMark', () => {
@@ -10,7 +10,7 @@ describe('getAttributionMark', () => {
     [4, '_wht_ko_3X_'],
   ] as const)('화면 밀도 %s에는 흰 글자 로고 %s 하나를 고른다', (pixelRatio, marker) => {
     // Given
-    const { attribution } = createWeatherReport();
+    const attribution = createAttribution();
 
     // When
     const mark = getAttributionMark(attribution, pixelRatio);
@@ -21,9 +21,7 @@ describe('getAttributionMark', () => {
 
   it('로고를 받지 못하면 서비스 이름을 글자로 표기한다', () => {
     // Given
-    const { attribution } = createWeatherReport({
-      attribution: createAttributionDto({ logo: null }),
-    });
+    const attribution = createAttribution({ logo: null });
 
     // When
     const mark = getAttributionMark(attribution, 3);

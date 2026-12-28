@@ -5,7 +5,7 @@ import type { PurchaseOffering } from '@src/core/ports/purchases-gateway';
 import { createPreferenceDto } from '@src/features/identity/preference/__tests__/preference.fixtures';
 import { toPreference } from '@src/features/identity/preference/apis/preference.mapper';
 import { PREFERENCE_QUERY_KEYS } from '@src/features/identity/preference/queries/preference-query-keys';
-import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-access.fixtures';
+import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-me.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { toUser } from '@src/features/identity/user/apis/user.mapper';
 import { type User } from '@src/features/identity/user/domains/user.model';

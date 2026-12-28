@@ -11,7 +11,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import {
   createAffectedBriefingDto,
-  createHourlySeries,
+  createRescheduleHoursDto,
   createRescheduleOptionDto,
   createWeatherReportDto,
 } from './weather-report.fixtures';
@@ -49,7 +49,7 @@ function createAffectedReportDto(
   overrides: Partial<WeatherReportResponse> = {},
 ) {
   return createWeatherReportDto({
-    hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [10, 70, 80, 20, 10, 10]),
+    hourly: createRescheduleHoursDto(),
     briefing: createAffectedBriefingDto(todos, 'rain', EVENING_OPTIONS),
     headline: { kind: 'todoWet', hazard: 'rain', precipitationChance: 70, window: TODO_WINDOW },
     ...overrides,

@@ -1,7 +1,7 @@
 import '@src/shared/i18n/init';
 import { ok } from '@src/core/errors/result';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
-import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-access.fixtures';
+import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-me.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { createMemoDto, createMemoListDto } from '@src/features/notes/memo/__tests__/memo.fixtures';
 import { createInviteDto } from '@src/features/social/invite/__tests__/invite.fixtures';
