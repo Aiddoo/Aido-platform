@@ -35,19 +35,29 @@ export function describePremiumGrantRepositoryContract(
   createRepository: () => Promise<PremiumGrantRepositoryPort>,
 ): void {
   describe("보상 기간 저장소 계약", () => {
-    it("저장한 출처 키만 있다고 답한다", async () => {
+    it("이미 지급한 출처는 그대로 두고 새 출처만 한 번 저장한다", async () => {
       // Given
       const repository = await createRepository();
-      await saveGrant(repository, { sourceKey: "invite:same" });
+      const original = await saveGrant(repository, { sourceKey: "invite:same" });
+      const duplicate = createBankedPremiumGrantFixture({
+        id: PremiumGrantId.generate().value,
+        sourceKey: original.sourceKey,
+      });
+      const other = createBankedPremiumGrantFixture({
+        id: PremiumGrantId.generate().value,
+        sourceKey: "invite:other",
+      });
 
       // When
-      const exists = await Promise.all([
-        repository.existsBySourceKey("invite:same"),
-        repository.existsBySourceKey("invite:other"),
-      ]);
+      const inserted = await repository.insertNew([duplicate, other]);
+      const retried = await repository.insertNew([duplicate, other]);
 
       // Then
-      expect(exists).toEqual([true, false]);
+      expect({ inserted, retried }).toEqual({ inserted: 1, retried: 0 });
+      expect((await repository.findBySourceKey(original.sourceKey))?.id.value).toBe(
+        original.id.value,
+      );
+      expect((await repository.findBySourceKey(other.sourceKey))?.id.value).toBe(other.id.value);
     });
 
     it("save는 있는 기간의 상태·시작·끝·갱신 시각을 바꾸고 출처·길이는 둔다", async () => {

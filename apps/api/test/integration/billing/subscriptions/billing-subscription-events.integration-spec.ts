@@ -788,7 +788,7 @@ describe("구독 이벤트 처리 원장과 상태 전이 (실제 PostgreSQL)", 
       });
       await client.insert(userTable).values(receiver);
       await repository.takeOverChains(
-        UserId.reconstitute(userId),
+        [UserId.reconstitute(userId)],
         UserId.reconstitute(receiver.id),
         instantFromDate(at),
       );

@@ -15,8 +15,8 @@ export abstract class PremiumGrantRepositoryPort {
   abstract findBySourceKey(sourceKey: string): Promise<PremiumGrant | null>;
   /** ENDED로 정리한 기간 중 가장 늦은 끝 시각. 없으면 null이다. */
   abstract findLastEndedAt(userId: UserId): Promise<Temporal.Instant | null>;
-  /** 출처 키 하나에 기간 하나다. 지급·끊고 남은 기간을 저장하기 전에 본다. */
-  abstract existsBySourceKey(sourceKey: string): Promise<boolean>;
+  /** 이미 지급한 출처 키를 건너뛰고 새로 저장한 기간 수를 돌려준다. */
+  abstract insertNew(grants: readonly PremiumGrant[]): Promise<number>;
   /** 새 기간이면 넣고, 있으면 상태·시작·끝·갱신 시각을 바꾼다. 종료 안내 시각은 건드리지 않는다. */
   abstract save(grant: PremiumGrant): Promise<void>;
   /** 바뀐 기간들의 상태·시작·끝·갱신 시각을 한 문장으로 저장한다. 종료 안내 시각은 건드리지 않는다. */

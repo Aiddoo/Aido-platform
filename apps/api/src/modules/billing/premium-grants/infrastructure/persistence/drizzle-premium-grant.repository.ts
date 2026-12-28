@@ -6,7 +6,6 @@ import { alias } from "drizzle-orm/pg-core";
 import { validStoreEntitlementCondition } from "#api/modules/billing/subscriptions/billing-subscriptions.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { premiumGrant, subscription } from "#api/platform/database/schema/billing.schema";
-import { premiumGrantStatus } from "#api/platform/database/schema/enums.schema";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { instantToDate } from "#api/shared/domain/time/instant";
 
@@ -51,52 +50,39 @@ export class DrizzlePremiumGrantRepository implements PremiumGrantRepositoryPort
     return row?.endsAt ?? null;
   }
 
-  async existsBySourceKey(sourceKey: string): Promise<boolean> {
-    const row = await this.#db.query.premiumGrant.findFirst({
-      columns: { id: true },
-      where: { sourceKey },
-    });
-    return row != null;
+  async insertNew(grants: readonly PremiumGrant[]): Promise<number> {
+    if (grants.length === 0) {
+      return 0;
+    }
+    const inserted = await this.#db
+      .insert(premiumGrant)
+      .values(grants.map(toPremiumGrantRow))
+      .onConflictDoNothing({ target: premiumGrant.sourceKey })
+      .returning({ id: premiumGrant.id });
+    return inserted.length;
   }
 
   async save(grant: PremiumGrant): Promise<void> {
-    const row = toPremiumGrantRow(grant);
-    await this.#db
-      .insert(premiumGrant)
-      .values(row)
-      .onConflictDoUpdate({
-        target: premiumGrant.id,
-        // 종료 안내 시각은 안내 작업의 조건부 표시(claim)만 쓴다
-        set: {
-          status: row.status,
-          startsAt: row.startsAt,
-          endsAt: row.endsAt,
-          updatedAt: row.updatedAt,
-        },
-      });
+    await this.saveAll([grant]);
   }
 
   async saveAll(grants: readonly PremiumGrant[]): Promise<void> {
     if (grants.length === 0) {
       return;
     }
-    const changes = grants.map((grant) => {
-      const { id, status, startsAt, endsAt, updatedAt } = grant.toPrimitives();
-      return sql`(${id}, ${status}::${premiumGrantStatus}, ${sql.param(startsAt, premiumGrant.startsAt)}::timestamp(3), ${sql.param(endsAt, premiumGrant.endsAt)}::timestamp(3), ${sql.param(updatedAt, premiumGrant.updatedAt)}::timestamp(3))`;
-    });
-    // 행마다 다른 기간을 UPDATE … FROM (VALUES …) 한 문장으로 바꾼다
+    const excluded = alias(premiumGrant, "excluded");
     await this.#db
-      .update(premiumGrant)
-      .set({
-        status: sql`changed."status"`,
-        startsAt: sql`changed."startsAt"`,
-        endsAt: sql`changed."endsAt"`,
-        updatedAt: sql`changed."updatedAt"`,
-      })
-      .from(
-        sql`(VALUES ${sql.join(changes, sql`, `)}) AS changed("id", "status", "startsAt", "endsAt", "updatedAt")`,
-      )
-      .where(eq(premiumGrant.id, sql`changed."id"`));
+      .insert(premiumGrant)
+      .values(grants.map(toPremiumGrantRow))
+      .onConflictDoUpdate({
+        target: premiumGrant.id,
+        set: {
+          status: excluded.status,
+          startsAt: excluded.startsAt,
+          endsAt: excluded.endsAt,
+          updatedAt: excluded.updatedAt,
+        },
+      });
   }
 
   async listUserIdsToReconcile(params: ListPremiumGrantUsersToReconcileParams): Promise<UserId[]> {

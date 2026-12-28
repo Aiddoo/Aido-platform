@@ -32,10 +32,7 @@ export interface PremiumAccessProjection {
 
 export interface ProjectPremiumAccessDependencies {
   readonly getPremiumEntitlements: Pick<GetPremiumEntitlementsUseCase, "execute">;
-  readonly premiumGrantRepository: Pick<
-    PremiumGrantRepositoryPort,
-    "existsBySourceKey" | "save" | "saveAll"
-  >;
+  readonly premiumGrantRepository: Pick<PremiumGrantRepositoryPort, "insertNew" | "saveAll">;
   readonly userSubscriptionProjection: Pick<UserSubscriptionProjectionPort, "update">;
 }
 
@@ -92,18 +89,13 @@ export class ProjectPremiumAccessUseCase {
     }
     await premiumGrantRepository.saveAll([...changed]);
     // 끊은 기간의 출처 키가 하나뿐이라 같은 끊기를 다시 처리해도 남은 기간은 한 번만 생긴다
-    for (const remainder of remainders) {
-      if (!(await premiumGrantRepository.existsBySourceKey(remainder.sourceKey))) {
-        await premiumGrantRepository.save(remainder);
-      }
-    }
-
-    // 기간을 시작·종료·분할한 뒤의 상태로 다시 판단한다. 새로 쌓은 기간은 저장소에서 다시 읽는다
+    const insertedCount = await premiumGrantRepository.insertNew(remainders);
+    // 출처가 겹친 경우에만 이미 지급한 기간의 실제 상태를 다시 읽는다.
     const entitlements =
-      remainders.length === 0
+      insertedCount === remainders.length
         ? {
             ...loaded.entitlements,
-            premiumGrants: loaded.premiumGrants.map((grant) => grant.toTerm()),
+            premiumGrants: [...loaded.premiumGrants, ...remainders].map((grant) => grant.toTerm()),
           }
         : (
             await getPremiumEntitlements.execute({
@@ -118,6 +110,6 @@ export class ProjectPremiumAccessUseCase {
         : { subscriptionStatus: "ACTIVE", subscriptionExpiresAt: access.endsAt };
     await userSubscriptionProjection.update(userId, projection);
 
-    return { access, projection, changedGrantCount: changed.size + remainders.length };
+    return { access, projection, changedGrantCount: changed.size + insertedCount };
   }
 }

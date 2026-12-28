@@ -20,9 +20,10 @@ async function saveSubscription(
   repository: SubscriptionRepositoryPort,
   overrides: Partial<SubscriptionPrimitives> = {},
 ): Promise<Subscription> {
+  const id = await repository.nextId();
   const subscription = createSubscriptionFixture({
-    id: (await repository.nextId()).value,
-    storeSubscriptionId: `chain-${Math.random().toString(36).slice(2)}`,
+    id: id.value,
+    storeSubscriptionId: `chain-${id.value}`,
     ...overrides,
   });
   await repository.save(subscription);
@@ -141,6 +142,24 @@ export function describeSubscriptionRepositoryContract(
       });
     });
 
+    it("같이 저장한 두 체인의 소유권을 각 체인별로 읽는다", async () => {
+      // Given
+      const repository = await createRepository();
+      const first = await saveSubscription(repository);
+      const second = await saveSubscription(repository, { userId: OTHER_USER_ID.value });
+      first.transferTo(OTHER_USER_ID, LATER);
+      second.transferTo(USER_ID, LATER);
+
+      // When
+      await repository.saveAll([first, second]);
+
+      // Then
+      expect((await repository.findOwnerId(first.storeSubscriptionId))?.value).toBe(
+        OTHER_USER_ID.value,
+      );
+      expect((await repository.findOwnerId(second.storeSubscriptionId))?.value).toBe(USER_ID.value);
+    });
+
     it("takeOverChains는 넘겨준 사용자의 체인을 모두 옮기고 옮긴 수를 준다", async () => {
       // Given
       const repository = await createRepository();
@@ -148,7 +167,7 @@ export function describeSubscriptionRepositoryContract(
       await saveSubscription(repository);
 
       // When
-      const count = await repository.takeOverChains(USER_ID, OTHER_USER_ID, LATER);
+      const count = await repository.takeOverChains([USER_ID], OTHER_USER_ID, LATER);
       const remaining = await repository.existsByUserId(USER_ID);
 
       // Then

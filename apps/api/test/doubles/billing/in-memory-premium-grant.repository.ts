@@ -66,15 +66,20 @@ export class InMemoryPremiumGrantRepository extends PremiumGrantRepositoryPort {
     return ended[0] ?? null;
   }
 
-  async existsBySourceKey(sourceKey: string): Promise<boolean> {
-    return [...this.#grants.values()].some((stored) => stored.sourceKey === sourceKey);
+  async insertNew(grants: readonly PremiumGrant[]): Promise<number> {
+    const keys = new Set(Array.from(this.#grants.values(), (grant) => grant.sourceKey));
+    let inserted = 0;
+    for (const grant of grants) {
+      if (!keys.has(grant.sourceKey)) {
+        this.#grants.set(grant.id.value, copyOf(grant));
+        keys.add(grant.sourceKey);
+        inserted += 1;
+      }
+    }
+    return inserted;
   }
 
   async save(grant: PremiumGrant): Promise<void> {
-    if (!this.#grants.has(grant.id.value)) {
-      this.#grants.set(grant.id.value, copyOf(grant));
-      return;
-    }
     await this.saveAll([grant]);
   }
 
@@ -82,6 +87,7 @@ export class InMemoryPremiumGrantRepository extends PremiumGrantRepositoryPort {
     for (const grant of grants) {
       const stored = this.#grants.get(grant.id.value);
       if (stored == null) {
+        this.#grants.set(grant.id.value, copyOf(grant));
         continue;
       }
       // 상태·시작·끝·갱신 시각만 바꾸고 종료 안내 시각은 저장된 값을 둔다

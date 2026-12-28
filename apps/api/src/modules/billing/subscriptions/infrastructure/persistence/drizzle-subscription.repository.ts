@@ -1,6 +1,7 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, asc, eq, inArray, isNull, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { subscription } from "#api/platform/database/schema/billing.schema";
@@ -61,37 +62,55 @@ export class DrizzleSubscriptionRepository implements SubscriptionRepositoryPort
   }
 
   async takeOverChains(
-    fromUserId: UserId,
+    fromUserIds: readonly UserId[],
     toUserId: UserId,
     now: Temporal.Instant,
   ): Promise<number> {
+    if (fromUserIds.length === 0) {
+      return 0;
+    }
     const taken = await this.#db
       .update(subscription)
       .set({ userId: toUserId.value, updatedAt: now })
-      .where(and(eq(subscription.userId, fromUserId.value), isNull(subscription.deletedAt)))
+      .where(
+        and(
+          inArray(
+            subscription.userId,
+            fromUserIds.map((id) => id.value),
+          ),
+          isNull(subscription.deletedAt),
+        ),
+      )
       .returning({ id: subscription.id });
     return taken.length;
   }
 
   async save(aggregate: Subscription): Promise<void> {
-    const row = toSubscriptionRow(aggregate);
+    await this.saveAll([aggregate]);
+  }
+
+  async saveAll(aggregates: readonly Subscription[]): Promise<void> {
+    if (aggregates.length === 0) {
+      return;
+    }
+    const excluded = alias(subscription, "excluded");
     await this.#db
       .insert(subscription)
-      .values(row)
+      .values(aggregates.map(toSubscriptionRow))
       .onConflictDoUpdate({
         target: subscription.id,
         // 시작 시각·결제 환경·안내 표시는 바꾸지 않는다
         set: {
-          userId: row.userId,
-          productId: row.productId,
-          status: row.status,
-          expiresAt: row.expiresAt,
-          gracePeriodEndsAt: row.gracePeriodEndsAt,
-          cancelledAt: row.cancelledAt,
-          lastProcessedEventId: row.lastProcessedEventId,
-          nextProductId: row.nextProductId,
-          periodType: row.periodType,
-          updatedAt: row.updatedAt,
+          userId: excluded.userId,
+          productId: excluded.productId,
+          status: excluded.status,
+          expiresAt: excluded.expiresAt,
+          gracePeriodEndsAt: excluded.gracePeriodEndsAt,
+          cancelledAt: excluded.cancelledAt,
+          lastProcessedEventId: excluded.lastProcessedEventId,
+          nextProductId: excluded.nextProductId,
+          periodType: excluded.periodType,
+          updatedAt: excluded.updatedAt,
         },
       });
   }

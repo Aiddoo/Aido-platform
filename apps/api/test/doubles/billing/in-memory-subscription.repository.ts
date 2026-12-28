@@ -63,12 +63,13 @@ export class InMemorySubscriptionRepository extends SubscriptionRepositoryPort {
   }
 
   async takeOverChains(
-    fromUserId: UserId,
+    fromUserIds: readonly UserId[],
     toUserId: UserId,
     now: Temporal.Instant,
   ): Promise<number> {
+    const ownerIds = new Set(fromUserIds.map((id) => id.value));
     const owned = [...this.#subscriptions.values()].filter((subscription) =>
-      subscription.userId.equals(fromUserId),
+      ownerIds.has(subscription.userId.value),
     );
     for (const subscription of owned) {
       this.#subscriptions.set(subscription.id.value, this.#withOwner(subscription, toUserId, now));
@@ -78,6 +79,12 @@ export class InMemorySubscriptionRepository extends SubscriptionRepositoryPort {
 
   failNextSave(error: Error): void {
     this.#nextSaveFailure = error;
+  }
+
+  async saveAll(subscriptions: readonly Subscription[]): Promise<void> {
+    for (const subscription of subscriptions) {
+      await this.save(subscription);
+    }
   }
 
   async save(subscription: Subscription): Promise<void> {

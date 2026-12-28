@@ -24,10 +24,11 @@ export abstract class SubscriptionRepositoryPort {
    * 이전 이벤트에 체인 ID가 없어 행마다 읽지 않는 묶음 메서드다.
    */
   abstract takeOverChains(
-    fromUserId: UserId,
+    fromUserIds: readonly UserId[],
     toUserId: UserId,
     now: Temporal.Instant,
   ): Promise<number>;
   /** 새 행이면 넣고, 있으면 도메인이 바꾸는 칸(소유자·상품·상태·만료·유예·해지·이벤트·예약 상품·기간 유형)만 갱신한다. */
   abstract save(subscription: Subscription): Promise<void>;
+  abstract saveAll(subscriptions: readonly Subscription[]): Promise<void>;
 }

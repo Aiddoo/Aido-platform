@@ -28,7 +28,7 @@ export interface ReconcileStoreSubscriptionsResult {
 export interface ReconcileStoreSubscriptionsDependencies {
   readonly subscriptionRepository: Pick<
     SubscriptionRepositoryPort,
-    "listReconcilableByUserId" | "save"
+    "listReconcilableByUserId" | "saveAll"
   >;
   readonly statusReader: StoreSubscriptionStatusReaderPort;
   readonly userLock: Pick<UserMutationLockPort, "lockById">;
@@ -82,6 +82,7 @@ export class ReconcileStoreSubscriptionsUseCase {
         return [];
       }
       const subscriptions = await subscriptionRepository.listReconcilableByUserId(userId);
+      const changed: Subscription[] = [];
       const corrected: SubscriptionReconcileField[][] = [];
       for (const subscription of subscriptions) {
         const state = stateByChain.get(subscription.storeSubscriptionId.value);
@@ -93,10 +94,11 @@ export class ReconcileStoreSubscriptionsUseCase {
         if (fields.length === 0) {
           continue;
         }
-        await subscriptionRepository.save(subscription);
+        changed.push(subscription);
         corrected.push(fields);
       }
-      if (corrected.length > 0) {
+      if (changed.length > 0) {
+        await subscriptionRepository.saveAll(changed);
         await this.#dependencies.projectPremiumAccess.execute({ userId, now });
       }
       return corrected;
