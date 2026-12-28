@@ -38,28 +38,6 @@ export class InMemoryWeeklyAchievementRepository extends WeeklyAchievementReposi
     });
   }
 
-  async listByYear(params: {
-    readonly userId: UserId;
-    readonly year: number;
-    readonly afterWeek: number | null;
-    readonly limit: number;
-  }): Promise<WeeklyAchievement[]> {
-    const owned = this.#ownedInYear(params.userId, params.year).toSorted(
-      (left, right) => right.isoWeek.week - left.isoWeek.week,
-    );
-    const { afterWeek } = params;
-    if (afterWeek == null) {
-      return owned.slice(0, params.limit).map(copyOf);
-    }
-    if (!owned.some((achievement) => achievement.isoWeek.week === afterWeek)) {
-      return [];
-    }
-    return owned
-      .filter((achievement) => achievement.isoWeek.week < afterWeek)
-      .slice(0, params.limit)
-      .map(copyOf);
-  }
-
   async listThroughYear(params: {
     readonly userId: UserId;
     readonly year: number;
@@ -74,7 +52,10 @@ export class InMemoryWeeklyAchievementRepository extends WeeklyAchievementReposi
   }
 
   async listByUsers(userIds: readonly UserId[]): Promise<WeeklyAchievement[]> {
-    return userIds.flatMap((userId) => this.#owned(userId)).map(copyOf);
+    const owners = new Set(userIds.map((userId) => userId.value));
+    return [...this.#achievements.values()]
+      .filter((achievement) => owners.has(achievement.userId.value))
+      .map(copyOf);
   }
 
   async listRecordedYears(userId: UserId): Promise<number[]> {
@@ -91,8 +72,13 @@ export class InMemoryWeeklyAchievementRepository extends WeeklyAchievementReposi
   }
 
   async saveAll(achievements: readonly WeeklyAchievement[]): Promise<void> {
-    for (const achievement of achievements) {
-      const key = weekKey(achievement.userId, achievement.isoWeek);
+    const latestByWeek = new Map(
+      achievements.map((achievement) => [
+        weekKey(achievement.userId, achievement.isoWeek),
+        achievement,
+      ]),
+    );
+    for (const [key, achievement] of latestByWeek) {
       const existing = this.#achievements.get(key);
       this.#achievements.set(
         key,
@@ -104,10 +90,6 @@ export class InMemoryWeeklyAchievementRepository extends WeeklyAchievementReposi
             }),
       );
     }
-  }
-
-  #ownedInYear(userId: UserId, year: number): WeeklyAchievement[] {
-    return this.#owned(userId).filter((achievement) => achievement.isoWeek.year === year);
   }
 
   #owned(userId: UserId): WeeklyAchievement[] {

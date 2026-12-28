@@ -101,44 +101,7 @@ export function describeWeeklyAchievementRepositoryContract(
       const found = await repository.findByWeek({ userId: USER, isoWeek: latest.isoWeek });
 
       // Then
-      expect(found?.completedTodos).toBe(4);
-    });
-
-    it("연도 목록은 주 내림차순이고 after 주 다음부터 주며 그 주가 그 사용자·연도에 없으면 비어 있다", async () => {
-      // Given
-      const repository = await createRepository();
-      await saveWeeks(repository, [1, 2, 3, 4]);
-      await saveWeeks(repository, [7], { userId: OTHER.value });
-      await saveWeeks(repository, [8], { year: 2025 });
-      const list = (afterWeek: number | null) =>
-        repository.listByYear({ userId: USER, year: 2026, afterWeek, limit: 3 });
-
-      // When
-      const pages = {
-        first: await list(null),
-        afterAnchor: await list(4),
-        afterFirstWeek: await list(1),
-        missingAnchor: await list(99),
-        foreignAnchor: await list(7),
-        otherYearAnchor: await list(8),
-      };
-
-      // Then
-      expect({
-        first: weeksOf(pages.first),
-        afterAnchor: weeksOf(pages.afterAnchor),
-        afterFirstWeek: weeksOf(pages.afterFirstWeek),
-        missingAnchor: weeksOf(pages.missingAnchor),
-        foreignAnchor: weeksOf(pages.foreignAnchor),
-        otherYearAnchor: weeksOf(pages.otherYearAnchor),
-      }).toEqual({
-        first: [4, 3, 2],
-        afterAnchor: [3, 2, 1],
-        afterFirstWeek: [],
-        missingAnchor: [],
-        foreignAnchor: [],
-        otherYearAnchor: [],
-      });
+      expect(found?.toPrimitives()).toEqual(latest.toPrimitives());
     });
 
     it("그해까지 목록은 그 사용자의 그해·앞 해 기록을 연도·주 오름차순으로 주고 다음 해는 뺀다", async () => {
@@ -170,7 +133,7 @@ export function describeWeeklyAchievementRepositoryContract(
       await saveWeeks(repository, [5], { userId: OTHER.value });
 
       // When
-      const both = await repository.listByUsers([USER, OTHER]);
+      const both = await repository.listByUsers([USER, OTHER, UserId.reconstitute(USER.value)]);
       const onlyOther = await repository.listByUsers([OTHER]);
       const none = await repository.listByUsers([]);
 

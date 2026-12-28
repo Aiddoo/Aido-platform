@@ -160,6 +160,51 @@ describe("DailyCompletionCache — 완료 집계 세대 캐시", () => {
     expect((await cache.readRange(USER, RANGE)).value).toEqual(value);
   });
 
+  it("저장한 뒤 원본 카테고리를 바꿔도 캐시의 완료 수와 색은 바뀌지 않는다", async () => {
+    // Given
+    const { generation } = await cache.readRange(USER, RANGE);
+    const value = createDailyCompletionRangeFixture({ range: RANGE });
+    const category = value.completions[0]?.categoryBreakdown[0];
+    if (category == null) {
+      throw new Error("카테고리별 수가 있는 집계가 필요합니다.");
+    }
+    await cache.storeRangeIfCurrent(USER, generation, value);
+
+    // When
+    Object.assign(category, { color: "#654321", completedTodos: 0 });
+    const cached = await cache.readRange(USER, RANGE);
+
+    // Then
+    expect(cached.value).toEqual(createDailyCompletionRangeFixture({ range: RANGE }));
+  });
+
+  it.each([
+    { reason: "다른 구간", start: "2028-02-28", end: END_DATE, days: 0 },
+    { reason: "뒤집힌 구간", start: END_DATE, end: START_DATE, days: 0 },
+    { reason: "음수인 완료 일수", start: START_DATE, end: END_DATE, days: -1 },
+    { reason: "기록보다 많은 완료 일수", start: START_DATE, end: END_DATE, days: 1 },
+  ])("캐시에 $reason 값이 남으면 다시 센다", async ({ start, end, days }) => {
+    // Given
+    const { generation } = await cache.readRange(USER, RANGE);
+    const key = DailyCompletionCacheKey.range(USER.value, generation, {
+      start: START_DATE,
+      end: END_DATE,
+    });
+    await backend.set(key, {
+      completions: [],
+      totalCompleteDays: days,
+      dateRange: { startDate: start, endDate: end },
+    });
+
+    // When
+    const missed = await cache.readRange(USER, RANGE);
+    await cache.storeRangeIfCurrent(USER, missed.generation, VALUE);
+
+    // Then
+    expect(missed.value).toBeNull();
+    expect((await cache.readRange(USER, RANGE)).value).toEqual(VALUE);
+  });
+
   it.each([
     {
       name: "이전 배포가 range-v3에 담은 값",
@@ -211,17 +256,20 @@ describe("DailyCompletionCache — 완료 집계 세대 캐시", () => {
     { days: 63, end: "2028-05-01", isStored: false },
   ])("$days일 구간을 담는지: $isStored", async ({ end, isStored }) => {
     // Given
-    const range = createDateRangeFixture("2028-02-29", end);
+    const range = createDateRangeFixture(START_DATE, end);
     const { generation } = await cache.readRange(USER, range);
     const value = createDailyCompletionRangeFixture({ range });
+    const dates = { start: START_DATE, end };
+    const ownKey = DailyCompletionCacheKey.range(USER.value, generation, dates);
+    const publicKey = DailyCompletionCacheKey.publicRange(USER.value, generation, dates);
 
     // When
     await cache.storeRangeIfCurrent(USER, generation, value);
     await cache.storePublicRangeIfCurrent(USER, generation, value);
 
     // Then
-    expect((await cache.readRange(USER, range)).value != null).toBe(isStored);
-    expect((await cache.readPublicRange(USER, range)).value != null).toBe(isStored);
+    expect(await backend.has(ownKey)).toBe(isStored);
+    expect(await backend.has(publicKey)).toBe(isStored);
   });
 
   it("DB 조회 중 무효화되면 늦게 끝난 이전 결과를 현재 세대에 저장하지 않는다", async () => {

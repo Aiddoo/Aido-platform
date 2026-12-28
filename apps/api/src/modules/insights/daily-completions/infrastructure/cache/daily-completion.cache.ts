@@ -10,12 +10,14 @@ import type {
   DailyCompletionCachePort,
   DailyCompletionCacheRead,
 } from "../../application/ports/daily-completion-cache.port.js";
-import type { DailyCompletionRangeReadModel } from "../../application/read-models/daily-completion-range.read-model.js";
+import {
+  type DailyCompletionRangeReadModel,
+  toDailyCompletionSnapshot,
+} from "../../application/read-models/daily-completion-range.read-model.js";
 import type { DateRange } from "../../domain/date-range.vo.js";
 import {
   DAILY_COMPLETION_RANGE_ROW_SCHEMA,
   toDailyCompletionRange,
-  toDailyCompletionRangeRow,
 } from "./daily-completion-cache.mapper.js";
 import {
   DAILY_COMPLETION_CACHE_MAX_RANGE_DAYS,
@@ -23,6 +25,10 @@ import {
   DAILY_COMPLETION_GENERATION_TTL_MS,
   DailyCompletionCacheKey,
 } from "./daily-completion.keyspace.js";
+
+function keyDates(range: DateRange) {
+  return { start: range.start.toString(), end: range.end.toString() };
+}
 
 @Injectable()
 export class DailyCompletionCache implements DailyCompletionCachePort {
@@ -33,12 +39,7 @@ export class DailyCompletionCache implements DailyCompletionCachePort {
   }
 
   readRange(userId: UserId, range: DateRange): Promise<DailyCompletionCacheRead> {
-    return this.#read(userId, (generation) =>
-      DailyCompletionCacheKey.range(userId.value, generation, {
-        start: range.start.toString(),
-        end: range.end.toString(),
-      }),
-    );
+    return this.#read(userId, range, DailyCompletionCacheKey.range);
   }
 
   storeRangeIfCurrent(
@@ -48,21 +49,13 @@ export class DailyCompletionCache implements DailyCompletionCachePort {
   ): Promise<void> {
     return this.#storeIfCurrent(userId, {
       generation,
-      key: DailyCompletionCacheKey.range(userId.value, generation, {
-        start: value.range.start.toString(),
-        end: value.range.end.toString(),
-      }),
       value,
+      keyOf: DailyCompletionCacheKey.range,
     });
   }
 
   readPublicRange(ownerUserId: UserId, range: DateRange): Promise<DailyCompletionCacheRead> {
-    return this.#read(ownerUserId, (generation) =>
-      DailyCompletionCacheKey.publicRange(ownerUserId.value, generation, {
-        start: range.start.toString(),
-        end: range.end.toString(),
-      }),
-    );
+    return this.#read(ownerUserId, range, DailyCompletionCacheKey.publicRange);
   }
 
   storePublicRangeIfCurrent(
@@ -72,11 +65,8 @@ export class DailyCompletionCache implements DailyCompletionCachePort {
   ): Promise<void> {
     return this.#storeIfCurrent(ownerUserId, {
       generation,
-      key: DailyCompletionCacheKey.publicRange(ownerUserId.value, generation, {
-        start: value.range.start.toString(),
-        end: value.range.end.toString(),
-      }),
       value,
+      keyOf: DailyCompletionCacheKey.publicRange,
     });
   }
 
@@ -91,11 +81,15 @@ export class DailyCompletionCache implements DailyCompletionCachePort {
 
   async #read(
     userId: UserId,
-    keyForGeneration: (generation: string) => string,
+    range: DateRange,
+    keyOf: typeof DailyCompletionCacheKey.range,
   ): Promise<DailyCompletionCacheRead> {
     const generation = await this.#getGeneration(userId);
+    if (range.dayCount > DAILY_COMPLETION_CACHE_MAX_RANGE_DAYS) {
+      return { generation, value: null };
+    }
     const cached = await this.#cache.get(
-      keyForGeneration(generation),
+      keyOf(userId.value, generation, keyDates(range)),
       DAILY_COMPLETION_RANGE_ROW_SCHEMA,
     );
     const verifiedGeneration = await this.#getGeneration(userId);
@@ -103,19 +97,19 @@ export class DailyCompletionCache implements DailyCompletionCachePort {
     if (verifiedGeneration !== generation) {
       return { generation: verifiedGeneration, value: null };
     }
-    return { generation, value: cached == null ? null : toDailyCompletionRange(cached) };
+    return { generation, value: cached == null ? null : toDailyCompletionRange(cached, range) };
   }
 
   async #storeIfCurrent(
     userId: UserId,
     {
       generation,
-      key,
       value,
+      keyOf,
     }: {
       readonly generation: string;
-      readonly key: string;
       readonly value: DailyCompletionRangeReadModel;
+      readonly keyOf: typeof DailyCompletionCacheKey.range;
     },
   ): Promise<void> {
     if (value.range.dayCount > DAILY_COMPLETION_CACHE_MAX_RANGE_DAYS) {
@@ -125,7 +119,8 @@ export class DailyCompletionCache implements DailyCompletionCachePort {
       return;
     }
     // 검사 직후 무효화되어도 캡처한 세대 namespace에만 저장한다.
-    await this.#cache.set(key, toDailyCompletionRangeRow(value), DAILY_COMPLETION_CACHE_TTL_MS);
+    const key = keyOf(userId.value, generation, keyDates(value.range));
+    await this.#cache.set(key, toDailyCompletionSnapshot(value), DAILY_COMPLETION_CACHE_TTL_MS);
   }
 
   async #getGeneration(userId: UserId): Promise<string> {

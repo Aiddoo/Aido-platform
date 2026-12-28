@@ -1,4 +1,4 @@
-import { partition, sortBy, sumBy, uniqBy } from "es-toolkit";
+import { sortBy } from "es-toolkit";
 
 import type { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -17,19 +17,17 @@ export interface TodoCompletionGroup {
 }
 
 function countByCategory(groups: readonly TodoCompletionGroup[]): CategoryCompletion[] {
-  return uniqBy(groups, (group) => group.categoryId.value).map(({ categoryId, categoryColor }) => {
-    const [completed, open] = partition(
-      groups.filter((group) => group.categoryId.equals(categoryId)),
-      (group) => group.completed,
-    );
-    const completedTodos = sumBy(completed, (group) => group.todoCount);
-    return {
+  const categories = new Map<number, CategoryCompletion>();
+  for (const { categoryId, categoryColor, completed, todoCount } of groups) {
+    const previous = categories.get(categoryId.value);
+    categories.set(categoryId.value, {
       categoryId,
-      color: categoryColor,
-      totalTodos: completedTodos + sumBy(open, (group) => group.todoCount),
-      completedTodos,
-    };
-  });
+      color: previous?.color ?? categoryColor,
+      totalTodos: (previous?.totalTodos ?? 0) + todoCount,
+      completedTodos: (previous?.completedTodos ?? 0) + (completed ? todoCount : 0),
+    });
+  }
+  return [...categories.values()];
 }
 
 function laterOf(left: Temporal.PlainDate, right: Temporal.PlainDate): Temporal.PlainDate {

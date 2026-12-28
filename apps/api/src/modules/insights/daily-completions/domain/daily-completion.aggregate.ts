@@ -14,11 +14,8 @@ export interface CategoryCompletion {
   readonly completedTodos: number;
 }
 
-export interface CategoryCompletionPrimitives {
+export interface CategoryCompletionPrimitives extends Omit<CategoryCompletion, "categoryId"> {
   readonly categoryId: number;
-  readonly color: string;
-  readonly totalTodos: number;
-  readonly completedTodos: number;
 }
 
 export interface DailyCompletionPrimitives {
@@ -30,11 +27,10 @@ export interface DailyCompletionPrimitives {
   readonly categoryBreakdown: readonly CategoryCompletionPrimitives[];
 }
 
-interface DailyCompletionProps {
-  readonly userId: UserId;
-  readonly date: Temporal.PlainDate;
+interface CountedCategory {
+  readonly categoryId: TodoCategoryId;
+  readonly color: string;
   readonly todoCount: TodoCompletionCount;
-  readonly categoryBreakdown: readonly CategoryCompletion[];
 }
 
 interface CreateDailyCompletionParams {
@@ -43,19 +39,31 @@ interface CreateDailyCompletionParams {
   readonly categoryBreakdown: readonly CategoryCompletion[];
 }
 
+interface DailyCompletionProps {
+  readonly userId: UserId;
+  readonly date: Temporal.PlainDate;
+  readonly todoCount: TodoCompletionCount;
+  readonly categoryBreakdown: readonly CountedCategory[];
+}
+
 // 저장하지 않는다. 조회마다 planning 할 일 묶음을 세어 할 일이 있는 날만 만든다
 export class DailyCompletion extends AggregateRoot<null, DailyCompletionProps> {
   static create(params: CreateDailyCompletionParams): DailyCompletion {
+    const categories = params.categoryBreakdown.map(
+      ({ categoryId, color, totalTodos, completedTodos }) => ({
+        categoryId,
+        color,
+        todoCount: TodoCompletionCount.create(totalTodos, completedTodos),
+      }),
+    );
     return new DailyCompletion(null, {
       userId: params.userId,
       date: params.date,
       todoCount: TodoCompletionCount.create(
-        sumBy(params.categoryBreakdown, (category) => category.totalTodos),
-        sumBy(params.categoryBreakdown, (category) => category.completedTodos),
+        sumBy(categories, (category) => category.todoCount.total),
+        sumBy(categories, (category) => category.todoCount.completed),
       ),
-      categoryBreakdown: sortBy(params.categoryBreakdown, [
-        (category) => category.categoryId.value,
-      ]),
+      categoryBreakdown: sortBy(categories, [(category) => category.categoryId.value]),
     });
   }
 
@@ -78,9 +86,11 @@ export class DailyCompletion extends AggregateRoot<null, DailyCompletionProps> {
       categoryColors: uniq(
         this.props.categoryBreakdown.map((category) => category.color),
       ).toSorted(),
-      categoryBreakdown: this.props.categoryBreakdown.map((category) => ({
-        ...category,
-        categoryId: category.categoryId.value,
+      categoryBreakdown: this.props.categoryBreakdown.map(({ categoryId, color, todoCount }) => ({
+        categoryId: categoryId.value,
+        color,
+        totalTodos: todoCount.total,
+        completedTodos: todoCount.completed,
       })),
     };
   }

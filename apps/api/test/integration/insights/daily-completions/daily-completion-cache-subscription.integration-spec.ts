@@ -6,20 +6,29 @@ import {
   type PublishedDomainEvent,
 } from "#api/shared/application/ports/domain-event-publisher.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
+import { toIsoString } from "#api/shared/domain/time/instant";
 import { CountingDailyCompletionCache } from "#test/doubles/insights/counting-daily-completion-cache";
-
 import {
   createE2eApp,
   destroyE2eApp,
   type E2eTestContext,
-} from "../../../e2e/helpers/e2e-app-factory.js";
+} from "#test/e2e/helpers/e2e-app-factory";
+import {
+  DAILY_COMPLETION_FIXTURE_FRIEND_ID,
+  DAILY_COMPLETION_FIXTURE_NOW,
+  DAILY_COMPLETION_FIXTURE_USER_ID,
+} from "#test/fixtures/insights/daily-completion.fixture";
 
-function todoCompleted(userId: string): PublishedDomainEvent {
+function planningFact(
+  eventName: string,
+  eventId: string,
+  payload: Record<string, unknown>,
+): PublishedDomainEvent {
   return {
-    eventName: "planning.todo.completed",
-    eventId: "event-rollback",
-    occurredAt: Temporal.Instant.from("2026-11-10T00:00:00Z"),
-    toPayload: () => ({ todoId: 1, userId, occurredAt: "2026-11-10T00:00:00.000Z" }),
+    eventName,
+    eventId,
+    occurredAt: DAILY_COMPLETION_FIXTURE_NOW,
+    toPayload: () => ({ ...payload, occurredAt: toIsoString(DAILY_COMPLETION_FIXTURE_NOW) }),
   };
 }
 
@@ -70,20 +79,48 @@ describe("일간 완료 캐시의 커밋 뒤 구독 (실제 앱·PostgreSQL)", (
     expect(cache.invalidatedUserIds).toEqual([user.userId]);
   });
 
-  it("트랜잭션이 rollback되면 캐시를 지우지 않는다", async () => {
+  it("할 일·회차·카테고리를 함께 바꾸면 커밋 뒤 사용자별로 한 번만 지운다", async () => {
     // Given
     const unitOfWork = context.module.get(UnitOfWorkPort);
     const publisher = context.module.get(DomainEventPublisherPort);
+    const userId = DAILY_COMPLETION_FIXTURE_USER_ID;
+    const otherId = DAILY_COMPLETION_FIXTURE_FRIEND_ID;
 
     // When
-    await unitOfWork
-      .run(async () => {
-        await publisher.publish([todoCompleted("rolled-back-user")]);
-        throw new Error("rollback");
-      })
-      .catch(() => undefined);
+    await unitOfWork.run(async () => {
+      await publisher.publish([
+        planningFact("planning.todo.updated", "event-1", { todoId: 1, userId }),
+        planningFact("planning.todo-series.occurrences-changed", "event-2", {
+          seriesId: "series-1",
+          userId,
+        }),
+        planningFact("planning.todo-category.updated", "event-3", { categoryId: 1, userId }),
+        planningFact("planning.todo.updated", "event-4", { todoId: 2, userId: otherId }),
+      ]);
+    });
 
     // Then
+    expect(cache.invalidatedUserIds).toEqual([userId, otherId]);
+  });
+
+  it("완료 이벤트 발행 뒤 트랜잭션이 롤백되면 캐시를 지우지 않는다", async () => {
+    // Given
+    const unitOfWork = context.module.get(UnitOfWorkPort);
+    const publisher = context.module.get(DomainEventPublisherPort);
+    const completed = planningFact("planning.todo.completed", "event-rollback", {
+      todoId: 1,
+      userId: DAILY_COMPLETION_FIXTURE_USER_ID,
+    });
+    const rollback = new Error("rollback");
+
+    // When
+    const execution = unitOfWork.run(async () => {
+      await publisher.publish([completed]);
+      throw rollback;
+    });
+
+    // Then
+    await expect(execution).rejects.toBe(rollback);
     expect(cache.invalidatedUserIds).toEqual([]);
   });
 });
