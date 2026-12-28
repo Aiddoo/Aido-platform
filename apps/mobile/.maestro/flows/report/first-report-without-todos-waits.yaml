@@ -16,7 +16,10 @@ onFlowStart:
 - runFlow: ../../subflows/auth/sign-in.yaml
 
 # When: 리포트 화면을 연다
-- openLink: ${output.config.appScheme}://reports
+- runFlow:
+    file: ../../subflows/app/open-link.yaml
+    env:
+      APP_LINK: ${output.config.appScheme}://reports
 # Then: 언제 만들 수 있는지 보이고 만들기 버튼은 없다
 - extendedWaitUntil:
     visible:

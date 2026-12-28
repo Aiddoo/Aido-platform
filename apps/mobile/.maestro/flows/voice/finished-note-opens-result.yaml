@@ -19,14 +19,20 @@ onFlowStart:
     when:
       true: ${output.config.devClientLink}
     commands:
-      - openLink: ${output.config.devClientLink}
+      - runFlow:
+          file: ../../subflows/app/open-link.yaml
+          env:
+            APP_LINK: ${output.config.devClientLink}
 - extendedWaitUntil:
     visible:
       id: ${output.ids.feed.screen}
     timeout: 60000
 
 # When: 녹음 목록에서 맨 위 녹음을 누른다
-- openLink: ${output.config.appScheme}://voice-notes
+- runFlow:
+    file: ../../subflows/app/open-link.yaml
+    env:
+      APP_LINK: ${output.config.appScheme}://voice-notes
 - extendedWaitUntil:
     visible:
       id: ${output.ids.voice.noteRow}

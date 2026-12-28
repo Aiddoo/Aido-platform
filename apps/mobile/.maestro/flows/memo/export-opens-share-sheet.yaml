@@ -17,7 +17,10 @@ onFlowComplete:
 
 # Given: 1.19.0까지 쓴 메모가 있는 계정으로 마이를 연다
 - runFlow: ../../subflows/auth/sign-in.yaml
-- openLink: ${output.config.appScheme}://mypage
+- runFlow:
+    file: ../../subflows/app/open-link.yaml
+    env:
+      APP_LINK: ${output.config.appScheme}://mypage
 - scrollUntilVisible:
     element: ${output.labels.memo.exportAction}
     centerElement: true

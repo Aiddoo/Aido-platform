@@ -29,14 +29,20 @@ onFlowStart:
           when:
             true: ${output.config.devClientLink}
           commands:
-            - openLink: ${output.config.devClientLink}
+            - runFlow:
+                file: ../../subflows/app/open-link.yaml
+                env:
+                  APP_LINK: ${output.config.devClientLink}
       - extendedWaitUntil:
           visible:
             id: ${output.ids.feed.screen}
           timeout: 60000
 
 # When: 푸시 알림 설정을 연다
-- openLink: ${output.config.appScheme}://settings/notifications/push
+- runFlow:
+    file: ../../subflows/app/open-link.yaml
+    env:
+      APP_LINK: ${output.config.appScheme}://settings/notifications/push
 
 # Then: 꺼짐 안내와 켜는 버튼이 보이고 허용됨이 아니다
 - extendedWaitUntil:

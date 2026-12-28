@@ -18,7 +18,10 @@ onFlowComplete:
 
 # Given: 아직 친구가 아닌 두 번째 계정의 태그를 친구 추가 화면에 썼다
 - runFlow: ../../subflows/auth/sign-in.yaml
-- openLink: ${output.config.appScheme}://friends/add
+- runFlow:
+    file: ../../subflows/app/open-link.yaml
+    env:
+      APP_LINK: ${output.config.appScheme}://friends/add
 - extendedWaitUntil:
     visible:
       id: ${output.ids.friend.tagInput}

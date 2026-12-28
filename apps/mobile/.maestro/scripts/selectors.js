@@ -184,6 +184,8 @@ output.labels = {
   // iOS 시스템 창. 개발 빌드 오류 창(LogBox)은 화면을 덮어도 뒤 요소가 보여 id 확인만으로는 오류를 놓친다
   system: {
     savePasswordNotNow: '지금 안 함|Not Now',
+    openAppPrompt: '.*(?:아이두|Aido) Dev.*에서 열겠습니까[?]|Open in .*(?:아이두|Aido) Dev.*[?]',
+    openApp: '열기|Open',
     allowNotifications: '허용|Allow',
     denyNotifications: '허용 안 함|Don.t Allow',
     devErrorOverlay: 'Uncaught Error|Render Error',

@@ -27,7 +27,10 @@ onFlowComplete:
       ACCOUNT_ROLE: second
 
 # When: 주 계정의 초대 링크를 열어 수락한다
-- openLink: ${output.config.appScheme}://invite/${output.inviteCode}
+- runFlow:
+    file: ../../subflows/app/open-link.yaml
+    env:
+      APP_LINK: ${output.config.appScheme}://invite/${output.inviteCode}
 - extendedWaitUntil:
     visible:
       id: ${output.ids.invite.redeemButton}
