@@ -32,8 +32,6 @@ export interface SettleChargedGenerationInput<T> {
   readonly feature: MeteredFeatureKey;
   readonly task: AiTaskId;
   readonly generate: () => Promise<ChargedGeneration<T>>;
-  /** 확정 직전에 부른다. 사이에 온 재요청은 처리 중(AI_1314)으로 답한다. */
-  readonly beforeCommit?: (result: T) => Promise<void>;
   /** 결과를 만든 뒤에라도 끊겼으면 확정하지 않고 환불한다. 결과를 받을 사람이 없는 차감을 막는다. */
   readonly signal?: AbortSignal;
 }
@@ -44,11 +42,6 @@ export interface SettleChargedGenerationInput<T> {
  */
 export abstract class ChargedGenerationPort {
   abstract settle<T>(input: SettleChargedGenerationInput<T>): Promise<ChargedGenerationResult<T>>;
-  /** 이미 있는 결과를 돌려주며 그 결과의 예약을 확정한다. 확정했으면 true */
-  abstract commit(input: {
-    readonly reservation: QuotaReservationReadModel;
-    readonly task: AiTaskId;
-  }): Promise<boolean>;
   /** 확정·환불 뒤의 한도 읽기. 실패해도 이미 만든 결과를 잃지 않게 null을 돌려준다(응답 칸은 optional이다). */
   abstract readFeatureQuota(input: {
     readonly userId: UserId;

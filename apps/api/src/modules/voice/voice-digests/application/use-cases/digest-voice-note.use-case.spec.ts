@@ -354,6 +354,23 @@ describe("DigestVoiceNoteUseCase", () => {
     });
   });
 
+  it("정리한 결과를 저장하지 못하면 예약을 돌려주고 완료 알림을 보내지 않는다", async () => {
+    // Given
+    const { aiGenerator, execute, notifier, replay, used } = setup();
+    aiGenerator.setRawResponse(digestDraft());
+    replay.save = async () => {
+      throw new Error("결과 저장 실패");
+    };
+
+    // When
+    const request = execute({ notifyWhenDone: { noteId: "note-1" } });
+
+    // Then
+    await expect(request).rejects.toThrow("결과 저장 실패");
+    expect(await used()).toBe(0);
+    expect(notifier.notices).toEqual([]);
+  });
+
   it("AI 실패는 정확히 한 번 환불하고 원장에 사유를 남긴다", async () => {
     // Given
     const { aiGenerator, execute, used, quotaChargeRepository } = setup();
@@ -468,6 +485,36 @@ describe("DigestVoiceNoteUseCase", () => {
       expect(second).toMatchObject({ title: "주간 회의", charged: true });
       expect(aiGenerator.getCallCount()).toBe(1);
       expect(await used()).toBe(1);
+    });
+
+    it("기억한 결과를 받기 전에 또 떠나면 환불하고 알림을 부탁한 재시도에서만 확정한다", async () => {
+      // Given
+      const { aiGenerator, execute, used, notifier } = setup();
+      aiGenerator.setRawResponse(digestDraft());
+      const first = await execute({ signal: AbortSignal.abort() }).catch((error: unknown) => error);
+
+      // When
+      const abandoned = await execute({ signal: AbortSignal.abort() }).catch(
+        (error: unknown) => error,
+      );
+      const usedAfterLeaving = await used();
+      const resumed = await execute({
+        signal: AbortSignal.abort(),
+        notifyWhenDone: NOTIFY_WHEN_DONE,
+      });
+
+      // Then
+      for (const failure of [first, abandoned]) {
+        expect(failure).toMatchObject({
+          errorCode: ErrorCode.AI_1301,
+          details: { charged: false },
+        });
+      }
+      expect(usedAfterLeaving).toBe(0);
+      expect(resumed).toMatchObject({ title: "주간 회의", charged: true });
+      expect(await used()).toBe(1);
+      expect(aiGenerator.getCallCount()).toBe(1);
+      expect(notifier.notices.map(({ noteId }) => noteId.value)).toEqual(["note-1"]);
     });
 
     it("떠난 뒤 환불에 실패하면 charged:false를 말하지 않는다", async () => {

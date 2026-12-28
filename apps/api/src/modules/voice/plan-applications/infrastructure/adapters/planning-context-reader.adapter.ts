@@ -4,7 +4,10 @@ import {
   PLANNING_CATEGORY_LIMIT,
   PLANNING_UPCOMING_TODO_LIMIT,
 } from "#api/modules/ai-assistance/action-plan-drafts/ai-assistance-action-plan-drafts.public";
-import { TodoCategoryReaderPort } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
+import {
+  type TodoCategoryId,
+  TodoCategoryReaderPort,
+} from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import { TodoPlanReaderPort } from "#api/modules/planning/todos/planning-todos-queries.public";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -16,7 +19,7 @@ import type { PlanningContextReadModel } from "../../application/read-models/pla
 /** 카테고리 id·이름과 다가오는 할 일을 읽기만 한다. 다른 Context의 공개 포트로만 읽는다. */
 @Injectable()
 export class PlanningContextReaderAdapter implements PlanningContextReaderPort {
-  readonly #categoryReader: Pick<TodoCategoryReaderPort, "listForUser">;
+  readonly #categoryReader: Pick<TodoCategoryReaderPort, "listForUser" | "listOwnedCategoryIds">;
   readonly #todoReader: Pick<TodoPlanReaderPort, "listUpcoming">;
   readonly #clock: ClockPort;
 
@@ -48,8 +51,10 @@ export class PlanningContextReaderAdapter implements PlanningContextReaderPort {
     };
   }
 
-  async listOwnedCategoryIds(userId: UserId): Promise<ReadonlySet<number>> {
-    const categories = await this.#categoryReader.listForUser(userId);
-    return new Set(categories.map((category) => category.id));
+  listOwnedCategoryIds(
+    userId: UserId,
+    categoryIds: readonly TodoCategoryId[],
+  ): Promise<ReadonlySet<number>> {
+    return this.#categoryReader.listOwnedCategoryIds(userId, categoryIds);
   }
 }

@@ -1,3 +1,5 @@
+import { sumBy } from "es-toolkit";
+
 import { ValueObject } from "#api/shared/domain/model/value-object";
 
 export interface TranscriptSegment {
@@ -35,6 +37,11 @@ export class VoiceTranscript extends ValueObject<VoiceTranscriptValue> {
     });
   }
 
+  readonly characterCount = Math.max(
+    encodedLength(this.value.text),
+    sumBy(this.value.segments, (segment) => encodedLength(segment.text)),
+  );
+
   get text(): string {
     return this.value.text;
   }
@@ -45,14 +52,6 @@ export class VoiceTranscript extends ValueObject<VoiceTranscriptValue> {
 
   get segments(): readonly TranscriptSegment[] {
     return this.value.segments;
-  }
-
-  get characterCount(): number {
-    const segmentCharacters = this.value.segments.reduce(
-      (total, segment) => total + encodedLength(segment.text),
-      0,
-    );
-    return Math.max(encodedLength(this.value.text), segmentCharacters);
   }
 
   exceeds(limit: { readonly maxCharacters: number }): boolean {

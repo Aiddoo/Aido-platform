@@ -8,6 +8,7 @@ import { TodoPlanReaderPort } from "#api/modules/planning/todos/planning-todos-q
 import { ApplyActionPlanUseCase } from "#api/modules/voice/plan-applications/application/use-cases/apply-action-plan.use-case";
 import { CreateQuickPlanUseCase } from "#api/modules/voice/plan-applications/application/use-cases/create-quick-plan.use-case";
 import { DigestVoiceNoteUseCase } from "#api/modules/voice/voice-digests/application/use-cases/digest-voice-note.use-case";
+import { requireRecord } from "#api/platform/database/database-error.util";
 import {
   memo as memoTable,
   planApplication,
@@ -27,7 +28,11 @@ import {
   FakeAiGenerator,
 } from "#test/doubles/ai-assistance/fake-ai.generator";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
-import { digestDraft, todoActionDraft } from "#test/fixtures/voice/voice-plan.fixture";
+import {
+  digestDraft,
+  memoActionDraft,
+  todoActionDraft,
+} from "#test/fixtures/voice/voice-plan.fixture";
 import { createTestClient } from "#test/setup/database-context";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
@@ -687,6 +692,25 @@ describe("계획 사용량·멱등 적용 (실제 PostgreSQL)", () => {
   });
 
   describe("메모에서 만든 계획", () => {
+    it("메모만 교체하면 카테고리를 조회하지 않고, 새 메모를 지운 뒤 재시도해도 다시 만들지 않는다", async () => {
+      // Given
+      const memoId = await insertMemo(userId);
+      const actions = [{ type: "CREATE_MEMO", key: "memo-0", ...memoActionDraft() }] as const;
+      statements.length = 0;
+
+      // When
+      const first = await runApplyFromMemo(memoId, actions);
+      await client.delete(memoTable).where(eq(memoTable.id, requireRecord(first.memo).id));
+      const replayed = await runApplyFromMemo(memoId, actions);
+
+      // Then
+      expect(first.memo?.content).toBe("아이디어\n온보딩 문구 다듬기");
+      expect(replayed).toEqual({ todos: [], memo: null });
+      expect(statements.filter((query) => query.includes('"TodoCategory"'))).toEqual([]);
+      expect(await client.$count(memoTable)).toBe(0);
+      expect(await client.$count(planApplication)).toBe(1);
+    });
+
     it("저장에 성공하면 원본 메모를 지운다", async () => {
       // Given
       const memoId = await insertMemo(userId);

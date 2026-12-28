@@ -54,11 +54,10 @@ export class DrizzlePlanApplicationRepository implements PlanApplicationReposito
   }
 
   async purgeCreatedBefore(cutoff: Temporal.Instant): Promise<number> {
-    const purged = await this.#db
+    const { rowCount } = await this.#db
       .delete(planApplicationTable)
-      .where(lt(planApplicationTable.createdAt, cutoff))
-      .returning({ id: planApplicationTable.id });
-    return purged.length;
+      .where(lt(planApplicationTable.createdAt, cutoff));
+    return rowCount ?? 0;
   }
 
   get #db() {

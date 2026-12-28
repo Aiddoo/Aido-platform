@@ -8,17 +8,13 @@ interface VoiceDigestKeyPoint {
   readonly startMs: number | null;
 }
 
-export interface VoiceDigestPrimitives {
-  readonly title: string;
-  readonly summary: string;
-  readonly keyPoints: readonly VoiceDigestKeyPoint[];
-}
-
 interface VoiceDigestProps {
   readonly title: string;
   readonly summary: string;
   readonly keyPoints: readonly VoiceDigestKeyPoint[];
 }
+
+export type VoiceDigestPrimitives = VoiceDigestProps;
 
 interface CreateVoiceDigestParams {
   readonly transcript: VoiceTranscript;

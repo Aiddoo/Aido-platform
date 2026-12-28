@@ -11,9 +11,9 @@ import {
   TodoCategoryId,
   TodoCategoryLockKeys,
 } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
-import {
+import type {
   TodoId,
-  type TodoPlanReaderPort,
+  TodoPlanReaderPort,
 } from "#api/modules/planning/todos/planning-todos-queries.public";
 import {
   type ResolveTodoTimezoneUseCase,
@@ -85,9 +85,16 @@ export class ApplyActionPlanUseCase {
   }
 
   async execute(command: ApplyActionPlanCommand): Promise<AppliedActionPlan> {
-    const { unitOfWork, mutationLock, planApplicationRepository, contextReader, logger } =
-      this.#dependencies;
-    const { userId, source, sourceMemoId } = command;
+    const {
+      unitOfWork,
+      mutationLock,
+      planApplicationRepository,
+      memoWriter,
+      todoReader,
+      clock,
+      logger,
+    } = this.#dependencies;
+    const { userId, source, sourceMemoId, idempotencyKey, timezone } = command;
     const owner = UserId.reconstitute(userId);
     const sourceMemo = sourceMemoId == null ? null : MemoId.reconstitute(sourceMemoId);
     const plan = ActionPlan.create(command.actions);
@@ -104,10 +111,7 @@ export class ApplyActionPlanUseCase {
         TodoCategoryLockKeys.userCategories(userId),
         TodoLockKeys.sortOrder(userId),
       ]);
-      const existing = await planApplicationRepository.findByIdempotencyKey(
-        owner,
-        command.idempotencyKey,
-      );
+      const existing = await planApplicationRepository.findByIdempotencyKey(owner, idempotencyKey);
       if (existing != null) {
         if (!existing.isSameRequest(requestHash)) {
           throw planRequestMismatch();
@@ -116,8 +120,30 @@ export class ApplyActionPlanUseCase {
       }
 
       await this.#assertSourceMemoExists(owner, sourceMemo);
-      plan.assertCategoriesOwned(await contextReader.listOwnedCategoryIds(owner));
-      return { kind: "applied", applied: await this.#apply(plan, command, requestHash) };
+      const todoIds = await this.#stageTodos(owner, plan, timezone);
+
+      // 원본이 한도를 채운 경우에도 새 메모를 만들 수 있도록 먼저 지운다.
+      if (sourceMemo != null) {
+        await memoWriter.delete(sourceMemo, owner);
+      }
+      const { memoContent } = plan;
+      const memo =
+        memoContent == null
+          ? null
+          : await memoWriter.create({ userId: owner, content: memoContent });
+      await planApplicationRepository.save(
+        PlanApplication.create({
+          userId: owner,
+          idempotencyKey,
+          requestHash,
+          source,
+          todoIds,
+          memoId: memo == null ? null : MemoId.reconstitute(memo.id),
+          now: clock.now(),
+        }),
+      );
+      const todos = await todoReader.listInIdOrder(owner, todoIds);
+      return { kind: "applied", applied: { todos, memo } };
     });
 
     const logFields = { userId, source, todoCount: plan.todos.length, hasMemo: plan.memo != null };
@@ -129,47 +155,17 @@ export class ApplyActionPlanUseCase {
     return this.#readApplied(outcome.application);
   }
 
-  async #apply(
-    plan: ActionPlan,
-    command: ApplyActionPlanCommand,
-    requestHash: string,
-  ): Promise<AppliedActionPlan> {
-    const { memoWriter, planApplicationRepository, clock } = this.#dependencies;
-    const { source, sourceMemoId, idempotencyKey } = command;
-    const owner = UserId.reconstitute(command.userId);
-    const todos = await this.#createTodos(owner, plan, command.timezone);
-
-    // 새 메모보다 먼저 지워 원본 메모가 개수 상한을 채우고 있어도 저장할 수 있게 한다.
-    if (sourceMemoId != null) {
-      await memoWriter.delete(MemoId.reconstitute(sourceMemoId), owner);
-    }
-    const { memoContent } = plan;
-    const memo =
-      memoContent == null ? null : await memoWriter.create({ userId: owner, content: memoContent });
-
-    await planApplicationRepository.save(
-      PlanApplication.create({
-        userId: owner,
-        idempotencyKey,
-        requestHash,
-        source,
-        todoIds: todos.map((todo) => TodoId.reconstitute(todo.id)),
-        memoId: memo == null ? null : MemoId.reconstitute(memo.id),
-        now: clock.now(),
-      }),
-    );
-    return { todos, memo };
-  }
-
-  async #createTodos(
+  async #stageTodos(
     owner: UserId,
     plan: ActionPlan,
     requestedTimezone: string | undefined,
-  ): Promise<readonly TodoReadModel[]> {
+  ): Promise<readonly TodoId[]> {
     if (plan.todos.length === 0) {
       return [];
     }
-    const { timezoneResolver, stageTodoLines, todoReader, afterCommit } = this.#dependencies;
+    const { contextReader, timezoneResolver, stageTodoLines, afterCommit } = this.#dependencies;
+    const categoryIds = plan.categoryIds.map((id) => TodoCategoryId.reconstitute(id));
+    plan.assertCategoriesOwned(await contextReader.listOwnedCategoryIds(owner, categoryIds));
     const staged = await stageTodoLines.execute({
       userId: owner,
       timezone: await timezoneResolver.execute(owner.value, requestedTimezone),
@@ -180,7 +176,7 @@ export class ApplyActionPlanUseCase {
       throw staged.error;
     }
     afterCommit.register(staged.afterCommit);
-    return todoReader.listInIdOrder(owner, staged.todoIds);
+    return staged.todoIds;
   }
 
   /** 메모를 할 일로 바꾸는 기존 흐름과 같게, 없거나 남의 메모면 만들기 전에 MEMO_2001로 거절한다. */

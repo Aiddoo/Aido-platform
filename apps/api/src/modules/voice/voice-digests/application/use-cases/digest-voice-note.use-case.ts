@@ -250,17 +250,15 @@ export class DigestVoiceNoteUseCase {
       appVersion,
       signal,
     });
-    const { title, summary, keyPoints } = VoiceDigest.create({
+    const digest = VoiceDigest.create({
       transcript,
       title: generation.title,
       summary: generation.summary,
       keyPoints: generation.keyPoints,
-    }).toPrimitives();
+    });
     return {
       result: {
-        title,
-        summary,
-        keyPoints,
+        ...digest.toPrimitives(),
         plan: toActionPlanReadModel(generation.plan, context.upcomingTodos),
         model: generation.meta.model,
       },

@@ -14,6 +14,7 @@ import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
 import { InMemoryPlanApplicationRepository } from "#test/doubles/voice/in-memory-plan-application.repository";
+import { StubPlanningContextReader } from "#test/doubles/voice/stub-planning-context.reader";
 import { createTodoReadModelFixture } from "#test/fixtures/planning/todo-read-model.fixture";
 
 import type { PlannedAction, PlannedTodo } from "../../domain/action-plan.vo.js";
@@ -58,6 +59,11 @@ type RejectedLine = Extract<
 function setup(ownedCategoryIds: readonly number[] = [1], rejection: RejectedLine | null = null) {
   const order: string[] = [];
   const repository = new InMemoryPlanApplicationRepository();
+  const contextReader = new StubPlanningContextReader({
+    categories: ownedCategoryIds.map((id) => ({ id, name: "업무" })),
+    upcomingTodos: [],
+  });
+  const categoryRequests: number[][] = [];
   const stagedCommands: StageCommand[] = [];
   const registered: (() => Promise<void>)[] = [];
   const createdMemos: { userId: string; content: string }[] = [];
@@ -93,9 +99,10 @@ function setup(ownedCategoryIds: readonly number[] = [1], rejection: RejectedLin
       },
     },
     contextReader: {
-      listOwnedCategoryIds: async () => {
+      listOwnedCategoryIds: async (owner, ids) => {
         order.push("categories");
-        return new Set(ownedCategoryIds);
+        categoryRequests.push(ids.map((id) => id.value));
+        return contextReader.listOwnedCategoryIds(owner, ids);
       },
     },
     timezoneResolver: { execute: async (_userId, requested) => requested ?? "UTC" },
@@ -154,6 +161,7 @@ function setup(ownedCategoryIds: readonly number[] = [1], rejection: RejectedLin
   return {
     order,
     repository,
+    categoryRequests,
     stagedCommands,
     registered,
     createdMemos,
@@ -178,7 +186,7 @@ describe("ApplyActionPlanUseCase", () => {
 
   it("할 일을 줄 순서대로 한 번에 만들고 효과는 묶음에 하나만 커밋 뒤로 등록한다", async () => {
     // Given
-    const { stagedCommands, registered, execute } = setup();
+    const { categoryRequests, stagedCommands, registered, execute } = setup([1, 2]);
     const scheduled = todoAction({
       scheduledTime: "15:30",
       endDate: "2027-01-06",
@@ -192,6 +200,7 @@ describe("ApplyActionPlanUseCase", () => {
     const result = await execute([scheduled, todoAction({ key: "todo-1" })]);
 
     // Then
+    expect(categoryRequests).toEqual([[1]]);
     expect(stagedCommands).toEqual([
       {
         userId: UserId.reconstitute(USER_ID),
