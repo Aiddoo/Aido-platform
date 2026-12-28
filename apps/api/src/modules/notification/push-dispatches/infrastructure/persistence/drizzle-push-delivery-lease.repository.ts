@@ -1,8 +1,9 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, asc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, eq, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { inClaimedRows } from "#api/platform/database/claimed-rows";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import {
   pushDispatch,
@@ -121,42 +122,39 @@ export class DrizzlePushDeliveryLeaseRepository implements PushDeliveryLeaseRepo
     return released.length;
   }
 
-  async recoverStaleProcessing(startedBefore: Temporal.Instant): Promise<number> {
-    const now = this.#clock.now();
-    const staleLeases = this.#db
-      .select({ dispatchId: pushDispatchOutbox.dispatchId })
-      .from(pushDispatchOutbox)
-      .innerJoin(pushDispatch, eq(pushDispatch.id, pushDispatchOutbox.dispatchId))
-      .where(
-        and(
-          eq(pushDispatch.status, "PROCESSING"),
-          lt(pushDispatch.processingStartedAt, startedBefore),
-        ),
-      )
-      .orderBy(asc(pushDispatchOutbox.availableAt), asc(pushDispatchOutbox.dispatchId))
-      .for("update", { of: pushDispatchOutbox, skipLocked: true });
-    const recovered = await this.#db
-      .update(pushDispatch)
-      .set({
-        status: "PENDING",
-        processingJobId: null,
-        processingJobAttempt: null,
-        processingStartedAt: null,
-        lastError: STALE_PROCESSING_LEASE_ERROR,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          inArray(pushDispatch.id, staleLeases),
-          eq(pushDispatch.status, "PROCESSING"),
-          lt(pushDispatch.processingStartedAt, startedBefore),
-        ),
-      )
-      .returning({ dispatchId: pushDispatch.id });
-    if (recovered.length === 0) {
+  async recoverStaleProcessing(startedBefore: Temporal.Instant, limit: number): Promise<number> {
+    if (limit <= 0) {
       return 0;
     }
-    const reopened = await this.#db
+    const now = this.#clock.now();
+    const expiredLease = and(
+      eq(pushDispatch.status, "PROCESSING"),
+      lt(pushDispatch.processingStartedAt, startedBefore),
+    );
+    const staleLeases = this.#db
+      .select({ dispatchId: pushDispatch.id })
+      .from(pushDispatch)
+      .innerJoin(pushDispatchOutbox, eq(pushDispatchOutbox.dispatchId, pushDispatch.id))
+      .where(expiredLease)
+      .orderBy(asc(pushDispatch.processingStartedAt), asc(pushDispatch.id))
+      .limit(limit)
+      .for("update", { of: [pushDispatchOutbox, pushDispatch], skipLocked: true });
+    const recovered = this.#db.$with("recovered_dispatches").as(
+      this.#db
+        .update(pushDispatch)
+        .set({
+          status: "PENDING",
+          processingJobId: null,
+          processingJobAttempt: null,
+          processingStartedAt: null,
+          lastError: STALE_PROCESSING_LEASE_ERROR,
+          updatedAt: now,
+        })
+        .where(and(inClaimedRows(pushDispatch.id, staleLeases), expiredLease))
+        .returning({ id: pushDispatch.id }),
+    );
+    const { rowCount } = await this.#db
+      .with(recovered)
       .update(pushDispatchOutbox)
       .set({
         status: "PENDING",
@@ -167,17 +165,9 @@ export class DrizzlePushDeliveryLeaseRepository implements PushDeliveryLeaseRepo
         lastError: STALE_PROCESSING_LEASE_ERROR,
         updatedAt: now,
       })
-      .where(
-        and(
-          inArray(
-            pushDispatchOutbox.dispatchId,
-            recovered.map(({ dispatchId }) => dispatchId),
-          ),
-          claimedOutboxStatus(),
-        ),
-      )
-      .returning({ dispatchId: pushDispatchOutbox.dispatchId });
-    return reopened.length;
+      .from(recovered)
+      .where(and(eq(pushDispatchOutbox.dispatchId, recovered.id), claimedOutboxStatus()));
+    return rowCount ?? 0;
   }
 
   get #db() {

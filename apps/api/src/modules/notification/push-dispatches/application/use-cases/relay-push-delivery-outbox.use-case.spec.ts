@@ -1,3 +1,4 @@
+import { withJobSignal } from "#api/shared/application/job-cancellation";
 import { toIsoString } from "#api/shared/domain/time/instant";
 import {
   FakePushChannel,
@@ -24,18 +25,27 @@ class RecordingRelaySteps
 {
   readonly steps: string[] = [];
   readonly publishInputs: PublishPushDeliveryOutboxInput[] = [];
+  readonly unitOfWork = new ImmediateUnitOfWork();
+  staleLeases = 0;
+  staleOutboxes = 0;
+  afterLeaseRecovery?: () => void;
   publishedPerBatch = 0;
 
   readonly lifecycle: Pick<PushDeliveryLeaseRepositoryPort, "recoverStaleProcessing"> = {
-    recoverStaleProcessing: async (startedBefore: Temporal.Instant) => {
+    recoverStaleProcessing: async (startedBefore, limit) => {
       this.steps.push(`lifecycle-recover:${toIsoString(startedBefore)}`);
-      return 0;
+      const recovered = Math.min(this.staleLeases, limit);
+      this.staleLeases -= recovered;
+      this.afterLeaseRecovery?.();
+      return recovered;
     },
   };
 
-  async recoverStaleProcessing(lockedBefore: Temporal.Instant): Promise<number> {
+  async recoverStaleProcessing(lockedBefore: Temporal.Instant, limit: number): Promise<number> {
     this.steps.push(`outbox-recover:${toIsoString(lockedBefore)}`);
-    return 0;
+    const recovered = Math.min(this.staleOutboxes, limit);
+    this.staleOutboxes -= recovered;
+    return recovered;
   }
 
   async execute(input: PublishPushDeliveryOutboxInput): Promise<number> {
@@ -49,7 +59,7 @@ function createRelayUseCase(steps: RecordingRelaySteps) {
   return new RelayPushDeliveryOutboxUseCase({
     outbox: steps,
     lease: steps.lifecycle,
-    unitOfWork: new ImmediateUnitOfWork(),
+    unitOfWork: steps.unitOfWork,
     publishOutbox: steps,
     channels: pushChannelRegistryOf(new FakePushChannel()),
     clock: new FixedClock(NOW),
@@ -76,6 +86,58 @@ describe("RelayPushDeliveryOutboxUseCase — stale recovery와 relay", () => {
       "publish",
     ]);
     expect(steps.publishInputs).toEqual([{ kind: "available", limit: 100 }]);
+  });
+
+  it("복구는 묶음마다 트랜잭션을 열고 10묶음 뒤에는 남은 발송을 다음 실행에 맡긴다", async () => {
+    // Given
+    const steps = new RecordingRelaySteps();
+    steps.staleLeases = 1001;
+    steps.staleOutboxes = 101;
+    const useCase = createRelayUseCase(steps);
+
+    // When
+    await useCase.execute();
+
+    // Then
+    expect(steps.unitOfWork.runCount).toBe(10);
+    expect(steps.staleLeases).toBe(1);
+    expect(steps.staleOutboxes).toBe(0);
+    expect(steps.steps.filter((step) => step.startsWith("outbox-recover:"))).toHaveLength(2);
+    expect(steps.publishInputs).toEqual([{ kind: "available", limit: 100 }]);
+  });
+
+  it("취소된 작업은 복구 트랜잭션을 열지 않는다", async () => {
+    // Given
+    const steps = new RecordingRelaySteps();
+    const useCase = createRelayUseCase(steps);
+    const signal = AbortSignal.abort();
+
+    // When
+    const result = withJobSignal(signal, () => useCase.execute());
+
+    // Then
+    await expect(result).rejects.toBe(signal.reason);
+    expect(steps.unitOfWork.runCount).toBe(0);
+    expect(steps.steps).toEqual([]);
+  });
+
+  it("발송 복구 중 작업이 취소되면 아웃박스 복구와 발행을 시작하지 않는다", async () => {
+    // Given
+    const steps = new RecordingRelaySteps();
+    const controller = new AbortController();
+    steps.staleLeases = 101;
+    steps.staleOutboxes = 1;
+    steps.afterLeaseRecovery = () => controller.abort();
+    const useCase = createRelayUseCase(steps);
+
+    // When
+    const result = withJobSignal(controller.signal, () => useCase.execute());
+
+    // Then
+    await expect(result).rejects.toBe(controller.signal.reason);
+    expect(steps.unitOfWork.runCount).toBe(1);
+    expect(steps.staleOutboxes).toBe(1);
+    expect(steps.publishInputs).toEqual([]);
   });
 
   it("항상 가득 찬 backlog도 trigger당 최대 10개 batch로 제한한다", async () => {
