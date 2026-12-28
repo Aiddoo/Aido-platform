@@ -262,7 +262,7 @@ describe("DigestVoiceNoteUseCase", () => {
       { tier: "FREE", input: FREE, limit: PLAN_CATALOG.VOICE_NOTE.free },
       { tier: "PREMIUM", input: PREMIUM, limit: PLAN_CATALOG.VOICE_NOTE.fairUse.premium },
       { tier: "ADMIN", input: ADMIN, limit: PLAN_CATALOG.VOICE_NOTE.fairUse.premium },
-    ])("$tier은 할 일 없는 정리도 사용량에 기록한다", async ({ input, limit }) => {
+    ])("[$tier]은 할 일 없는 정리도 사용량에 기록한다", async ({ input, limit }) => {
       // Given
       const { aiGenerator, execute, used } = setup(input);
       aiGenerator.setRawResponse(digestDraft({ todos: [] }));
@@ -730,7 +730,7 @@ describe("DigestVoiceNoteUseCase", () => {
     it.each([
       { name: "다른 키", overrides: { idempotencyKey: "key-2" } },
       { name: "같은 키의 다른 글", overrides: { text: "나".repeat(maxCharacters.free + 1) } },
-    ])("$name면 지금 등급의 상한으로 막는다", async ({ overrides }) => {
+    ])("[$name]면 지금 등급의 상한으로 막는다", async ({ overrides }) => {
       // Given
       const { aiGenerator, execute, used, users, userId } = setup(PREMIUM);
       aiGenerator.setRawResponse(digestDraft());
@@ -755,7 +755,7 @@ describe("DigestVoiceNoteUseCase", () => {
       { tier: "FREE", input: FREE, limit: maxCharacters.free },
       { tier: "PREMIUM", input: PREMIUM, limit: maxCharacters.premium },
       { tier: "ADMIN", input: ADMIN, limit: maxCharacters.premium },
-    ])("$tier은 $limit자까지 받고 넘으면 차감 전에 AI_1312다", async ({ input, limit }) => {
+    ])("[$tier]은 [$limit]자까지 받고 넘으면 차감 전에 AI_1312다", async ({ input, limit }) => {
       // Given
       const { aiGenerator, execute, used } = setup(input);
       aiGenerator.setRawResponse(digestDraft());
@@ -810,7 +810,7 @@ describe("DigestVoiceNoteUseCase", () => {
         count: PLAN_CATALOG.VOICE_NOTE.fairUse.premium,
         blocked: true,
       },
-    ])("$tier: $count회 쓴 뒤 막힘=$blocked", async ({ input, count, blocked }) => {
+    ])("$tier: [$count]회 쓴 뒤 막힘=$blocked", async ({ input, count, blocked }) => {
       // Given
       const { aiGenerator, execute, quotaUsageRepository, userId } = setup(input);
       quotaUsageRepository.setUsage({

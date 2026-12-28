@@ -35,7 +35,7 @@ describe("currentUserSchema", () => {
     { bankedPremiumDays: -1, expected: false },
     { bankedPremiumDays: 1.5, expected: false },
   ])(
-    "대기 중인 보상 일수 $bankedPremiumDays일의 허용 여부는 $expected다",
+    "대기 중인 보상 일수 [$bankedPremiumDays]일의 허용 여부는 [$expected]다",
     ({ bankedPremiumDays, expected }) => {
       // Given
       const response = { ...currentUser, premiumSource: "STORE", bankedPremiumDays };
@@ -53,7 +53,7 @@ describe("currentUserSchema", () => {
     { premiumPeriodEndsAt: null, expected: true },
     { premiumPeriodEndsAt: "2026-12-01", expected: false },
   ])(
-    "지금 기간 끝 $premiumPeriodEndsAt의 허용 여부는 $expected다",
+    "지금 기간 끝 [$premiumPeriodEndsAt]의 허용 여부는 [$expected]다",
     ({ premiumPeriodEndsAt, expected }) => {
       // Given
       const response = {

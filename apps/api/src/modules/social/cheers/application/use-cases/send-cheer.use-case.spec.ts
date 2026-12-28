@@ -149,7 +149,7 @@ describe("SendCheerUseCase — 친구에게 응원 보내기", () => {
         details: { targetUserId: CHEER_FIXTURE_OTHER_USER_ID },
       },
     },
-  ])("$name에게는 보내지 않고 저장·알림도 남기지 않는다", async ({ receiverId, expected }) => {
+  ])("[$name]에게는 보내지 않고 저장·알림도 남기지 않는다", async ({ receiverId, expected }) => {
     // Given
     const cheerRepository = new InMemoryCheerRepository();
     const notifier = new RecordingCheerNotifier();

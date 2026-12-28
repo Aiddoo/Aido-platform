@@ -138,7 +138,7 @@ describe("SendWeatherMorningUseCase — 아침 날씨 알림", () => {
       time: { hour: 1, minute: 30 },
       minutes: ["2027-10-31T00:30:00Z", "2027-10-31T01:30:00Z"],
     },
-  ])("$name에 설정 시각을 한 번만 조회한다", async ({ timezone, time, minutes }) => {
+  ])("[$name]에 설정 시각을 한 번만 조회한다", async ({ timezone, time, minutes }) => {
     // When
     for (const minute of minutes) {
       await strategy.execute(timezoneContextAt(Temporal.Instant.from(minute), timezone));
@@ -380,7 +380,7 @@ describe("SendWeatherMorningUseCase — 아침 날씨 알림", () => {
     { days: 30, lastActiveAt: "2026-10-03T03:00:00Z", sentCount: 1 },
     { days: 31, lastActiveAt: "2026-10-02T03:00:00Z", sentCount: 0 },
   ])(
-    "마지막 활동 뒤 $days일째인 사용자에게 $sentCount건을 보낸다",
+    "마지막 활동 뒤 [$days]일째인 사용자에게 [$sentCount]건을 보낸다",
     async ({ lastActiveAt, sentCount }) => {
       // Given
       reader.usersWithLocation = [

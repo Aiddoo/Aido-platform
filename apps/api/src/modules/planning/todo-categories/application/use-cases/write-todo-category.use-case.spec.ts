@@ -107,7 +107,7 @@ describe("WriteTodoCategoryUseCase", () => {
   it.each([
     { label: "이미 있는 이름", names: ["수업", "업무"] satisfies [string, ...string[]] },
     { label: "묶음 안에서 겹치는 이름", names: ["업무2", "업무2"] satisfies [string, ...string[]] },
-  ])("$label이면 TODO_CATEGORY_0853이고 하나도 만들지 않는다", async ({ names }) => {
+  ])("[$label]이면 TODO_CATEGORY_0853이고 하나도 만들지 않는다", async ({ names }) => {
     // Given
     const { repository, useCase } = setUp(null);
 

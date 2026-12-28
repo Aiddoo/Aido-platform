@@ -127,7 +127,7 @@ describe("AiActionPlanGeneratorAdapter", () => {
     { kind: "USER_SPEND_LIMITED", errorCode: ErrorCode.AI_1310 },
     { kind: "BLOCKED", errorCode: ErrorCode.AI_1302 },
   ] as const)(
-    "$kind 실패는 $errorCode이고 호출부가 환불할 실패임을 charged:false로 담는다",
+    "$kind 실패는 [$errorCode]이고 호출부가 환불할 실패임을 charged:false로 담는다",
     async ({ kind, errorCode }) => {
       // Given
       const { aiGenerator, generator } = setup();
@@ -247,7 +247,7 @@ describe("AiActionPlanGeneratorAdapter", () => {
     { appVersion: "1.19.0", titles: ["회의록 보내기"], hasMemo: true },
     { appVersion: "2.0.0", titles: ["회의록 보내기", "온보딩 문구 다듬기"], hasMemo: false },
   ])(
-    "앱 버전 $appVersion에는 메모 카드=$hasMemo로 준다",
+    "앱 버전 [$appVersion]에는 메모 카드=[$hasMemo]로 준다",
     async ({ appVersion, titles, hasMemo }) => {
       // Given
       const { aiGenerator, generator } = setup();

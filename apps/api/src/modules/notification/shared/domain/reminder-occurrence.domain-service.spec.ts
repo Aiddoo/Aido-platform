@@ -15,7 +15,7 @@ describe("todoReminderPushEndsAt — 할 일 리마인더 푸시가 쓸모를 �
     { stage: "10min", occurrenceKey: "2026-11-18T10:00", endsAt: "2026-11-18T01:00:00Z" },
     { stage: "60min", occurrenceKey: "2026-11-18", endsAt: null },
   ])(
-    "$stage 단계는 회차 $occurrenceKey를 받는 사람 시간대로 읽은 할 일 시작이다",
+    "$stage 단계는 회차 [$occurrenceKey]를 받는 사람 시간대로 읽은 할 일 시작이다",
     ({ stage, occurrenceKey, endsAt }) => {
       // When
       const result = todoReminderPushEndsAt(

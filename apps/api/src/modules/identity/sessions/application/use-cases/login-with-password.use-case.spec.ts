@@ -327,7 +327,7 @@ describe("LoginWithPassword — 이메일 로그인과 계정 보호", () => {
     // 판정 시각에는 유예 30일보다 1ms 짧고 트랜잭션 안의 시각에는 유예를 넘는다
     { crossesBoundary: true, deletedAt: "2026-10-11T00:00:00.001Z" },
   ])(
-    "복구 승인 후 처리 중 유예 경계 통과=$crossesBoundary여도 같은 판정 시각으로 복구한다",
+    "복구 승인 후 처리 중 유예 경계 통과=[$crossesBoundary]여도 같은 판정 시각으로 복구한다",
     async ({ crossesBoundary, deletedAt }) => {
       // Given
       const fixture = createAuthCredentialFixture();

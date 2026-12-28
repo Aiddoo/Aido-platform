@@ -11,7 +11,7 @@ describe("카테고리 그림 계약", () => {
     { title: "그림만 바꾸는 요청", change: { icon: "paw" } },
     { title: "그림만 지우는 요청", change: { icon: null } },
     { title: "그림을 모르는 출시 앱의 이름 바꾸기", change: { name: "운동" } },
-  ])("$title을 보낸 칸 그대로 받는다", ({ change }) => {
+  ])("[$title]을 보낸 칸 그대로 받는다", ({ change }) => {
     // When
     const result = updateTodoCategorySchema.parse(change);
 
@@ -22,7 +22,7 @@ describe("카테고리 그림 계약", () => {
   it.each([
     { title: "바꿀 것이 없는 요청", change: {} },
     { title: "목록에 없는 그림", change: { icon: "dog" } },
-  ])("$title은 거절한다", ({ change }) => {
+  ])("[$title]은 거절한다", ({ change }) => {
     // When
     const result = updateTodoCategorySchema.safeParse(change);
 

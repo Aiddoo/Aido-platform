@@ -248,7 +248,7 @@ describe("PurgeDeletedAccounts — 유예 기간이 지난 계정의 영구 삭�
     { scenario: "비동기 거절", createCleanup: () => new RejectingNotificationSettlement() },
     { scenario: "동기 예외", createCleanup: () => new ThrowingNotificationSettlement() },
   ])(
-    "커밋 후 알림 정리의 $scenario도 삭제·감사 기록과 댓글 정산을 유지한다",
+    "커밋 후 알림 정리의 [$scenario]도 삭제·감사 기록과 댓글 정산을 유지한다",
     async ({ createCleanup }) => {
       // Given
       const fixture = given({ notificationCleanup: createCleanup() });

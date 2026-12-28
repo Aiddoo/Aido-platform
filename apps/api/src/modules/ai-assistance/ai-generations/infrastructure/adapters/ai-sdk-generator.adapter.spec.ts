@@ -172,7 +172,7 @@ describe("AiSdkGeneratorAdapter — 업체 체인·폴백·제한 시간", () =>
     { name: "429·503", steps: [status(429), status(503)], kind: "OVERLOADED" },
     { name: "요청 오류(400)", steps: [status(400), status(400)], kind: "BAD_REQUEST" },
   ] as const)(
-    "$name가 이어지면 세 업체를 차례로 시도하고 마지막 실패 종류로 끝낸다",
+    "[$name]가 이어지면 세 업체를 차례로 시도하고 마지막 실패 종류로 끝낸다",
     async ({ steps, kind }) => {
       // Given
       const chain = createChain({
@@ -229,7 +229,7 @@ describe("AiSdkGeneratorAdapter — 업체 체인·폴백·제한 시간", () =>
     { reason: "content-filter", kind: "BLOCKED" },
     { reason: "length", kind: "TRUNCATED" },
   ] as const)(
-    "$kind는 다른 업체도 같게 실패하므로 넘기지 않고 AI_1302로 끝낸다",
+    "[$kind]는 다른 업체도 같게 실패하므로 넘기지 않고 AI_1302로 끝낸다",
     async ({ reason, kind }) => {
       // Given
       const chain = createChain({
@@ -481,7 +481,7 @@ describe("AiSdkGeneratorAdapter — 업체 체인·폴백·제한 시간", () =>
     { consent: "2026-10-26", expected: "google" },
     { consent: null, expected: "google" },
     { consent: "2026-11-04", expected: "anthropic" },
-  ] as const)("동의 버전 $consent이면 $expected부터 보낸다", async ({ consent, expected }) => {
+  ] as const)("동의 버전 [$consent]이면 [$expected]부터 보낸다", async ({ consent, expected }) => {
     // Given
     const chain = createChain({});
     // When
@@ -759,7 +759,7 @@ describe("AiSdkGeneratorAdapter — 입력 상한·킬 스위치·비용 예산"
     { mode: "off", taskClass: "background", task: "report" },
     { mode: "interactive-only", taskClass: "background", task: "suggestion" },
   ] as const)(
-    "AI_GENERATION_MODE=$mode이면 $taskClass 생성은 업체를 부르지 않고 HALTED(AI_1301)다",
+    "AI_GENERATION_MODE=[$mode]이면 $taskClass 생성은 업체를 부르지 않고 HALTED(AI_1301)다",
     async ({ mode, taskClass, task }) => {
       // Given
       const chain = createChain({ env: { AI_GENERATION_MODE: mode } });

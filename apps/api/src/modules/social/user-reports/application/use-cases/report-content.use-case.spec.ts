@@ -285,7 +285,7 @@ describe("ReportContentUseCase — 콘텐츠 신고", () => {
       warning: { errorType: "delivery-error" },
     },
   ])(
-    "운영자 알림이 $name로 끝나도 접수한 신고는 그대로 두고 경고를 남긴다",
+    "운영자 알림이 [$name]로 끝나도 접수한 신고는 그대로 두고 경고를 남긴다",
     async ({ notifier, warning }) => {
       // Given
       const userReportRepository = createRepository();

@@ -25,7 +25,7 @@ describe("TodoSchedule — 일정 값 객체", () => {
       instant: null,
       allDay: true,
     },
-  ])("$name으로 맞춘다", ({ isAllDay, scheduledLocalTime, instant, allDay }) => {
+  ])("[$name]으로 맞춘다", ({ isAllDay, scheduledLocalTime, instant, allDay }) => {
     // Given
     const props = { startDate: START, endDate: null, scheduledLocalTime, isAllDay, timezone: ZONE };
     // When

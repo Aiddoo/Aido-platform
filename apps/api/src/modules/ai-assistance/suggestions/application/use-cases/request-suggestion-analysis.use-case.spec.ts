@@ -29,7 +29,7 @@ describe("RequestSuggestionAnalysisUseCase", () => {
         f.access.subscriptionStatus = "EXPIRED";
       },
     },
-  ])("$name는 AI_1309로 거절하고 실행 기록·job을 만들지 않는다", async ({ arrange }) => {
+  ])("[$name]는 AI_1309로 거절하고 실행 기록·job을 만들지 않는다", async ({ arrange }) => {
     // Given
     const f = createAiAssistanceFixture();
     arrange(f);

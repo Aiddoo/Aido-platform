@@ -36,7 +36,7 @@ describe("invite-reward — 초대 보상 계산", () => {
       { count: 5, expected: true },
       { count: 9, expected: false },
       { count: 10, expected: true },
-    ])("5명부터 5명마다 반복하는 단계는 $count명일 때 $expected다", ({ count, expected }) => {
+    ])("5명부터 5명마다 반복하는 단계는 [$count]명일 때 [$expected]다", ({ count, expected }) => {
       // Given
       const milestone = MILESTONES[2];
 
@@ -140,17 +140,20 @@ describe("invite-reward — 초대 보상 계산", () => {
       { inWindow: 30, total: 89, expected: "WINDOW_REACHED" },
       { inWindow: 7, total: 90, expected: "TOTAL_REACHED" },
       { inWindow: 30, total: 90, expected: "TOTAL_REACHED" },
-    ])("최근 30일 $inWindow일·누적 $total일이면 $expected다", ({ inWindow, total, expected }) => {
-      // Given
-      const summary = { premiumDaysInWindow: inWindow, totalPremiumDays: total };
+    ])(
+      "최근 30일 [$inWindow]일·누적 [$total]일이면 [$expected]다",
+      ({ inWindow, total, expected }) => {
+        // Given
+        const summary = { premiumDaysInWindow: inWindow, totalPremiumDays: total };
 
-      // When
-      const state = premiumCapState(summary);
+        // When
+        const state = premiumCapState(summary);
 
-      // Then
-      // 누적 상한(90)이 최근 30일 상한(30)보다 먼저다
-      expect(state).toBe(expected);
-    });
+        // Then
+        // 누적 상한(90)이 최근 30일 상한(30)보다 먼저다
+        expect(state).toBe(expected);
+      },
+    );
 
     it("최근 30일 상한에 닿았던 지급이 기간 밖으로 빠지면 다시 AVAILABLE이다", () => {
       // Given
@@ -173,16 +176,23 @@ describe("invite-reward — 초대 보상 계산", () => {
       { inWindow: 30, total: 30, expected: 0 },
       { inWindow: 7, total: 88, expected: 2 },
       { inWindow: 0, total: 90, expected: 0 },
-    ])("월 $inWindow일·누적 $total일이면 $expected일 남는다", ({ inWindow, total, expected }) => {
-      // Given
-      const summary = { premiumDaysInWindow: inWindow, totalPremiumDays: total, rewardsEarned: [] };
+    ])(
+      "월 [$inWindow]일·누적 [$total]일이면 [$expected]일 남는다",
+      ({ inWindow, total, expected }) => {
+        // Given
+        const summary = {
+          premiumDaysInWindow: inWindow,
+          totalPremiumDays: total,
+          rewardsEarned: [],
+        };
 
-      // When
-      const remaining = remainingPremiumDays(summary);
+        // When
+        const remaining = remainingPremiumDays(summary);
 
-      // Then
-      expect(remaining).toBe(expected);
-    });
+        // Then
+        expect(remaining).toBe(expected);
+      },
+    );
   });
 
   describe("planInviterRewards", () => {
@@ -256,7 +266,7 @@ describe("invite-reward — 초대 보상 계산", () => {
         ],
       },
       { remaining: 0, expected: [{ rewardType: "FRIEND_SLOT", quantity: 1 }] },
-    ])("남은 프리미엄 $remaining일이면 프리미엄만 그만큼 줄인다", ({ remaining, expected }) => {
+    ])("남은 프리미엄 [$remaining]일이면 프리미엄만 그만큼 줄인다", ({ remaining, expected }) => {
       // Given
       const rewards = MILESTONES[0].rewards;
 
@@ -273,7 +283,7 @@ describe("invite-reward — 초대 보상 계산", () => {
       { isRewardClaimed: true, expectedPlans: [["PREMIUM_DAYS", 7]] },
       { isRewardClaimed: false, expectedPlans: [] },
     ])(
-      "같은 기기·신원으로 처음 받는지가 $isRewardClaimed이면 초대받은 사람 보상은 $expectedPlans다",
+      "같은 기기·신원으로 처음 받는지가 [$isRewardClaimed]이면 초대받은 사람 보상은 [$expectedPlans]다",
       ({ isRewardClaimed, expectedPlans }) => {
         // Given
         const inviteeId = UserId.reconstitute("invitee-9");

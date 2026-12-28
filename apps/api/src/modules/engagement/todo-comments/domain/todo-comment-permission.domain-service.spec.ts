@@ -130,7 +130,7 @@ describe("할 일 댓글 접근 권한", () => {
       canNudge: false,
     },
   ])(
-    "$name은 콕 보내기 규칙대로 canNudge가 $canNudge다",
+    "[$name]은 콕 보내기 규칙대로 canNudge가 [$canNudge]다",
     ({ isOwner, isMutualFriend, isNudgeableToday, canNudge }) => {
       // When
       const permissions = getTodoDetailsPermissions({
@@ -166,7 +166,7 @@ describe("할 일 댓글 접근 권한", () => {
       canThank: false,
     },
     { name: "남의 할 일", isOwner: false, isThankable: true, canNudge: true, canThank: false },
-  ])("$name은 canThank가 $canThank다", ({ isOwner, isThankable, canNudge, canThank }) => {
+  ])("[$name]은 canThank가 [$canThank]다", ({ isOwner, isThankable, canNudge, canThank }) => {
     // When
     const permissions = getTodoDetailsPermissions({
       isOwner,

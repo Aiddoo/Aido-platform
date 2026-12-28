@@ -111,7 +111,7 @@ describe("InviteRedemption — 초대 수락", () => {
         expectedDays: ["2028-02-28", "2028-02-29"],
       },
     ])(
-      "$timezone에서 자정 직전과 직후에 마치면 서로 다른 이틀로 사용 시작이다",
+      "[$timezone]에서 자정 직전과 직후에 마치면 서로 다른 이틀로 사용 시작이다",
       ({ timezone, completedAt, expectedDays }) => {
         // Given
         const redemption = createRedemption({ timezone });
@@ -242,7 +242,7 @@ describe("InviteRedemption — 초대 수락", () => {
         status: "REJECTED" as const,
         act: (redemption: InviteRedemption, at: Temporal.Instant) => redemption.qualify(at),
       },
-    ])("$status에서 허용되지 않은 전이는 SYS_0001로 막는다", ({ status, act }) => {
+    ])("[$status]에서 허용되지 않은 전이는 SYS_0001로 막는다", ({ status, act }) => {
       // Given
       const redemption = createRedemption({ status });
 
@@ -280,7 +280,7 @@ describe("InviteRedemption — 초대 수락", () => {
       { label: "마감 3일 1분 전", expiresIn: { hours: 72, minutes: 1 }, expected: false },
       { label: "마감 4일 전", expiresIn: { hours: 96 }, expected: false },
       { label: "마감이 지남", expiresIn: { hours: 0 }, expected: false },
-    ])("$label이면 알림 대상 여부는 $expected이다", ({ expiresIn, expected }) => {
+    ])("[$label]이면 알림 대상 여부는 [$expected]이다", ({ expiresIn, expected }) => {
       // Given
       const redemption = dueCandidate({ expiresAt: NOW.add(expiresIn) });
 
@@ -295,16 +295,19 @@ describe("InviteRedemption — 초대 수락", () => {
       { activeDays: [], expected: false },
       { activeDays: ["2028-02-25"], expected: true },
       { activeDays: ["2028-02-25", "2028-02-26"], expected: false },
-    ])("할 일을 끝낸 날이 $activeDays.length일이면 $expected이다", ({ activeDays, expected }) => {
-      // Given
-      const redemption = dueCandidate({ activeDays: activeDaysOf(...activeDays) });
+    ])(
+      "할 일을 끝낸 날이 [$activeDays.length]일이면 [$expected]이다",
+      ({ activeDays, expected }) => {
+        // Given
+        const redemption = dueCandidate({ activeDays: activeDaysOf(...activeDays) });
 
-      // When
-      const isDue = redemption.isQualifyReminderDue(NOW);
+        // When
+        const isDue = redemption.isQualifyReminderDue(NOW);
 
-      // Then
-      expect(isDue).toBe(expected);
-    });
+        // Then
+        expect(isDue).toBe(expected);
+      },
+    );
 
     it.each([
       { label: "이미 사용 시작", overrides: { status: "QUALIFIED" as const } },
@@ -313,7 +316,7 @@ describe("InviteRedemption — 초대 수락", () => {
       { label: "초대한 사람이 탈퇴", overrides: { inviterId: null } },
       { label: "초대한 사람 보상이 없는 수락", overrides: { inviterRewardEligible: false } },
       { label: "오늘 이미 할 일을 끝냄", overrides: { activeDays: activeDaysOf("2028-03-02") } },
-    ])("$label이면 보내지 않는다", ({ overrides }) => {
+    ])("[$label]이면 보내지 않는다", ({ overrides }) => {
       // Given
       const redemption = dueCandidate(overrides);
 

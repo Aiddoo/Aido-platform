@@ -224,7 +224,7 @@ describe("DailyCompletionCache — 완료 집계 세대 캐시", () => {
       keyOf: (generation: string) =>
         DailyCompletionCacheKey.range(USER.value, generation, { start: START_DATE, end: END_DATE }),
     },
-  ])("$name은 새 모양으로 읽지 않고 다시 센다", async ({ keyOf }) => {
+  ])("[$name]은 새 모양으로 읽지 않고 다시 센다", async ({ keyOf }) => {
     // Given
     const read = await cache.readRange(USER, RANGE);
     await backend.set(keyOf(read.generation), {
@@ -254,7 +254,7 @@ describe("DailyCompletionCache — 완료 집계 세대 캐시", () => {
   it.each([
     { days: 62, end: "2028-04-30", isStored: true },
     { days: 63, end: "2028-05-01", isStored: false },
-  ])("$days일 구간을 담는지: $isStored", async ({ end, isStored }) => {
+  ])("[$days]일 구간을 담는지: $isStored", async ({ end, isStored }) => {
     // Given
     const range = createDateRangeFixture(START_DATE, end);
     const { generation } = await cache.readRange(USER, range);

@@ -10,7 +10,7 @@ describe("날짜별 완료를 세는 구간", () => {
   it.each([
     { length: "하루", start: "2028-02-29", end: "2028-02-29" },
     { length: "양 끝을 넣어 400일", start: "2026-01-01", end: "2027-02-04" },
-  ])("$length은 만든다", ({ start, end }) => {
+  ])("[$length]은 만든다", ({ start, end }) => {
     // When
     const range = createDateRangeFixture(start, end);
 

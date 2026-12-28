@@ -75,7 +75,7 @@ describe("appConfig — 개발 도구 스위치", () => {
       env: { NODE_ENV: "development", APP_ENV: "production" },
       devTools: allOff,
     },
-  ])("$name은 개발 도구를 정해진 대로 켜고 끈다", ({ env, devTools }) => {
+  ])("[$name]은 개발 도구를 정해진 대로 켜고 끈다", ({ env, devTools }) => {
     // When
     const config = appConfig.parse(env);
 
@@ -117,7 +117,7 @@ describe("appConfig — 로컬 실행과 응답 계약 검사", () => {
       responseContractCheck: false,
     },
   ])(
-    "$name은 로컬 실행 $isLocalRun, 응답 계약 검사 $responseContractCheck다",
+    "[$name]은 로컬 실행 $isLocalRun, 응답 계약 검사 [$responseContractCheck]다",
     ({ env, isLocalRun, responseContractCheck }) => {
       // When
       const config = appConfig.parse(env);
@@ -136,7 +136,7 @@ describe("appConfig — 공개 health 상세", () => {
     { name: "스테이징", env: { NODE_ENV: "production", APP_ENV: "staging" }, expose: true },
     { name: "운영", env: { NODE_ENV: "production", APP_ENV: "production" }, expose: false },
     { name: "APP_ENV 없는 운영", env: { NODE_ENV: "production" }, expose: false },
-  ])("$name은 /health 상세 공개가 $expose다", ({ env, expose }) => {
+  ])("[$name]은 /health 상세 공개가 [$expose]다", ({ env, expose }) => {
     // When
     const config = appConfig.parse(env);
 

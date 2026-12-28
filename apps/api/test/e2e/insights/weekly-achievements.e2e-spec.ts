@@ -189,7 +189,7 @@ describe("주간 달성 실제 HTTP·PostgreSQL 계약", () => {
     { language: "ko", now: DAILY_COMPLETION_FIXTURE_NOW.toString(), label: "2026년 3월 1주차" },
     { language: "en", now: DAILY_COMPLETION_FIXTURE_NOW.toString(), label: "Week 1 of Mar 2026" },
   ])(
-    "$language 헤더·$now에는 주차 라벨이 $label이고 저장된 완료율·날짜는 유지한다",
+    "$language 헤더·[$now]에는 주차 라벨이 [$label]이고 저장된 완료율·날짜는 유지한다",
     async ({ language, now, label }) => {
       // Given
       vi.setSystemTime(Temporal.Instant.from(now).epochMilliseconds);

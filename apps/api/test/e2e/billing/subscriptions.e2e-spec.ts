@@ -459,7 +459,7 @@ describe("구독 Webhook HTTP 계약과 권한 캐시 (실제 PostgreSQL)", () =
     { productId: "com.aido.pro.yearly:yearly-base", expected: "ANNUAL" },
     { productId: "premium_monthly", expected: null },
   ])(
-    "/me는 스토어 상품 $productId의 요금제를 premiumPlanType $expected로 반환한다",
+    "/me는 스토어 상품 [$productId]의 요금제를 premiumPlanType [$expected]로 반환한다",
     async ({ productId, expected }) => {
       // Given
       const user = await context.helpers.createVerifiedUser(

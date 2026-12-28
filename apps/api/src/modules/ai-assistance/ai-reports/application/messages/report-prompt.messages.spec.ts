@@ -133,7 +133,7 @@ describe("리포트 프롬프트", () => {
   it.each([
     { name: "할 일이 충분한 항목이 없으면", items: [2, 1], strongest: null, weakest: null },
     { name: "충분한 항목의 달성률이 모두 같으면", items: [3, 4], strongest: "MON", weakest: null },
-  ])("$name strongest·weakest는 $strongest·$weakest다", ({ items, strongest, weakest }) => {
+  ])("$name strongest·weakest는 [$strongest]·[$weakest]다", ({ items, strongest, weakest }) => {
     // Given
     const days = [
       { day: "MON" as const, total: items[0] ?? 0, completed: items[0] ?? 0, rate: 100 },

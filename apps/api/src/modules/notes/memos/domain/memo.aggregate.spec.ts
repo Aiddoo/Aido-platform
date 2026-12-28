@@ -56,7 +56,7 @@ describe("Memo 상태 전이", () => {
       change: (memo: Memo) => memo.moveTo(0, LATER),
       expected: { sortOrder: 0 },
     },
-  ])("$name은 바뀌면 true이고 수정 시각만 함께 옮긴다", ({ change, expected }) => {
+  ])("[$name]은 바뀌면 true이고 수정 시각만 함께 옮긴다", ({ change, expected }) => {
     // Given
     const memo = createMemo();
 
@@ -79,7 +79,7 @@ describe("Memo 상태 전이", () => {
     },
     { name: "같은 고정 상태", change: (memo: Memo) => memo.changePinned(false, LATER) },
     { name: "같은 순서", change: (memo: Memo) => memo.moveTo(4, LATER) },
-  ])("$name이면 false이고 수정 시각을 포함해 아무것도 바꾸지 않는다", ({ change }) => {
+  ])("[$name]이면 false이고 수정 시각을 포함해 아무것도 바꾸지 않는다", ({ change }) => {
     // Given
     const memo = createMemo();
 

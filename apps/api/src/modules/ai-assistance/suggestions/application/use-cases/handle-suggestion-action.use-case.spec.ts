@@ -94,22 +94,25 @@ describe("HandleSuggestionActionUseCase", () => {
       suggestion: { expiresAt: Temporal.Instant.from("2020-01-01T00:00:00Z") },
       errorCode: ErrorCode.AI_1307,
     },
-  ] as const)("$label은 수락 데이터보다 먼저 $errorCode다", async ({ suggestion, errorCode }) => {
-    // Given
-    const { useCase, todoCreator } = setup({ suggestion });
+  ] as const)(
+    "[$label]은 수락 데이터보다 먼저 [$errorCode]다",
+    async ({ suggestion, errorCode }) => {
+      // Given
+      const { useCase, todoCreator } = setup({ suggestion });
 
-    // When
-    const result = useCase.execute({
-      userId: USER_ID,
-      suggestionId: 1,
-      action: "accept",
-      timezone: "Asia/Seoul",
-    });
+      // When
+      const result = useCase.execute({
+        userId: USER_ID,
+        suggestionId: 1,
+        action: "accept",
+        timezone: "Asia/Seoul",
+      });
 
-    // Then
-    await expect(result).rejects.toMatchObject({ errorCode });
-    expect(todoCreator.inputs).toEqual([]);
-  });
+      // Then
+      await expect(result).rejects.toMatchObject({ errorCode });
+      expect(todoCreator.inputs).toEqual([]);
+    },
+  );
 
   it("거절하면 DISMISSED로 저장하고 할 일을 만들지 않는다", async () => {
     // Given

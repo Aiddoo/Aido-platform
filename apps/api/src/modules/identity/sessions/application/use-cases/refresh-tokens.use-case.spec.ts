@@ -375,7 +375,7 @@ describe("RefreshTokens — 세션 연장과 Refresh Token 재사용 방어", ()
       tokenVersion: 1,
       overrides: { revokedAt: AUTH_FIXTURE_NOW },
     },
-  ])("$scenario은 폐기·경보 없이 거부한다", async ({ tokenVersion, overrides }) => {
+  ])("[$scenario]은 폐기·경보 없이 거부한다", async ({ tokenVersion, overrides }) => {
     // Given
     const fixture = given([
       sessionWith({
@@ -444,7 +444,7 @@ describe("RefreshTokens — 세션 연장과 Refresh Token 재사용 방어", ()
         previousTokenHash: `digest:${refreshToken}`,
       },
     },
-  ])("$description가 검증된 페이로드와 다르면 발급하지 않는다", async ({ overrides }) => {
+  ])("[$description]가 검증된 페이로드와 다르면 발급하지 않는다", async ({ overrides }) => {
     // Given
     const fixture = given([sessionWith(overrides)]);
 
@@ -469,7 +469,7 @@ describe("RefreshTokens — 세션 연장과 Refresh Token 재사용 방어", ()
       sessions: [sessionWith({ refreshTokenHash: "digest:current-token" })],
     },
   ])(
-    "$scenario이면 기존 세션을 폐기하지 않고 인증을 거부한다",
+    "[$scenario]이면 기존 세션을 폐기하지 않고 인증을 거부한다",
     async ({ sessionIdInPayload, sessions }) => {
       // Given
       const fixture = given(sessions);

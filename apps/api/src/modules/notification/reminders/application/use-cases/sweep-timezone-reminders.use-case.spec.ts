@@ -539,7 +539,7 @@ describe("타임존 리마인더 — 매분 sweep·시각 변경 따라잡기·�
     it.each([
       { name: "시", at: "2024-01-16T01:00:00Z", hour: 9, minute: undefined },
       { name: "분", at: "2024-01-16T00:15:00Z", hour: 9, minute: 30 },
-    ])("변경된 $name이 현재와 불일치하면 Strategy 미호출", async ({ at, hour, minute }) => {
+    ])("변경된 [$name]이 현재와 불일치하면 Strategy 미호출", async ({ at, hour, minute }) => {
       // Given
       const { catchUpReminderHour, strategies } = createHarness(at);
 

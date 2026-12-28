@@ -143,7 +143,7 @@ describe("PushNotificationPayloadMapper — 푸시 payload 조립", () => {
     { type: "MORNING_REMINDER" as const, stage: undefined, categoryId: undefined },
     { type: "EVENING_REMINDER" as const, stage: undefined, categoryId: undefined },
   ])(
-    "$type($stage)의 버튼 카테고리는 $categoryId이고 광고 표기·수신 거부 토큰은 없다",
+    "$type($stage)의 버튼 카테고리는 [$categoryId]이고 광고 표기·수신 거부 토큰은 없다",
     ({ type, stage, categoryId }) => {
       // Given
       const data = {
@@ -359,7 +359,7 @@ describe("PushNotificationPayloadMapper — 푸시 payload 조립", () => {
         type: "PREMIUM_GRANT_ENDING" as const,
         purpose: "TRANSACTIONAL" as const,
       },
-    ])("$name은 표기·광고 카테고리·수신 거부 토큰이 없다", ({ type, purpose }) => {
+    ])("[$name]은 표기·광고 카테고리·수신 거부 토큰이 없다", ({ type, purpose }) => {
       // Given
       const data = { userId: "user-1", type, purpose, title: "제목", body: "본문" };
 

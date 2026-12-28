@@ -7,7 +7,7 @@ describe("InviteCode — 초대 코드", () => {
     { raw: "K7M2QX", expected: "K7M2QX" },
     { raw: " k7m2-qx ", expected: "K7M2QX" },
     { raw: "k7 m2 qx", expected: "K7M2QX" },
-  ])("'$raw'을 정규화하면 $expected가 된다", ({ raw, expected }) => {
+  ])("'$raw'을 정규화하면 [$expected]가 된다", ({ raw, expected }) => {
     // When
     const code = InviteCode.create(raw);
 

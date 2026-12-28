@@ -40,7 +40,7 @@ describe("countGraphemes", () => {
     { value: "운동하기", expected: 4 },
     { value: "러닝 😀", expected: 4 },
     { value: "a👨‍👩‍👧b", expected: 3 },
-  ])("$value는 보이는 글자 $expected개다", ({ value, expected }) => {
+  ])("[$value]는 보이는 글자 [$expected]개다", ({ value, expected }) => {
     // When
     const result = countGraphemes(value);
     // Then

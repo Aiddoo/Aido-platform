@@ -83,7 +83,7 @@ describe("PremiumAccessDomainService", () => {
       { status: "CANCELLED" as const, expiresAt: "2028-02-26T12:00:00.000Z", expected: false },
       { status: "EXPIRED" as const, expiresAt: "2028-03-01T00:00:00.000Z", expected: false },
     ])(
-      "$status 구독이 $expiresAt에 끝나면 $expected를 반환한다",
+      "$status 구독이 [$expiresAt]에 끝나면 [$expected]를 반환한다",
       ({ status, expiresAt, expected }) => {
         // Given
         const subscription = store({ status, expiresAt: Temporal.Instant.from(expiresAt) });
@@ -107,7 +107,7 @@ describe("PremiumAccessDomainService", () => {
       { status: "CANCELLED" as const, expected: true },
       { status: "EXPIRED" as const, expected: false },
     ])(
-      "만료 6일 뒤에도 유예가 남은 $status 구독은 $expected를 반환한다",
+      "만료 6일 뒤에도 유예가 남은 $status 구독은 [$expected]를 반환한다",
       ({ status, expected }) => {
         // Given
         const subscription = store({
@@ -478,7 +478,7 @@ describe("PremiumAccessDomainService", () => {
     it.each([
       { expiresAt: "2028-02-26T12:00:00.001Z", source: "STORE" },
       { expiresAt: "2028-02-26T12:00:00.000Z", source: null },
-    ])("취소한 구독이 $expiresAt에 끝나면 지금 출처는 $source다", ({ expiresAt, source }) => {
+    ])("취소한 구독이 [$expiresAt]에 끝나면 지금 출처는 [$source]다", ({ expiresAt, source }) => {
       // Given
       const entitlements = {
         storeSubscriptions: [
@@ -636,7 +636,7 @@ describe("PremiumAccessDomainService", () => {
       { endedAt: "2028-02-19T12:00:00.001Z", expected: "2028-02-19T12:00:00.001Z" },
       { endedAt: "2028-02-19T12:00:00.000Z", expected: null },
     ])(
-      "프리미엄이 아니고 마지막 보상이 $endedAt에 끝났으면 $expected를 반환한다",
+      "프리미엄이 아니고 마지막 보상이 [$endedAt]에 끝났으면 [$expected]를 반환한다",
       ({ endedAt, expected }) => {
         // Given
         const entitlements = {
@@ -694,7 +694,7 @@ describe("PremiumAccessDomainService", () => {
       { endsAt: "2028-02-28T12:00:00.001Z", expected: 2 * 24 * 60 * 60 * 1000 + 1 },
       // 윤일 2028-02-29를 지나도 하루는 24시간이다
       { endsAt: "2028-03-02T12:00:00.000Z", expected: 5 * 24 * 60 * 60 * 1000 },
-    ])("$endsAt에 끝나는 기간을 지금 끊으면 $expected ms가 남는다", ({ endsAt, expected }) => {
+    ])("[$endsAt]에 끝나는 기간을 지금 끊으면 $expected ms가 남는다", ({ endsAt, expected }) => {
       // Given
       const current = grant({ endsAt: Temporal.Instant.from(endsAt) });
 
@@ -709,7 +709,7 @@ describe("PremiumAccessDomainService", () => {
       { remainingMs: 1, expected: 1 },
       { remainingMs: 2 * 24 * 60 * 60 * 1000, expected: 2 },
       { remainingMs: 2 * 24 * 60 * 60 * 1000 + 1, expected: 3 },
-    ])("남은 $remainingMs ms는 표시 일수 $expected일로 올린다", ({ remainingMs, expected }) => {
+    ])("남은 $remainingMs ms는 표시 일수 [$expected]일로 올린다", ({ remainingMs, expected }) => {
       // When
       const days = premiumGrantDaysOf(remainingMs);
 

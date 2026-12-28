@@ -135,7 +135,7 @@ describe("날짜 키 — DATE 칸 경계", () => {
     { from: "2027-02-28", days: 1, expected: "2027-03-01" },
     { from: "2026-12-31", days: 1, expected: "2027-01-01" },
     { from: "2026-03-31", days: -31, expected: "2026-02-28" },
-  ])("$from + $days일 = $expected", ({ from, days, expected }) => {
+  ])("$from + [$days]일 = $expected", ({ from, days, expected }) => {
     // When
     const key = addDaysToKey(from, days);
 

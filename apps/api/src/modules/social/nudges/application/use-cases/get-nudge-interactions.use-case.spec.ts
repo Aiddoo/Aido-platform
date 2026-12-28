@@ -101,7 +101,7 @@ describe("콕 주고받기 조회", () => {
       userId: NUDGE_FIXTURE_OTHER_USER_ID,
       code: ErrorCode.NUDGE_1105,
     },
-  ])("$name이면 $code로 거절한다", async ({ isEnabled, userId, code }) => {
+  ])("[$name]이면 [$code]로 거절한다", async ({ isEnabled, userId, code }) => {
     // Given
     const nudgeReader = await seedInteractions();
     const single = new GetNudgeInteractionUseCase({

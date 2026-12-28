@@ -26,7 +26,7 @@ describe("AI 데이터 처리 동의 판정", () => {
     { appVersion: null, decision: "DECLINED", expected: false },
     { appVersion: "1.13.0-rc.1", decision: "UNDECIDED", expected: true },
   ] as const)(
-    "$appVersion 앱의 $decision 사용자 데이터를 AI로 보낼지는 $expected다",
+    "$appVersion 앱의 $decision 사용자 데이터를 AI로 보낼지는 [$expected]다",
     ({ appVersion, decision, expected }) => {
       // Given
       const consent = consentOf(decision);

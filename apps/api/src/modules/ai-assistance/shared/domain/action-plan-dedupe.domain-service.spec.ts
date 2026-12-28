@@ -11,7 +11,7 @@ describe("findDuplicateTodoId", () => {
     { title: "치과 예약", startDate: "2027-01-06", expected: null, why: "제목은 같고 다른 날" },
     { title: "team  standup", startDate: "2027-02-01", expected: 2, why: "진행 중인 반복 할 일" },
     { title: "회의록 보내기", startDate: "2027-01-05", expected: null, why: "다른 제목" },
-  ])("$why이면 $expected다", ({ title, startDate, expected }) => {
+  ])("[$why]이면 [$expected]다", ({ title, startDate, expected }) => {
     // Given
     const todo = { title, startDate, duplicateOfTodoId: null };
     // When

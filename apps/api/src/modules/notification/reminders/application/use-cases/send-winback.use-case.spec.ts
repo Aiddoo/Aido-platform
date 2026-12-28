@@ -66,7 +66,7 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
     { lastActive: "2023-12-18", inactiveDays: 29, stage: "day14" },
     { lastActive: "2023-12-17", inactiveDays: 30, stage: "day30" },
   ] as const)(
-    "$inactiveDays일 미접속 사용자에게 $stage 단계 Win-back을 보낸다",
+    "[$inactiveDays]일 미접속 사용자에게 $stage 단계 Win-back을 보낸다",
     async ({ lastActive, stage }) => {
       // Given
       reader.winbackUsers = [

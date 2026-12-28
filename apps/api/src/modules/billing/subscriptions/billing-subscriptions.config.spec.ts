@@ -5,7 +5,7 @@ describe("billingSubscriptionsConfig — 스토어 상태 대조 설정", () => 
     { label: "프로젝트 ID와 읽기 키가 모두 있으면", projectId: "proj", key: "sk", expected: true },
     { label: "읽기 키가 없으면", projectId: "proj", key: undefined, expected: false },
     { label: "프로젝트 ID가 없으면", projectId: undefined, key: "sk", expected: false },
-  ])("$label 대조 예약은 $expected다", ({ projectId, key, expected }) => {
+  ])("$label 대조 예약은 [$expected]다", ({ projectId, key, expected }) => {
     // Given
     const env = {
       NODE_ENV: "test",

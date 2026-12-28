@@ -198,7 +198,7 @@ describe("GetNudgeThanksPreviewUseCase — 감사 받을 친구 미리보기", (
       throughNudgeId: 99,
       code: ErrorCode.NUDGE_1105,
     },
-  ])("$name이면 $code로 거절한다", async ({ isEnabled, todo, throughNudgeId, code }) => {
+  ])("[$name]이면 [$code]로 거절한다", async ({ isEnabled, todo, throughNudgeId, code }) => {
     // Given
     const nudgeRepository = new InMemoryNudgeRepository();
     const todoId = await seedCompletedTodo(nudgeRepository, todo);

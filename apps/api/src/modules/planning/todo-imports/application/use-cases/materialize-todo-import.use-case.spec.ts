@@ -191,7 +191,7 @@ describe("MaterializeTodoImportUseCase", () => {
   it.each([
     { label: "지나간 round의 작업", todoImport: { status: "RUNNING", round: 2 } },
     { label: "취소한 가져오기", todoImport: { status: "CANCELED", committedAt: null } },
-  ] as const)("$label는 아무것도 만들지 않고 멈춘다", async ({ todoImport }) => {
+  ] as const)("[$label]는 아무것도 만들지 않고 멈춘다", async ({ todoImport }) => {
     // Given
     const setup = await setUp({ todoImport, items: [createTodoImportItemFixture("a")] });
 

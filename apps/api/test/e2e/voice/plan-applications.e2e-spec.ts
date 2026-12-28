@@ -241,7 +241,7 @@ describe("빠른 계획·계획 적용 E2E", () => {
         limit: PLAN_CATALOG.AI_PARSE.fairUse.premium,
       },
     ] as const)(
-      "$tier의 빠른 계획 한도는 $limit이고 사용량을 기록한다",
+      "[$tier]의 빠른 계획 한도는 [$limit]이고 사용량을 기록한다",
       async ({ tier, values, limit }) => {
         // Given
         const { accessToken } = await createUser(

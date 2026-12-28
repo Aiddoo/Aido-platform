@@ -67,7 +67,7 @@ describe("RevenueCatStoreWebhookAdapter — 웹훅 인증", () => {
       { name: "Authorization 없음", authorization: undefined },
       { name: "다른 값", authorization: "Bearer wrong-secret" },
       { name: "길이가 다른 값", authorization: "Bearer short" },
-    ])("$name은 거절한다", ({ authorization }) => {
+    ])("[$name]은 거절한다", ({ authorization }) => {
       // When
       const allowed = adapter.authenticate(headersWith(authorization));
 
@@ -79,7 +79,7 @@ describe("RevenueCatStoreWebhookAdapter — 웹훅 인증", () => {
   it.each([
     { name: "로컬 개발", env: { NODE_ENV: "development" } },
     { name: "배포된 개발서버", env: { NODE_ENV: "production", APP_ENV: "development" } },
-  ])("$name은 secret이 없으면 검증을 건너뛰고 통과시킨다", ({ env }) => {
+  ])("[$name]은 secret이 없으면 검증을 건너뛰고 통과시킨다", ({ env }) => {
     // Given
     const { adapter } = adapterFor(env);
 
@@ -98,7 +98,7 @@ describe("RevenueCatStoreWebhookAdapter — 웹훅 인증", () => {
       name: "빈 문자열 secret의 운영",
       env: { NODE_ENV: "production", APP_ENV: "production", REVENUECAT_WEBHOOK_SECRET: "" },
     },
-  ])("$name은 secret이 없으면 Authorization을 보내도 모두 거절한다", ({ env }) => {
+  ])("[$name]은 secret이 없으면 Authorization을 보내도 모두 거절한다", ({ env }) => {
     // Given
     const { adapter } = adapterFor(env);
 

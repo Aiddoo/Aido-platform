@@ -125,7 +125,7 @@ describe("SendInviteQualifyReminderUseCase — 사용 시작 알림 발송", () 
         return sender;
       },
     },
-  ])("$label이면 보내지 않고 표시도 남기지 않는다", async ({ arrange }) => {
+  ])("[$label]이면 보내지 않고 표시도 남기지 않는다", async ({ arrange }) => {
     // Given
     const { useCase, notifier, sentAt } = arrange();
 
@@ -143,7 +143,7 @@ describe("SendInviteQualifyReminderUseCase — 사용 시작 알림 발송", () 
     { label: "그 사이 사용 시작함", redemptions: [dueRedemption({ status: "QUALIFIED" })] },
     { label: "만료로 거절됨", redemptions: [dueRedemption({ status: "REJECTED" })] },
     { label: "초대한 사람 행이 지워짐", redemptions: [dueRedemption({ inviterId: null })] },
-  ])("$label이면 보내지 않는다", async ({ redemptions }) => {
+  ])("[$label]이면 보내지 않는다", async ({ redemptions }) => {
     // Given
     const { useCase, notifier } = createSender({ redemptions });
 

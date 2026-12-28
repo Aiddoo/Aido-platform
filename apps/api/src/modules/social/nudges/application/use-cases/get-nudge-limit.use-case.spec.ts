@@ -13,7 +13,7 @@ describe("GetNudgeLimitUseCase — 콕 일일 한도", () => {
   it.each([
     { name: "FREE", dailyLimit: 3, remaining: 2 },
     { name: "무제한", dailyLimit: null, remaining: null },
-  ])("$name은 요청 시간대 하루 사용량과 남은 수를 준다", async ({ dailyLimit, remaining }) => {
+  ])("[$name]은 요청 시간대 하루 사용량과 남은 수를 준다", async ({ dailyLimit, remaining }) => {
     // Given
     const nudgeRepository = new InMemoryNudgeRepository(
       ["2026-07-25T14:59:59.999Z", "2026-07-25T15:00:00.000Z", "2026-07-26T15:00:00.000Z"].map(

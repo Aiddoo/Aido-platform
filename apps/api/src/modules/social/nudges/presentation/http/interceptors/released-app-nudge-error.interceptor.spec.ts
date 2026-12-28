@@ -54,7 +54,7 @@ describe("ReleasedAppNudgeErrorInterceptor", () => {
       headers: { "x-app-version": "latest" },
       expected: ErrorCode.NUDGE_1105,
     },
-  ])("기능 꺼짐을 $client에는 $expected로 보낸다", async ({ headers, expected }) => {
+  ])("기능 꺼짐을 [$client]에는 [$expected]로 보낸다", async ({ headers, expected }) => {
     // When
     const sent = await sendError(headers, nudgeInteractionDisabled());
 
@@ -65,7 +65,7 @@ describe("ReleasedAppNudgeErrorInterceptor", () => {
   it.each([
     { client: "1.15.1 앱", headers: { "x-app-version": "1.15.1" } },
     { client: "1.15.2 앱", headers: { "x-app-version": "1.15.2" } },
-  ])("$client에도 꺼짐이 아닌 오류는 그대로 보낸다", async ({ headers }) => {
+  ])("[$client]에도 꺼짐이 아닌 오류는 그대로 보낸다", async ({ headers }) => {
     // Given
     const notFound = nudgeInteractionNotFound();
     const unexpected = new Error("boom");

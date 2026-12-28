@@ -48,7 +48,7 @@ const LIST_QUERIES = [
 ] as const;
 
 describe("목록 한 쪽의 크기", () => {
-  it.each(LIST_QUERIES)("$list 목록은 1개부터 $max개까지 받는다", ({ schema, key, max }) => {
+  it.each(LIST_QUERIES)("$list 목록은 1개부터 [$max]개까지 받는다", ({ schema, key, max }) => {
     // Given
     const sizes = [0, 1, max, max + 1].map(String);
 
@@ -60,7 +60,7 @@ describe("목록 한 쪽의 크기", () => {
   });
 
   it.each(LIST_QUERIES)(
-    "$list 목록은 크기를 생략하면 $fallback개다",
+    "$list 목록은 크기를 생략하면 [$fallback]개다",
     ({ schema, key, fallback }) => {
       // Given
       const query = {};

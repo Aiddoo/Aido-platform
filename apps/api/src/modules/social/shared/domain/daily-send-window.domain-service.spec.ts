@@ -51,7 +51,7 @@ describe("dailySendWindowAt — 보낸 사람 현지 하루", () => {
         endsAt: "2026-07-28T07:00:00Z",
       },
     },
-  ])("$name에는 그 현지 날짜의 자정부터 다음 자정 전까지다", ({ now, timezone, expected }) => {
+  ])("[$name]에는 그 현지 날짜의 자정부터 다음 자정 전까지다", ({ now, timezone, expected }) => {
     // When
     const window = windowOf(now, timezone);
 

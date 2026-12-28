@@ -133,7 +133,7 @@ describe("할 일 순서 바꾸기 — 간격 정수 (실제 PostgreSQL)", () =>
     { name: "같은 값이 섞인 옛 순서", sortOrders: [0, 1, 1, 2, 2, 3] },
     { name: "간격 순서", sortOrders: [1024, 2048, 3072, 4096, 5120, 6144] },
     { name: "간격이 거의 찬 순서", sortOrders: [0, 2, 3, 5, 6, 8] },
-  ])("$name에서 앞·뒤·맨 앞·맨 끝 이동이 옛 순서 의미와 같다", async ({ sortOrders }) => {
+  ])("[$name]에서 앞·뒤·맨 앞·맨 끝 이동이 옛 순서 의미와 같다", async ({ sortOrders }) => {
     // Given
     const ids = await seed(sortOrders);
     const moves: Move[] = [

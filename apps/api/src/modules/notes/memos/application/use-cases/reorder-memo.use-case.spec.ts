@@ -138,7 +138,7 @@ describe("ReorderMemoUseCase — 메모 순서 변경", () => {
     { position: "after", memoIndex: 0, expected: [2, 0, 1] },
     { position: "before", memoIndex: 2, expected: [1, 2, 0] },
   ] as const)(
-    "기준 메모 없이 $position이면 그쪽 끝으로 옮기고 사이 메모를 한 칸씩 옮긴다",
+    "기준 메모 없이 [$position]이면 그쪽 끝으로 옮기고 사이 메모를 한 칸씩 옮긴다",
     async ({ position, memoIndex, expected }) => {
       // Given
       const memos = [0, 1, 2].map((sortOrder) =>

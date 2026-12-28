@@ -24,7 +24,7 @@ describe("retire_account_oauth_push_token_columns 마이그레이션 (실제 Pos
     { table: "OAuthState", column: "userAgent", nullable: "YES", columnDefault: null },
     { table: "PushToken", column: "lastUsedAt", nullable: "NO", columnDefault: "now()" },
   ])(
-    "$table.$column은 DB에 남고 칸 없이 넣어도 채워진다",
+    "[$table].[$column]은 DB에 남고 칸 없이 넣어도 채워진다",
     async ({ table, column, nullable, columnDefault }) => {
       // Given
       const target = { table, column };

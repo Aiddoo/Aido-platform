@@ -50,7 +50,7 @@ describe("createPremiumTrialEndingNotificationMessage — 체험 종료 안내 �
       body: "Billing on Dec 9 · Cancel in your store",
     },
   ])(
-    "$locale · 자동 갱신 · 요금제 $planType이면 그 요금제로 결제 예정을 알린다",
+    "$locale · 자동 갱신 · 요금제 [$planType]이면 그 요금제로 결제 예정을 알린다",
     ({ locale, planType, title, body }) => {
       // Given
       const input = {

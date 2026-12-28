@@ -191,7 +191,7 @@ describe("요청 시간대 규칙", () => {
     { name: "공백이 든 값", value: "a b", expected: null },
     { name: "ASCII가 아닌 값", value: "키", expected: null },
     { name: "중복 헤더", value: ["a", "b"], expected: null },
-  ])("Idempotency-Key $name은 $expected로 읽는다", ({ value, expected }) => {
+  ])("Idempotency-Key [$name]은 [$expected]로 읽는다", ({ value, expected }) => {
     // Given
     const headers = { "idempotency-key": value };
     // When

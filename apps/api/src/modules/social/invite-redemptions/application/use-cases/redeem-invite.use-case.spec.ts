@@ -350,7 +350,7 @@ describe("RedeemInviteUseCase — 초대 수락", () => {
       command: COMMAND,
       expected: { errorCode: ErrorCode.INVITE_2106 },
     },
-  ])("$name이면 거절한다", async ({ arrange, command, expected }) => {
+  ])("[$name]이면 거절한다", async ({ arrange, command, expected }) => {
     // Given
     const redeemer = await arrange();
 

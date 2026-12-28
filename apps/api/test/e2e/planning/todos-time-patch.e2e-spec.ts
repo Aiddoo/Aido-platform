@@ -140,7 +140,7 @@ describe("할 일 부분 수정의 로컬 시간 계약", () => {
   it.each([
     { timezone: "Atlantic/Reykjavik", expected: "2026-05-15T12:30:00.000Z" },
     { timezone: "America/Los_Angeles", expected: "2026-05-15T19:30:00.000Z" },
-  ])("$timezone에서도 저장된 DATE 기준으로 시간만 수정한다", async ({ timezone, expected }) => {
+  ])("[$timezone]에서도 저장된 DATE 기준으로 시간만 수정한다", async ({ timezone, expected }) => {
     // When
     const response = await patch({ scheduledTime: "12:30" }, timezone).expect(200);
     // Then

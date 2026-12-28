@@ -15,7 +15,7 @@ describe("GetCheerLimitUseCase — 응원 일일 한도", () => {
     { name: "FREE", dailyLimit: 3, remaining: 2 },
     { name: "무제한", dailyLimit: null, remaining: null },
   ])(
-    "$name은 요청 시간대 하루의 시작을 넣고 끝을 뺀 사용량과 남은 수를 준다",
+    "[$name]은 요청 시간대 하루의 시작을 넣고 끝을 뺀 사용량과 남은 수를 준다",
     async ({ dailyLimit, remaining }) => {
       // Given
       const cheerRepository = new InMemoryCheerRepository(

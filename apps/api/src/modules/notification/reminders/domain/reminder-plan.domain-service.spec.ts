@@ -21,7 +21,7 @@ describe("리마인더 예약 계획", () => {
     { name: "5분 뒤", minutes: 5, labels: [] },
     { name: "지금", minutes: 0, labels: [] },
     { name: "1분 전", minutes: -1, labels: [] },
-  ])("$name이면 앞으로 남은 단계만 예약한다", ({ minutes, labels }) => {
+  ])("[$name]이면 앞으로 남은 단계만 예약한다", ({ minutes, labels }) => {
     // Given
     const scheduledMs = NOW + minutes * MINUTE_MS;
     // When
@@ -68,7 +68,7 @@ describe("예약한 리마인더가 아직 유효한지", () => {
     { name: "사용자가 그 단계를 뺐으면", input: { reminderMinutes: [10] }, expected: false },
     { name: "알림을 모두 껐으면", input: { reminderMinutes: [] }, expected: false },
     { name: "단계를 고르지 않아 기본값이면", input: { reminderMinutes: null }, expected: true },
-  ])("$name $expected이다", ({ input, expected }) => {
+  ])("$name [$expected]이다", ({ input, expected }) => {
     // Given
     const params = {
       reminder: Reminder.create(SCHEDULED_AT.epochMilliseconds, 60),
@@ -126,7 +126,7 @@ describe("늦게 꺼낸 리마인더 단계", () => {
       now: SCHEDULED_AT.subtract({ minutes: 45 }).add({ milliseconds: 1 }),
       reason: "late-over-15m",
     },
-  ])("$name 건너뛰는 사유는 $reason이다", ({ stageLabel, now, reason }) => {
+  ])("$name 건너뛰는 사유는 [$reason]이다", ({ stageLabel, now, reason }) => {
     // Given
     const params = {
       scheduledAt: SCHEDULED_AT,

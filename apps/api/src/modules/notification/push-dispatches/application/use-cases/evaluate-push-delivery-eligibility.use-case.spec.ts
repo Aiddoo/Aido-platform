@@ -607,7 +607,7 @@ describe("푸시 수신자 읽기·발송 자격 판정·배치 빈도 예약", 
       { stage: "60min", localNow: "09:00", ttlSeconds: 3600 },
       { stage: "10min", localNow: "09:50", ttlSeconds: 600 },
     ])(
-      "$stage 할 일 리마인더는 받는 사람 시간대의 회차 시작까지 $ttlSeconds초 보관한다",
+      "$stage 할 일 리마인더는 받는 사람 시간대의 회차 시작까지 [$ttlSeconds]초 보관한다",
       async ({ stage, localNow, ttlSeconds }) => {
         // Given
         const { useCase } = createEvaluatePushDeliveryEligibilityUseCase(
@@ -641,7 +641,7 @@ describe("푸시 수신자 읽기·발송 자격 판정·배치 빈도 예약", 
         { name: "울릴 시각에 보내면", sentLateMinutes: 0, ttlSeconds: 15 * 60 },
         { name: "2분 늦게 보내면", sentLateMinutes: 2, ttlSeconds: 13 * 60 },
         { name: "한도 30초 전에 보내면", sentLateMinutes: 14.5, ttlSeconds: 60 },
-      ])("$name $ttlSeconds초다(최소 60초)", async ({ sentLateMinutes, ttlSeconds }) => {
+      ])("$name [$ttlSeconds]초다(최소 60초)", async ({ sentLateMinutes, ttlSeconds }) => {
         // Given
         const { useCase } = createEvaluatePushDeliveryEligibilityUseCase(
           remindAt.add({ seconds: sentLateMinutes * 60 }),

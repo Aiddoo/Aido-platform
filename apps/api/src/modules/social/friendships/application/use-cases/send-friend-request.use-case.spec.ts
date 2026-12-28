@@ -108,7 +108,7 @@ describe("SendFriendRequestUseCase — 친구 요청 보내기", () => {
       details: { targetUserId: FRIEND },
     },
   ])(
-    "$name에게 보내면 $code로 거절하고 관계·알림을 두지 않는다",
+    "[$name]에게 보내면 [$code]로 거절하고 관계·알림을 두지 않는다",
     async ({ targetUserId, seeds, code, details }) => {
       // Given
       const { useCase, friendshipRepository, notifier } = setup(seeds);
