@@ -11,6 +11,7 @@ import {
   createHttpClientStub,
   createAppLoggerStub,
   createMemoryTokenStore,
+  createPendingResponse,
   createSocialAuthGatewayStub,
 } from '@src/testing/core';
 
@@ -116,14 +117,14 @@ describe('SignInService', () => {
     it('늦게 도착한 이전 계정의 응답은 새 계정의 토큰을 덮지 않는다', async () => {
       // Given
       const { service, publicHttp, tokenStore } = setup();
-      const first = Promise.withResolvers<Awaited<ReturnType<typeof publicHttp.post>>>();
+      const first = createPendingResponse(ok(createAuthTokensDto()));
       const next = createAuthTokensDto({ accessToken: 'new-access', refreshToken: 'new-refresh' });
-      publicHttp.post.mockReturnValueOnce(first.promise).mockResolvedValueOnce(ok(next));
+      publicHttp.post.mockReturnValueOnce(first.response).mockResolvedValueOnce(ok(next));
 
       // When
       const earlier = service.emailLogin({ email: 'first@aido.app', password: 'pw' });
       const latest = await service.verifyEmail({ email: 'second@aido.app', code: '123456' });
-      first.resolve(ok(createAuthTokensDto()));
+      first.settle();
       const discarded = await earlier;
 
       // Then
