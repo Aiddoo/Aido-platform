@@ -383,7 +383,7 @@ pnpm dev                                       # API + Expo Metro
 | `pnpm check`                                            | lint(관례 포함) → format:check → docs:check → 이름·경계·미사용 → typecheck |
 | `pnpm gen:api-slice`                                    | 규칙대로 새 서버 slice 뼈대 생성                                           |
 | `pnpm test` · `pnpm test:integration` · `pnpm test:e2e` | unit · 실제 PostgreSQL 통합 · HTTP E2E                                     |
-| `pnpm test:contract`                                    | 출시 앱 OpenAPI 계약 테스트                                                |
+| `pnpm test:contract`                                    | 출시 앱 HTTP 호환, 인증 경로와 OpenAPI 검사                                |
 | `pnpm check:unused`                                     | 모바일 밖 workspace의 안 쓰는 파일·export·의존성(knip)                     |
 | `pnpm db:generate` · `pnpm db:migrate`                  | Drizzle 마이그레이션 생성 · 적용                                           |
 | `pnpm commit`                                           | Conventional Commit 작성기                                                 |

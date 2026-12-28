@@ -45,7 +45,7 @@ test/                    # architecture · contracts · dev-fixtures · doubles 
 | `test`             | unit (`--project unit`), `test:cov`로 커버리지 포함 |
 | `test:integration` | 실제 PostgreSQL integration (pre-push 훅)           |
 | `test:e2e`         | HTTP 전체 e2e (로컬 전용, CI 제외)                  |
-| `test:contract`    | 배포된 앱 OpenAPI 계약 게이트 (pre-push 훅)         |
+| `test:contract`    | OpenAPI, 출시 앱 HTTP 호환, 인증 경로 검사          |
 | `test:performance` | 수동 성능 측정 (CI 밖)                              |
 | `db:generate`      | Drizzle 스키마 변경으로 마이그레이션 SQL 생성       |
 | `db:check`         | 마이그레이션 정합성 검사                            |
