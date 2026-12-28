@@ -45,7 +45,7 @@ export class QuotaChargedGenerationAdapter extends ChargedGenerationPort {
 
   async settle<T>(input: SettleChargedGenerationInput<T>): Promise<ChargedGenerationResult<T>> {
     const { quota } = this.#dependencies;
-    const { reservation, beforeCommit, signal } = input;
+    const { reservation, signal } = input;
     const { result, outcome } = await this.#generateOrRefund(input);
     return match(outcome)
       .with("EMPTY", async () => {
@@ -58,7 +58,6 @@ export class QuotaChargedGenerationAdapter extends ChargedGenerationPort {
         return { result, charged: !refunded, featureQuota: await this.readFeatureQuota(input) };
       })
       .with("CHARGE", async () => {
-        await beforeCommit?.(result);
         if (signal?.aborted) {
           const refunded = await quota.refund(reservation, "FAILED");
           const abandoned = requestAbandoned(signal.reason);
@@ -66,26 +65,11 @@ export class QuotaChargedGenerationAdapter extends ChargedGenerationPort {
         }
         return {
           result,
-          charged: await this.commit(input),
+          charged: await this.#commit(input),
           featureQuota: await this.readFeatureQuota(input),
         };
       })
       .exhaustive();
-  }
-
-  async commit(input: {
-    readonly reservation: QuotaReservationReadModel;
-    readonly task: AiTaskId;
-  }): Promise<boolean> {
-    const committed = await this.#dependencies.quota.commit(input.reservation);
-    if (!committed) {
-      this.#dependencies.logger.warn({
-        event: AiGenerationLogEvent.COMMIT_MISSED,
-        task: input.task,
-        chargeId: input.reservation.chargeId.value,
-      });
-    }
-    return committed;
   }
 
   async readFeatureQuota(input: {
@@ -104,6 +88,21 @@ export class QuotaChargedGenerationAdapter extends ChargedGenerationPort {
       });
       return null;
     }
+  }
+
+  async #commit(input: {
+    readonly reservation: QuotaReservationReadModel;
+    readonly task: AiTaskId;
+  }): Promise<boolean> {
+    const committed = await this.#dependencies.quota.commit(input.reservation);
+    if (!committed) {
+      this.#dependencies.logger.warn({
+        event: AiGenerationLogEvent.COMMIT_MISSED,
+        task: input.task,
+        chargeId: input.reservation.chargeId.value,
+      });
+    }
+    return committed;
   }
 
   async #generateOrRefund<T>({

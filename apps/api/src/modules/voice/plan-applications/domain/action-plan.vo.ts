@@ -33,14 +33,6 @@ export interface PlannedMemo {
 
 export type PlannedAction = PlannedTodo | PlannedMemo;
 
-function isTodo(action: PlannedAction): action is PlannedTodo {
-  return action.type === "CREATE_TODO";
-}
-
-function isMemo(action: PlannedAction): action is PlannedMemo {
-  return action.type === "CREATE_MEMO";
-}
-
 interface ActionPlanValue {
   readonly todos: readonly PlannedTodo[];
   readonly memo: PlannedMemo | null;
@@ -49,11 +41,19 @@ interface ActionPlanValue {
 /** 사용자가 확인해 저장하기로 한 계획. 개수·모양은 요청 계약이 먼저 확인한다. */
 export class ActionPlan extends ValueObject<ActionPlanValue> {
   static create(actions: readonly PlannedAction[]): ActionPlan {
-    return new ActionPlan({ todos: actions.filter(isTodo), memo: actions.find(isMemo) ?? null });
+    const confirmed = structuredClone(actions);
+    return new ActionPlan({
+      todos: confirmed.filter((action) => action.type === "CREATE_TODO"),
+      memo: confirmed.find((action) => action.type === "CREATE_MEMO") ?? null,
+    });
   }
 
   get todos(): readonly PlannedTodo[] {
     return this.value.todos;
+  }
+
+  get categoryIds(): readonly number[] {
+    return uniq(this.todos.map((todo) => todo.categoryId));
   }
 
   get memo(): PlannedMemo | null {
@@ -71,9 +71,7 @@ export class ActionPlan extends ValueObject<ActionPlanValue> {
   }
 
   assertCategoriesOwned(owned: ReadonlySet<number>): void {
-    const categoryIds = uniq(this.todos.map((todo) => todo.categoryId)).filter(
-      (categoryId) => !owned.has(categoryId),
-    );
+    const categoryIds = this.categoryIds.filter((id) => !owned.has(id));
     if (categoryIds.length > 0) {
       throw planCategoriesNotOwned(categoryIds);
     }

@@ -23,6 +23,26 @@ function memo(title: string, content: string): PlannedMemo {
 }
 
 describe("ActionPlan", () => {
+  it("확인한 뒤 원래 요청의 체크리스트·알림·메모가 바뀌어도 확인한 값으로 저장한다", () => {
+    // Given
+    const item = { title: "자료 모으기" };
+    const reminderMinutes = [10];
+    const note = { ...memo("회의", "월요일") };
+    const plan = ActionPlan.create([{ ...todo("a", 1), items: [item], reminderMinutes }, note]);
+
+    // When
+    item.title = "바뀐 항목";
+    reminderMinutes.push(30);
+    note.content = "화요일";
+
+    // Then
+    expect(plan.todos.at(0)).toMatchObject({
+      items: [{ title: "자료 모으기" }],
+      reminderMinutes: [10],
+    });
+    expect(plan.memoContent).toBe("회의\n월요일");
+  });
+
   it("내 카테고리가 아닌 id를 겹치지 않게 모아 거절한다", () => {
     // Given
     const plan = ActionPlan.create([todo("a", 1), todo("b", 9), todo("c", 9), todo("d", 8)]);
