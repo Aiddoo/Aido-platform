@@ -29,7 +29,7 @@ interface SessionCleanupServicePorts {
   /** 위층 기능이라 조립하는 곳이 넘긴다 */
   voiceNotes: { hasAny(accountId: string): boolean; removeAll(): void };
   /** 공유하려고 글로 풀어 쓴 메모 파일. 위층 기능이라 조립하는 곳이 넘긴다 */
-  memoExport: { removeExportedFile(): void };
+  memoExport: { removeExportedFiles(): void };
   /** 위층 기능이라 조립하는 곳이 넘긴다 */
   deviceTimezone: { clear(): void };
   /** 계정 구분이 없는 키라 지우지 않으면 다음 계정이 앞사람의 초대를 받는다. 위층 기능이라 조립하는 곳이 넘긴다 */
@@ -108,7 +108,6 @@ export class SessionCleanupService {
     this.afterSessionEnded();
     this.#run('drafts', () => this.#drafts.removeAll());
     this.#run('voice-notes', () => this.#voiceNotes.removeAll());
-    this.#run('memo-export', () => this.#memoExport.removeExportedFile());
     this.#run('device-timezone', () => this.#deviceTimezone.clear());
     this.#run('pending-redemption', () => this.#pendingRedemption.clear());
     this.#dismissDeliveredNotifications();
@@ -165,6 +164,7 @@ export class SessionCleanupService {
     this.#run('pending-mutations', () => this.#queryCache.abandonPendingMutations());
     this.#run('query-cache', () => this.#queryCache.clear());
     this.#run('persisted-query-cache', () => this.#persistedQueryCache.clear());
+    this.#run('memo-export', () => this.#memoExport.removeExportedFiles());
   };
 
   /** 마운트된 채 다시 그려진 관찰자가 비운 콜백을 복구해 정리 뒤 캐시를 채울 수 있어 로그인 직전에 다시 비운다 */

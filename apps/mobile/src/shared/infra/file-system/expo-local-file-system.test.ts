@@ -4,6 +4,8 @@ import { expoLocalFileSystem } from './expo-local-file-system';
 
 const mockCreate = jest.fn();
 const mockList = jest.fn();
+const mockDelete = jest.fn();
+const mockWrite = jest.fn();
 
 jest.mock('expo-file-system', () => {
   const toUri = (parts: (string | { uri: string })[]) =>
@@ -18,6 +20,7 @@ jest.mock('expo-file-system', () => {
     }
     create = mockCreate;
     list = mockList;
+    delete = () => mockDelete(this.uri);
   }
   class File {
     uri: string;
@@ -27,9 +30,11 @@ jest.mock('expo-file-system', () => {
     constructor(...parts: (string | { uri: string })[]) {
       this.uri = toUri(parts);
     }
+    write = (text: string) => mockWrite(this.uri, text);
   }
 
-  return { Directory, File, Paths: { document: { uri: 'file:///documents' } } };
+  const Paths = { document: { uri: 'file:///documents' }, cache: { uri: 'file:///cache' } };
+  return { Directory, File, Paths };
 });
 
 function createFile(fields: { name: string; size: number; lastModified: number | null }) {
@@ -51,6 +56,21 @@ describe('expoLocalFileSystem', () => {
     // Then
     expect(uri).toBe('file:///documents/voice-notes/user-1');
     expect(mockCreate).toHaveBeenCalledWith({ intermediates: true, idempotent: true });
+  });
+
+  it('공유 파일은 캐시의 지정한 하위 폴더에 쓰고 그 폴더만 지운다', async () => {
+    // Given
+    const directory = ['exports', 'request-1'] as const;
+
+    // When
+    const uri = await expoLocalFileSystem.writeCacheTextFile(directory, 'notes.txt', '내 글');
+    expoLocalFileSystem.removeCacheDirectory(directory);
+
+    // Then
+    expect(uri).toBe('file:///cache/exports/request-1/notes.txt');
+    expect(mockCreate).toHaveBeenCalledWith({ intermediates: true, idempotent: true });
+    expect(mockWrite).toHaveBeenCalledWith(uri, '내 글');
+    expect(mockDelete.mock.calls).toEqual([['file:///cache/exports/request-1']]);
   });
 
   it('목록에서 파일만 골라 크기와 수정 시각을 읽는다', () => {

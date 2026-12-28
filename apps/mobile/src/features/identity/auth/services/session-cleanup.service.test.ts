@@ -21,7 +21,7 @@ function createPorts() {
       persistedQueryCache: { clear: record('persistedQueryCache') },
       drafts: { removeAll: record('drafts') },
       voiceNotes: { hasAny: () => false, removeAll: record('voiceNotes') },
-      memoExport: { removeExportedFile: record('memoExport') },
+      memoExport: { removeExportedFiles: record('memoExport') },
       deviceTimezone: { clear: record('deviceTimezone') },
       pendingRedemption: { clear: record('pendingRedemption') },
       userDeviceData: {
@@ -51,9 +51,9 @@ describe('SessionCleanupService', () => {
       'abandonPendingMutations',
       'queryCache',
       'persistedQueryCache',
+      'memoExport',
       'drafts',
       'voiceNotes',
-      'memoExport',
       'deviceTimezone',
       'pendingRedemption',
     ]);
@@ -138,11 +138,12 @@ describe('SessionCleanupService', () => {
       'abandonPendingMutations',
       'queryCache',
       'persistedQueryCache',
+      'memoExport',
       'pushDeviceRelease',
     ]);
   });
 
-  it('로그인한 적 없는 시작과 판정 실패는 캐시와 기다리던 할 일 삭제만 지우고 기기의 푸시 등록은 건드리지 않는다', () => {
+  it('미인증 시작은 캐시와 내보낸 파일을 지우고 기기의 푸시 등록은 건드리지 않는다', () => {
     // Given
     const { calls, ports } = createPorts();
 
@@ -156,6 +157,7 @@ describe('SessionCleanupService', () => {
       'abandonPendingMutations',
       'queryCache',
       'persistedQueryCache',
+      'memoExport',
     ]);
   });
 
@@ -220,9 +222,9 @@ describe('SessionCleanupService', () => {
       'voiceNoteDigests',
       'abandonPendingMutations',
       'persistedQueryCache',
+      'memoExport',
       'drafts',
       'voiceNotes',
-      'memoExport',
       'deviceTimezone',
       'pendingRedemption',
     ]);

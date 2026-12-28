@@ -10,6 +10,7 @@ export interface LocalFileSystemFake extends LocalFileSystem {
   hasFile(directory: readonly string[], name: string): boolean;
   /** 캐시 폴더에 쓴 글. 없으면 null이다 */
   findCacheText(name: string): string | null;
+  listCacheTextFiles(): readonly { uri: string; text: string }[];
   /** 다음 moveFile 호출을 이 오류로 실패시킨다 */
   failNextMove(error: Error): void;
   /** 다음 ensureDirectory 호출을 이 오류로 실패시킨다 */
@@ -55,6 +56,8 @@ export function createLocalFileSystemFake(): LocalFileSystemFake {
     },
     hasFile: (directory, name) => directories.get(toKey(directory))?.has(name) ?? false,
     findCacheText: (name) => cacheTexts.get(name) ?? null,
+    listCacheTextFiles: () =>
+      Array.from(cacheTexts, ([path, text]) => ({ uri: `${CACHE_ROOT}${path}`, text })),
     failNextMove: (error) => {
       pendingMoveError = error;
     },
@@ -113,12 +116,21 @@ export function createLocalFileSystemFake(): LocalFileSystemFake {
       const { directory, name } = readUriName(uri);
       directories.get(toKey(directory))?.delete(name);
     },
-    writeCacheTextFile: async (name, text) => {
-      cacheTexts.set(name, text);
-      return `${CACHE_ROOT}${name}`;
+    writeCacheTextFile: async (directory, name, text) => {
+      const path = toKey([...directory, name]);
+      cacheTexts.set(path, text);
+      return `${CACHE_ROOT}${path}`;
     },
     removeCacheFile: (name) => {
       cacheTexts.delete(name);
+    },
+    removeCacheDirectory: (directory) => {
+      const prefix = `${toKey(directory)}/`;
+      for (const path of cacheTexts.keys()) {
+        if (path.startsWith(prefix)) {
+          cacheTexts.delete(path);
+        }
+      }
     },
     removeDirectory: (directory) => {
       const prefix = toKey(directory);

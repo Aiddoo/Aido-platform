@@ -72,6 +72,7 @@ import { createLoginEmailHandoffStore } from '@src/features/identity/auth/stores
 import { ConsentApi } from '@src/features/identity/consent/apis/consent.api';
 import { PreferenceApi } from '@src/features/identity/preference/apis/preference.api';
 import { UserApi } from '@src/features/identity/user/apis/user.api';
+import { getCachedMe } from '@src/features/identity/user/queries/user-cache';
 import { createMyPagePaneLayoutStore } from '@src/features/identity/user/stores/my-page-pane-layout.store';
 import { AchievementApi } from '@src/features/insights/achievement/apis/achievement.api';
 import { catBadgeCelebrationStoredValue } from '@src/features/insights/achievement/schemas/cat-badge-celebration-storage.schema';
@@ -305,7 +306,10 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
     drafts: draftService,
     files: ports.localFileSystem,
     systemShare: ports.systemShare,
+    idGenerator: ports.idGenerator,
+    readSessionEpoch: sessionEpoch.current,
     readSignOutEpoch: signOutEpoch.current,
+    readAccountId: () => getCachedMe(ports.queryClient)?.id ?? null,
   });
 
   const weatherApi = new WeatherApi(authHttpClient, logger);
