@@ -3,12 +3,12 @@ import { match } from "ts-pattern";
 
 import type { TodoCommentLikeReaderPort } from "#api/modules/engagement/todo-comment-likes/engagement-todo-comment-likes.public";
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
+import type { UserBlockReaderPort } from "#api/modules/social/user-blocks/social-user-blocks.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
 import type { TodoCommentPageDirection } from "../../domain/todo-comments.constants.js";
 import type { TodoCommentAccessReaderPort } from "../ports/todo-comment-access.reader.port.js";
-import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block.reader.port.js";
 import type { TodoCommentCursorCodecPort } from "../ports/todo-comment-cursor-codec.port.js";
 import type {
   ListTodoCommentThreadsParams,
@@ -46,7 +46,7 @@ interface ListTodoCommentThreadsDependencies {
   readonly reader: Pick<TodoCommentReaderPort, "findComment">;
   readonly threadReader: Pick<TodoCommentThreadReaderPort, "findThreadWindow">;
   readonly likeReader: Pick<TodoCommentLikeReaderPort, "listLikedCommentIds">;
-  readonly blockReader: Pick<TodoCommentBlockReaderPort, "listBlockedCounterpartIds">;
+  readonly blockReader: Pick<UserBlockReaderPort, "listBlockedCounterpartIds">;
   readonly cursorCodec: Pick<TodoCommentCursorCodecPort, "decodeThreads" | "encodeThreads">;
 }
 
@@ -85,12 +85,13 @@ export class ListTodoCommentThreadsUseCase {
     );
     const [likedCommentIds, blockedAuthorIds] = await Promise.all([
       likeReader.listLikedCommentIds(listCommentIds(comments), viewerId),
-      blockReader.listBlockedCounterpartIds(viewerId, [
-        ...listCommentAuthorIds(comments),
-        ...window.items.flatMap((item) =>
-          item.participantAuthors.map((author) => UserId.reconstitute(author.id)),
+      blockReader.listBlockedCounterpartIds(
+        viewerId,
+        listCommentAuthorIds(
+          comments,
+          window.items.flatMap((item) => item.participantAuthors),
         ),
-      ]),
+      ),
     ]);
     const first = window.items.at(0)?.comment;
     const last = window.items.at(-1)?.comment;

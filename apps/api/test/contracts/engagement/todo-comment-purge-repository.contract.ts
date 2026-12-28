@@ -1,6 +1,7 @@
 import type { TodoCommentLikeRepositoryPort } from "#api/modules/engagement/todo-comment-likes/application/ports/todo-comment-like.repository.port";
 import type { TodoCommentPurgeRepositoryPort } from "#api/modules/engagement/todo-comments/application/ports/todo-comment-purge.repository.port";
 import type { TodoCommentRepositoryPort } from "#api/modules/engagement/todo-comments/application/ports/todo-comment.repository.port";
+import { TodoCommentId } from "#api/modules/engagement/todo-comments/domain/todo-comment-id.vo";
 import type { TodoCommentPrimitives } from "#api/modules/engagement/todo-comments/domain/todo-comment.aggregate";
 import { DELETED_COMMENT_AUTHOR } from "#api/modules/engagement/todo-comments/domain/todo-comments.constants";
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
@@ -25,6 +26,7 @@ const TODO_ID = TODO_COMMENT_FIXTURE_TODO_ID;
 const OTHER_TODO_ID = TODO_COMMENT_FIXTURE_TODO_ID + 1;
 const PURGED = UserId.reconstitute(TODO_COMMENT_FIXTURE_VIEWER_ID);
 const PURGED_AT = TODO_COMMENT_FIXTURE_NOW.add({ hours: 1 });
+const PURGED_REQUEST_ID = "ebabd30a-45ec-4907-9131-3db50d1d2fac";
 
 const IDS = {
   head: "cm1purgehead0000000000001",
@@ -46,6 +48,7 @@ async function seed(repositories: TodoCommentPurgeRepositories): Promise<void> {
   await save({
     id: IDS.purgedReply,
     authorId: TODO_COMMENT_FIXTURE_VIEWER_ID,
+    clientRequestId: PURGED_REQUEST_ID,
     parentId: IDS.head,
     replyToCommentId: IDS.head,
     requestFingerprint: "b".repeat(64),
@@ -110,7 +113,7 @@ export function describeTodoCommentPurgeRepositoryContract(
       // Then
       const find = (id: string, todoId = TODO_ID) =>
         repositories.comments.findByIdAndTodoId(
-          createTodoCommentFixture({ id }).id,
+          TodoCommentId.reconstitute(id),
           TodoId.reconstitute(todoId),
         );
       const purgedReply = (await find(IDS.purgedReply))?.toPrimitives();
@@ -125,19 +128,74 @@ export function describeTodoCommentPurgeRepositoryContract(
         requestFingerprint: null,
         deletedAt: PURGED_AT,
       });
-      expect(purgedReply?.clientRequestId).not.toBe(
-        createTodoCommentFixture({ id: IDS.purgedReply }).clientRequestId,
-      );
+      expect(purgedReply?.clientRequestId).not.toBe(PURGED_REQUEST_ID);
       expect([(await find(IDS.head))?.likeCount, (await find(IDS.head))?.replyCount]).toEqual([
         0, 1,
       ]);
       expect(
         await repositories.likes.findByCommentIdAndUserId(
-          createTodoCommentFixture({ id: IDS.likedOnly }).id,
+          TodoCommentId.reconstitute(IDS.likedOnly),
           PURGED,
         ),
       ).toBeNull();
       expect((await find(IDS.untouched, OTHER_TODO_ID + 1))?.content).toBe("댓글 원문");
+    });
+
+    it("다른 사람의 좋아요와 답글 수를 곱하지 않고 실제 행을 따로 센다", async () => {
+      // Given
+      const repositories = await createRepositories();
+      await seed(repositories);
+      const headId = TodoCommentId.reconstitute(IDS.head);
+      for (const userId of [TODO_COMMENT_FIXTURE_FRIEND_ID, TODO_COMMENT_FIXTURE_OWNER_ID]) {
+        await repositories.likes.save(
+          createTodoCommentLikeFixture({ commentId: IDS.head, userId }),
+        );
+      }
+      await repositories.comments.save(
+        createTodoCommentFixture({
+          id: "cm1purgeanotherreply00001",
+          authorId: TODO_COMMENT_FIXTURE_OWNER_ID,
+          parentId: IDS.head,
+          replyToCommentId: IDS.head,
+        }),
+      );
+      const plan = await repositories.purge.planPurge(PURGED);
+
+      // When
+      await repositories.purge.purge(PURGED, plan, PURGED_AT);
+
+      // Then
+      const head = await repositories.comments.findByIdAndTodoId(
+        headId,
+        TodoId.reconstitute(TODO_ID),
+      );
+      expect(head?.toPrimitives()).toMatchObject({ likeCount: 2, replyCount: 2 });
+    });
+
+    it("이미 지운 글은 계정 정리 뒤에도 원래 삭제 시각을 유지하고 다시 정리할 행이 없다", async () => {
+      // Given
+      const repositories = await createRepositories();
+      const deleted = createTodoCommentFixture({
+        id: IDS.purgedReply,
+        authorId: PURGED.value,
+        content: null,
+        deletedAt: TODO_COMMENT_FIXTURE_NOW,
+      });
+      await repositories.comments.save(deleted);
+      const plan = await repositories.purge.planPurge(PURGED);
+
+      // When
+      const counts = await repositories.purge.purge(PURGED, plan, PURGED_AT);
+      const next = await repositories.purge.planPurge(PURGED);
+
+      // Then
+      expect(counts).toEqual([{ todoId: deleted.todoId, commentCount: 0 }]);
+      expect(next).toEqual({ affectedTodoIds: [], commentIdsToLock: [] });
+      const stored = await repositories.comments.findByIdAndTodoId(deleted.id, deleted.todoId);
+      expect(stored?.toPrimitives()).toMatchObject({
+        authorId: DELETED_COMMENT_AUTHOR.id,
+        deletedAt: TODO_COMMENT_FIXTURE_NOW,
+      });
     });
 
     it("정리할 할 일이 없으면 아무것도 바꾸지 않고 빈 수를 돌려준다", async () => {

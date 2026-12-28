@@ -177,11 +177,16 @@ export function listCommentIds(comments: readonly TodoCommentReadModel[]): TodoC
 }
 
 /** 응답에 실릴 수 있는 작성자 ID. 차단 관계를 한 번에 조회하는 후보로 쓴다 */
-export function listCommentAuthorIds(comments: readonly TodoCommentReadModel[]): UserId[] {
-  return comments.flatMap((comment) =>
-    (comment.replyToAuthorId == null
-      ? [comment.authorId]
-      : [comment.authorId, comment.replyToAuthorId]
-    ).map((authorId) => UserId.reconstitute(authorId)),
-  );
+export function listCommentAuthorIds(
+  comments: readonly TodoCommentReadModel[],
+  participants: readonly TodoCommentParticipantAuthorReadModel[] = [],
+): UserId[] {
+  const ids = new Set(participants.map((author) => author.id));
+  for (const comment of comments) {
+    ids.add(comment.authorId);
+    if (comment.replyToAuthorId != null) {
+      ids.add(comment.replyToAuthorId);
+    }
+  }
+  return Array.from(ids, (id) => UserId.reconstitute(id));
 }

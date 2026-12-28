@@ -76,7 +76,7 @@ export class TodoCommentLike extends AggregateRoot<TodoCommentLikeId, TodoCommen
 
   /** 켜져 있고 아직 알리지 않은 좋아요 */
   isNotificationPending(): boolean {
-    return this.props.isActive && this.props.notifiedAt == null;
+    return this.props.isActive && !this.hasBeenNotified();
   }
 
   like(now: Temporal.Instant): boolean {

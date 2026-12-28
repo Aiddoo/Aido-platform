@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { ErrorCode } from "@aido/api/errors";
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { and, eq, sql } from "drizzle-orm";
 import { omit } from "es-toolkit";
@@ -464,18 +465,41 @@ describe("Engagement 댓글 실제 PostgreSQL 회귀", () => {
     expect(await client.$count(notification)).toBe(1);
   });
 
-  it("다른 작성기와 unique 경합한 뒤 권한이 사라지면 저장된 댓글을 다시 보내도 거부한다", async () => {
+  it("친구의 비공개 할 일에는 댓글을 저장하지 않는다", async () => {
     // Given
     await client.update(todo).set({ visibility: "PRIVATE" }).where(eq(todo.id, todoId));
+    const clientRequestId = randomUUID();
+
+    // When
+    const outcome = context.module.get(WriteTodoCommentChainUseCase).execute({
+      todoId,
+      authorId,
+      parentId: null,
+      items: [{ clientRequestId, content: "권한이 없는 댓글" }],
+    });
+
+    // Then
+    await expect(outcome).rejects.toMatchObject({ errorCode: ErrorCode.TODO_0801 });
+    expect(await client.$count(todoComment, eq(todoComment.clientRequestId, clientRequestId))).toBe(
+      0,
+    );
+  });
+
+  it("다른 작성기와 unique 경합한 뒤 권한이 사라지면 저장된 댓글을 다시 보내도 거부한다", async () => {
+    // Given
+    const clientRequestId = randomUUID();
+    const winnerId = createEntityId();
     const outside = new DrizzleTodoCommentRepository(
       createDatabaseTransactionFixture(client).transactionHost,
     );
-    const save = repository.save.bind(repository);
-    vi.spyOn(repository, "save").mockImplementationOnce(async (comment) => {
+    const saveAll = repository.saveAll.bind(repository);
+    vi.spyOn(repository, "saveAll").mockImplementationOnce(async (comments) => {
+      const [comment] = comments;
+      if (comment == null) {
+        throw new Error("경합할 댓글이 없습니다.");
+      }
       // 다른 작성기가 같은 멱등 키로 다른 id의 글을 먼저 커밋한다
-      await outside.save(
-        TodoComment.reconstitute({ ...comment.toPrimitives(), id: createEntityId() }),
-      );
+      await outside.save(TodoComment.reconstitute({ ...comment.toPrimitives(), id: winnerId }));
       await client
         .delete(friendshipTable)
         .where(
@@ -486,7 +510,7 @@ describe("Engagement 댓글 실제 PostgreSQL 회귀", () => {
         .where(
           and(eq(friendshipTable.followerId, authorId), eq(friendshipTable.followingId, userId)),
         );
-      return save(comment);
+      return saveAll(comments);
     });
 
     // When
@@ -494,10 +518,16 @@ describe("Engagement 댓글 실제 PostgreSQL 회귀", () => {
       todoId,
       authorId,
       parentId: null,
-      items: [{ clientRequestId: randomUUID(), content: "권한이 사라진 댓글" }],
+      items: [{ clientRequestId, content: "권한이 사라진 댓글" }],
     });
 
     // Then
-    await expect(outcome).rejects.toMatchObject({ errorCode: "TODO_0801" });
+    await expect(outcome).rejects.toMatchObject({ errorCode: ErrorCode.TODO_0801 });
+    expect(
+      await client.query.todoComment.findMany({
+        columns: { id: true },
+        where: { clientRequestId },
+      }),
+    ).toEqual([{ id: winnerId }]);
   });
 });

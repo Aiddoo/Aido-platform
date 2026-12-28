@@ -328,7 +328,7 @@ describe("댓글 계정 purge (실제 PostgreSQL)", () => {
     expect(await client.$count(todoComment, eq(todoComment.todoId, fixture.todoId))).toBe(4);
   });
 
-  it("정리 마지막의 작성자 재귀속이 막히면 앞선 묘비화와 카운터 변경도 함께 롤백한다", async () => {
+  it("삭제된 작성자에게 글을 넘기지 못하면 댓글과 카운터를 포함한 계정 정리를 롤백한다", async () => {
     // Given
     const fixture = await createCommentTree(client);
     const [notification] = await client

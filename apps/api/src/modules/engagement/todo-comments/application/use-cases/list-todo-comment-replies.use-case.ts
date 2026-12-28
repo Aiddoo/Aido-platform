@@ -1,10 +1,10 @@
 import type { TodoCommentLikeReaderPort } from "#api/modules/engagement/todo-comment-likes/engagement-todo-comment-likes.public";
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
+import type { UserBlockReaderPort } from "#api/modules/social/user-blocks/social-user-blocks.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
 import type { TodoCommentAccessReaderPort } from "../ports/todo-comment-access.reader.port.js";
-import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block.reader.port.js";
 import type { TodoCommentCursorCodecPort } from "../ports/todo-comment-cursor-codec.port.js";
 import type {
   ListTodoCommentRepliesParams,
@@ -32,7 +32,7 @@ interface ListTodoCommentRepliesDependencies {
   readonly reader: Pick<TodoCommentReaderPort, "findComment">;
   readonly replyReader: Pick<TodoCommentReplyReaderPort, "findReplyWindow">;
   readonly likeReader: Pick<TodoCommentLikeReaderPort, "listLikedCommentIds">;
-  readonly blockReader: Pick<TodoCommentBlockReaderPort, "listBlockedCounterpartIds">;
+  readonly blockReader: Pick<UserBlockReaderPort, "listBlockedCounterpartIds">;
   readonly cursorCodec: Pick<TodoCommentCursorCodecPort, "decodeReplies" | "encodeReplies">;
 }
 

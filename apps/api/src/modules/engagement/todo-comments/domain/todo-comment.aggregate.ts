@@ -5,6 +5,7 @@ import { AggregateRoot } from "#api/shared/domain/model/aggregate-root";
 import { CommentPlacement } from "./comment-placement.vo.js";
 import { TodoCommentContent } from "./todo-comment-content.vo.js";
 import { TodoCommentId } from "./todo-comment-id.vo.js";
+import { TodoCommentRequestId } from "./todo-comment-request-id.vo.js";
 import {
   commentChangeForbidden,
   commentCountConflict,
@@ -37,7 +38,7 @@ interface TodoCommentProps {
   readonly todoId: TodoId;
   readonly authorId: UserId;
   readonly placement: CommentPlacement;
-  readonly clientRequestId: string;
+  readonly clientRequestId: TodoCommentRequestId;
   readonly requestFingerprint: string | null;
   content: TodoCommentContent | null;
   likeCount: number;
@@ -54,7 +55,7 @@ interface CreateTodoCommentParams {
   readonly authorId: UserId;
   readonly placement: CommentPlacement;
   readonly content: TodoCommentContent;
-  readonly clientRequestId: string;
+  readonly clientRequestId: TodoCommentRequestId;
   readonly requestFingerprint: string;
   readonly createdAt: Temporal.Instant;
 }
@@ -82,7 +83,7 @@ export class TodoComment extends AggregateRoot<TodoCommentId, TodoCommentProps> 
       todoId: TodoId.reconstitute(primitives.todoId),
       authorId: UserId.reconstitute(primitives.authorId),
       placement: CommentPlacement.reconstitute(primitives),
-      clientRequestId: primitives.clientRequestId,
+      clientRequestId: TodoCommentRequestId.reconstitute(primitives.clientRequestId),
       requestFingerprint: primitives.requestFingerprint,
       content:
         primitives.content == null ? null : TodoCommentContent.reconstitute(primitives.content),
@@ -112,7 +113,7 @@ export class TodoComment extends AggregateRoot<TodoCommentId, TodoCommentProps> 
     return this.props.placement.threadCommentId ?? this.id;
   }
 
-  get clientRequestId(): string {
+  get clientRequestId(): TodoCommentRequestId {
     return this.props.clientRequestId;
   }
 
@@ -237,7 +238,7 @@ export class TodoComment extends AggregateRoot<TodoCommentId, TodoCommentProps> 
       authorId: this.props.authorId.value,
       parentId: placement.threadCommentId?.value ?? null,
       replyToCommentId: placement.replyToCommentId?.value ?? null,
-      clientRequestId: this.props.clientRequestId,
+      clientRequestId: this.props.clientRequestId.value,
       requestFingerprint: this.props.requestFingerprint,
       content: this.props.content?.value ?? null,
       likeCount: this.props.likeCount,

@@ -10,6 +10,7 @@ import {
 } from "#api/modules/planning/todos/planning-todos.public";
 import { MutualFriendReaderPort } from "#api/modules/social/friendships/social-friendships.public";
 import { NudgeAvailabilityReaderPort } from "#api/modules/social/nudges/social-nudges-queries.public";
+import { UserBlockReaderPort } from "#api/modules/social/user-blocks/social-user-blocks.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
@@ -17,7 +18,6 @@ import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port"
 
 import { TodoCommentAccessReaderPort } from "./application/ports/todo-comment-access.reader.port.js";
 import { TodoCommentAccountCleanupPort } from "./application/ports/todo-comment-account-cleanup.port.js";
-import { TodoCommentBlockReaderPort } from "./application/ports/todo-comment-block.reader.port.js";
 import { TodoCommentCursorCodecPort } from "./application/ports/todo-comment-cursor-codec.port.js";
 import { TodoCommentNotificationPort } from "./application/ports/todo-comment-notification.port.js";
 import { TodoCommentPurgeRepositoryPort } from "./application/ports/todo-comment-purge.repository.port.js";
@@ -40,7 +40,6 @@ import { UnlikeTodoCommentUseCase } from "./application/use-cases/unlike-todo-co
 import { WriteTodoCommentChainUseCase } from "./application/use-cases/write-todo-comment-chain.use-case.js";
 import { HmacTodoCommentCursorCodecAdapter } from "./infrastructure/adapters/hmac-todo-comment-cursor-codec.adapter.js";
 import { TodoCommentAccountCleanupAdapter } from "./infrastructure/adapters/todo-comment-account-cleanup.adapter.js";
-import { TodoCommentBlockReaderAdapter } from "./infrastructure/adapters/todo-comment-block-reader.adapter.js";
 import { TodoCommentNotificationAdapter } from "./infrastructure/adapters/todo-comment-notification.adapter.js";
 import { DrizzleTodoCommentAccessReader } from "./infrastructure/persistence/drizzle-todo-comment-access.reader.js";
 import { DrizzleTodoCommentPurgeRepository } from "./infrastructure/persistence/drizzle-todo-comment-purge.repository.js";
@@ -60,7 +59,6 @@ export const ENGAGEMENT_TODO_COMMENTS_PROVIDERS = [
   { provide: TodoConversationReaderPort, useClass: DrizzleTodoConversationReader },
   { provide: TodoCommentCursorCodecPort, useClass: HmacTodoCommentCursorCodecAdapter },
   { provide: TodoCommentNotificationPort, useClass: TodoCommentNotificationAdapter },
-  { provide: TodoCommentBlockReaderPort, useClass: TodoCommentBlockReaderAdapter },
   { provide: TodoCommentAccountCleanupPort, useClass: TodoCommentAccountCleanupAdapter },
   provideUseCase(GetTodoDetailsUseCase, {
     unitOfWork: UnitOfWorkPort,
@@ -75,7 +73,7 @@ export const ENGAGEMENT_TODO_COMMENTS_PROVIDERS = [
     reader: TodoCommentReaderPort,
     threadReader: TodoCommentThreadReaderPort,
     likeReader: TodoCommentLikeReaderPort,
-    blockReader: TodoCommentBlockReaderPort,
+    blockReader: UserBlockReaderPort,
     cursorCodec: TodoCommentCursorCodecPort,
   }),
   provideUseCase(ListTodoCommentRepliesUseCase, {
@@ -83,7 +81,7 @@ export const ENGAGEMENT_TODO_COMMENTS_PROVIDERS = [
     reader: TodoCommentReaderPort,
     replyReader: TodoCommentReplyReaderPort,
     likeReader: TodoCommentLikeReaderPort,
-    blockReader: TodoCommentBlockReaderPort,
+    blockReader: UserBlockReaderPort,
     cursorCodec: TodoCommentCursorCodecPort,
   }),
   provideUseCase(GetTodoConversationUseCase, {
@@ -91,7 +89,7 @@ export const ENGAGEMENT_TODO_COMMENTS_PROVIDERS = [
     reader: TodoCommentReaderPort,
     conversationReader: TodoConversationReaderPort,
     likeReader: TodoCommentLikeReaderPort,
-    blockReader: TodoCommentBlockReaderPort,
+    blockReader: UserBlockReaderPort,
     cursorCodec: TodoCommentCursorCodecPort,
   }),
   provideUseCase(SettleAfterCommitUseCase, { logger: loggerFor(SettleAfterCommitUseCase) }),
@@ -105,7 +103,7 @@ export const ENGAGEMENT_TODO_COMMENTS_PROVIDERS = [
     repository: TodoCommentRepositoryPort,
     engagementCounter: TodoEngagementCounterPort,
     notification: TodoCommentNotificationPort,
-    blockReader: TodoCommentBlockReaderPort,
+    blockReader: UserBlockReaderPort,
     todoViewCache: TodoViewCacheInvalidatorPort,
     settleAfterCommit: SettleAfterCommitUseCase,
   }),
@@ -116,6 +114,7 @@ export const ENGAGEMENT_TODO_COMMENTS_PROVIDERS = [
     accessReader: TodoCommentAccessReaderPort,
     reader: TodoCommentReaderPort,
     likeReader: TodoCommentLikeReaderPort,
+    blockReader: UserBlockReaderPort,
     repository: TodoCommentRepositoryPort,
   }),
   provideUseCase(DeleteTodoCommentUseCase, {
@@ -138,7 +137,7 @@ export const ENGAGEMENT_TODO_COMMENTS_PROVIDERS = [
     repository: TodoCommentRepositoryPort,
     likeRepository: TodoCommentLikeRepositoryPort,
     notification: TodoCommentNotificationPort,
-    blockReader: TodoCommentBlockReaderPort,
+    blockReader: UserBlockReaderPort,
     settleAfterCommit: SettleAfterCommitUseCase,
   }),
   provideUseCase(UnlikeTodoCommentUseCase, {
@@ -146,6 +145,7 @@ export const ENGAGEMENT_TODO_COMMENTS_PROVIDERS = [
     mutationLock: MutationLockPort,
     clock: ClockPort,
     accessReader: TodoCommentAccessReaderPort,
+    blockReader: UserBlockReaderPort,
     repository: TodoCommentRepositoryPort,
     likeRepository: TodoCommentLikeRepositoryPort,
   }),

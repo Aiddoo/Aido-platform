@@ -10,6 +10,7 @@ import {
 import { CommentPlacement } from "./comment-placement.vo.js";
 import { TodoCommentContent } from "./todo-comment-content.vo.js";
 import { TodoCommentId } from "./todo-comment-id.vo.js";
+import { TodoCommentRequestId } from "./todo-comment-request-id.vo.js";
 import { TodoComment } from "./todo-comment.aggregate.js";
 
 const AUTHOR = UserId.reconstitute("cm1author0000000000000001");
@@ -30,7 +31,7 @@ describe("TodoComment — 댓글 Aggregate", () => {
       authorId: AUTHOR,
       placement: CommentPlacement.create(null),
       content: TodoCommentContent.create(" 새 글 "),
-      clientRequestId: "00000000-0000-4000-8000-000000000001",
+      clientRequestId: TodoCommentRequestId.reconstitute("00000000-0000-4000-8000-000000000001"),
       requestFingerprint: "f".repeat(64),
       createdAt: TODO_COMMENT_FIXTURE_NOW,
     });
@@ -38,6 +39,7 @@ describe("TodoComment — 댓글 Aggregate", () => {
     // Then
     expect(comment.toPrimitives()).toMatchObject({
       content: "새 글",
+      clientRequestId: "00000000-0000-4000-8000-000000000001",
       likeCount: 0,
       replyCount: 0,
       deletedAt: null,

@@ -1,3 +1,5 @@
+import { pick } from "es-toolkit";
+
 import { TodoCommentRepositoryPort } from "#api/modules/engagement/todo-comments/application/ports/todo-comment.repository.port";
 import { todoCommentIdempotencyRace } from "#api/modules/engagement/todo-comments/application/todo-comments.errors";
 import type { TodoCommentId } from "#api/modules/engagement/todo-comments/domain/todo-comment-id.vo";
@@ -12,7 +14,7 @@ function copyOf(comment: TodoComment): TodoComment {
 }
 
 export class InMemoryTodoCommentRepository extends TodoCommentRepositoryPort {
-  readonly #comments = new Map<string, TodoComment>();
+  #comments = new Map<string, TodoComment>();
 
   constructor(comments: readonly TodoComment[] = []) {
     super();
@@ -35,48 +37,50 @@ export class InMemoryTodoCommentRepository extends TodoCommentRepositoryPort {
     authorId: UserId,
     clientRequestIds: readonly TodoCommentRequestId[],
   ): Promise<TodoComment[]> {
-    const requested = new Set(clientRequestIds.map((requestId) => requestId.value));
+    const requested = new Set(clientRequestIds.map((requestId) => requestId.canonicalValue));
     return this.list().filter(
-      (comment) => comment.authorId.equals(authorId) && requested.has(comment.clientRequestId),
+      (comment) =>
+        comment.authorId.equals(authorId) && requested.has(comment.clientRequestId.canonicalValue),
     );
+  }
+
+  save(comment: TodoComment): Promise<void> {
+    return this.saveAll([comment]);
   }
 
   async saveAll(comments: readonly TodoComment[]): Promise<void> {
     // 한 문장처럼 하나라도 겹치면 아무것도 넣지 않는다
-    const staged = new InMemoryTodoCommentRepository(this.list());
+    const staged = new Map(this.#comments);
     for (const comment of comments) {
-      await staged.save(comment);
+      const stored = staged.get(comment.id.value);
+      if (stored == null) {
+        const isDuplicateRequest = staged
+          .values()
+          .some(
+            (other) =>
+              other.authorId.equals(comment.authorId) &&
+              other.clientRequestId.canonicalValue === comment.clientRequestId.canonicalValue,
+          );
+        if (isDuplicateRequest) {
+          throw todoCommentIdempotencyRace();
+        }
+        staged.set(comment.id.value, copyOf(comment));
+        continue;
+      }
+      const changes = pick(comment.toPrimitives(), [
+        "content",
+        "likeCount",
+        "replyCount",
+        "deletedAt",
+        "editedAt",
+        "updatedAt",
+      ]);
+      staged.set(
+        comment.id.value,
+        TodoComment.reconstitute({ ...stored.toPrimitives(), ...changes }),
+      );
     }
-    for (const comment of comments) {
-      this.#comments.set(comment.id.value, copyOf(comment));
-    }
-  }
-
-  async save(comment: TodoComment): Promise<void> {
-    const isNew = !this.#comments.has(comment.id.value);
-    const isDuplicateRequest = [...this.#comments.values()].some(
-      (stored) =>
-        stored.authorId.equals(comment.authorId) &&
-        stored.clientRequestId === comment.clientRequestId,
-    );
-    if (isNew && isDuplicateRequest) {
-      throw todoCommentIdempotencyRace();
-    }
-    const stored = this.#comments.get(comment.id.value);
-    // 다시 저장해도 생성 때 정한 칸은 그대로 둔다(Drizzle 저장소와 같다)
-    const next =
-      stored == null
-        ? copyOf(comment)
-        : TodoComment.reconstitute({
-            ...stored.toPrimitives(),
-            content: comment.toPrimitives().content,
-            likeCount: comment.likeCount,
-            replyCount: comment.replyCount,
-            deletedAt: comment.toPrimitives().deletedAt,
-            editedAt: comment.toPrimitives().editedAt,
-            updatedAt: comment.toPrimitives().updatedAt,
-          });
-    this.#comments.set(comment.id.value, next);
+    this.#comments = staged;
   }
 
   /** 계정 정리 대역이 저장소를 거치지 않고 바꾸는 칸(작성자·멱등 키) */

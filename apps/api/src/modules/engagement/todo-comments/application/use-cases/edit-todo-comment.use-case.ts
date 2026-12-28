@@ -1,5 +1,6 @@
 import type { TodoCommentLikeReaderPort } from "#api/modules/engagement/todo-comment-likes/engagement-todo-comment-likes.public";
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
+import type { UserBlockReaderPort } from "#api/modules/social/user-blocks/social-user-blocks.public";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -9,7 +10,10 @@ import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
 import type { TodoCommentAccessReaderPort } from "../ports/todo-comment-access.reader.port.js";
 import type { TodoCommentReaderPort } from "../ports/todo-comment.reader.port.js";
 import type { TodoCommentRepositoryPort } from "../ports/todo-comment.repository.port.js";
-import type { TodoCommentWithViewerReadModel } from "../read-models/todo-comment.read-model.js";
+import {
+  listCommentAuthorIds,
+  type TodoCommentWithViewerReadModel,
+} from "../read-models/todo-comment.read-model.js";
 import { commentNotFound, todoNotFound } from "../todo-comments.errors.js";
 import { TodoCommentLockKeys } from "../todo-comments.lock-keys.js";
 
@@ -27,6 +31,7 @@ interface EditTodoCommentDependencies {
   readonly accessReader: Pick<TodoCommentAccessReaderPort, "findAccessibleTodoOwnerId">;
   readonly reader: Pick<TodoCommentReaderPort, "findComment">;
   readonly likeReader: Pick<TodoCommentLikeReaderPort, "listLikedCommentIds">;
+  readonly blockReader: Pick<UserBlockReaderPort, "listBlockedCounterpartIds">;
   readonly repository: Pick<TodoCommentRepositoryPort, "findByIdAndTodoId" | "save">;
 }
 
@@ -38,8 +43,16 @@ export class EditTodoCommentUseCase {
   }
 
   execute(command: EditTodoCommentCommand): Promise<TodoCommentWithViewerReadModel> {
-    const { unitOfWork, mutationLock, clock, accessReader, reader, likeReader, repository } =
-      this.#dependencies;
+    const {
+      unitOfWork,
+      mutationLock,
+      clock,
+      accessReader,
+      reader,
+      likeReader,
+      blockReader,
+      repository,
+    } = this.#dependencies;
     const todoId = TodoId.reconstitute(command.todoId);
     const commentId = TodoCommentId.reconstitute(command.commentId);
     const userId = UserId.reconstitute(command.userId);
@@ -60,9 +73,13 @@ export class EditTodoCommentUseCase {
         throw commentNotFound(commentId);
       }
       const likedCommentIds = await likeReader.listLikedCommentIds([commentId], userId);
+      const blockedAuthorIds = await blockReader.listBlockedCounterpartIds(
+        userId,
+        listCommentAuthorIds([edited]),
+      );
       return {
         comment: edited,
-        viewer: { viewerId: command.userId, likedCommentIds, blockedAuthorIds: new Set() },
+        viewer: { viewerId: command.userId, likedCommentIds, blockedAuthorIds },
       };
     });
   }

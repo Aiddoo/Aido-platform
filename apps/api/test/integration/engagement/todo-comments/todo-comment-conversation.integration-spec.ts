@@ -398,7 +398,7 @@ describe("Todo comment conversation reader (실제 PostgreSQL)", () => {
     });
   });
 
-  it.each([0, 5])(
+  it.each([0, 2, 5])(
     "개요의 인기순 cursor는 경계 루트의 점수가 %i로 바뀌어도 처음 정한 순위로 다음 루트를 읽는다",
     async (nextLikeCount) => {
       // Given
@@ -434,6 +434,7 @@ describe("Todo comment conversation reader (실제 PostgreSQL)", () => {
       // Then
       expect(firstPage.items.map((item) => item.comment.id)).toEqual([ROOT_A]);
       expect(secondPage.items.map((item) => item.comment.id)).toEqual([ROOT_B]);
+      expect(secondPage.pagination).toMatchObject({ hasNext: false, nextCursor: null });
     },
   );
 
@@ -911,8 +912,10 @@ describe("Todo comment conversation reader (실제 PostgreSQL)", () => {
       parentId: null,
       items: [
         {
-          clientRequestId: "00000000-0000-4000-8000-000000000001",
-          content: "다른 명령",
+          clientRequestId: TodoCommentRequestId.reconstitute(
+            "00000000-0000-4000-8000-000000000001",
+          ),
+          content: TodoCommentContent.create("다른 명령"),
         },
       ],
     };
@@ -922,7 +925,7 @@ describe("Todo comment conversation reader (실제 PostgreSQL)", () => {
       request: input,
       stored: await repository.listByAuthorIdAndClientRequestIds(
         input.authorId,
-        input.items.map((item) => TodoCommentRequestId.reconstitute(item.clientRequestId)),
+        input.items.map((item) => item.clientRequestId),
       ),
     });
 
@@ -938,7 +941,7 @@ describe("Todo comment conversation reader (실제 PostgreSQL)", () => {
       authorId: UserId.reconstitute("conversation-author"),
       placement: CommentPlacement.create(null),
       content: TodoCommentContent.create("오래된 루트"),
-      clientRequestId: "00000000-0000-4000-8000-000000000001",
+      clientRequestId: TodoCommentRequestId.reconstitute("00000000-0000-4000-8000-000000000001"),
       requestFingerprint: "f".repeat(64),
       createdAt: COMMENT_UPDATED_AT,
     });

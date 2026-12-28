@@ -1,7 +1,6 @@
 import type { TodoCommentRepositoryPort } from "#api/modules/engagement/todo-comments/application/ports/todo-comment.repository.port";
 import { TodoCommentIdempotencyRaceError } from "#api/modules/engagement/todo-comments/application/todo-comments.errors";
 import { TodoCommentId } from "#api/modules/engagement/todo-comments/domain/todo-comment-id.vo";
-import { TodoCommentRequestId } from "#api/modules/engagement/todo-comments/domain/todo-comment-request-id.vo";
 import type {
   TodoComment,
   TodoCommentPrimitives,
@@ -84,19 +83,46 @@ export function describeTodoCommentRepositoryContract(
       });
     });
 
+    it("기존 글을 묶음으로 저장해도 작성자·멱등 키·지문·작성 시각은 바뀌지 않는다", async () => {
+      // Given
+      const repository = await createRepository();
+      const original = await saveComment(repository, { requestFingerprint: "a".repeat(64) });
+      const edited = createTodoCommentFixture({
+        id: original.id.value,
+        authorId: TODO_COMMENT_FIXTURE_FRIEND_ID,
+        requestFingerprint: "b".repeat(64),
+        content: "고친 내용",
+        createdAt: LATER,
+        editedAt: LATER,
+        updatedAt: LATER,
+      });
+
+      // When
+      await repository.saveAll([edited]);
+
+      // Then
+      const found = await repository.findByIdAndTodoId(original.id, original.todoId);
+      expect(found?.toPrimitives()).toEqual({
+        ...original.toPrimitives(),
+        content: "고친 내용",
+        editedAt: LATER,
+        updatedAt: LATER,
+      });
+    });
+
     it("작성자와 멱등 키로 그 작성자의 글만 찾는다", async () => {
       // Given
       const repository = await createRepository();
       const mine = await saveComment(repository, { authorId: TODO_COMMENT_FIXTURE_VIEWER_ID });
       const other = await saveComment(repository, {
         authorId: TODO_COMMENT_FIXTURE_FRIEND_ID,
-        clientRequestId: mine.clientRequestId,
+        clientRequestId: mine.clientRequestId.value,
       });
 
       // When
       const found = await repository.listByAuthorIdAndClientRequestIds(VIEWER, [
-        TodoCommentRequestId.reconstitute(mine.clientRequestId),
-        TodoCommentRequestId.reconstitute(other.clientRequestId),
+        mine.clientRequestId,
+        other.clientRequestId,
       ]);
       const none = await repository.listByAuthorIdAndClientRequestIds(VIEWER, []);
 
@@ -129,7 +155,7 @@ export function describeTodoCommentRepositoryContract(
       const replayed = createTodoCommentFixture({
         id: TodoCommentId.generate().value,
         authorId: TODO_COMMENT_FIXTURE_VIEWER_ID,
-        clientRequestId: head.clientRequestId,
+        clientRequestId: head.clientRequestId.value,
       });
 
       // When
@@ -155,7 +181,7 @@ export function describeTodoCommentRepositoryContract(
       // When
       const duplicating = saveComment(repository, {
         authorId: TODO_COMMENT_FIXTURE_VIEWER_ID,
-        clientRequestId: first.clientRequestId,
+        clientRequestId: first.clientRequestId.value,
       });
 
       // Then

@@ -1,8 +1,6 @@
-import { randomUUID } from "node:crypto";
-
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, asc, count, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { union } from "drizzle-orm/pg-core";
 
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
@@ -20,17 +18,6 @@ import {
 } from "../../application/ports/todo-comment-purge.repository.port.js";
 import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
 import { DELETED_COMMENT_AUTHOR } from "../../domain/todo-comments.constants.js";
-
-interface CounterChange {
-  readonly id: string;
-  readonly value: number;
-}
-
-// 바꿀 행이 여러 개라 UPDATE … FROM (VALUES …) 한 문장으로 쓴다
-function valuesOf(changes: readonly CounterChange[]): SQL {
-  const rows = changes.map(({ id, value }) => sql`(${id}, ${value}::integer)`);
-  return sql`(values ${sql.join(rows, sql`, `)}) as desired("id", "value")`;
-}
 
 @Injectable()
 export class DrizzleTodoCommentPurgeRepository implements TodoCommentPurgeRepositoryPort {
@@ -91,108 +78,69 @@ export class DrizzleTodoCommentPurgeRepository implements TodoCommentPurgeReposi
           inArray(todoCommentLikeTable.commentId, authored),
         ),
       );
-    // 물리 삭제 대신 묘비를 남겨 다른 작성자의 답글이 묶음에 남게 한다. 이미 지운 글의 삭제 시각은 그대로 둔다
-    await this.#db
-      .update(todoCommentTable)
-      .set({ deletedAt: now })
-      .where(and(eq(todoCommentTable.authorId, userId.value), isNull(todoCommentTable.deletedAt)));
-    await this.#db
-      .update(todoCommentTable)
-      .set({ content: null, likeCount: 0, updatedAt: now })
-      .where(eq(todoCommentTable.authorId, userId.value));
-
-    await this.#reconcileCounters(todoIds, now);
-    await this.#handOverToDeletedAuthor(userId, now);
-    return this.#countVisibleComments(todoIds);
-  }
-
-  /** 좋아요 수는 켜진 좋아요 행, 묶음 머리의 답글 수는 지워지지 않은 답글 행으로 다시 센다 */
-  async #reconcileCounters(todoIds: readonly number[], now: Temporal.Instant): Promise<void> {
-    const comments = await this.#db
-      .select({
-        id: todoCommentTable.id,
-        parentId: todoCommentTable.parentId,
-        likeCount: todoCommentTable.likeCount,
-        replyCount: todoCommentTable.replyCount,
-      })
-      .from(todoCommentTable)
-      .where(inArray(todoCommentTable.todoId, [...todoIds]));
-    const activeLikes = await this.#db
-      .select({ commentId: todoCommentLikeTable.commentId, likeCount: count() })
-      .from(todoCommentLikeTable)
-      .innerJoin(todoCommentTable, eq(todoCommentTable.id, todoCommentLikeTable.commentId))
-      .where(
-        and(
-          inArray(todoCommentTable.todoId, [...todoIds]),
-          eq(todoCommentLikeTable.isActive, true),
-        ),
-      )
-      .groupBy(todoCommentLikeTable.commentId);
-    const visibleReplies = await this.#db
-      .select({ threadCommentId: todoCommentTable.parentId, replyCount: count() })
-      .from(todoCommentTable)
-      .where(
-        and(
-          inArray(todoCommentTable.todoId, [...todoIds]),
-          isNotNull(todoCommentTable.parentId),
-          isNull(todoCommentTable.deletedAt),
-        ),
-      )
-      .groupBy(todoCommentTable.parentId);
-
-    const likeCounts = new Map(activeLikes.map((row) => [row.commentId, row.likeCount]));
-    const replyCounts = new Map(visibleReplies.map((row) => [row.threadCommentId, row.replyCount]));
-    const likeChanges = comments.flatMap((comment) => {
-      const value = likeCounts.get(comment.id) ?? 0;
-      return value === comment.likeCount ? [] : [{ id: comment.id, value }];
-    });
-    const replyChanges = comments.flatMap((comment) => {
-      const value = replyCounts.get(comment.id) ?? 0;
-      return comment.parentId != null || value === comment.replyCount
-        ? []
-        : [{ id: comment.id, value }];
-    });
-
-    if (likeChanges.length > 0) {
-      await this.#db
-        .update(todoCommentTable)
-        .set({ likeCount: sql`desired."value"`, updatedAt: now })
-        .from(valuesOf(likeChanges))
-        .where(eq(todoCommentTable.id, sql`desired."id"`));
-    }
-    if (replyChanges.length > 0) {
-      await this.#db
-        .update(todoCommentTable)
-        .set({ replyCount: sql`desired."value"`, updatedAt: now })
-        .from(valuesOf(replyChanges))
-        .where(eq(todoCommentTable.id, sql`desired."id"`));
-    }
-  }
-
-  /**
-   * 마지막에 개인정보가 없는 시스템 작성자로 넘긴다. nullable 작성자를 모르는 직전 API로 롤백해도 관계가 깨지지 않는다.
-   * 여기까지 오지 못하면 RESTRICT FK가 hard delete를 막아 반쪽 정리를 허용하지 않는다.
-   * 다른 사용자가 같은 멱등 키를 쓴 글과 겹치지 않도록 멱등 키를 새로 만든다.
-   */
-  async #handOverToDeletedAuthor(userId: UserId, now: Temporal.Instant): Promise<void> {
-    const authored = await this.#db
-      .select({ id: todoCommentTable.id })
-      .from(todoCommentTable)
-      .where(eq(todoCommentTable.authorId, userId.value));
-    if (authored.length === 0) {
-      return;
-    }
-    const rows = authored.map(({ id }) => sql`(${id}, ${randomUUID()}::uuid)`);
+    // 여러 작성자의 같은 요청 키가 시스템 작성자 아래서 충돌하지 않도록 행마다 새 UUID를 준다.
     await this.#db
       .update(todoCommentTable)
       .set({
         authorId: DELETED_COMMENT_AUTHOR.id,
-        clientRequestId: sql`handover."clientRequestId"`,
+        clientRequestId: sql`gen_random_uuid()`,
         requestFingerprint: null,
+        content: null,
+        likeCount: 0,
+        deletedAt: sql`COALESCE(${todoCommentTable.deletedAt}, ${sql.param(now, todoCommentTable.deletedAt)})`,
         updatedAt: now,
       })
-      .from(sql`(values ${sql.join(rows, sql`, `)}) as handover("id", "clientRequestId")`)
-      .where(eq(todoCommentTable.id, sql`handover."id"`));
+      .where(eq(todoCommentTable.authorId, userId.value));
+
+    await this.#reconcileCounters(todoIds, now);
+    return this.#countVisibleComments(todoIds);
+  }
+
+  async #reconcileCounters(todoIds: readonly number[], now: Temporal.Instant): Promise<void> {
+    const database = this.#db;
+    const affected = database.$with("affected_comments").as(
+      database
+        .select({
+          id: todoCommentTable.id,
+          parentId: todoCommentTable.parentId,
+          deletedAt: todoCommentTable.deletedAt,
+        })
+        .from(todoCommentTable)
+        .where(inArray(todoCommentTable.todoId, [...todoIds])),
+    );
+    // 두 관계를 먼저 합치면 좋아요와 답글의 곱만큼 행이 생겨 각각 집계한 뒤 결합한다.
+    const activeLikes = database
+      .select({ commentId: todoCommentLikeTable.commentId, total: count().as("active_like_count") })
+      .from(todoCommentLikeTable)
+      .innerJoin(affected, eq(affected.id, todoCommentLikeTable.commentId))
+      .where(eq(todoCommentLikeTable.isActive, true))
+      .groupBy(todoCommentLikeTable.commentId)
+      .as("active_likes");
+    const visibleReplies = database
+      .select({ parentId: affected.parentId, total: count().as("visible_reply_count") })
+      .from(affected)
+      .where(and(isNotNull(affected.parentId), isNull(affected.deletedAt)))
+      .groupBy(affected.parentId)
+      .as("visible_replies");
+    const likeCount = sql<number>`COALESCE(${activeLikes.total}, 0)::integer`;
+    const replyCount = sql<number>`CASE WHEN ${affected.parentId} IS NULL
+      THEN COALESCE(${visibleReplies.total}, 0)::integer ELSE ${todoCommentTable.replyCount} END`;
+    await database
+      .with(affected)
+      .update(todoCommentTable)
+      .set({ likeCount, replyCount, updatedAt: now })
+      .from(affected)
+      .leftJoin(activeLikes, eq(activeLikes.commentId, affected.id))
+      .leftJoin(visibleReplies, eq(visibleReplies.parentId, affected.id))
+      .where(
+        and(
+          eq(todoCommentTable.id, affected.id),
+          or(
+            ne(todoCommentTable.likeCount, likeCount),
+            ne(todoCommentTable.replyCount, replyCount),
+          ),
+        ),
+      );
   }
 
   async #countVisibleComments(todoIds: readonly number[]): Promise<TodoCommentCount[]> {
