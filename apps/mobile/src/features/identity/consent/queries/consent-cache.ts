@@ -1,4 +1,6 @@
 import { AI_DATA_SHARING_DECISION } from '@aido/api/vocabulary';
+import { patchQueryData } from '@src/shared/query/patch-queries-data';
+import { invalidateAfterMutations } from '@src/shared/query/refetch-after-mutations';
 import {
   beginOverlappingWrite,
   settleOverlappingWrite,
@@ -13,6 +15,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type { Consent } from '../domains/consent.model';
+import { CONSENT_MUTATION_KEYS } from './consent-mutation-keys';
 import { CONSENT_QUERY_KEYS } from './consent-query-keys';
 
 /** 조회 함수가 DI Api를 써서 `useGetConsentQueryOptions`가 만든다 */
@@ -56,7 +59,7 @@ export function beginConsentWrite(
 
 /** 받은 동의 상태가 있을 때만 바꾼다. 받기 전이면 그대로 둬 다음 조회가 서버 값을 쓴다 */
 export function setConsentInCache(queryClient: QueryClient, update: (consent: Consent) => Consent) {
-  queryClient.setQueryData(CONSENT_QUERY_KEYS.detail(), (consent) =>
+  patchQueryData<Consent>(queryClient, CONSENT_QUERY_KEYS.detail(), (consent) =>
     consent == null ? consent : update(consent),
   );
 }
@@ -88,7 +91,10 @@ export function settleConsentResponse(
 }
 
 export function invalidateConsent(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({ queryKey: CONSENT_QUERY_KEYS.detail() });
+  return invalidateAfterMutations(queryClient, {
+    mutationKeys: [CONSENT_MUTATION_KEYS.writes()],
+    queryKey: CONSENT_QUERY_KEYS.detail(),
+  });
 }
 
 /** 조회 옵션이 `meta.refreshOnAiConsentChange`로 AI 동의에 따라 서버 상태가 달라진다고 밝힌 쿼리 */

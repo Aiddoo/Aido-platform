@@ -20,10 +20,10 @@ export function selectPageItems<TItem>(data: {
 /** 바뀐 항목이 없는 쪽과 데이터는 그대로 돌려 그 쪽을 그리는 행이 다시 그려지지 않는다 */
 export function mapInfiniteItems<TItem, TPage extends ItemPage<TItem>, TData extends Pages<TPage>>(
   data: TData & Pages<TPage & ItemPage<TItem>>,
-  transform: (item: TItem) => TItem,
+  transform: (item: TItem, pageIndex: number) => TItem,
 ): TData {
-  const pages = data.pages.map((page) => {
-    const items = page.items.map(transform);
+  const pages = data.pages.map((page, pageIndex) => {
+    const items = page.items.map((item) => transform(item, pageIndex));
     const isUnchanged = items.every((item, index) => item === page.items[index]);
     return isUnchanged ? page : { ...page, items };
   });

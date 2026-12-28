@@ -13,7 +13,6 @@ import { useTrack } from '@src/shared/analytics';
 import type { DateKey } from '@src/shared/date/date-key';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { t } from '@src/shared/i18n';
-import { isLastMutation } from '@src/shared/query/is-last-mutation';
 import { useAppToast } from '@src/shared/ui';
 import { createOptimisticId } from '@src/shared/utils/create-optimistic-id';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
@@ -43,7 +42,7 @@ import {
   findCachedTodo,
   beginCompletionWrite,
   rollbackCompletionWrite,
-  hasNewerCompletionWrite,
+  confirmCompletionWrite,
   getCachedTodoListByDate,
   getTodoOverviewFilters,
   getTodoDetailsFilter,
@@ -56,7 +55,6 @@ import {
   settleTodoSeriesWrite,
   settleTodoWrite,
   syncDailyCompletionWithList,
-  updateCachedTodo,
   updateCachedTodoList,
   setTodoOverviewInCache,
 } from './todo-cache';
@@ -85,36 +83,20 @@ export function useToggleTodoMutationOptions() {
     },
     onMutate: ({ todoId, body, date }) =>
       beginCompletionWrite(queryClient, { todoId, completed: body.completed, date }),
-    onSuccess: (saved, variables, { ticket }) => {
-      const target = { date: variables.date, todoId: variables.todoId };
-      // 앞 체크의 응답은 뒤 체크를 덮지 않게 마지막만, 값이 같으면 쓰지 않는다(쓰면 제목 저장이 남긴 낡음 표시가 지워진다)
-      if (
-        isLastMutation(queryClient, TODO_MUTATION_KEYS.listWrites()) &&
-        !hasNewerCompletionWrite(queryClient, { todoId: variables.todoId, ticket }) &&
-        findCachedTodo(queryClient, target)?.completed !== saved.completed
-      ) {
-        updateCachedTodo(queryClient, target, (todo) =>
-          TodoPolicy.withCompleted(todo, saved.completed),
-        );
-        syncDailyCompletionWithList(queryClient, { date: variables.date });
-      }
+    onSuccess: async (saved, { todoId, date }, write) => {
+      await confirmCompletionWrite(queryClient, { todoId, date }, { write, saved });
       trackEvent('todo_completed', {
-        todo_id: variables.todoId,
-        is_completed: variables.body.completed,
+        todo_id: todoId,
+        is_completed: saved.completed,
       });
-      emitTodoCompletionChanged({ isCompleted: variables.body.completed });
-      if (!variables.body.completed) {
-        return;
-      }
-      setTodoOverviewInCache(queryClient, (overview) =>
-        TodoOverviewPolicy.withTodoCompleted(overview),
-      );
+      emitTodoCompletionChanged({ isCompleted: saved.completed });
     },
     onError: (_error, { todoId, body, date }, context) => {
       rollbackCompletionWrite(queryClient, { todoId, completed: body.completed, date }, context);
     },
-    onSettled: (_data, error, { todoId, body, date }, context) => {
+    onSettled: (saved, error, { todoId, body, date }, context) => {
       invalidateTodoDependentQueries(queryClient);
+      const completed = saved?.completed ?? body.completed;
       settleTodoWrite(queryClient, {
         date,
         todoId,
@@ -125,7 +107,7 @@ export function useToggleTodoMutationOptions() {
         extra: [
           getTodoDetailsFilter({ todoId }),
           // 완료를 풀면 완료한 할 일이 하나도 남지 않았는지 서버만 안다
-          ...(body.completed ? [] : getTodoOverviewFilters()),
+          ...(completed ? [] : getTodoOverviewFilters()),
         ],
       });
     },

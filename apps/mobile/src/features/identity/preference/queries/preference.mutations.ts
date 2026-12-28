@@ -1,7 +1,6 @@
 import { usePreferenceApi } from '@src/bootstrap/providers/di-context';
 import { unwrap } from '@src/core/errors/result';
 import { useTrack } from '@src/shared/analytics';
-import { isLastMutation } from '@src/shared/query/is-last-mutation';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
 import { isEqual, pickBy } from 'es-toolkit';
 
@@ -73,8 +72,7 @@ export function useUpdatePreferenceMutationOptions({ toggle }: UpdatePreferenceO
       }
     },
     onSettled: (_data, error) => {
-      // 실패가 섞이면 되돌린 값이 서버와 다를 수 있다. 마지막 저장이 끝날 때 서버 값으로 맞춘다
-      if (error != null && isLastMutation(queryClient, PREFERENCE_MUTATION_KEYS.writes())) {
+      if (error != null) {
         invalidatePreference(queryClient);
       }
     },

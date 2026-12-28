@@ -8,9 +8,10 @@ import { noop } from 'es-toolkit';
 import {
   createFriendTodoListResult,
   createParentTodo,
+  createSubTodo,
   createTodoListResult,
 } from '../__tests__/sub-todo.fixtures';
-import { createTodoSummary } from '../__tests__/todo.fixtures';
+import { createTodoDetails, createTodoSummary } from '../__tests__/todo.fixtures';
 import {
   type DailyCompletionsResult,
   getCompletionMonthRange,
@@ -18,6 +19,7 @@ import {
 import type { TodoSearchPage } from '../domains/todo-search.model';
 import type { Todo } from '../domains/todo.model';
 import {
+  beginCompletionWrite,
   beginTodoWrite,
   getCachedTodoDateSpan,
   getOptimisticListDate,
@@ -29,6 +31,7 @@ import {
   findCachedTodo,
   isTodoSummaryDateRequestable,
   removeTodoFromSearches,
+  rollbackCompletionWrite,
   settleTodoBatchWrite,
   settleTodoEdit,
   settleTodoWrite,
@@ -183,6 +186,120 @@ describe('todo-cache', () => {
     });
   });
 
+  describe('완료 변경 되돌리기', () => {
+    const listKey = TODO_QUERY_KEYS.listByDate({ date: DAY });
+    const detailKey = TODO_QUERY_KEYS.detail({ todoId: 1 });
+    const searchKey = TODO_QUERY_KEYS.search({ term: '운동', sort: 'LATEST' });
+    const otherSearchKey = TODO_QUERY_KEYS.search({ term: '아침', sort: 'LATEST' });
+
+    it('실패하면 조회마다 원래 완료로 돌아가고 나중에 고친 제목은 남는다', async () => {
+      // Given
+      const client = createTestQueryClient();
+      const todo = createParentTodo({ startDate: DAY, title: '아침 운동', completed: true });
+      const unchecked = { ...todo, completed: false };
+      client.setQueryData(listKey, createTodoListResult({ todos: [todo] }));
+      client.setQueryData(detailKey, createTodoDetails({ todo: unchecked }));
+      client.setQueryData(searchKey, toSearch([todo]));
+      client.setQueryData(otherSearchKey, toSearch([unchecked]));
+      const change = { todoId: todo.id, date: DAY, completed: false };
+
+      // When
+      const before = await beginCompletionWrite(client, change);
+
+      // Then
+      expect(client.getQueryData(listKey)?.todos).toEqual([unchecked]);
+      expect(client.getQueryData(detailKey)?.todo).toEqual(unchecked);
+      expect(client.getQueryData(searchKey)).toEqual(toSearch([unchecked]));
+
+      // When
+      const renamed = { ...unchecked, title: '산책' };
+      client.setQueryData(listKey, createTodoListResult({ todos: [renamed] }));
+      rollbackCompletionWrite(client, change, before);
+
+      // Then
+      expect(client.getQueryData(listKey)?.todos).toEqual([{ ...todo, title: '산책' }]);
+      expect(client.getQueryData(detailKey)?.todo).toEqual(unchecked);
+      expect(client.getQueryData(searchKey)).toEqual(toSearch([todo]));
+      expect(client.getQueryData(otherSearchKey)).toEqual(toSearch([unchecked]));
+    });
+
+    it('목록에 없는 항목도 풀고 실패하면 그 사이 생기거나 사라진 항목은 그대로 둔다', async () => {
+      // Given
+      const client = createTestQueryClient();
+      const parent = createParentTodo({ startDate: DAY, completed: true });
+      const item = createSubTodo({ id: 5, completed: true });
+      const todo = { ...parent, subTodos: [item] };
+      const unchecked = { ...item, completed: false };
+      const change = { todoId: parent.id, subTodoId: item.id, date: DAY, completed: false };
+      client.setQueryData(listKey, createTodoListResult({ todos: [parent] }));
+      client.setQueryData(detailKey, createTodoDetails({ todo }));
+      client.setQueryData(searchKey, toSearch([todo]));
+
+      // When
+      const before = await beginCompletionWrite(client, change);
+
+      // Then
+      expect(client.getQueryData(detailKey)?.todo).toEqual({ ...parent, subTodos: [unchecked] });
+      expect(client.getQueryData(searchKey)?.pages[0]?.items[0]?.subTodos).toEqual([unchecked]);
+
+      // When
+      const sibling = createSubTodo({ id: 6 });
+      const refreshed = { ...parent, subTodos: [unchecked] };
+      client.setQueryData(listKey, createTodoListResult({ todos: [refreshed] }));
+      client.setQueryData(otherSearchKey, toSearch([refreshed]));
+      client.setQueryData(searchKey, toSearch([parent]));
+      client.setQueryData(
+        detailKey,
+        createTodoDetails({
+          todo: { ...parent, subTodos: [sibling, { ...unchecked, title: '바꾼 이름' }] },
+        }),
+      );
+      rollbackCompletionWrite(client, change, before);
+
+      // Then
+      expect(client.getQueryData(listKey)?.todos).toEqual([refreshed]);
+      expect(client.getQueryData(detailKey)?.todo.subTodos).toEqual([
+        sibling,
+        { ...item, title: '바꾼 이름' },
+      ]);
+      expect(client.getQueryData(searchKey)).toEqual(toSearch([parent]));
+      expect(client.getQueryData(otherSearchKey)).toEqual(toSearch([refreshed]));
+    });
+
+    it('같은 할 일이 검색 두 쪽에 걸치면 각 쪽의 완료와 커서를 지킨다', async () => {
+      // Given
+      const client = createTestQueryClient();
+      const todo = createParentTodo({ startDate: DAY, completed: false });
+      const other = createParentTodo({ id: 2, startDate: DAY });
+      const original = {
+        pages: [
+          { items: [todo, other], nextCursor: other.id },
+          { items: [{ ...todo, completed: true }], nextCursor: null },
+        ],
+        pageParams: [undefined, other.id],
+      };
+      client.setQueryData(searchKey, original);
+      await client.invalidateQueries({ queryKey: searchKey });
+      const change = { todoId: todo.id, date: DAY, completed: false };
+
+      // When
+      const before = await beginCompletionWrite(client, change);
+
+      // Then
+      expect(client.getQueryData(searchKey)?.pages[1]?.items).toEqual([todo]);
+      expect(isInvalidated(client, searchKey)).toBe(true);
+      expect(client.getQueryData(listKey)).toBeUndefined();
+      expect(client.getQueryData(detailKey)).toBeUndefined();
+
+      // When
+      rollbackCompletionWrite(client, change, before);
+
+      // Then
+      expect(client.getQueryData(searchKey)).toEqual(original);
+      expect(isInvalidated(client, searchKey)).toBe(true);
+    });
+  });
+
   describe('캐시에서 할 일 찾기', () => {
     it('알림으로 연 상세처럼 그날 목록이 없으면 상세의 여러 날 기간으로 달력 범위를 고른다', () => {
       // Given
@@ -260,6 +377,53 @@ describe('todo-cache', () => {
         return running;
       };
     }
+
+    it('저장 전에 시작한 위젯 조회가 늦게 끝나도 저장 뒤의 숫자를 유지한다', async () => {
+      // Given
+      const client = createSeededClient();
+      const key = TODO_QUERY_KEYS.widgetSummaryByDate({ date: DAY, userId: null });
+      const stale = createPendingResponse(
+        createTodoSummary({ date: DAY, totalTodos: 1, completedTodos: 0 }),
+      );
+      const fresh = createTodoSummary({
+        date: DAY,
+        totalTodos: 1,
+        completedTodos: 1,
+        completionRate: 100,
+        isComplete: true,
+      });
+      const fetchSummary = jest.fn(async () => fresh).mockReturnValueOnce(stale.response);
+      const unsubscribe = new QueryObserver(client, {
+        queryKey: key,
+        queryFn: fetchSummary,
+        staleTime: Infinity,
+      }).subscribe(noop);
+      const reading = client.refetchQueries({ queryKey: key });
+      const finish = startWrite(client);
+
+      // When
+      await settleTodoWrite(client, {
+        date: DAY,
+        todoId: 1,
+        span: { startDate: DAY, endDate: DAY },
+        isCompletionAffected: true,
+        hasFailed: false,
+        ticket: {
+          sequence: Number.MAX_SAFE_INTEGER,
+          startedWithOthers: false,
+          interruptedKeys: [],
+        },
+      });
+      await finish();
+      stale.settle();
+      await reading;
+      await client.getQueryCache().find({ queryKey: key })?.promise;
+
+      // Then
+      expect(fetchSummary).toHaveBeenCalledTimes(2);
+      expect(client.getQueryData(key)).toEqual(fresh);
+      unsubscribe();
+    });
 
     it('하루짜리를 다 불러온 목록에서 고쳤으면 그 목록·달력은 그대로 두고 그날 위젯 요약만 낡음으로 표시한다', async () => {
       // Given

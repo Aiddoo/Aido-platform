@@ -7,7 +7,6 @@ import { formatDateLabel } from '@src/shared/date/format/date-format';
 import { type Instant } from '@src/shared/date/instant';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { t } from '@src/shared/i18n';
-import { isLastMutation } from '@src/shared/query/is-last-mutation';
 import { useAppToast } from '@src/shared/ui';
 import { mutationOptions, type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { pick } from 'es-toolkit';
@@ -74,7 +73,7 @@ export function useConsentResultToast() {
 
 /** 실패가 섞이면 되돌린 값이 서버와 다를 수 있다. 마지막 저장이 끝날 때 서버 값으로 맞춘다 */
 function settleConsentWrite(queryClient: QueryClient, error: unknown) {
-  if (error == null || !isLastMutation(queryClient, CONSENT_MUTATION_KEYS.writes())) {
+  if (error == null) {
     return;
   }
   invalidateConsent(queryClient);

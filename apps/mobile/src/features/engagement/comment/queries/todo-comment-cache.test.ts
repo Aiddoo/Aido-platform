@@ -231,6 +231,7 @@ describe('settleTodoCommentEdit', () => {
     const isStaleAfterEarlierResponse = queryClient.getQueryState(QUERY_KEY)?.isInvalidated;
     const fetchesAfterEarlierResponse = fetchServer.mock.calls.length;
     await finishFirst();
+    await queryClient.getQueryCache().find({ queryKey: QUERY_KEY })?.promise;
 
     // Then
     expect(shownAfterEarlierResponse).toBe('낙관적 글');

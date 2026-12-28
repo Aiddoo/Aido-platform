@@ -178,12 +178,12 @@ export function useUpdateTodoCategoryMutationOptions() {
 **낙관적 갱신.** 여러 화면이 같은 값을 보이면 캐시로, 그 버튼 하나만 보이면 `useMutation`의 `variables`로 그린다. 되돌릴 수 없는 삭제는 미리 빼지 않는다(할 일은 아래처럼 되돌릴 수 있다). 같은 캐시의 변경은 함께 진행된다고 보고 이 순서를 지킨다.
 
 1. `mutationKey: {FEATURE}_MUTATION_KEYS.writes()`로 같은 캐시를 쓰는 변경을 한 묶음으로 센다. `scope`는 서버에 닿는 순서가 중요한 연타(댓글 하트)에만 둔다.
-2. `onMutate`: 덮어쓸 키만 `interruptQueries`(단건은 `exact: true`)로 멈춘다. 받던 조회를 멈추고 쓰면 옛 목록이 최신으로 남으므로, 돌려준 키는 성공해도 끝날 때 다시 받는다 → 바꿀 엔티티·칸만 읽어 둔다 → `setQueryData(key, (old) => old && withX(old, …))`. updater는 `-cache.ts`의 순수 함수다. 여러 변경이 함께 고치는 목록은 `patchQueriesData`로 써서 앞선 변경이 남긴 낡음 표시를 지우지 않는다(댓글).
-3. `onError`: 읽어 둔 값으로 같은 updater를 지금 캐시에 다시 적용한다. 스냅숏으로 통째로 덮으면 함께 진행 중인 변경이 지워진다.
-4. `onSuccess`: 응답이 확정한 칸은 `isLastMutation`일 때만 쓴다. 응답이 오는 순서는 서버가 처리한 순서와 다를 수 있어, 앞서 끝난 변경은 낡음만 표시하고(`refetchType: 'none'`) 마지막 변경이 겹쳤으면(시작할 때 다른 변경이 있었거나 낡음 표시가 남음) 다시 받는다. 조회 하나를 고치는 쓰기는 `shared/query/settle-overlapping-write.ts`의 `beginOverlappingWrite`·`settleOverlappingWrite` 한 쌍(설정·프로필·동의·카테고리), 목록 항목을 고치는 쓰기는 기능 helper다(`settleTodoCategoryChange`). 만들기는 임시 id를 서버 행으로 바꾼다. 지운 엔티티의 상세는 `removeQueries({ type: 'inactive' })`로 버린다. 보고 있는 상세는 버리면 다시 받다 경계로 내려가므로 화면을 떠날 때까지 둔다.
-5. `onSettled`: 실패했거나 응답이 바뀐 값을 다 담지 못하면 마지막 변경일 때만 다시 받는다. 응답이 필요한 정리(`settleTodoEdit`)도 여기서 `data`로 한다.
+2. `onMutate`에서 `interruptQueries`로 덮어쓸 조회를 멈춘다. 단건은 `exact: true`로 한정하고 멈춘 키는 성공해도 다시 받는다. 바꿀 칸만 읽어 둔 뒤 `patchQueryData`(단건)·`patchQueriesData`(여러 건)로 고친다. 두 함수는 앞선 변경이 남긴 낡음 표시와 원래 조회 시각을 보존한다.
+3. `onError`에서 실패한 칸만 되돌린다. 다른 변경이 같은 칸을 쓰고 있으면 그 변경에 복구할 값을 넘긴다.
+4. `onSuccess`에서 단독 변경은 응답으로 확정한다. 순서가 뒤바뀔 수 있는 변경은 `invalidateAfterMutations`로 다시 받을 조회를 표시한다. 조회 하나에 쓰는 설정·프로필·동의·카테고리는 `beginOverlappingWrite`·`settleOverlappingWrite`를 쓴다. 만들기는 임시 id를 서버 행으로 바꾼다. 지운 엔티티의 상세는 화면을 떠난 뒤 `removeQueries({ type: 'inactive' })`로 버린다.
+5. `onSettled`에서 실패했거나 응답만으로 맞출 수 없는 값은 다시 받는다. 목록·댓글처럼 여러 조회에 걸치면 대상별로 낡음을 표시하고 `refetchAfterMutations`를 부른다. 같은 순간 콜백이 끝나도 마지막 변경의 종료를 확인한 뒤 보고 있는 조회만 한 번 받는다.
 
-- 할 일 목록은 `features/planning/todo/queries/todo-cache.ts`의 `beginTodoWrite`·`updateCachedTodo`·`settleTodoWrite`로만 고친다. 쓰기 묶음(`TODO_MUTATION_KEYS.listWrites()`) 밖에서 여러 할 일을 만들거나 옮긴 쓰기(음성·제안 수락·날씨 옮기기)는 `settleTodoBatchWrite`로 맞춰, 진행 중인 체크가 있으면 낡음만 표시하고 그 체크의 마지막 쓰기가 다시 받는다. 날짜는 할 일의 시작일이 아니라 보고 있는 목록의 날짜다. 임시 id는 음수(`createOptimisticId`)이고 `isOptimistic*` Policy로 막는다. 임시 행의 버튼·끌기는 끄고 route는 양수 id만 받는다.
+- 할 일 체크는 `beginCompletionWrite`가 날짜 목록·상세·검색 쪽마다 원래 값을 기록한다. `confirmCompletionWrite`·`rollbackCompletionWrite`가 체크한 칸만 확정하거나 되돌린다. 다른 수정은 `beginTodoWrite`·`updateCachedTodo`·`settleTodoWrite`, 음성·제안 수락·날씨 옮기기는 `settleTodoBatchWrite`로 맞춘다. 날짜는 보고 있는 목록의 날짜다. 임시 id는 음수(`createOptimisticId`)이고 `isOptimistic*` Policy로 버튼과 끌기를 막는다. route는 양수 id만 받는다.
 - **할 일 삭제는 mutation이 아니라 `TodoDeletionSession`이 늦게 보낸다.** 하위 할 일도 같다. `useDeleteTodo()`가 화면에서 바로 빼고, 되돌리기 토스트와 같은 시간(`useActionToastDurationMs`)이 지나면 보낸다. 이어서 지우면 한 묶음이고 시간을 다시 잰다. 앱이 뒤로 가거나 로그아웃하면 바로 보내고, 세션 세대가 바뀌었으면 보내지 않는다. 꺼져서 못 보내면 할 일이 남는 쪽을 고른다.
 - 내 할 일을 읽는 `queryFn`은 `todoDeletionSession.read(요청, 빼는 Policy)`로 감싼다. 빠뜨리면 기다리는 동안 다시 받은 응답에서 지운 할 일이 돌아온다. 안내·추적은 앱에 하나인 `TodoDeletionFeedback`이 세션 이벤트로 한다.
 

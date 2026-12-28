@@ -1,3 +1,5 @@
+import { patchQueryData } from '@src/shared/query/patch-queries-data';
+import { invalidateAfterMutations } from '@src/shared/query/refetch-after-mutations';
 import {
   beginOverlappingWrite,
   settleOverlappingWrite,
@@ -45,7 +47,7 @@ export function beginProfileWrite(queryClient: QueryClient) {
 
 /** 받은 내 정보가 있을 때만 바꾼다 */
 export function updateMeInCache(queryClient: QueryClient, update: (me: User) => User) {
-  queryClient.setQueryData(USER_QUERY_KEYS.me(), (me) => (me == null ? me : update(me)));
+  patchQueryData<User>(queryClient, USER_QUERY_KEYS.me(), (me) => (me == null ? me : update(me)));
 }
 
 /** 프로필 저장 응답을 쓴다. 겹친 저장은 응답 대신 마지막에 서버 값을 다시 받는다 */
@@ -57,7 +59,10 @@ export function settleProfileWrite(
 }
 
 export function invalidateMe(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.me() });
+  return invalidateAfterMutations(queryClient, {
+    mutationKeys: [USER_MUTATION_KEYS.updateProfile()],
+    queryKey: USER_QUERY_KEYS.me(),
+  });
 }
 
 export function refetchMe(queryClient: QueryClient) {
