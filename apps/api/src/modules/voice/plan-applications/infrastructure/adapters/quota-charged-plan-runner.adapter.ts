@@ -32,6 +32,7 @@ export class QuotaChargedPlanRunnerAdapter implements ChargedPlanRunnerPort {
       idempotencyKey,
       requestHash,
       reason,
+      assessPerUse: request.assessPerUse,
     });
     if (reservation.isAlreadyCommitted) {
       const result = await replay.find(userId, idempotencyKey);

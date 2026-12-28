@@ -6,6 +6,7 @@ import { EntitlementReaderPort } from "#api/modules/access/feature-grants/access
 import {
   QuotaLedgerPort,
   type QuotaReserveInput,
+  type QuotaPerUsePolicy,
 } from "#api/modules/access/quota-charges/access-quota-charges.public";
 import { QuotaUsageRepositoryPort } from "#api/modules/access/quota-charges/application/ports/quota-usage.repository.port";
 import { RefundAbandonedQuotaReservationsUseCase } from "#api/modules/access/quota-charges/application/use-cases/refund-abandoned-quota-reservations.use-case";
@@ -17,6 +18,7 @@ import { QuotaWindow } from "#api/modules/access/shared/domain/quota-window.vo";
 import { PremiumGranterPort } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
 import { isUniqueConstraintViolation } from "#api/platform/database/database-error.util";
 import { quotaCharge, quotaUsage, user as userTable } from "#api/platform/database/schema/index";
+import { ApplicationException } from "#api/shared/application/application.exception";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
@@ -357,38 +359,43 @@ describe("QuotaLedger 원장·카운터·멱등 (실제 PostgreSQL)", () => {
       });
     });
 
-    it("처리 중이거나 확정한 같은 요청만 받아 준 요청으로 보고 사용량은 그대로 둔다", async () => {
+    it("진행 중인 같은 요청은 원래 결정을 유지하고 다른 내용과 환불 후 재시도는 최신 한도를 따른다", async () => {
       // Given
-      const query = {
+      const request = {
         userId: UserId.reconstitute(userId),
         feature: "VOICE_NOTE",
         idempotencyKey: "accepted",
         requestHash: "hash-a",
         reason: "voice-note-digest",
       } as const;
-      const before = await ledger.hasAcceptedCharge(query);
-      const reservation = await ledger.reserve(query);
+      const reservation = await ledger.reserve(request);
+      const assessPerUse: QuotaPerUsePolicy = () => ({
+        reject: (featureQuota) =>
+          new ApplicationException(ErrorCode.AI_1312, { charged: false, featureQuota }),
+      });
 
       // When
-      const inFlight = await ledger.hasAcceptedCharge(query);
-      const otherText = await ledger.hasAcceptedCharge({ ...query, requestHash: "hash-b" });
-      const otherUser = await ledger.hasAcceptedCharge({
-        ...query,
-        userId: UserId.reconstitute(createEntityId()),
-      });
-      const usedInFlight = await storedVoiceUsage();
-      await ledger.refund(reservation, "FAILED");
-      const refunded = await ledger.hasAcceptedCharge(query);
+      const retry = { ...request, assessPerUse };
+      const inFlight = ledger.reserve(retry);
 
       // Then
-      expect({ before, inFlight, otherText, otherUser, refunded }).toEqual({
-        before: false,
-        inFlight: true,
-        otherText: false,
-        otherUser: false,
-        refunded: false,
+      await expect(inFlight).rejects.toMatchObject({ errorCode: ErrorCode.AI_1314 });
+      await expect(ledger.reserve({ ...retry, requestHash: "hash-b" })).rejects.toMatchObject({
+        errorCode: ErrorCode.AI_1312,
+        details: { charged: false, featureQuota: { used: 1 } },
       });
-      expect(usedInFlight).toBe(1);
+      expect(await storedVoiceUsage()).toBe(1);
+
+      // When
+      await ledger.refund(reservation, "FAILED");
+      const afterRefund = ledger.reserve(retry);
+
+      // Then
+      await expect(afterRefund).rejects.toMatchObject({
+        errorCode: ErrorCode.AI_1312,
+        details: { charged: false, featureQuota: { used: 0 } },
+      });
+      expect(await storedVoiceUsage()).toBe(0);
     });
 
     it("정리한 뒤 늦게 온 확정은 무시되고 같은 키 재시도는 한 번만 다시 차감한다", async () => {

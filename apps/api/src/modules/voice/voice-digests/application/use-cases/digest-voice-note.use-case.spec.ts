@@ -45,14 +45,12 @@ function setup(ledgerInput: Parameters<typeof createPlanFlowFixture>[0] = {}) {
   const notifier = new RecordingVoiceDigestNotifier();
   const useCase = new DigestVoiceNoteUseCase({
     runner: fixture.runner,
-    quota: fixture.quota,
     generator: fixture.generator,
     contextReader: new StubPlanningContextReader(),
     requestLocaleResolver: fixture.requestLocaleResolver,
     replay,
     notifier,
     clock: fixture.clock,
-    alert: fixture.alert,
     logger: fixture.logger,
   });
   const execute = (overrides: Partial<Omit<DigestVoiceNoteCommand, "userId">> = {}) =>

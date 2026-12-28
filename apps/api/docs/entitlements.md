@@ -17,6 +17,8 @@
 
 원장(`ReserveQuotaUseCase` 등, 공개 문은 `QuotaLedgerPort`)은 AI 호출 전에 사용자 행 잠금 UoW 안에서 최신 권한으로 집행 한도(`resolveQuotaLimit`)를 다시 읽고 카운터를 올린 뒤 `QuotaCharge`(RESERVED)를 남긴다. 결과를 주면 COMMITTED, 실패·빈 결과면 REFUNDED로 조건부 전이해 환불은 정확히 한 번이다. `Idempotency-Key`가 같으면 COMMITTED는 `isAlreadyCommitted`(차감 없음), 처리 중이면 AI_1314, 환불된 키는 같은 행에서 다시 차감한다. 기간은 KST 달력 월(`QuotaWindow`)이고, AI_PLAN은 출시 앱과 같은 `User.aiUsageCount`·`aiUsageResetAt`을 identity의 `UserAiUsageCounterPort`(조건부 갱신)로, 나머지 계량기는 `QuotaUsage`(조건부 upsert)를 센다. 한도 오류는 `details: { charged: false, featureQuota }`다. 소유 Context가 세는 한도(응원·콕 찌르기 일간, 친구·카테고리 개수)도 한도 오류에 같은 상세를 싣고, `featureQuota`는 `EntitlementReaderPort.getFeatureQuotaInTransaction`(센 사용량을 넘김)로 만든다. 소유 Context는 자기 작은 포트(`FriendLimitReaderPort`·`CheerLimitReaderPort`·`NudgeLimitReaderPort`·`TodoCategoryLimitReaderPort`)를 두고 모두 `readLimit`·`readLimitInTransaction`·`readFeatureQuotaInTransaction` 세 메서드로 access를 감싼다. 프로세스가 죽어 남은 RESERVED는 `quota-abandoned-refund.v1` 잡(10분 주기)이 이어받기 기준 시간이 지난 것만 돌려준다.
 
+녹음 길이와 횟수는 같은 사용자 잠금에서 읽은 등급을 따른다. 녹음 기능은 원문을 넘기지 않고 한 번의 사용량을 판단하는 순수 함수(`QuotaPerUsePolicy`)를 준다. 원장은 같은 사용자·계량기·키·작업·내용으로 이미 처리 중이거나 확정된 요청만 재판정을 생략한다. 환불한 요청과 내용이 달라진 요청에는 현재 한도를 적용한다. 길이 거절 시점에만 오류에 담을 사용량을 조회한다.
+
 `@RequireQuota(meter)`(`access-quota-charges.public`)는 남은 횟수가 0이면 AI를 부르기 전에 같은 코드·`{ charged: false, featureQuota }`로 막는 선검사다. 실제 차감은 여전히 UseCase 잠금 트랜잭션 안의 예약 한 번이고, 라우트의 모듈은 `AccessQuotaChargesModule`을 import한다.
 
 ## 유료 기능 추가

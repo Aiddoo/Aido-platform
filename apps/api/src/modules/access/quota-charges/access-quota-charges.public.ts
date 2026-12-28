@@ -1,6 +1,6 @@
 export { AccessQuotaChargesModule } from "./access-quota-charges.module.js";
 export {
-  type AcceptedChargeQuery,
+  type QuotaPerUsePolicy,
   QuotaLedgerPort,
   type QuotaReserveInput,
 } from "./application/ports/quota-ledger.port.js";

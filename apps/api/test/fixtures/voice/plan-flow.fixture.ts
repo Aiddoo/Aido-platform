@@ -6,7 +6,6 @@ import { QuotaChargedPlanRunnerAdapter } from "#api/modules/voice/plan-applicati
 import { FakeAiGenerator } from "#test/doubles/ai-assistance/fake-ai.generator";
 import { StubAiDataSharingConsentReader } from "#test/doubles/ai-assistance/stub-ai-data-sharing-consent.reader";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
-import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
 import { ACCESS_FIXTURE_NOW } from "#test/fixtures/access/access-user.fixture";
 import { createQuotaLedgerFixture } from "#test/fixtures/access/quota-ledger.fixture";
@@ -19,7 +18,6 @@ export function createPlanFlowFixture(
   const ledgerFixture = createQuotaLedgerFixture(ledgerInput, NO_FEATURE_GRANTS, { clock });
   const aiGenerator = new FakeAiGenerator();
   const logger = new SilentLogger();
-  const alert = new RecordingOperationalAlert();
   const consentReader = new StubAiDataSharingConsentReader();
   consentReader.decision = "AGREED";
   const quota = {
@@ -27,7 +25,6 @@ export function createPlanFlowFixture(
     commit: ledgerFixture.ledger.commit.bind(ledgerFixture.ledger),
     refund: ledgerFixture.ledger.refund.bind(ledgerFixture.ledger),
     reopen: ledgerFixture.ledger.reopen.bind(ledgerFixture.ledger),
-    hasAcceptedCharge: ledgerFixture.ledger.hasAcceptedCharge.bind(ledgerFixture.ledger),
     read: ledgerFixture.ledger.read.bind(ledgerFixture.ledger),
   };
   const generator = new AiActionPlanGeneratorAdapter({
@@ -48,7 +45,6 @@ export function createPlanFlowFixture(
     aiGenerator,
     logger,
     clock,
-    alert,
     quota,
     generator,
     runner,

@@ -1,12 +1,22 @@
 import type { MeteredFeatureKey } from "@aido/api/vocabulary";
 
+import type { ApplicationException } from "#api/shared/application/application.exception";
+import type { OperationalAlert } from "#api/shared/application/ports/operational-alert.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
+import type { PerUseLimit } from "../../../shared/domain/entitlement.domain-service.js";
 import type { QuotaRefundReason } from "../../domain/quota-charges.constants.js";
 import type { MeteredFeatureQuotaReadModel } from "../read-models/metered-feature-quota.read-model.js";
 import type { QuotaReservationReadModel } from "../read-models/quota-reservation.read-model.js";
 
+// 기능은 입력의 크기만 판단한다. 사용량 조회와 경보 전송은 원장이 맡는다.
+export type QuotaPerUsePolicy = (limit: PerUseLimit) => {
+  readonly alert?: OperationalAlert;
+  readonly reject?: (quota: MeteredFeatureQuotaReadModel) => ApplicationException;
+};
+
 export interface QuotaReserveInput {
+  readonly assessPerUse?: QuotaPerUsePolicy;
   readonly userId: UserId;
   readonly feature: MeteredFeatureKey;
   /** 사용자 행동 한 번을 가리키는 키(Idempotency-Key). 키가 없는 출시 앱 요청도 원장에 한 줄을 남긴다. */
@@ -14,15 +24,6 @@ export interface QuotaReserveInput {
   /** 같은 키가 같은 요청인지 가리는 요청 내용의 해시. 사용자 글자를 넘기지 않는다. */
   readonly requestHash?: string;
   /** 차감한 작업 id (예: parse-todo). 고객 문의 때 원장에서 읽는다. */
-  readonly reason: string;
-}
-
-/** 같은 요청인지 가리는 값. 예약할 때 남긴 키·해시·작업과 견준다. */
-export interface AcceptedChargeQuery {
-  readonly userId: UserId;
-  readonly feature: MeteredFeatureKey;
-  readonly idempotencyKey: string;
-  readonly requestHash: string;
   readonly reason: string;
 }
 
@@ -52,10 +53,5 @@ export abstract class QuotaLedgerPort {
     reservation: QuotaReservationReadModel,
     reason: QuotaRefundReason,
   ): Promise<boolean>;
-  /**
-   * 같은 키·내용·작업의 차감이 처리 중이거나 확정됐으면 true. 등급이 바뀌어도 앞서 받아 준 요청을 끝까지 답할 때
-   * 쓴다. 환불됐거나 보관 기간이 지나 해시를 지운 차감은 false다.
-   */
-  abstract hasAcceptedCharge(query: AcceptedChargeQuery): Promise<boolean>;
   abstract read(userId: UserId, feature: MeteredFeatureKey): Promise<MeteredFeatureQuotaReadModel>;
 }
