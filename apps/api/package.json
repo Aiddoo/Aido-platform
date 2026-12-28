@@ -78,6 +78,7 @@
     "nestjs-cls": "catalog:nest12",
     "nestjs-pino": "catalog:nest12",
     "ngeohash": "catalog:",
+    "p-memoize": "catalog:",
     "pg": "catalog:",
     "pg-boss": "catalog:",
     "pino": "catalog:",

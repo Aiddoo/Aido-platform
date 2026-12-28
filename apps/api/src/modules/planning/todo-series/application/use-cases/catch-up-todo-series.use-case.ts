@@ -1,3 +1,5 @@
+import pMemoize from "p-memoize";
+
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
@@ -37,23 +39,19 @@ interface TodoSeriesCatchUpDependencies {
  */
 export class CatchUpTodoSeriesUseCase {
   readonly #dependencies: TodoSeriesCatchUpDependencies;
-  /** 같은 순간의 요청을 하나로 묶는다. 이 프로세스 안에서만 뜻이 있어 캐시에 두지 않는다. */
-  readonly #inFlight = new Map<string, Promise<void>>();
+
+  // 실행 중인 복귀만 합친다. 다음 요청의 조회 여부는 날짜별 throttle이 결정한다.
+  readonly #runForOwner = pMemoize(this.#catchUpIfDue.bind(this), {
+    cache: false,
+    cacheKey: ([owner]) => owner.value,
+  });
 
   constructor(dependencies: TodoSeriesCatchUpDependencies) {
     this.#dependencies = dependencies;
   }
 
   execute(userId: string): Promise<void> {
-    const inFlight = this.#inFlight.get(userId);
-    if (inFlight != null) {
-      return inFlight;
-    }
-    const run = this.#catchUpIfDue(UserId.reconstitute(userId)).finally(() => {
-      this.#inFlight.delete(userId);
-    });
-    this.#inFlight.set(userId, run);
-    return run;
+    return this.#runForOwner(UserId.reconstitute(userId));
   }
 
   async #catchUpIfDue(userId: UserId): Promise<void> {
