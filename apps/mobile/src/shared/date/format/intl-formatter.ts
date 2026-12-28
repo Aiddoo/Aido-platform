@@ -1,5 +1,7 @@
 import { SERVICE_DEFAULT_TIMEZONE } from '@aido/api/vocabulary';
 import { HOURS_PER_DAY } from '@src/shared/constants/time-units';
+import { memoize } from 'es-toolkit';
+import { LRUCache } from 'lru-cache';
 
 import { isSupportedTimezone } from '../timezone';
 
@@ -18,9 +20,20 @@ const PARTS_OPTIONS = {
 } as const satisfies Intl.DateTimeFormatOptions;
 const PARTS_HOUR_CYCLE = { hourCycle: 'h23' } as const satisfies Intl.DateTimeFormatOptions;
 
-// 시간대 계산과 표시가 같은 포매터를 번갈아 쓴다. 넘치면 가장 오래 안 쓴 것 하나만 버린다(Map은 넣은 순서다)
-const formatterCache = new Map<string, Intl.DateTimeFormat>();
-const MAX_FORMATTERS = 32;
+type DateFormatterParameters = [
+  locale: string,
+  timezone: string,
+  options: Intl.DateTimeFormatOptions,
+];
+
+const dateFormatter = memoize(
+  ([locale, timezone, options]: DateFormatterParameters) =>
+    new Intl.DateTimeFormat(locale, { ...options, timeZone: timezone }),
+  {
+    cache: new LRUCache<string, Intl.DateTimeFormat>({ max: 32 }),
+    getCacheKey: JSON.stringify,
+  },
+);
 
 /**
  * 캐시한 포매터. 계산·표시가 쓰는 Intl.DateTimeFormat은 여기서만 만든다(이름 확인은 isSupportedTimezone).
@@ -34,21 +47,7 @@ export function getFormatter(
   const timezone = isSupportedTimezone(context.timezone)
     ? context.timezone
     : SERVICE_DEFAULT_TIMEZONE;
-  const key = JSON.stringify([context.locale, timezone, options]);
-  const cached = formatterCache.get(key);
-  if (cached != null) {
-    formatterCache.delete(key);
-    formatterCache.set(key, cached);
-    return cached;
-  }
-
-  const oldestKey = formatterCache.keys().next().value;
-  if (formatterCache.size >= MAX_FORMATTERS && oldestKey != null) {
-    formatterCache.delete(oldestKey);
-  }
-  const formatter = new Intl.DateTimeFormat(context.locale, { ...options, timeZone: timezone });
-  formatterCache.set(key, formatter);
-  return formatter;
+  return dateFormatter([context.locale, timezone, options]);
 }
 
 /** 날짜 key·벽시계·오프셋 계산처럼 글자가 아니라 숫자 파트를 읽는 포매터 */

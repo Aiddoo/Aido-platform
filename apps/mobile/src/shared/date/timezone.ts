@@ -1,5 +1,6 @@
 import { SERVICE_DEFAULT_TIMEZONE, UTC_EQUIVALENT_TIMEZONE_NAMES } from '@aido/api/vocabulary';
 import { memoize } from 'es-toolkit';
+import { LRUCache } from 'lru-cache';
 
 /** 런타임 Intl이 그 시간대 이름을 아는가. Hermes는 Node보다 아는 이름이 적다 */
 export type TimezoneSupport = (timezone: string) => boolean;
@@ -20,16 +21,19 @@ const CUSTOM_OFFSET_TIMEZONE_ID = /^(?:GMT|UTC)[+-]\d{1,2}(?::?\d{2})?$/i;
 
 /**
  * 포매터를 만들 수 있는 이름인가. Hermes가 모르는 이름이면 Intl.DateTimeFormat이 RangeError를 던진다. Intl에는 이름을
- * 확인하는 API가 없고(supportedValuesOf는 대표 이름만 준다) 런타임이 아는 이름은 바뀌지 않아 아는 이름·모르는 이름을 모두 기억한다
+ * 확인하는 API가 없고(supportedValuesOf는 대표 이름만 준다) 지원 여부는 최근에 확인한 이름만 기억한다
  */
-export const isSupportedTimezone: TimezoneSupport = memoize((timezone: string): boolean => {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: timezone }).resolvedOptions();
-    return true;
-  } catch {
-    return false;
-  }
-});
+export const isSupportedTimezone: TimezoneSupport = memoize(
+  (timezone: string): boolean => {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: timezone }).resolvedOptions();
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  { cache: new LRUCache<string, boolean>({ max: 32 }) },
+);
 
 function isUtcOffset(value: string): boolean {
   return value.startsWith('+') || value.startsWith('-') || CUSTOM_OFFSET_TIMEZONE_ID.test(value);
