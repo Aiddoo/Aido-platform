@@ -8,7 +8,8 @@ import { z } from 'zod';
 import enNativeLocale from './native-locales/en.json';
 import koNativeLocale from './native-locales/ko.json';
 import { version } from './package.json';
-// 설정 파일은 Node가 바로 읽어 확장자를 적어야 하고, 다른 파일을 import하지 않는 src 파일만 가져올 수 있다
+// Node가 앱 설정을 읽을 때는 확장자가 필요하고 Metro 경로 별칭을 해석하지 않는다.
+import { INTERNAL_TRAFFIC_EVENT_PARAMETERS } from './src/core/observability/telemetry-keys.ts';
 import { APP_ENVIRONMENTS, type AppEnvironment } from './src/shared/config/app-environment.ts';
 import splashYarn from './src/shared/constants/splash-yarn.json';
 
@@ -373,7 +374,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ],
       ['@react-native-firebase/analytics', { ios: { withoutAdIdSupport: true } }],
-      './plugins/withFirebaseInitialization',
+      [
+        './plugins/withFirebaseInitialization',
+        { defaultEventParameters: isProduction ? null : INTERNAL_TRAFFIC_EVENT_PARAMETERS },
+      ],
       '@react-native-community/datetimepicker',
       [
         '@sentry/react-native/expo',

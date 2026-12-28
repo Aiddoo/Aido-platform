@@ -13,7 +13,8 @@ export function createEnvironmentAnalytics(logger: AppLogger): Analytics {
   if (ENV.TELEMETRY.usesVendorAdapters) {
     return createFirebaseAnalytics(logger);
   }
-  // JS 이벤트는 콘솔로만 남기고, 네이티브 자동 수집 이벤트는 내부 트래픽으로 표시해 운영 지표에서 뺀다
-  markFirebaseTrafficAsInternal(logger);
+  if (process.env.EXPO_OS === 'android') {
+    markFirebaseTrafficAsInternal(logger);
+  }
   return createConsoleAnalytics();
 }
