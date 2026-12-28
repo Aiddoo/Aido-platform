@@ -38,10 +38,7 @@ import {
   CHEER_COUNT_CACHE_TTL_MS,
   CheerCountCacheKey,
 } from "#api/modules/social/cheers/infrastructure/cache/cheer-count-cache.keyspace";
-import {
-  FriendshipCacheKey,
-  FRIENDSHIP_CACHE_TTL_MS,
-} from "#api/modules/social/friendships/infrastructure/cache/friendship-cache.keyspace";
+import { FriendshipCacheKey } from "#api/modules/social/friendships/infrastructure/cache/friendship-cache.keyspace";
 import {
   NUDGE_COUNT_CACHE_TTL_MS,
   NudgeCountCacheKey,
@@ -123,7 +120,6 @@ describe("Bounded Context별 cache keyspace 계약", () => {
       USER_SETTINGS_CACHE_TTL_MS,
       TODO_CATEGORY_CACHE_TTL_MS,
       REMINDER_CACHE_TTL_MS,
-      FRIENDSHIP_CACHE_TTL_MS,
       NOTIFICATION_CACHE_TTL_MS,
       PUSH_TOKEN_CACHE_TTL_MS,
       WEATHER_CACHE_TTL_MS,
@@ -139,11 +135,6 @@ describe("Bounded Context별 cache keyspace 계약", () => {
     expect(values.USER_SETTINGS_CACHE_TTL_MS).toBe(600_000);
     expect(values.TODO_CATEGORY_CACHE_TTL_MS).toBe(300_000);
     expect(values.REMINDER_CACHE_TTL_MS).toBe(300_000);
-    expect(values.FRIENDSHIP_CACHE_TTL_MS).toEqual({
-      MUTUAL: 60_000,
-      IDS: 300_000,
-      COUNT: 300_000,
-    });
     expect(values.NOTIFICATION_CACHE_TTL_MS.UNREAD_COUNT).toBe(120_000);
     expect(values.WEATHER_CACHE_TTL_MS).toEqual({
       FORECAST: 10_800_000,

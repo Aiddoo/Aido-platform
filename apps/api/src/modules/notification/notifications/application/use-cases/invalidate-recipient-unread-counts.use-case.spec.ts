@@ -2,10 +2,11 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { PassThroughNotificationCache } from "#test/doubles/notification/pass-through-notification-cache";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
 
+import { NotificationLogEvent } from "../notifications.log-events.js";
 import { InvalidateRecipientUnreadCountsUseCase } from "./invalidate-recipient-unread-counts.use-case.js";
 
 describe("InvalidateRecipientUnreadCountsUseCase — 계정 삭제 커밋 뒤 받은 사람 캐시 정리", () => {
-  it("한 사람의 캐시 정리가 실패해도 나머지를 계속 정리하고 실패한 사람을 남긴다", async () => {
+  it("일괄 정리가 실패해도 계정 삭제는 유지하고 사용자 ID 대신 대상 수를 기록한다", async () => {
     // Given
     const cache = new PassThroughNotificationCache();
     cache.failUnreadCountInvalidationFor.add("recipient-1");
@@ -20,6 +21,12 @@ describe("InvalidateRecipientUnreadCountsUseCase — 계정 삭제 커밋 뒤 �
     // Then
     await expect(settled).resolves.toBeUndefined();
     expect(cache.invalidatedUnreadCountUserIds).toEqual(["recipient-1", "recipient-2"]);
-    expect(logger.messages).toEqual([expect.objectContaining({ userId: "recipient-1" })]);
+    expect(logger.messages).toEqual([
+      {
+        event: NotificationLogEvent.NOTIFICATION_ACCOUNT_CLEANUP_CACHE_SETTLE_FAILED,
+        count: 2,
+        errorType: "cache-invalidation",
+      },
+    ]);
   });
 });
