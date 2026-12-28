@@ -36,7 +36,7 @@
 - 야간 전 만료: 광고성(`ENGAGEMENT` 목적·광고성 종류)과, `nightPushEnabled=false`인 사람에게 가는 야간 예외 아닌 알림은 받는 사람 다음 21:00까지만 보관한다. 20:15 스트릭 위기는 3시간이 아니라 45분이다. 21:00까지 1분 미만이면 보관 시간이 0에 가까워 꺼진 기기에 닿지 못하므로 그날만 알림의 자정 규칙처럼 보내지 않고 야간과 같은 사유(`MARKETING_QUIET_HOURS`·`NIGHT_PUSH_DISABLED`)로 건너뛴다. 그 전에는 남은 시간만큼 보관해 보낸다.
 - 할 일 시작은 알림을 만들 때 처리기가 본 할 일 순간(`metadata.startsAt`)이다. 시간대를 옮긴 직후 할 일 재계산(`todo-timezone-rebase`) 전에도 실제 시작에서 끝난다. `startsAt`이 없는 행은 회차(`reminderOccurrenceKey`, 날짜 + 벽시계)와 받는 사람 시간대로 만든다. 회차가 없는 반복 멈춤 안내는 1시간이다.
 - 다시 알림(`metadata.stage = "snooze"`, `SNOOZED_TODO_REMINDER_STAGE`)은 할 일 시작 뒤에 울리는 것이 정상이고 회차 칸이 누른 알림 id라 회차로 읽지 않는다. 처리기가 보내 주는 늦음 한도와 같이 울릴 시각(`metadata.remindAt`) + 15분(`REMINDER_LATE_LIMIT_MINUTES`)까지, 최소 60초·최대 1시간 보관한다(`todoReminderPushEndsAt`).
-- 관리자 강제 발송은 수신 설정을 따르지 않아 야간 전 만료도 걸지 않는다.
+- 광고성이 아닌 관리자 강제 발송은 수신 설정을 따르지 않아 야간 전 만료도 걸지 않는다.
 
 `priority`는 모두 `high`다. `normal`은 Android Doze에서 몇 시간 늦어져 광고성 알림이 야간에 닿을 수 있다. Android 채널은 출시 앱이 만든 `default` 하나뿐이라 모든 알림을 `default`로 보낸다.
 
@@ -121,6 +121,10 @@ key builder는 slice마다 `*-job-keys.constants.ts`(`notification-job-keys`·`p
 DB 연결: 앱 풀(`DATABASE_POOL_MAX` 기본 10)과 pg-boss 풀(`max: 3`)은 따로다. 각 작업은 짧은 transaction(claim·finalize·outbox 쓰기) 동안만 연결을 잡고 Expo 호출과 commit 뒤 enqueue 중에는 잡지 않는다. fan-out 한 페이지는 알림·dispatch·outbox 500건씩을 한 transaction에 쓴다. worker 동시성을 늘릴 때는 풀 크기를 함께 본다.
 
 ## 관리자 브로드캐스트 캠페인
+
+v1 전체·지정 발송과 v2 캠페인은 `purpose`를 받는다. 생략한 요청과 목적이 없는 기존 캠페인은 `TRANSACTIONAL`이다. 광고성 공지는 `ENGAGEMENT`를 지정한다. `force`를 켜도 푸시 직전의 수신 동의와 야간·빈도 제한을 따른다. 알림함 저장과 기기 발송은 별개다. 캠페인 목적은 요청 ID 중복 판정에 포함한다.
+
+**배포 순서** — 기존 워커는 새 목적을 읽지 못한다. 모든 API·워커가 캠페인 목적을 읽는 버전으로 바뀐 뒤에만 관리 도구에서 새 목적을 사용한다. 이전 워커로 되돌릴 때는 먼저 광고성 접수를 중단하고 예약·분배 대기분까지 처리했는지 확인한다.
 
 `POST /v2/admin/notifications/broadcasts`는 캠페인을 만들고 첫 분배 작업을 같은 transaction에 등록한 뒤 202와 `campaignId`를 돌려준다. 요청 ID가 같은 재요청은 처음 캠페인을 돌려주고(내용이 다르면 409 `ADMIN_1405`), 대상이 없으면 404 `ADMIN_1402`다. 관리자마다 분당 5회까지다.
 

@@ -60,6 +60,7 @@ export const createBroadcastCampaignSchema = broadcastNotificationSchema
       requestId: "0f8b8a52-5b0e-4f39-9f8b-6f3b3c1f2a10",
       title: "새로운 기능이 출시되었습니다!",
       body: "지금 바로 확인해보세요.",
+      purpose: "ENGAGEMENT",
       targetFilter: "ALL",
     },
   });

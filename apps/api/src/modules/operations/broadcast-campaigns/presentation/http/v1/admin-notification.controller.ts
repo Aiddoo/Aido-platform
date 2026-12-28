@@ -72,7 +72,7 @@ v2와 같은 캠페인으로 접수하고 바로 응답합니다. 응답 수는 
       requestId: randomUUID(),
       title: dto.title,
       body: dto.body,
-      purpose: "TRANSACTIONAL",
+      purpose: dto.purpose,
       targetFilter: dto.targetFilter,
       ...(dto.action != null && { action: dto.action }),
       force: dto.force,
@@ -99,7 +99,7 @@ v2와 같은 캠페인으로 접수하고 바로 응답합니다. 응답 수는 
     const result = await this.#sendTargetedNotification.execute({
       title: dto.title,
       body: dto.body,
-      purpose: "TRANSACTIONAL",
+      purpose: dto.purpose,
       userIds: dto.userIds.map((userId) => UserId.reconstitute(userId)),
       ...(dto.action != null && { action: dto.action }),
       force: dto.force,

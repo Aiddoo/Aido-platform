@@ -75,7 +75,7 @@ export class BroadcastCampaignController {
       requestId: dto.requestId,
       title: dto.title,
       body: dto.body,
-      purpose: "TRANSACTIONAL",
+      purpose: dto.purpose,
       ...(dto.localizedContent != null && { localizedContent: dto.localizedContent }),
       targetFilter: dto.targetFilter,
       ...(dto.action != null && { action: dto.action }),
