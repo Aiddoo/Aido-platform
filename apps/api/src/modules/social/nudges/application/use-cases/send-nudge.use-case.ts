@@ -1,5 +1,8 @@
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
-import type { MutualFriendReaderPort } from "#api/modules/social/friendships/social-friendships.public";
+import {
+  FriendshipLockKeys,
+  type MutualFriendReaderPort,
+} from "#api/modules/social/friendships/social-friendships.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
@@ -62,7 +65,7 @@ interface NudgeSendRequest {
   readonly senderId: UserId;
   readonly receiverId: UserId;
   readonly todoId: TodoId;
-  readonly message: NudgeMessage | null;
+  readonly message: string | undefined;
   readonly requestedAt: Temporal.Instant;
   readonly window: DailySendWindow;
 }
@@ -75,7 +78,7 @@ export class SendNudgeUseCase {
   }
 
   async execute(command: SendNudgeCommand): Promise<Nudge> {
-    const { unitOfWork, mutualFriendReader, countCache, clock, logger } = this.#dependencies;
+    const { unitOfWork, countCache, clock, logger } = this.#dependencies;
     const senderId = UserId.reconstitute(command.senderId);
     const receiverId = UserId.reconstitute(command.receiverId);
 
@@ -83,17 +86,13 @@ export class SendNudgeUseCase {
     if (senderId.equals(receiverId)) {
       throw cannotNudgeSelf();
     }
-    if (!(await mutualFriendReader.isMutualFriend(senderId, receiverId))) {
-      throw nudgeTargetNotFriend(receiverId);
-    }
-    const message = command.message == null ? null : NudgeMessage.create(command.message);
     // 잠금을 기다리다 자정을 넘겨도 요청 시각의 하루와 생성 시각을 쓴다
     const requestedAt = clock.now();
     const request: NudgeSendRequest = {
       senderId,
       receiverId,
       todoId: TodoId.reconstitute(command.todoId),
-      message,
+      message: command.message,
       requestedAt,
       window: dailySendWindowAt({ now: requestedAt, timezone: command.timezone }),
     };
@@ -115,10 +114,15 @@ export class SendNudgeUseCase {
     const { mutationLock, nudgeRepository, mutualFriendReader, notifier } = this.#dependencies;
     const { senderId, receiverId, todoId } = request;
     await mutationLock.acquire([
+      FriendshipLockKeys.pair(senderId, receiverId),
       NudgeLockKeys.dailyQuota(senderId),
       NudgeLockKeys.cooldown(senderId, todoId),
     ]);
 
+    if (!(await mutualFriendReader.isMutualFriend(senderId, receiverId))) {
+      throw nudgeTargetNotFriend(receiverId);
+    }
+    const message = request.message == null ? null : NudgeMessage.create(request.message);
     const target = await nudgeRepository.findTargetTodo(todoId);
     if (target == null || !target.isOwnedBy(receiverId) || !target.isPublic()) {
       throw nudgeTodoNotFound(todoId);
@@ -135,7 +139,7 @@ export class SendNudgeUseCase {
       senderId,
       receiverId,
       todoId,
-      message: request.message,
+      message,
       now: request.requestedAt,
     });
     await nudgeRepository.save(created);
@@ -147,7 +151,7 @@ export class SendNudgeUseCase {
       senderName: await mutualFriendReader.getUserDisplayName(senderId),
       todoId,
       todoTitle: target.title,
-      message: request.message?.value,
+      message: message?.value,
     });
     return created;
   }
@@ -156,8 +160,11 @@ export class SendNudgeUseCase {
     const { nudgeRepository, limitReader } = this.#dependencies;
     const { senderId, window } = request;
     const dailyLimit = await limitReader.readLimitInTransaction(senderId);
+    if (dailyLimit == null) {
+      return;
+    }
     const used = await nudgeRepository.countSentBetween(senderId, window);
-    if (dailyLimit != null && used >= dailyLimit) {
+    if (used >= dailyLimit) {
       throw nudgeDailyLimitReached(
         await limitReader.readFeatureQuotaInTransaction(senderId, {
           used,

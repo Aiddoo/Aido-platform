@@ -7,6 +7,7 @@ import {
   nudgeInteractionResponseSchema,
   nudgeInteractionsResponseSchema,
   nudgeThanksPreviewResponseSchema,
+  receivedNudgesResponseSchema,
   sendNudgeThanksResponseSchema,
 } from "@aido/api/contracts/nudge/v1";
 import { createTodoResponseSchema } from "@aido/api/contracts/todo/v1";
@@ -107,6 +108,14 @@ describe("콕 답장·감사 E2E (실제 DB)", () => {
     return createNudgeResponseSchema.parse(response.body.data).nudge;
   }
 
+  async function unreadCount(receiver: VerifiedUser) {
+    const response = await request(testContext.app.getHttpServer())
+      .get("/v1/nudges/received")
+      .set("Authorization", `Bearer ${receiver.accessToken}`)
+      .expect(200);
+    return receivedNudgesResponseSchema.parse(response.body.data).unreadCount;
+  }
+
   function reply(receiver: VerifiedUser, nudgeId: number, replyKind: NudgeReplyKind) {
     return request(testContext.app.getHttpServer())
       .put(`/v1/nudges/${nudgeId}/reply`)
@@ -154,12 +163,14 @@ describe("콕 답장·감사 E2E (실제 DB)", () => {
         .where(eq(userTable.id, receiver.userId));
       const todo = await createTodo(receiver);
       const nudge = await sendNudge(sender, receiver, todo.id);
+      const beforeReply = await unreadCount(receiver);
 
       // When
       const response = await reply(receiver, nudge.id, "STARTING").expect(200);
       const interaction = nudgeInteractionResponseSchema.parse(response.body.data);
 
       // Then
+      expect([beforeReply, await unreadCount(receiver)]).toEqual([1, 0]);
       expect(interaction).toMatchObject({ replyKind: "STARTING", isAvailable: true });
       expect(interaction.readAt).not.toBeNull();
       expect(interaction.repliedAt).not.toBeNull();

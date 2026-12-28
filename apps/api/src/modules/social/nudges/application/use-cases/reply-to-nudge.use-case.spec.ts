@@ -9,8 +9,10 @@ import type { Nudge } from "#api/modules/social/nudges/domain/nudge.aggregate";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
+import { RecordingMutationLock } from "#test/doubles/platform/recording-mutation-lock";
 import { InMemoryNudgeReader } from "#test/doubles/social/in-memory-nudge.reader";
 import { InMemoryNudgeRepository } from "#test/doubles/social/in-memory-nudge.repository";
+import { PassThroughCountCache } from "#test/doubles/social/pass-through-count-cache";
 import { RecordingNudgeNotifier } from "#test/doubles/social/recording-nudge-notifier";
 import { StubMutualFriendReader } from "#test/doubles/social/stub-mutual-friend-reader";
 import {
@@ -99,6 +101,8 @@ function createReplyToNudgeUseCase(
 ) {
   return new ReplyToNudgeUseCase({
     unitOfWork: new ImmediateUnitOfWork(),
+    mutationLock: new RecordingMutationLock(),
+    countCache: new PassThroughCountCache(),
     nudgeRepository,
     nudgeReader: new CountingNudgeReader(nudgeRepository),
     interactionConfig: { isEnabled: true },
@@ -154,7 +158,8 @@ describe("ReplyToNudgeUseCase — 받은 콕에 답장", () => {
     const nudgeRepository = await seedReceivedNudge();
     const notifier = new RecordingNudgeNotifier();
     const clock = new FixedClock(NUDGE_FIXTURE_NOW);
-    const useCase = createReplyToNudgeUseCase(nudgeRepository, { notifier, clock });
+    const countCache = new PassThroughCountCache();
+    const useCase = createReplyToNudgeUseCase(nudgeRepository, { notifier, clock, countCache });
     await useCase.execute(COMMAND);
     clock.advanceBy({ seconds: 10 });
 
@@ -164,6 +169,7 @@ describe("ReplyToNudgeUseCase — 받은 콕에 답장", () => {
     // Then
     expect(interaction.replyUpdatedAt).toEqual(NUDGE_FIXTURE_NOW);
     expect(nudgeRepository.saveCount).toBe(2);
+    expect(countCache.invalidatedUserIds).toEqual([NUDGE_FIXTURE_RECEIVER_ID]);
     expect(notifier.interactions).toHaveLength(1);
   });
 

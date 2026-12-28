@@ -114,6 +114,8 @@ export const SOCIAL_NUDGES_PROVIDERS = [
   }),
   provideUseCase(ReplyToNudgeUseCase, {
     unitOfWork: UnitOfWorkPort,
+    mutationLock: MutationLockPort,
+    countCache: NudgeCountCachePort,
     nudgeRepository: NudgeRepositoryPort,
     nudgeReader: NudgeReaderPort,
     interactionConfig: NudgeInteractionConfigPort,
@@ -123,6 +125,7 @@ export const SOCIAL_NUDGES_PROVIDERS = [
   }),
   provideUseCase(SendNudgeThanksUseCase, {
     unitOfWork: UnitOfWorkPort,
+    mutationLock: MutationLockPort,
     nudgeRepository: NudgeRepositoryPort,
     nudgeReader: NudgeReaderPort,
     interactionConfig: NudgeInteractionConfigPort,

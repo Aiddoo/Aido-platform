@@ -16,7 +16,7 @@ export interface GetNudgeInteractionQuery {
 export interface GetNudgeInteractionDependencies {
   readonly nudgeReader: Pick<NudgeReaderPort, "findInteraction">;
   readonly interactionConfig: NudgeInteractionConfigPort;
-  readonly mutualFriendReader: Pick<MutualFriendReaderPort, "getMutualFriendIds">;
+  readonly mutualFriendReader: Pick<MutualFriendReaderPort, "isMutualFriend">;
 }
 
 export class GetNudgeInteractionUseCase {
@@ -33,10 +33,7 @@ export class GetNudgeInteractionUseCase {
     }
 
     const viewerId = UserId.reconstitute(query.userId);
-    const [nudge, friendIds] = await Promise.all([
-      nudgeReader.findInteraction(NudgeId.reconstitute(query.nudgeId), viewerId),
-      mutualFriendReader.getMutualFriendIds(viewerId),
-    ]);
+    const nudge = await nudgeReader.findInteraction(NudgeId.reconstitute(query.nudgeId), viewerId);
     if (nudge == null) {
       throw nudgeInteractionNotFound();
     }
@@ -45,7 +42,10 @@ export class GetNudgeInteractionUseCase {
       ...nudge,
       isAvailable: isNudgeInteractionAvailable({
         receiverId: nudge.receiverId,
-        isMutualFriend: friendIds.some((friendId) => friendId.value === counterpartId),
+        isMutualFriend: await mutualFriendReader.isMutualFriend(
+          viewerId,
+          UserId.reconstitute(counterpartId),
+        ),
         todoOwnerId: nudge.todo.ownerId,
         todoVisibility: nudge.todo.visibility,
       }),

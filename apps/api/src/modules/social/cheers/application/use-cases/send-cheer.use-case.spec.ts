@@ -1,6 +1,7 @@
 import { ErrorCode } from "@aido/api/errors";
 import { CHEER_LIMITS } from "@aido/api/vocabulary";
 
+import { FriendshipLockKeys } from "#api/modules/social/friendships/social-friendships.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
@@ -100,7 +101,11 @@ describe("SendCheerUseCase — 친구에게 응원 보내기", () => {
       createdAt: CHEER_FIXTURE_NOW,
     });
     expect(mutationLock.acquiredKeys).toEqual([
-      [CheerLockKeys.dailyQuota(SENDER_ID), CheerLockKeys.cooldown(SENDER_ID, RECEIVER_ID)],
+      [
+        FriendshipLockKeys.pair(SENDER_ID, RECEIVER_ID),
+        CheerLockKeys.dailyQuota(SENDER_ID),
+        CheerLockKeys.cooldown(SENDER_ID, RECEIVER_ID),
+      ],
     ]);
     expect(notifier.sent).toEqual([
       {

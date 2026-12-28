@@ -82,7 +82,7 @@
 | 용어        | 코드                                                            | 뜻                                                                                                     |
 | ----------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | 응원        | `Cheer`(Aggregate), `CheerId`, `CheerMessage`(VO)               | 친구에게 보내는 짧은 메시지. 메시지는 선택이고 200자 이하(넘으면 `SYS_0002`)                           |
-| 응원 보내기 | `SendCheerUseCase`, `CheerLockKeys.dailyQuota`·`cooldown`       | 하루 한도·같은 친구 쿨다운 잠금 아래에서 저장하고 같은 트랜잭션에 알림 작업을 넣는다                   |
+| 응원 보내기 | `SendCheerUseCase`, `CheerLockKeys.dailyQuota`·`cooldown`       | 친구 관계·하루 한도·쿨다운을 잠그고 현재 친구인지 확인한 뒤 응원과 알림 작업을 함께 저장한다           |
 | 응원 한도   | `CheerLimitReaderPort`, `GetCheerLimitUseCase`                  | 요금제 하루 응원 수(null은 무제한). 하루 구간은 요청 시간대 오늘이다                                   |
 | 응원 쿨다운 | `evaluateCheerCooldown`, `GetCheerCooldownUseCase`              | 같은 친구에게 마지막 응원부터 24시간                                                                   |
 | 읽음        | `markRead`, `MarkCheerReadUseCase`, `MarkManyCheersReadUseCase` | 받은 사람만 읽음으로 바꾼다. 여러 개는 안 읽은 것만 한 문장으로 바꾸고 바꾼 수를 준다                  |
