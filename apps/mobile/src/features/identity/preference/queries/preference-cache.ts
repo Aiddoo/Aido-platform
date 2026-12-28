@@ -1,3 +1,5 @@
+import { patchQueryData } from '@src/shared/query/patch-queries-data';
+import { invalidateAfterMutations } from '@src/shared/query/refetch-after-mutations';
 import {
   beginOverlappingWrite,
   settleOverlappingWrite,
@@ -52,11 +54,14 @@ export function setPreferenceInCache(
   queryClient: QueryClient,
   update: (preference: Preference) => Preference,
 ) {
-  queryClient.setQueryData(PREFERENCE_QUERY_KEYS.current(), (preference) =>
+  patchQueryData<Preference>(queryClient, PREFERENCE_QUERY_KEYS.current(), (preference) =>
     preference == null ? preference : update(preference),
   );
 }
 
 export function invalidatePreference(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({ queryKey: PREFERENCE_QUERY_KEYS.current() });
+  return invalidateAfterMutations(queryClient, {
+    mutationKeys: [PREFERENCE_MUTATION_KEYS.writes()],
+    queryKey: PREFERENCE_QUERY_KEYS.current(),
+  });
 }

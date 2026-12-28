@@ -12,6 +12,7 @@ import {
   findCachedTodo,
   getCachedTodoDateSpan,
   beginCompletionWrite,
+  confirmCompletionWrite,
   rollbackCompletionWrite,
   hasNewerCompletionWrite,
   getTodoOverviewFilters,
@@ -46,11 +47,16 @@ export function useToggleSubTodoMutationOptions() {
     },
     onMutate: ({ todoId, subTodoId, isCompleted, date }) =>
       beginCompletionWrite(queryClient, { todoId, subTodoId, completed: isCompleted, date }),
-    onSuccess: (_data, { todoId, subTodoId, isCompleted }) => {
+    onSuccess: async (saved, { todoId, subTodoId, date }, write) => {
+      await confirmCompletionWrite(queryClient, { todoId, subTodoId, date }, { write, saved });
+      const item = TodoPolicy.findSubTodo(saved, subTodoId);
+      if (item == null) {
+        return;
+      }
       trackEvent('todo_item_completed', {
         todo_id: todoId,
         item_id: subTodoId,
-        is_completed: isCompleted,
+        is_completed: item.completed,
       });
     },
     onError: (_error, { todoId, subTodoId, isCompleted, date }, context) => {
@@ -60,13 +66,14 @@ export function useToggleSubTodoMutationOptions() {
         context,
       );
     },
-    onSettled: (_data, error, { todoId, date }, context) => {
+    onSettled: (saved, error, { todoId, subTodoId, date }, context) => {
       settleTodoWrite(queryClient, {
         date,
         todoId,
         span: context?.span ?? { startDate: date, endDate: date },
         isCompletionAffected: false,
-        hasFailed: error != null,
+        hasFailed:
+          error != null || saved == null || TodoPolicy.findSubTodo(saved, subTodoId) == null,
         ticket: context?.ticket,
       });
     },

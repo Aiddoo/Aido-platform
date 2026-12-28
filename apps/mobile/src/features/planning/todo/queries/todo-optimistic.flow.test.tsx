@@ -27,8 +27,10 @@ import {
 } from '../__tests__/sub-todo.fixtures';
 import {
   createTodoApiError,
+  createTodoDetails,
   createTodoDto,
   createTodoFormValues,
+  createTodoItemResponseDto,
   createTodoListResponseDto,
   PLAIN_TODO_CREATION,
 } from '../__tests__/todo.fixtures';
@@ -46,6 +48,7 @@ import {
   useToggleSubTodoMutationOptions,
   useUpdateSubTodoMutationOptions,
 } from './sub-todo.mutations';
+import { getOptimisticListDate } from './todo-cache';
 import { TODO_QUERY_KEYS } from './todo-query-keys';
 import {
   useCreateTodoMutationOptions,
@@ -204,13 +207,132 @@ const progress = (todo: Todo | undefined) => todo && SubTodoPolicy.getSubTodoSta
 
 describe('useTodoMutations', () => {
   describe('하위 할 일 낙관적 갱신', () => {
-    it('완료한 하위 항목을 다시 체크해 실패해도 완료 수가 줄지 않는다', async () => {
+    it('기간 밖에서 시작일 목록이 이미 풀렸어도 상세와 검색에서 즉시 풀린다', async () => {
+      // Given
+      const { httpClient, queryClient, mutations, isInvalidated } = await renderMutations();
+      const item = createSubTodo({ id: 5, completed: true });
+      const todo = createParentTodo({ startDate: DAY_1, endDate: DAY_2, subTodos: [item] });
+      const date = getOptimisticListDate(todo, DAY_3);
+      const detailKey = TODO_QUERY_KEYS.detail({ todoId: todo.id });
+      const searchKey = TODO_QUERY_KEYS.search({ term: '테스트', sort: 'LATEST' });
+      const unchecked = { ...item, completed: false };
+      queryClient.setQueryData(
+        LIST_DAY_1,
+        createTodoListResult({ todos: [{ ...todo, subTodos: [unchecked] }] }),
+      );
+      await queryClient.invalidateQueries({ queryKey: LIST_DAY_1 });
+      queryClient.setQueryData(detailKey, createTodoDetails({ todo }));
+      queryClient.setQueryData(searchKey, {
+        pages: [{ items: [todo], nextCursor: null }],
+        pageParams: [undefined],
+      });
+      const saved = respondWith({ id: todo.id, items: [createTodoItemResponseDto(unchecked)] });
+      httpClient.patch.mockReturnValue(saved.response);
+
+      // When
+      await act(async () => {
+        mutations().toggleSubTodo.mutate({
+          todoId: todo.id,
+          subTodoId: item.id,
+          isCompleted: false,
+          date,
+        });
+      });
+
+      const pendingDetail = queryClient.getQueryData(detailKey)?.todo.subTodos;
+      const pendingSearch = queryClient.getQueryData(searchKey)?.pages[0]?.items[0]?.subTodos;
+      const renamed = { ...todo, title: '새 제목' };
+      queryClient.setQueryData(detailKey, createTodoDetails({ todo: renamed }));
+      saved.settle();
+      await flush();
+
+      // Then
+      expect(pendingDetail).toEqual([unchecked]);
+      expect(pendingSearch).toEqual([unchecked]);
+      expect(queryClient.getQueryData(detailKey)?.todo).toEqual({
+        ...renamed,
+        subTodos: [unchecked],
+      });
+      expect(isInvalidated(LIST_DAY_1)).toBe(true);
+      expect(isInvalidated(detailKey)).toBe(false);
+      expect(isInvalidated(searchKey)).toBe(false);
+      expect(httpClient.get).not.toHaveBeenCalled();
+    });
+
+    it('서버가 요청과 다르게 확정하면 해당 하위 항목의 완료만 응답과 맞춘다', async () => {
+      // Given
+      const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
+      const item = createSubTodo({ id: 5, title: '현재 제목', completed: true });
+      const todo = createParentTodo({ startDate: DAY_1, subTodos: [item] });
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [todo] }));
+      const saved = respondWith({
+        items: [createTodoItemResponseDto(), createTodoItemResponseDto({ id: 5, completed: true })],
+      });
+      httpClient.patch.mockReturnValue(saved.response);
+
+      // When
+      await act(async () => {
+        mutations().toggleSubTodo.mutate({
+          todoId: todo.id,
+          subTodoId: item.id,
+          isCompleted: false,
+          date: DAY_1,
+        });
+      });
+      const pendingItems = cachedTodo(LIST_DAY_1)?.subTodos;
+      saved.settle();
+      await flush();
+
+      // Then
+      expect(pendingItems).toEqual([{ ...item, completed: false }]);
+      expect(cachedTodo(LIST_DAY_1)).toEqual(todo);
+    });
+
+    it.each([
+      { result: '성공', firstFailed: false, secondChecked: false },
+      { result: '실패', firstFailed: true, secondChecked: true },
+    ])('앞선 $result 응답이 뒤의 체크를 덮지 않는다', async (scenario) => {
+      // Given
+      const { firstFailed, secondChecked } = scenario;
+      const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
+      const item = createSubTodo({ id: 5 });
+      const todo = createParentTodo({ startDate: DAY_1, subTodos: [item] });
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [todo] }));
+      const first = firstFailed
+        ? createPendingResponse(fail(createTodoApiError()))
+        : respondWith({ items: [createTodoItemResponseDto({ ...item, completed: true })] });
+      const saved = { ...item, completed: secondChecked };
+      const second = respondWith({ items: [createTodoItemResponseDto(saved)] });
+      httpClient.patch.mockReturnValueOnce(first.response).mockReturnValueOnce(second.response);
+      const target = { todoId: todo.id, subTodoId: item.id, date: DAY_1 };
+      await act(async () => {
+        mutations().toggleSubTodo.mutate({ ...target, isCompleted: true });
+      });
+      await act(async () => {
+        mutations().toggleSubTodo.mutate({ ...target, isCompleted: secondChecked });
+      });
+
+      // When
+      second.settle();
+      await flush();
+      first.settle();
+      await flush();
+
+      // Then
+      expect(cachedTodo(LIST_DAY_1)?.subTodos).toEqual([saved]);
+    });
+
+    it('실패하면 완료였던 목록은 유지하고 미완료였던 상세만 되돌린다', async () => {
       // Given
       const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
       const subTodo = createSubTodo({ id: 5, completed: true });
       const todo = createParentTodo({ startDate: DAY_1, subTodos: [subTodo] });
+      const detailKey = TODO_QUERY_KEYS.detail({ todoId: todo.id });
+      const detail = { ...todo, subTodos: [{ ...subTodo, completed: false }] };
       queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [todo] }));
-      httpClient.patch.mockResolvedValue(fail(createTodoApiError()));
+      queryClient.setQueryData(detailKey, createTodoDetails({ todo: detail }));
+      const failed = createPendingResponse(fail(createTodoApiError()));
+      httpClient.patch.mockReturnValue(failed.response);
 
       // When
       await act(async () => {
@@ -221,10 +343,14 @@ describe('useTodoMutations', () => {
           date: DAY_1,
         });
       });
+      const whileSaving = queryClient.getQueryData(detailKey)?.todo;
+      failed.settle();
       await flush();
 
       // Then
+      expect(whileSaving).toEqual(todo);
       expect(progress(cachedTodo(LIST_DAY_1))).toEqual({ total: 1, completed: 1 });
+      expect(queryClient.getQueryData(detailKey)?.todo).toEqual(detail);
     });
 
     it('여러 날 할 일은 시작일이 아니라 보고 있는 날짜 목록에 첫 항목이 바로 들어간다', async () => {
@@ -836,6 +962,50 @@ describe('useTodoMutations', () => {
   });
 
   describe('할 일 낙관적 갱신', () => {
+    it('목록이 이미 응답과 같아도 상세와 검색에는 서버가 확정한 완료만 반영한다', async () => {
+      // Given
+      const { httpClient, queryClient, mutations, isInvalidated } = await renderMutations();
+      const todo = createParentTodo({ startDate: DAY_1, title: '아침 운동', completed: true });
+      const detailKey = TODO_QUERY_KEYS.detail({ todoId: todo.id });
+      const searchKey = TODO_QUERY_KEYS.search({ term: '운동', sort: 'LATEST' });
+      const unchecked = { ...todo, completed: false };
+      const overviewKey = TODO_QUERY_KEYS.overview();
+      queryClient.setQueryData(overviewKey, {
+        hasTodo: true,
+        hasCompletedTodo: false,
+        hasActiveRepeat: false,
+      });
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [unchecked] }));
+      queryClient.setQueryData(detailKey, createTodoDetails({ todo }));
+      queryClient.setQueryData(searchKey, {
+        pages: [{ items: [todo], nextCursor: null }],
+        pageParams: [undefined],
+      });
+      const saved = respondWith({ id: todo.id, completed: true });
+      httpClient.patch.mockReturnValue(saved.response);
+
+      // When
+      await act(async () => {
+        mutations().toggleTodo.mutate({ todoId: todo.id, body: { completed: false }, date: DAY_1 });
+      });
+
+      const pendingDetail = queryClient.getQueryData(detailKey)?.todo;
+      const pendingSearch = queryClient.getQueryData(searchKey)?.pages[0]?.items;
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [todo] }));
+      saved.settle();
+      await flush();
+
+      // Then
+      expect(pendingDetail).toEqual(unchecked);
+      expect(pendingSearch).toEqual([unchecked]);
+      expect(queryClient.getQueryData(detailKey)?.todo).toEqual(todo);
+      expect(queryClient.getQueryData(searchKey)?.pages[0]?.items).toEqual([todo]);
+      expect(queryClient.getQueryData(overviewKey)?.hasCompletedTodo).toBe(true);
+      expect(isInvalidated(overviewKey)).toBe(false);
+      expect(isInvalidated(searchKey)).toBe(false);
+      expect(isInvalidated(LIST_DAY_1)).toBe(false);
+    });
+
     it.each([true, false])(
       '이미 완료 여부가 %s인 할 일에 같은 요청이 실패해도 반대로 바뀌지 않는다',
       async (completed) => {
@@ -855,6 +1025,112 @@ describe('useTodoMutations', () => {
         expect(cachedTodo(LIST_DAY_1)?.completed).toBe(completed);
       },
     );
+
+    it.each([
+      { secondValue: true, firstFailsLast: false },
+      { secondValue: false, firstFailsLast: false },
+      { secondValue: false, firstFailsLast: true },
+    ])(
+      '연달아 체크한 요청이 모두 실패하면 화면마다 원래 값으로 돌아온다 (두 번째 $secondValue, 첫 실패가 나중 $firstFailsLast)',
+      async ({ secondValue, firstFailsLast }) => {
+        // Given
+        const { httpClient, queryClient, mutations, cachedTodo } = await renderMutations();
+        const todo = createParentTodo({ startDate: DAY_1, completed: false });
+        const detailKey = TODO_QUERY_KEYS.detail({ todoId: todo.id });
+        queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [todo] }));
+        queryClient.setQueryData(
+          detailKey,
+          createTodoDetails({ todo: { ...todo, completed: true } }),
+        );
+        queryClient.setQueryData(MONTH_COMPLETIONS, createCompletions(1, 0));
+        const first = createPendingResponse(fail(createTodoApiError()));
+        const second = createPendingResponse(fail(createTodoApiError()));
+        httpClient.patch.mockReturnValueOnce(first.response).mockReturnValueOnce(second.response);
+        const check = (completed: boolean) =>
+          mutations().toggleTodo.mutate({ todoId: todo.id, body: { completed }, date: DAY_1 });
+        await act(async () => {
+          check(true);
+        });
+        await act(async () => {
+          check(secondValue);
+        });
+
+        // When
+        (firstFailsLast ? second : first).settle();
+        await flush();
+        const pending = cachedTodo(LIST_DAY_1)?.completed;
+        (firstFailsLast ? first : second).settle();
+        await flush();
+
+        // Then
+        expect(pending).toBe(firstFailsLast || secondValue);
+        expect(cachedTodo(LIST_DAY_1)?.completed).toBe(false);
+        expect(queryClient.getQueryData(detailKey)?.todo.completed).toBe(true);
+        expect(queryClient.getQueryData(MONTH_COMPLETIONS)?.completions[0]?.completedTodos).toBe(0);
+      },
+    );
+
+    it('완료가 확정돼도 다른 변경이 예약한 반복 유무 재조회를 지우지 않는다', async () => {
+      // Given
+      const { httpClient, queryClient, mutations, isInvalidated } = await renderMutations();
+      const todo = createParentTodo({ startDate: DAY_1 });
+      const overview = TODO_QUERY_KEYS.overview();
+      queryClient.setQueryData(overview, {
+        hasTodo: true,
+        hasCompletedTodo: false,
+        hasActiveRepeat: true,
+      });
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [todo] }));
+      const saved = respondWith({ id: todo.id, completed: true });
+      httpClient.patch.mockReturnValue(saved.response);
+      await act(async () => {
+        mutations().toggleTodo.mutate({ todoId: todo.id, body: { completed: true }, date: DAY_1 });
+      });
+
+      // When
+      await queryClient.invalidateQueries({ queryKey: overview, refetchType: 'none' });
+      saved.settle();
+      await flush();
+
+      // Then
+      expect(queryClient.getQueryData(overview)?.hasCompletedTodo).toBe(true);
+      expect(isInvalidated(overview)).toBe(true);
+    });
+
+    it('처음 체크만 저장되고 다음 체크가 실패하면 완료 유무를 다시 읽는다', async () => {
+      // Given
+      const { httpClient, queryClient, mutations, cachedTodo, isInvalidated } =
+        await renderMutations();
+      const todo = createParentTodo({ startDate: DAY_1, completed: false });
+      const overviewKey = TODO_QUERY_KEYS.overview();
+      queryClient.setQueryData(overviewKey, {
+        hasTodo: true,
+        hasCompletedTodo: false,
+        hasActiveRepeat: false,
+      });
+      queryClient.setQueryData(LIST_DAY_1, createTodoListResult({ todos: [todo] }));
+      const first = respondWith({ id: todo.id, completed: true });
+      const second = createPendingResponse(fail(createTodoApiError()));
+      httpClient.patch.mockReturnValueOnce(first.response).mockReturnValueOnce(second.response);
+      const check = () =>
+        mutations().toggleTodo.mutate({ todoId: todo.id, body: { completed: true }, date: DAY_1 });
+      await act(async () => {
+        check();
+      });
+      await act(async () => {
+        check();
+      });
+
+      // When
+      first.settle();
+      await flush();
+      second.settle();
+      await flush();
+
+      // Then
+      expect(cachedTodo(LIST_DAY_1)?.completed).toBe(true);
+      expect(isInvalidated(overviewKey)).toBe(true);
+    });
 
     it('두 화면이 함께 체크하고 뒤의 체크가 먼저 성공하면 앞선 실패로 취소하지 않는다', async () => {
       // Given

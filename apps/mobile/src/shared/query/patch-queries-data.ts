@@ -1,20 +1,43 @@
-import type { QueryClient, QueryFilters, QueryKey, Updater } from '@tanstack/react-query';
+import {
+  notifyManager,
+  type QueryClient,
+  type QueryFilters,
+  type QueryKey,
+  type Updater,
+} from '@tanstack/react-query';
 
-/**
- * 받아 둔 목록을 고친다. `setQueriesData`는 방금 받은 것처럼 낡음 표시를 지워, 먼저 끝난 변경이 남긴 "다시 받아야 함"이
- * 사라진다. 고치기 전에 낡았던 목록은 다시 표시한다
- */
+type CachePatch<TData> = Updater<TData | undefined, TData | undefined>;
+
+// setQueryData는 낡음 표시를 지운다. 이전 변경이 예약한 재조회와 캐시의 원래 수명을 유지한다.
+export function patchQueryData<TData>(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  updater: CachePatch<TData>,
+): void {
+  const { queryHash } = queryClient.defaultQueryOptions({ queryKey });
+  const query = queryClient.getQueryCache().get(queryHash);
+  if (query == null) {
+    return;
+  }
+  const { isInvalidated, dataUpdatedAt } = query.state;
+  notifyManager.batch(() => {
+    queryClient.setQueryData<TData>(queryKey, updater, { updatedAt: dataUpdatedAt });
+    if (isInvalidated) {
+      query.invalidate();
+    }
+  });
+}
+
 export function patchQueriesData<TData>(
   queryClient: QueryClient,
   filters: QueryFilters & { queryKey: QueryKey },
-  updater: Updater<TData | undefined, TData | undefined>,
-) {
-  const staleQueries = queryClient
-    .getQueryCache()
-    .findAll(filters)
-    .filter(({ state }) => state.isInvalidated);
-  queryClient.setQueriesData<TData>(filters, updater);
-  for (const { queryKey } of staleQueries) {
-    queryClient.invalidateQueries({ queryKey, exact: true, refetchType: 'none' });
-  }
+  updater: CachePatch<TData>,
+): QueryKey[] {
+  const matches = queryClient.getQueryCache().findAll(filters);
+  notifyManager.batch(() => {
+    for (const { queryKey } of matches) {
+      patchQueryData<TData>(queryClient, queryKey, updater);
+    }
+  });
+  return matches.map(({ queryKey }) => queryKey);
 }

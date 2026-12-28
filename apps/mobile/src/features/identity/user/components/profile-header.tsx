@@ -26,15 +26,13 @@ type ProfileHeaderProps = Omit<ComponentProps<typeof VStack>, 'children'>;
 export function ProfileHeader(props: ProfileHeaderProps) {
   const { t } = useTranslation('user');
   const { data: user } = useSuspenseQuery({ ...useGetMeQueryOptions(), select: selectUserProfile });
+  const name = user.name ?? t('profile.defaultName');
 
   return (
     <VStack align="center" gap={8} {...props}>
-      <UserMascot
-        alt={t('profile.avatarAlt', { name: user.name })}
-        profileImage={user.profileImage}
-      />
+      <UserMascot alt={t('profile.avatarAlt', { name })} profileImage={user.profileImage} />
       <VStack align="center">
-        <H4 align="center">{user.name}</H4>
+        <H4 align="center">{name}</H4>
         <CopyTagButton userTag={user.userTag} />
       </VStack>
     </VStack>

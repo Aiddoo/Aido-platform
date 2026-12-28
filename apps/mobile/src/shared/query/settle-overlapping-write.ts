@@ -2,6 +2,7 @@ import type { MutationKey, QueryClient, QueryKey } from '@tanstack/react-query';
 
 import { interruptQueries } from './interrupt-queries';
 import { isLastMutation } from './is-last-mutation';
+import { invalidateAfterMutations } from './refetch-after-mutations';
 
 interface OverlappingWriteTarget {
   /** 같은 캐시를 쓰는 변경 묶음 */
@@ -33,11 +34,16 @@ export function settleOverlappingWrite(
   queryClient: QueryClient,
   { mutationKey, queryKey, needsRefetch, writeResponse }: SettleOverlappingWriteOptions,
 ): Promise<void> {
-  if (!isLastMutation(queryClient, mutationKey)) {
-    return queryClient.invalidateQueries({ queryKey, exact: true, refetchType: 'none' });
-  }
-  if (needsRefetch || queryClient.getQueryState(queryKey)?.isInvalidated === true) {
-    return queryClient.invalidateQueries({ queryKey, exact: true });
+  if (
+    !isLastMutation(queryClient, mutationKey) ||
+    needsRefetch ||
+    queryClient.getQueryState(queryKey)?.isInvalidated === true
+  ) {
+    return invalidateAfterMutations(queryClient, {
+      mutationKeys: [mutationKey],
+      queryKey,
+      exact: true,
+    });
   }
   writeResponse();
   return Promise.resolve();
