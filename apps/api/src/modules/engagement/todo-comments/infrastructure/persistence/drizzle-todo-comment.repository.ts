@@ -1,6 +1,7 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 import {
@@ -19,6 +20,8 @@ import type { TodoComment } from "../../domain/todo-comment.aggregate.js";
 import { toTodoComment, toTodoCommentRow } from "./todo-comment-row.mapper.js";
 
 const CLIENT_REQUEST_UNIQUE_CONSTRAINT = "TodoComment_authorId_clientRequestId_key";
+
+const excluded = alias(todoCommentTable, "excluded");
 
 @Injectable()
 export class DrizzleTodoCommentRepository implements TodoCommentRepositoryPort {
@@ -73,12 +76,12 @@ export class DrizzleTodoCommentRepository implements TodoCommentRepositoryPort {
         .onConflictDoUpdate({
           target: todoCommentTable.id,
           set: {
-            content: sql`excluded."content"`,
-            likeCount: sql`excluded."likeCount"`,
-            replyCount: sql`excluded."replyCount"`,
-            deletedAt: sql`excluded."deletedAt"`,
-            editedAt: sql`excluded."editedAt"`,
-            updatedAt: sql`excluded."updatedAt"`,
+            content: excluded.content,
+            likeCount: excluded.likeCount,
+            replyCount: excluded.replyCount,
+            deletedAt: excluded.deletedAt,
+            editedAt: excluded.editedAt,
+            updatedAt: excluded.updatedAt,
           },
         });
     } catch (error) {

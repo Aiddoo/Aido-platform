@@ -1,6 +1,7 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Inject, Injectable } from "@nestjs/common";
 import { eq, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { Database } from "#api/platform/database/database.client";
 import { scheduledSweepCursor } from "#api/platform/database/schema/index";
@@ -10,6 +11,8 @@ interface CursorTransactionSource {
   // oxlint-disable-next-line aido/no-abbreviation -- @nestjs-cls/transactional TransactionHost.tx 속성 이름을 따른다
   readonly tx: Database;
 }
+
+const excluded = alias(scheduledSweepCursor, "excluded");
 
 @Injectable()
 export class DrizzleSweepCursorAdapter extends SweepCursorPort {
@@ -35,7 +38,7 @@ export class DrizzleSweepCursorAdapter extends SweepCursorPort {
       .onConflictDoUpdate({
         target: scheduledSweepCursor.key,
         set: {
-          lastCompletedAt: sql`GREATEST(${scheduledSweepCursor.lastCompletedAt}, excluded."lastCompletedAt")`,
+          lastCompletedAt: sql`GREATEST(${scheduledSweepCursor.lastCompletedAt}, ${excluded.lastCompletedAt})`,
         },
       });
   }

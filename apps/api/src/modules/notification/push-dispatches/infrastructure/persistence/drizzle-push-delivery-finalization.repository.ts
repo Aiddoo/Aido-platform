@@ -1,6 +1,7 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { uniq } from "es-toolkit";
 import { z } from "zod";
 
@@ -36,9 +37,7 @@ const publicationSchema = z.object({ dispatchId: z.number(), publishAttempt: z.n
 const publicationRowsSchema = z.array(publicationSchema);
 const resultRowsSchema = z.array(publicationSchema.extend({ incomplete: z.boolean() }));
 
-function excluded(column: { readonly name: string }) {
-  return sql`excluded.${sql.identifier(column.name)}`;
-}
+const excluded = alias(pushDeliveryAttempt, "excluded");
 
 @Injectable()
 export class DrizzlePushDeliveryFinalizationRepository implements PushDeliveryFinalizationRepositoryPort {
@@ -200,12 +199,12 @@ export class DrizzlePushDeliveryFinalizationRepository implements PushDeliveryFi
           target: [pushDeliveryAttempt.dispatchId, pushDeliveryAttempt.pushTokenId],
           setWhere: eq(pushDeliveryAttempt.status, "PENDING"),
           set: {
-            status: excluded(pushDeliveryAttempt.status),
-            providerTicketId: excluded(pushDeliveryAttempt.providerTicketId),
-            failureKind: excluded(pushDeliveryAttempt.failureKind),
-            tokenFingerprint: excluded(pushDeliveryAttempt.tokenFingerprint),
-            errorCode: excluded(pushDeliveryAttempt.errorCode),
-            errorMessage: excluded(pushDeliveryAttempt.errorMessage),
+            status: excluded.status,
+            providerTicketId: excluded.providerTicketId,
+            failureKind: excluded.failureKind,
+            tokenFingerprint: excluded.tokenFingerprint,
+            errorCode: excluded.errorCode,
+            errorMessage: excluded.errorMessage,
             receiptCheckedAt: null,
             updatedAt: attempt.now,
           },

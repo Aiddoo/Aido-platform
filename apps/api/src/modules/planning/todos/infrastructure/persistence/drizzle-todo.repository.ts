@@ -14,8 +14,8 @@ import {
   ne,
   notInArray,
   sql,
-  type AnyColumn,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { groupBy, sumBy } from "es-toolkit";
 
 import { requireRecord } from "#api/platform/database/database-error.util";
@@ -58,9 +58,7 @@ const todoAggregateWith = {
   },
 } as const;
 
-function excluded(column: AnyColumn) {
-  return sql`excluded.${sql.identifier(column.name)}`;
-}
+const excluded = alias(todoItem, "excluded");
 
 @Injectable()
 export class DrizzleTodoRepository implements TodoRepositoryPort {
@@ -384,10 +382,10 @@ export class DrizzleTodoRepository implements TodoRepositoryPort {
       .onConflictDoUpdate({
         target: todoItem.id,
         set: {
-          title: excluded(todoItem.title),
-          completed: excluded(todoItem.completed),
-          sortOrder: excluded(todoItem.sortOrder),
-          updatedAt: excluded(todoItem.updatedAt),
+          title: excluded.title,
+          completed: excluded.completed,
+          sortOrder: excluded.sortOrder,
+          updatedAt: excluded.updatedAt,
         },
       });
   }

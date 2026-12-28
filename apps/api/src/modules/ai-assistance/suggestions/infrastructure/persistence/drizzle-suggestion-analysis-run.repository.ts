@@ -1,6 +1,7 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { inArray, sql } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { suggestionAnalysisRun } from "#api/platform/database/schema/ai-assistance.schema";
@@ -12,6 +13,8 @@ import {
   toSuggestionAnalysisRun,
   toSuggestionAnalysisRunRow,
 } from "./suggestion-analysis-run-row.mapper.js";
+
+const excluded = alias(suggestionAnalysisRun, "excluded");
 
 @Injectable()
 export class DrizzleSuggestionAnalysisRunRepository extends SuggestionAnalysisRunRepositoryPort {
@@ -63,15 +66,15 @@ export class DrizzleSuggestionAnalysisRunRepository extends SuggestionAnalysisRu
       .onConflictDoUpdate({
         target: suggestionAnalysisRun.userId,
         set: {
-          status: sql`excluded."status"`,
-          localDate: sql`excluded."localDate"`,
-          trigger: sql`excluded."trigger"`,
-          outcome: sql`excluded."outcome"`,
-          recentTodoCount: sql`excluded."recentTodoCount"`,
-          createdSuggestionCount: sql`excluded."createdSuggestionCount"`,
-          queuedAt: sql`excluded."queuedAt"`,
-          startedAt: sql`excluded."startedAt"`,
-          finishedAt: sql`excluded."finishedAt"`,
+          status: excluded.status,
+          localDate: excluded.localDate,
+          trigger: excluded.trigger,
+          outcome: excluded.outcome,
+          recentTodoCount: excluded.recentTodoCount,
+          createdSuggestionCount: excluded.createdSuggestionCount,
+          queuedAt: excluded.queuedAt,
+          startedAt: excluded.startedAt,
+          finishedAt: excluded.finishedAt,
         },
       });
   }

@@ -1,6 +1,7 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { weeklyAchievement as weeklyAchievementTable } from "#api/platform/database/schema/insights.schema";
@@ -22,6 +23,8 @@ const ROW_COLUMNS = {
   completedTodos: true,
   achievedAt: true,
 } as const;
+
+const excluded = alias(weeklyAchievementTable, "excluded");
 
 @Injectable()
 export class DrizzleWeeklyAchievementRepository implements WeeklyAchievementRepositoryPort {
@@ -106,9 +109,9 @@ export class DrizzleWeeklyAchievementRepository implements WeeklyAchievementRepo
           weeklyAchievementTable.week,
         ],
         set: {
-          totalTodos: sql`excluded."totalTodos"`,
-          completedTodos: sql`excluded."completedTodos"`,
-          achievedAt: sql`excluded."achievedAt"`,
+          totalTodos: excluded.totalTodos,
+          completedTodos: excluded.completedTodos,
+          achievedAt: excluded.achievedAt,
         },
       });
   }
