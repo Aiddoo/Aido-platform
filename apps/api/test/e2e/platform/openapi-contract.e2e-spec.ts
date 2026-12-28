@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 
 import { ErrorCode, Errors } from "@aido/api/errors";
-import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import { mapValues, pickBy } from "es-toolkit";
+import type { OpenAPIObject } from "@nestjs/swagger";
+import { createConfig, lintFromString } from "@redocly/openapi-core";
+import { isEqual, mapValues, pickBy } from "es-toolkit";
 import { z } from "zod";
 
-import { convertStandardSchema } from "#api/platform/http/swagger/standard-schema.converter";
+import { createApiDocuments } from "#api/api-docs";
+import { describeOpenApiNames } from "#test/contracts/platform/openapi-names.contract";
 import { RELEASED_V1_OPENAPI_CONTRACT } from "#test/e2e/fixtures/released-v1-openapi-contract";
 import { RELEASED_V1_8_2_OPENAPI_CONTRACT } from "#test/e2e/fixtures/released-v1.8.2-openapi-contract";
 import { RELEASED_V1_19_0_OPENAPI_CONTRACT } from "#test/e2e/fixtures/released-v1.19.0-openapi-contract";
@@ -14,6 +16,7 @@ import {
   destroyE2eApp,
   type E2eTestContext,
 } from "#test/e2e/helpers/e2e-app-factory";
+import { listApiOperations } from "#test/setup/list-api-operations";
 
 const RELEASED_OPENAPI_CONTRACTS = [
   RELEASED_V1_OPENAPI_CONTRACT,
@@ -30,7 +33,54 @@ const DOCUMENTATION_ONLY_FIELDS = new Set([
   "title",
 ]);
 
-function stableContract(value: unknown, parentKey?: string): unknown {
+// 출시 지문에는 JSON Schema 표기가 섞여 있어 같은 제약만 비교 직전에 당시 표기로 돌린다.
+function releasedSchemaNotation(
+  schema: Record<string, unknown>,
+  key?: string,
+): Record<string, unknown> {
+  if (key === "schema" && isEqual(schema, { anyOf: [{ type: "boolean" }, { type: "string" }] })) {
+    return { type: ["boolean", "string"] };
+  }
+  for (const choice of ["oneOf", "anyOf"] as const) {
+    const variants = schema[choice];
+    if (
+      Array.isArray(variants) &&
+      isEqual(variants.at(-1), { type: "string", nullable: true, enum: [null] })
+    ) {
+      const rest = variants.slice(0, -1);
+      if (choice === "anyOf" && rest.length === 1 && rest[0]?.allOf) {
+        const { anyOf: _alternatives, ...attributes } = schema;
+        return { ...attributes, ...rest[0], nullable: true };
+      }
+      return { ...schema, [choice]: rest, nullable: true };
+    }
+  }
+  if (schema.nullable !== true) {
+    return schema;
+  }
+  if (typeof schema.minimum === "number" && schema.exclusiveMinimum === true) {
+    const { minimum, ...rest } = schema;
+    return { ...rest, exclusiveMinimum: minimum };
+  }
+  if (
+    key === "metadata" &&
+    isEqual(schema, { type: "object", nullable: true, additionalProperties: {} })
+  ) {
+    return { ...schema, propertyNames: { type: "string" } };
+  }
+  // 친구·카테고리 한도의 maxCount는 Nest class DTO라 출시 때부터 nullable 표기였다.
+  const { type } = schema;
+  if (
+    key !== "maxCount" &&
+    (type === "string" || type === "number") &&
+    isEqual(schema, { type, nullable: true })
+  ) {
+    return { type: [type, "null"] };
+  }
+  return schema;
+}
+
+function stableContract(value: unknown, key?: string, parentKey?: string): unknown {
   if (Array.isArray(value)) {
     return value.map((item) => stableContract(item));
   }
@@ -38,13 +88,17 @@ function stableContract(value: unknown, parentKey?: string): unknown {
     return value;
   }
 
-  const children = new Map<string, unknown>(Object.entries(value));
-  const isJsonSchemaPropertiesMap = parentKey === "properties";
+  const fields: Record<string, unknown> = Object.fromEntries(
+    Object.entries(value).filter(
+      ([name]) => key === "properties" || !DOCUMENTATION_ONLY_FIELDS.has(name),
+    ),
+  );
+  const children =
+    parentKey === "properties" || key === "schema" ? releasedSchemaNotation(fields, key) : fields;
   return Object.fromEntries(
-    [...children.keys()]
-      .filter((key) => isJsonSchemaPropertiesMap || !DOCUMENTATION_ONLY_FIELDS.has(key))
+    Object.keys(children)
       .sort()
-      .map((key) => [key, stableContract(children.get(key), key)]),
+      .map((name) => [name, stableContract(children[name], name, key)]),
   );
 }
 
@@ -97,8 +151,11 @@ const errorResponseCodeSchema = z.object({
 
 /** 응답에 선언된 오류 코드 목록. 단일 코드 응답은 example 하나, 여러 코드 응답은 enum 전체다. */
 function declaredErrorCodes(response: unknown): string[] {
-  const { schema } = errorResponseCodeSchema.parse(response).content["application/json"];
-  const code = schema.properties.error.properties.code;
+  const parsed = errorResponseCodeSchema.safeParse(response);
+  if (!parsed.success) {
+    return [];
+  }
+  const code = parsed.data.content["application/json"].schema.properties.error.properties.code;
   return code.enum ?? [code.example];
 }
 
@@ -113,17 +170,61 @@ function selectReleasedContract(
 
 describe("OpenAPI 계약 (e2e)", () => {
   let testContext: E2eTestContext;
+  let documents: ReturnType<typeof createApiDocuments>;
+  let document: Pick<OpenAPIObject, "paths" | "components">;
+  let operations: ReturnType<typeof listApiOperations>;
 
   beforeAll(async () => {
     testContext = await createE2eApp();
+    documents = createApiDocuments(testContext.app);
+    // 출시 계약은 앱과 관리자 경로가 한 문서에 있던 때의 형태로 비교한다.
+    document = {
+      paths: { ...documents.app.paths, ...documents.admin.paths },
+      components: {
+        schemas: { ...documents.app.components?.schemas, ...documents.admin.components?.schemas },
+      },
+    };
+    operations = listApiOperations(document.paths);
   }, 60_000);
 
   afterAll(async () => {
     await destroyE2eApp(testContext);
   });
 
-  beforeEach(async () => {
-    await testContext.reset();
+  describeOpenApiNames(() => document);
+
+  it("관리자 경로와 모델은 앱 문서에 나타나지 않는다", () => {
+    // When
+    const appPaths = Object.keys(documents.app.paths);
+    const adminPaths = Object.keys(documents.admin.paths);
+
+    // Then
+    expect(appPaths.some((path) => path.includes("/admin/"))).toBe(false);
+    expect(adminPaths).toContain("/v1/admin/notifications/targeted");
+    expect(adminPaths.every((path) => path.includes("/admin/"))).toBe(true);
+    expect(documents.app.components?.schemas).not.toHaveProperty("TargetedNotificationDto");
+    expect(documents.admin.components?.schemas).toHaveProperty("TargetedNotificationDto");
+  });
+
+  it.each(["app", "admin"] as const)("%s 명세는 OpenAPI 3.0 구조와 참조를 지킨다", async (name) => {
+    // Given
+    // 출시한 updateTodoCategory 두 경로는 이름 계약에서 따로 고정한다.
+    const config = await createConfig({
+      extends: ["spec"],
+      rules: { "operation-operationId-unique": "off" },
+    });
+
+    // When
+    const problems = await lintFromString({ config, source: JSON.stringify(documents[name]) });
+
+    // Then
+    expect(
+      problems.map(({ ruleId, message, location }) => ({
+        ruleId,
+        message,
+        path: location[0]?.pointer,
+      })),
+    ).toEqual([]);
   });
 
   it("JSON Schema의 title·description 사용자 필드 변경을 fingerprint에 반영한다", () => {
@@ -155,29 +256,32 @@ describe("OpenAPI 계약 (e2e)", () => {
     expect(breakingFingerprint).not.toBe(releasedFingerprint);
   });
 
-  it("OpenAPI 문서가 스냅샷과 일치한다 (클라이언트 계약 무변경)", () => {
+  it("출시 지문은 같은 수치 경계의 표기만 허용하고 경계값과 포함 여부를 구분한다", () => {
     // Given
-    // main.ts와 동일한 기본 문서 설정 (paths/schemas는 컨트롤러에서 파생)
-    const config = new DocumentBuilder().setTitle("Aido API").setVersion("1.0.0").build();
+    const released = { type: "integer", nullable: true, exclusiveMinimum: 0 };
+    const current = { type: "integer", nullable: true, minimum: 0, exclusiveMinimum: true };
+    const fingerprint = (limit: unknown) => contractFingerprint({ properties: { limit } });
 
     // When
-    const document = SwaggerModule.createDocument(testContext.app, config, {
-      standardSchemaConverter: convertStandardSchema,
-    });
+    const releasedFingerprint = fingerprint(released);
+
+    // Then
+    expect(fingerprint(current)).toBe(releasedFingerprint);
+    expect(fingerprint({ ...current, minimum: 1 })).not.toBe(releasedFingerprint);
+    expect(fingerprint({ ...current, exclusiveMinimum: false })).not.toBe(releasedFingerprint);
+  });
+
+  it("OpenAPI 문서가 스냅샷과 일치한다 (클라이언트 계약 무변경)", () => {
+    // When
+    const { paths, components } = document;
 
     // Then
     // 의도한 계약 변경일 때만 `pnpm --filter @aido/server test:contract --update`로 갱신하고 diff를 계약 변경으로 리뷰한다
-    expect(document.paths).toMatchSnapshot("openapi-paths");
-    expect(document.components).toMatchSnapshot("openapi-components");
+    expect(paths).toMatchSnapshot("openapi-paths");
+    expect(components).toMatchSnapshot("openapi-components");
   });
 
   it("친구 초대 API는 operationId·인증·오류 상태를 문서에 선언한다", () => {
-    // Given
-    const config = new DocumentBuilder().setTitle("Aido API").setVersion("1.0.0").build();
-    const document = SwaggerModule.createDocument(testContext.app, config, {
-      standardSchemaConverter: convertStandardSchema,
-    });
-
     // When
     const operations = {
       availability: document.paths["/v1/invites/availability"]?.get,
@@ -213,10 +317,6 @@ describe("OpenAPI 계약 (e2e)", () => {
 
   it("같은 상태 코드로 나가는 오류 코드를 모두 문서에 선언한다", () => {
     // Given
-    const config = new DocumentBuilder().setTitle("Aido API").setVersion("1.0.0").build();
-    const document = SwaggerModule.createDocument(testContext.app, config, {
-      standardSchemaConverter: convertStandardSchema,
-    });
     const redeemResponses = document.paths["/v1/invites/{code}/redeem"]?.post?.responses ?? {};
     const parseTodoResponses = document.paths["/v1/ai/parse-todo"]?.post?.responses ?? {};
     const parseMemoResponses = document.paths["/v1/ai/parse-memo"]?.post?.responses ?? {};
@@ -266,43 +366,20 @@ describe("OpenAPI 계약 (e2e)", () => {
   });
 
   it("요청 path·query·body를 검증하는 모든 엔드포인트는 400에 검증 실패 SYS_0002를 선언한다", () => {
-    // Given
-    const config = new DocumentBuilder().setTitle("Aido API").setVersion("1.0.0").build();
-    const document = SwaggerModule.createDocument(testContext.app, config, {
-      standardSchemaConverter: convertStandardSchema,
-    });
-    const operationSchema = z.object({
-      parameters: z.array(z.object({ in: z.string() })).optional(),
-      requestBody: z.unknown().optional(),
-      responses: z.record(z.string(), z.unknown()),
-    });
-
     // When
-    const missing = Object.entries(document.paths).flatMap(([route, pathItem]) =>
-      Object.entries(pathItem).flatMap(([method, operation]) => {
-        const parsed = operationSchema.safeParse(operation);
-        if (!parsed.success) {
-          return [];
-        }
-        const { parameters = [], requestBody, responses } = parsed.data;
-        const hasInput =
-          requestBody != null ||
-          parameters.some((parameter) => parameter.in === "path" || parameter.in === "query");
-        const operationName = `${method.toUpperCase()} ${route}`;
-        if (!hasInput) {
-          return [];
-        }
-        const badRequest = errorResponseCodeSchema.safeParse(responses["400"]);
-        const codes = badRequest.success
-          ? (badRequest.data.content["application/json"].schema.properties.error.properties.code
-              .enum ?? [
-              badRequest.data.content["application/json"].schema.properties.error.properties.code
-                .example,
-            ])
-          : [];
-        return codes.includes(ErrorCode.SYS_0002) ? [] : [operationName];
-      }),
-    );
+    const missing = operations.flatMap(({ route, operation }) => {
+      const hasInput =
+        operation.requestBody != null ||
+        operation.parameters?.some(
+          (parameter) => "in" in parameter && (parameter.in === "path" || parameter.in === "query"),
+        );
+      if (!hasInput) {
+        return [];
+      }
+      return declaredErrorCodes(operation.responses["400"]).includes(ErrorCode.SYS_0002)
+        ? []
+        : [route];
+    });
 
     // Then
     expect(missing).toEqual([]);
@@ -310,10 +387,6 @@ describe("OpenAPI 계약 (e2e)", () => {
 
   it("오류 코드를 실제로 나가는 HTTP 상태에만 선언한다", () => {
     // Given
-    const config = new DocumentBuilder().setTitle("Aido API").setVersion("1.0.0").build();
-    const document = SwaggerModule.createDocument(testContext.app, config, {
-      standardSchemaConverter: convertStandardSchema,
-    });
     const httpStatusByCode = new Map<string, number>(
       Object.entries(Errors).map(([code, error]) => [code, error.httpStatus]),
     );
@@ -322,24 +395,13 @@ describe("OpenAPI 계약 (e2e)", () => {
       status === "429" && code === ErrorCode.SYS_0001;
 
     // When
-    const mismatches = Object.entries(document.paths).flatMap(([route, pathItem]) =>
-      Object.entries(pathItem).flatMap(([method, operation]) =>
-        Object.entries(
-          z.object({ responses: z.record(z.string(), z.unknown()) }).safeParse(operation).data
-            ?.responses ?? {},
-        ).flatMap(([status, response]) =>
-          errorResponseCodeSchema.safeParse(response).success
-            ? declaredErrorCodes(response)
-                .filter(
-                  (code) =>
-                    httpStatusByCode.get(code) !== Number(status) && !isThrottled(status, code),
-                )
-                .map(
-                  (code) =>
-                    `${method.toUpperCase()} ${route} ${code}: ${status} → ${httpStatusByCode.get(code)}`,
-                )
-            : [],
-        ),
+    const mismatches = operations.flatMap(({ route, operation }) =>
+      Object.entries(operation.responses).flatMap(([status, response]) =>
+        declaredErrorCodes(response)
+          .filter(
+            (code) => httpStatusByCode.get(code) !== Number(status) && !isThrottled(status, code),
+          )
+          .map((code) => `${route} ${code}: ${status} → ${httpStatusByCode.get(code)}`),
       ),
     );
 
@@ -348,22 +410,11 @@ describe("OpenAPI 계약 (e2e)", () => {
   });
 
   it("오류 응답 schema는 content 안에만 둔다 (공통 응답이 선언한 응답을 덮지 않는다)", () => {
-    // Given
-    const config = new DocumentBuilder().setTitle("Aido API").setVersion("1.0.0").build();
-    const document = SwaggerModule.createDocument(testContext.app, config, {
-      standardSchemaConverter: convertStandardSchema,
-    });
-
     // When
-    const strayResponses = Object.entries(document.paths).flatMap(([route, pathItem]) =>
-      Object.entries(pathItem).flatMap(([method, operation]) =>
-        Object.entries(
-          z.object({ responses: z.record(z.string(), z.unknown()) }).safeParse(operation).data
-            ?.responses ?? {},
-        )
-          .filter(([, response]) => z.object({ schema: z.unknown() }).safeParse(response).success)
-          .map(([status]) => `${method.toUpperCase()} ${route} ${status}`),
-      ),
+    const strayResponses = operations.flatMap(({ route, operation }) =>
+      Object.entries(operation.responses)
+        .filter(([, response]) => response != null && "schema" in response)
+        .map(([status]) => `${route} ${status}`),
     );
 
     // Then
@@ -375,10 +426,6 @@ describe("OpenAPI 계약 (e2e)", () => {
     (releasedContract) => {
       // Given
       // 운영과 같은 /v1 prefix가 적용된 현재 OpenAPI 계약
-      const config = new DocumentBuilder().setTitle("Aido API").setVersion("1.0.0").build();
-      const document = SwaggerModule.createDocument(testContext.app, config, {
-        standardSchemaConverter: convertStandardSchema,
-      });
       const currentSchemas: Record<string, unknown> = document.components?.schemas ?? {};
       const currentPaths = Object.fromEntries(
         Object.entries(document.paths).map(([route, contract]) => [
@@ -418,19 +465,10 @@ describe("OpenAPI 계약 (e2e)", () => {
 
   it("스토어 배포된 1.19.0 클라이언트의 계약을 schema와 operation마다 보존한다", () => {
     // Given
-    const config = new DocumentBuilder().setTitle("Aido API").setVersion("1.0.0").build();
-    const document = SwaggerModule.createDocument(testContext.app, config, {
-      standardSchemaConverter: convertStandardSchema,
-    });
     const { schemaFingerprints, operationFingerprints } = RELEASED_V1_19_0_OPENAPI_CONTRACT;
     const currentSchemas: Record<string, unknown> = document.components?.schemas ?? {};
-    const currentOperations: Record<string, unknown> = Object.fromEntries(
-      Object.entries(document.paths).flatMap(([route, pathItem]) =>
-        Object.entries(pathItem).map(([method, operation]) => [
-          `${method.toUpperCase()} ${route}`,
-          operation,
-        ]),
-      ),
+    const currentOperations = Object.fromEntries(
+      operations.map(({ route, operation }) => [route, operation]),
     );
 
     // When

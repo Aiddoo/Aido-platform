@@ -1,5 +1,5 @@
 import { ErrorCode } from "@aido/api/errors";
-import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from "@nestjs/swagger";
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import request from "supertest";
 
 import { convertStandardSchema } from "#api/platform/http/swagger/standard-schema.converter";
@@ -8,8 +8,7 @@ import {
   destroyE2eApp,
   type E2eTestContext,
 } from "#test/e2e/helpers/e2e-app-factory";
-
-const METHODS = ["get", "post", "put", "patch", "delete"] as const;
+import { listApiOperations } from "#test/setup/list-api-operations";
 
 // 로그인 없이 열 주소를 더할 때만 이 목록을 고친다. 문서의 자물쇠 표시와 다를 수 있어 실제 응답으로 비교한다
 const PUBLIC_ROUTES = [
@@ -40,16 +39,6 @@ const PUBLIC_ROUTES = [
   "post /v1/notifications/push-devices/unregister",
 ];
 
-function listRoutes(paths: OpenAPIObject["paths"]) {
-  return Object.entries(paths).flatMap(([path, item]) =>
-    METHODS.filter((method) => item[method] != null).map((method) => ({
-      route: `${method} ${path}`,
-      method,
-      url: path.replace(/\{[^}]+\}/g, "1"),
-    })),
-  );
-}
-
 describe("모든 주소의 로그인 확인 (e2e)", () => {
   let testContext: E2eTestContext;
 
@@ -69,10 +58,11 @@ describe("모든 주소의 로그인 확인 (e2e)", () => {
     const openRoutes: string[] = [];
 
     // When
-    for (const { route, method, url } of listRoutes(document.paths)) {
+    for (const { path, method } of listApiOperations(document.paths)) {
+      const url = path.replace(/\{[^}]+\}/g, "1");
       const response = await request(testContext.app.getHttpServer())[method](url);
       if (response.status !== 401 || response.body.error?.code !== ErrorCode.AUTH_0101) {
-        openRoutes.push(route);
+        openRoutes.push(`${method} ${path}`);
       }
     }
 
