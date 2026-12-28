@@ -41,7 +41,9 @@ import {
   appendTodoToList,
   beginTodoWrite,
   findCachedTodo,
-  getCachedTodoDateSpan,
+  beginCompletionWrite,
+  rollbackCompletionWrite,
+  hasNewerCompletionWrite,
   getCachedTodoListByDate,
   getTodoOverviewFilters,
   getTodoDetailsFilter,
@@ -81,25 +83,14 @@ export function useToggleTodoMutationOptions() {
       const result = await todoApi.toggleTodoComplete(todoId, body);
       return unwrap(result);
     },
-    onMutate: async ({ todoId, body, date }) => {
-      const ticket = await beginTodoWrite(queryClient, {
-        date,
-        todoId,
-        isCompletionAffected: true,
-      });
-      const span = getCachedTodoDateSpan(queryClient, { date, todoId });
-      updateCachedTodo(queryClient, { date, todoId }, (todo) =>
-        TodoPolicy.withCompleted(todo, body.completed),
-      );
-      syncDailyCompletionWithList(queryClient, { date });
-
-      return { ticket, span };
-    },
-    onSuccess: (saved, variables) => {
+    onMutate: ({ todoId, body, date }) =>
+      beginCompletionWrite(queryClient, { todoId, completed: body.completed, date }),
+    onSuccess: (saved, variables, { ticket }) => {
       const target = { date: variables.date, todoId: variables.todoId };
       // 앞 체크의 응답은 뒤 체크를 덮지 않게 마지막만, 값이 같으면 쓰지 않는다(쓰면 제목 저장이 남긴 낡음 표시가 지워진다)
       if (
         isLastMutation(queryClient, TODO_MUTATION_KEYS.listWrites()) &&
+        !hasNewerCompletionWrite(queryClient, { todoId: variables.todoId, ticket }) &&
         findCachedTodo(queryClient, target)?.completed !== saved.completed
       ) {
         updateCachedTodo(queryClient, target, (todo) =>
@@ -119,12 +110,8 @@ export function useToggleTodoMutationOptions() {
         TodoOverviewPolicy.withTodoCompleted(overview),
       );
     },
-    onError: (_error, { todoId, body, date }) => {
-      // 완료 여부만 되돌려 같은 할 일의 서브투두 변경은 지키게 한다
-      updateCachedTodo(queryClient, { date, todoId }, (todo) =>
-        TodoPolicy.withCompleted(todo, !body.completed),
-      );
-      syncDailyCompletionWithList(queryClient, { date });
+    onError: (_error, { todoId, body, date }, context) => {
+      rollbackCompletionWrite(queryClient, { todoId, completed: body.completed, date }, context);
     },
     onSettled: (_data, error, { todoId, body, date }, context) => {
       invalidateTodoDependentQueries(queryClient);

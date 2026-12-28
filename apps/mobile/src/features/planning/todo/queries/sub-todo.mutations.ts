@@ -11,6 +11,9 @@ import {
   beginTodoWrite,
   findCachedTodo,
   getCachedTodoDateSpan,
+  beginCompletionWrite,
+  rollbackCompletionWrite,
+  hasNewerCompletionWrite,
   getTodoOverviewFilters,
   settleTodoWrite,
   syncDailyCompletionWithList,
@@ -34,26 +37,15 @@ export function useToggleSubTodoMutationOptions() {
   return mutationOptions({
     // 응답까지 이 체크박스가 꺼진다. 오프라인에 멈춰 두면 연결될 때까지 꺼진 채 남으니 바로 실패해 되돌리고 알린다
     networkMode: 'always',
-    mutationKey: TODO_MUTATION_KEYS.listWrites(),
+    mutationKey: TODO_MUTATION_KEYS.subTodoCompletionWrites(),
     mutationFn: async ({ todoId, subTodoId, isCompleted }: ToggleSubTodoVariables) => {
       const result = await subTodoApi.updateSubTodo(todoId, subTodoId, {
         completed: isCompleted,
       });
       return unwrap(result);
     },
-    onMutate: async ({ todoId, subTodoId, isCompleted, date }) => {
-      const ticket = await beginTodoWrite(queryClient, {
-        date,
-        todoId,
-        isCompletionAffected: false,
-      });
-      const span = getCachedTodoDateSpan(queryClient, { date, todoId });
-      updateCachedTodo(queryClient, { date, todoId }, (todo) =>
-        TodoPolicy.withSubTodoCompleted(todo, subTodoId, isCompleted),
-      );
-
-      return { ticket, span };
-    },
+    onMutate: ({ todoId, subTodoId, isCompleted, date }) =>
+      beginCompletionWrite(queryClient, { todoId, subTodoId, completed: isCompleted, date }),
     onSuccess: (_data, { todoId, subTodoId, isCompleted }) => {
       trackEvent('todo_item_completed', {
         todo_id: todoId,
@@ -61,9 +53,11 @@ export function useToggleSubTodoMutationOptions() {
         is_completed: isCompleted,
       });
     },
-    onError: (_error, { todoId, subTodoId, isCompleted, date }) => {
-      updateCachedTodo(queryClient, { date, todoId }, (todo) =>
-        TodoPolicy.withSubTodoCompleted(todo, subTodoId, !isCompleted),
+    onError: (_error, { todoId, subTodoId, isCompleted, date }, context) => {
+      rollbackCompletionWrite(
+        queryClient,
+        { todoId, subTodoId, completed: isCompleted, date },
+        context,
       );
     },
     onSettled: (_data, error, { todoId, date }, context) => {
@@ -197,7 +191,9 @@ export function useAddSubTodoMutationOptions() {
       }
       // 함께 진행 중인 쓰기가 있으면 그 쓰기가 남긴 완료 값을 지킨다. 뒤에 더한 항목이 남으면 완료가 아니다
       const shouldRestoreCompletion =
-        context.wasCompleted && isLastMutation(queryClient, TODO_MUTATION_KEYS.listWrites());
+        context.wasCompleted &&
+        isLastMutation(queryClient, TODO_MUTATION_KEYS.listWrites()) &&
+        !hasNewerCompletionWrite(queryClient, { todoId, ticket: context.ticket });
       updateCachedTodo(queryClient, { date, todoId }, (todo) => ({
         ...TodoPolicy.withSubTodoRemoved(todo, context.optimisticId),
         completed: shouldRestoreCompletion || todo.completed,
