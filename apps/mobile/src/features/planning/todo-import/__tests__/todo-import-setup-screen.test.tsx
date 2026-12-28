@@ -25,7 +25,7 @@ import {
 } from '@src/testing/core';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { Redirect, router, useNavigation, usePreventRemove } from 'expo-router';
 
 import TodoImportSetupScreen from '../../../../../app/(app)/(tabs)/(me,todos)/todo-import';
@@ -1071,7 +1071,7 @@ describe('TodoImportSetupScreen', () => {
       const { queryClient } = await renderSetup({
         seedQueryCache: seedEntitlements({ tier: 'FREE', usedCategoryCount: 0 }),
       });
-      await fireEvent.press(await screen.findByRole('button', { name: /^종료일, / }));
+      await userEvent.press(await screen.findByRole('button', { name: /^종료일, / }));
       const nextDay = { name: /2026년 12월 24일/ };
       expect(await screen.findByRole('button', nextDay)).toBeDisabled();
 
