@@ -12,6 +12,26 @@ const RENDER_SETTLE_MS = 10;
 describe('useSingleTap', () => {
   setupFakeTimersPerTest();
 
+  it('다시 그리기 전에 저장한 함수도 같은 인자를 최신 핸들러에 전달한다', async () => {
+    // Given
+    const previous = jest.fn();
+    const latest = jest.fn();
+    const { result, rerender } = await renderHook(
+      ({ onTap }: { onTap: (id: number, label: string) => void }) => useSingleTap(onTap),
+      { initialProps: { onTap: previous } },
+    );
+    const tap = result.current;
+
+    // When
+    await rerender({ onTap: latest });
+    tap(12, '장보기');
+
+    // Then
+    expect(result.current).toBe(tap);
+    expect(latest).toHaveBeenCalledWith(12, '장보기');
+    expect(previous).not.toHaveBeenCalled();
+  });
+
   it('짧은 간격의 연타는 한 번만 실행한다', async () => {
     // Given
     const onTap = jest.fn();
@@ -39,24 +59,6 @@ describe('useSingleTap', () => {
 
     // Then
     expect(onTap).toHaveBeenCalledTimes(2);
-  });
-
-  it('가장 최근에 넘긴 핸들러를 실행한다', async () => {
-    // Given
-    const staleTap = jest.fn();
-    const latestTap = jest.fn();
-    const { result, rerender } = await renderHook(
-      (props: { onTap: () => void }) => useSingleTap(props.onTap),
-      { initialProps: { onTap: staleTap } },
-    );
-
-    // When
-    await rerender({ onTap: latestTap });
-    result.current();
-
-    // Then
-    expect(latestTap).toHaveBeenCalledTimes(1);
-    expect(staleTap).not.toHaveBeenCalled();
   });
 
   it('서로 다른 동작은 각자의 가드를 가져 연달아 실행된다', async () => {

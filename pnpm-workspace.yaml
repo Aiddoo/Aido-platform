@@ -134,6 +134,7 @@ catalog:
   'ts-pattern': '5.9.2'
   'typescript': '6.0.3'
   'unplugin-swc': '2.0.0'
+  'use-latest-callback': '0.3.5'
   'vite': '8.4.6'
   'vitest': '5.1.2'
   'zod': '4.6.7'
