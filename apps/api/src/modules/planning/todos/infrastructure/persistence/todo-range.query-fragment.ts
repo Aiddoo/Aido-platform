@@ -167,21 +167,26 @@ export function openTodoCountEndingOn(
 export function todoDaysInPeriodByUser(params: {
   readonly periodStart: Temporal.PlainDate;
   readonly periodEnd: Temporal.PlainDate;
-  readonly completedOnly: boolean;
   readonly ownerCondition: (userIdColumn: AnyPgColumn) => SQL | undefined;
 }) {
   const firstDay = sql`${sql.param(params.periodStart, todo.startDate)}::date`;
   const lastDay = sql`(${sql.param(params.periodEnd, todo.startDate)}::date - 1)`;
   const todoLastDay = sql`coalesce(${todo.endDate}, ${todo.startDate})`;
-  const daysInPeriod = sql<number>`sum(greatest(0, least(${todoLastDay}, ${lastDay}) - greatest(${todo.startDate}, ${firstDay}) + 1))::int`;
+  const daysInPeriod = sql<number>`greatest(0, least(${todoLastDay}, ${lastDay}) - greatest(${todo.startDate}, ${firstDay}) + 1)`;
   return new QueryBuilder()
-    .select({ userId: todo.userId, count: daysInPeriod.as("todo_days") })
+    .select({
+      userId: todo.userId,
+      totalTodos: sql<number>`sum(${daysInPeriod})::int`.as("total_todos"),
+      completedTodos:
+        sql<number>`coalesce(sum(${daysInPeriod}) filter (where ${todo.completed}), 0)::int`.as(
+          "completed_todos",
+        ),
+    })
     .from(todo)
     .where(
       and(
         sql`${todo.startDate} <= ${lastDay}`,
         sql`${todoLastDay} >= ${firstDay}`,
-        params.completedOnly ? eq(todo.completed, true) : undefined,
         params.ownerCondition(todo.userId),
       ),
     )
