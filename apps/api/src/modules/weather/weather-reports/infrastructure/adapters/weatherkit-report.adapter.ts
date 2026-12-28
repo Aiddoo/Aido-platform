@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { HttpClient, InjectHttpClient } from "@nestjs/http-client";
-import { isPlainObject, round } from "es-toolkit";
+import { difference, isPlainObject, round } from "es-toolkit";
 import { z } from "zod";
 
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
@@ -153,7 +153,7 @@ export class WeatherKitReportAdapter implements WeatherReportProviderPort {
       });
       const received = receivedDataSets(weather);
       // 응답에 없는 dataset은 Apple이 보내지 않은 것이라 넘어가고, 받은 dataset을 형태가 깨져 버린 경우만 경고한다
-      const dropped = respondedDataSets.filter((dataSet) => !received.includes(dataSet));
+      const dropped = difference(respondedDataSets, received);
       if (dropped.length > 0) {
         this.#logger.warn({
           event: WeatherKitLogEvent.DATASET_DROPPED,
