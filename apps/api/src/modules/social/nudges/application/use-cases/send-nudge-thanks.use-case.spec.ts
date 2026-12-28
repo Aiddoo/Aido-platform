@@ -4,6 +4,7 @@ import { NudgeId } from "#api/modules/social/nudges/domain/nudge-id.vo";
 import type { Nudge } from "#api/modules/social/nudges/domain/nudge.aggregate";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
+import { RecordingMutationLock } from "#test/doubles/platform/recording-mutation-lock";
 import { InMemoryNudgeReader } from "#test/doubles/social/in-memory-nudge.reader";
 import { InMemoryNudgeRepository } from "#test/doubles/social/in-memory-nudge.repository";
 import { RecordingNudgeNotifier } from "#test/doubles/social/recording-nudge-notifier";
@@ -58,6 +59,7 @@ function createSendNudgeThanksUseCase(
 ) {
   return new SendNudgeThanksUseCase({
     unitOfWork: new ImmediateUnitOfWork(),
+    mutationLock: new RecordingMutationLock(),
     nudgeRepository,
     nudgeReader: new InMemoryNudgeReader(nudgeRepository),
     interactionConfig: { isEnabled: true },

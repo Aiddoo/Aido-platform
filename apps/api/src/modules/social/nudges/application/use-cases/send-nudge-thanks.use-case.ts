@@ -1,8 +1,12 @@
 import { chunk } from "es-toolkit";
 
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
-import type { MutualFriendReaderPort } from "#api/modules/social/friendships/social-friendships.public";
+import {
+  FriendshipLockKeys,
+  type MutualFriendReaderPort,
+} from "#api/modules/social/friendships/social-friendships.public";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
+import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -35,6 +39,7 @@ export interface SendNudgeThanksResult {
 
 export interface SendNudgeThanksDependencies {
   readonly unitOfWork: UnitOfWorkPort;
+  readonly mutationLock: MutationLockPort;
   readonly nudgeRepository: Pick<
     NudgeRepositoryPort,
     "listThanksCandidates" | "lockInteractionTodo" | "saveAll"
@@ -56,6 +61,7 @@ export class SendNudgeThanksUseCase {
   async execute(command: SendNudgeThanksCommand): Promise<SendNudgeThanksResult> {
     const {
       unitOfWork,
+      mutationLock,
       nudgeRepository,
       nudgeReader,
       interactionConfig,
@@ -71,6 +77,8 @@ export class SendNudgeThanksUseCase {
     const todoId = TodoId.reconstitute(command.todoId);
 
     return unitOfWork.run(async () => {
+      // 한 번에 여러 친구에게 전하므로 차단·친구 끊기가 함께 잡는 내 목록 잠금으로 대상을 고정한다
+      await mutationLock.acquire([FriendshipLockKeys.list(ownerId)]);
       const todo = await nudgeRepository.lockInteractionTodo(todoId, ownerId);
       if (todo == null) {
         throw thanksTodoNotFound();

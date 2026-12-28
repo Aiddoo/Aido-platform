@@ -5,7 +5,9 @@ import { omit } from "es-toolkit";
 import { DrizzleUserBriefReader } from "#api/modules/identity/users/infrastructure/persistence/drizzle-user-brief.reader";
 import { DrizzleUserSearchReader } from "#api/modules/identity/users/infrastructure/persistence/drizzle-user-search.reader";
 import { DrizzleTodoBriefReader } from "#api/modules/planning/todos/infrastructure/persistence/drizzle-todo-brief.reader";
+import { SendCheerUseCase } from "#api/modules/social/cheers/application/use-cases/send-cheer.use-case";
 import { DrizzleCheerReader } from "#api/modules/social/cheers/infrastructure/persistence/drizzle-cheer.reader";
+import { DrizzleCheerRepository } from "#api/modules/social/cheers/infrastructure/persistence/drizzle-cheer.repository";
 import { FriendshipLockKeys } from "#api/modules/social/friendships/application/friendships.lock-keys";
 import type { FriendshipNotifierPort } from "#api/modules/social/friendships/application/ports/friendship-notifier.port";
 import { AcceptFriendRequestUseCase } from "#api/modules/social/friendships/application/use-cases/accept-friend-request.use-case";
@@ -16,6 +18,7 @@ import { UserSearchTerm } from "#api/modules/social/friendships/domain/user-sear
 import { FriendProfileReaderAdapter } from "#api/modules/social/friendships/infrastructure/adapters/friend-profile-reader.adapter";
 import { FriendSearchReaderAdapter } from "#api/modules/social/friendships/infrastructure/adapters/friend-search-reader.adapter";
 import { FriendshipSeveranceAdapter } from "#api/modules/social/friendships/infrastructure/adapters/friendship-severance.adapter";
+import { MutualFriendReaderAdapter } from "#api/modules/social/friendships/infrastructure/adapters/mutual-friend-reader.adapter";
 import { DrizzleFriendReader } from "#api/modules/social/friendships/infrastructure/persistence/drizzle-friend.reader";
 import { DrizzleFriendshipRepository } from "#api/modules/social/friendships/infrastructure/persistence/drizzle-friendship.repository";
 import { NudgeId } from "#api/modules/social/nudges/domain/nudge-id.vo";
@@ -34,13 +37,17 @@ import {
   user,
   userBlock,
 } from "#api/platform/database/schema/index";
+import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { instantFromDate } from "#api/shared/domain/time/instant";
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { RecordingAfterCommitRegistry } from "#test/doubles/platform/recording-after-commit-registry";
+import { SilentLogger } from "#test/doubles/platform/silent-logger";
 import { FakeFriendshipCache } from "#test/doubles/social/fake-friendship-cache";
 import { PassThroughCountCache } from "#test/doubles/social/pass-through-count-cache";
+import { RecordingCheerNotifier } from "#test/doubles/social/recording-cheer-notifier";
+import { StubCheerLimitReader } from "#test/doubles/social/stub-cheer-limit-reader";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
 import {
   createTodoCategoryRowFixture,
@@ -63,6 +70,7 @@ describe("사용자 차단 (실제 PostgreSQL)", () => {
   let otherId: string;
   let otherTag: string;
   let blockUser: BlockUserUseCase;
+  let blockUnitOfWork: UnitOfWorkPort;
   let acceptFriendRequest: AcceptFriendRequestUseCase;
   let sendFriendRequest: SendFriendRequestUseCase;
   let friendSearchReader: FriendSearchReaderAdapter;
@@ -91,6 +99,7 @@ describe("사용자 차단 (실제 PostgreSQL)", () => {
 
     const { transactionHost, uow } = createDatabaseTransactionFixture(client);
     const mutationLock = new PostgresMutationLockAdapter(transactionHost);
+    blockUnitOfWork = uow;
     const cache = new FakeFriendshipCache();
     const notifier: FriendshipNotifierPort = {
       async notifyFollowNew() {},
@@ -193,6 +202,18 @@ describe("사용자 차단 (실제 PostgreSQL)", () => {
     ).length;
   }
 
+  async function waitForLocks(expected: number): Promise<void> {
+    await vi.waitFor(
+      async () => {
+        const waiting = await client.execute<{ count: number }>(
+          sql`SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'`,
+        );
+        expect(waiting.rows[0]?.count).toBe(expected);
+      },
+      { timeout: 5000, interval: 10 },
+    );
+  }
+
   /** 두 사람의 친구 쌍 잠금을 잡아 두 요청이 실제로 같은 잠금 앞에서 기다리게 한다. */
   async function compete(first: () => Promise<unknown>, second: () => Promise<unknown>) {
     const acquired = Promise.withResolvers<void>();
@@ -209,21 +230,63 @@ describe("사용자 차단 (실제 PostgreSQL)", () => {
     await acquired.promise;
     const outcomes = Promise.allSettled([first(), second()]);
     try {
-      await vi.waitFor(
-        async () => {
-          const waiting = await client.execute<{ count: number }>(
-            sql`SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'`,
-          );
-          expect(waiting.rows[0]?.count).toBe(2);
-        },
-        { timeout: 5000, interval: 10 },
-      );
+      await waitForLocks(2);
     } finally {
       released.resolve();
       await holding;
     }
     return outcomes;
   }
+
+  it("응원을 보내기 전에 시작된 차단이 커밋되면 응원과 알림을 저장하지 않는다", async () => {
+    // Given
+    await client
+      .insert(friendshipTable)
+      .values([
+        createFriendshipRowFixture({ followerId: meId, followingId: otherId, status: "ACCEPTED" }),
+        createFriendshipRowFixture({ followerId: otherId, followingId: meId, status: "ACCEPTED" }),
+      ]);
+    const { transactionHost, uow } = createDatabaseTransactionFixture(client);
+    const mutualFriendReader = new MutualFriendReaderAdapter(
+      new DrizzleFriendshipRepository(transactionHost),
+      new FriendProfileReaderAdapter(new DrizzleUserBriefReader(transactionHost)),
+      new FakeFriendshipCache(),
+    );
+    const notifier = new RecordingCheerNotifier();
+    const sendCheer = new SendCheerUseCase({
+      unitOfWork: uow,
+      mutationLock: new PostgresMutationLockAdapter(transactionHost),
+      cheerRepository: new DrizzleCheerRepository(transactionHost),
+      limitReader: new StubCheerLimitReader(null),
+      mutualFriendReader,
+      notifier,
+      countCache: new PassThroughCountCache(),
+      clock: new DateClock(),
+      logger: new SilentLogger(),
+    });
+    expect(
+      await mutualFriendReader.isMutualFriend(
+        UserId.reconstitute(meId),
+        UserId.reconstitute(otherId),
+      ),
+    ).toBe(true);
+
+    // When
+    const { outcomes } = await blockUnitOfWork.run(async () => {
+      await blockUser.execute({ blockerId: otherId, blockedId: meId });
+      const sending = sendCheer.execute({ senderId: meId, receiverId: otherId, timezone: "UTC" });
+      const results = Promise.allSettled([sending]);
+      await waitForLocks(1);
+      return { outcomes: results };
+    });
+
+    // Then
+    expect(await outcomes).toMatchObject([
+      { status: "rejected", reason: { errorCode: ErrorCode.CHEER_1203 } },
+    ]);
+    expect(await client.$count(cheer)).toBe(0);
+    expect(notifier.sent).toEqual([]);
+  });
 
   it("대기 중인 친구 요청을 수락하는 동안 차단해도 차단 뒤에는 친구 관계가 남지 않는다", async () => {
     // Given

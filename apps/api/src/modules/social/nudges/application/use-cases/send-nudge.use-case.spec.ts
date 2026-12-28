@@ -1,6 +1,7 @@
 import { ErrorCode } from "@aido/api/errors";
 
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
+import { FriendshipLockKeys } from "#api/modules/social/friendships/social-friendships.public";
 import type { NudgeTargetTodo } from "#api/modules/social/nudges/domain/nudge-target-todo.vo";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
@@ -27,6 +28,7 @@ import { NudgeLockKeys } from "../nudges.lock-keys.js";
 import { type SendNudgeDependencies, SendNudgeUseCase } from "./send-nudge.use-case.js";
 
 const SENDER_ID = UserId.reconstitute(NUDGE_FIXTURE_SENDER_ID);
+const RECEIVER_ID = UserId.reconstitute(NUDGE_FIXTURE_RECEIVER_ID);
 const DAILY_LIMIT = 3;
 
 // 잠금과 대상 할 일 조회 순서를 남기고, 잠금을 기다리는 동안 시계를 흘린다
@@ -118,6 +120,7 @@ describe("SendNudgeUseCase — 친구의 할 일에 콕 보내기", () => {
     });
     expect(mutationLock.acquiredKeys).toEqual([
       [
+        FriendshipLockKeys.pair(SENDER_ID, RECEIVER_ID),
         NudgeLockKeys.dailyQuota(SENDER_ID),
         NudgeLockKeys.cooldown(SENDER_ID, TodoId.reconstitute(todoId)),
       ],

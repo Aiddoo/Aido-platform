@@ -8,6 +8,7 @@ import { DrizzleNudgeThanksReader } from "#api/modules/social/nudges/infrastruct
 import { DrizzleNudgeReader } from "#api/modules/social/nudges/infrastructure/persistence/drizzle-nudge.reader";
 import { DrizzleNudgeRepository } from "#api/modules/social/nudges/infrastructure/persistence/drizzle-nudge.repository";
 import { requireRecord } from "#api/platform/database/database-error.util";
+import { PostgresMutationLockAdapter } from "#api/platform/database/postgres-mutation-lock.adapter";
 import { todo, todoCategory, user, userBlock } from "#api/platform/database/schema/index";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { describeNudgeRepositoryContract } from "#test/contracts/social/nudge-repository.contract";
@@ -198,6 +199,8 @@ describe("DrizzleNudgeRepository·DrizzleNudgeReader (실제 PostgreSQL)", () =>
     mutualFriendReader.addMutual(NUDGE_FIXTURE_SENDER_ID, NUDGE_FIXTURE_RECEIVER_ID);
     const reply = new ReplyToNudgeUseCase({
       unitOfWork: uow,
+      mutationLock: new PostgresMutationLockAdapter(transactionHost),
+      countCache: new PassThroughCountCache(),
       nudgeRepository: repository,
       nudgeReader: new DrizzleNudgeReader(
         transactionHost,

@@ -1,11 +1,17 @@
-import type { MutualFriendReaderPort } from "#api/modules/social/friendships/social-friendships.public";
+import {
+  FriendshipLockKeys,
+  type MutualFriendReaderPort,
+} from "#api/modules/social/friendships/social-friendships.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import { dailySendWindowAt } from "../../../shared/domain/daily-send-window.domain-service.js";
+import {
+  type DailySendWindow,
+  dailySendWindowAt,
+} from "../../../shared/domain/daily-send-window.domain-service.js";
 import { evaluateCheerCooldown } from "../../domain/cheer-cooldown.domain-service.js";
 import { CheerMessage } from "../../domain/cheer-message.vo.js";
 import { Cheer } from "../../domain/cheer.aggregate.js";
@@ -62,7 +68,6 @@ export class SendCheerUseCase {
       unitOfWork,
       mutationLock,
       cheerRepository,
-      limitReader,
       mutualFriendReader,
       notifier,
       clock,
@@ -75,30 +80,22 @@ export class SendCheerUseCase {
     if (senderId.equals(receiverId)) {
       throw cannotCheerSelf();
     }
-    if (!(await mutualFriendReader.isMutualFriend(senderId, receiverId))) {
-      throw cheerTargetNotFriend(receiverId);
-    }
-    const message = command.message == null ? null : CheerMessage.create(command.message);
     // 잠금을 기다리다 자정을 넘겨도 요청 시각의 하루와 생성 시각을 쓴다
     const requestedAt = clock.now();
     const window = dailySendWindowAt({ now: requestedAt, timezone: command.timezone });
 
     const cheer = await unitOfWork.run(async () => {
       await mutationLock.acquire([
+        FriendshipLockKeys.pair(senderId, receiverId),
         CheerLockKeys.dailyQuota(senderId),
         CheerLockKeys.cooldown(senderId, receiverId),
       ]);
 
-      const dailyLimit = await limitReader.readLimitInTransaction(senderId);
-      const used = await cheerRepository.countSentBetween(senderId, window);
-      if (dailyLimit != null && used >= dailyLimit) {
-        throw cheerDailyLimitReached(
-          await limitReader.readFeatureQuotaInTransaction(senderId, {
-            used,
-            resetsAt: window.endsAt,
-          }),
-        );
+      if (!(await mutualFriendReader.isMutualFriend(senderId, receiverId))) {
+        throw cheerTargetNotFriend(receiverId);
       }
+      const message = command.message == null ? null : CheerMessage.create(command.message);
+      await this.#assertDailyLimit(senderId, window);
 
       const lastCheer = await cheerRepository.findLastSent(senderId, receiverId);
       const cooldown = evaluateCheerCooldown({
@@ -135,5 +132,22 @@ export class SendCheerUseCase {
       receiverId: receiverId.value,
     });
     return cheer;
+  }
+
+  async #assertDailyLimit(senderId: UserId, window: DailySendWindow): Promise<void> {
+    const { limitReader, cheerRepository } = this.#dependencies;
+    const dailyLimit = await limitReader.readLimitInTransaction(senderId);
+    if (dailyLimit == null) {
+      return;
+    }
+    const used = await cheerRepository.countSentBetween(senderId, window);
+    if (used >= dailyLimit) {
+      throw cheerDailyLimitReached(
+        await limitReader.readFeatureQuotaInTransaction(senderId, {
+          used,
+          resetsAt: window.endsAt,
+        }),
+      );
+    }
   }
 }

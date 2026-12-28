@@ -1,5 +1,6 @@
 import { ErrorCode } from "@aido/api/errors";
 
+import { FriendshipLockKeys } from "#api/modules/social/friendships/social-friendships.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
@@ -118,7 +119,10 @@ describe("SendReminderNudgeUseCase", () => {
       createdAt: REMINDER_NUDGE_FIXTURE_NOW,
     });
     expect(mutationLock.acquiredKeys).toEqual([
-      [ReminderNudgeLockKeys.cooldown(SENDER_ID, RECEIVER_ID)],
+      [
+        FriendshipLockKeys.pair(SENDER_ID, RECEIVER_ID),
+        ReminderNudgeLockKeys.cooldown(SENDER_ID, RECEIVER_ID),
+      ],
     ]);
     expect(notifier.sent).toEqual([
       {

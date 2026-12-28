@@ -1,4 +1,7 @@
-import type { MutualFriendReaderPort } from "#api/modules/social/friendships/social-friendships.public";
+import {
+  FriendshipLockKeys,
+  type MutualFriendReaderPort,
+} from "#api/modules/social/friendships/social-friendships.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
@@ -71,16 +74,19 @@ export class SendReminderNudgeUseCase {
     if (senderId.equals(receiverId)) {
       throw cannotNudgeSelf();
     }
-    if (!(await mutualFriendReader.isMutualFriend(senderId, receiverId))) {
-      throw reminderTargetNotFriend(receiverId);
-    }
-    const message = command.message == null ? null : NudgeMessage.create(command.message);
     // 친구의 "오늘"도 보낸 사람이 요청한 시간대로 본다
     const requestedAt = clock.now();
     const today = dailySendWindowAt({ now: requestedAt, timezone: command.timezone }).localDate;
 
     const reminder = await unitOfWork.run(async () => {
-      await mutationLock.acquire([ReminderNudgeLockKeys.cooldown(senderId, receiverId)]);
+      await mutationLock.acquire([
+        FriendshipLockKeys.pair(senderId, receiverId),
+        ReminderNudgeLockKeys.cooldown(senderId, receiverId),
+      ]);
+      if (!(await mutualFriendReader.isMutualFriend(senderId, receiverId))) {
+        throw reminderTargetNotFriend(receiverId);
+      }
+      const message = command.message == null ? null : NudgeMessage.create(command.message);
 
       if (!needsReminder(await targetReader.countTodosOn(receiverId, today))) {
         throw reminderTargetHasTodayTodos(receiverId);
