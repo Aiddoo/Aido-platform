@@ -16,7 +16,8 @@ import {
   MoreIcon,
   Text,
   TextSkeleton,
-  ThreadLine,
+  ThreadLineBranch,
+  ThreadLineTrunk,
   useOpenSheet,
   VStack,
 } from '@src/shared/ui';
@@ -90,14 +91,14 @@ export function TodoCommentRow({ comment, hasMore = false }: TodoCommentRowProps
       style={{ paddingLeft: left, paddingTop: top }}
     >
       {isReply && (
-        <ThreadLine.Branch
+        <ThreadLineBranch
           x={TODO_COMMENT_THREAD.x}
           {...TODO_COMMENT_THREAD.reply}
           hasMore={hasMore}
         />
       )}
       {!isReply && hasMore && (
-        <ThreadLine.Trunk x={TODO_COMMENT_THREAD.x} top={TODO_COMMENT_THREAD.top} />
+        <ThreadLineTrunk x={TODO_COMMENT_THREAD.x} top={TODO_COMMENT_THREAD.top} />
       )}
       <HStack gap={TODO_COMMENT_AVATAR_GAP_PT} align="start">
         <TodoCommentAuthorAvatar
@@ -125,7 +126,7 @@ function TodoCommentRowLoading({ isReply = false }: { isReply?: boolean }) {
   return (
     <Box className="pr-4" style={{ paddingLeft: left, paddingTop: top }}>
       {isReply && (
-        <ThreadLine.Branch
+        <ThreadLineBranch
           x={TODO_COMMENT_THREAD.x}
           {...TODO_COMMENT_THREAD.reply}
           hasMore={false}

@@ -292,7 +292,7 @@ test('feature와 route는 shared/infra를 직접 import하지 못하고 경계 �
   assert.deepEqual(results, [true, true, true, true, false, false, false, false, false, false]);
 });
 
-test('기기 상수를 직접 읽는 route 한 곳만 래칫으로 남는다', () => {
+test('마이 탭과 검색 경로가 기기 어댑터를 직접 참조하지 못한다', () => {
   // Given
   const deviceInfo = 'src/shared/infra/device/device-info.ts';
   const routes = [
@@ -306,7 +306,7 @@ test('기기 상수를 직접 읽는 route 한 곳만 래칫으로 남는다', (
 
   // Then
   assert.deepEqual(missing, []);
-  assert.deepEqual(results, [false, true]);
+  assert.deepEqual(results, [true, true]);
 });
 
 test('컴포넌트·훅 하나만 쓰고 자체 테스트가 없는 기능 파일을 경고한다', () => {

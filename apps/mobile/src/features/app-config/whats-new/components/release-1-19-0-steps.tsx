@@ -12,7 +12,8 @@ import {
   HStack,
   SearchField,
   Spacing,
-  Steps,
+  StepButtons,
+  StepDots,
   Text,
   TextHighlighter,
   VStack,
@@ -149,7 +150,7 @@ export function Release1190Steps() {
                 </>
               ) : (
                 <>
-                  <Steps.Dots
+                  <StepDots
                     index={position}
                     count={RELEASE_1_19_0_STEPS.length}
                     className="self-center"
@@ -157,7 +158,7 @@ export function Release1190Steps() {
 
                   <Spacing size={16} />
 
-                  <Steps.Buttons
+                  <StepButtons
                     index={position}
                     isLast={false}
                     backLabel={t('common:actions.back')}

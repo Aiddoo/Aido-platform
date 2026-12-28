@@ -675,8 +675,7 @@ export default defineConfig({
         'aido/todo-comment-test-purity': 'error',
       },
     },
-    // 앱 구조 규칙(docs/architecture/guardrails.md). 켜는 블록 뒤의 "래칫" off 블록은 아직 고치지 않은 기능 폴더다.
-    // 기능 층이 그 폴더의 위반을 고치면 그 줄을 지운다. 새 폴더는 처음부터 켜진다
+    // 앱 구조 규칙(docs/architecture/guardrails.md)
     {
       files: ['src/features/**/components/**'],
       excludeFiles: TEST_FILES,
@@ -703,27 +702,6 @@ export default defineConfig({
       ],
       rules: {
         'aido/error-boundary-fallback': 'off',
-      },
-    },
-    {
-      // 래칫. 실은 부모 줄과 딸린 줄이 한 조각씩 그려 홀로 그리는 본체가 없다
-      files: ['src/shared/ui/steps/**', 'src/shared/ui/thread-line/**'],
-      rules: {
-        'aido/namespace-part-name': 'off',
-      },
-    },
-    {
-      // 래칫
-      files: ['src/bootstrap/**'],
-      rules: {
-        'aido/no-inline-query-options': 'off',
-      },
-    },
-    {
-      // 래칫
-      files: ['src/shared/domains/completion-rate.model.ts'],
-      rules: {
-        'aido/model-exports': 'off',
       },
     },
     // 규칙이 처음 나오는 블록이 켜는 자리이고 뒤따르는 같은 규칙의 off 블록은 허용 경로다.

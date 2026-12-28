@@ -58,7 +58,7 @@ import {
   SettingsListGroup,
   Spacing,
   STACK_BACK_ICON,
-  Steps,
+  StepDots,
   Text,
   useAppToast,
   usePaneSizeClass,
@@ -214,7 +214,7 @@ function TodoImportSetup() {
           <FormStepLayout
             testID="todo-import-step-permission"
             title={permissionView === 'ask' ? t('permission.title') : t('permission.deniedTitle')}
-            progress={<StepDots step={step} firstStep={firstStep} />}
+            progress={<TodoImportProgress step={step} firstStep={firstStep} />}
             footer={match({ view: permissionView, canOpenSettings: appSettings.canOpen })
               .with({ view: 'ask' }, () => (
                 <ActionBar>
@@ -244,7 +244,7 @@ function TodoImportSetup() {
           <FormStepLayout
             testID="todo-import-step-calendars"
             title={t('calendars.title')}
-            progress={<StepDots step={step} firstStep={firstStep} />}
+            progress={<TodoImportProgress step={step} firstStep={firstStep} />}
             footer={<CalendarsActionBar form={form} onNext={() => history.push('categories')} />}
           >
             <Watch
@@ -267,7 +267,7 @@ function TodoImportSetup() {
           <FormStepLayout
             testID="todo-import-step-categories"
             title={t('categories.title')}
-            progress={<StepDots step={step} firstStep={firstStep} />}
+            progress={<TodoImportProgress step={step} firstStep={firstStep} />}
             footer={<CategoriesActionBar form={form} onNext={() => history.push('options')} />}
           >
             <Watch
@@ -297,7 +297,7 @@ function TodoImportSetup() {
           <FormStepLayout
             testID="todo-import-step-options"
             title={t('options.title')}
-            progress={<StepDots step={step} firstStep={firstStep} />}
+            progress={<TodoImportProgress step={step} firstStep={firstStep} />}
             footer={
               <OptionsActionBar
                 form={form}
@@ -572,17 +572,17 @@ function OptionsActionBar({ form, onStarted, onTargetsRejected }: OptionsActionB
   );
 }
 
-interface StepDotsProps {
+interface TodoImportProgressProps {
   step: TodoImportStep;
   firstStep: TodoImportStep;
 }
 
 // 점은 단계 제목 위 같은 흐름에 둬 넓은 화면·큰 글자에서도 제목과 겹치지 않는다
-function StepDots({ step, firstStep }: StepDotsProps) {
+function TodoImportProgress({ step, firstStep }: TodoImportProgressProps) {
   const firstStepOrder = TODO_IMPORT_STEPS.indexOf(firstStep);
 
   return (
-    <Steps.Dots
+    <StepDots
       index={TODO_IMPORT_STEPS.indexOf(step) - firstStepOrder}
       count={TODO_IMPORT_STEPS.length - firstStepOrder}
     />

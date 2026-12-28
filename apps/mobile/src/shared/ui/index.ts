@@ -170,7 +170,8 @@ export { StackHeaderTitle } from './stack-header/stack-header-title';
 export { STACK_MENU_ICON, STACK_MORE_ICON } from './stack-header/stack-more-icon';
 export { useStackBackToolbar } from './stack-header/use-stack-back-toolbar';
 export { useStackScreenOptions } from './stack-header/use-stack-screen-options';
-export { Steps } from './steps/steps';
+export { StepButtons } from './steps/step-buttons';
+export { StepDots } from './steps/step-dots';
 export {
   AUTOMATIC_SCROLL_EDGES,
   StyledSafeAreaView,
@@ -185,7 +186,7 @@ export { TextSkeleton } from './text/text-skeleton';
 export { getFirstLineInset, getTextMetrics } from './text/text-metrics';
 export type { TextColor } from './text/text.types';
 export { H3, H4 } from './text/typography';
-export { ThreadLine } from './thread-line/thread-line';
+export { ThreadLineBranch, ThreadLineTrunk } from './thread-line/thread-line';
 export { openAndroidTimePicker, TimeSpinner } from './time-picker/time-picker';
 export { TintedRefreshControl } from './tinted-refresh-control/tinted-refresh-control';
 export { AppToast } from './toast/app-toast';

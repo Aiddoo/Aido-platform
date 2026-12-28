@@ -1,14 +1,14 @@
 # Steps
 
-여러 단계 흐름의 진행 점(`Steps.Dots`)과 이전·다음 버튼(`Steps.Buttons`)입니다. 제품 문구와 바깥 레이아웃은 모르고, 단계 상태는 `useStepper`가 맡습니다.
+여러 단계 흐름의 진행 점(`StepDots`)과 이전·다음 버튼(`StepButtons`)입니다. 제품 문구와 바깥 레이아웃은 모르고, 단계 상태는 `useStepper`가 맡습니다.
 
 ## 사용법
 
 ```tsx
-import { Steps } from '@src/shared/ui';
+import { StepButtons, StepDots } from '@src/shared/ui';
 
-<Steps.Dots index={stepper.index} count={STEP_COUNT} />
-<Steps.Buttons
+<StepDots index={stepper.index} count={STEP_COUNT} />
+<StepButtons
   index={stepper.index}
   isLast={isLast}
   backLabel={t('common:actions.back')}
@@ -18,7 +18,7 @@ import { Steps } from '@src/shared/ui';
 />
 ```
 
-두 부품 모두 바깥 `View`의 props를 그대로 받습니다(`children` 제외). `Steps.Buttons`는 폭을 재는 `onLayout`을 받지 않습니다.
+두 부품 모두 바깥 `View`의 props를 그대로 받습니다(`children` 제외). `StepButtons`는 폭을 재는 `onLayout`을 받지 않습니다.
 
 ## 움직임
 

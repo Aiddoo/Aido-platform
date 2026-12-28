@@ -1,6 +1,6 @@
 import { ANIMATION } from '@src/shared/constants/animation';
 import { type EffectLevel, useEffectLevel } from '@src/shared/hooks/use-effect-level';
-import { ThreadLine } from '@src/shared/ui';
+import { ThreadLineTrunk } from '@src/shared/ui';
 import type { ComponentProps } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
@@ -38,7 +38,7 @@ export function SubTodoTrunk({ todo, isVisible }: SubTodoTrunkProps) {
           pointerEvents="none"
           style={StyleSheet.absoluteFill}
         >
-          <ThreadLine.Trunk
+          <ThreadLineTrunk
             x={SUB_TODO_THREAD.x}
             top={SUB_TODO_THREAD.top}
             color={todo.category.color}

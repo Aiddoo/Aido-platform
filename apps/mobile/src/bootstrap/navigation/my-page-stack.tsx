@@ -1,8 +1,11 @@
+import { useTranslation } from '@src/shared/i18n';
+import { IS_IPAD } from '@src/shared/infra/device/device-info';
 import {
   Box,
   getPaneEdgeInsets,
   HStack,
   PaneRegionsProvider,
+  StackHeaderTitle,
   usePaneColumns,
   usePaneSizeClass,
   useStackScreenOptions,
@@ -15,7 +18,8 @@ import { useReservedRegions } from 'react-native-reserved-regions';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** iPadOS 세로에서 떠 있는 탭 바가 오른쪽 칸 헤더의 뒤로 가기를 가려 헤더는 전체 폭, 메뉴는 본문 왼쪽 칸에 그린다 */
-export function MyPageStack({ menu, children }: { menu: ReactNode; children?: ReactNode }) {
+export function MyPageStack({ menu }: { menu: ReactNode }) {
+  const { t } = useTranslation('user');
   const isCompact = usePaneSizeClass() === 'compact';
   const screenOptions = useStackScreenOptions({ hasContentBackground: true });
   const getDetailOptions = useMyPageDetailOptions();
@@ -33,7 +37,14 @@ export function MyPageStack({ menu, children }: { menu: ReactNode; children?: Re
         <MyPageScreenLayout menu={menu}>{screen}</MyPageScreenLayout>
       )}
     >
-      {children}
+      {/* iPadOS는 위 탭 바가 첫 제목을 가려 메뉴 선택 때 높이가 바뀐다. 제목 뷰를 탭 바 아래 줄에 고정한다. */}
+      <Stack.Screen
+        name="mypage/index"
+        options={{
+          title: isCompact ? '' : t('mypage.header'),
+          ...(!isCompact && IS_IPAD && { headerTitle: StackHeaderTitle }),
+        }}
+      />
     </Stack>
   );
 }

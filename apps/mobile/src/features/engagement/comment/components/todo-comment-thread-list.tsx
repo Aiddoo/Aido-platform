@@ -17,7 +17,7 @@ import {
   InlineAlert,
   Result,
   Text,
-  ThreadLine,
+  ThreadLineBranch,
   useAppToast,
   VStack,
   CommentIllustration,
@@ -379,7 +379,7 @@ function MoreRepliesRow({ label, hasMore = false, onPress }: MoreRepliesRowProps
       className="pr-4"
       style={{ height: MORE_REPLIES_ROW_HEIGHT_PT, paddingLeft: TODO_COMMENT_ROW_INSET.reply.left }}
     >
-      <ThreadLine.Branch
+      <ThreadLineBranch
         x={TODO_COMMENT_THREAD.x}
         {...TODO_COMMENT_THREAD.moreReplies}
         hasMore={hasMore}

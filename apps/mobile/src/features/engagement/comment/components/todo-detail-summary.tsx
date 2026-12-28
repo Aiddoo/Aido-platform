@@ -43,7 +43,8 @@ import {
   Result,
   Text,
   TextSkeleton,
-  ThreadLine,
+  ThreadLineBranch,
+  ThreadLineTrunk,
   VStack,
   TodoIllustration,
 } from '@src/shared/ui';
@@ -215,7 +216,7 @@ function SubTodoChecklist() {
   return (
     <VStack className="pt-2">
       <Box className="pl-8">
-        <ThreadLine.Trunk
+        <ThreadLineTrunk
           x={SUB_TODO_THREAD.x}
           top={YARN_BALL.threadTopPt}
           color={color}
@@ -235,7 +236,7 @@ function SubTodoChecklist() {
 
         return (
           <Box key={subTodo.id}>
-            <ThreadLine.Branch
+            <ThreadLineBranch
               x={SUB_TODO_THREAD.x}
               toX={SUB_TODO_THREAD.toX}
               y={SUB_TODO_THREAD.y}

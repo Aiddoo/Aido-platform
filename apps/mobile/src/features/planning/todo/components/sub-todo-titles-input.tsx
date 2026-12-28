@@ -12,7 +12,7 @@ import {
   PlusIcon,
   Text,
   TextArea,
-  ThreadLine,
+  ThreadLineBranch,
   VStack,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
@@ -203,7 +203,7 @@ function SubTodoTitlesInputItem({
 
   return (
     <Box>
-      <ThreadLine.Branch {...THREAD} hasMore={hasMore} />
+      <ThreadLineBranch {...THREAD} hasMore={hasMore} />
       {/* 긴 제목이 여러 줄이 돼도 도장은 피드처럼 첫 줄에 맞춘다 */}
       <HStack gap={TODO_STAMP_GAP_PT} align="start" className="pl-6">
         <Box className="justify-center" style={{ height: ROW_HEIGHT_PT }}>

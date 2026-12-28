@@ -40,7 +40,8 @@ import {
   QueryErrorFallback,
   Text,
   TextSkeleton,
-  ThreadLine,
+  ThreadLineBranch,
+  ThreadLineTrunk,
   useOpenKeyboardSheet,
   VStack,
 } from '@src/shared/ui';
@@ -304,7 +305,7 @@ function PlanReviewTodoItem({
     <Box className="pl-1">
       <Box>
         {todo.items.length > 0 && (
-          <ThreadLine.Trunk x={SUB_TODO_THREAD.x} top={SUB_TODO_THREAD.top} />
+          <ThreadLineTrunk x={SUB_TODO_THREAD.x} top={SUB_TODO_THREAD.top} />
         )}
         <HStack gap={TODO_STAMP_GAP_PT} align="start">
           <Box className="justify-center" style={{ height: TODO_FIRST_LINE_HEIGHT_PT.md }}>
@@ -366,7 +367,7 @@ function PlanReviewTodoItem({
       </Box>
       {todo.items.map((item, itemIndex) => (
         <Box key={itemIndex}>
-          <ThreadLine.Branch
+          <ThreadLineBranch
             x={SUB_TODO_THREAD.x}
             toX={SUB_TODO_THREAD.toX}
             y={SUB_TODO_THREAD.y}

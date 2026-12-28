@@ -1,4 +1,4 @@
-import { MAX_COMPLETION_RATE_PERCENT } from '@src/shared/domains/completion-rate.model';
+import { FULL_RATE } from '@aido/api/vocabulary';
 import { area, curveMonotoneX, line } from 'd3-shape';
 import { clamp } from 'es-toolkit';
 
@@ -91,14 +91,14 @@ function getGuideRange(values: readonly number[]): { lower: number; upper: numbe
   const lower = clamp(
     Math.floor((Math.min(...values) - GUIDE_PADDING_RATE) / GUIDE_STEP_RATE) * GUIDE_STEP_RATE,
     0,
-    MAX_COMPLETION_RATE_PERCENT,
+    FULL_RATE,
   );
   const upper = clamp(
     Math.ceil((Math.max(...values) + GUIDE_PADDING_RATE) / GUIDE_STEP_RATE) * GUIDE_STEP_RATE,
     0,
-    MAX_COMPLETION_RATE_PERCENT,
+    FULL_RATE,
   );
-  const widenedUpper = clamp(upper, lower + MIN_GUIDE_SPAN_RATE, MAX_COMPLETION_RATE_PERCENT);
+  const widenedUpper = clamp(upper, lower + MIN_GUIDE_SPAN_RATE, FULL_RATE);
   return {
     lower: clamp(lower, 0, widenedUpper - MIN_GUIDE_SPAN_RATE),
     upper: widenedUpper,

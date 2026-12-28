@@ -5,7 +5,15 @@ import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { DRAG_PRESS_DELAY_MS } from '@src/shared/hooks/use-reorderable-list';
 import type { MovedPosition, MoveOffset } from '@src/shared/hooks/use-reorderable-list';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, IconButton, LiftedRow, MoreIcon, PlusIcon, Text, ThreadLine } from '@src/shared/ui';
+import {
+  Box,
+  IconButton,
+  LiftedRow,
+  MoreIcon,
+  PlusIcon,
+  Text,
+  ThreadLineBranch,
+} from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -86,7 +94,7 @@ export function SubTodoRow({
   return (
     <LiftedRow className="left-6">
       {!isHeld && (
-        <ThreadLine.Branch
+        <ThreadLineBranch
           x={x}
           toX={toX}
           y={y}
@@ -140,7 +148,7 @@ function SubTodoRowAdd({ onPress }: { onPress: () => void }) {
 
   return (
     <Box>
-      <ThreadLine.Branch x={x} toX={toX} y={y} hasMore={false} />
+      <ThreadLineBranch x={x} toX={toX} y={y} hasMore={false} />
       <TodoRow
         size="sm"
         className="pl-8"
