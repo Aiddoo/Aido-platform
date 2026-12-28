@@ -1,6 +1,6 @@
 # Aido Mobile
 
-Expo SDK 59 베타 · React Native 0.89 · React 19(Compiler) · Expo Router · TanStack Query 5 · Zod 4 · react-hook-form · heroui-native · Uniwind. 앱·서버 공통 규칙은 [루트 AGENTS.md](../../AGENTS.md)가 원본이고, 이 파일은 앱의 입구다. 상세는 아래 문서에 있고 작업에 맞는 문서만 읽는다.
+앱·서버 공통 규칙은 [루트 AGENTS.md](../../AGENTS.md)가 원본이고, 이 파일은 앱의 입구다. 상세는 아래 문서에 있고 작업에 맞는 문서만 읽는다.
 
 ## 명령
 
@@ -50,6 +50,11 @@ Expo SDK 59 베타 · React Native 0.89 · React 19(Compiler) · Expo Router · 
 - **메모리와 프레임.** 구독·타이머·Skia 네이티브 객체는 만든 곳에서 정리한다. 애니메이션은 화면 밖·앱 뒤·모션 줄이기에서 멈춘다([data](docs/architecture/data.md#메모리와-수명), [ui](docs/architecture/ui.md#모션과-skia)).
 - **문구는 ko·en 카탈로그에 함께 넣는다.** 해요체이고 앱 이름은 "아이두"/"Aido"다. 앱은 옛 서버·옛 앱 분기를 두지 않는다([날짜·언어](docs/dates-and-i18n.md#문구-톤과-용어), [호환](../../docs/conventions/compatibility.md)).
 - **테스트는 중요한 로직만 쓴다.** 대상은 모델·Policy, 비자명한 mapper, 캐시·롤백, 핵심 흐름, 버그 재현이다. 표시·배치 테스트는 쓰지 않는다. 화면 구조를 옮기기 전에 그 화면의 흐름 테스트를 먼저 붙인다([testing](docs/testing.md#도구와-범위)).
+
+## 완료
+
+- [검증 범위](../../AGENTS.md#검증)는 바꾼 동작으로 정한다. 모델과 mapper는 [단위 테스트](docs/testing.md), 여러 기능이 이어지는 동작은 [화면 테스트](docs/testing-tools.md#화면-테스트)로 확인한다.
+- 기기 권한, OS 동작, 실제 터치가 바뀌면 [기기 검증](docs/testing.md) 결과와 확인하지 못한 환경을 구분해 적는다.
 
 ## 디자인
 

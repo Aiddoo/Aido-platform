@@ -1,18 +1,19 @@
 # Aido API
 
-서버 작업의 진입점이다. 업무는 `src/modules`, 실행 기술은 `src/platform`, 순수 공통 코드는 `src/shared`에 있다. 공통 코드 규칙은 [루트 AGENTS](../../AGENTS.md#공통-코드-규칙)이고, 작업에 맞는 문서만 아래 표에서 골라 읽는다.
+서버 작업의 진입점이다. 공통 코드 규칙은 [루트 AGENTS](../../AGENTS.md#공통-코드-규칙)이고, 작업에 맞는 문서만 아래 표에서 골라 읽는다.
 
 ## 명령
 
 - 새 기능 뼈대: `pnpm gen:api-slice`(slice·계약·fixture·InMemory·계약 테스트). 순서는 [새 기능 추가](docs/new-feature.md)이고 스킬은 `api-feature`(Claude Code `/api-feature <기능>`)다.
-- 검사: `pnpm lint`(Oxlint와 `aido/*`) · `pnpm lint:names`(ls-lint) · `pnpm --filter @aido/server lint:deps`(dependency-cruiser) · `pnpm check:unused`(knip, 루트 `knip.jsonc`). 모두 `pnpm check`에 있다. Claude Code는 코드 파일을 고친 직후 `scripts/agent-hooks/lint-edited-file.mjs` hook이 Oxlint와 Oxfmt를 돌린다.
+- 정적 검사는 [루트 명령](../../AGENTS.md#명령)을 따른다. 서버 의존 경계만 볼 때는 `pnpm --filter @aido/server lint:deps`를 쓴다.
 - 테스트: `pnpm test` · `pnpm test:integration` · `pnpm test:e2e` · `pnpm test:contract`([테스트](docs/testing.md)).
 
 ## 무엇을 할 때 무엇을 읽나
 
 | 작업                                                  | 문서                                                                                              |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| 새 slice·UseCase를 더하는 순서                        | [새 기능 추가](docs/new-feature.md), 기준 구현 notes/memos                                        |
+| 새 slice·UseCase                                      | [새 기능 추가](docs/new-feature.md)                                                               |
+| 기존 코드 정리·교체                                   | [교체 순서](docs/README.md#기존-구현을-바꿀-때)                                                   |
 | Context·slice·레이어 의존·공개 면·포트·조립           | [아키텍처](docs/architecture/structure.md)                                                        |
 | 파일·클래스·메서드·상수 이름, 축약어, 공유 값 선언    | [이름 사전](docs/architecture/conventions.md)                                                     |
 | Aggregate·VO·팩토리·상태 전이·도메인 이벤트·업무 오류 | [도메인 모델](docs/architecture/domain-modeling.md), 업무 용어 [용어집](docs/glossary.md)         |
