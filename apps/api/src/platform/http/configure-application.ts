@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  HttpStatus,
-  type INestApplication,
-  StandardSchemaValidationPipe,
-} from "@nestjs/common";
+import { type INestApplication, StandardSchemaValidationPipe } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 
 import { appConfig, type AppSettings } from "#api/platform/config/app.config";
@@ -11,6 +6,7 @@ import { createCorsOptions } from "#api/platform/config/utils/cors-options";
 
 import { API_VERSIONING_OPTIONS } from "./api-versioning.js";
 import { ResponseContractInterceptor } from "./interceptors/response-contract.interceptor.js";
+import { RequestValidationException } from "./request-validation.errors.js";
 import { configureRouteBodyLimits } from "./route-body-limits.js";
 
 export interface ApplicationConfiguration {
@@ -39,12 +35,7 @@ export function configureApplication(
   configureRouteBodyLimits(app);
   app.useGlobalPipes(
     new StandardSchemaValidationPipe({
-      exceptionFactory: (issues) =>
-        new BadRequestException({
-          statusCode: HttpStatus.BAD_REQUEST,
-          message: "Validation failed",
-          errors: issues,
-        }),
+      exceptionFactory: (issues) => new RequestValidationException(issues),
     }),
   );
   app.enableVersioning(API_VERSIONING_OPTIONS);

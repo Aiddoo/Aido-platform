@@ -200,10 +200,6 @@ export class DigestVoiceNoteUseCase {
     }
   }
 
-  /**
-   * 등급별 상한은 access가 계산해 준 값만 쓴다. 차감 전에 막아 횟수를 쓰지 않는다.
-   * 앞서 받아 준 요청은 그 사이 구독이 끝났어도 다시 막지 않아 이미 쓴 횟수의 결과를 받는다.
-   */
   async #generate(
     transcript: VoiceTranscript,
     request: {

@@ -59,8 +59,6 @@ export const parsedMemoDataSchema = z.object({
     .meta({ description: `파싱된 할 일 목록 (1-${AI_PARSE_LIMITS.MEMO_MAX_TODOS}개)` }),
 });
 
-export type ParsedMemoData = z.infer<typeof parsedMemoDataSchema>;
-
 export const parseMemoMetaSchema = z.object({
   model: z.string().meta({ description: "사용된 AI 모델명" }),
   processingTimeMs: z.int().nonnegative().meta({ description: "AI 처리 시간 (밀리초)" }),

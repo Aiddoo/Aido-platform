@@ -17,10 +17,6 @@ interface AuthenticatedRequest extends HttpRequest {
   user?: CurrentUserPayload;
 }
 
-/**
- * 1.13.0 이상 앱의 AI 요청은 AI 데이터 처리 동의가 있어야 통과한다.
- * 사용량 차감·공급자 호출보다 먼저 실행되도록 AI 사용량 guard 앞에 둔다.
- */
 @Injectable()
 export class AiDataSharingConsentGuard implements CanActivate {
   readonly #consentReader: Pick<AiDataSharingConsentReaderPort, "getAiDataSharingConsent">;

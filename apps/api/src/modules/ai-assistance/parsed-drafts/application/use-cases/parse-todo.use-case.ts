@@ -19,6 +19,7 @@ import type { ResolveRequestLocaleUseCase } from "../../../ai-generations/applic
 import { parseTodoPrompt } from "../messages/parse-todo-prompt.messages.js";
 import { toParseMeta } from "../parse-meta.mapper.js";
 import type { ChargedGenerationPort } from "../ports/charged-generation.port.js";
+import type { ParsedDraftValidatorPort } from "../ports/parsed-draft-validator.port.js";
 import type { UserCategoryReaderPort } from "../ports/user-category.reader.port.js";
 import type { ParsedDraftReadModel } from "../read-models/parsed-draft.read-model.js";
 
@@ -46,6 +47,7 @@ interface ParseTodoDependencies {
   readonly categoryReader: Pick<UserCategoryReaderPort, "listByUserId">;
   readonly quota: Pick<QuotaLedgerPort, "reserve">;
   readonly chargedGeneration: Pick<ChargedGenerationPort, "settle">;
+  readonly draftValidator: Pick<ParsedDraftValidatorPort, "validateTodo">;
   readonly clock: ClockPort;
   readonly requestLocaleResolver: Pick<ResolveRequestLocaleUseCase, "execute">;
   readonly logger: Pick<ApplicationLoggerPort, "log" | "warn" | "error">;
@@ -122,6 +124,7 @@ export class ParseTodoUseCase {
         userId: owner,
         signal: command.signal,
       });
+      this.#dependencies.draftValidator.validateTodo(value.draft.todos[0]);
       const charge = value.draft.hasAction();
       this.#dependencies.logger.log({
         ...buildGenerationCompletedLog(
