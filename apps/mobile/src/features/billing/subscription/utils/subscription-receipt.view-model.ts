@@ -3,8 +3,7 @@ import {
   PremiumAccessPolicy,
   type PremiumBilling,
 } from '@src/features/identity/user/domains/premium-access.model';
-import { UserPolicy } from '@src/features/identity/user/domains/user.model';
-import { type User } from '@src/features/identity/user/domains/user.model';
+import { UserPolicy, type User } from '@src/features/identity/user/domains/user.model';
 import { type Instant } from '@src/shared/date/instant';
 import type { PlanType } from '@src/shared/domains/plan-type.model';
 import { match } from 'ts-pattern';
@@ -332,6 +331,20 @@ function toRewardReceipt(
     primaryAction: context.isStoreConfigured ? 'subscribe' : null,
     endingNotice: toEndingNotice(access, context),
   };
+}
+
+// 스토어에서 체험은 연간 상품에만 있다. 첫 결제가 없으면 미확인 요금제의 금액을 추정하지 않는다.
+export function getBillingPricePlanType(receipt: SubscriptionReceiptViewModel): PlanType | null {
+  return match(receipt)
+    .returnType<PlanType | null>()
+    .with(
+      { variant: 'trial' },
+      ({ details }) =>
+        details?.planType ?? (details?.billing?.type === 'firstBillingDate' ? 'annual' : null),
+    )
+    .with({ variant: 'paid' }, ({ details }) => details?.planType ?? null)
+    .with({ variant: 'admin' }, { variant: 'reward' }, () => null)
+    .exhaustive();
 }
 
 /** 스토어 구독(체험 포함)의 결제일은 늘 연도까지, 보상 기간은 올해가 아닐 때만 연도를 붙인다 */

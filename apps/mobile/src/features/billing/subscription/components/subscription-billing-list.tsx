@@ -6,18 +6,24 @@ import { useQuery } from '@tanstack/react-query';
 import { match, P } from 'ts-pattern';
 
 import { SubscriptionOfferingPolicy } from '../domains/subscription-offering.model';
-import { useFormatReceiptDate } from '../hooks/use-format-receipt-date';
-import { useSuspenseSubscriptionReceipt } from '../hooks/use-suspense-subscription-receipt';
+import type { ReceiptDateFormatter } from '../hooks/use-format-receipt-date';
 import { useGetOfferingsQueryOptions } from '../queries/subscription.queries';
 import { getPlanNameLabelKey, getPlanPriceLabelKey } from '../utils/subscription-label.view-model';
-import { getReceiptDateLabel } from '../utils/subscription-receipt.view-model';
+import {
+  getBillingPricePlanType,
+  type SubscriptionReceiptViewModel,
+} from '../utils/subscription-receipt.view-model';
 import { SubscriptionDetailRow } from './subscription-detail-row';
 
+interface SubscriptionBillingListProps {
+  receipt: SubscriptionReceiptViewModel;
+  formatDate: ReceiptDateFormatter;
+}
+
 /** 출처마다 보이는 줄과 순서가 달라 줄을 한 줄씩 적는다. 없는 줄은 값이 없을 때만 빠진다 */
-export function SubscriptionBillingList() {
+export function SubscriptionBillingList({ receipt, formatDate }: SubscriptionBillingListProps) {
   const { t } = useTranslation(['subscription', 'common']);
-  const receipt = useSuspenseSubscriptionReceipt();
-  const formatDate = useFormatBillingDate();
+  const price = usePlanPrice(getBillingPricePlanType(receipt));
 
   return match(receipt)
     .with({ variant: 'admin' }, ({ details }) => (
@@ -46,7 +52,7 @@ export function SubscriptionBillingList() {
     .with({ variant: 'paid', details: null }, { variant: 'trial', details: null }, () => null)
     .with({ variant: 'paid', details: P.nonNullable }, ({ details }) => (
       <VStack>
-        <PlanRow planType={details.planType} />
+        <PlanRow planType={details.planType} price={price} />
         {match(details.billing)
           .with({ type: 'paymentUnconfirmed' }, ({ date }) => (
             <SubscriptionDetailRow
@@ -88,12 +94,14 @@ export function SubscriptionBillingList() {
             () => <AutoRenewalRow willRenew={details.willRenew} />,
           )
           .exhaustive()}
-        {details.banked != null && <BankedRewardRow banked={details.banked} />}
+        {details.banked != null && (
+          <BankedRewardRow banked={details.banked} formatDate={formatDate} />
+        )}
       </VStack>
     ))
     .with({ variant: 'trial', details: P.nonNullable }, ({ details }) => (
       <VStack>
-        <PlanRow planType={details.planType} />
+        <PlanRow planType={details.planType} price={price} />
         <SubscriptionDetailRow
           testID="subscription-receipt-row-trialEndsOn"
           label={t('receipt.rows.trialEndsOn')}
@@ -101,13 +109,23 @@ export function SubscriptionBillingList() {
         />
         {match(details.billing)
           .with({ type: 'firstBillingDate' }, ({ date }) => (
-            <FirstBillingDateRow date={date} planType={details.planType} />
+            <SubscriptionDetailRow
+              testID="subscription-receipt-row-firstBillingDate"
+              label={t('receipt.rows.firstBillingDate')}
+              value={
+                price == null
+                  ? formatDate(date)
+                  : t('receipt.rows.dateWithPrice', { date: formatDate(date), price })
+              }
+            />
           ))
           .with({ type: 'renewalPending' }, () => <RenewalPendingRow />)
           .with(null, () => null)
           .exhaustive()}
         <AutoRenewalRow willRenew={details.willRenew} />
-        {details.banked != null && <BankedRewardRow banked={details.banked} />}
+        {details.banked != null && (
+          <BankedRewardRow banked={details.banked} formatDate={formatDate} />
+        )}
       </VStack>
     ))
     .with({ variant: 'reward', details: null }, () => null)
@@ -147,9 +165,6 @@ export function SubscriptionBillingList() {
     .exhaustive();
 }
 
-/** 체험 뒤 첫 결제 금액에 쓸 요금제. 서버가 모르면 체험을 두는 연간이다(스토어 설정) */
-const TRIAL_FALLBACK_PLAN_TYPE = 'annual' satisfies PlanType;
-
 /** 가장 흔한 결제 구독과 같은 세 줄로 자리를 잡는다 */
 function SubscriptionBillingListLoading() {
   const { t } = useTranslation('subscription');
@@ -164,33 +179,18 @@ function SubscriptionBillingListLoading() {
 }
 SubscriptionBillingList.Loading = SubscriptionBillingListLoading;
 
-function PlanRow({ planType }: { planType: PlanType | null }) {
+function PlanRow({ planType, price }: { planType: PlanType | null; price: string | null }) {
   const { t } = useTranslation('subscription');
-  const price = usePlanPrice(planType);
   const name = t(planType == null ? 'receipt.rows.planUnknown' : getPlanNameLabelKey(planType));
 
   return (
     <SubscriptionDetailRow
       testID="subscription-receipt-row-plan"
       label={t('receipt.rows.plan')}
-      value={price == null ? name : t('receipt.rows.planWithPrice', { plan: name, price })}
-    />
-  );
-}
-
-function FirstBillingDateRow({ date, planType }: { date: Instant; planType: PlanType | null }) {
-  const { t } = useTranslation('subscription');
-  const formatDate = useFormatBillingDate();
-  const price = usePlanPrice(planType ?? TRIAL_FALLBACK_PLAN_TYPE);
-
-  return (
-    <SubscriptionDetailRow
-      testID="subscription-receipt-row-firstBillingDate"
-      label={t('receipt.rows.firstBillingDate')}
       value={
-        price == null
-          ? formatDate(date)
-          : t('receipt.rows.dateWithPrice', { date: formatDate(date), price })
+        planType == null || price == null
+          ? name
+          : t('receipt.rows.planWithPrice', { plan: name, price })
       }
     />
   );
@@ -222,9 +222,13 @@ function AutoRenewalRow({ willRenew }: { willRenew: boolean }) {
   );
 }
 
-function BankedRewardRow({ banked }: { banked: { days: number; endsAt: Instant | null } }) {
+interface BankedRewardProps {
+  banked: { days: number; endsAt: Instant | null };
+  formatDate: SubscriptionBillingListProps['formatDate'];
+}
+
+function BankedRewardRow({ banked, formatDate }: BankedRewardProps) {
   const { t } = useTranslation('subscription');
-  const formatDate = useFormatBillingDate();
 
   return (
     <SubscriptionDetailRow
@@ -239,17 +243,12 @@ function BankedRewardRow({ banked }: { banked: { days: number; endsAt: Instant |
   );
 }
 
-/** 출처마다 날짜 표기가 달라 줄이 지금 영수증에 맞는 표기를 읽는다 */
-function useFormatBillingDate() {
-  const { variant } = useSuspenseSubscriptionReceipt();
-  return useFormatReceiptDate(getReceiptDateLabel(variant));
-}
-
 /** 서버는 금액을 몰라(국가별 스토어 가격) 스토어에서 붙이고, 영수증은 서버 값으로 그려야 해 못 받아도 던지지 않는다 */
 function usePlanPrice(planType: PlanType | null): string | null {
   const { t } = useTranslation('subscription');
   const { data: availability } = useQuery({
     ...useGetOfferingsQueryOptions(),
+    enabled: planType != null,
     throwOnError: false,
   });
 

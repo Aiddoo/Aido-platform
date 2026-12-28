@@ -15,15 +15,16 @@ import { match, P } from 'ts-pattern';
 
 import { useFormatReceiptDate } from '../hooks/use-format-receipt-date';
 import { useOpenSubscriptionManagement } from '../hooks/use-open-subscription-management';
-import { useSuspenseSubscriptionReceipt } from '../hooks/use-suspense-subscription-receipt';
 import type { SubscriptionReceiptViewModel } from '../utils/subscription-receipt.view-model';
 
 type PremiumNoticeProps = Pick<ComponentProps<typeof Text>, 'className'>;
 
 /** 결제가 확인되지 않았으면 고칠 곳을, 체험은 끝나기 며칠 전부터, 그 밖의 프리미엄은 이어질 길이 없을 때 하루 안에 끝나면 알린다 */
-export function PremiumNotice({ className }: PremiumNoticeProps) {
+export function PremiumNotice({
+  className,
+  receipt,
+}: PremiumNoticeProps & { receipt: SubscriptionReceiptViewModel }) {
   const { t } = useTranslation(['subscription', 'common']);
-  const receipt = useSuspenseSubscriptionReceipt();
   const toDaysLeftBadge = (daysLeft: number) =>
     match(daysLeft)
       .with(0, () => t('common:relativeDay.today'))
