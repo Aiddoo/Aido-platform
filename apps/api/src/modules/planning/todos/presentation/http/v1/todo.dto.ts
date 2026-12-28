@@ -23,6 +23,8 @@ import {
   todoOverviewResponseSchema,
   todoResourceLimitQuerySchema,
   todoResourceLimitResponseSchema,
+  todoResourceLimitsQuerySchema,
+  todoResourceLimitsResponseSchema,
   todoSchema,
   todoSummaryResponseSchema,
   toggleTodoCompleteSchema,
@@ -106,6 +108,11 @@ export const TodoResourceLimitQueryDto = todoResourceLimitQuerySchema.meta({
 });
 export type TodoResourceLimitQueryDto = z.infer<typeof TodoResourceLimitQueryDto>;
 
+export const TodoResourceLimitsQueryDto = todoResourceLimitsQuerySchema.meta({
+  id: "TodoResourceLimitsQueryDto",
+});
+export type TodoResourceLimitsQueryDto = z.infer<typeof TodoResourceLimitsQueryDto>;
+
 export const TodoSummaryQueryDto = getTodoSummaryQuerySchema.meta({
   id: "TodoSummaryQueryDto",
   apiParameter: true,
@@ -175,6 +182,11 @@ export const TodoResourceLimitResponseDto = todoResourceLimitResponseSchema.meta
   id: "TodoResourceLimitResponseDto",
 });
 export type TodoResourceLimitResponseDto = z.infer<typeof TodoResourceLimitResponseDto>;
+
+export const TodoResourceLimitsResponseDto = todoResourceLimitsResponseSchema.meta({
+  id: "TodoResourceLimitsResponseDto",
+});
+export type TodoResourceLimitsResponseDto = z.infer<typeof TodoResourceLimitsResponseDto>;
 export const TodoSummaryResponseDto = todoSummaryResponseSchema.meta({
   id: "TodoSummaryResponseDto",
 });

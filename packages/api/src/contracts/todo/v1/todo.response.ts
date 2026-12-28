@@ -366,6 +366,22 @@ export const todoResourceLimitResponseSchema = z
     },
   });
 
+export const todoResourceLimitsResponseSchema = todoResourceLimitResponseSchema
+  .pick({ maxPerCategory: true })
+  .extend({
+    categories: z.array(
+      z.object({
+        categoryId: z.int32().positive(),
+        remainingCount: z
+          .int()
+          .nonnegative()
+          .meta({ description: "이 카테고리에 더 넣을 수 있는 할 일 수" }),
+      }),
+    ),
+  });
+
+export type TodoResourceLimitsResponse = z.infer<typeof todoResourceLimitsResponseSchema>;
+
 export const todoSummaryTodoSchema = z.object({
   id: z.int().meta({ description: "할 일 고유 ID (양의 정수)" }),
   title: z.string().meta({ description: "할 일 제목" }),

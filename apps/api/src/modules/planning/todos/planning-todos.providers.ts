@@ -51,7 +51,7 @@ import { DeleteTodoItemUseCase } from "./application/use-cases/delete-todo-item.
 import { DeleteTodoUseCase } from "./application/use-cases/delete-todo.use-case.js";
 import { EditTodoUseCase } from "./application/use-cases/edit-todo.use-case.js";
 import { GetTodoOverviewUseCase } from "./application/use-cases/get-todo-overview.use-case.js";
-import { GetTodoResourceLimitUseCase } from "./application/use-cases/get-todo-resource-limit.use-case.js";
+import { GetTodoResourceLimitsUseCase } from "./application/use-cases/get-todo-resource-limits.use-case.js";
 import { GetTodoSummaryUseCase } from "./application/use-cases/get-todo-summary.use-case.js";
 import { GetTodoUseCase } from "./application/use-cases/get-todo.use-case.js";
 import { InvalidateTodoViewCacheUseCase } from "./application/use-cases/invalidate-todo-view-cache.use-case.js";
@@ -325,7 +325,7 @@ export const PLANNING_TODOS_PROVIDERS = [
     nudgeAvailabilityReader: NudgeAvailabilityReaderPort,
     clock: ClockPort,
   }),
-  provideUseCase(GetTodoResourceLimitUseCase, { todoRepository: TodoRepositoryPort }),
+  provideUseCase(GetTodoResourceLimitsUseCase, { todoRepository: TodoRepositoryPort }),
   provideUseCase(GetTodoSummaryUseCase, {
     todoReadRepository: TodoReadRepositoryPort,
     streakPort: StreakPort,

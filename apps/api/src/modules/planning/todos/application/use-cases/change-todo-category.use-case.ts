@@ -1,5 +1,3 @@
-import { TODO_LIMITS } from "@aido/api/vocabulary";
-
 import {
   TodoCategoryLockKeys,
   TodoCategoryId,
@@ -10,6 +8,7 @@ import { type MutationLockPort } from "#api/shared/application/ports/mutation-lo
 import { type UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
+import { TodoCategoryCapacity } from "../../../shared/domain/todo-category-capacity.vo.js";
 import { TodoId } from "../../domain/todo-id.vo.js";
 import { type CategoryOwnershipPort } from "../ports/category-ownership.port.js";
 import { type TodoCachePort } from "../ports/todo-cache.port.js";
@@ -75,7 +74,7 @@ export class ChangeTodoCategoryUseCase {
           ownerId,
           targetCategoryId,
         );
-        if (activeInTarget >= TODO_LIMITS.MAX_PER_CATEGORY) {
+        if (TodoCategoryCapacity.create(activeInTarget).isFull()) {
           throw categoryTodoLimitReached(activeInTarget);
         }
       }

@@ -10,7 +10,7 @@ import {
 } from "#test/e2e/helpers/e2e-app-factory";
 import { nowInstant } from "#test/fixtures/platform/clock.fixture";
 
-const CATEGORY_LIMIT = TODO_LIMITS.MAX_PER_CATEGORY; // 300
+const CATEGORY_LIMIT = TODO_LIMITS.MAX_PER_CATEGORY;
 
 describe("할 일 리소스 제한 E2E", () => {
   let testContext: E2eTestContext;
@@ -28,6 +28,43 @@ describe("할 일 리소스 제한 E2E", () => {
   });
 
   const password = "Test1234!";
+
+  it("여러 카테고리를 한 번에 조회해도 다른 사람의 할 일은 사용량에 포함하지 않는다", async () => {
+    // Given
+    const owner = await testContext.helpers.createVerifiedUser("limits-owner@test.com", password);
+    const other = await testContext.helpers.createVerifiedUser("limits-other@test.com", password);
+    const mine = await testContext.helpers.getDefaultCategoryId(owner.accessToken);
+    const theirs = await testContext.helpers.getDefaultCategoryId(other.accessToken);
+    await testContext.testDatabase
+      .getClient()
+      .insert(todo)
+      .values(
+        [owner, other].map(({ userId }) => ({
+          userId,
+          title: "가져오기 전 할 일",
+          categoryId: userId === owner.userId ? mine : theirs,
+          startDate: Temporal.PlainDate.from("2026-12-01"),
+          updatedAt: nowInstant(),
+          completed: false,
+        })),
+      );
+
+    // When
+    const response = await request(testContext.app.getHttpServer())
+      .get("/v1/todos/resource-limits")
+      .query({ categoryIds: [theirs, mine, mine].join(",") })
+      .set("Authorization", `Bearer ${owner.accessToken}`)
+      .expect(200);
+
+    // Then
+    expect(response.body.data).toEqual({
+      maxPerCategory: CATEGORY_LIMIT,
+      categories: [
+        { categoryId: theirs, remainingCount: CATEGORY_LIMIT },
+        { categoryId: mine, remainingCount: CATEGORY_LIMIT - 1 },
+      ],
+    });
+  });
 
   describe("카테고리당 활성 Todo 제한", () => {
     it(`활성 Todo ${CATEGORY_LIMIT}개 도달 후 생성 시 403 에러, 리소스 제한 조회, categoryId 없이 조회`, async () => {

@@ -18,7 +18,6 @@ import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
 import { GetTodoOverviewUseCase } from "../../../application/use-cases/get-todo-overview.use-case.js";
-import { GetTodoResourceLimitUseCase } from "../../../application/use-cases/get-todo-resource-limit.use-case.js";
 import { GetTodoSummaryUseCase } from "../../../application/use-cases/get-todo-summary.use-case.js";
 import { GetTodoUseCase } from "../../../application/use-cases/get-todo.use-case.js";
 import { ListFriendTodosUseCase } from "../../../application/use-cases/list-friend-todos.use-case.js";
@@ -34,8 +33,6 @@ import {
   TodoIdParamDto,
   TodoListResponseDto,
   TodoOverviewResponseDto,
-  TodoResourceLimitQueryDto,
-  TodoResourceLimitResponseDto,
   TodoResponseDto,
   TodoSummaryQueryDto,
   TodoSummaryResponseDto,
@@ -45,7 +42,6 @@ import {
 @ApiBearerAuth()
 @Controller({ path: "todos", version: API_VERSION.V1 })
 export class TodoQueryController {
-  readonly #getTodoResourceLimitUseCase: GetTodoResourceLimitUseCase;
   readonly #getTodoSummaryUseCase: GetTodoSummaryUseCase;
   readonly #getTodoOverviewUseCase: GetTodoOverviewUseCase;
   readonly #getTodosUseCase: ListTodosUseCase;
@@ -55,7 +51,6 @@ export class TodoQueryController {
   readonly #clock: ClockPort;
 
   constructor(
-    getTodoResourceLimitUseCase: GetTodoResourceLimitUseCase,
     getTodoSummaryUseCase: GetTodoSummaryUseCase,
     getTodoOverviewUseCase: GetTodoOverviewUseCase,
     getTodosUseCase: ListTodosUseCase,
@@ -64,7 +59,6 @@ export class TodoQueryController {
     getFriendTodosUseCase: ListFriendTodosUseCase,
     clock: ClockPort,
   ) {
-    this.#getTodoResourceLimitUseCase = getTodoResourceLimitUseCase;
     this.#getTodoSummaryUseCase = getTodoSummaryUseCase;
     this.#getTodoOverviewUseCase = getTodoOverviewUseCase;
     this.#getTodosUseCase = getTodosUseCase;
@@ -72,29 +66,6 @@ export class TodoQueryController {
     this.#getTodoByIdUseCase = getTodoByIdUseCase;
     this.#getFriendTodosUseCase = getFriendTodosUseCase;
     this.#clock = clock;
-  }
-
-  @Get("resource-limit")
-  @ApiDoc({
-    summary: "카테고리당 활성 할 일 리소스 제한 정보 조회",
-    operationId: "getTodoResourceLimit",
-    description: `카테고리당 활성(미완료) 할 일 최대 한도를 조회합니다.
-categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수도 함께 반환합니다.
-
-**응답 필드**
-- \`maxPerCategory\`: 카테고리당 최대 활성 할 일 수 (ADMIN을 포함해 모든 사용자 동일)
-- \`activeCount\`: 해당 카테고리의 현재 활성 할 일 개수 (categoryId 지정 시)`,
-  })
-  @ApiSuccessResponse({ type: TodoResourceLimitResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
-  async getResourceLimit(
-    @CurrentUser() user: CurrentUserPayload,
-    @Query({ schema: TodoResourceLimitQueryDto }) query: TodoResourceLimitQueryDto,
-  ): Promise<TodoResourceLimitResponseDto> {
-    return this.#getTodoResourceLimitUseCase.execute({
-      userId: user.userId,
-      categoryId: query.categoryId,
-    });
   }
 
   @Get("summary")

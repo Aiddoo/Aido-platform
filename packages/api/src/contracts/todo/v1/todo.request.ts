@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { calendarDaysBetween, dateSchema, timeOfDaySchema } from "../../../common/datetime.js";
 import { cursorPageQuerySchema } from "../../../common/pagination.js";
+import { TODO_IMPORT_LIMITS } from "../../../vocabulary/todo-import.constants.js";
 import {
   RECURRING_TODO_LIMITS,
   TODO_BATCH_LIMITS,
@@ -356,6 +357,24 @@ export const todoResourceLimitQuerySchema = z.object({
     .positive("유효하지 않은 카테고리 ID입니다")
     .optional()
     .meta({ description: "카테고리 ID (지정 시 해당 카테고리의 activeCount도 반환)" }),
+});
+
+// 새 카테고리만 고른 경우에는 ID 없이 공통 한도만 조회한다.
+export const todoResourceLimitsQuerySchema = z.object({
+  categoryIds: z
+    .codec(
+      z.string().regex(/^[1-9]\d{0,9}(?:,[1-9]\d{0,9})*$/),
+      z.array(z.int32().positive()).min(1).max(TODO_IMPORT_LIMITS.MAX_COLLECTIONS),
+      {
+        decode: (ids) => ids.split(",").map(Number),
+        encode: (ids) => ids.join(","),
+      },
+    )
+    .optional()
+    .meta({
+      description: `사용량을 조회할 카테고리 ID 목록. 쉼표로 구분해 최대 ${TODO_IMPORT_LIMITS.MAX_COLLECTIONS}개까지 지정합니다.`,
+      example: "1,3",
+    }),
 });
 
 export const getTodoSummaryQuerySchema = z.object({

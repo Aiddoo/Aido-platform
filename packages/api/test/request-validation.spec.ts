@@ -26,6 +26,7 @@ import {
   createRecurringTodoSchema,
   createTodoItemSchema,
   createTodoSchema,
+  todoResourceLimitsQuerySchema,
   toggleTodoCompleteSchema,
   updateTodoScheduleSchema,
   updateTodoTitleSchema,
@@ -38,7 +39,11 @@ import {
 import { updatePreferenceSchema } from "../src/contracts/user-preference/v1/index.js";
 import { getForecastQuerySchema, updateLocationSchema } from "../src/contracts/weather/v1/index.js";
 import { getWeeklyAchievementsQuerySchema } from "../src/contracts/weekly-achievement/v1/index.js";
-import { TODO_COMMENT_LIMITS, TODO_COMMENT_SORT } from "../src/vocabulary/index.js";
+import {
+  TODO_COMMENT_LIMITS,
+  TODO_COMMENT_SORT,
+  TODO_IMPORT_LIMITS,
+} from "../src/vocabulary/index.js";
 
 const todo = { title: "산책", categoryId: 1, startDate: "2026-03-01" };
 const recurring = { ...todo, endDate: "2026-03-31", daysOfWeek: ["MON"] };
@@ -51,6 +56,41 @@ const expoToken = "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]";
 const pushDevice = { deviceId: "ios_phone", token: expoToken };
 
 describe("요청 계약", () => {
+  it("가져오기 한도에서 선택한 카테고리의 순서와 새 카테고리만 고른 경우를 보존한다", () => {
+    // Given
+    const selected = { categoryIds: [5, 2] };
+
+    // When
+    const params = todoResourceLimitsQuerySchema.encode(selected);
+
+    // Then
+    expect(params).toEqual({ categoryIds: "5,2" });
+    expect(todoResourceLimitsQuerySchema.parse(params)).toEqual(selected);
+    expect(todoResourceLimitsQuerySchema.parse({})).toEqual({});
+  });
+
+  it.each([
+    "",
+    "1,",
+    "1,,2",
+    "1.5",
+    "0",
+    "-2",
+    "2147483648",
+    Array.from({ length: TODO_IMPORT_LIMITS.MAX_COLLECTIONS + 1 }, (_, index) => index + 1).join(
+      ",",
+    ),
+  ])("잘못된 카테고리 ID 목록을 거절한다 (%s)", (categoryIds) => {
+    // Given
+    const input = { categoryIds };
+
+    // When
+    const result = todoResourceLimitsQuerySchema.safeParse(input);
+
+    // Then
+    expect(result.success).toBe(false);
+  });
+
   it("이전 관리자 공지는 거래성으로 받고 사용자 예약 전용 목적은 공지에 허용하지 않는다", () => {
     // Given
     const notice = { title: "서비스 점검", body: "내일 2시에 점검을 시작합니다." };
