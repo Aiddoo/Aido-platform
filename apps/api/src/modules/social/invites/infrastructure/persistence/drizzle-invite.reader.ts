@@ -22,6 +22,14 @@ export class DrizzleInviteReader implements InviteReaderPort {
     this.#userBriefReader = userBriefReader;
   }
 
+  async findInviterIdByCode(code: InviteCode): Promise<UserId | null> {
+    const row = await this.#transactionHost.tx.query.invite.findFirst({
+      columns: { inviterId: true },
+      where: { code: code.value },
+    });
+    return row == null ? null : UserId.reconstitute(row.inviterId);
+  }
+
   async findByCodeWithInviter(code: InviteCode): Promise<InviteWithInviterReadModel | null> {
     const row = await this.#transactionHost.tx.query.invite.findFirst({
       columns: { id: true, inviterId: true, status: true },

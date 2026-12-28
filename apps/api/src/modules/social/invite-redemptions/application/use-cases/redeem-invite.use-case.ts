@@ -53,6 +53,7 @@ import type { RewardClaimRepositoryPort } from "../ports/reward-claim.repository
 import type { RewardGrantRepositoryPort } from "../ports/reward-grant.repository.port.js";
 import type { InviteRedeemResultReadModel } from "../read-models/invite-redeem-result.read-model.js";
 import type { InviteeIdentityReadModel } from "../read-models/invitee-identity.read-model.js";
+import type { CheckInvitePairReachabilityUseCase } from "./check-invite-pair-reachability.use-case.js";
 import type { RecordInviteRedemptionUseCase } from "./record-invite-redemption.use-case.js";
 
 export interface RedeemInviteCommand {
@@ -66,7 +67,7 @@ export interface RedeemInviteCommand {
 export interface RedeemInviteDependencies {
   readonly unitOfWork: UnitOfWorkPort;
   readonly mutationLock: MutationLockPort;
-  readonly inviteReader: Pick<InviteReaderPort, "findByCodeWithInviter">;
+  readonly inviteReader: Pick<InviteReaderPort, "findInviterIdByCode" | "findByCodeWithInviter">;
   readonly inviteRedemptionRepository: Pick<
     InviteRedemptionRepositoryPort,
     "findByInviteeIdForUpdate"
@@ -77,6 +78,7 @@ export interface RedeemInviteDependencies {
   readonly userReader: Pick<InviteUserReaderPort, "findInviteeIdentity">;
   readonly mutualFriendReader: Pick<MutualFriendReaderPort, "isMutualFriend">;
   readonly blockReader: Pick<UserBlockReaderPort, "getRelation">;
+  readonly pairReachability: Pick<CheckInvitePairReachabilityUseCase, "execute">;
   readonly friendshipEstablisher: Pick<FriendshipEstablisherPort, "establish">;
   readonly claimHasher: Pick<ClaimHasherPort, "hash">;
   readonly notifier: Pick<InviteNotifierPort, "notifyInviteJoined">;
@@ -119,25 +121,21 @@ export class RedeemInviteUseCase {
     const claims = this.#claimsOf(identity, command.installationId, now);
 
     const result = await unitOfWork.run(async () => {
-      const candidate = await inviteReader.findByCodeWithInviter(code);
-      if (candidate == null) {
+      const inviterId = await inviteReader.findInviterIdByCode(code);
+      if (inviterId == null) {
         throw inviteNotFound();
       }
 
       // 친구 요청과 같은 키로 동시 수락·친구 한도를, 초대 키로 재발급과의 경합을 직렬화한다
-      const candidateInviterId = UserId.reconstitute(candidate.inviterId);
       await mutationLock.acquire([
-        InviteLockKeys.invite(candidateInviterId),
-        FriendshipLockKeys.pair(candidateInviterId, inviteeId),
-        FriendshipLockKeys.list(candidateInviterId),
-        FriendshipLockKeys.list(inviteeId),
+        InviteLockKeys.invite(inviterId),
+        ...FriendshipLockKeys.relationship(inviterId, inviteeId),
       ]);
       // 잠금을 기다리는 동안 재발급됐을 수 있어 최신 상태로 다시 읽는다
       const found = await inviteReader.findByCodeWithInviter(code);
-      if (found == null) {
+      if (found == null || found.inviterId !== inviterId.value) {
         throw inviteNotFound();
       }
-      const inviterId = UserId.reconstitute(found.inviterId);
       const { decision, previous } = await this.#decide({
         invite: { inviterId, isActive: found.isActive },
         identity,
@@ -340,11 +338,20 @@ export class RedeemInviteUseCase {
     ) {
       return;
     }
+    const { unitOfWork, mutationLock, pairReachability, notifier } = this.#dependencies;
+    const inviterId = UserId.reconstitute(result.inviter.userId);
+    const inviteeId = UserId.reconstitute(identity.userId);
     try {
-      await this.#dependencies.notifier.notifyInviteJoined({
-        inviterId: UserId.reconstitute(result.inviter.userId),
-        inviteeName: identity.displayName,
-        redemptionId: InviteRedemptionId.reconstitute(result.redemptionId),
+      await unitOfWork.run(async () => {
+        await mutationLock.acquire([FriendshipLockKeys.pair(inviteeId, inviterId)]);
+        if (!(await pairReachability.execute({ inviteeId, inviterId }))) {
+          return;
+        }
+        await notifier.notifyInviteJoined({
+          inviterId,
+          inviteeName: identity.displayName,
+          redemptionId: InviteRedemptionId.reconstitute(result.redemptionId),
+        });
       });
     } catch (error) {
       // 친구 맺기와 보상 기록은 이미 커밋됐으므로 알림 실패로 요청을 실패시키지 않는다

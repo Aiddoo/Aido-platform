@@ -196,7 +196,7 @@ describe("DrizzleInviteRedemptionRepository (실제 PostgreSQL)", () => {
     });
   });
 
-  it("수락이 1천 건이어도 내 초대 요약은 문장 네 개, 상태별 목록은 수락 한 문장과 프로필 한 문장이다", async () => {
+  it("수락이 1천 건이어도 내 초대 요약은 문장 두 개, 상태별 목록은 수락 한 문장과 프로필 한 문장이다", async () => {
     // Given
     const { reader, invitedFriendReader } = createRepositories();
     const inviteeIds = await insertInvitees(1000);
@@ -247,7 +247,7 @@ describe("DrizzleInviteRedemptionRepository (실제 PostgreSQL)", () => {
     statements = null;
 
     // Then
-    expect([summaryStatements, listStatements]).toEqual([4, 2]);
+    expect([summaryStatements, listStatements]).toEqual([2, 2]);
     expect(myInvite).toMatchObject({
       waitingCount: 750,
       qualifiedCount: 250,

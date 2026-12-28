@@ -47,10 +47,7 @@ interface CreateRewardGrantParams {
   readonly now: Temporal.Instant;
 }
 
-/**
-^ * 보상 지급 원장(작업 원장) 행 한 건. (출처, 받는 사람, 종류)마다 한 번만 저장된다. 같은 지급이 동시에
- * 적용되지 않도록 적용·실패 표시는 행을 잠그고 다시 읽은 지급에만 한다.
- */
+// 적용·실패 표시는 행을 잠그고 다시 읽은 지급에만 한다
 export class RewardGrant extends Entity<RewardGrantId, RewardGrantProps> {
   static create(params: CreateRewardGrantParams): RewardGrant {
     return new RewardGrant(params.id, {
@@ -126,9 +123,8 @@ export class RewardGrant extends Entity<RewardGrantId, RewardGrantProps> {
     return this.props.recipientId.equals(userId);
   }
 
-  /** 이미 적용했으면 `false`다. 혜택은 `true`일 때만 반영한다 */
   markApplied(now: Temporal.Instant): boolean {
-    if (this.isApplied()) {
+    if (!this.isRetryable()) {
       return false;
     }
     this.props.status = "APPLIED";
@@ -137,13 +133,12 @@ export class RewardGrant extends Entity<RewardGrantId, RewardGrantProps> {
     return true;
   }
 
-  /** 그 사이 다른 작업이 적용했으면 `false`다. 큐 재시도(`countsAttempt: false`)는 시도 횟수를 늘리지 않는다 */
   recordFailure(params: {
     readonly errorCode: string;
     readonly countsAttempt: boolean;
     readonly now: Temporal.Instant;
   }): boolean {
-    if (this.isApplied()) {
+    if (!this.isRetryable()) {
       return false;
     }
     this.props.status = "FAILED";

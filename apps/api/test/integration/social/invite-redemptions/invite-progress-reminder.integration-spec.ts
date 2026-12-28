@@ -7,6 +7,7 @@ import { SendInviteQualifyReminderUseCase } from "#api/modules/social/invite-red
 import { qualifyReminderExpiresBefore } from "#api/modules/social/invite-redemptions/domain/invite-qualify-reminder.domain-service";
 import { InviteConfigPort } from "#api/modules/social/invites/application/ports/invite-config.port";
 import { IssueMyInviteUseCase } from "#api/modules/social/invites/application/use-cases/issue-my-invite.use-case";
+import { BlockUserUseCase } from "#api/modules/social/user-blocks/application/use-cases/block-user.use-case";
 import { inviteActiveDay, inviteRedemption, user } from "#api/platform/database/schema/index";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
@@ -125,6 +126,52 @@ describe("초대 첫날·사용 시작 알림의 중복 방지 (실제 PostgreSQ
 
     // Then
     expect(await noticesOf("INVITE_PROGRESS")).toEqual([{ userId: inviterId }]);
+  });
+
+  it("수락 전에 완료한 일이 나중에 도착해도 첫 활동일과 알림을 앞당기지 않는다", async () => {
+    // Given
+    const { inviterId, inviteeId } = await redeemed("LATEINVR", "LATEINVE");
+    const joinedAt = instantFromDate(JOINED_AT);
+
+    // When
+    const before = await recordActivity.execute({
+      inviteeId,
+      occurredAt: joinedAt.subtract({ hours: 24 }),
+    });
+    const earlyNotices = await noticesOf("INVITE_PROGRESS");
+    const first = await recordActivity.execute({ inviteeId, occurredAt: joinedAt });
+
+    // Then
+    expect([before, first]).toEqual([{ status: "skipped" }, { status: "recorded" }]);
+    expect(earlyNotices).toEqual([]);
+    expect(await noticesOf("INVITE_PROGRESS")).toEqual([{ userId: inviterId }]);
+  });
+
+  it("초대 뒤 차단하면 첫 활동은 기록해도 양쪽에 진행·마감 알림을 보내지 않는다", async () => {
+    // Given
+    const { inviterId, inviteeId, redemptionId } = await redeemed("BLKINVR1", "BLKINVE1");
+    await context.module
+      .get(BlockUserUseCase)
+      .execute({ blockerId: inviteeId, blockedId: inviterId });
+
+    // When
+    const first = await recordActivity.execute({
+      inviteeId,
+      occurredAt: instantFromDate(JOINED_AT),
+    });
+    vi.setSystemTime(REMINDER_AT);
+    const reminder = await sendReminder.execute({ redemptionId, now: REMINDER_INSTANT });
+
+    // Then
+    expect(first).toEqual({ status: "recorded" });
+    expect(reminder).toEqual({ status: "skipped", reason: "unreachable" });
+    expect(await noticesOf("INVITE_PROGRESS")).toEqual([]);
+    expect(await noticesOf("INVITE_QUALIFY_REMINDER")).toEqual([]);
+    const stored = await client.query.inviteRedemption.findFirst({
+      columns: { qualifyReminderSentAt: true },
+      where: { id: redemptionId },
+    });
+    expect(stored?.qualifyReminderSentAt).toBeNull();
   });
 
   it("배포 전에 이미 첫날이 있던 수락은 둘째 날에도 첫날 알림을 보내지 않는다", async () => {

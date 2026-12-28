@@ -1,9 +1,7 @@
 import type { RedemptionStatus } from "@aido/api/vocabulary";
-import { REWARD_TYPE } from "@aido/api/vocabulary";
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, count, eq, gt, lt, ne, or, sum } from "drizzle-orm";
-import { sumBy } from "es-toolkit";
+import { and, count, eq, gt, lt, ne, notInArray, or, sql, type SQL, sum } from "drizzle-orm";
 
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import {
@@ -11,11 +9,15 @@ import {
   inviteRedemption,
   rewardGrant,
 } from "#api/platform/database/schema/index";
-import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import type { InviteRedemptionReaderPort } from "../../application/ports/invite-redemption.reader.port.js";
+import type {
+  InvitePair,
+  InviteRedemptionReaderPort,
+} from "../../application/ports/invite-redemption.reader.port.js";
 import type { InviteRedemptionSummaryReadModel } from "../../application/read-models/invite-redemption-summary.read-model.js";
 import type { QualifyReminderCandidateReadModel } from "../../application/read-models/qualify-reminder-candidate.read-model.js";
+import type { InviteRedemptionId } from "../../domain/invite-redemption-id.vo.js";
 import { INVITE_REWARD_MAX_ATTEMPTS } from "../../domain/invite-redemptions.constants.js";
 import type { InviterRewardTotal } from "../../domain/invite-reward.domain-service.js";
 
@@ -25,6 +27,20 @@ export class DrizzleInviteRedemptionReader implements InviteRedemptionReaderPort
 
   constructor(transactionHost: TransactionHost<DrizzleTransactionalAdapter>) {
     this.#transactionHost = transactionHost;
+  }
+
+  async findPairById(redemptionId: InviteRedemptionId): Promise<InvitePair | null> {
+    const row = await this.#db.query.inviteRedemption.findFirst({
+      columns: { inviterId: true, inviteeId: true },
+      where: { id: redemptionId.value },
+    });
+    if (row?.inviterId == null) {
+      return null;
+    }
+    return {
+      inviterId: UserId.reconstitute(row.inviterId),
+      inviteeId: UserId.reconstitute(row.inviteeId),
+    };
   }
 
   async summarizeByInviterId(inviterId: UserId): Promise<InviteRedemptionSummaryReadModel> {
@@ -47,44 +63,35 @@ export class DrizzleInviteRedemptionReader implements InviteRedemptionReaderPort
     inviterId: UserId,
     windowStart: Temporal.Instant,
   ): Promise<InviterRewardTotal[]> {
-    const ownRedemptionId = await this.#findOwnRedemptionId(inviterId);
-    const inviterGrants = this.#inviterGrants(inviterId, ownRedemptionId);
-    // 전체·적용 합계는 (종류, 상태)로, 상한 기간 합계는 기간 조건을 건 종류별로 한 번씩 묶는다
-    const byStatus = await this.#db
+    // 자기가 초대받아 얻은 보상은 초대한 사람의 상한에 포함하지 않는다
+    const ownRedemption = this.#db
+      .select({ id: inviteRedemption.id })
+      .from(inviteRedemption)
+      .where(eq(inviteRedemption.inviteeId, inviterId.value));
+    const quantityWhen = (condition: SQL) =>
+      sql`coalesce(${sum(rewardGrant.quantity)} filter (where ${condition}), 0)`.mapWith(Number);
+    return this.#db
       .select({
         rewardType: rewardGrant.rewardType,
-        status: rewardGrant.status,
-        quantity: sum(rewardGrant.quantity).mapWith(Number),
+        quantityInWindow: quantityWhen(gt(rewardGrant.createdAt, windowStart)),
+        totalQuantity: sql`coalesce(${sum(rewardGrant.quantity)}, 0)`.mapWith(Number),
+        appliedQuantity: quantityWhen(eq(rewardGrant.status, "APPLIED")),
       })
       .from(rewardGrant)
-      .where(inviterGrants)
-      .groupBy(rewardGrant.rewardType, rewardGrant.status);
-    const inWindow = await this.#db
-      .select({
-        rewardType: rewardGrant.rewardType,
-        quantity: sum(rewardGrant.quantity).mapWith(Number),
-      })
-      .from(rewardGrant)
-      .where(and(inviterGrants, gt(rewardGrant.createdAt, windowStart)))
-      .groupBy(rewardGrant.rewardType);
-
-    return Object.values(REWARD_TYPE).flatMap((rewardType) => {
-      const rows = byStatus.filter((row) => row.rewardType === rewardType);
-      if (rows.length === 0) {
-        return [];
-      }
-      return [
-        {
-          rewardType,
-          quantityInWindow: inWindow.find((row) => row.rewardType === rewardType)?.quantity ?? 0,
-          totalQuantity: sumBy(rows, (row) => row.quantity ?? 0),
-          appliedQuantity: sumBy(
-            rows.filter((row) => row.status === "APPLIED"),
-            (row) => row.quantity ?? 0,
+      .where(
+        and(
+          eq(rewardGrant.recipientId, inviterId.value),
+          eq(rewardGrant.sourceType, "INVITE_REDEMPTION"),
+          notInArray(rewardGrant.sourceId, ownRedemption),
+          // 자동 재시도를 다 쓴 FAILED는 받지 못한 보상이라 상한을 차지하지 않는다
+          or(
+            ne(rewardGrant.status, "FAILED"),
+            lt(rewardGrant.attempts, INVITE_REWARD_MAX_ATTEMPTS),
           ),
-        },
-      ];
-    });
+        ),
+      )
+      .groupBy(rewardGrant.rewardType)
+      .orderBy(rewardGrant.rewardType);
   }
 
   async listQualifyReminderCandidates(params: {
@@ -119,25 +126,6 @@ export class DrizzleInviteRedemptionReader implements InviteRedemptionReaderPort
       expiresAt: row.expiresAt,
       activeDayCount: row.activeDayCount,
     }));
-  }
-
-  // 초대받은 사람으로 받은 자기 보상은 같은 사람의 초대한 사람 보상에서 뺀다
-  async #findOwnRedemptionId(userId: UserId): Promise<string | null> {
-    const own = await this.#db.query.inviteRedemption.findFirst({
-      columns: { id: true },
-      where: { inviteeId: userId.value },
-    });
-    return own?.id ?? null;
-  }
-
-  #inviterGrants(inviterId: UserId, ownRedemptionId: string | null) {
-    return and(
-      eq(rewardGrant.recipientId, inviterId.value),
-      eq(rewardGrant.sourceType, "INVITE_REDEMPTION"),
-      ownRedemptionId == null ? undefined : ne(rewardGrant.sourceId, ownRedemptionId),
-      // 자동 재시도를 다 쓴 FAILED는 받지 못한 보상이라 상한을 차지하지 않는다
-      or(ne(rewardGrant.status, "FAILED"), lt(rewardGrant.attempts, INVITE_REWARD_MAX_ATTEMPTS)),
-    );
   }
 
   #activeDayCount() {
