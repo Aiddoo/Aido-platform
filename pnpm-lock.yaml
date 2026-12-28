@@ -306,6 +306,9 @@ catalogs:
     p-memoize:
       specifier: 9.0.0
       version: 9.0.0
+    p-throttle:
+      specifier: 8.1.1
+      version: 8.1.1
     pg:
       specifier: 8.23.1
       version: 8.23.1
@@ -823,6 +826,9 @@ importers:
       p-memoize:
         specifier: 'catalog:'
         version: 9.0.0
+      p-throttle:
+        specifier: 'catalog:'
+        version: 8.1.1
       pg:
         specifier: 'catalog:'
         version: 8.23.1
@@ -9892,6 +9898,10 @@ packages:
   p-memoize@9.0.0:
     resolution: {integrity: sha512-CrDWMfDzkLVDM9qmPibiClRWbWbbLnQ7gfrvpY0F83az9zpZxtegV4SZvkYj0EeutirIK61YXLsIldlkGHORwA==}
     engines: {node: '>=22'}
+
+  p-throttle@8.1.1:
+    resolution: {integrity: sha512-xxWFBUyvbrQ10XC3VAr0SoXoOCKXqCX/yvbFIkBE98upphHFwjIKR6AId13ZH3jngFfF6yK43QTOtrngYAmFMA==}
+    engines: {node: '>=20'}
 
   p-timeout@6.1.4:
     resolution: {integrity: sha512-MyIV3ZA/PmyBN/ud8vV9XzwTrNtR4jFrObymZYnZqMmW0zA8Z17vnT0rBgFE/TlohB+YCHqXMgZzb3Csp49vqg==}
@@ -20716,6 +20726,8 @@ snapshots:
   p-memoize@9.0.0:
     dependencies:
       mimic-function: 5.0.1
+
+  p-throttle@8.1.1: {}
 
   p-timeout@6.1.4: {}
 

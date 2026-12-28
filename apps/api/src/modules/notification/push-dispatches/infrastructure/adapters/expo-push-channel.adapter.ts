@@ -2,10 +2,12 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { ConfigType } from "@nestjs/config";
 import { chunk, delay } from "es-toolkit";
 import Expo, { type ExpoPushMessage, type ExpoPushTicket } from "expo-server-sdk";
+import pThrottle from "p-throttle";
 import { match, P } from "ts-pattern";
 
 import type { OutboundPolicy } from "#api/platform/resilience/outbound-policy";
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
+import { SECOND_MS } from "#api/shared/domain/time/time-units";
 
 import {
   type PushChannelPort,
@@ -29,7 +31,6 @@ import { EXPO_PUSH_POLICY } from "./expo-outbound.policy.js";
 import { EXPO_PUSH_CHANNEL_CONFIG } from "./expo-push-channel.constants.js";
 import { buildExpoPushMessage } from "./expo-push-message.mapper.js";
 import { PushProviderLogEvent, pushTransportStatusCode } from "./push-provider.log-events.js";
-import { PushThroughputLimiterAdapter } from "./push-throughput-limiter.adapter.js";
 
 // 로그·transport 오류의 provider 값. 운영 로그 검색이 이 값을 쓴다
 const EXPO_PROVIDER_LOG_NAME = "expo";
@@ -60,11 +61,17 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
   readonly timing = EXPO_PUSH_CHANNEL_CONFIG.timing;
   readonly #logger = new Logger(ExpoPushChannelAdapter.name);
   readonly #expo: Expo;
-  readonly #throughput = new PushThroughputLimiterAdapter({
-    messagesPerSecond: EXPO_PUSH_CHANNEL_CONFIG.messagesPerSecond,
-  });
-
   readonly #policy: OutboundPolicy;
+
+  // 하나의 인스턴스를 모든 작업과 재전송이 공유한다. SDK 요청당 수신자는 최대 100명이다.
+  readonly #sendChunk = pThrottle({
+    limit: EXPO_PUSH_CHANNEL_CONFIG.messagesPerSecond,
+    interval: SECOND_MS,
+    strict: true,
+    weight: (messages: ExpoPushMessage[]) => messages.length,
+  })((messages: ExpoPushMessage[]) =>
+    this.#policy.execute(() => this.#expo.sendPushNotificationsAsync(messages)),
+  );
 
   constructor(
     @Inject(notificationPushDispatchesConfig.KEY)
@@ -172,11 +179,8 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
     batch: readonly SendableMessage[],
     progress: { readonly resolved: number; readonly accepted: number; readonly total: number },
   ): Promise<ExpoPushTicket[] | RetryablePushProviderTransportError> {
-    await this.#throughput.acquire(batch.length);
     try {
-      return await this.#policy.execute(() =>
-        this.#expo.sendPushNotificationsAsync(batch.map(({ message }) => message)),
-      );
+      return await this.#sendChunk(batch.map(({ message }) => message));
     } catch (error) {
       const transportError = retryablePushProviderTransport(
         {

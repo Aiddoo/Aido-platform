@@ -79,6 +79,7 @@
     "nestjs-pino": "catalog:nest12",
     "ngeohash": "catalog:",
     "p-memoize": "catalog:",
+    "p-throttle": "catalog:",
     "pg": "catalog:",
     "pg-boss": "catalog:",
     "pino": "catalog:",

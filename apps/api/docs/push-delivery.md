@@ -21,7 +21,7 @@
 
 `PushDeliveryAttempt.failureKind`가 판단 기준이고 `errorCode`·`errorMessage`는 공급자 원본 진단 기록이다. 코드의 `providerTicketId`는 DB 칼럼 `expoTicketId`에 저장한다(운영 데이터를 옮기지 않으려고 칼럼 이름은 바꾸지 않는다).
 
-공급자 처리량: Expo 프로젝트 한도는 초당 600건이다. 처리량·시간 값은 Expo 채널 설정 `EXPO_PUSH_CHANNEL_CONFIG`(`expo-push-channel.constants.ts`)에 모여 있고, 어댑터가 프로세스 안에서 초당 500건(`messagesPerSecond`) 토큰 버킷으로 청크(`chunkSize` 100건) 전송을 직렬화하고, SDK가 HTTP 429를 backoff 재시도하며 동시 요청을 6개로 제한한다. 운영 API는 단일 프로세스라 이 한도가 곧 전체 한도다. 인스턴스를 늘리면 상수를 인스턴스 수로 나눠야 한다.
+[Expo 프로젝트 한도](https://docs.expo.dev/push-notifications/faq/)는 초당 600건이다. `EXPO_PUSH_CHANNEL_CONFIG`의 한 청크는 SDK 상한 100건이다. 채널 인스턴스의 `p-throttle`이 청크의 기기 수를 합산해 직전 1초에 최대 500건까지 SDK에 넘긴다. 기기별 한도 오류로 다시 보낼 때도 같은 제한을 거친다. SDK 내부의 HTTP 429 재시도는 별도다. 한 프로젝트를 쓰는 발송 프로세스가 늘어나면 각 프로세스의 합계가 500건 이하가 되도록 예산을 나누거나 공유 제한기를 둔다.
 
 보관 시간·우선순위: 메시지마다 Expo `ttl`(초)과 `priority`를 싣는다. 기기가 꺼져 있으면 FCM·APNs가 `ttl`까지만 보관하고 버리므로 늦게 켠 태블릿에 지난 알림이 쌓이지 않는다. 메시지 단위 값이라 등록 토큰에는 영향이 없다. `ttl`은 발송 판단(단건 `EvaluatePushDeliveryEligibilityUseCase`·배치 `EvaluateBatchPushDeliverySettingsUseCase`가 함께 쓰는 `decidePushExpiry`)이 받는 사람 저장 시간대로 `resolvePushExpiry`(`push-delivery-options.domain-service.ts`) 하나에서 정한다. 아래 종류 기본값에서 시작해 더 이른 끝으로 줄인다.
 
