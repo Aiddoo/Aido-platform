@@ -128,7 +128,7 @@ pane은 `/feed?todoId=42&comment=cm_1`이다. 바꿀 때는 search만 바꾸고,
 
 ### 답글을 잇는 실
 
-- 줄마다 자기 조각만 그린다. 댓글은 공용 `ThreadLine.Trunk`, 답글과 더 보기 줄은 `ThreadLine.Branch`다. 깊이는 `TodoCommentPolicy.isReply(comment)`로 정하고 부모는 아래로 이어지는지(`hasMore`)만 넘긴다.
+- 줄마다 자기 조각만 그린다. 댓글은 공용 `ThreadLineTrunk`, 답글과 더 보기 줄은 `ThreadLineBranch`다. 깊이는 `TodoCommentPolicy.isReply(comment)`로 정하고 부모는 아래로 이어지는지(`hasMore`)만 넘긴다.
 - 자리는 `utils/todo-comment-row.geometry.ts` 한 곳이다. 글자 크기와 무관한 얼굴 크기(댓글 36, 답글 28)와 고정 여백에만 맞추고 재지 않는다. 실은 얼굴 안으로 1pt 들어가 끊긴 끝도 겹친 선도 보이지 않는다.
 - 내려가는 실은 줄의 위아래에 붙어 있어 여러 줄 본문, 큰 글자, 묘비 줄에서 높이가 바뀌면 함께 길어진다. 줄 사이에 `gap`을 두면 실이 끊기므로 여백은 줄 안에 둔다.
 

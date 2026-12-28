@@ -24,7 +24,7 @@ import {
   RefetchErrorNotice,
   Result,
   Text,
-  ThreadLine,
+  ThreadLineBranch,
   usePaneSizeClass,
   VStack,
   TodoIllustration,
@@ -266,7 +266,7 @@ function FriendSubTodos({ subTodos, color }: { subTodos: readonly SubTodo[]; col
 
   return subTodos.map((subTodo, index) => (
     <Box key={subTodo.id}>
-      <ThreadLine.Branch
+      <ThreadLineBranch
         x={x}
         toX={toX}
         y={y}

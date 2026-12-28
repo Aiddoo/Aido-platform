@@ -12,7 +12,7 @@ const DOT_SPACING = 20;
 const BAR_PADDING = 20;
 const BAR_HEIGHT = DOT_SIZE + BAR_PADDING;
 
-interface StepsDotsProps extends Omit<ComponentProps<typeof View>, 'children'> {
+interface StepDotsProps extends Omit<ComponentProps<typeof View>, 'children'> {
   index: number;
   count: number;
 }
@@ -28,7 +28,7 @@ function useBackgroundColor(className: string): string {
   return typeof backgroundColor === 'string' ? backgroundColor : 'transparent';
 }
 
-interface StepsDotProps {
+interface StepDotProps {
   dotIndex: number;
   index: number;
   passedColor: string;
@@ -36,7 +36,7 @@ interface StepsDotProps {
   isReducedMotion: boolean;
 }
 
-function StepsDot({ dotIndex, index, passedColor, upcomingColor, isReducedMotion }: StepsDotProps) {
+function StepDot({ dotIndex, index, passedColor, upcomingColor, isReducedMotion }: StepDotProps) {
   const animatedStyle = useAnimatedStyle(() => {
     const color = index >= dotIndex ? passedColor : upcomingColor;
     return { backgroundColor: fadeTo(color, isReducedMotion) };
@@ -45,7 +45,7 @@ function StepsDot({ dotIndex, index, passedColor, upcomingColor, isReducedMotion
   return <Animated.View style={[styles.dot, animatedStyle]} />;
 }
 
-export function StepsDots({ index, count, style, ...props }: StepsDotsProps) {
+export function StepDots({ index, count, style, ...props }: StepDotsProps) {
   const isReducedMotion = useIsReduceMotionEnabled();
   const passedColor = useBackgroundColor('bg-accent-foreground');
   const upcomingColor = useBackgroundColor('bg-track');
@@ -64,7 +64,7 @@ export function StepsDots({ index, count, style, ...props }: StepsDotsProps) {
     >
       <Animated.View style={[styles.bar, { backgroundColor: barColor }, barStyle]} />
       {range(count).map((dotIndex) => (
-        <StepsDot
+        <StepDot
           key={dotIndex}
           dotIndex={dotIndex}
           index={index}

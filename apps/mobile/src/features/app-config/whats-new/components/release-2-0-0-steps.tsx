@@ -29,7 +29,8 @@ import {
   ReportIcon,
   ShapesIcon,
   Spacing,
-  Steps,
+  StepButtons,
+  StepDots,
   Text,
   VStack,
   WordWrapText,
@@ -212,7 +213,7 @@ export function Release200Steps({ hasExportableMemo }: Release200StepsProps) {
                 </>
               ) : (
                 <>
-                  <Steps.Dots
+                  <StepDots
                     index={position}
                     count={RELEASE_2_0_0_STEPS.length}
                     className="self-center"
@@ -220,7 +221,7 @@ export function Release200Steps({ hasExportableMemo }: Release200StepsProps) {
 
                   <Spacing size={16} />
 
-                  <Steps.Buttons
+                  <StepButtons
                     index={position}
                     isLast={false}
                     backLabel={t('common:actions.back')}

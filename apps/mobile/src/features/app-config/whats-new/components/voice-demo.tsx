@@ -14,7 +14,16 @@ import { useIsAnimationActive } from '@src/shared/hooks/use-is-animation-active'
 import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion-enabled';
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, HStack, Mascot, Text, ThreadLine, VStack, WordWrapText } from '@src/shared/ui';
+import {
+  Box,
+  HStack,
+  Mascot,
+  Text,
+  ThreadLineBranch,
+  ThreadLineTrunk,
+  VStack,
+  WordWrapText,
+} from '@src/shared/ui';
 import { noop } from 'es-toolkit';
 import { useEffect, useState } from 'react';
 import Animated, {
@@ -155,7 +164,7 @@ function SubTodosCase({ frame }: SpokenCaseProps) {
       />
       <Box>
         <WhatsNewStep.Reveal isVisible={frame >= 3}>
-          <ThreadLine.Trunk x={SUB_TODO_THREAD.x} top={SUB_TODO_THREAD.top} />
+          <ThreadLineTrunk x={SUB_TODO_THREAD.x} top={SUB_TODO_THREAD.top} />
         </WhatsNewStep.Reveal>
         <SpokenTodo
           color={DEMO_COLOR.hobby}
@@ -166,7 +175,7 @@ function SubTodosCase({ frame }: SpokenCaseProps) {
       <WhatsNewStep.Reveal isVisible={frame >= 3}>
         {items.map((title, index) => (
           <Box key={title}>
-            <ThreadLine.Branch
+            <ThreadLineBranch
               x={SUB_TODO_THREAD.x}
               toX={SUB_TODO_THREAD.toX}
               y={SUB_TODO_THREAD.y}

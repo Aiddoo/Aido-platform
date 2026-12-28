@@ -14,7 +14,7 @@ export interface FormStepLayoutProps extends Omit<
 > {
   /** 단계 제목. 바뀌면 제목만 다시 페이드인한다. */
   title: string;
-  /** 제목 위 진행 표시(`Steps.Dots`). 스크롤 안 같은 흐름에 둬 넓은 화면·큰 글자에서도 제목과 겹치지 않는다 */
+  /** 제목 위 진행 표시(`StepDots`). 스크롤 안 같은 흐름에 둬 넓은 화면·큰 글자에서도 제목과 겹치지 않는다 */
   progress?: ReactNode;
   children: ReactNode;
 }

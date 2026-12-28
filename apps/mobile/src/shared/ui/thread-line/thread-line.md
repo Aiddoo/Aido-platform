@@ -1,17 +1,17 @@
 # ThreadLine
 
-딸린 줄(하위 할 일, 답글)을 부모와 잇는 실이다. 부모 줄은 `ThreadLine.Trunk`, 딸린 줄은 `ThreadLine.Branch`를 하나씩 그린다.
+딸린 줄(하위 할 일, 답글)을 부모와 잇는 실이다. 부모 줄은 `ThreadLineTrunk`, 딸린 줄은 `ThreadLineBranch`를 하나씩 그린다.
 줄마다 자기 조각만 그리므로 높이를 재지 않는다. 줄이 높아지면 곧은 실이 함께 길어진다.
 
 ```tsx
-import { ThreadLine } from '@src/shared/ui';
+import { ThreadLineBranch, ThreadLineTrunk } from '@src/shared/ui';
 
 <Box>
-  <ThreadLine.Trunk x={26} top={36} color={category.color} isDone={hasDoneSubTodo} />
+  <ThreadLineTrunk x={26} top={36} color={category.color} isDone={hasDoneSubTodo} />
   {/* 부모 줄 */}
 </Box>
 <Box>
-  <ThreadLine.Branch
+  <ThreadLineBranch
     x={26}
     toX={52}
     y={22}
@@ -24,7 +24,7 @@ import { ThreadLine } from '@src/shared/ui';
 </Box>;
 ```
 
-## ThreadLine.Trunk
+## ThreadLineTrunk
 
 | Prop   | 타입      | 기본값  | 설명                                                         |
 | ------ | --------- | ------- | ------------------------------------------------------------ |
@@ -33,7 +33,7 @@ import { ThreadLine } from '@src/shared/ui';
 | color  | `string`  | -       | 물든 실의 색. 넘기지 않으면 회색(`thread`)만 그린다          |
 | isDone | `boolean` | `false` | 아래에 끝낸 줄이 하나라도 있는지                             |
 
-## ThreadLine.Branch
+## ThreadLineBranch
 
 | Prop         | 타입      | 기본값  | 설명                                                              |
 | ------------ | --------- | ------- | ----------------------------------------------------------------- |

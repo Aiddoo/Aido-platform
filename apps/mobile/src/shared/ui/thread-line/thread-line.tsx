@@ -33,7 +33,7 @@ interface ThreadLineTrunkProps {
 }
 
 /** 부모 줄에서 아래로 내려가는 실. 줄이 높아지면 함께 길어진다 */
-function ThreadLineTrunk({ x, top, color, isDone = false }: ThreadLineTrunkProps) {
+export function ThreadLineTrunk({ x, top, color, isDone = false }: ThreadLineTrunkProps) {
   const threadColor = useResolvedColor('text-thread');
 
   return (
@@ -66,7 +66,7 @@ interface ThreadLineBranchProps {
 }
 
 /** 딸린 줄 하나의 실 조각. 위 줄에서 내려온 실이 옆으로 굽어 이 줄에 닿는다 */
-function ThreadLineBranch({
+export function ThreadLineBranch({
   x,
   toX,
   y,
@@ -98,8 +98,6 @@ function ThreadLineBranch({
 }
 
 /** 딸린 줄을 부모와 잇는 실. 줄마다 자기 조각만 그리고 자리를 재지 않는다 */
-export const ThreadLine = { Trunk: ThreadLineTrunk, Branch: ThreadLineBranch };
-
 function StraightThread({ x, top, color }: { x: number; top: number; color: string }) {
   return (
     <View

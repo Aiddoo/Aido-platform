@@ -24,7 +24,8 @@ import {
   getTextMetrics,
   HStack,
   Text,
-  ThreadLine,
+  ThreadLineBranch,
+  ThreadLineTrunk,
   useSheetRoute,
 } from '@src/shared/ui';
 import { useMutation } from '@tanstack/react-query';
@@ -168,7 +169,7 @@ function UnderParentTodo({ todo, children }: PropsWithChildren<{ todo: Todo }>) 
   return (
     <Box>
       <Box>
-        <ThreadLine.Trunk
+        <ThreadLineTrunk
           x={x}
           top={top}
           color={todo.category.color}
@@ -187,7 +188,7 @@ function UnderParentTodo({ todo, children }: PropsWithChildren<{ todo: Todo }>) 
       </Box>
 
       <Box>
-        <ThreadLine.Branch x={x} toX={toX} y={y} hasMore={false} />
+        <ThreadLineBranch x={x} toX={toX} y={y} hasMore={false} />
         <HStack gap={TODO_STAMP_GAP_PT} align="start" style={{ paddingLeft: SUB_TODO_INDENT_PT }}>
           <Box className="justify-center" style={{ height: FIRST_LINE_HEIGHT_PT }}>
             <TodoStamp size="sm" isDone={false} />

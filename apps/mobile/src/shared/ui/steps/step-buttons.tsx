@@ -23,7 +23,7 @@ const CHECK_SLOT_WIDTH = 22;
 const CHECK_SLOT_GAP = 6;
 const CHECK_SIZE = 18;
 
-interface StepsButtonsProps extends Omit<ComponentProps<typeof View>, 'children' | 'onLayout'> {
+interface StepButtonsProps extends Omit<ComponentProps<typeof View>, 'children' | 'onLayout'> {
   index: number;
   isLast: boolean;
   backLabel: string;
@@ -33,7 +33,7 @@ interface StepsButtonsProps extends Omit<ComponentProps<typeof View>, 'children'
 }
 
 /** 버튼은 단계가 바뀌어도 그대로 남아, 막지 않으면 연타가 다음 단계까지 건너뛴다 */
-export function StepsButtons({
+export function StepButtons({
   index,
   isLast,
   backLabel,
@@ -42,7 +42,7 @@ export function StepsButtons({
   onNext,
   style,
   ...props
-}: StepsButtonsProps) {
+}: StepButtonsProps) {
   const isReducedMotion = useIsReduceMotionEnabled();
   const fontScaledSize = useFontScaledSize();
   // 체크는 옆 글자와 함께 커지고 슬롯도 같은 비율로 넓힌다
