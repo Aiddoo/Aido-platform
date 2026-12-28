@@ -1,12 +1,4 @@
-import type { MeteredFeatureKey, QuotaMeter } from "@aido/api/vocabulary";
-
 export const QUOTA_CHARGE_AMOUNT = 1;
-
-/** 계량기마다 차감하는 기능. PLAN_CATALOG의 meter와 같아야 한다(단위 테스트가 지킨다). */
-export const QUOTA_METER_FEATURES = {
-  AI_PLAN: "AI_PARSE",
-  VOICE_NOTE: "VOICE_NOTE",
-} as const satisfies Record<QuotaMeter, MeteredFeatureKey>;
 
 /**
  * 같은 키의 RESERVED가 이 시간보다 오래되면 처리하던 요청이 끝내 응답하지 못한 것으로 보고 이어받는다.

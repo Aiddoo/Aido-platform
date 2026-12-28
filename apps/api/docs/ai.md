@@ -171,7 +171,7 @@ filter event = "ai-assistance.job.completed" | stats count() as jobs, pct(durati
 - 출력은 AI SDK `Output.object`(zod)로 받는다. zod object는 스키마 밖 필드를 버린다. 서버가 id·날짜·개수를 다시 정한다: 카테고리는 소유한 id만, 제안은 서버 후보 id와 기록된 요일만, 할 일 5개·항목 5개·리포트 팁 2개·글자 상한, 메모 `totalTaskCount`는 100개 상한. 제목·리포트 문장의 보이지 않는 문자도 지운다. 푸시 문구는 고정 copy라 모델 출력이 들어가지 않고, 앱은 모델 출력을 일반 텍스트로만 그린다(링크·Markdown 없음).
 - 도구 호출(function calling)은 쓰지 않는다. 모델은 구조화 출력만 낸다.
 - Gemini `safetySettings`는 괴롭힘·혐오·성적·위험 4종을 `BLOCK_ONLY_HIGH`로 둔다. 응답 후보가 safety로 막히면(`finishReason: content-filter`) `BLOCKED`(AI_1302)로 분류한다.
-- 남용 방지: 파싱 endpoint는 사용자 기준 분당 parse-todo 20회·parse-memo 10회(`ParsedDraftRateLimits`), 무료 월 한도·프리미엄 공정 사용 상한(동의 guard 뒤 access `@RequireQuota("AI_PLAN")` 선검사 + `QuotaLedger` 원자적 예약)을 공급자 호출 전에 적용한다. 작업별 `maxOutputTokens`·분류별 `maxRetries`·`maxModelCalls`는 `ai-generation-policy.constants.ts`, 입력 상한은 `PromptDefinition.maxInputChars`, 체인 전체 제한 시간은 `AI_DEADLINE_<TASK>_MS`, 비용 상한은 `AI_BUDGET_*`가 정한다.
+- 남용 방지: 파싱 endpoint는 사용자 기준 분당 parse-todo 20회·parse-memo 10회(`ParsedDraftRateLimits`), 무료 월 한도·프리미엄 공정 사용 상한(동의 확인 후 `QuotaLedgerPort.reserve`에서 재시도와 함께 판단)을 공급자 호출 전에 적용한다. 작업별 `maxOutputTokens`·분류별 `maxRetries`·`maxModelCalls`는 `ai-generation-policy.constants.ts`, 입력 상한은 `PromptDefinition.maxInputChars`, 체인 전체 제한 시간은 `AI_DEADLINE_<TASK>_MS`, 비용 상한은 `AI_BUDGET_*`가 정한다.
 - 개인정보: 로그는 위 관측 필드만 남긴다. Sentry는 모든 요청의 본문을 모으지 않고(`SENTRY_DATA_COLLECTION.httpBodies` 비움), 보내기 직전 `scrubErrorEvent`가 남은 본문을 한 번 더 지운다.
 
 ## 버전과 호환
