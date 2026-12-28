@@ -25,7 +25,7 @@ export interface GetEntitlementUsageQuery {
 }
 
 export interface GetEntitlementUsageDependencies {
-  readonly accessStateReader: Pick<AccessStateReaderPort, "findAccessState" | "sumFeatureGrants">;
+  readonly accessStateReader: Pick<AccessStateReaderPort, "readSnapshot">;
   readonly quotaUsageRepository: Pick<QuotaUsageRepositoryPort, "countUsage">;
   readonly ownedFeatureUsageReader: OwnedFeatureUsageReaderPort;
   readonly clock: ClockPort;
@@ -48,10 +48,7 @@ export class GetEntitlementUsageUseCase {
       this.#dependencies;
     const userId = UserId.reconstitute(query.userId);
     const ownedUsage = await ownedFeatureUsageReader.read({ userId, timezone: query.timezone });
-    const [state, grants] = await Promise.all([
-      accessStateReader.findAccessState(userId),
-      accessStateReader.sumFeatureGrants(userId),
-    ]);
+    const { state, grants } = await accessStateReader.readSnapshot(userId, { activeOnly: false });
     if (state == null) {
       throw accessUserNotFound(query.userId);
     }

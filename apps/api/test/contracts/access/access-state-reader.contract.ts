@@ -57,7 +57,7 @@ export function describeAccessStateReaderContract(
 
       // When
       const states = [
-        await harness.reader.findActiveUserAccessState(USER_ID),
+        (await harness.reader.readSnapshot(USER_ID, { activeOnly: true })).state,
         await harness.reader.findAccessState(USER_ID),
       ];
 
@@ -80,7 +80,7 @@ export function describeAccessStateReaderContract(
       });
 
       // When
-      const active = await harness.reader.findActiveUserAccessState(USER_ID);
+      const active = (await harness.reader.readSnapshot(USER_ID, { activeOnly: true })).state;
       const any = await harness.reader.findAccessState(USER_ID);
       const missing = await harness.reader.findAccessState(OTHER_USER_ID);
 
@@ -116,8 +116,12 @@ export function describeAccessStateReaderContract(
         ),
       );
       expect(stored.map((grant) => grant?.toPrimitives().quantity ?? null)).toEqual([1, 2, null]);
-      expect(await harness.reader.sumFeatureGrants(USER_ID)).toEqual({ FRIEND: 3 });
-      expect(await harness.reader.sumFeatureGrants(OTHER_USER_ID)).toEqual({});
+      expect((await harness.reader.readSnapshot(USER_ID, { activeOnly: true })).grants).toEqual({
+        FRIEND: 3,
+      });
+      expect(
+        (await harness.reader.readSnapshot(OTHER_USER_ID, { activeOnly: true })).grants,
+      ).toEqual({});
     });
 
     it("출처 키로 찾은 자리는 저장한 값 그대로 복원한다", async () => {
@@ -158,8 +162,9 @@ export function describeAccessStateReaderContract(
       await harness.seedFriendGrantRow({ userId: ACCESS_FIXTURE_OTHER_USER_ID, quantity: -1 });
 
       // When
-      const grants = await harness.reader.sumFeatureGrants(USER_ID);
-      const onlyNegative = await harness.reader.sumFeatureGrants(OTHER_USER_ID);
+      const grants = (await harness.reader.readSnapshot(USER_ID, { activeOnly: true })).grants;
+      const onlyNegative = (await harness.reader.readSnapshot(OTHER_USER_ID, { activeOnly: true }))
+        .grants;
 
       // Then
       expect(grants).toEqual({ FRIEND: 2 });

@@ -8,10 +8,29 @@ import type { DrizzleTransactionalAdapter } from "#api/platform/database/databas
 import { featureGrant } from "#api/platform/database/schema/index";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import type { FeatureGrants } from "../../../shared/domain/access.constants.js";
 import type { AccessState } from "../../../shared/domain/entitlement.domain-service.js";
 import { resolvePaidAccessDeadline } from "../../../shared/domain/paid-access.domain-service.js";
 import type { AccessStateReaderPort } from "../../application/ports/access-state.reader.port.js";
+import type { AccessSnapshotReadModel } from "../../application/read-models/access-snapshot.read-model.js";
+
+function accessProjection(filter: { readonly activeOnly: boolean }) {
+  const subject = userAccessSubjects(filter);
+  const store = storeEntitlementWindows();
+  return {
+    subject,
+    store,
+    columns: {
+      role: subject.role,
+      subscriptionStatus: subject.subscriptionStatus,
+      subscriptionExpiresAt: subject.subscriptionExpiresAt,
+      store: {
+        status: store.status,
+        expiresAt: store.expiresAt,
+        gracePeriodEndsAt: store.gracePeriodEndsAt,
+      },
+    },
+  };
+}
 
 /** 권한 판단 조회는 호출자의 CLS 트랜잭션에 참여한다. */
 @Injectable()
@@ -22,54 +41,52 @@ export class DrizzleAccessStateReader implements AccessStateReaderPort {
     this.#transactionHost = transactionHost;
   }
 
-  async findActiveUserAccessState(userId: UserId): Promise<AccessState | null> {
-    return this.#findAccessState(userId, { activeOnly: true });
+  async readSnapshot(
+    userId: UserId,
+    filter: { readonly activeOnly: boolean },
+  ): Promise<AccessSnapshotReadModel> {
+    const { subject, store, columns } = accessProjection(filter);
+    // 구독 행 수만큼 지급량을 더하지 않도록 먼저 집계한다. 양수만 지급으로 인정한다.
+    const grants = this.#db
+      .select({
+        userId: featureGrant.userId,
+        feature: featureGrant.resource,
+        quantity: sum(featureGrant.quantity).mapWith(Number).as("granted_quantity"),
+      })
+      .from(featureGrant)
+      .where(and(eq(featureGrant.userId, userId.value), gt(featureGrant.quantity, 0)))
+      .groupBy(featureGrant.userId, featureGrant.resource)
+      .as("grant_totals");
+
+    const rows = await this.#db
+      .select({ ...columns, feature: grants.feature, quantity: grants.quantity })
+      .from(subject)
+      .leftJoin(store, eq(store.userId, subject.id))
+      .leftJoin(grants, eq(grants.userId, subject.id))
+      .where(eq(subject.id, userId.value));
+
+    return {
+      state: toAccessState(rows),
+      grants: Object.fromEntries(
+        rows.flatMap(({ feature, quantity }) =>
+          feature == null || quantity == null ? [] : [[feature, quantity] as const],
+        ),
+      ),
+    };
   }
 
   async findAccessState(userId: UserId): Promise<AccessState | null> {
-    return this.#findAccessState(userId, { activeOnly: false });
-  }
-
-  async sumFeatureGrants(userId: UserId): Promise<FeatureGrants> {
-    // 지급은 1 이상만 저장하지만 손으로 넣은 0·음수 행이 한도를 줄이지 않게 더하지 않는다
-    const groups = await this.#db
-      .select({ feature: featureGrant.resource, quantity: sum(featureGrant.quantity) })
-      .from(featureGrant)
-      .where(and(eq(featureGrant.userId, userId.value), gt(featureGrant.quantity, 0)))
-      .groupBy(featureGrant.resource);
-    return Object.fromEntries(
-      groups.flatMap(({ feature, quantity }) =>
-        quantity == null ? [] : [[feature, Number(quantity)] as const],
-      ),
-    );
-  }
-
-  get #db() {
-    return this.#transactionHost.tx;
-  }
-
-  // 스토어 유예(웹훅 대기·결제 유예)는 행에서만 알 수 있어 같은 조회에 옮겨 가지 않은 구독 행을 붙인다
-  async #findAccessState(
-    userId: UserId,
-    filter: { readonly activeOnly: boolean },
-  ): Promise<AccessState | null> {
-    const subject = userAccessSubjects(filter);
-    const store = storeEntitlementWindows();
+    const { subject, store, columns } = accessProjection({ activeOnly: false });
     const rows = await this.#db
-      .select({
-        role: subject.role,
-        subscriptionStatus: subject.subscriptionStatus,
-        subscriptionExpiresAt: subject.subscriptionExpiresAt,
-        store: {
-          status: store.status,
-          expiresAt: store.expiresAt,
-          gracePeriodEndsAt: store.gracePeriodEndsAt,
-        },
-      })
+      .select(columns)
       .from(subject)
       .leftJoin(store, eq(store.userId, subject.id))
       .where(eq(subject.id, userId.value));
     return toAccessState(rows);
+  }
+
+  get #db() {
+    return this.#transactionHost.tx;
   }
 }
 

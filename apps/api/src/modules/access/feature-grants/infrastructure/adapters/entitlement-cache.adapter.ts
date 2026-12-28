@@ -10,10 +10,8 @@ import {
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { EntitlementCacheInvalidatorPort } from "../../application/ports/entitlement-cache-invalidator.port.js";
-import type {
-  EntitlementCachePort,
-  StoredAccess,
-} from "../../application/ports/entitlement-cache.port.js";
+import type { EntitlementCachePort } from "../../application/ports/entitlement-cache.port.js";
+import type { AccessSnapshotReadModel } from "../../application/read-models/access-snapshot.read-model.js";
 import {
   ENTITLEMENT_CACHE_TTL_MS,
   EntitlementCacheKey,
@@ -33,7 +31,7 @@ const cachedAccessStateSchema = z.object({
 
 type CachedAccessState = z.infer<typeof cachedAccessStateSchema>;
 
-function toCachedAccessState({ state, grants }: StoredAccess): CachedAccessState {
+function toCachedAccessState({ state, grants }: AccessSnapshotReadModel): CachedAccessState {
   return {
     status: state?.subscriptionStatus ?? null,
     isAdmin: state?.role === USER_ROLE.ADMIN,
@@ -42,7 +40,7 @@ function toCachedAccessState({ state, grants }: StoredAccess): CachedAccessState
   };
 }
 
-function fromCachedAccessState(cached: CachedAccessState): StoredAccess {
+function fromCachedAccessState(cached: CachedAccessState): AccessSnapshotReadModel {
   const { status, isAdmin, accessDeadlineMs, resourceBonuses: grants } = cached;
   if (status == null && !isAdmin && accessDeadlineMs == null) {
     return { state: null, grants };
@@ -76,7 +74,10 @@ export class EntitlementCacheAdapter
     this.#cache = new GenerationGuardedCache(cacheService, ENTITLEMENT_CACHE_TTL_MS);
   }
 
-  async wrap(userId: UserId, factory: () => Promise<StoredAccess>): Promise<StoredAccess> {
+  async wrap(
+    userId: UserId,
+    factory: () => Promise<AccessSnapshotReadModel>,
+  ): Promise<AccessSnapshotReadModel> {
     const cached = await this.#cache.wrap<CachedAccessState>({
       key: subscriptionKey(userId),
       schema: cachedAccessStateSchema,
