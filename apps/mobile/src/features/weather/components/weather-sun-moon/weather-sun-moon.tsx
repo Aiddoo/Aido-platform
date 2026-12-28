@@ -1,12 +1,12 @@
 import type { WeatherMoonPhase } from '@aido/api/vocabulary';
-import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useTimeFormat } from '@src/features/identity/preference/hooks/use-time-format';
 import { formatClockTime, formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { type Instant } from '@src/shared/date/instant';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, HStack, Spacing, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { Separator } from 'heroui-native';
 import type { PropsWithChildren } from 'react';
@@ -48,11 +48,10 @@ export function WeatherSunMoon() {
   const { t } = useTranslation('weather');
   // select가 지금 시각으로 오늘 예보와 다음 해 시각을 고르므로 조회보다 먼저 읽는다
   const now = useMinuteNow();
-  const [{ data: weather }, { data: timeFormat }] = useSuspenseQueries({
-    queries: [
-      { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.sunMoon(now) },
-      useGetTimeFormatQueryOptions(),
-    ],
+  const timeFormat = useTimeFormat();
+  const { data: weather } = useSuspenseQuery({
+    ...useGetWeatherReportQueryOptions(),
+    select: WeatherReportSelect.sunMoon(now),
   });
   const dateFormat = useLocationDateFormat(weather.timezone);
   const localTime = useFormatLocalTime(weather.timezone, now);

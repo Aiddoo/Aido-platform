@@ -1,5 +1,5 @@
 import type { WeatherPrecipitationType } from '@aido/api/vocabulary';
-import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useTimeFormat } from '@src/features/identity/preference/hooks/use-time-format';
 import { formatClockTime, formatInstantHour } from '@src/shared/date/format/date-format';
 import { getMinutesUntil, type Instant } from '@src/shared/date/instant';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
@@ -125,7 +125,7 @@ function NextHourPrecipitationHourlyOutlook({
   now: Instant;
 }) {
   const { t } = useTranslation('weather');
-  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
+  const timeFormat = useTimeFormat();
   const dateFormat = useLocationDateFormat(timezone);
   const localTime = useFormatLocalTime(timezone, now);
   const iconSize = Math.round(HOURLY_OUTLOOK_ICON_SIZE * useFontScaleRatio());
@@ -294,7 +294,7 @@ interface PrecipitationMessage {
 /** 시각은 위치 시간대로 말하고, 위치 벽시계가 기기와 다르면 '현지'를 붙인다 */
 function useFormatPrecipitationMessage({ timezone, now }: { timezone: string; now: Instant }) {
   const { t } = useTranslation('weather');
-  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
+  const timeFormat = useTimeFormat();
   const dateFormat = useLocationDateFormat(timezone);
   const localTime = useFormatLocalTime(timezone, now);
 

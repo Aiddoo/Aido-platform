@@ -1,4 +1,5 @@
 import { ReorderCoachmark } from '@src/features/device/coachmark/components/reorder-coachmark';
+import { TimeFormatProvider } from '@src/features/identity/preference/hooks/use-time-format';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { canReorderItems } from '@src/shared/domains/reorderable-list.model';
 import { useTranslation } from '@src/shared/i18n';
@@ -15,7 +16,6 @@ import { noop } from 'es-toolkit';
 import { TodoListPolicy } from '../domains/todo-list.model';
 import { useDayCompletion } from '../hooks/use-day-completion';
 import { useFeedDateKey } from '../hooks/use-feed-params';
-import { TodoListTimeFormatProvider } from '../hooks/use-todo-list-time-format';
 import { useGetTodosByDateQueryOptions } from '../queries/todo.queries';
 import { getInitialRowCounts, getLoadingRowCount } from '../utils/todo-group.view-model';
 import { TodoGroup } from './todo-group';
@@ -45,7 +45,7 @@ export function TodoList({ onRowHeldChange = noop }: TodoListProps) {
 
   const hasRows = categoryGroups.some((group) => group.todos.length > 0);
   return (
-    <TodoListTimeFormatProvider hasRows={hasRows}>
+    <TimeFormatProvider isEnabled={hasRows}>
       <VStack gap={GROUP_GAP}>
         {categoryGroups.map((group, index) => (
           <TodoGroup
@@ -64,7 +64,7 @@ export function TodoList({ onRowHeldChange = noop }: TodoListProps) {
         )}
         <TodoList.RefetchError />
       </VStack>
-    </TodoListTimeFormatProvider>
+    </TimeFormatProvider>
   );
 }
 

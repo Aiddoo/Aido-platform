@@ -1,4 +1,4 @@
-import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useTimeFormat } from '@src/features/identity/preference/hooks/use-time-format';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
 import { hasTodoPriority } from '@src/features/planning/todo/domains/todo.model';
 import { useToggleTodoWithReviewMutationOptions } from '@src/features/planning/todo/hooks/use-toggle-todo-with-review-mutation-options';
@@ -32,7 +32,7 @@ import {
   VStack,
   WordWrapText,
 } from '@src/shared/ui';
-import { useMutation, useQuery, useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { compact, mapValues } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { Separator } from 'heroui-native';
@@ -72,9 +72,8 @@ export function WeatherBriefing() {
   const dateFormat = useDateFormatContext();
   const { timezone: deviceTimezone } = dateFormat;
   const unit = useTemperatureUnit();
-  const [{ data: todoList }, { data: timeFormat }] = useSuspenseQueries({
-    queries: [useGetTodosByDateQueryOptions({ date: todayKey }), useGetTimeFormatQueryOptions()],
-  });
+  const timeFormat = useTimeFormat();
+  const { data: todoList } = useSuspenseQuery(useGetTodosByDateQueryOptions({ date: todayKey }));
   const todos = todoList.todos.map((todo) =>
     toWeatherBriefingTodo(todo, { date: todayKey, timezone: deviceTimezone }),
   );
@@ -183,7 +182,7 @@ WeatherBriefing.Contents = WeatherBriefingContents;
 /** 할 일 시각은 어디서든 그 시각이라 벽시계 그대로 보인다. 서머타임 시작일 02:30도 02:30이다 */
 function WeatherBriefingItem({ row }: { row: BriefingRow }) {
   const { t } = useTranslation(['todo', 'weather']);
-  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
+  const timeFormat = useTimeFormat();
   const fontScaledSize = useFontScaledSize();
   const translate = useTranslateBriefingCopy();
   const dateFormat = useDateFormatContext();

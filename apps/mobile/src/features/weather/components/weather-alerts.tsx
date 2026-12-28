@@ -1,4 +1,4 @@
-import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useTimeFormat } from '@src/features/identity/preference/hooks/use-time-format';
 import { useTrack } from '@src/shared/analytics';
 import { formatClockTime } from '@src/shared/date/format/date-format';
 import { type Instant } from '@src/shared/date/instant';
@@ -61,7 +61,7 @@ function WeatherAlertsItem({ alert, otherCount, timezone, now }: WeatherAlertIte
   const openUrl = useOpenInAppBrowser();
   const { trackEvent } = useTrack();
   const fontScaleRatio = useFontScaleRatio();
-  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
+  const timeFormat = useTimeFormat();
   const dateFormat = useLocationDateFormat(timezone);
   const localTime = useFormatLocalTime(timezone, now);
   const time = (date: Instant) => localTime(formatClockTime(date, timeFormat, dateFormat));

@@ -9,6 +9,8 @@ import type { WeatherReportResponse } from '@aido/api/contracts/weather/v2';
 import { ErrorCode } from '@aido/api/errors';
 import type { WeatherRescheduleReason } from '@aido/api/vocabulary';
 import type { HttpClient } from '@src/core/ports/http-client';
+import { createPreference } from '@src/features/identity/preference/__tests__/preference.fixtures';
+import { PREFERENCE_QUERY_KEYS } from '@src/features/identity/preference/queries/preference-query-keys';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { createTodoApiError } from '@src/features/planning/todo/__tests__/todo.fixtures';
 import { countGetRequests } from '@src/features/planning/todo/__tests__/todo.test-utils';
@@ -208,6 +210,33 @@ describe('WeatherRescheduleSheetRoute', () => {
       expect(countGetRequests(httpClient)[REPORT_PATH]).toBe(1);
       expect(countGetRequests(httpClient)[TODOS_PATH]).toBe(1);
       expect(countGetRequests(httpClient)['v1/auth/preference']).toBe(1);
+    });
+
+    it('시트를 연 채 24시간제로 바꿔도 직접 고른 시각과 다른 할 일의 추천 시각을 유지한다', async () => {
+      // Given
+      const { route } = await openSheet({ link: 'todoIds=7,8&reason=rain' });
+      const [seven] = await screen.findAllByRole('radio', { name: '오후 7:00, 강수 확률 10%' });
+      if (seven == null) {
+        throw new Error('오후 7시 후보가 없습니다');
+      }
+      await fireEvent.press(seven);
+
+      // When
+      await act(() => {
+        route.queryClient.setQueryData(
+          PREFERENCE_QUERY_KEYS.current(),
+          createPreference({ timeFormat: 'TWENTY_FOUR_HOUR' }),
+        );
+      });
+
+      // Then
+      expect(
+        await screen.findByRole('radio', { name: '19:00, 강수 확률 10%', checked: true }),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByRole('radio', { name: '18:00, 강수 확률 10%', checked: true }),
+      ).toBeOnTheScreen();
+      expect(getSubmitButton(2)).toBeEnabled();
     });
 
     it('날씨를 받지 못하면 시트 안에서 안내하고, 다시 시도하면 옮기기 버튼까지 돌아온다', async () => {

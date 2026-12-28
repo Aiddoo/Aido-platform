@@ -1,4 +1,4 @@
-import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useTimeFormat } from '@src/features/identity/preference/hooks/use-time-format';
 import {
   formatClockTime,
   formatInstantHour,
@@ -11,7 +11,7 @@ import { useMinimumFontScale } from '@src/shared/hooks/use-minimum-font-scale';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, Spacing, Text, TextSkeleton, VStack } from '@src/shared/ui';
-import { useSuspenseQueries, useSuspenseQuery } from '@tanstack/react-query';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { Separator } from 'heroui-native';
 import { memo } from 'react';
@@ -89,11 +89,10 @@ export function HourlyForecast() {
 
   // select가 지금 시각으로 칸을 고르므로 조회보다 먼저 읽는다
   const now = useMinuteNow();
-  const [{ data: weather }, { data: timeFormat }] = useSuspenseQueries({
-    queries: [
-      { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.hourly(now) },
-      useGetTimeFormatQueryOptions(),
-    ],
+  const timeFormat = useTimeFormat();
+  const { data: weather } = useSuspenseQuery({
+    ...useGetWeatherReportQueryOptions(),
+    select: WeatherReportSelect.hourly(now),
   });
 
   const fontScaleRatio = useFontScaleRatio();
@@ -185,7 +184,7 @@ function HourlyForecastSummary({
 }) {
   const { t } = useTranslation('weather');
   const unit = useTemperatureUnit();
-  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
+  const timeFormat = useTimeFormat();
   const localTime = useFormatLocalTime(dateFormat.timezone, now);
   const hourLabel = (date: Instant) => localTime(formatInstantHour(date, timeFormat, dateFormat));
 
