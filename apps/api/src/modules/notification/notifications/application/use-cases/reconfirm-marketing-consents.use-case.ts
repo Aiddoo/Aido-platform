@@ -5,6 +5,7 @@ import {
   marketingAgreedSince,
   marketingReconfirmCutoff,
 } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -75,6 +76,7 @@ export class ReconfirmMarketingConsentsUseCase {
     let hasRemaining = false;
 
     for (let batch = 0; batch < MARKETING_CONSENT_RECONFIRM.MAX_BATCHES_PER_RUN; batch++) {
+      currentJobSignal()?.throwIfAborted();
       const targets = await this.#dependencies.reconfirmAccess.listMarketingReconfirmTargets({
         cutoff,
         ...(afterUserId != null && { afterUserId }),
@@ -87,6 +89,7 @@ export class ReconfirmMarketingConsentsUseCase {
       );
       const daytimeUserIds = targetUserIds.filter((userId) => !quietUserIds.has(userId.value));
       for (const userIds of chunk(daytimeUserIds, MARKETING_CONSENT_RECONFIRM.CLAIM_CHUNK_SIZE)) {
+        currentJobSignal()?.throwIfAborted();
         notifiedCount += await this.#claimAndNotify(userIds, cutoff, input.now);
       }
       hasRemaining = targets.length === MARKETING_CONSENT_RECONFIRM.BATCH_SIZE;

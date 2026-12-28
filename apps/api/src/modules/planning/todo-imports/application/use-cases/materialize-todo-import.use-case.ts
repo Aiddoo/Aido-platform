@@ -11,6 +11,7 @@ import {
   type TodoBatchOutcome,
   TodoLockKeys,
 } from "#api/modules/planning/todos/planning-todos.public";
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -95,6 +96,7 @@ export class MaterializeTodoImportUseCase {
     const round = { importId, round: command.round, startedAt: clock.now() };
     let processedCount = 0;
     for (;;) {
+      currentJobSignal()?.throwIfAborted();
       const progress: RoundProgress = { ...round, processedCount };
       const result = await unitOfWork.run(() => this.#runBatch(found.userId, progress), {
         statementTimeoutMs: BATCH_STATEMENT_TIMEOUT_MS,

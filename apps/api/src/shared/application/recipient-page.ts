@@ -1,3 +1,4 @@
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 export const RECIPIENT_PAGE_SIZE = 500;
@@ -15,10 +16,12 @@ export async function* readRecipientPages<TRecipient>(
 ): AsyncGenerator<readonly TRecipient[]> {
   let afterUserId: UserId | null = null;
   for (;;) {
+    currentJobSignal()?.throwIfAborted();
     const recipients: readonly TRecipient[] = await readPage({
       afterUserId,
       limit,
     });
+    currentJobSignal()?.throwIfAborted();
     const last = recipients.at(-1);
     if (last == null) {
       return;
@@ -35,9 +38,13 @@ export async function sendRecipientPages<TRecipient>(
   pages: AsyncIterable<readonly TRecipient[]> | Iterable<readonly TRecipient[]>,
   sendPage: (recipients: readonly TRecipient[]) => Promise<number>,
 ): Promise<number> {
+  const signal = currentJobSignal();
+  signal?.throwIfAborted();
   let sentCount = 0;
   for await (const recipients of pages) {
+    signal?.throwIfAborted();
     sentCount += await sendPage(recipients);
+    signal?.throwIfAborted();
   }
   return sentCount;
 }

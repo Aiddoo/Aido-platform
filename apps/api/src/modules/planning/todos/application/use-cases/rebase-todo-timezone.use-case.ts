@@ -1,5 +1,6 @@
 import { TodoCategoryLockKeys } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { TodoSeriesRepositoryPort } from "#api/modules/planning/todo-series/planning-todo-series.public";
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { type MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
@@ -106,6 +107,7 @@ export class RebaseTodoTimezoneUseCase {
     let scannedCount = 0;
     let rebasedCount = 0;
     for (;;) {
+      currentJobSignal()?.throwIfAborted();
       const batch: RebasedBatch = await unitOfWork.run(() =>
         this.#rebaseBatch(ownerId, timezone, { afterId, limit: batchSize }),
       );

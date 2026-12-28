@@ -1,3 +1,4 @@
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import { type AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import { type UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
@@ -26,6 +27,7 @@ export class SendBatchNotificationUseCase {
     dataList: CreateNotificationData[],
     options: BatchNotificationOptions = {},
   ): Promise<{ count: number }> {
+    currentJobSignal()?.throwIfAborted();
     return this.#dependencies.unitOfWork.run(async () => {
       const persisted = await this.#dependencies.persistBatchNotificationUseCase.execute(
         dataList,

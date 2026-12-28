@@ -1,3 +1,4 @@
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -60,6 +61,7 @@ export class PurgeNotificationHistoryUseCase {
     let deletedNotifications = 0;
     let createdFrom: Temporal.Instant | null = null;
     while (Temporal.Instant.compare(this.#dependencies.clock.now(), deadline) < 0) {
+      currentJobSignal()?.throwIfAborted();
       const batch = await this.#dependencies.notificationRepository.deleteCreatedBefore({
         createdBefore,
         createdFrom,

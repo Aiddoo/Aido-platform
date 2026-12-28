@@ -9,6 +9,7 @@ import {
 import type { CreateNotificationData } from "#api/modules/notification/shared/domain/notification-draft.constants";
 import type { JobEnvelope } from "#api/shared/application/ports/job-queue.port";
 import { toIsoString } from "#api/shared/domain/time/instant";
+import { processTodoReminder } from "#test/doubles/notification/process-todo-reminder";
 import { RecordingNotificationPublisher } from "#test/doubles/notification/recording-notification-publisher";
 import { StubNotificationRecipientLocaleReader } from "#test/doubles/notification/stub-notification-recipient-locale.reader";
 import { StubTodoReminderReader } from "#test/doubles/notification/stub-todo-reminder.reader";
@@ -81,11 +82,13 @@ class AlreadyNotifiedPublisher extends RecordingNotificationPublisher {
 const envelope = (
   id: string,
   data: TodoReminderRuntimeJob,
+  signal = new AbortController().signal,
 ): JobEnvelope<TodoReminderRuntimeJob> => ({
   id,
   name: TODO_REMINDER_QUEUE.name,
   data,
   attempt: 1,
+  signal,
 });
 
 const makeJob = (data: Partial<ReminderJobData> = {}): TodoReminderRuntimeJob => ({
@@ -141,7 +144,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       );
       seriesOwnerDormancy.dormantSince = "2026-08-01";
       // When
-      await processor.process(makeJob({ stageLabel: "10min" }));
+      await processTodoReminder(processor, makeJob({ stageLabel: "10min" }));
       // Then
       expect(seriesOwnerDormancy.askedUserIds).toEqual([USER_ID]);
       expect(publisher.published).toEqual([]);
@@ -161,9 +164,9 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       reader.todos.set(1, activeTodo({ seriesId: "series-1" }));
       seriesOwnerDormancy.dormantSince = "2026-08-01";
       // When
-      await processor.process(makeJob({ stageLabel: "60min" }));
+      await processTodoReminder(processor, makeJob({ stageLabel: "60min" }));
       clock.advanceBy({ minutes: 50 });
-      await processor.process(makeJob({ stageLabel: "10min" }));
+      await processTodoReminder(processor, makeJob({ stageLabel: "10min" }));
       // Then
       expect(jobQueue.jobsIn(TODO_REMINDER_QUEUE)).toEqual([
         {
@@ -187,7 +190,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
         // Given
         localeReader.locale = locale;
         // When
-        await processor.process({
+        await processTodoReminder(processor, {
           name: TODO_SERIES_PAUSED_JOB_NAME,
           data: { todoId: 7, userId: USER_ID },
         });
@@ -214,7 +217,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // Given
       reader.todos.set(1, activeTodo({ seriesId: "series-1" }));
       // When
-      await processor.process(makeJob());
+      await processTodoReminder(processor, makeJob());
       // Then
       expect(publisher.published).toHaveLength(1);
     });
@@ -223,7 +226,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // Given
       seriesOwnerDormancy.dormantSince = "2026-08-01";
       // When
-      await processor.process(makeJob());
+      await processTodoReminder(processor, makeJob());
       // Then
       expect(seriesOwnerDormancy.askedUserIds).toEqual([]);
       expect(publisher.published).toHaveLength(1);
@@ -233,7 +236,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
   describe("정상 처리", () => {
     it("유효한 투두에 대해 알림을 발송한다", async () => {
       // When
-      await processor.process(makeJob({ todoId: 1, stageLabel: "60min" }));
+      await processTodoReminder(processor, makeJob({ todoId: 1, stageLabel: "60min" }));
       // Then
       expect(publisher.published).toEqual([
         {
@@ -252,7 +255,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
 
     it("묶음 발행은 알림만 함께 넣고 발송은 단건 경로(설정이 없으면 기본 설정)로 둔다", async () => {
       // When
-      await processor.process(makeJob());
+      await processTodoReminder(processor, makeJob());
       // Then
       expect(publisher.batchOptions).toEqual([{ deliveryMode: "SINGLE" }]);
     });
@@ -261,7 +264,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // Given
       reader.todos.set(1, activeTodo({ scheduledAt: NOW.add({ minutes: 10 }) }));
       // When
-      await processor.process(makeJob({ stageLabel: "10min" }));
+      await processTodoReminder(processor, makeJob({ stageLabel: "10min" }));
       // Then
       expect(publisher.published[0]?.data).toMatchObject({ metadata: { stage: "10min" } });
     });
@@ -270,7 +273,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // Given
       reader.todos.set(1, activeTodo({ title: "밥먹고 약먹기" }));
       // When
-      await processor.process(makeJob({ todoId: 1, stageLabel: "60min" }));
+      await processTodoReminder(processor, makeJob({ todoId: 1, stageLabel: "60min" }));
       // Then
       expect(publisher.published[0]?.data.title).toBe("밥먹고 약먹기");
     });
@@ -282,7 +285,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // 60분 단계가 16분 전에 울렸어야 했다(배포로 worker가 멈춘 사이)
       reader.todos.set(1, activeTodo({ scheduledAt: NOW.add({ minutes: 44 }) }));
       // When
-      await processor.process(makeJob({ stageLabel: "60min" }));
+      await processTodoReminder(processor, makeJob({ stageLabel: "60min" }));
       // Then
       expect(publisher.published).toEqual([]);
       expect(logs.messagesAt("warn")).toEqual([
@@ -303,7 +306,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
 
       // When
       for (let index = 0; index <= REMINDER_LATE_SKIP_THRESHOLD; index++) {
-        await processor.process(makeJob({ stageLabel: "60min" }));
+        await processTodoReminder(processor, makeJob({ stageLabel: "60min" }));
       }
 
       // Then
@@ -323,7 +326,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // 60분 단계가 15분 전에 울렸어야 했다
       reader.todos.set(1, activeTodo({ scheduledAt: NOW.add({ minutes: 45 }) }));
       // When
-      await processor.process(makeJob({ stageLabel: "60min" }));
+      await processTodoReminder(processor, makeJob({ stageLabel: "60min" }));
       // Then
       expect(publisher.published).toHaveLength(1);
     });
@@ -333,7 +336,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // 10분 단계가 11분 늦었다. 할 일은 1분 전에 시작했다
       reader.todos.set(1, activeTodo({ scheduledAt: NOW.subtract({ minutes: 1 }) }));
       // When
-      await processor.process(makeJob({ stageLabel: "10min" }));
+      await processTodoReminder(processor, makeJob({ stageLabel: "10min" }));
       // Then
       expect(publisher.published).toEqual([]);
       expect(logs.messagesAt("warn")).toEqual([
@@ -353,7 +356,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       reader.todos.set(1, activeTodo({ scheduledAt: null }));
       clock.advanceBy({ hours: 3 });
       // When
-      await processor.process(makeJob());
+      await processTodoReminder(processor, makeJob());
       // Then
       expect(publisher.published).toEqual([]);
     });
@@ -365,15 +368,17 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       const scheduledAt = NOW.add({ minutes: 17 });
       reader.todos.set(1, activeTodo({ scheduledAt, reminderMinutes: [17] }));
       // When
-      await processor.process(makeJob({ stageLabel: "60min" }));
-      await processor.process(
+      await processTodoReminder(processor, makeJob({ stageLabel: "60min" }));
+      await processTodoReminder(
+        processor,
         makeJob({ stageLabel: "17min", scheduledAtMs: NOW.epochMilliseconds }),
       );
-      await processor.process(
+      await processTodoReminder(
+        processor,
         makeJob({ stageLabel: "17min", scheduledAtMs: scheduledAt.epochMilliseconds }),
       );
       reader.todos.set(1, activeTodo({ scheduledAt, reminderMinutes: [] }));
-      await processor.process(makeJob({ stageLabel: "17min" }));
+      await processTodoReminder(processor, makeJob({ stageLabel: "17min" }));
       // Then
       expect(publisher.published).toHaveLength(1);
       expect(publisher.published[0]?.data).toMatchObject({
@@ -385,7 +390,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // Given
       reader.todos.clear();
       // When
-      await processor.process(makeJob());
+      await processTodoReminder(processor, makeJob());
       // Then
       expect(publisher.published).toEqual([]);
     });
@@ -399,7 +404,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // Given
       reader.todos.set(1, activeTodo({ scheduledLocalTime }));
       // When
-      await processor.process(makeJob());
+      await processTodoReminder(processor, makeJob());
       // Then
       expect(publisher.published[0]?.data).toMatchObject({
         reminderOccurrenceKey: key,
@@ -411,17 +416,20 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // Given
       const alreadyNotified = new AlreadyNotifiedPublisher();
       // When
-      await new TodoReminderQueueProcessor(
-        reader,
-        seriesOwnerDormancy,
-        alreadyNotified.single,
-        alreadyNotified.batch,
-        localeReader,
-        jobQueue,
-        clock,
-        new RecordReminderLateSkipUseCase({ logger: logs, alert }),
-        translator,
-      ).process(makeJob());
+      await processTodoReminder(
+        new TodoReminderQueueProcessor(
+          reader,
+          seriesOwnerDormancy,
+          alreadyNotified.single,
+          alreadyNotified.batch,
+          localeReader,
+          jobQueue,
+          clock,
+          new RecordReminderLateSkipUseCase({ logger: logs, alert }),
+          translator,
+        ),
+        makeJob(),
+      );
       // Then
       expect(logs.messagesAt("log")).toEqual([
         {
@@ -434,6 +442,26 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
   });
 
   describe("묶음 처리", () => {
+    it("묶음 발행이 실패하는 동안 취소된 작업은 한 건씩 다시 보내지 않는다", async () => {
+      // Given
+      const controller = new AbortController();
+      reader.todos.set(2, activeTodo({ id: 2 }));
+      vi.spyOn(publisher, "publishBatch").mockImplementationOnce(async () => {
+        controller.abort();
+        throw new Error("batch insert failed");
+      });
+
+      // When
+      const failures = await processor.processBatch([
+        envelope("job-1", makeJob({ todoId: 1 }), controller.signal),
+        envelope("job-2", makeJob({ todoId: 2 })),
+      ]);
+
+      // Then
+      expect([...failures.keys()]).toEqual(["job-1"]);
+      expect(publisher.published.map(({ data }) => data.todoId)).toEqual([2]);
+    });
+
     it("묶음의 리마인더는 할 일을 한 번 읽고 보낼 것만 한 번에 발행한다", async () => {
       // Given
       reader.todos.set(2, activeTodo({ id: 2 }));
@@ -534,7 +562,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
         reader.todos.set(1, activeTodo({ scheduledAt: NOW.subtract({ minutes: 1 }) }));
         localeReader.locale = locale;
         // When
-        await processor.process(snoozeJob());
+        await processTodoReminder(processor, snoozeJob());
         // Then
         expect(publisher.published).toEqual([
           {
@@ -587,7 +615,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
         reader.todos.set(1, activeTodo({ scheduledAt: NOW.add({ minutes: minutesLeft }) }));
         localeReader.locale = locale;
         // When
-        await processor.process(snoozeJob());
+        await processTodoReminder(processor, snoozeJob());
         // Then
         expect(publisher.published).toEqual([
           {
@@ -609,7 +637,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       reader.todos.set(1, activeTodo({ seriesId: "series-1" }));
       seriesOwnerDormancy.dormantSince = "2026-08-01";
       // When
-      await processor.process(snoozeJob());
+      await processTodoReminder(processor, snoozeJob());
       // Then
       expect(seriesOwnerDormancy.askedUserIds).toEqual([]);
       expect(publisher.published).toHaveLength(1);
@@ -619,14 +647,14 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // Given
       reader.todos.clear();
       // When
-      await processor.process(snoozeJob());
+      await processTodoReminder(processor, snoozeJob());
       // Then
       expect(publisher.published).toEqual([]);
     });
 
     it("울릴 시각보다 15분을 넘게 늦으면 보내지 않고 사유를 남긴다", async () => {
       // When
-      await processor.process(snoozeJob(NOW.subtract({ minutes: 16 })));
+      await processTodoReminder(processor, snoozeJob(NOW.subtract({ minutes: 16 })));
       // Then
       expect(publisher.published).toEqual([]);
       expect(logs.messagesAt("warn")).toEqual([
@@ -648,7 +676,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       publisher.failWith = new Error("Push failed");
 
       // When
-      const result = processor.process(makeJob());
+      const result = processTodoReminder(processor, makeJob());
 
       // Then
       await expect(result).rejects.toThrow("Push failed");
@@ -659,7 +687,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       reader.failWith = new Error("DB connection failed");
 
       // When
-      const result = processor.process(makeJob());
+      const result = processTodoReminder(processor, makeJob());
 
       // Then
       await expect(result).rejects.toThrow("DB connection failed");

@@ -1,4 +1,5 @@
 import type { InviteConfigPort } from "#api/modules/social/invites/social-invites.public";
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
@@ -63,6 +64,7 @@ export class ExpireStaleRedemptionsUseCase {
     const { unitOfWork, inviteRedemptionRepository } = this.#dependencies;
     let expiredCount = 0;
     for (let batch = 0; batch < INVITE_MAINTENANCE.MAX_BATCHES_PER_RUN; batch++) {
+      currentJobSignal()?.throwIfAborted();
       const expired = await unitOfWork.run(() =>
         inviteRedemptionRepository.expireJoinedBefore(now, INVITE_MAINTENANCE.BATCH_SIZE),
       );
@@ -80,6 +82,7 @@ export class ExpireStaleRedemptionsUseCase {
     let afterRedemptionId: InviteRedemptionId | null = null;
     let retriedCount = 0;
     for (let batch = 0; batch < INVITE_MAINTENANCE.MAX_BATCHES_PER_RUN; batch++) {
+      currentJobSignal()?.throwIfAborted();
       const redemptionIds = await rewardGrantRepository.listRetryableRedemptionIds({
         maxAttempts: INVITE_REWARD_MAX_ATTEMPTS,
         createdBefore,

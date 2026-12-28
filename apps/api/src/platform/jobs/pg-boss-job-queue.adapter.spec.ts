@@ -16,6 +16,7 @@ import type {
 import { vi } from "vitest";
 import { z } from "zod";
 
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import {
   defineQueue,
   JOB_BACKLOG_WARNING_SIZE,
@@ -555,13 +556,103 @@ describe("PgBossJobQueueAdapter — PostgreSQL 영속 큐", () => {
     const handler = vi.fn().mockResolvedValue(undefined);
     await jobQueue.work(DOCUMENT_QUEUE, handler);
     const worker = boss.handlers.get(QUEUE);
+    const source = job();
 
     // When
-    await worker?.([job()]);
+    await worker?.([source]);
 
     // Then
     expect(handler).toHaveBeenCalledWith([
-      { id: "job-1", name: QUEUE, data: { documentId: 42 }, attempt: 2 },
+      { id: "job-1", name: QUEUE, data: { documentId: 42 }, attempt: 2, signal: source.signal },
+    ]);
+  });
+
+  it("단건 실행에서 원래 신호를 공유하고 중단 뒤 정상 반환해도 완료하지 않는다", async () => {
+    // Given
+    const controller = new AbortController();
+    const source = job({ signal: controller.signal });
+    let received: AbortSignal | undefined;
+    let scoped: AbortSignal | undefined;
+    await jobQueue.work(DOCUMENT_QUEUE, async ([entry]) => {
+      received = entry?.signal;
+      await Promise.resolve();
+      scoped = currentJobSignal();
+      controller.abort();
+    });
+
+    // When
+    const results = await boss.handlers.get(QUEUE)?.([source]);
+
+    // Then
+    expect(received).toBe(controller.signal);
+    expect(scoped).toBe(controller.signal);
+    expect(currentJobSignal()).toBeUndefined();
+    expect(results).toEqual([{ id: "job-1", status: "failed", output: { reason: "aborted" } }]);
+  });
+
+  it("개별 처리 중 취소된 다음 작업은 건너뛰고 살아 있는 작업만 완료한다", async () => {
+    // Given
+    const first = new AbortController();
+    const next = new AbortController();
+    const queue = defineQueue({
+      ...DOCUMENT_QUEUE,
+      worker: { ...DOCUMENT_QUEUE.worker, batchSize: 3, isolateJobFailures: true },
+    });
+    const signals: Array<AbortSignal | undefined> = [];
+    await jobQueue.work(queue, async ([entry]) => {
+      signals.push(currentJobSignal());
+      if (entry?.id === "job-1") {
+        next.abort();
+      } else {
+        first.abort();
+      }
+    });
+    const last = job({ id: "job-3" });
+
+    // When
+    const results = await boss.handlers.get(QUEUE)?.([
+      job({ signal: first.signal }),
+      job({ id: "job-2", signal: next.signal }),
+      last,
+    ]);
+
+    // Then
+    expect(signals).toHaveLength(2);
+    expect(signals[0]).toBe(first.signal);
+    expect(signals[1]).toBe(last.signal);
+    expect(results).toMatchObject([
+      { id: "job-1", status: "failed" },
+      { id: "job-2", status: "failed" },
+      { id: "job-3", status: "completed" },
+    ]);
+  });
+
+  it("묶음에서 취소된 작업과 handler 실패를 구별하고 나머지만 완료한다", async () => {
+    // Given
+    const controller = new AbortController();
+    const failure = new Error("failed");
+    const seen: string[] = [];
+    await jobQueue.workBatch(DOCUMENT_QUEUE, async (jobs) => {
+      seen.push(...jobs.map(({ id }) => id));
+      controller.abort();
+      return new Map([["job-3", failure]]);
+    });
+
+    // When
+    const results = await boss.handlers.get(QUEUE)?.([
+      job({ signal: AbortSignal.abort() }),
+      job({ id: "job-2", signal: controller.signal }),
+      job({ id: "job-3" }),
+      job({ id: "job-4" }),
+    ]);
+
+    // Then
+    expect(seen).toEqual(["job-2", "job-3", "job-4"]);
+    expect(results).toEqual([
+      { id: "job-1", status: "failed", output: { reason: "aborted" } },
+      { id: "job-2", status: "failed", output: { reason: "aborted" } },
+      { id: "job-3", status: "failed", output: failure },
+      { id: "job-4", status: "completed" },
     ]);
   });
 

@@ -1,3 +1,4 @@
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
@@ -46,6 +47,7 @@ export class RefundAbandonedQuotaReservationsUseCase {
     let refundedCount = 0;
     let failedCount = 0;
     for (const candidate of candidates) {
+      currentJobSignal()?.throwIfAborted();
       try {
         const refunded = await refundChargeUnderUserLock(
           this.#dependencies,

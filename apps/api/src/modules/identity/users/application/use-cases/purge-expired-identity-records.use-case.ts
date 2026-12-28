@@ -1,3 +1,4 @@
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 
@@ -87,6 +88,7 @@ export class PurgeExpiredIdentityRecordsUseCase {
     const batchSize = this.#dependencies.batchSize ?? PURGE_BATCH_SIZE;
     let deletedCount = 0;
     for (;;) {
+      currentJobSignal()?.throwIfAborted();
       const batchCount = await deleteBatch(batchSize);
       deletedCount += batchCount;
       if (batchCount < batchSize) {

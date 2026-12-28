@@ -1,6 +1,7 @@
 import { TODO_SERIES_LIMITS } from "@aido/api/vocabulary";
 import { uniqBy } from "es-toolkit";
 
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
@@ -82,6 +83,7 @@ export class MaterializeDueTodoSeriesUseCase {
     let totals: MaterializeDueTodoSeriesResult = EMPTY_RESULT;
 
     while (!totals.timedOut) {
+      currentJobSignal()?.throwIfAborted();
       const dueBatch: readonly TodoSeriesRef[] = await seriesRepository.listDueBatch({
         through,
         afterId,
@@ -128,6 +130,7 @@ export class MaterializeDueTodoSeriesUseCase {
     const dormant = new Set(candidates.map((userId) => userId.value)).difference(exempt);
     const result = { processedCount: 0, createdCount: 0, failedCount: 0, dormantCount: 0 };
     for (const due of dueBatch) {
+      currentJobSignal()?.throwIfAborted();
       if (isPastDeadline()) {
         return { ...result, timedOut: true };
       }

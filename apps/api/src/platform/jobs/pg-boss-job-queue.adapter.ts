@@ -316,6 +316,7 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
         name: job.name,
         data: parsed.data,
         attempt: job.retryCount + 1,
+        signal: job.signal,
       });
     }
 

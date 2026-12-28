@@ -1,5 +1,6 @@
 import { uniqBy } from "es-toolkit";
 
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -46,6 +47,7 @@ export class DeactivateStalePushTokensUseCase {
     let deactivatedCount = 0;
     let completed = false;
     while (Temporal.Instant.compare(clock.now(), deadline) < 0) {
+      currentJobSignal()?.throwIfAborted();
       const { userIds } = await pushTokenRepository.deactivateUnreportedSince({
         reportedBefore,
         deactivatedAt: clock.now(),

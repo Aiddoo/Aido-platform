@@ -1,3 +1,4 @@
+import { withJobSignal } from "#api/shared/application/job-cancellation";
 import {
   JobQueuePort,
   type EnqueueManyJob,
@@ -173,9 +174,14 @@ export class InMemoryJobQueue extends JobQueuePort {
     for (const job of pending) {
       this.jobs.splice(this.jobs.indexOf(job), 1);
       this.#sequence += 1;
-      await worker.handler([
-        { id: `in-memory-run-${this.#sequence}`, name: queue.name, data: job.payload, attempt: 1 },
-      ]);
+      const envelope = {
+        id: `in-memory-run-${this.#sequence}`,
+        name: queue.name,
+        data: job.payload,
+        attempt: 1,
+        signal: new AbortController().signal,
+      };
+      await withJobSignal(envelope.signal, () => worker.handler([envelope]));
     }
   }
 }

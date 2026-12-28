@@ -4,6 +4,7 @@ import type {
   UserMutationLockPort,
   UserSubscriptionProjectionPort,
 } from "#api/modules/identity/users/identity-users.public";
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
@@ -118,6 +119,7 @@ export class SweepPremiumGrantsUseCase {
     let hasRemaining = false;
 
     for (let batch = 0; batch < PREMIUM_GRANT_SWEEP.MAX_BATCHES_PER_RUN; batch++) {
+      currentJobSignal()?.throwIfAborted();
       // 처리한 사용자는 조건에서 빠지지만 잠금 실패 등으로 남아도 keyset이 앞으로만 나아간다
       const userIds = await listUserIds({
         now,
@@ -125,6 +127,7 @@ export class SweepPremiumGrantsUseCase {
         limit: PREMIUM_GRANT_SWEEP.BATCH_SIZE,
       });
 
+      currentJobSignal()?.throwIfAborted();
       const results = await mapAsync(userIds, (userId) => this.#reconcileUser(userId, now), {
         concurrency: PREMIUM_GRANT_SWEEP.USER_CONCURRENCY,
       });

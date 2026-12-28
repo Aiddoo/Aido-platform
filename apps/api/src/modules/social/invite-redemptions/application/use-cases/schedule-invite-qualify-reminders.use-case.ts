@@ -1,4 +1,5 @@
 import type { InviteConfigPort } from "#api/modules/social/invites/social-invites.public";
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import { Timezone } from "#api/shared/domain/time/timezone.vo";
 
@@ -80,6 +81,7 @@ export class ScheduleInviteQualifyRemindersUseCase {
     let after: QualifyReminderCandidateReadModel | null = null;
     let scheduledCount = 0;
     for (let batch = 0; batch < QUALIFY_REMINDER_SCHEDULING.MAX_BATCHES_PER_RUN; batch++) {
+      currentJobSignal()?.throwIfAborted();
       const candidates = await inviteRedemptionReader.listQualifyReminderCandidates({
         now: command.now,
         expiresBefore: qualifyReminderExpiresBefore(command.now),

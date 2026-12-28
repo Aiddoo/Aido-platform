@@ -61,7 +61,7 @@ interface ReminderBatchContext {
 }
 
 interface ReminderDraft {
-  readonly jobId: string;
+  readonly job: Pick<JobEnvelope, "id" | "signal">;
   readonly todoId: number;
   readonly userId: string;
   readonly stage: string;
@@ -113,17 +113,6 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
     await this.#jobQueue.workBatch(TODO_REMINDER_QUEUE, (jobs) => this.processBatch(jobs));
   }
 
-  /** 작업 하나를 묶음과 같은 경로로 처리하고 실패를 그대로 던진다 */
-  async process(job: TodoReminderRuntimeJob): Promise<void> {
-    const failures = await this.processBatch([
-      { id: "single", name: TODO_REMINDER_QUEUE.name, data: job, attempt: 1 },
-    ]);
-    const [failure] = failures.values();
-    if (failures.size > 0) {
-      throw failure;
-    }
-  }
-
   /**
    * 할 일·언어는 묶음마다 한 번 읽고 리마인더는 한 번에 발행한다. 늦음·휴면 판단은 작업마다 하고
    * 실패한 작업만 돌려줘 그 작업만 재시도된다(반복 멈춤 안내는 다시 실행하면 또 보낸다).
@@ -134,14 +123,15 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
     const context = await this.#loadContext(jobs);
     const failures = new Map<string, unknown>();
     const drafts: ReminderDraft[] = [];
-    for (const { id, data: job } of jobs) {
+    for (const job of jobs) {
       try {
-        const draft = await match(job)
+        job.signal.throwIfAborted();
+        const draft = await match(job.data)
           .with({ name: TODO_REMINDER_JOB_NAME }, ({ data }) =>
-            this.#prepareReminder(id, data, context),
+            this.#prepareReminder(job, data, context),
           )
           .with({ name: TODO_REMINDER_SNOOZE_JOB_NAME }, async ({ data }) =>
-            this.#prepareSnoozedReminder(id, data, context),
+            this.#prepareSnoozedReminder(job, data, context),
           )
           .with({ name: TODO_SERIES_PAUSED_JOB_NAME }, async ({ data }) => {
             await this.#sendSeriesPausedNotice(data, context);
@@ -152,10 +142,18 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
           drafts.push(draft);
         }
       } catch (error) {
-        failures.set(id, error);
+        failures.set(job.id, error);
       }
     }
-    await this.#publishReminders(drafts, failures);
+    await this.#publishReminders(
+      drafts.filter(({ job }) => !job.signal.aborted),
+      failures,
+    );
+    for (const { id, signal } of jobs) {
+      if (signal.aborted && !failures.has(id)) {
+        failures.set(id, signal.reason);
+      }
+    }
     return failures;
   }
 
@@ -182,7 +180,7 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
   }
 
   async #prepareReminder(
-    jobId: string,
+    job: ReminderDraft["job"],
     { todoId, userId, stageLabel, scheduledAtMs }: ReminderJobData,
     context: ReminderBatchContext,
   ): Promise<ReminderDraft | null> {
@@ -230,12 +228,13 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
 
     const dormantSince = todo.seriesId == null ? null : await context.dormantSince(userId);
     if (dormantSince != null) {
+      job.signal.throwIfAborted();
       await this.#enqueueSeriesPausedNotice({ todoId, userId, stage, dormantSince });
       return null;
     }
 
     return {
-      jobId,
+      job,
       todoId,
       userId,
       stage,
@@ -252,7 +251,7 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
 
   // 반복 회차라도 휴면을 묻지 않는다. 방금 알림을 누른 소유자라 휴면일 수 없다
   #prepareSnoozedReminder(
-    jobId: string,
+    job: ReminderDraft["job"],
     { todoId, userId, notificationId, remindAt }: SnoozedReminderJobData,
     context: ReminderBatchContext,
   ): ReminderDraft | null {
@@ -283,7 +282,7 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
     }
 
     return {
-      jobId,
+      job,
       todoId,
       userId,
       stage,
@@ -328,9 +327,10 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
       });
       for (const draft of drafts) {
         try {
+          draft.job.signal.throwIfAborted();
           await this.#publishOne(draft);
         } catch (draftError) {
-          failures.set(draft.jobId, draftError);
+          failures.set(draft.job.id, draftError);
         }
       }
     }

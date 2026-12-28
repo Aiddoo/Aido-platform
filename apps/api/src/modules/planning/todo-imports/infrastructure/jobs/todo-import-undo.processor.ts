@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
@@ -42,6 +43,7 @@ export class TodoImportUndoProcessor implements OnModuleInit {
     try {
       await this.#undo.execute(payload);
     } catch (error) {
+      currentJobSignal()?.throwIfAborted();
       const errorType = toErrorType(error);
       this.#logger.warn({
         event: TodoImportLogEvent.ATTEMPT_FAILED,

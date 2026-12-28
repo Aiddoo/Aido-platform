@@ -68,6 +68,9 @@ await jobQueue.registerSchedules(DOCUMENT_QUEUE); // schedules를 key별로 upse
 | key당 하나만 실행 | `singleActivePerKey: true` 큐는 enqueue의 `executionKey`가 같은 작업을 프로세스가 여럿이어도 한 번에 하나만 돌린다(대기는 여럿). pg-boss 12 `singleton` 정책 + `singletonKey`로 구현하고 중복 등록은 결정적 id가 막는다. 정책은 큐를 처음 만들 때만 정해져 이미 있는 큐에 켜려면 새 이름(v2)이 필요하다. 사례: [캘린더 가져오기](../todo-imports.md#큐)                                                  |
 | 우선순위          | 거래성(리마인더·소셜) `priority: 10`, 마케팅 `0`. 거래성 worker는 `minPriority: 10`([알림 발송 설계](../notifications.md#발송-우선순위)). AI 제안 지금 받기도 `priority: 10`이고 전용 worker(`AI_SUGGESTION_ON_DEMAND_WORKER`, 1칸·2초)가 가져간다([AI](../ai.md#제안-분석-실행과-지금-받기)). 같은 큐의 두 번째 worker는 `{ ...QUEUE, worker }`로 정의를 하나 더 둔다                                   |
 
+- 작업이 만료되거나 종료 유예가 끝나면 `JobEnvelope.signal`이 중단된다. 큐에 넣는 payload에는 신호를 넣지 않는다. 단건 처리기와 그 안에서 부르는 유스케이스는 `currentJobSignal()?.throwIfAborted()`로 페이지 조회·후속 발송 전에 중단한다. 묶음 처리기는 작업마다 신호가 다르므로 각 항목의 `signal`을 검사한다.
+- 취소된 항목은 성공으로 확정하지 않는다. 이미 나간 외부 요청은 취소 신호만으로 되돌릴 수 없어 기존 멱등 키와 발송 이력으로 재시도를 판단한다. 잠금·처리권 반환은 중단된 경로에서도 실행한다.
+
 연결 예산과 worker 동시성의 한계는 [확장](../scaling.md#운영-구성)에 있다.
 
 - 큐·스케줄은 모두 `defineQueue` + `JobQueuePort` 하나로 만든다. `PgBossJobQueueAdapter`가 등록·소비·스케줄·Health와 시작·종료(`JobQueueLifecycle`)를 맡고, pg-boss를 직접 부르거나 큐 이름 문자열을 따로 적지 않는다.

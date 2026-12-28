@@ -1,5 +1,6 @@
 import type { JobResult } from "pg-boss";
 
+import { withJobSignal } from "#api/shared/application/job-cancellation";
 import type { JobBatchFailures, JobEnvelope } from "#api/shared/application/ports/job-queue.port";
 
 // 작업 묶음 결과를 pg-boss perJobResults 모양으로 정리한다. 실패한 작업마다 onFailure로 보고한다
@@ -13,17 +14,38 @@ export type JobSettler<TPayload extends object> = (
   onFailure: JobFailureReporter<TPayload>,
 ) => Promise<JobResult[]>;
 
+// 다른 작업을 기다리는 동안에도 먼저 끝난 작업의 소유권을 잃을 수 있다.
+function jobResult(job: JobEnvelope, failures?: JobBatchFailures): JobResult {
+  if (job.signal.aborted) {
+    return { id: job.id, status: "failed", output: { reason: "aborted" } };
+  }
+  if (failures?.has(job.id)) {
+    return { id: job.id, status: "failed", output: failures.get(job.id) };
+  }
+  return { id: job.id, status: "completed" };
+}
+
 // 묶음 통째의 실패는 작업마다 보고한 뒤 다시 던져 pg-boss가 묶음을 실패로 적게 한다
 async function runBatch<TPayload extends object, TResult>(
   jobs: readonly JobEnvelope<TPayload>[],
   handler: (jobs: readonly JobEnvelope<TPayload>[]) => Promise<TResult>,
   onFailure: JobFailureReporter<TPayload>,
-): Promise<TResult> {
+): Promise<TResult | undefined> {
+  const active = jobs.filter((job) => !job.signal.aborted);
+  const [first] = active;
+  if (first == null) {
+    return undefined;
+  }
   try {
-    return await handler(jobs);
+    if (active.length === 1) {
+      return await withJobSignal(first.signal, () => handler(active));
+    }
+    return await handler(active);
   } catch (error) {
-    for (const job of jobs) {
-      onFailure(job, error);
+    for (const job of active) {
+      if (!job.signal.aborted) {
+        onFailure(job, error);
+      }
     }
     throw error;
   }
@@ -35,7 +57,7 @@ export async function settleWholeBatch<TPayload extends object>(
   onFailure: JobFailureReporter<TPayload>,
 ): Promise<JobResult[]> {
   await runBatch(jobs, handler, onFailure);
-  return jobs.map(({ id }) => ({ id, status: "completed" }));
+  return jobs.map((job) => jobResult(job));
 }
 
 export async function settleBatchFailures<TPayload extends object>(
@@ -44,13 +66,11 @@ export async function settleBatchFailures<TPayload extends object>(
   onFailure: JobFailureReporter<TPayload>,
 ): Promise<JobResult[]> {
   const failures = await runBatch(jobs, handler, onFailure);
-  return jobs.map((job): JobResult => {
-    if (!failures.has(job.id)) {
-      return { id: job.id, status: "completed" };
+  return jobs.map((job) => {
+    if (!job.signal.aborted && failures?.has(job.id)) {
+      onFailure(job, failures.get(job.id));
     }
-    const error = failures.get(job.id);
-    onFailure(job, error);
-    return { id: job.id, status: "failed", output: error };
+    return jobResult(job, failures);
   });
 }
 
@@ -59,16 +79,19 @@ export async function settleEachJob<TPayload extends object>(
   handler: (jobs: readonly JobEnvelope<TPayload>[]) => Promise<void>,
   onFailure: JobFailureReporter<TPayload>,
 ): Promise<JobResult[]> {
-  const results: JobResult[] = [];
+  const failures = new Map<string, unknown>();
   for (const job of jobs) {
+    if (job.signal.aborted) {
+      continue;
+    }
     try {
-      await handler([job]);
-      results.push({ id: job.id, status: "completed" });
+      await withJobSignal(job.signal, () => handler([job]));
     } catch (error) {
-      onFailure(job, error);
-      // pg-boss가 handler throw를 기록할 때와 같이 오류 객체를 실패 출력으로 남긴다
-      results.push({ id: job.id, status: "failed", output: error });
+      if (!job.signal.aborted) {
+        onFailure(job, error);
+        failures.set(job.id, error);
+      }
     }
   }
-  return results;
+  return jobs.map((job) => jobResult(job, failures));
 }

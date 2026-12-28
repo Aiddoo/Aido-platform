@@ -1,5 +1,6 @@
 import { zip } from "es-toolkit";
 
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import { minutesToSweep } from "#api/shared/application/minutes-to-sweep";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -58,6 +59,7 @@ export class SweepTimezoneRemindersUseCase {
         });
       }
     } catch (error) {
+      currentJobSignal()?.throwIfAborted();
       logger.error({
         event: ReminderLogEvent.TIMEZONE_AWARE_REMINDER_SWEEP_FAILED,
         errorType: toErrorType(error),
@@ -91,6 +93,7 @@ export class SweepTimezoneRemindersUseCase {
 
     const timezones = await this.#dependencies.preferenceReader.listActiveTimezones();
     for (const minute of minutes) {
+      currentJobSignal()?.throwIfAborted();
       await this.#sweepMinute(minute, timezones);
       // 분을 끝낸 뒤에만 옮겨 중간에 멈추면 그 분부터 다시 처리한다. 다시 보내는 사용자는 일간 중복 방지가 막는다
       await sweepCursor.markCompleted(TIMEZONE_REMINDER_SWEEP_CURSOR_KEY, minute);
@@ -108,6 +111,7 @@ export class SweepTimezoneRemindersUseCase {
     const results = await Promise.allSettled(
       groups.map((timezoneContext) => this.#dependencies.dueReminders.execute(timezoneContext)),
     );
+    currentJobSignal()?.throwIfAborted();
     for (const [group, result] of zip(groups, results)) {
       if (result.status === "rejected") {
         this.#dependencies.logger.error({

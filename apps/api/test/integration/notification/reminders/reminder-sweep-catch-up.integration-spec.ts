@@ -37,6 +37,7 @@ import { SweepCursorPort } from "#api/shared/application/ports/sweep-cursor.port
 import { RECIPIENT_PAGE_SIZE } from "#api/shared/application/recipient-page";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
 import { InMemoryNotificationDeduplication } from "#test/doubles/notification/in-memory-notification-deduplication";
+import { processTodoReminder } from "#test/doubles/notification/process-todo-reminder";
 import { StubNotificationRecipientLocaleReader } from "#test/doubles/notification/stub-notification-recipient-locale.reader";
 import { StubTodoSeriesOwnerDormancy } from "#test/doubles/notification/stub-todo-series-owner-dormancy";
 import { DateClock } from "#test/doubles/platform/date-clock";
@@ -434,7 +435,10 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
         const logs = new RecordingApplicationLogger();
 
         // When
-        await createProcessor(NINE_AM.subtract({ minutes: 44 }), logs).process(job(todoId));
+        await processTodoReminder(
+          createProcessor(NINE_AM.subtract({ minutes: 44 }), logs),
+          job(todoId),
+        );
 
         // Then
         expect(await todoReminders(todoId)).toEqual([]);
@@ -454,8 +458,8 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
         const processor = createProcessor(NINE_AM.subtract({ minutes: 50 }));
 
         // When
-        await processor.process(job(todoId));
-        await processor.process(job(todoId));
+        await processTodoReminder(processor, job(todoId));
+        await processTodoReminder(processor, job(todoId));
 
         // Then
         expect(await todoReminders(todoId)).toHaveLength(1);

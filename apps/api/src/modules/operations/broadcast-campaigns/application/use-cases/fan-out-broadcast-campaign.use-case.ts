@@ -1,5 +1,6 @@
 import { groupBy } from "es-toolkit";
 
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -56,11 +57,13 @@ export class FanOutBroadcastCampaignUseCase {
     const { unitOfWork, jobEnqueuer, clock, logger } = this.#dependencies;
     const deadline = clock.now().add({ milliseconds: BROADCAST_FAN_OUT_RUN_BUDGET_MS });
     for (;;) {
+      currentJobSignal()?.throwIfAborted();
       const outcome = await unitOfWork.run(() => this.#fanOutPage(command.campaignId));
       if (outcome.status === "done") {
         return;
       }
       if (Temporal.Instant.compare(clock.now(), deadline) >= 0) {
+        currentJobSignal()?.throwIfAborted();
         await jobEnqueuer.enqueueFanOut({
           campaignId: command.campaignId,
           cursorUserId: outcome.cursorUserId,
@@ -119,6 +122,7 @@ export class FanOutBroadcastCampaignUseCase {
     const { recipientReader, notifier } = this.#dependencies;
     const recipients = await recipientReader.listRecipients(userIds);
 
+    currentJobSignal()?.throwIfAborted();
     if (campaign.delivery.value.mode === "NOW") {
       const { count } = await notifier.sendBatch(
         buildCampaignMessages({ campaign, userIds, recipients }),

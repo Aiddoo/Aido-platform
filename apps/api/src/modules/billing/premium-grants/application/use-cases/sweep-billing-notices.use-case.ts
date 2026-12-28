@@ -1,5 +1,6 @@
 import { chunk, sumBy } from "es-toolkit";
 
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
@@ -79,6 +80,7 @@ export class SweepBillingNoticesUseCase {
     const { task, now } = command;
     const batches: BillingNoticeBatchResult[] = [];
     for await (const candidates of this.#listDueBatches(task, now)) {
+      currentJobSignal()?.throwIfAborted();
       batches.push(await this.#sendBatch(task, candidates, now));
     }
     const result = {
@@ -98,6 +100,7 @@ export class SweepBillingNoticesUseCase {
     const endsBefore = billingNoticeUntil(now, task.noticeDays);
     let after: TNotice | undefined;
     for (let batch = 0; batch < BILLING_NOTICE_SWEEP.MAX_BATCHES_PER_RUN; batch++) {
+      currentJobSignal()?.throwIfAborted();
       const candidates = await task.source.listDue({
         now,
         endsBefore,
@@ -125,6 +128,7 @@ export class SweepBillingNoticesUseCase {
     const due = noticeable.filter((notice) => !quietUserIds.has(notice.userId.value));
     const notifiedCounts: number[] = [];
     for (const notices of chunk(due, BILLING_NOTICE_SWEEP.CLAIM_CHUNK_SIZE)) {
+      currentJobSignal()?.throwIfAborted();
       notifiedCounts.push(await this.#claimAndNotify(task, notices, now));
     }
     return {
@@ -143,6 +147,7 @@ export class SweepBillingNoticesUseCase {
   ): Promise<number> {
     return this.#dependencies.unitOfWork.run(async () => {
       const claimed = await task.source.claim(notices, now);
+      currentJobSignal()?.throwIfAborted();
       await task.notifier.notify(claimed, now);
       return claimed.length;
     });

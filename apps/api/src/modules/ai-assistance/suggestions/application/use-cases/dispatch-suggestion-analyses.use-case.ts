@@ -1,5 +1,6 @@
 import { keyBy } from "es-toolkit";
 
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -65,6 +66,7 @@ export class DispatchSuggestionAnalysesUseCase {
         return run.request({ ...job, now }) ? [{ job, run }] : [];
       });
       await this.#dependencies.runs.saveMany(requested.map(({ run }) => run));
+      currentJobSignal()?.throwIfAborted();
       await this.#dependencies.enqueuer.enqueueMany(requested.map(({ job }) => job));
       return requested.length;
     });

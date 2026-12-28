@@ -1,3 +1,4 @@
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
@@ -46,6 +47,7 @@ export class RelayPushDeliveryOutboxUseCase {
     });
 
     for (let batch = 0; batch < MAX_BATCHES_PER_TRIGGER; batch += 1) {
+      currentJobSignal()?.throwIfAborted();
       const published = await this.#dependencies.publishOutbox.execute({
         kind: "available",
         limit: RELAY_BATCH_SIZE,

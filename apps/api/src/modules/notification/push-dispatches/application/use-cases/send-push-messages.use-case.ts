@@ -1,3 +1,5 @@
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
+
 import { PUSH_CHANNELS } from "../../../shared/domain/push-channel.constants.js";
 import type { PushChannelRegistryPort } from "../ports/push-channel-registry.port.js";
 import type { PushMessage, PushSendResult } from "../ports/push-channel.port.js";
@@ -25,6 +27,7 @@ export class SendPushMessagesUseCase {
       if (entries.length === 0) {
         continue;
       }
+      currentJobSignal()?.throwIfAborted();
       const results = await this.#dependencies.channels
         .forChannel(channel)
         .sendBatch(entries.map(([, message]) => message));

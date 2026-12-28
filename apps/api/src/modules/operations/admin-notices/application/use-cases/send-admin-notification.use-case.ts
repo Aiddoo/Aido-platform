@@ -1,3 +1,4 @@
+import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 
@@ -35,6 +36,7 @@ export class SendAdminNotificationUseCase {
     const { channel, notice } = command;
     logger.debug({ event: AdminNoticeLogEvent.SEND_STARTED, channel, noticeType: notice.type });
 
+    currentJobSignal()?.throwIfAborted();
     const outcome = await notifier.send(channel, notice);
 
     if (outcome.status === "sent") {
