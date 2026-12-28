@@ -89,11 +89,14 @@ export class DispatchPushNotificationUseCase {
     );
     const revokedTokens = tokensToRevoke(results);
     if (revokedTokens.length > 0) {
-      await this.#dependencies.pushTokenRepository.deactivateInvalidTokens(
+      const { userIds } = await this.#dependencies.pushTokenRepository.deactivateInvalidTokens(
         revokedTokens,
         this.#dependencies.clock.now(),
       );
-      await this.#dependencies.pushTokenCache.invalidatePushTokens(UserId.reconstitute(userId));
+      await this.#dependencies.pushTokenCache.invalidatePushTokens([
+        UserId.reconstitute(userId),
+        ...userIds,
+      ]);
       this.#dependencies.logger.warn({
         event: PushDispatchLogEvent.PUSH_NOTIFICATION_DELIVERY_INVALID_TOKENS_DEACTIVATED,
         count: revokedTokens.length,

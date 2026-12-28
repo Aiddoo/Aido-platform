@@ -22,6 +22,7 @@ import { PushTicketId } from "../../domain/push-ticket-id.vo.js";
 import type { PushReceiptResult } from "../ports/push-channel.port.js";
 import type { InvalidPushToken } from "../ports/push-receipt.repository.port.js";
 import { PushDispatchAlerts } from "../push-dispatches.alerts.js";
+import { PushDispatchLogEvent } from "../push-dispatches.log-events.js";
 import { ReconcilePushReceiptsUseCase } from "./reconcile-push-receipts.use-case.js";
 
 const NOW = Temporal.Instant.from("2026-11-10T03:00:00.000Z");
@@ -198,6 +199,30 @@ describe("ReconcilePushReceiptsUseCase — receipt 반영", () => {
     expect(pushTokenRepository.tokenOf("user-1", "device-1")?.updatedAt.equals(NOW)).toBe(true);
     expect(transactionEvents).toEqual(["begin", "commit", "begin", "commit"]);
     expect(cache.invalidatedPushTokenUserIds).toEqual(["user-1"]);
+  });
+
+  it("조회 후 소유자가 바뀌면 이전·현재 사용자 캐시를 지우고 캐시 장애에도 정산은 유지한다", async () => {
+    // Given
+    const { useCase, repository, cache, transactionEvents, logger } = setup();
+    repository.pendingTicketIds = ["ticket-1"];
+    repository.invalidByTicketId.set("ticket-1", {
+      token: "token-1",
+      userId: UserId.reconstitute("previous-owner"),
+    });
+    cache.failPushTokenInvalidationFor.add("previous-owner");
+
+    // When
+    await useCase.execute();
+
+    // Then
+    expect(cache.invalidatedPushTokenUserIds).toEqual(["previous-owner", "user-1"]);
+    expect(transactionEvents.at(-1)).toBe("commit");
+    expect(logger.messages).toContainEqual(
+      expect.objectContaining({
+        event: PushDispatchLogEvent.RECONCILE_PUSH_RECEIPTS_CACHE_SETTLE_FAILED,
+        affectedUserCount: 2,
+      }),
+    );
   });
 
   it("토큰 비활성화가 실패하면 receipt 기록도 rollback되도록 오류를 전파한다", async () => {

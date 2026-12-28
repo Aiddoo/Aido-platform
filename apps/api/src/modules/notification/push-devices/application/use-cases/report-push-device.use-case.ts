@@ -107,10 +107,8 @@ export class ReportPushDeviceUseCase {
     const previousUserIds = uniq(
       previousOwnerIds.map((userId) => userId.value).filter((userId) => userId !== command.userId),
     );
-    await Promise.all(
-      [command.userId, ...previousUserIds].map((userId) =>
-        this.#dependencies.cache.invalidatePushTokens(UserId.reconstitute(userId)),
-      ),
+    await this.#dependencies.cache.invalidatePushTokens(
+      [command.userId, ...previousUserIds].map((userId) => UserId.reconstitute(userId)),
     );
     if (previousUserIds.length > 0) {
       this.#dependencies.logger.log({

@@ -68,16 +68,15 @@ export class DeactivateStalePushTokensUseCase {
   }
 
   async #invalidateTokenCaches(userIds: readonly UserId[]): Promise<void> {
-    const settlements = await Promise.allSettled(
-      uniqBy(userIds, (userId) => userId.value).map((userId) =>
-        this.#dependencies.cache.invalidatePushTokens(userId),
-      ),
-    );
-    const failedCount = settlements.filter(({ status }) => status === "rejected").length;
-    if (failedCount > 0) {
+    if (userIds.length === 0) {
+      return;
+    }
+    try {
+      await this.#dependencies.cache.invalidatePushTokens(userIds);
+    } catch {
       this.#dependencies.logger.warn({
         event: PushDeviceLogEvent.STALE_PUSH_TOKEN_CACHE_SETTLE_FAILED,
-        failedCount,
+        affectedUserCount: uniqBy(userIds, (userId) => userId.value).length,
         errorType: "cache-invalidation",
       });
     }

@@ -22,7 +22,6 @@ interface PreparedPushBatchBase {
     readonly dispatchId: number;
     readonly reason: PushDispatchSkipReason;
   }[];
-  readonly recipientUserIds: readonly string[];
 }
 
 export type PreparedPushBatch =
@@ -114,7 +113,7 @@ export class PreparePushBatchUseCase {
     const messages = selected.map(({ payload, token }) =>
       toPushMessage(payload, token, badgeCounts),
     );
-    const base = { attemptedDispatchIds, skippedDispatches, recipientUserIds: userIds };
+    const base = { attemptedDispatchIds, skippedDispatches };
     if (messages.length === 0) {
       return { status: "empty", ...base };
     }

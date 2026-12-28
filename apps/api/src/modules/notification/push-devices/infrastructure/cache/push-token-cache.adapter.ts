@@ -18,7 +18,9 @@ export class PushTokenCacheAdapter implements PushTokenCachePort {
     );
   }
 
-  invalidatePushTokens(userId: UserId): Promise<void> {
-    return this.#pushTokens.invalidate(pushTokensCacheKey(userId.value));
+  invalidatePushTokens(userIds: readonly UserId[]): Promise<void> {
+    return this.#pushTokens.invalidateMany(
+      userIds.map((userId) => pushTokensCacheKey(userId.value)),
+    );
   }
 }

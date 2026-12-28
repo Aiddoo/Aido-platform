@@ -97,15 +97,15 @@ export class DrizzlePushTokenRepository implements PushTokenRepositoryPort {
   }
 
   async deactivateInvalidTokens(
-    tokens: string[],
+    tokens: readonly string[],
     deactivatedAt: Temporal.Instant,
-  ): Promise<{ count: number }> {
+  ): Promise<{ readonly userIds: readonly UserId[] }> {
     const updated = await this.#db
       .update(pushToken)
       .set({ isActive: false, updatedAt: deactivatedAt })
       .where(inArray(pushToken.token, tokens))
-      .returning({ id: pushToken.id });
-    return { count: updated.length };
+      .returning({ userId: pushToken.userId });
+    return { userIds: updated.map((row) => UserId.reconstitute(row.userId)) };
   }
 
   async deactivateUnreportedSince({

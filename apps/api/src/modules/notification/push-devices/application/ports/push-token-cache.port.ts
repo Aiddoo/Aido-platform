@@ -1,5 +1,5 @@
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 export abstract class PushTokenCachePort {
-  abstract invalidatePushTokens(userId: UserId): Promise<void>;
+  abstract invalidatePushTokens(userIds: readonly UserId[]): Promise<void>;
 }

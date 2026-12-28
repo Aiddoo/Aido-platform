@@ -317,7 +317,6 @@ class StubPushDelivery {
           dispatchId: dispatchId.value,
           reason: "NO_ACTIVE_TOKEN" as const,
         })),
-      recipientUserIds: payloads.map(({ userId }) => userId.value),
     };
     if (deliverable.length === 0) {
       return { status: "empty", ...base };
