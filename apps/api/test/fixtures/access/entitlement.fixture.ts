@@ -1,12 +1,14 @@
 import { GetResolvedAccessUseCase } from "#api/modules/access/feature-grants/application/use-cases/get-resolved-access.use-case";
+import { EntitlementCacheAdapter } from "#api/modules/access/feature-grants/infrastructure/adapters/entitlement-cache.adapter";
 import { EntitlementReaderAdapter } from "#api/modules/access/feature-grants/infrastructure/adapters/entitlement-reader.adapter";
+import { ENTITLEMENT_CACHE_TTL_MS } from "#api/modules/access/feature-grants/infrastructure/cache/entitlement-cache.keyspace";
+import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import {
   InMemoryAccessStateReader,
   type InMemoryAccessUser,
 } from "#test/doubles/access/in-memory-access-state.reader";
-import { InMemoryEntitlementCache } from "#test/doubles/access/in-memory-entitlement-cache";
 import { DateClock } from "#test/doubles/platform/date-clock";
 
 import {
@@ -29,8 +31,13 @@ export function createEntitlementFixture(
     users.set(userId.value, createAccessUserFixture(input));
   }
   const accessStateReader = new InMemoryAccessStateReader(users);
-  const cache = new InMemoryEntitlementCache();
   const clock = options.clock ?? new DateClock();
+  const cacheStore = new InMemoryCacheStore({
+    defaultTtlMs: ENTITLEMENT_CACHE_TTL_MS,
+    maxItems: 10,
+    nowMs: () => clock.now().epochMilliseconds,
+  });
+  const cache = new EntitlementCacheAdapter(cacheStore);
   const getResolvedAccess = new GetResolvedAccessUseCase({
     accessStateReader,
     entitlementCache: cache,
@@ -41,6 +48,7 @@ export function createEntitlementFixture(
     users,
     accessStateReader,
     cache,
+    cacheStore,
     clock,
     getResolvedAccess,
     reader: new EntitlementReaderAdapter(getResolvedAccess),

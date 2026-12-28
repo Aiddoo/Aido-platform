@@ -36,7 +36,7 @@ import { DrizzleFeatureGrantRepository } from "./infrastructure/persistence/driz
     }),
     provideUseCase(GrantFeatureUseCase, {
       featureGrantRepository: FeatureGrantRepositoryPort,
-      entitlementCache: EntitlementCachePort,
+      entitlementCache: EntitlementCacheInvalidatorPort,
       afterCommit: AfterCommitTaskRegistryPort,
       clock: ClockPort,
     }),
