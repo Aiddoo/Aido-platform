@@ -1,8 +1,11 @@
 import { ACTION_PLAN_LIMITS } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { TimeFormatProvider } from '@src/features/identity/preference/hooks/use-time-format';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
-import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
-import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
+import {
+  type TodoCategory,
+  TodoCategoryPolicy,
+} from '@src/features/planning/category/domains/todo-category.model';
 import { SubTodoTitlesInput } from '@src/features/planning/todo/components/sub-todo-titles-input';
 import { TodoComposerBar } from '@src/features/planning/todo/components/todo-composer-bar';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
@@ -45,8 +48,7 @@ import {
   useOpenKeyboardSheet,
   VStack,
 } from '@src/shared/ui';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { range } from 'es-toolkit';
+import { keyBy, range } from 'es-toolkit';
 import { Popover, PressableFeedback, Separator } from 'heroui-native';
 import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
@@ -70,6 +72,7 @@ interface PlanReviewProps {
   /** 고르는 중인 카드 */
   value: readonly PlanTodoFormValues[];
   onChange: (todos: PlanTodoFormValues[]) => void;
+  categories: readonly TodoCategory[];
   /** 카테고리를 정하지 않은 할 일이 들어갈 카테고리 */
   fallbackCategoryId: number;
   /** 한 번에 담을 수 있는 수를 넘어 빠진 할 일 */
@@ -80,46 +83,51 @@ interface PlanReviewProps {
 export function PlanReview({
   value,
   onChange,
+  categories,
   fallbackCategoryId,
   omittedTodoCount = 0,
 }: PlanReviewProps) {
   const { t } = useTranslation('voicePlan');
   const changeTodo = useChangeTodo(value, onChange);
+  const categoriesById = keyBy(categories, (category) => category.id);
+  const groups = getPlanActionGroups(value, fallbackCategoryId);
 
   return (
-    <VStack gap={16}>
-      <VStack gap={4}>
-        <Text size="t3" weight="bold">
-          {match(getPlanHeadline(value))
-            .with({ kind: 'todos' }, ({ count }) => t('plan.title', { count }))
-            .with({ kind: 'already-added' }, () => t('plan.titleAlreadyAdded'))
-            .exhaustive()}
-        </Text>
-        <PlanReview.Guide />
-        {omittedTodoCount > 0 && (
-          <Text size="b4" color="muted">
-            {t('plan.omitted', { count: omittedTodoCount })}
+    <TimeFormatProvider>
+      <VStack gap={16}>
+        <VStack gap={4}>
+          <Text size="t3" weight="bold">
+            {match(getPlanHeadline(value))
+              .with({ kind: 'todos' }, ({ count }) => t('plan.title', { count }))
+              .with({ kind: 'already-added' }, () => t('plan.titleAlreadyAdded'))
+              .exhaustive()}
           </Text>
-        )}
-      </VStack>
-      {getPlanActionGroups(value, fallbackCategoryId).map((group) => (
-        <Box key={group.categoryId}>
-          <PlanReview.CategoryHeader categoryId={group.categoryId} />
-          {group.indexes.flatMap((index) =>
-            value
-              .slice(index, index + 1)
-              .map((todo) => (
+          <PlanReview.Guide />
+          {omittedTodoCount > 0 && (
+            <Text size="b4" color="muted">
+              {t('plan.omitted', { count: omittedTodoCount })}
+            </Text>
+          )}
+        </VStack>
+        {Array.from(groups, ([categoryId, todos]) => {
+          const category = categoriesById[categoryId];
+          return (
+            <Box key={categoryId}>
+              {category != null && <PlanReview.CategoryHeader category={category} />}
+              {todos.map((todo) => (
                 <PlanReview.TodoItem
                   key={todo.actionId}
                   value={todo}
+                  categoryColor={category?.color}
                   onChange={changeTodo}
                   fallbackCategoryId={fallbackCategoryId}
                 />
-              )),
-          )}
-        </Box>
-      ))}
-    </VStack>
+              ))}
+            </Box>
+          );
+        })}
+      </VStack>
+    </TimeFormatProvider>
   );
 }
 
@@ -234,19 +242,7 @@ function PlanReviewGuide() {
 }
 PlanReview.Guide = PlanReviewGuide;
 
-function useFindCategory(categoryId: number) {
-  const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
-
-  return TodoCategoryPolicy.findCategory(categoriesResult.categories, categoryId);
-}
-
-/** 홈의 카테고리 머리와 같은 그림과 이름이다 */
-function PlanReviewCategoryHeader({ categoryId }: { categoryId: number }) {
-  const category = useFindCategory(categoryId);
-
-  if (category == null) {
-    return null;
-  }
+function PlanReviewCategoryHeader({ category }: { category: TodoCategory }) {
   return (
     <HStack
       accessible
@@ -265,6 +261,7 @@ function PlanReviewCategoryHeader({ categoryId }: { categoryId: number }) {
 PlanReview.CategoryHeader = PlanReviewCategoryHeader;
 
 interface PlanReviewTodoItemProps {
+  categoryColor: TodoCategory['color'] | undefined;
   value: PlanTodoFormValues;
   onChange: (todo: PlanTodoFormValues) => void;
   fallbackCategoryId: number;
@@ -272,6 +269,7 @@ interface PlanReviewTodoItemProps {
 
 function PlanReviewTodoItem({
   value: todo,
+  categoryColor,
   onChange,
   fallbackCategoryId,
 }: PlanReviewTodoItemProps) {
@@ -279,7 +277,6 @@ function PlanReviewTodoItem({
   const openKeyboardSheet = useOpenKeyboardSheet();
   const fontScaledSize = useFontScaledSize();
   const formatReminder = useFormatChosenReminder();
-  const category = useFindCategory(getPlannedCategoryId(todo.categoryId, fallbackCategoryId));
 
   const isDuplicate = PlannedActionPolicy.isDuplicateTodo(todo);
   const reminderLabel = formatReminder(todo);
@@ -311,7 +308,7 @@ function PlanReviewTodoItem({
           <Box className="justify-center" style={{ height: TODO_FIRST_LINE_HEIGHT_PT.md }}>
             <TodoRow.Checkbox
               accessibilityLabel={t('plan.select', { title: todo.title })}
-              color={category?.color}
+              color={categoryColor}
               isSelected={todo.isSelected}
               onSelectedChange={(isSelected) => onChange({ ...todo, isSelected })}
             />

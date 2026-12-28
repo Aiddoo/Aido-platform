@@ -60,6 +60,11 @@ const PLAN: TodoPlan = {
 
 type PlanApplyRequestStore = Parameters<typeof usePlanApply>[0]['requestStore'];
 
+const CATEGORIES = [
+  createTodoCategoryWithCount({ todoCount: 2 }),
+  createTodoCategoryWithCount({ id: 2, name: '중요한 일', sortOrder: 1 }),
+];
+
 function PlanReviewScreen({
   plan = PLAN,
   onValues,
@@ -98,7 +103,12 @@ function PlanReviewScreen({
       name="actions"
       render={({ field: { value, onChange } }) => (
         <>
-          <PlanReview value={value} onChange={onChange} fallbackCategoryId={1} />
+          <PlanReview
+            value={value}
+            categories={CATEGORIES}
+            onChange={onChange}
+            fallbackCategoryId={1}
+          />
           <FormState
             control={form.control}
             render={({ isValid }) => (
@@ -128,10 +138,7 @@ async function renderPlan(
     defaultOptions: { queries: { staleTime: Infinity } },
   });
   queryClient.setQueryData(TODO_CATEGORY_QUERY_KEYS.list(), {
-    categories: [
-      createTodoCategoryWithCount({ todoCount: 2 }),
-      createTodoCategoryWithCount({ id: 2, name: '중요한 일', sortOrder: 1 }),
-    ],
+    categories: CATEGORIES,
   });
   queryClient.setQueryData(
     PREFERENCE_QUERY_KEYS.current(),
