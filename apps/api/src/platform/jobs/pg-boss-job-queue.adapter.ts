@@ -1,9 +1,9 @@
-import { createHash } from "node:crypto";
-
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import type { ConfigType } from "@nestjs/config";
-import type { JobInsert, JobResult, JobWithMetadata } from "pg-boss";
+import { sql } from "drizzle-orm";
+import { chunk } from "es-toolkit";
+import { fromDrizzle, type JobResult, type JobWithMetadata } from "pg-boss";
 
 import { jobConfig } from "#api/platform/config/job.config";
 import type { Database } from "#api/platform/database/database.client";
@@ -21,9 +21,7 @@ import {
 } from "#api/shared/application/ports/job-queue.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
-import { instantToDate } from "#api/shared/domain/time/instant";
 
-import { transactionJobDatabase } from "./drizzle-pg-boss.database.js";
 import { JobQueueRegistry } from "./job-queue.registry.js";
 import {
   INVALID_JOB_PAYLOAD_ERROR_TYPE,
@@ -33,6 +31,7 @@ import {
 } from "./jobs.alerts.js";
 import { PG_BOSS_CLIENT, type PgBossClient } from "./pg-boss-client.js";
 import { PgBossErrorLogSampler } from "./pg-boss-error-log-sampler.js";
+import { deterministicJobId, toPgBossJobOptions } from "./pg-boss-job-options.js";
 import {
   type JobSettler,
   settleBatchFailures,
@@ -41,15 +40,12 @@ import {
 } from "./pg-boss-job-settlers.js";
 import { PgBossQueueProvisioner } from "./pg-boss-queue-provisioner.js";
 
+// fromDrizzle은 UUID 배열을 개별 바인딩으로 펼친다. 대량 삭제도 PostgreSQL의 매개변수 상한(65,535개) 안에 둔다.
+const DELETE_JOB_BATCH_SIZE = 10_000;
+
 interface JobTransactionSource {
   // oxlint-disable-next-line aido/no-abbreviation -- @nestjs-cls/transactional TransactionHost.tx 속성 이름을 따른다
   readonly tx: Database;
-}
-
-interface JobTiming {
-  readonly idempotencyKey?: string;
-  readonly executionKey?: string;
-  readonly startAfter?: Temporal.Instant;
 }
 
 @Injectable()
@@ -113,7 +109,7 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
       ...toPgBossJobOptions(queue, options),
       ...(options.priority != null && { priority: options.priority }),
       ...(options.group != null && { group: { id: options.group } }),
-      db: transactionJobDatabase(this.#transactionHost.tx),
+      db: fromDrizzle(this.#transactionHost.tx, sql),
     });
   }
 
@@ -133,7 +129,7 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
         ...(job.priority != null && { priority: job.priority }),
         data: job.payload,
       })),
-      { db: transactionJobDatabase(this.#transactionHost.tx) },
+      { db: fromDrizzle(this.#transactionHost.tx, sql) },
     );
   }
 
@@ -145,7 +141,7 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
     const [job] = await this.#boss.findJobs(queue.name, {
       id: deterministicJobId(queue.name, idempotencyKey),
       limit: 1,
-      db: transactionJobDatabase(this.#transactionHost.tx),
+      db: fromDrizzle(this.#transactionHost.tx, sql),
     });
     if (job == null) {
       return null;
@@ -161,11 +157,11 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
     await this.#ensure(queue);
     // pg-boss cancel은 행을 cancelled로 남겨 같은 결정적 id의 재등록이 ON CONFLICT로 무시된다.
     // 지우면 상태와 상관없이 id가 비어 재예약이 산다. 끝난 행은 보존 기록일 뿐이라 잃어도 된다.
-    await this.#boss.deleteJob(
-      queue.name,
-      idempotencyKeys.map((key) => deterministicJobId(queue.name, key)),
-      { db: transactionJobDatabase(this.#transactionHost.tx) },
-    );
+    const database = fromDrizzle(this.#transactionHost.tx, sql);
+    for (const keys of chunk(idempotencyKeys, DELETE_JOB_BATCH_SIZE)) {
+      const ids = keys.map((key) => deterministicJobId(queue.name, key));
+      await this.#boss.deleteJob(queue.name, ids, { db: database });
+    }
   }
 
   async work<TPayload extends object>(
@@ -362,37 +358,4 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
       ...(queue.singleActivePerKey === true && { singleActivePerKey: true }),
     });
   }
-}
-
-/** enqueue·enqueueMany·스케줄이 같은 재시도·DLQ·결정적 id 옵션으로 작업을 쓰도록 한 곳에서 변환한다. */
-function toPgBossJobOptions(
-  queue: QueueDefinition<object>,
-  timing: JobTiming,
-): Omit<JobInsert, "data"> {
-  const { idempotencyKey } = timing;
-  return {
-    // singleton 정책 큐는 singletonKey가 "동시에 하나만 실행"의 단위라 실행 key를 싣는다.
-    // 중복 등록은 결정적 id가 ON CONFLICT로 막아 두 정책 모두 그대로다
-    singletonKey: queue.singleActivePerKey === true ? timing.executionKey : idempotencyKey,
-    startAfter: timing.startAfter == null ? undefined : instantToDate(timing.startAfter),
-    retryLimit: queue.retry.retryLimit,
-    retryDelay: queue.retry.retryDelaySeconds,
-    retryBackoff: queue.retry.retryBackoff,
-    expireInSeconds: queue.retry.expireInSeconds,
-    retentionSeconds: queue.retry.retentionSeconds,
-    deleteAfterSeconds: queue.retry.deleteAfterSeconds,
-    deadLetter: queue.deadLetter?.queue,
-    ...(idempotencyKey && { id: deterministicJobId(queue.name, idempotencyKey) }),
-  };
-}
-
-export function deterministicJobId(queue: string, idempotencyKey: string): string {
-  const bytes = Buffer.from(
-    createHash("sha256").update(`${queue}:${idempotencyKey}`).digest().subarray(0, 16),
-  );
-  // 결정적 해시를 UUID version/variant 비트로 정규화해 pg-boss PK와 호환한다.
-  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x50;
-  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
-  const hex = bytes.toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }

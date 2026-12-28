@@ -23,7 +23,6 @@ export const RAW_SQL_FILES = [
   'apps/api/src/platform/database/schema/planning.schema.ts',
   'apps/api/src/platform/database/sequence.ts',
   'apps/api/src/platform/health/indicators/database.health.ts',
-  'apps/api/src/platform/jobs/drizzle-pg-boss.database.ts',
   'apps/api/src/modules/identity/users/infrastructure/persistence/drizzle-growth-metrics.reader.ts',
   'apps/api/src/modules/notification/push-dispatches/infrastructure/persistence/drizzle-push-delivery-claim.repository.ts',
   'apps/api/src/modules/notification/push-dispatches/infrastructure/persistence/drizzle-push-delivery-finalization.repository.ts',

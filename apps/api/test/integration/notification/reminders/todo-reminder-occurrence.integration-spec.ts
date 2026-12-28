@@ -57,10 +57,8 @@ import {
   userPreference,
 } from "#api/platform/database/schema/index";
 import { JobQueueRegistry } from "#api/platform/jobs/job-queue.registry";
-import {
-  deterministicJobId,
-  PgBossJobQueueAdapter,
-} from "#api/platform/jobs/pg-boss-job-queue.adapter";
+import { deterministicJobId } from "#api/platform/jobs/pg-boss-job-options";
+import { PgBossJobQueueAdapter } from "#api/platform/jobs/pg-boss-job-queue.adapter";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { createEntityId } from "#api/shared/domain/model/entity-id";

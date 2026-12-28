@@ -296,6 +296,57 @@ describe("PgBossJobQueueAdapter 내구성 통합 테스트 (실제 PostgreSQL)",
     expect(await boss.findJobs(skip.name)).toHaveLength(0);
   });
 
+  it("빈 목록은 건너뛰고 대량 취소는 앞뒤 예약만 지우며 다른 키를 보존한다", async () => {
+    // Given
+    const queue = documentQueue("integration-bulk-cancel");
+    const keys = Array.from({ length: 10_001 }, (_, index) => `reminder:${index}`);
+    await jobQueue.enqueueMany(queue, [
+      { payload: { documentId: 1 }, idempotencyKey: "reminder:0" },
+      { payload: { documentId: 2 }, idempotencyKey: "reminder:10000" },
+      { payload: { documentId: 3 }, idempotencyKey: "preserved" },
+    ]);
+
+    // When
+    await transaction.uow.run(async () => {
+      await jobQueue.cancel(queue, []);
+      await jobQueue.cancel(queue, keys);
+    });
+
+    // Then
+    await expect(jobQueue.findPayload(queue, "reminder:0")).resolves.toBeNull();
+    await expect(jobQueue.findPayload(queue, "reminder:10000")).resolves.toBeNull();
+    await expect(jobQueue.findPayload(queue, "preserved")).resolves.toEqual({ documentId: 3 });
+  });
+
+  it("여러 예약을 취소하고 같은 키로 다시 넣어도 롤백하면 원래 작업이 남는다", async () => {
+    // Given
+    const queue = documentQueue("integration-cancel-rollback");
+    const firstKey = "document:one";
+    const secondKey = "document:two";
+    const duringUpdate: (DocumentPayload | null)[] = [];
+    await jobQueue.enqueueMany(queue, [
+      { payload: { documentId: 1 }, idempotencyKey: firstKey },
+      { payload: { documentId: 2 }, idempotencyKey: secondKey },
+    ]);
+
+    // When
+    const outcome = transaction.uow.run(async () => {
+      await jobQueue.cancel(queue, [firstKey, secondKey]);
+      await jobQueue.enqueue(queue, { documentId: 3 }, { idempotencyKey: firstKey });
+      duringUpdate.push(
+        await jobQueue.findPayload(queue, firstKey),
+        await jobQueue.findPayload(queue, secondKey),
+      );
+      throw new Error("업무 취소");
+    });
+
+    // Then
+    await expect(outcome).rejects.toThrow("업무 취소");
+    expect(duringUpdate).toEqual([{ documentId: 3 }, null]);
+    await expect(jobQueue.findPayload(queue, firstKey)).resolves.toEqual({ documentId: 1 });
+    await expect(jobQueue.findPayload(queue, secondKey)).resolves.toEqual({ documentId: 2 });
+  });
+
   it("업무 트랜잭션 rollback 시 업무 row와 queue row가 함께 사라진다", async () => {
     // Given
     const client = testDatabase.getClient();
