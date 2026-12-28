@@ -2,6 +2,7 @@ import { GetResolvedAccessUseCase } from "#api/modules/access/feature-grants/app
 import { EntitlementReaderAdapter } from "#api/modules/access/feature-grants/infrastructure/adapters/entitlement-reader.adapter";
 import { DrizzleAccessStateReader } from "#api/modules/access/feature-grants/infrastructure/persistence/drizzle-access-state.reader";
 import { activeSubscriptionCondition } from "#api/modules/access/feature-grants/infrastructure/persistence/premium-access-conditions.query-fragment";
+import { isExemptFromDormancy } from "#api/modules/access/shared/domain/entitlement.domain-service";
 import { hasPaidAccess } from "#api/modules/access/shared/domain/paid-access.domain-service";
 import { STORE_RENEWAL_GRACE_MS } from "#api/modules/billing/subscriptions/billing-subscriptions.public";
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
@@ -207,6 +208,25 @@ describe("유효 프리미엄 SQL 조건과 스케줄러 대상 (실제 PostgreS
     expect(premiumMorning.map((row) => row.id).sort()).toEqual(
       premium.map((scenario) => userIds[scenario]).sort(),
     );
+  });
+
+  it("여러 소유자의 휴면 예외를 한 SQL로 읽고 유예·관리자도 개별 권한과 같게 판단한다", async () => {
+    // Given
+    const owners = Object.values(userIds).map((id) => UserId.reconstitute(id));
+    const decisions = await Promise.all(
+      owners.map(async (owner) => ({
+        id: owner.value,
+        exempt: isExemptFromDormancy((await entitlement.getEntitlements(owner)).plan),
+      })),
+    );
+    statements.length = 0;
+
+    // When
+    const exempt = await entitlementReader.listDormancyExemptUserIds(owners, new DateClock().now());
+
+    // Then
+    expect(statements).toHaveLength(1);
+    expect(exempt).toEqual(new Set(decisions.filter((row) => row.exempt).map((row) => row.id)));
   });
 
   it("SQL 조건은 모든 경우(ADMIN·스토어 유예 포함)에 EntitlementReaderAdapter의 premium 요금제 판단과 같다", async () => {

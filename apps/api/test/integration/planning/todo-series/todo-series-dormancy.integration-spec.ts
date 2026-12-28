@@ -2,7 +2,7 @@ import { Logger } from "@nestjs/common";
 import { eq, inArray, sql } from "drizzle-orm";
 import { omit } from "es-toolkit";
 
-import type { EntitlementReaderPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
+import { DrizzleAccessStateReader } from "#api/modules/access/feature-grants/infrastructure/persistence/drizzle-access-state.reader";
 import { DrizzleUserRepository } from "#api/modules/identity/users/infrastructure/persistence/drizzle-user.repository";
 import { TodoSeriesOwnerDormancyAdapter } from "#api/modules/notification/reminders/infrastructure/adapters/todo-series-owner-dormancy.adapter";
 import { TodoReminderSchedulerAdapter } from "#api/modules/notification/reminders/infrastructure/jobs/todo-reminder-scheduler.adapter";
@@ -46,35 +46,6 @@ const RETURNED_AT = new Date(`${TODAY}T03:00:00.000Z`);
 const LAST_MOVED_AT = new Date("2026-05-01T00:00:00.000Z");
 const STALE_CURSOR = "2026-07-30";
 const HORIZON_ROWS = 91;
-
-// 휴면 판정은 등급만 읽는다. 나머지 권한 조회가 불리면 테스트가 잘못 짠 것이다
-class StubTierEntitlementReader extends StubCurrentUserAccess implements EntitlementReaderPort {
-  async can(): Promise<boolean> {
-    throw new Error("휴면 판정은 can을 부르지 않는다");
-  }
-
-  async canInTransaction(): Promise<boolean> {
-    throw new Error("휴면 판정은 canInTransaction을 부르지 않는다");
-  }
-
-  async findFeatureLimit(): Promise<number | null> {
-    throw new Error("휴면 판정은 findFeatureLimit을 부르지 않는다");
-  }
-
-  async findFeatureLimitInTransaction(): Promise<number | null> {
-    throw new Error("휴면 판정은 findFeatureLimitInTransaction을 부르지 않는다");
-  }
-
-  async getHorizonDaysInTransaction(): Promise<number> {
-    throw new Error("휴면 판정은 getHorizonDaysInTransaction을 부르지 않는다");
-  }
-
-  async getFeatureQuotaInTransaction(): ReturnType<
-    EntitlementReaderPort["getFeatureQuotaInTransaction"]
-  > {
-    throw new Error("휴면 판정은 getFeatureQuotaInTransaction을 부르지 않는다");
-  }
-}
 
 describe("반복 할 일 휴면·복귀 (실제 PostgreSQL)", () => {
   const statements: string[] = [];
@@ -171,7 +142,7 @@ describe("반복 할 일 휴면·복귀 (실제 PostgreSQL)", () => {
   }
 
   function entitlements() {
-    const reader = new StubTierEntitlementReader();
+    const reader = new StubCurrentUserAccess();
     for (const id of premiumUserIds) {
       reader.tiers.set(id, "PREMIUM");
     }
@@ -181,7 +152,7 @@ describe("반복 할 일 휴면·복귀 (실제 PostgreSQL)", () => {
   function seriesOwner() {
     return new TodoSeriesOwnerAdapter(
       new DrizzleUserRepository(fixture.transactionHost, new DateClock()),
-      entitlements(),
+      new DrizzleAccessStateReader(fixture.transactionHost),
     );
   }
 

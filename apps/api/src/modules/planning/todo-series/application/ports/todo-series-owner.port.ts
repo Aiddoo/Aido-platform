@@ -9,5 +9,8 @@ export abstract class TodoSeriesOwnerPort {
   ): Promise<ReadonlyMap<string, SeriesOwnerActivity>>;
 
   /** 유료·ADMIN은 앱을 안 열어도 멈추지 않는다. 판단은 access 정책이 소유한다. */
-  abstract isExemptFromDormancy(userId: UserId): Promise<boolean>;
+  abstract listDormancyExemptUserIds(
+    userIds: readonly UserId[],
+    at: Temporal.Instant,
+  ): Promise<ReadonlySet<string>>;
 }

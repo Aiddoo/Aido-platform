@@ -2,7 +2,11 @@ import type { SubscriptionStatus, UserRole } from "@aido/api/vocabulary";
 
 import { AccessStateReaderPort } from "#api/modules/access/feature-grants/application/ports/access-state.reader.port";
 import type { AccessSnapshotReadModel } from "#api/modules/access/feature-grants/application/read-models/access-snapshot.read-model";
-import type { AccessState } from "#api/modules/access/shared/domain/entitlement.domain-service";
+import {
+  type AccessState,
+  resolveAccessSubject,
+  isExemptFromDormancy,
+} from "#api/modules/access/shared/domain/entitlement.domain-service";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { InMemoryFeatureGrantRepository } from "./in-memory-feature-grant.repository.js";
@@ -42,6 +46,23 @@ export class InMemoryAccessStateReader extends AccessStateReaderPort {
       return { state: null, grants: {} };
     }
     return { state: toAccessState(user), grants: this.featureGrants.totalFor(userId.value) };
+  }
+
+  async listDormancyExemptUserIds(
+    userIds: readonly UserId[],
+    at: Temporal.Instant,
+  ): Promise<ReadonlySet<string>> {
+    const exempt = new Set<string>();
+    for (const { value } of userIds) {
+      const user = this.users.get(value);
+      if (
+        user?.isActive &&
+        isExemptFromDormancy(resolveAccessSubject({ state: toAccessState(user), now: at }).plan)
+      ) {
+        exempt.add(value);
+      }
+    }
+    return exempt;
   }
 
   async findAccessState(userId: UserId): Promise<AccessState | null> {

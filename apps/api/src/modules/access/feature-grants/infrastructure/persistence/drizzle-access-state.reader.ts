@@ -1,17 +1,19 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, eq, gt, sum } from "drizzle-orm";
+import { and, eq, gt, inArray, sum } from "drizzle-orm";
 
 import { storeEntitlementWindows } from "#api/modules/billing/subscriptions/billing-subscriptions.public";
 import { userAccessSubjects } from "#api/modules/identity/users/identity-users-queries.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { featureGrant } from "#api/platform/database/schema/index";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { instantToDate } from "#api/shared/domain/time/instant";
 
 import type { AccessState } from "../../../shared/domain/entitlement.domain-service.js";
 import { resolvePaidAccessDeadline } from "../../../shared/domain/paid-access.domain-service.js";
 import type { AccessStateReaderPort } from "../../application/ports/access-state.reader.port.js";
 import type { AccessSnapshotReadModel } from "../../application/read-models/access-snapshot.read-model.js";
+import { premiumAccessCondition } from "./premium-access-conditions.query-fragment.js";
 
 function accessProjection(filter: { readonly activeOnly: boolean }) {
   const subject = userAccessSubjects(filter);
@@ -73,6 +75,29 @@ export class DrizzleAccessStateReader implements AccessStateReaderPort {
         ),
       ),
     };
+  }
+
+  async listDormancyExemptUserIds(
+    userIds: readonly UserId[],
+    at: Temporal.Instant,
+  ): Promise<ReadonlySet<string>> {
+    if (userIds.length === 0) {
+      return new Set();
+    }
+    const subject = userAccessSubjects({ activeOnly: true });
+    const rows = await this.#db
+      .select({ id: subject.id })
+      .from(subject)
+      .where(
+        and(
+          inArray(
+            subject.id,
+            userIds.map((userId) => userId.value),
+          ),
+          premiumAccessCondition(subject, instantToDate(at)),
+        ),
+      );
+    return new Set(rows.map(({ id }) => id));
   }
 
   async findAccessState(userId: UserId): Promise<AccessState | null> {

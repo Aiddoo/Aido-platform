@@ -1,9 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 
-import {
-  EntitlementReaderPort,
-  isExemptFromDormancy,
-} from "#api/modules/access/feature-grants/access-feature-grants.public";
+import { AccessStateReaderPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import { UserActivityReaderPort } from "#api/modules/identity/users/identity-users.public";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -13,17 +10,17 @@ import type { SeriesOwnerActivity } from "../../domain/series-dormancy.domain-se
 @Injectable()
 export class TodoSeriesOwnerAdapter implements TodoSeriesOwnerPort {
   readonly #activityReader: UserActivityReaderPort;
-  readonly #entitlementReader: Pick<EntitlementReaderPort, "getEntitlements">;
+  readonly #accessStateReader: Pick<AccessStateReaderPort, "listDormancyExemptUserIds">;
 
   constructor(
     @Inject(UserActivityReaderPort) activityReader: UserActivityReaderPort,
-    @Inject(EntitlementReaderPort) entitlementReader: Pick<
-      EntitlementReaderPort,
-      "getEntitlements"
+    @Inject(AccessStateReaderPort) accessStateReader: Pick<
+      AccessStateReaderPort,
+      "listDormancyExemptUserIds"
     >,
   ) {
     this.#activityReader = activityReader;
-    this.#entitlementReader = entitlementReader;
+    this.#accessStateReader = accessStateReader;
   }
 
   async listOperatingOwners(
@@ -42,8 +39,10 @@ export class TodoSeriesOwnerAdapter implements TodoSeriesOwnerPort {
     );
   }
 
-  async isExemptFromDormancy(userId: UserId): Promise<boolean> {
-    const { plan } = await this.#entitlementReader.getEntitlements(userId);
-    return isExemptFromDormancy(plan);
+  listDormancyExemptUserIds(
+    userIds: readonly UserId[],
+    at: Temporal.Instant,
+  ): Promise<ReadonlySet<string>> {
+    return this.#accessStateReader.listDormancyExemptUserIds(userIds, at);
   }
 }

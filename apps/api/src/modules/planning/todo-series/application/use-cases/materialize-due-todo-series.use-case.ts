@@ -1,11 +1,10 @@
 import { TODO_SERIES_LIMITS } from "@aido/api/vocabulary";
-import { memoize, uniqBy } from "es-toolkit";
+import { uniqBy } from "es-toolkit";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
-import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
 import { isSeriesOwnerDormant } from "../../domain/series-dormancy.domain-service.js";
@@ -112,29 +111,30 @@ export class MaterializeDueTodoSeriesUseCase {
     isPastDeadline: () => boolean,
   ): Promise<MaterializeDueTodoSeriesResult> {
     const { logger, seriesOwner, dueRunner } = this.#dependencies;
-    const owners = await seriesOwner.listOperatingOwners(
-      uniqBy(
-        dueBatch.map(({ userId }) => userId),
-        (userId) => userId.value,
-      ),
+    const userIds = uniqBy(
+      dueBatch.map(({ userId }) => userId),
+      (userId) => userId.value,
     );
-    // 휴면 제외 등급은 소유자 단위라 같은 묶음의 여러 규칙이 한 번만 묻는다
-    const isExempt = memoize((userId: string): Promise<boolean> =>
-      seriesOwner.isExemptFromDormancy(UserId.reconstitute(userId)),
-    );
+    const owners = await seriesOwner.listOperatingOwners(userIds);
+    const now = this.#dependencies.clock.now();
+    const candidates = userIds.filter((userId) => {
+      const owner = owners.get(userId.value);
+      return owner != null && isSeriesOwnerDormant(owner, now);
+    });
+    const exempt =
+      candidates.length > 0
+        ? await seriesOwner.listDormancyExemptUserIds(candidates, now)
+        : new Set<string>();
+    const dormant = new Set(candidates.map((userId) => userId.value)).difference(exempt);
     const result = { processedCount: 0, createdCount: 0, failedCount: 0, dormantCount: 0 };
     for (const due of dueBatch) {
       if (isPastDeadline()) {
         return { ...result, timedOut: true };
       }
-      const owner = owners.get(due.userId.value);
-      if (owner == null) {
+      if (!owners.has(due.userId.value)) {
         continue;
       }
-      if (
-        isSeriesOwnerDormant(owner, this.#dependencies.clock.now()) &&
-        !(await isExempt(due.userId.value))
-      ) {
+      if (dormant.has(due.userId.value)) {
         result.dormantCount += 1;
         continue;
       }
