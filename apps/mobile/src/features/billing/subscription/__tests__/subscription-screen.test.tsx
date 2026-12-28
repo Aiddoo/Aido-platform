@@ -3,7 +3,6 @@ import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premi
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { i18n } from '@src/shared/i18n';
 import { createPendingResponse, getTrackedEvents } from '@src/testing/core';
-import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
@@ -30,11 +29,6 @@ function renderSubscriptionScreen(
 }
 
 describe('SubscriptionScreen', () => {
-  afterEach(async () => {
-    onlineManager.setOnline(true);
-    await i18n.changeLanguage('ko');
-  });
-
   it('무료 사용자에게는 요금제를 받아 페이월을 보여 준다', async () => {
     // Given
     const state = FREE;
