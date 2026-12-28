@@ -115,6 +115,7 @@ class FakePgBossClient implements PgBossClient {
   readonly storedJobs: JobWithMetadata<object>[] = [];
   queues: PgBossQueueCounts[] = [];
   deleteError?: Error;
+  updateQueueError?: Error;
 
   async start(): Promise<unknown> {
     return this;
@@ -146,6 +147,9 @@ class FakePgBossClient implements PgBossClient {
 
   async updateQueue(name: string, options: UpdateQueueOptions): Promise<void> {
     this.updateQueueCalls.push({ name, options });
+    if (this.updateQueueError) {
+      throw this.updateQueueError;
+    }
   }
 
   async send(name: string, data: object, options: SendOptions): Promise<string | null> {
@@ -343,6 +347,32 @@ describe("PgBossJobQueueAdapter — PostgreSQL 영속 큐", () => {
     // Then
     expect(boss.createdQueues).toEqual([]);
     expect(boss.insertCalls).toEqual([]);
+  });
+
+  it("같은 큐의 정책 갱신이 실패하면 다음 요청은 생성한 큐를 재사용하고 갱신만 재시도한다", async () => {
+    // Given
+    boss.updateQueueError = new Error("queue temporarily unavailable");
+    const enqueue = (documentId: number) =>
+      jobQueue.enqueue(
+        DOCUMENT_QUEUE,
+        { documentId },
+        { idempotencyKey: `document:${documentId}` },
+      );
+
+    // When
+    const first = await Promise.allSettled([enqueue(1), enqueue(2)]);
+    delete boss.updateQueueError;
+    await Promise.all([enqueue(1), enqueue(2)]);
+
+    // Then
+    expect(first.map(({ status }) => status)).toEqual(["rejected", "rejected"]);
+    expect(boss.createdQueues).toEqual([DEAD_LETTER_QUEUE, QUEUE]);
+    expect(boss.updateQueueCalls.map(({ name }) => name)).toEqual([
+      DEAD_LETTER_QUEUE,
+      DEAD_LETTER_QUEUE,
+      QUEUE,
+    ]);
+    expect(boss.sendCalls).toHaveLength(2);
   });
 
   it("DLQ worker가 enqueue보다 먼저 등록돼도 DLQ를 한 번만 만들고 원래 큐 쪽은 경고 기준을 덮지 않는다", async () => {

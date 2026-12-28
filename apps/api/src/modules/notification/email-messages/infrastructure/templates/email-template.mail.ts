@@ -1,5 +1,6 @@
 import type { SupportedLocale } from "@aido/api/vocabulary";
 import type { Mailable } from "@nestjs/mail";
+import pMemoize from "p-memoize";
 
 import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 
@@ -21,8 +22,7 @@ function importEmailRenderer() {
 export class EmailTemplateMail implements Mailable<LocalizedEmailTemplate> {
   readonly #supportEmail: string;
   readonly #translator: Pick<MessageTranslatorPort, "translate">;
-  readonly #importRenderer: typeof importEmailRenderer;
-  #renderer: ReturnType<typeof importEmailRenderer> | null = null;
+  readonly #loadRenderer: typeof importEmailRenderer;
 
   constructor(
     supportEmail: string,
@@ -31,7 +31,8 @@ export class EmailTemplateMail implements Mailable<LocalizedEmailTemplate> {
   ) {
     this.#supportEmail = supportEmail;
     this.#translator = translator;
-    this.#importRenderer = importRenderer;
+    // 첫 발송 전에는 React Email을 불러오지 않는다. 실패하면 다음 렌더가 다시 시도한다.
+    this.#loadRenderer = pMemoize(importRenderer);
   }
 
   async render({ template, locale }: LocalizedEmailTemplate): Promise<RenderedEmail> {
@@ -41,15 +42,5 @@ export class EmailTemplateMail implements Mailable<LocalizedEmailTemplate> {
       supportEmail: this.#supportEmail,
       text: (key, values) => this.#translator.translate(`email.${key}`, { locale, values }),
     });
-  }
-
-  // React Email은 무거워 부팅 때 불러오지 않고 처음 렌더할 때 한 번만 불러온다
-  #loadRenderer(): ReturnType<typeof importEmailRenderer> {
-    // 실패한 불러오기를 남겨 두면 재시작 전까지 모든 코드 메일이 실패하므로 다음 렌더가 다시 불러오게 비운다
-    this.#renderer ??= this.#importRenderer().catch((error: unknown) => {
-      this.#renderer = null;
-      throw error;
-    });
-    return this.#renderer;
   }
 }

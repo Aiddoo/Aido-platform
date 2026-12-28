@@ -1,4 +1,5 @@
 import { ErrorCode } from "@aido/api/errors";
+import pMemoize from "p-memoize";
 
 import { SessionId } from "#api/modules/identity/sessions/domain/session-id.vo";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -23,7 +24,16 @@ import {
 // 같은 세션의 동시 미스는 먼저 온 요청의 factory 하나에 합류한다(GenerationGuardedCache singleflight)
 class MemorySessionCache implements Pick<SessionCachePort, "wrapSession"> {
   readonly entries = new Map<string, CachedSession>();
-  readonly #inflight = new Map<string, Promise<CachedSession>>();
+  readonly #read = pMemoize(
+    async (_key: string, factory: () => Promise<CachedSession>) => {
+      const value = await factory();
+      if (this.failWrite) {
+        throw new Error("redis down");
+      }
+      return value;
+    },
+    { cache: this.entries },
+  );
   failRead = false;
   failWrite = false;
 
@@ -34,18 +44,7 @@ class MemorySessionCache implements Pick<SessionCachePort, "wrapSession"> {
     if (this.failRead) {
       throw new Error("redis down");
     }
-    const cached = this.entries.get(sessionId.value);
-    if (cached != null) {
-      return cached;
-    }
-    const inflight = this.#inflight.get(sessionId.value) ?? factory();
-    this.#inflight.set(sessionId.value, inflight);
-    const loaded = await inflight.finally(() => this.#inflight.delete(sessionId.value));
-    if (this.failWrite) {
-      throw new Error("redis down");
-    }
-    this.entries.set(sessionId.value, loaded);
-    return loaded;
+    return this.#read(sessionId.value, factory);
   }
 }
 

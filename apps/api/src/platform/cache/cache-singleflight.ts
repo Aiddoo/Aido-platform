@@ -1,3 +1,5 @@
+import pMemoize from "p-memoize";
+
 import {
   type CacheStorePort,
   type CacheValueSchema,
@@ -5,12 +7,11 @@ import {
   resolveWrapTtlMs,
 } from "./cache-store.port.js";
 
-/**
- * cache-aside 미스에서 같은 key의 factory를 한 번만 부른다. get과 대기 확인 사이 경합으로
- * 드물게 두 번 불릴 수 있으나 factory는 멱등이라 낭비일 뿐이다. factory 오류는 기다리던 호출 모두에 간다.
- */
 export class CacheSingleflight {
-  readonly #loads = new Map<string, Promise<unknown>>();
+  readonly #load = pMemoize(
+    async <T>(_key: string, factory: () => Promise<T>) => ({ factory, value: await factory() }),
+    { cache: false },
+  );
 
   async wrap<T>(
     store: Pick<CacheStorePort, "get" | "set">,
@@ -31,17 +32,9 @@ export class CacheSingleflight {
     });
   }
 
-  // 같은 key로 진행 중인 load가 있으면 그 결과를 함께 기다린다
   async coalesce<T>(key: string, schema: CacheValueSchema<T>, load: () => Promise<T>): Promise<T> {
-    const pending = this.#loads.get(key);
-    if (pending != null) {
-      return pending.then((value) => schema.parse(value));
-    }
-
-    const started = load().finally(() => {
-      this.#loads.delete(key);
-    });
-    this.#loads.set(key, started);
-    return started;
+    const { factory, value } = await this.#load(key, load);
+    // 다른 호출의 결과를 받을 때만 소비자의 스키마로 확인한다.
+    return factory === load ? value : schema.parse(value);
   }
 }

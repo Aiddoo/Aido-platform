@@ -1,4 +1,3 @@
-import { vi } from "vitest";
 import { z } from "zod";
 
 import { InMemoryCacheStore } from "./adapters/in-memory-cache.store.js";
@@ -132,22 +131,19 @@ describe("GenerationGuardedCache — 커밋 전에 읽은 값의 재저장 막�
   it("무효화 뒤에 온 미스는 커밋 전에 시작한 factory를 기다리지 않고 새로 읽는다", async () => {
     // Given
     const { store, cache } = setUp();
-    let staleFactoryStarted = false;
-    let releaseStale: () => void = () => {};
-    const staleGate = new Promise<void>((resolve) => {
-      releaseStale = resolve;
-    });
+    const started = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
     const staleRead = cache.wrap({
       key: KEY,
       schema: z.string(),
       factory: async () => {
-        staleFactoryStarted = true;
-        await staleGate;
+        started.resolve();
+        await release.promise;
         return "stale";
       },
       ttlMs: TTL_MS,
     });
-    await vi.waitFor(() => expect(staleFactoryStarted).toBe(true));
+    await started.promise;
     await cache.invalidate(KEY);
 
     // When
@@ -157,7 +153,7 @@ describe("GenerationGuardedCache — 커밋 전에 읽은 값의 재저장 막�
       factory: async () => "fresh",
       ttlMs: TTL_MS,
     });
-    releaseStale();
+    release.resolve();
 
     // Then
     expect(freshRead).toBe("fresh");

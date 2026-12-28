@@ -1,3 +1,4 @@
+import pMemoize from "p-memoize";
 import type { UpdateQueueOptions } from "pg-boss";
 
 import type { JobRetryPolicy } from "#api/shared/application/ports/job-queue.port";
@@ -22,54 +23,25 @@ export interface PgBossQueueSettings {
 // 프로세스마다 큐를 한 번만 만들고 정책을 한 번만 맞춰 enqueue마다 pg-boss 왕복이 생기지 않게 한다
 export class PgBossQueueProvisioner {
   readonly #boss: QueueProvisioningClient;
-  readonly #creations = new Map<string, Promise<void>>();
-  readonly #policyApplications = new Map<string, Promise<void>>();
+  readonly #createQueue = pMemoize((queue: string, settings?: PgBossQueueSettings) =>
+    this.#boss.createQueue(queue, settings ? toPgBossQueueCreationOptions(settings) : undefined),
+  );
+
+  // 이미 만들어진 DLQ도 배포 순서와 관계없이 정책을 맞춘다. 경고 기준이 없는 호출은 기존 값을 유지한다.
+  readonly #applyPolicy = pMemoize(
+    (queue: string, settings: PgBossQueueSettings) =>
+      this.#boss.updateQueue(queue, toPgBossQueueOptions(settings)),
+    { cacheKey: JSON.stringify },
+  );
 
   constructor(boss: QueueProvisioningClient) {
     this.#boss = boss;
   }
 
   async ensure(queue: string, settings?: PgBossQueueSettings): Promise<void> {
-    const existing = this.#creations.get(queue);
-    if (existing) {
-      await existing;
-    } else {
-      const creation = this.#boss.createQueue(
-        queue,
-        settings ? toPgBossQueueCreationOptions(settings) : undefined,
-      );
-      this.#creations.set(queue, creation);
-      try {
-        await creation;
-      } catch (error) {
-        this.#creations.delete(queue);
-        throw error;
-      }
-    }
-
+    await this.#createQueue(queue, settings);
     if (settings) {
       await this.#applyPolicy(queue, settings);
-    }
-  }
-
-  async #applyPolicy(queue: string, settings: PgBossQueueSettings): Promise<void> {
-    const policyKey = `${queue}:${JSON.stringify(settings)}`;
-    const existing = this.#policyApplications.get(policyKey);
-    if (existing) {
-      await existing;
-      return;
-    }
-
-    // createQueue는 기존 queue의 정책을 갱신하지 않는다. updateQueue를 함께 호출해
-    // worker-first rolling 배포에서 이미 생성된 DLQ도 동일한 정책으로 수렴시킨다.
-    // updateQueue는 넘긴 칸만 바꾸므로 경고 기준이 빠진 호출은 기존 값을 그대로 둔다.
-    const application = this.#boss.updateQueue(queue, toPgBossQueueOptions(settings));
-    this.#policyApplications.set(policyKey, application);
-    try {
-      await application;
-    } catch (error) {
-      this.#policyApplications.delete(policyKey);
-      throw error;
     }
   }
 }
