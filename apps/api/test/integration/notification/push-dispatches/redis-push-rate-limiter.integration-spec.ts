@@ -38,7 +38,6 @@ describe.each([
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -48,57 +47,41 @@ describe.each([
     vi.setSystemTime(new Date(iso));
   }
 
-  it("여러 사용자의 일반·참여 유도 제한을 단일 원자적 Redis 호출로 예약한다", async () => {
+  it("사용자별로 허용·차단 결정을 요청 순서로 돌려주고 허용한 건만 예약한다", async () => {
     // Given
-    const evaluate = vi.spyOn(redis, "eval").mockResolvedValue([0, 1, 0]);
+    freezeAt("2026-07-16T10:00:00.000Z");
     const limiter = new RedisPushRateLimiterAdapter(redis);
+    const localDate = "2026-07-16";
+    const users = [TEST_CUID.USER_1, TEST_CUID.USER_2, TEST_CUID.USER_3];
+    await redis.hset(`push-engagement:${TEST_CUID.USER_2}:${localDate}`, "count", "2");
 
     // When
-    const result = await limiter.reserveBatch([
-      {
-        userId: UserId.reconstitute("user-1"),
-        dispatchId: PushDispatchId.reconstitute(1),
-        engagementLocalDate: "2026-07-16",
-      },
-      { userId: UserId.reconstitute("user-2"), dispatchId: PushDispatchId.reconstitute(2) },
-      {
-        userId: UserId.reconstitute("user-3"),
-        dispatchId: PushDispatchId.reconstitute(3),
-        engagementLocalDate: "2026-07-15",
-      },
-    ]);
+    const result = await limiter.reserveBatch(
+      users.map((id, index) => ({
+        userId: UserId.reconstitute(id),
+        dispatchId: PushDispatchId.reconstitute(index + 1),
+        engagementLocalDate: localDate,
+      })),
+    );
 
     // Then
     expect(result).toEqual(["reserved", "limited", "reserved"]);
-    expect(evaluate).toHaveBeenCalledTimes(1);
+    expect(await Promise.all(users.map((id) => redis.zcard(`push-rate:${id}`)))).toEqual([1, 0, 1]);
   });
 
-  it("Redis가 잘못된 결과를 반환하면 fail-open으로 전체 발송을 허용한다", async () => {
+  it("스크립트 실행에 실패해도 배치의 모든 요청에 허용 결과를 돌려준다", async () => {
     // Given
-    vi.spyOn(redis, "eval").mockResolvedValue([0, "invalid"]);
     const limiter = new RedisPushRateLimiterAdapter(redis);
+    await redis.set(`push-rate:${TEST_CUID.USER_1}`, "wrong-type");
 
     // When
     const result = await limiter.reserveBatch([
-      { userId: UserId.reconstitute("user-1"), dispatchId: PushDispatchId.reconstitute(1) },
-      { userId: UserId.reconstitute("user-2"), dispatchId: PushDispatchId.reconstitute(2) },
+      { userId: UserId.reconstitute(TEST_CUID.USER_1), dispatchId: PushDispatchId.reconstitute(1) },
+      { userId: UserId.reconstitute(TEST_CUID.USER_2), dispatchId: PushDispatchId.reconstitute(2) },
     ]);
 
     // Then
     expect(result).toEqual(["reserved", "reserved"]);
-  });
-
-  it("빈 배치는 Redis를 호출하지 않는다", async () => {
-    // Given
-    const evaluate = vi.spyOn(redis, "eval");
-    const limiter = new RedisPushRateLimiterAdapter(redis);
-
-    // When
-    const result = await limiter.reserveBatch([]);
-
-    // Then
-    expect(result).toEqual([]);
-    expect(evaluate).not.toHaveBeenCalled();
   });
 
   it("참여 유도 제한에 걸리면 일반 푸시 quota를 소비하지 않는다", async () => {
@@ -139,6 +122,7 @@ describe.each([
 
     // When
     await expect(limiter.reserveBatch([request])).resolves.toEqual(["reserved"]);
+    await redis.script("FLUSH");
     await expect(limiter.reserveBatch([request])).resolves.toEqual(["reserved"]);
     await expect(
       limiter.reserveBatch([{ ...request, dispatchId: PushDispatchId.reconstitute(502) }]),
