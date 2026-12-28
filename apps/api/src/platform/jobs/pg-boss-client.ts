@@ -244,7 +244,7 @@ export const pgBossClientProvider: FactoryProvider<PgBossClient> = {
       schema: job.schema,
       migrate: false,
       createSchema: false,
-      useListenNotify: false,
+      useListenNotify: job.workerEnabled && job.listenNotifyEnabled,
       // 정기 작업 발행과 큐 유지보수는 worker를 돌리는 프로세스만 한다
       schedule: job.workerEnabled,
       supervise: job.workerEnabled,

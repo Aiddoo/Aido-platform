@@ -21,6 +21,7 @@ import { createEntityId } from "#api/shared/domain/model/entity-id";
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
 import { createTodoCategoryRowFixture } from "#test/fixtures/planning/todo-row.fixture";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { createDatabaseTransactionFixture, createTestClient } from "#test/setup/database-context";
 import { TestDatabase } from "#test/setup/test-database";
 
@@ -74,10 +75,7 @@ describe("시간대 재계산 규모 측정", () => {
         boss,
         transaction.transactionHost,
         new JobQueueRegistry(),
-        {
-          shutdownTimeoutMs: 10_000,
-          workerEnabled: true,
-        },
+        createJobQueueConfig(),
       );
       await jobQueue.start();
       try {

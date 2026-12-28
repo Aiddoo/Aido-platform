@@ -1,16 +1,16 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
-import type { ConfigType } from "@nestjs/config";
 import { sql } from "drizzle-orm";
 import { chunk } from "es-toolkit";
 import { fromDrizzle, type JobResult, type JobWithMetadata } from "pg-boss";
 
-import { jobConfig } from "#api/platform/config/job.config";
+import { jobConfig, type JobQueueRuntimeConfig } from "#api/platform/config/job.config";
 import type { Database } from "#api/platform/database/database.client";
 import { PlatformLogEvent } from "#api/platform/logging/platform.log-events";
 import { withJobScope } from "#api/platform/observability/sentry-scope";
 import {
   JobQueuePort,
+  JOB_POLLING_SECONDS,
   resolveBacklogWarningSize,
   type EnqueueManyJob,
   type EnqueueOptions,
@@ -67,7 +67,7 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
   readonly #boss: PgBossClient;
   readonly #transactionHost: JobTransactionSource;
   readonly #registry: JobQueueRegistry;
-  readonly #config: Pick<ConfigType<typeof jobConfig>, "shutdownTimeoutMs" | "workerEnabled">;
+  readonly #config: JobQueueRuntimeConfig;
   readonly #queues: PgBossQueueProvisioner;
   readonly #alerts: OperationalAlertPort | null;
 
@@ -76,7 +76,7 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
     @Inject(TransactionHost) transactionHost: JobTransactionSource,
     registry: JobQueueRegistry,
     @Inject(jobConfig.KEY)
-    config: Pick<ConfigType<typeof jobConfig>, "shutdownTimeoutMs" | "workerEnabled">,
+    config: JobQueueRuntimeConfig,
     // 경보 모듈 없이 직접 조립하는 integration 테스트는 마지막 실패를 로그로만 남긴다
     @Optional() alerts?: OperationalAlertPort,
   ) {
@@ -275,6 +275,10 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
         perJobResults: true,
         localConcurrency: worker.localConcurrency,
         pollingIntervalSeconds: worker.pollingIntervalSeconds,
+        // LISTEN이 살아 있을 때만 느린 안전 폴링을 쓴다. 신호가 끊기면 pg-boss가 원래 주기로 돌아간다.
+        ...(worker.wakeOnEnqueue && {
+          notifyPollingIntervalSeconds: JOB_POLLING_SECONDS.SCHEDULED,
+        }),
         ...(worker.batchSize != null && { batchSize: worker.batchSize }),
         ...(worker.burstWhenBatchFull != null && {
           burstWhenBatchFull: worker.burstWhenBatchFull,
@@ -363,6 +367,7 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
     await this.#queues.ensure(queue.name, {
       retry: queue.retry,
       backlogWarningSize: resolveBacklogWarningSize(queue),
+      ...(queue.worker.wakeOnEnqueue && { notify: this.#config.listenNotifyEnabled }),
       ...(queue.singleActivePerKey === true && { singleActivePerKey: true }),
     });
   }

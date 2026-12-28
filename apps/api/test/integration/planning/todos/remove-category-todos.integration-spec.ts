@@ -35,6 +35,7 @@ import {
   type SeededCategoryTodos,
 } from "#test/fixtures/planning/category-todos.fixture";
 import { createTodoCategoryRowFixture } from "#test/fixtures/planning/todo-row.fixture";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { createDatabaseTransactionFixture, createTestClient } from "#test/setup/database-context";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
@@ -74,10 +75,7 @@ describe("카테고리의 할 일을 한꺼번에 지운다 (실제 PostgreSQL·
       boss,
       transaction.transactionHost,
       new JobQueueRegistry(),
-      {
-        shutdownTimeoutMs: 10_000,
-        workerEnabled: true,
-      },
+      createJobQueueConfig(),
     );
     await jobQueue.start();
     reminders = new ReminderSchedulerAdapter(

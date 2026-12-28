@@ -103,6 +103,7 @@ export const PUSH_DELIVERY_QUEUE = defineQueue({
     pollingIntervalSeconds: JOB_POLLING_SECONDS.INTERACTIVE,
     batchSize: 3,
     burstWhenBatchFull: true,
+    wakeOnEnqueue: true,
     isolateJobFailures: true,
   },
 });

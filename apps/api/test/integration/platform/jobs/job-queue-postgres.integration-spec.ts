@@ -11,6 +11,7 @@ import {
   type JobRetryPolicy,
   type QueueDefinition,
 } from "#api/shared/application/ports/job-queue.port";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { FAST_JOB_POLLING_SECONDS, WORKER_WAIT } from "#test/integration/helpers/fast-job-timing";
 import { createDatabaseTransactionFixture } from "#test/setup/database-context";
 import { TestDatabase } from "#test/setup/test-database";
@@ -51,6 +52,8 @@ describe("PgBossJobQueueAdapter 통합 테스트 (실제 PostgreSQL)", () => {
   let boss: PgBoss;
   let jobQueue: PgBossJobQueueAdapter;
   let registry: JobQueueRegistry;
+  let transaction: ReturnType<typeof createDatabaseTransactionFixture>;
+  let listening = false;
 
   beforeAll(async () => {
     testDatabase = new TestDatabase();
@@ -66,20 +69,82 @@ describe("PgBossJobQueueAdapter 통합 테스트 (실제 PostgreSQL)", () => {
       migrate: false,
       createSchema: false,
       max: 3,
+      useListenNotify: true,
+    });
+    boss.on("listening", () => {
+      listening = true;
     });
     await boss.start();
+    transaction = createDatabaseTransactionFixture(client);
     registry = new JobQueueRegistry();
     jobQueue = new PgBossJobQueueAdapter(
       boss,
-      createDatabaseTransactionFixture(client).transactionHost,
+      transaction.transactionHost,
       registry,
-      { shutdownTimeoutMs: 10_000, workerEnabled: true },
+      createJobQueueConfig(),
     );
   });
 
   afterAll(async () => {
     await boss?.stop({ graceful: false, close: true });
     await testDatabase?.stop();
+  });
+
+  it("기존 큐에서 등록 신호를 켜면 롤백한 작업은 버리고 커밋한 묶음만 전달한다", async () => {
+    // Given
+    const queue = documentQueue("integration-notify", {
+      wakeOnEnqueue: true,
+      batchSize: 5,
+      burstWhenBatchFull: true,
+      pollingIntervalSeconds: 60,
+    });
+    await boss.createQueue(queue.name, { notify: false });
+    const consumer = new PgBossJobQueueAdapter(
+      boss,
+      transaction.transactionHost,
+      registry,
+      createJobQueueConfig({ listenNotifyEnabled: true }),
+    );
+    const received: number[] = [];
+    await consumer.work(queue, async (jobs) => {
+      received.push(...jobs.map(({ data }) => data.documentId));
+    });
+
+    // When
+    const rolledBack = transaction.uow.run(async () => {
+      await consumer.enqueue(queue, { documentId: 1, locale: "ko" });
+      throw new Error("등록 취소");
+    });
+    await expect(rolledBack).rejects.toThrow("등록 취소");
+    await transaction.uow.run(async () => {
+      await consumer.enqueueMany(queue, [
+        { payload: { documentId: 2, locale: "ko" } },
+        { payload: { documentId: 3, locale: "en" } },
+      ]);
+    });
+
+    // Then
+    expect(listening).toBe(true);
+    await expect(boss.getQueue(queue.name)).resolves.toMatchObject({ notify: true });
+    await vi.waitFor(() => {
+      expect(received.toSorted()).toEqual([2, 3]);
+    }, WORKER_WAIT);
+  });
+
+  it("신호를 끄면 저장된 큐를 재생성하지 않고 원래 폴링 설정으로 되돌린다", async () => {
+    // Given
+    const queue = documentQueue("integration-notify-disabled", { wakeOnEnqueue: true });
+    await boss.createQueue(queue.name, { notify: true });
+
+    // When
+    await jobQueue.enqueue(queue, { documentId: 4, locale: "ko" }, { idempotencyKey: "poll" });
+
+    // Then
+    await expect(boss.getQueue(queue.name)).resolves.toMatchObject({ notify: false });
+    await expect(jobQueue.findPayload(queue, "poll")).resolves.toEqual({
+      documentId: 4,
+      locale: "ko",
+    });
   });
 
   it("enqueue한 작업을 worker가 정의의 schema로 parse한 payload로 받는다", async () => {

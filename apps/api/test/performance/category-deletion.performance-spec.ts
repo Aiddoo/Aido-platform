@@ -32,6 +32,7 @@ import { SilentLogger } from "#test/doubles/platform/silent-logger";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
 import { countTodoRows, insertCategoryTodos } from "#test/fixtures/planning/category-todos.fixture";
 import { createTodoCategoryRowFixture } from "#test/fixtures/planning/todo-row.fixture";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { createDatabaseTransactionFixture, createTestClient } from "#test/setup/database-context";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
@@ -72,10 +73,7 @@ describe("카테고리 삭제 규모 측정 (할 일 5,000개)", () => {
       boss,
       transaction.transactionHost,
       new JobQueueRegistry(),
-      {
-        shutdownTimeoutMs: 10_000,
-        workerEnabled: true,
-      },
+      createJobQueueConfig(),
     );
     await jobQueue.start();
     reminders = new ReminderSchedulerAdapter(

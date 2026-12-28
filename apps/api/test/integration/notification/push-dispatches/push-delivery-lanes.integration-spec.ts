@@ -10,6 +10,7 @@ import {
 import { JobQueueRegistry } from "#api/platform/jobs/job-queue.registry";
 import { deterministicJobId } from "#api/platform/jobs/pg-boss-job-options";
 import { PgBossJobQueueAdapter } from "#api/platform/jobs/pg-boss-job-queue.adapter";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { createDatabaseTransactionFixture } from "#test/setup/database-context";
 import { TestDatabase } from "#test/setup/test-database";
 
@@ -43,7 +44,7 @@ describe("푸시 발송 차선 (실제 PostgreSQL + pg-boss)", () => {
       boss,
       createDatabaseTransactionFixture(client).transactionHost,
       new JobQueueRegistry(),
-      { shutdownTimeoutMs: 10_000, workerEnabled: true },
+      createJobQueueConfig(),
     );
   }, 60_000);
 

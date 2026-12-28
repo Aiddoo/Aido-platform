@@ -41,6 +41,7 @@ import {
   createTodoCategoryRowFixture,
   createTodoRowFixture,
 } from "#test/fixtures/planning/todo-row.fixture";
+import { createJobQueueConfig } from "#test/fixtures/platform/job-queue-config.fixture";
 import { createSchedulerReaders } from "#test/integration/helpers/scheduler-readers";
 import { createDatabaseTransactionFixture } from "#test/setup/database-context";
 import { recordNestLogs } from "#test/setup/record-nest-logs";
@@ -79,10 +80,12 @@ describe("할 일 리마인더 처리량 (실제 PostgreSQL + pg-boss)", () => {
       useListenNotify: false,
     });
     const { transactionHost, uow } = createDatabaseTransactionFixture(client);
-    jobQueue = new PgBossJobQueueAdapter(boss, transactionHost, new JobQueueRegistry(), {
-      shutdownTimeoutMs: 10_000,
-      workerEnabled: true,
-    });
+    jobQueue = new PgBossJobQueueAdapter(
+      boss,
+      transactionHost,
+      new JobQueueRegistry(),
+      createJobQueueConfig(),
+    );
     await jobQueue.start();
 
     const attachTodoTargets = new AttachTodoTargetsUseCase({
