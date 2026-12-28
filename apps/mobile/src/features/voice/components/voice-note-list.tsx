@@ -4,6 +4,7 @@ import {
   useVoiceNoteDraftRepository,
   useVoiceNoteStorageService,
 } from '@src/bootstrap/providers/di-context';
+import { useFormatQuotaStatus } from '@src/features/billing/subscription/hooks/use-format-quota-status';
 import { useQuotaStatus } from '@src/features/billing/subscription/hooks/use-quota-status';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
 import { useTrack } from '@src/shared/analytics';
@@ -48,7 +49,6 @@ import { useDeleteVoiceNote } from '../hooks/use-delete-voice-note';
 import { useOpenVoiceNoteMenu } from '../hooks/use-open-voice-note-menu';
 import { useRemoveVoiceNoteSound } from '../hooks/use-remove-voice-note-sound';
 import { useStartVoiceNote } from '../hooks/use-start-voice-note';
-import { useVoiceNoteMaxSeconds } from '../hooks/use-voice-note-max-seconds';
 import { useVoiceNotes } from '../hooks/use-voice-notes';
 import { formatMediaTime } from '../utils/media-time.view-model';
 
@@ -296,8 +296,9 @@ function RecordLink({ variant }: { variant: 'primary' | 'secondary' }) {
 function RecordAllowance() {
   const { t } = useTranslation('voiceNote');
   const { locale } = useDateFormatContext();
-  const { status, label, isPending } = useQuotaStatus('VOICE_NOTE');
-  const maxSeconds = useVoiceNoteMaxSeconds();
+  const { status, isPending, maxSeconds } = useQuotaStatus('VOICE_NOTE');
+  const formatQuotaStatus = useFormatQuotaStatus();
+  const label = formatQuotaStatus(status);
 
   if (isPending) {
     return <TextSkeleton size="e1" className="w-40 self-center" />;

@@ -301,10 +301,10 @@ export function QuickVoiceNoteBottomSheet({
 /** 횟수를 세지 않는 사람에게는 차감 이야기를 하지 않는다 */
 function NotChargedDescription() {
   const { t } = useTranslation('subscription');
-  const { type } = useQuotaStatus('AI_PARSE');
+  const { status } = useQuotaStatus('AI_PARSE');
 
   return (
-    type !== 'untracked' && (
+    status.type !== 'untracked' && (
       <BottomSheet.Description>{t('gate.notCharged')}</BottomSheet.Description>
     )
   );

@@ -2,7 +2,7 @@ import { useLogger } from '@src/bootstrap/providers/di-context';
 import type { SpeechLocale } from '@src/core/ports/speech-recognizer';
 import {
   useGetEntitlementsQueryOptions,
-  selectHasFullAccess,
+  selectVoiceRecordingAccess,
 } from '@src/features/billing/subscription/queries/entitlement.queries';
 import { getPremiumGateAnalyticsFeature } from '@src/features/billing/subscription/utils/subscription-analytics';
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
@@ -64,7 +64,6 @@ import { useEnsureMicrophonePermission } from '../../hooks/use-ensure-microphone
 import { useOpenSpeechSettings } from '../../hooks/use-open-speech-settings';
 import { useReadSpeechContext } from '../../hooks/use-read-speech-context';
 import { useRecognitionLanguage } from '../../hooks/use-recognition-language';
-import { useVoiceNoteMaxSeconds } from '../../hooks/use-voice-note-max-seconds';
 import {
   useLiveVoiceNoteCaptions,
   useVoiceNoteRecording,
@@ -114,11 +113,11 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
   const accountId = useSuspenseMyAccountId();
   const [locale] = useRecognitionLanguage();
   const [{ draftId: seedDraftId, entry }] = useRouteParams(voiceNoteRecordParamsSchema);
-  const maxSeconds = useVoiceNoteMaxSeconds();
-  const { data: hasFullAccess = false } = useQuery({
+  const { data: recordingAccess } = useQuery({
     ...useGetEntitlementsQueryOptions(),
-    select: selectHasFullAccess,
+    select: selectVoiceRecordingAccess,
   });
+  const { maxSeconds = null, hasFullAccess = false } = recordingAccess ?? {};
   const trackLimitReached = useTrackLimitReached(hasFullAccess);
   const [deadEnd, setDeadEnd] = useState<RecordDeadEnd | null>(null);
 
@@ -250,7 +249,9 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
               </RecordControls>
             ))
             .with({ step: { type: 'paused' } }, ({ step: { cause, hasHeard } }) => (
-              <RecordControls hint={<PausedHint cause={cause} hasHeard={hasHeard} />}>
+              <RecordControls
+                hint={<PausedHint cause={cause} hasHeard={hasHeard} maxSeconds={maxSeconds} />}
+              >
                 <RecordButton
                   label={t('record.resume')}
                   Icon={PlayIcon}
@@ -520,9 +521,12 @@ function ListeningHint({ state }: { state: VoiceCaptureProgress }) {
   return elapsedMs < SCREEN_OFF_HINT_MS ? t('record.screenOffHint') : t('record.privacy');
 }
 
-function PausedHint({ cause, hasHeard }: Omit<Extract<RecorderStep, { type: 'paused' }>, 'type'>) {
+type PausedHintProps = Omit<Extract<RecorderStep, { type: 'paused' }>, 'type'> & {
+  maxSeconds: number | null;
+};
+
+function PausedHint({ cause, hasHeard, maxSeconds }: PausedHintProps) {
   const { t } = useTranslation('voiceNote');
-  const maxSeconds = useVoiceNoteMaxSeconds();
 
   // 무료 길이에서 멈춘 뒤 구독했다. 다 썼다는 말 대신 더 녹음할 수 있다고 알린다
   if (cause === 'limit') {
