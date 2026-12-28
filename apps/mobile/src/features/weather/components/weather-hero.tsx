@@ -1,4 +1,7 @@
+import { useTimeFormat } from '@src/features/identity/preference/hooks/use-time-format';
+import { useTrack } from '@src/shared/analytics';
 import { ANIMATION } from '@src/shared/constants/animation';
+import { formatClockTime } from '@src/shared/date/format/date-format';
 import { formatRelativeTimeLabel } from '@src/shared/date/format/date-labels';
 import { type Instant } from '@src/shared/date/instant';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -6,17 +9,29 @@ import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { useIsReduceMotionEnabled } from '@src/shared/hooks/use-is-reduce-motion-enabled';
 import { useMinimumFontScale } from '@src/shared/hooks/use-minimum-font-scale';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
+import { useOpenInAppBrowser } from '@src/shared/hooks/use-open-in-app-browser';
 import { useTranslation } from '@src/shared/i18n';
 import { useSystemLocale } from '@src/shared/infra/localization/device-locale';
-import { Box, HStack, RefetchErrorNotice, Text, TextSkeleton, VStack } from '@src/shared/ui';
+import {
+  Box,
+  HStack,
+  RefetchErrorNotice,
+  Text,
+  TextSkeleton,
+  VStack,
+  ArrowRightIcon,
+} from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { compact } from 'es-toolkit';
+import { PressableFeedback } from 'heroui-native';
 import Animated, { Easing, FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
 import { SKY_TEXT_SHADOW } from '../constants/weather-colors.constants';
 import type { ForecastDay } from '../domains/forecast-day.model';
 import type { PlaceName } from '../domains/location-reading.model';
+import { type WeatherAlert, WeatherAlertPolicy } from '../domains/weather-alert.model';
+import { useFormatLocalTime, useLocationDateFormat } from '../hooks/use-location-date-format';
 import { useTemperatureUnit } from '../hooks/use-temperature-unit';
 import { useWeatherLocation } from '../hooks/use-weather-location';
 import { useGetWeatherReportQueryOptions, WeatherReportSelect } from '../queries/weather.queries';
@@ -28,7 +43,6 @@ import {
   getDisplayTemperature,
   getTemperatureReading,
 } from '../utils/weather-temperature.view-model';
-import { WeatherAlerts } from './weather-alerts';
 import { WeatherIcon } from './weather-icon';
 
 const PLACE_TYPE = { fontSize: 32, lineHeight: 40, letterSpacing: -0.9 };
@@ -88,7 +102,8 @@ export function WeatherHero() {
     select: WeatherReportSelect.hero(now),
   });
   const weather = report.data;
-  const { today } = weather;
+  const { today, alerts } = weather;
+  const [firstAlert] = alerts;
   const readyLocation = location.status === 'ready' ? location : null;
   const place = readyLocation?.place ?? null;
   const countryCode = readyLocation?.countryCode ?? null;
@@ -147,11 +162,16 @@ export function WeatherHero() {
             </Text>
           )}
         </VStack>
-        <WeatherAlerts
-          fallback={
-            today?.restOfDay != null && <WeatherHero.RestOfDay restOfDay={today.restOfDay} />
-          }
-        />
+        {firstAlert != null ? (
+          <WeatherHero.Alert
+            alert={firstAlert}
+            otherCount={alerts.length - 1}
+            timezone={weather.timezone}
+            now={now}
+          />
+        ) : (
+          today?.restOfDay != null && <WeatherHero.RestOfDay restOfDay={today.restOfDay} />
+        )}
         {weather.isStale && !report.isRefetchError && (
           <WeatherHero.StaleNotice fetchedAt={weather.fetchedAt} now={now} />
         )}
@@ -307,3 +327,80 @@ function WeatherHeroLoading() {
   );
 }
 WeatherHero.Loading = WeatherHeroLoading;
+
+const GLYPH_SIZE = 18;
+const CHEVRON_SIZE = 12;
+
+interface WeatherHeroAlertProps {
+  alert: WeatherAlert;
+  otherCount: number;
+  timezone: string;
+  /** 부모가 조회에서 고를 때 쓴 시각. 1분 시계를 따로 구독하지 않고 같은 시각으로 글을 만든다 */
+  now: Instant;
+}
+
+function WeatherHeroAlert({ alert, otherCount, timezone, now }: WeatherHeroAlertProps) {
+  const { t } = useTranslation('weather');
+  const openUrl = useOpenInAppBrowser();
+  const { trackEvent } = useTrack();
+  const fontScaleRatio = useFontScaleRatio();
+  const timeFormat = useTimeFormat();
+  const dateFormat = useLocationDateFormat(timezone);
+  const localTime = useFormatLocalTime(timezone, now);
+  const time = (date: Instant) => localTime(formatClockTime(date, timeFormat, dateFormat));
+  const period = WeatherAlertPolicy.isInEffect(alert, now)
+    ? t('alerts.until', { time: time(alert.expiresAt) })
+    : t('alerts.startsAt', { time: time(alert.effectiveAt) });
+  const title = t('alerts.period', { title: alert.title, period });
+  const source =
+    alert.areaName == null
+      ? t('alerts.issuedBy', { source: alert.source })
+      : t('alerts.area', { source: alert.source, area: alert.areaName });
+  const subtitle =
+    otherCount > 0
+      ? t('alerts.sourceWithMore', { source, more: t('alerts.more', { count: otherCount }) })
+      : source;
+  const chevronSize = Math.round(CHEVRON_SIZE * fontScaleRatio);
+  const glyphSize = Math.round(GLYPH_SIZE * fontScaleRatio);
+
+  const handlePress = () => {
+    trackEvent('weather_alert_opened', { severity: alert.severity });
+    openUrl(alert.detailsUrl);
+  };
+
+  return (
+    <PressableFeedback
+      accessibilityRole="link"
+      accessibilityLabel={t('alerts.label', { title, subtitle })}
+      accessibilityHint={t('alerts.openDetails')}
+      className="mt-2 min-h-11 items-center justify-center px-2"
+      onPress={handlePress}
+    >
+      <HStack gap={6} align="center">
+        <WeatherIcon.Glyph
+          glyph="warning"
+          variant="mono"
+          colorClassName="text-on-sky"
+          width={glyphSize}
+          height={glyphSize}
+        />
+        <Text
+          size="b3"
+          weight="semibold"
+          color="onSky"
+          align="center"
+          className="shrink"
+          style={SKY_TEXT_SHADOW}
+        >
+          {title}
+        </Text>
+        <ArrowRightIcon width={chevronSize} height={chevronSize} colorClassName="text-on-sky" />
+      </HStack>
+      {/* WeatherKit 이용 조건: 특보에는 발표한 기관의 이름과 상세 링크가 있어야 한다 */}
+      <Text size="b4" align="center" color="onSky" style={SKY_TEXT_SHADOW}>
+        {subtitle}
+      </Text>
+    </PressableFeedback>
+  );
+}
+WeatherHero.Alert = WeatherHeroAlert;

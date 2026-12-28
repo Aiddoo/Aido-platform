@@ -34,7 +34,7 @@ import { type ForecastHour } from '../domains/forecast-hour.model';
 import { type LocationReading, LocationReadingPolicy } from '../domains/location-reading.model';
 import { type WeatherBriefingTodo } from '../domains/weather-briefing.model';
 import { type WeatherReport, WeatherReportPolicy } from '../domains/weather-report.model';
-import { WEATHER_ERROR_CODE } from '../domains/weather.error';
+import { isLocationNotRegisteredError, WEATHER_ERROR_CODE } from '../domains/weather.error';
 import { weatherDevParamsSchema } from '../schemas/weather-dev-params.schema';
 import { type WeatherDevOverride } from '../schemas/weather-report-query-key.schema';
 import { type WeatherRescheduleParams } from '../schemas/weather-reschedule-params.schema';
@@ -119,10 +119,17 @@ export function useRetryWeatherLocationQueryOptions() {
   });
 }
 
+function selectLocationRevision(reading: LocationReading): number {
+  return LocationReadingPolicy.getRevision(reading);
+}
+
 /** 날씨 블록이 같은 리포트 캐시를 고르도록 위치 리비전을 돌려준다. 위치를 읽는 동안에도 저장된 위치로 바로 받는다. */
 export function useWeatherLocationRevision(): number {
-  const { data: reading = null } = useQuery(useGetWeatherLocationQueryOptions());
-  return LocationReadingPolicy.getRevision(reading);
+  const { data: revision } = useQuery({
+    ...useGetWeatherLocationQueryOptions(),
+    select: selectLocationRevision,
+  });
+  return revision ?? LocationReadingPolicy.getRevision(null);
 }
 
 /**
@@ -223,7 +230,9 @@ function withDevOverride(report: WeatherReport, override: WeatherDevOverride): W
 }
 
 /** 개발 QA 덮어쓰기는 실제 리포트 캐시로 만들어 새로 요청하지 않고, 키를 나눠 기기에 저장하지 않는다 */
-export function useGetWeatherReportQueryOptions() {
+export function useGetWeatherReportQueryOptions({
+  refreshOnExpiry = false,
+}: { refreshOnExpiry?: boolean } = {}) {
   const weatherApi = useWeatherApi();
   const locationRevision = useWeatherLocationRevision();
   const client = useQueryClient();
@@ -246,7 +255,8 @@ export function useGetWeatherReportQueryOptions() {
       );
     },
     staleTime: getReportStaleTime,
-    refetchInterval: getReportRefetchInterval,
+    // TanStack은 구독마다 타이머를 둔다. 보이는 화면의 대표 조회만 만료 갱신을 맡는다.
+    refetchInterval: refreshOnExpiry ? getReportRefetchInterval : false,
     retry: shouldRetryReport,
     ...PERSISTED_QUERY_OPTIONS,
   });
@@ -262,6 +272,17 @@ export function useGetWeatherReportQueryOptions() {
     initialData: cached == null ? undefined : withDevOverride(cached, devOverride),
     staleTime: getReportStaleTime,
     retry: shouldRetryReport,
+  });
+}
+
+export function useWeatherReportGateQueryOptions(isFocused: boolean) {
+  return queryOptions({
+    ...useGetWeatherReportQueryOptions({ refreshOnExpiry: isFocused }),
+    subscribed: isFocused,
+    // 기온이 바뀌어도 준비 여부는 그대로다. 실제 데이터는 각 카드의 선택자가 읽는다.
+    select: () => true,
+    throwOnError: (error, query) =>
+      query.state.data == null && !isLocationNotRegisteredError(error),
   });
 }
 
@@ -285,11 +306,6 @@ function selectHero(now: Instant) {
     today: WeatherReportPolicy.findToday(report, now),
     isStale: WeatherReportPolicy.isStale(report, now),
     fetchedAt: report.fetchedAt,
-  });
-}
-
-function selectAlerts(now: Instant) {
-  return (report: WeatherReport) => ({
     timezone: WeatherReportPolicy.getTimezone(report),
     alerts: WeatherReportPolicy.getActiveAlerts(report, now),
   });
@@ -456,7 +472,6 @@ function selectBadge(report: WeatherReport) {
  */
 export const WeatherReportSelect = {
   hero: selectHero,
-  alerts: selectAlerts,
   precipitation: selectPrecipitation,
   hourly: selectHourly,
   briefing: selectBriefing,

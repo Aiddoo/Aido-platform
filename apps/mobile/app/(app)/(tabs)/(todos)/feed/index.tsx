@@ -217,7 +217,7 @@ function FeedToolbar() {
   // iOS 툴바 버튼은 헤더의 `headerTintColor`를 따르지 않는다
   const onColorTint = useResolvedColor('text-on-sky');
   const isHeaderInSideRail = useIsHeaderInSideRail();
-  const { condition, isDaylight, accessibilityLabel, onPress } = useWeatherEntryButton();
+  const weather = useWeatherEntryButton();
   const { width } = useAppWindow();
   const hasTemperature = hasRoomForTemperature({
     width,
@@ -229,13 +229,13 @@ function FeedToolbar() {
     <NotificationBellToolbar isOnColor={!isHeaderInSideRail}>
       {isHeaderInSideRail ? (
         <Stack.Toolbar.Button
-          icon={getWeatherSymbol({ condition, isDaylight })}
-          accessibilityLabel={accessibilityLabel}
-          onPress={onPress}
+          icon={getWeatherSymbol(weather)}
+          accessibilityLabel={weather.accessibilityLabel}
+          onPress={weather.onPress}
         />
       ) : (
         <Stack.Toolbar.View hidesSharedBackground>
-          <WeatherForecastBadge isTemperatureHidden={!hasTemperature} />
+          <WeatherForecastBadge weather={weather} isTemperatureHidden={!hasTemperature} />
         </Stack.Toolbar.View>
       )}
       {/* 내 할 일만 찾아 친구 피드에서는 감춘다 */}

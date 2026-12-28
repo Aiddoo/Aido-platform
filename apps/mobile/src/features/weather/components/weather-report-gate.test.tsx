@@ -1,7 +1,7 @@
 import type { ApiError } from '@src/core/errors/api-error';
 import type { Result } from '@src/core/errors/result';
 import { LocationUnavailableError } from '@src/core/ports/location-gateway';
-import { QueryErrorBoundary } from '@src/shared/ui';
+import { QueryErrorBoundary, type QueryErrorFallbackProps } from '@src/shared/ui';
 import {
   createErrorReporterStub,
   createHttpClientStub,
@@ -25,7 +25,9 @@ function ReportBlock() {
 
 async function renderGate(
   response: Result<unknown, ApiError>,
-  { notRegistered = <Text>위치 안내</Text> }: { notRegistered?: ReactNode } = {},
+  renderLocationPrompt: (props: QueryErrorFallbackProps) => ReactNode = () => (
+    <Text>위치 안내</Text>
+  ),
 ) {
   const httpClient = createHttpClientStub();
   httpClient.get.mockResolvedValue(response);
@@ -39,7 +41,7 @@ async function renderGate(
 
   await renderScreen(
     <QueryErrorBoundary fallback={() => <Text>리포트 오류</Text>}>
-      <WeatherReportGate fallback={notRegistered}>
+      <WeatherReportGate renderLocationPrompt={renderLocationPrompt}>
         <WeatherReportGate.Suspense fallback={<Text>불러오는 중</Text>}>
           <ReportBlock />
         </WeatherReportGate.Suspense>
@@ -80,10 +82,9 @@ describe('WeatherReportGate', () => {
     });
 
     // When
-    const { httpClient } = await renderGate(
-      { ok: false, error: notRegistered },
-      { notRegistered: <WeatherReportGate.NotRegistered /> },
-    );
+    const { httpClient } = await renderGate({ ok: false, error: notRegistered }, (props) => (
+      <WeatherReportGate.Error {...props} />
+    ));
 
     // Then
     expect(await screen.findByText('위치가 꺼져 있어요')).toBeOnTheScreen();

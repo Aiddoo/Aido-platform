@@ -17,8 +17,17 @@ type Sky = Pick<CurrentWeather, 'condition' | 'isDaylight'>;
 
 const DEFAULT_SKY = { condition: 'PARTLY_CLOUDY', isDaylight: true } as const satisfies Sky;
 
+export interface WeatherEntryButton {
+  condition: CurrentWeather['condition'];
+  isDaylight: boolean;
+  temperature: number | null;
+  isPending: boolean;
+  accessibilityLabel: string;
+  onPress: () => void;
+}
+
 /** 피드 머리에서 날씨 화면으로 가는 버튼. 받는 중이거나 위치·리포트가 없어도 날씨 화면(권한 안내·다시 시도)으로 가게 늘 있다 */
-export function useWeatherEntryButton() {
+export function useWeatherEntryButton(): WeatherEntryButton {
   const { t } = useTranslation('weather');
   const router = useRouter();
   const push = useNavigationTap(router.push);
@@ -28,7 +37,7 @@ export function useWeatherEntryButton() {
   // 리포트 만료마다 다시 받는 폴링이 다른 탭·화면에 가려진 동안 돌지 않게 구독을 끊는다. 다시 보이면 낡은 리포트를 바로 받는다
   const isFocused = useIsFocused();
   const { data: weather, isPending } = useQuery({
-    ...useGetWeatherReportQueryOptions(),
+    ...useGetWeatherReportQueryOptions({ refreshOnExpiry: isFocused }),
     select: WeatherReportSelect.badge,
     enabled: shouldFetchReport(location.status),
     subscribed: isFocused,

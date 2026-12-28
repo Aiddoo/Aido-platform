@@ -9,7 +9,8 @@ import {
   OfflineIllustration,
 } from '@src/shared/ui';
 import { useQuery } from '@tanstack/react-query';
-import { type ComponentProps, type ReactNode, Suspense } from 'react';
+import { useIsFocused } from 'expo-router';
+import { type ComponentProps, createContext, type ReactNode, Suspense, use } from 'react';
 import { match, P } from 'ts-pattern';
 
 import {
@@ -21,58 +22,42 @@ import {
 import { useWeatherOpenKey } from '../hooks/use-weather-entry-params';
 import { useWeatherLocation } from '../hooks/use-weather-location';
 import { useWeatherLocationRecovery } from '../hooks/use-weather-location-recovery';
-import { useGetWeatherReportQueryOptions } from '../queries/weather.queries';
+import { useWeatherReportGateQueryOptions } from '../queries/weather.queries';
 import { toWeatherReportFailedCause } from '../utils/weather-analytics';
 import { getLocationRecoveryCopy } from '../utils/weather-location-recovery.view-model';
 import { WeatherHero } from './weather-hero';
 
+const WeatherReportReadyContext = createContext(false);
+
 interface WeatherReportGateProps {
   children: ReactNode;
-  /** 위치 미등록일 때 자식 대신 그린다. `WeatherReportGate.NotRegistered`를 화면의 자리에 놓는다 */
-  fallback: ReactNode;
+  renderLocationPrompt: (props: QueryErrorFallbackProps) => ReactNode;
 }
 
-/**
- * 리포트 한 장을 나눠 보이는 칸들의 부모다. 칸은 `WeatherReportGate.Suspense`로 로딩 자리만 잡고, 리포트 실패는
- * 이 경계 하나가 `WeatherReportGate.Error`로 보인다. 위치 미등록(WEATHER_1902)은 장애가 아니라 위치 안내를 그릴
- * 상태라 경계로 던지지 않고 여기서 그린다. 개발 빌드는 경계가 잡은 오류도 화면을 덮는 Render Error로 띄운다
- */
-export function WeatherReportGate({ children, fallback }: WeatherReportGateProps) {
-  const { data: report, error } = useQuery(useGetWeatherReportQueryOptions());
+// 위치 미등록은 안내를 그린다. 갱신 실패는 받은 리포트를 유지하고, 첫 조회 실패만 오류 경계로 보낸다.
+export function WeatherReportGate({ children, renderLocationPrompt }: WeatherReportGateProps) {
+  const isFocused = useIsFocused();
+  const {
+    data: isReady = false,
+    error,
+    refetch,
+  } = useQuery(useWeatherReportGateQueryOptions(isFocused));
 
-  return report == null && isLocationNotRegisteredError(error) ? fallback : children;
-}
-
-/** 위치 미등록의 안내. 위치를 찾으면 리포트를 다시 받는다 */
-function WeatherReportGateNotRegistered() {
-  // 붙을 때 다시 받으면 오류가 풀려 이 안내가 내려갔다 다시 붙으며 끝없이 받는다. 문이 받은 오류를 그대로 읽는다
-  const { error, refetch } = useQuery({
-    ...useGetWeatherReportQueryOptions(),
-    retryOnMount: false,
-  });
-
-  if (error == null) {
-    return null;
-  }
-  return (
-    <WeatherReportGate.Error
-      error={error}
-      reset={() => {
+  if (!isReady && isLocationNotRegisteredError(error)) {
+    return renderLocationPrompt({
+      error,
+      reset: () => {
         refetch();
-      }}
-    />
-  );
-}
-WeatherReportGate.NotRegistered = WeatherReportGateNotRegistered;
-
-/** 리포트가 오기 전에는 블록을 마운트하지 않아, 위치 미등록 응답이 블록의 useSuspenseQuery로 던져지지 않는다 */
-function WeatherReportGateSuspense({ fallback = null, children }: ComponentProps<typeof Suspense>) {
-  const { data: report, error } = useQuery(useGetWeatherReportQueryOptions());
-
-  if (report == null && (error == null || isLocationNotRegisteredError(error))) {
-    return fallback;
+      },
+    });
   }
-  return <Suspense fallback={fallback}>{children}</Suspense>;
+
+  return <WeatherReportReadyContext value={isReady}>{children}</WeatherReportReadyContext>;
+}
+
+function WeatherReportGateSuspense({ fallback = null, children }: ComponentProps<typeof Suspense>) {
+  const isReady = use(WeatherReportReadyContext);
+  return isReady ? <Suspense fallback={fallback}>{children}</Suspense> : fallback;
 }
 WeatherReportGate.Suspense = WeatherReportGateSuspense;
 
