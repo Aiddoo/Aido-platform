@@ -1,3 +1,4 @@
+import { TodoReminderProvider } from '@src/bootstrap/providers/todo-reminder-provider';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 
 import FeedScreen from '../../../../../app/(app)/(tabs)/(todos)/feed/index';
@@ -8,7 +9,9 @@ const HEADER_HEIGHT = 100;
 export function FeedScreenInStack() {
   return (
     <HeaderHeightContext value={HEADER_HEIGHT}>
-      <FeedScreen />
+      <TodoReminderProvider>
+        <FeedScreen />
+      </TodoReminderProvider>
     </HeaderHeightContext>
   );
 }

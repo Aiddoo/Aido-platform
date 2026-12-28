@@ -28,7 +28,8 @@ import {
   TODO_SEARCH_SCROLL_PROPS,
 } from '../constants/todo-search.constants';
 import type { TodoSearch } from '../domains/todo-search.model';
-import type { Todo } from '../domains/todo.model';
+import { type Todo, TodoPolicy } from '../domains/todo.model';
+import { useIsPushOff } from '../hooks/use-is-push-off';
 import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
 import {
   TodoListTimeFormatProvider,
@@ -105,6 +106,7 @@ function TodoSearchListItem({ todo, term, onOpenDetail }: TodoSearchListItemProp
   const { t, i18n } = useTranslation('todo');
   const todayKey = useTodayKey();
   const timeFormat = useTodoListTimeFormat();
+  const isPushOff = useIsPushOff();
   const router = useRouter();
   const push = useNavigationTap(router.push);
   const fontScaledSize = useFontScaledSize();
@@ -117,6 +119,7 @@ function TodoSearchListItem({ todo, term, onOpenDetail }: TodoSearchListItemProp
   const date = getOptimisticListDate(todo, todayKey);
   const period = formatTodoPeriod(todo, todayKey, dateFormatContext);
   const timeLabel = formatTodoTime(todo, timeFormat, dateFormatContext);
+  const isReminderSilent = TodoPolicy.isReminderSilent(todo, isPushOff);
   const openDetail = () => onOpenDetail(todo.id);
   const openActions = () =>
     push({ pathname: '/todo/[todoId]/actions', params: { todoId: todo.id, date } });
@@ -137,7 +140,7 @@ function TodoSearchListItem({ todo, term, onOpenDetail }: TodoSearchListItemProp
         <TodoRow
           testID={`todo-search-result-${todo.id}`}
           accessibilityLabel={compact([
-            getTodoRowLabel(todo, { timeLabel, isReminderSilent: false, language: i18n.language }),
+            getTodoRowLabel(todo, { timeLabel, isReminderSilent, language: i18n.language }),
             period,
             todo.category.name,
           ]).join(', ')}
@@ -175,6 +178,7 @@ function TodoSearchListItem({ todo, term, onOpenDetail }: TodoSearchListItemProp
               </TodoRow.Label>
               <TodoRow.MetaLine
                 todo={todo}
+                isReminderSilent={isReminderSilent}
                 timeLabel={compact([period, timeLabel]).join(' · ')}
                 isExpanded={false}
               >

@@ -19,7 +19,6 @@ import { useIsMemoExportOffered } from '@src/features/notes/memo/hooks/use-is-me
 import { NotificationBellToolbar } from '@src/features/notification/components/notification-bell-toolbar';
 import { PushPermissionNotice } from '@src/features/notification/components/push-permission-notice';
 import { useIsPushPermissionOffered } from '@src/features/notification/hooks/use-is-push-permission-offered';
-import { useIsPushReminderOff } from '@src/features/notification/hooks/use-is-push-reminder-off';
 import { useOpenPushOnboarding } from '@src/features/notification/hooks/use-open-push-onboarding';
 import { useHasPendingPushNotificationEntry } from '@src/features/notification/hooks/use-push-notification-entry';
 import { usePushOnboardingGuardState } from '@src/features/notification/hooks/use-push-onboarding-guard';
@@ -279,7 +278,6 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowQuickVoiceHint }:
   const [isRowHeld, setIsRowHeld] = useState(false);
   const [isRefreshing, handleRefresh] = useRefreshMyFeed();
 
-  const isPushOff = useIsPushReminderOff();
   const { topGuide, isListPending, carryOverTodos, dismissCarryOver } = useTopGuide({
     isRefreshing,
   });
@@ -337,11 +335,7 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowQuickVoiceHint }:
                 <TodoList.Loading />
               ) : (
                 <TodoRevealProvider scrollRef={scrollRef}>
-                  <TodoList
-                    key={selectedDateKey}
-                    isPushOff={isPushOff}
-                    onRowHeldChange={setIsRowHeld}
-                  />
+                  <TodoList key={selectedDateKey} onRowHeldChange={setIsRowHeld} />
                 </TodoRevealProvider>
               )}
             </Suspense>

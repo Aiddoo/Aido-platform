@@ -1,5 +1,6 @@
 import { openSupportMail } from '@src/bootstrap/navigation/open-support-mail';
 import { useErrorReporter } from '@src/bootstrap/providers/di-context';
+import { TodoReminderProvider } from '@src/bootstrap/providers/todo-reminder-provider';
 import {
   refetchOnQuotaReset,
   useGetEntitlementsQueryOptions,
@@ -71,7 +72,7 @@ export default function AppLayout() {
   const isPushOnboardingDue = useMarkPushOnboardingGuardRendered();
 
   return (
-    <>
+    <TodoReminderProvider>
       <Stack
         screenOptions={{
           // 탭·상세는 각자 Stack.Screen·안쪽 Stack으로 헤더를 켠다. 여기서 켜면 탭 위에 헤더가 겹친다
@@ -154,7 +155,7 @@ export default function AppLayout() {
       <TodoEventWatchers />
       <TodoImportWatchers />
       <NudgeWatcher />
-    </>
+    </TodoReminderProvider>
   );
 }
 
