@@ -1,4 +1,5 @@
 import { resolveSupportedLocale, type SupportedLocale } from "@aido/api/vocabulary";
+import { memoize } from "es-toolkit";
 
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -31,7 +32,6 @@ function toMessage(source: MessageSource, userId: UserId): BroadcastMessageReadM
   };
 }
 
-/** 한 문구를 여러 사용자에게 보낸다(특정 사용자 발송). */
 export function buildTargetedMessages(
   source: Omit<MessageSource, "type" | "campaignKey">,
   userIds: readonly UserId[],
@@ -39,23 +39,13 @@ export function buildTargetedMessages(
   return userIds.map((userId) => toMessage({ ...source, type: "ADMIN_TARGETED" }, userId));
 }
 
-/** 수신자 언어별 문구를 한 번씩만 고르고 사용자마다 그 문구로 메시지를 만든다. */
 export function buildCampaignMessages(params: {
   readonly campaign: BroadcastCampaign;
   readonly userIds: readonly UserId[];
   readonly recipients: ReadonlyMap<string, BroadcastRecipientReadModel>;
 }): BroadcastMessageReadModel[] {
   const { campaign, userIds, recipients } = params;
-  const contentByLocale = new Map<SupportedLocale, BroadcastContent>();
-  const contentOf = (locale: SupportedLocale): BroadcastContent => {
-    const cached = contentByLocale.get(locale);
-    if (cached != null) {
-      return cached;
-    }
-    const content = campaign.contentFor(locale);
-    contentByLocale.set(locale, content);
-    return content;
-  };
+  const contentOf = memoize((locale: SupportedLocale) => campaign.contentFor(locale));
 
   return userIds.map((userId) => {
     const locale = resolveSupportedLocale(recipients.get(userId.value)?.locale);
