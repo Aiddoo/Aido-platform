@@ -13,6 +13,7 @@ import {
   createAppLoggerStub,
   createLocalFileSystemFake,
   createMemoryKeyValueStorage,
+  createRouteFocusFake,
   createSpeechRecognizerStub,
   createVoiceNoteStorageFake,
   createTestQueryClient,
@@ -22,7 +23,7 @@ import {
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { router, useIsFocused } from 'expo-router';
+import { router } from 'expo-router';
 
 import VoiceNoteRecordScreen from '../../../../app/(app)/voice-notes/record';
 
@@ -145,12 +146,12 @@ describe('VoiceNoteRecordScreen', () => {
 
     it('알림을 눌러 다른 화면이 올라오면 듣기를 멈추고 들은 내용을 남긴다', async () => {
       // Given
+      const route = createRouteFocusFake();
       const { speechRecognizer } = await renderRecordScreen();
       await say(speechRecognizer, '첫 문장.');
 
       // When
-      jest.mocked(useIsFocused).mockReturnValueOnce(false);
-      await say(speechRecognizer, '둘째 문장.');
+      await act(() => route.setFocused(false));
 
       // Then
       expect(speechRecognizer.stop).toHaveBeenCalled();

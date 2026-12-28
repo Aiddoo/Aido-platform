@@ -1,7 +1,6 @@
 import '@src/shared/i18n/init';
 import { ErrorCode } from '@aido/api/errors';
 import { fail, ok } from '@src/core/errors/result';
-import { createEventChannel } from '@src/core/events/event-channel';
 import { RELEASE_2_0_0 } from '@src/features/app-config/whats-new/constants/releases.constants';
 import { createEntitlementSnapshotDto } from '@src/features/billing/subscription/__tests__/entitlement.fixtures';
 import { createCoachmarkStorage } from '@src/features/device/coachmark/__tests__/coachmark.fixtures';
@@ -36,6 +35,7 @@ import {
   createMemoryObservableSyncStorage,
   createPendingResponse,
   createPushNotificationGatewayStub,
+  createRouteFocusFake,
   createRouteParamsFake,
   createSpeechRecognizerStub,
   createTestDi,
@@ -54,8 +54,7 @@ import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { useMutation } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { noop, range } from 'es-toolkit';
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useSyncExternalStore } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
 import {
   AccessibilityInfo,
   type MeasureLayoutOnSuccessCallback,
@@ -923,14 +922,7 @@ describe('FeedScreen', () => {
     it('스크린리더를 쓰면 읽던 줄이 사라지지 않게 화면을 떠날 때 내려간다', async () => {
       // Given
       jest.mocked(AccessibilityInfo.isScreenReaderEnabled).mockResolvedValue(true);
-      const focusChanged = createEventChannel('test-focus');
-      let isFocused = true;
-      jest.mocked(useIsFocused).mockImplementation(() =>
-        useSyncExternalStore(
-          (listener) => focusChanged.subscribe(listener),
-          () => isFocused,
-        ),
-      );
+      const route = createRouteFocusFake();
       await renderFeedWithMemory(WORKOUT, READING, WALK);
 
       // When
@@ -941,8 +933,7 @@ describe('FeedScreen', () => {
       expect(getShownTitles()).toEqual(['운동', '독서', '산책']);
 
       // When
-      isFocused = false;
-      await act(async () => focusChanged.emit());
+      await act(() => route.setFocused(false));
 
       // Then
       expect(getShownTitles()).toEqual(['독서', '산책', '운동']);
