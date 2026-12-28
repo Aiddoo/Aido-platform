@@ -332,7 +332,6 @@ function getClosedBottomPadding(bottomInset: number): number {
   return (bottomInset === 0 ? DEFAULT_BOTTOM_INSET : bottomInset) + CLOSED_EXTRA_PADDING;
 }
 
-/** 댓글 수와 정렬. 상세를 기다리지 않아 받는 동안에도 같은 자리에 그린다. 댓글이 없으면 정렬할 것이 없다 */
 function TodoCommentPaneToolbar() {
   const { t } = useTranslation('todoComment');
   const { resolvedLanguage } = useLanguage();

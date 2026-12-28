@@ -13,7 +13,6 @@ interface TodoScheduleSummaryProps extends Omit<ComponentProps<typeof Text>, 'ch
   value: TodoScheduleSummaryValue;
 }
 
-/** 할 일의 기간·시각·반복을 한 줄로 말한다. 말할 것이 없으면 그리지 않는다. */
 export function TodoScheduleSummary({ value, ...props }: TodoScheduleSummaryProps) {
   const timeFormat = useTimeFormat();
   const dateFormatContext = useDateFormatContext();

@@ -251,7 +251,6 @@ interface TodoCommentBackActions {
   interceptBack: () => boolean;
 }
 
-/** Header back과 Android back이 같은 순서로 동작한다. 작성기를 닫았으면 true를 돌려준다 */
 function useTodoCommentBack(): TodoCommentBackActions {
   const dismissKeyboard = useDismissKeyboard();
   const { control, reset } = useTodoCommentForm();

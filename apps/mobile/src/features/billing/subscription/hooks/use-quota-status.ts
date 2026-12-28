@@ -8,7 +8,6 @@ import {
 } from '../domains/feature-quota.model';
 import { selectFeatureQuota, useGetEntitlementsQueryOptions } from '../queries/entitlement.queries';
 
-/** 분 시계로 일·월 경계를 넘은 스냅샷을 걸러낸다. */
 export function useQuotaStatus(feature: EntitlementFeature) {
   const { data: quota, isPending } = useQuery({
     ...useGetEntitlementsQueryOptions(),

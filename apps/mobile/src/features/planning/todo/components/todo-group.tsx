@@ -324,7 +324,6 @@ const SETTLED_ENTERING = {
 } as const satisfies Record<EffectLevel, FadeIn | undefined>;
 
 interface FinishedTodosProps extends Pick<MyTodoRowProps, 'date' | 'onExpandedChange'> {
-  /** 한 카테고리의 끝낸 할 일 */
   todos: Todo[];
   expandedById: Readonly<Record<number, boolean>>;
 }
@@ -405,10 +404,8 @@ function FinishedTodoRow({
 }
 
 const PILED_STAMP_COUNT = 3;
-/** 겹친 도장이 옆으로 드러나는 폭 */
 const PILED_STAMP_PEEK_PT = 6;
 
-/** 끝낸 도장 셋이 겹친 그림. 맨 위 하나만 체크를 보인다 */
 function StampPile({ color }: { color: string }) {
   const sizePt = TODO_STAMP_SIZE_PT.md;
 
@@ -450,7 +447,6 @@ function useVisibleTodos(todos: Todo[]) {
   return {
     visibleTodos,
     hiddenTodoCount: todos.length - visibleTodos.length,
-    /** 이 줄들 가운데 밝힌 할 일이 있었는지 */
     hasRevealedTodo: 0 < revealedRowCount,
     /** "더 보기"로 새로 보인 첫 할 일. 스크린리더가 버튼 대신 이 줄부터 이어 읽는다 */
     firstShownTodoId,

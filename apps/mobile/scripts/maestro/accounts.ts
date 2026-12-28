@@ -101,7 +101,6 @@ async function createAccounts(target: LocalTarget): Promise<void> {
       entries.set(ENV_KEYS[role].name, account.name);
       // 다음 가입이나 인증이 실패해도 이미 만든 계정은 삭제할 수 있어야 한다
       writeEnvFile(ENV_FILE, entries);
-      // 메일 인증 코드 대신 로컬 DB에서 인증 완료로 표시한다
       const verification = await db.query(
         `UPDATE "User" SET "emailVerifiedAt" = now(), "status" = 'ACTIVE', "updatedAt" = now() WHERE "email" = $1`,
         [account.email],

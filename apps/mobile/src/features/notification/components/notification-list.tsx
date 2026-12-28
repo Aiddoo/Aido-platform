@@ -408,7 +408,6 @@ function useReportCheer({ receivedCheer, body }: Notification) {
   };
 }
 
-/** 안 읽은 수와 모두 읽음. 벨과 같은 수를 읽고, 0이면 없다 */
 function NotificationListMarkAllAsReadButton() {
   const { t } = useTranslation('notification');
   const { data: unreadCount } = useSuspenseQuery(useGetUnreadCountQueryOptions());

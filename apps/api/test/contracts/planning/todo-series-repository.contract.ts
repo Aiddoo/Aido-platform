@@ -23,7 +23,6 @@ const SERIES_IDS = [
   "00000000-0000-4000-8000-000000000003",
 ] as const;
 
-// 저장소가 갱신하는 시각은 상태 비교에서 뺀다
 function withoutUpdatedAt(
   series: TodoSeries | null,
 ): Omit<TodoSeriesPrimitives, "updatedAt"> | null {

@@ -287,7 +287,6 @@ function ImportRangeInput({ value, onChange }: ImportRangeInputProps) {
 }
 
 interface ImportDateBottomSheetProps {
-  // 첫날·끝 날 중 무엇을 고르는지
   title: string;
   value: DateKey;
   onChange: (dateKey: DateKey) => void;
@@ -295,7 +294,6 @@ interface ImportDateBottomSheetProps {
   minimum: DateKey;
 }
 
-// 날을 누르면 확인 없이 바로 고른다. 무료 플랜이면 고를 수 없는 날이 왜 막혔는지 아래에 적는다
 function ImportDateBottomSheet({
   title,
   value,
@@ -319,7 +317,6 @@ function ImportDateBottomSheet({
 
 type LastTodoImportRowProps = Omit<ComponentProps<typeof SettingsListGroup>, 'children'>;
 
-/** 결과 화면을 떠난 뒤 되돌리러 돌아오는 길. 되돌릴 수 있는 동안만 보이고 아니면 자리도 차지하지 않는다 */
 function LastTodoImportRow(props: LastTodoImportRowProps) {
   const accountId = useMyAccountId();
   const [lastImportIds, setLastImportIds] = useStoredValue(lastTodoImportIdsStoredValue, accountId);
@@ -352,7 +349,6 @@ interface LastTodoImportContentsProps extends LastTodoImportRowProps {
   onExpired: () => void;
 }
 
-// 되돌릴 수 있는 동안만 그린다
 function LastTodoImportRowContents({ importId, onExpired, ...props }: LastTodoImportContentsProps) {
   const { t } = useTranslation('todoImport');
   const now = useMinuteNow();
@@ -400,11 +396,9 @@ interface ImportFreePlanNoticeProps extends Omit<
   'children' | 'size' | 'color'
 > {
   access: ReturnType<typeof selectCalendarImportAccess>;
-  /** 주면 프리미엄 안내로 가는 글자에 밑줄을 긋고 문장 전체를 누를 수 있다 */
   onPremiumPress?: () => void;
 }
 
-// 무료 플랜이 가져올 수 있는 기간. 요금제를 모르거나 기간 제한이 없으면 그리지 않는다. className은 누르는 영역(없으면 글)에 건다
 function ImportFreePlanNotice({
   access,
   onPremiumPress,

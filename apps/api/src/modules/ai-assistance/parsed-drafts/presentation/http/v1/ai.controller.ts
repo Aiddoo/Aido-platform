@@ -66,7 +66,6 @@ export class AiController {
 
   @Post("parse-todo")
   @HttpCode(HttpStatus.OK)
-  // 데코레이터는 아래부터 붙으므로 동의 확인이 남은 횟수 확인보다 먼저 돈다
   @UseGuards(AiDataSharingConsentGuard)
   @RateLimit(ParsedDraftRateLimits.parseTodo)
   @ApiAppVersionHeader("설치된 앱 버전. 1.13.0 이상이면 AI 데이터 처리 동의가 있어야 처리합니다.")
@@ -214,7 +213,6 @@ if (confirmed) {
 
   @Post("parse-memo")
   @HttpCode(HttpStatus.OK)
-  // 데코레이터는 아래부터 붙으므로 동의 확인이 남은 횟수 확인보다 먼저 돈다
   @UseGuards(AiDataSharingConsentGuard)
   @RateLimit(ParsedDraftRateLimits.parseMemo)
   @ApiAppVersionHeader("설치된 앱 버전. 1.13.0 이상이면 AI 데이터 처리 동의가 있어야 처리합니다.")

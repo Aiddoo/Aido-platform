@@ -338,10 +338,6 @@ function getChipValues(values: TodoCreateFormValues) {
   };
 }
 
-/**
- * 만든 할 일이 어디에 생겼는지 알린다. 보던 날이면 그 줄을 잠깐 밝히고, 다른 날이면 그 날로 가는 버튼이 달린
- * 토스트를 띄운다. 여러 개를 만들면 첫 줄만 밝혀져 몇 개인지 토스트로 함께 알린다
- */
 function useNotifyTodosCreated(): (todos: readonly Pick<Todo, 'id' | 'startDate'>[]) => void {
   const { t } = useTranslation('todo');
   const toast = useAppToast();
@@ -384,7 +380,6 @@ function useNotifyTodosCreated(): (todos: readonly Pick<Todo, 'id' | 'startDate'
 interface UseSaveNewTodoOptions {
   isCopy: boolean;
   onCreated: (todo: Todo) => void;
-  /** 서버가 반복 규칙을 받지 않았다 */
   onRepeatRejected: () => void;
 }
 
@@ -422,13 +417,11 @@ function useSaveNewTodo(
         }
       });
     },
-    /** 저장하는 중이거나 이미 만들었다 */
     isSavingOrCreated:
       createTodo.isPending ||
       createRecurringTodo.isPending ||
       createTodo.isSuccess ||
       createRecurringTodo.isSuccess,
-    /** 서버가 받지 않은 칸 */
     rejectedField: findRejectedTodoField(createTodo.error ?? createRecurringTodo.error),
     clearRejection: () => {
       if (createTodo.isError) {
@@ -447,13 +440,11 @@ interface SubTodoTitlesEntry {
   isOpened: boolean;
   /** "더 보기"에서 하위 할 일을 골랐다. 그 시트가 닫히면 새 칸으로 간다 */
   open: () => void;
-  /** 빈 칸을 접고 제목 칸으로 돌아간다 */
   close: () => void;
   /** 고르기 시트가 닫힐 때 쓰던 칸으로 키보드를 돌린다 */
   returnFocus: () => void;
 }
 
-/** 작성 창의 하위 할 일 칸을 열고 닫으며, 고르기 시트가 닫힌 뒤 커서가 갈 칸을 정한다 */
 function useSubTodoTitlesEntry(focusTitle: () => void): SubTodoTitlesEntry {
   const inputRef = useRef<SubTodoTitlesInputHandle>(null);
   const [isOpened, setIsOpened] = useState(false);
@@ -489,7 +480,6 @@ type TodoCreateFormTitleScheduleHintProps = Pick<
   'isEnabled' | 'isDismissed'
 >;
 
-/** 제목에 쓴 날짜·시각·반복을 읽는다는 안내. 폼 맨 위에 높이 없이 놓여 말풍선이 시트 위 빈 자리에 뜨고 제목 칸과 칩을 가리지 않는다 */
 function TodoCreateFormTitleScheduleHint(props: TodoCreateFormTitleScheduleHintProps) {
   const { t } = useTranslation('todo');
 
