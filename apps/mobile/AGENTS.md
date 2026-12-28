@@ -38,7 +38,7 @@ Expo SDK 59 베타 · React Native 0.89 · React 19(Compiler) · Expo Router · 
 끝의 링크가 그 규칙의 원본이다. 괄호 안 이름은 그 규칙을 막는 검사다.
 
 - **사용성이 먼저다.** 입력칸과 저장 버튼은 키보드 위에 보이고, 키보드가 열린 채 첫 탭에 눌리고, 저장이 실패해도 글자가 남는다. 구조를 고치다 나빠지면 구조를 양보한다([ui](docs/architecture/ui.md#사용성-구조보다-먼저)).
-- **같은 일은 한 가지 방법으로, 변경점은 한 곳이다.** 공용 부품·훅·도구가 있으면 그것을 쓰고, 없으면 만들기 전에 [ui-catalog](docs/architecture/ui-catalog.md)·[hooks](docs/architecture/hooks.md)를 확인한다. 라이브러리가 주는 것을 다시 만들지 않는다.
+- 공용 부품과 훅은 [UI 목록](docs/architecture/ui-catalog.md)과 [훅 목록](docs/architecture/hooks.md)에서 찾는다. 새 도구를 만들기 전에 [표준 API와 라이브러리](../../docs/conventions/functions.md#라이브러리-기능을-쓰는-순서)를 확인한다.
 - **모델은 업무 규칙만 담는다.** 문구 키·색·배치·표시 방식은 view-model·컴포넌트, 폴링·재시도 주기는 `queries/`로 보낸다. 모델은 계약을 import하지 않고 mapper가 바꾼다. Policy는 메서드 객체(`this`로 조합)이고 첫 인자는 모델 전체이며, 모델을 받는 규칙의 입구는 Policy 하나다(`domain-model-contract`, `aido/policy-facade`, [model](docs/architecture/model.md#모델과-policy)).
 - **데이터는 쓰는 컴포넌트가 조회한다.** 화면 id는 route 튜플 훅(`const [todoId] = useTodoId()`)으로 읽고, 컴포넌트는 바깥 여백을 모르며 `form`·`stepper`를 받지 않는다. 입력은 `value`/`onChange`, 원본 확장은 `interface XProps extends Omit<ComponentProps<typeof X>, …>` + `...props`다([ui](docs/architecture/ui.md#컴포넌트-계약)).
 - **스크린이 조립한다.** route 파일이 단계·경계·`Spacing`·화면 문구·폼을 위에서 아래로 나열하고, 조회·규칙·오류 판별·시트 열기는 기능 컴포넌트가 갖는다. fallback은 `X.Error`이고 화살표로 감싸지 않는다. 위치만 말하는 이름(`*Section`, `*Detail`, `*Content`, `*Panel`)을 만들지 않는다(`aido/component-name`, [ui](docs/architecture/ui.md#스크린)).
@@ -46,7 +46,7 @@ Expo SDK 59 베타 · React Native 0.89 · React 19(Compiler) · Expo Router · 
 - **상태 원천은 하나다.** 서버는 Query, URL은 params 튜플, 기기 값은 `useStoredValue`, 폼은 화면 맨 위의 RHF다(감싸는 훅·`FormProvider` 없음, [forms](docs/architecture/forms.md)). 라이브러리가 주는 `isPending`·`error`를 다시 만들지 않는다([state-and-routing](docs/architecture/state-and-routing.md#상태-원천)).
 - **캐시는 cache helper만 만진다.** mutation은 `onSuccess`에서 응답을 쓰고 `onSettled`에서 무효화한다. 오류 피드백은 `meta.errorFeedback` 하나로 한다(`aido/query-client-location`, `aido/mutation-error-feedback`, [data](docs/architecture/data.md#무효화), [오류 처리](docs/error-handling.md#mutation-오류-피드백)).
 - **SDK는 `shared/infra`에서만 import한다.** 기능은 `di-context` 훅으로 포트·Api·서비스를 꺼낸다. 테스트는 포트 stub으로 하고 `jest.mock`은 어댑터 테스트에만 쓴다(`sdk-outside-infra`, `aido/no-jest-module-mock`, [structure](docs/architecture/structure.md#di포트수명)).
-- **타입은 단언하지 않고 유도한다.** `as`(`as const` 제외)·`any`·`!`·`@ts-*`를 쓰지 않는다. 유니온은 `match().exhaustive()`, 표는 `satisfies Record<…>`다. null·undefined는 [nullish](../../docs/conventions/nullish.md#6-클라이언트-모바일) 표를 따른다.
+- 타입은 [공통 규칙](../../AGENTS.md#공통-코드-규칙)을 따른다. 표는 `satisfies Record<…>`로 선언한다. 값이 없을 때는 [모바일 nullish 규칙](../../docs/conventions/nullish.md#6-클라이언트-모바일)을 따른다.
 - **메모리와 프레임.** 구독·타이머·Skia 네이티브 객체는 만든 곳에서 정리한다. 애니메이션은 화면 밖·앱 뒤·모션 줄이기에서 멈춘다([data](docs/architecture/data.md#메모리와-수명), [ui](docs/architecture/ui.md#모션과-skia)).
 - **문구는 ko·en 카탈로그에 함께 넣는다.** 해요체이고 앱 이름은 "아이두"/"Aido"다. 앱은 옛 서버·옛 앱 분기를 두지 않는다([날짜·언어](docs/dates-and-i18n.md#문구-톤과-용어), [호환](../../docs/conventions/compatibility.md)).
 - **테스트는 중요한 로직만 쓴다.** 대상은 모델·Policy, 비자명한 mapper, 캐시·롤백, 핵심 흐름, 버그 재현이다. 표시·배치 테스트는 쓰지 않는다. 화면 구조를 옮기기 전에 그 화면의 흐름 테스트를 먼저 붙인다([testing](docs/testing.md#도구와-범위)).

@@ -34,7 +34,7 @@
 - **이름은 사전을 따른다.** 역할 접미사는 루트 `.ls-lint.yml` 목록 하나, UseCase 공개 메서드는 `execute` 하나, 축약어(`ctx`·`tx`·`repo`)를 쓰지 않는다(`aido/use-case-single-execute`, [이름 사전](docs/architecture/conventions.md)).
 - **상태 전이는 바뀌면 `true`, 이미 그 상태면 `false`다.** `false`면 UseCase가 저장·발송을 건너뛴다. 이벤트는 Aggregate가 `raise`하고 UseCase가 `pullDomainEvents()`를 publish한다([도메인 모델](docs/architecture/domain-modeling.md)).
 - **업무 오류는 `<slice>.errors.ts`의 이름 있는 함수다.** 거부는 `ApplicationException`, 불변식은 `DomainException`이다(`aido/no-inline-coded-exception`, [도메인 모델](docs/architecture/domain-modeling.md)).
-- **포트는 abstract class이자 DI 토큰이다.** 조립은 `*.providers.ts`의 `provideUseCase`, 의존성 타입은 `Pick<Port, "…">`다([아키텍처](docs/architecture/structure.md)).
+- **외부 기술은 어댑터에서 조립한다.** [표준 API와 라이브러리](../../docs/conventions/functions.md#라이브러리-기능을-쓰는-순서)를 먼저 확인한다. 포트는 abstract class이자 DI 토큰이다. 조립은 `*.providers.ts`의 `provideUseCase`, 의존성 타입은 `Pick<Port, "…">`다([아키텍처](docs/architecture/structure.md)).
 - **같은 Aggregate를 `save`하는 UseCase는 같은 잠금을 읽기 전에 잡는다**([영속성](docs/architecture/persistence.md#저장과-잠금)).
 - **외부 I/O는 트랜잭션 밖이다.** 상태를 바꾸는 후속 작업은 같은 트랜잭션 enqueue 또는 `publish` + durable 구독이고, after-commit 구독은 캐시 정리만 한다. 큐는 `defineQueue` 한 곳이고 큐 이름 `*.v1`·job key는 바꾸지 않는다([작업과 이벤트](docs/architecture/jobs-and-events.md)).
 - **지금 시각은 `ClockPort.now()` 하나다.** Domain·UseCase에서 `new Date()`·`Date.now()`를 쓰지 않는다([날짜](../../docs/conventions/dates.md)).
