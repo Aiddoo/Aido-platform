@@ -1,6 +1,7 @@
 import { type DateFormatContext } from '@src/shared/date/format/date-format';
 import type { ResolvedLanguage } from '@src/shared/preferences/language.preference';
-import { round } from 'es-toolkit';
+import { memoize, round } from 'es-toolkit';
+import { LRUCache } from 'lru-cache';
 import { match } from 'ts-pattern';
 
 /** 이보다 크면 자릿수가 계속 늘어 옆 요소를 밀어낸다 */
@@ -70,21 +71,21 @@ interface PercentFormatOptions {
   signDisplay?: PercentSignDisplay;
 }
 
-// 로케일 2 × 쓰는 옵션 모양 몇 개로 묶여 지우지 않는다. 행마다 새로 만들면 목록 스크롤이 무거워진다
-const numberFormats = new Map<string, Intl.NumberFormat>();
-
-function getNumberFormat(
+type NumberFormatterParameters = [
   locale: DateFormatContext['locale'],
   options: Intl.NumberFormatOptions,
-): Intl.NumberFormat {
-  const key = JSON.stringify([locale, options]);
-  const cached = numberFormats.get(key);
-  if (cached != null) {
-    return cached;
-  }
-  const format = new Intl.NumberFormat(locale, options);
-  numberFormats.set(key, format);
-  return format;
+];
+
+const numberFormatter = memoize(
+  ([locale, options]: NumberFormatterParameters) => new Intl.NumberFormat(locale, options),
+  {
+    cache: new LRUCache<string, Intl.NumberFormat>({ max: 32 }),
+    getCacheKey: JSON.stringify,
+  },
+);
+
+function getNumberFormat(...parameters: NumberFormatterParameters): Intl.NumberFormat {
+  return numberFormatter(parameters);
 }
 
 // 값은 0~100이다. 먼저 반올림해야 100으로 나눌 때 생기는 부동소수 오차가 자리를 바꾸지 않는다(83.45 → 83.5%)

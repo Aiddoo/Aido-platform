@@ -91,6 +91,7 @@
     "i18next": "27.2.17",
     "intl-pluralrules": "2.0.1",
     "ky": "2.3.0",
+    "lru-cache": "catalog:",
     "react": "catalog:expo59",
     "react-error-boundary": "6.1.7",
     "react-hook-form": "7.94.0",

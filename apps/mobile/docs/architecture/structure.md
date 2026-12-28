@@ -169,7 +169,7 @@ composition-root(프로세스 수명) → DIProvider: createAppContainer(ports)(
   - 접근성 설정 store(`shared/hooks/use-is-reduce-motion-enabled`): OS 설정 하나를 구독 하나로 나눠 읽는다. 모션 줄이기는 DI 밖(루트 오류 화면)에서도 그리는 `shared/ui`가 읽는다
   - `features/billing/subscription/components/plan-picker`의 보고한 스토어 진단 코드(`WeakMap<ErrorReporter, Set<string>>`): 같은 스토어 설정 문제를 앱 실행마다 한 번만 남긴다. 마운트 수명 DI store는 루트 "다시 시도"마다 새로 만들어져 다시 보낸다. 키가 프로세스 수명 `ErrorReporter`라 그 수명을 따른다
   - React 밖 cache helper가 부르는 `shared/utils/create-optimistic-id`(프로세스 안에서 겹치지 않아야 한다)와 `features/planning/todo/queries/todo-cache`의 쓰기 순번(`WeakMap<QueryClient, number>`, 먼저 시작해 늦게 끝난 쓰기 사이를 센다. `QueryClient` 수명을 따른다)
-  - `shared/date/format/intl-formatter`의 포매터 캐시, `shared/date/timezone`의 `isSupportedTimezone` 결과(`memoize`, 런타임이 아는 이름은 바뀌지 않는다), `shared/utils/number-format`의 퍼센트 포매터(많아야 4개): 상태가 아닌 순수 캐시다
+  - `shared/date/format/intl-formatter`·`shared/utils/number-format`의 포매터와 `shared/date/timezone`의 지원 여부는 `memoize`와 `lru-cache`로 각각 최근 32개 조합만 재사용한다. 언어·시간대·표시 옵션이 다른 값은 구분한다.
   - `shared/infra/localization/app-timezone`의 정해 둔 앱 시간대: 화면의 오늘(`LocalDateProvider`)과 DI 밖에서 붙는 요청 헤더·위젯이 한 순간에 같은 값을 읽어야 한다. `refreshAppTimezone`(Provider 재평가)만 바꾸고 `getAppTimezone`은 읽기만 한다. 테스트는 기기 달력 mock을 되돌린 뒤 `refreshAppTimezone`을 다시 불러 초기화한다
   - `shared/infra/storage/device-sync-storage`의 MMKV 인스턴스: DI보다 먼저 그리는 설정 Provider(테마·언어·글꼴)와 `i18n/init`이 읽는다
   - `shared/infra/observability/capture-error`의 보고한 오류 `WeakSet`: DI 밖(루트 경계·전역 로거)과 안의 보고가 같은 오류를 두 번 보내지 않게 하는 한 곳이고 오류 객체와 함께 사라진다

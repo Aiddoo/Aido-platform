@@ -1112,6 +1112,9 @@ importers:
       ky:
         specifier: 2.3.0
         version: 2.3.0
+      lru-cache:
+        specifier: 'catalog:'
+        version: 11.6.6
       react:
         specifier: catalog:expo59
         version: 19.3.0
