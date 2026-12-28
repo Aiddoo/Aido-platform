@@ -1,6 +1,8 @@
 import { DEFAULT_LOCALE, LOCALE_FALLBACKS, SUPPORTED_LOCALES } from "@aido/api/vocabulary";
 import { Global, Module } from "@nestjs/common";
-import { I18nModule, JsonI18nLoader } from "@nestjs/i18n";
+import { I18nModule, I18nService, JsonI18nLoader } from "@nestjs/i18n";
+
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 
 import { ErrorMessageTranslator } from "./error-message.translator.js";
 import { I18N_CATALOG_PATH } from "./i18n-catalog-path.js";
@@ -24,7 +26,16 @@ import { RequestClientLocaleResolver } from "./request-client-locale.resolver.js
       responseHeaders: false,
     }),
   ],
-  providers: [ErrorMessageTranslator],
-  exports: [ErrorMessageTranslator],
+  providers: [
+    ErrorMessageTranslator,
+    {
+      provide: MessageTranslatorPort,
+      inject: [I18nService],
+      useFactory: (service: I18nService): MessageTranslatorPort => ({
+        translate: (key, { locale, values }) => service.translate(key, { locale, args: values }),
+      }),
+    },
+  ],
+  exports: [ErrorMessageTranslator, MessageTranslatorPort],
 })
 export class AppI18nModule {}

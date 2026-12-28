@@ -6,6 +6,7 @@ import {
   SCHEDULER_CAMPAIGN_KEY,
 } from "#api/modules/notification/notifications/notification-notifications.public";
 import { NotificationRecipientLocaleReaderPort } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 
 import type { PremiumGrantNotifierPort } from "../../application/ports/premium-grant-notifier.port.js";
 import type { PremiumGrantEndingNotice } from "../../domain/premium-grant-ending-notice.entity.js";
@@ -14,12 +15,15 @@ import type { PremiumGrantEndingNotice } from "../../domain/premium-grant-ending
 export class PremiumGrantNotifierAdapter implements PremiumGrantNotifierPort {
   readonly #notificationPublisher: PublishNotificationBatchUseCase;
   readonly #localeReader: NotificationRecipientLocaleReaderPort;
+  readonly #translator: MessageTranslatorPort;
 
   constructor(
     notificationPublisher: PublishNotificationBatchUseCase,
     @Inject(NotificationRecipientLocaleReaderPort)
     localeReader: NotificationRecipientLocaleReaderPort,
+    translator: MessageTranslatorPort,
   ) {
+    this.#translator = translator;
     this.#notificationPublisher = notificationPublisher;
     this.#localeReader = localeReader;
   }
@@ -32,6 +36,7 @@ export class PremiumGrantNotifierAdapter implements PremiumGrantNotifierPort {
     await this.#notificationPublisher.execute(
       notices.map((notice) => {
         const message = createPremiumGrantEndingNotificationMessage({
+          translator: this.#translator,
           locale: localeOf(notice.userId.value),
         });
         return {

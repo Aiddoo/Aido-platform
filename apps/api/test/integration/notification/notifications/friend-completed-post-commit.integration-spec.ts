@@ -23,6 +23,7 @@ import type { PushDispatch } from "#api/modules/notification/push-dispatches/dom
 import { NOTIFICATION_PUSH_DISPATCHES_USE_CASE_PROVIDERS } from "#api/modules/notification/push-dispatches/notification-push-dispatches.providers";
 import { UserNotificationSettingsPort } from "#api/modules/notification/shared/application/ports/user-notification-settings.port";
 import type { CreateNotificationData } from "#api/modules/notification/shared/domain/notification-draft.constants";
+import { AppI18nModule } from "#api/platform/i18n/i18n.module";
 import { SystemClock } from "#api/platform/time/system-clock";
 import {
   type AfterCommitTask,
@@ -172,6 +173,7 @@ describe("친구 완료 알림의 commit 후 영속 발행 (컴포넌트)", () =
     });
 
     module = await Test.createTestingModule({
+      imports: [AppI18nModule],
       providers: [
         ...pickProviders(NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS, [
           SendFriendCompletionNotificationsUseCase,

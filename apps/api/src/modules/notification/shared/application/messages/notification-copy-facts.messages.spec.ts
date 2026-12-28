@@ -2,6 +2,7 @@ import { SUPPORTED_LOCALES } from "@aido/api/vocabulary";
 import { describe, it, expect } from "vitest";
 
 import { computeEffectiveStreak } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 
 import {
   eveningReminderMessageOf,
@@ -17,6 +18,8 @@ import {
   createOnboardingNotificationMessage,
   createVoiceNoteDigestReadyNotificationMessage,
 } from "./system-notification.messages.js";
+
+const translator = await createTestMessageTranslator();
 
 const locales = SUPPORTED_LOCALES;
 const today = Temporal.PlainDate.from("2026-07-27");
@@ -53,9 +56,9 @@ describe.each(locales)("%s 알림 문구와 실제 정책의 사실 조건", (lo
         kind === "evening"
           ? eveningReminderMessageOf(
               { kind: "streakAtRiskNone", streak: before.streak },
-              { locale, timeFormat: "TWELVE_HOUR", variantContext: VARIANT_CONTEXT },
+              { translator, locale, timeFormat: "TWELVE_HOUR", variantContext: VARIANT_CONTEXT },
             )
-          : createStreakAtRiskNotificationMessage({ streak: before.streak, locale });
+          : createStreakAtRiskNotificationMessage({ translator, streak: before.streak, locale });
 
       // Then
       expect(before.isAtRisk).toBe(true);
@@ -74,6 +77,7 @@ describe.each(locales)("%s 알림 문구와 실제 정책의 사실 조건", (lo
 
     // When
     const message = createWeeklyAchievementNotificationMessage({
+      translator,
       completedCount,
       totalCount,
       hasNewCatBadge: false,
@@ -90,6 +94,7 @@ describe.each(locales)("%s 알림 문구와 실제 정책의 사실 조건", (lo
   it("실제 250/250 전체 완료에는 모두 완료라는 문구를 허용한다", () => {
     // When
     const message = createWeeklyAchievementNotificationMessage({
+      translator,
       completedCount: 250,
       totalCount: 250,
       hasNewCatBadge: false,
@@ -130,7 +135,12 @@ describe("완료 수와 기간을 실제 입력으로 안내한다", () => {
     const completedCount = 0;
 
     // When
-    const message = createOnboardingNotificationMessage({ day: 5, completedCount, locale });
+    const message = createOnboardingNotificationMessage({
+      translator,
+      day: 5,
+      completedCount,
+      locale,
+    });
 
     // Then
     expect(`${message.title} ${message.body}`).not.toMatch(/\d|끝냈|done|finished/i);
@@ -141,7 +151,7 @@ describe("완료 수와 기간을 실제 입력으로 안내한다", () => {
     const hasTodo = false;
 
     // When
-    const message = createVoiceNoteDigestReadyNotificationMessage({ hasTodo, locale });
+    const message = createVoiceNoteDigestReadyNotificationMessage({ translator, hasTodo, locale });
 
     // Then
     expect(`${message.title} ${message.body}`).not.toMatch(/할 일|to-do/i);
@@ -153,9 +163,10 @@ describe("완료 수와 기간을 실제 입력으로 안내한다", () => {
     // When
     const morning = morningReminderMessageOf(
       { kind: "untimed", count, todoTitle: null },
-      { locale: "en", timeFormat: "TWELVE_HOUR", variantContext: VARIANT_CONTEXT },
+      { translator, locale: "en", timeFormat: "TWELVE_HOUR", variantContext: VARIANT_CONTEXT },
     );
     const onboarding = createOnboardingNotificationMessage({
+      translator,
       day: 5,
       completedCount: count,
       locale: "en",
@@ -171,7 +182,11 @@ describe("완료 수와 기간을 실제 입력으로 안내한다", () => {
     ["친구", "친구와"],
   ])("닉네임 %s에는 님을 붙이고 이름을 모르는 친구에는 붙이지 않는다", (senderName, expected) => {
     // When
-    const message = SOCIAL_COPY.FOLLOW_ACCEPTED.render("default", { senderName }, { locale: "ko" });
+    const message = SOCIAL_COPY.FOLLOW_ACCEPTED.render(
+      "default",
+      { senderName },
+      { translator, locale: "ko" },
+    );
 
     // Then
     expect(message?.title).toBe(`${expected} 친구가 됐어요`);
@@ -181,7 +196,11 @@ describe("완료 수와 기간을 실제 입력으로 안내한다", () => {
     // Given
     const friendName = getNotificationFriendFallback("en");
     // When
-    const message = SOCIAL_COPY.NUDGE_SUGGEST.render("default", { friendName }, { locale: "en" });
+    const message = SOCIAL_COPY.NUDGE_SUGGEST.render(
+      "default",
+      { friendName },
+      { translator, locale: "en" },
+    );
     // Then
     expect(message?.title).toBe("Send your friend a nudge?");
   });

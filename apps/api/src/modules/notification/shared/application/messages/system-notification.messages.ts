@@ -1,4 +1,4 @@
-import { type SubscriptionPlanType, type SupportedLocale } from "@aido/api/vocabulary";
+import type { SubscriptionPlanType } from "@aido/api/vocabulary";
 import { match } from "ts-pattern";
 
 import { instantFromDate } from "#api/shared/domain/time/instant";
@@ -6,16 +6,12 @@ import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
 import type { NotificationMilestone } from "../../domain/notification-milestone.constants.js";
 import type {
+  LocalizedVariantInput,
   NotificationMessage,
-  NotificationVariantContext,
+  NotificationRendering,
 } from "./notification-copy-catalog.messages.js";
 import { SYSTEM_COPY } from "./notification-copy-templates.messages.js";
 import { renderNotificationTemplate } from "./notification-copy.messages.js";
-
-interface LocalizedVariantInput {
-  readonly locale: SupportedLocale;
-  readonly variantContext?: NotificationVariantContext;
-}
 
 export interface WinbackNotificationInput extends LocalizedVariantInput {
   readonly stage: "day14" | "day30";
@@ -28,64 +24,58 @@ type OnboardingNotificationInput = LocalizedVariantInput &
     | { readonly day: 5 | 7; readonly completedCount: number }
   );
 
-export interface MilestoneNotificationInput {
+export interface MilestoneNotificationInput extends NotificationRendering {
   readonly milestone: NotificationMilestone;
-  readonly locale: SupportedLocale;
 }
 
-export function createWeeklyReportNotificationMessage({
-  locale,
-  variantContext,
-}: LocalizedVariantInput): NotificationMessage {
+export function createWeeklyReportNotificationMessage(
+  rendering: LocalizedVariantInput,
+): NotificationMessage {
   return renderNotificationTemplate(SYSTEM_COPY.WEEKLY_REPORT, {
+    ...rendering,
     facts: {},
-    locale,
-    variantContext,
   });
 }
 
-export function createMonthlyReportNotificationMessage({
-  locale,
-  variantContext,
-}: LocalizedVariantInput): NotificationMessage {
+export function createMonthlyReportNotificationMessage(
+  rendering: LocalizedVariantInput,
+): NotificationMessage {
   return renderNotificationTemplate(SYSTEM_COPY.MONTHLY_REPORT, {
+    ...rendering,
     facts: {},
-    locale,
-    variantContext,
   });
 }
 
-export function createAiSuggestionNotificationMessage({
-  locale,
-}: Pick<LocalizedVariantInput, "locale">): NotificationMessage {
-  return renderNotificationTemplate(SYSTEM_COPY.AI_SUGGESTION, { facts: {}, locale });
+export function createAiSuggestionNotificationMessage(
+  rendering: NotificationRendering,
+): NotificationMessage {
+  return renderNotificationTemplate(SYSTEM_COPY.AI_SUGGESTION, { ...rendering, facts: {} });
 }
 
-export function createBillingIssueNotificationMessage({
-  locale,
-}: Pick<LocalizedVariantInput, "locale">): NotificationMessage {
-  return renderNotificationTemplate(SYSTEM_COPY.BILLING_ISSUE, { facts: {}, locale });
+export function createBillingIssueNotificationMessage(
+  rendering: NotificationRendering,
+): NotificationMessage {
+  return renderNotificationTemplate(SYSTEM_COPY.BILLING_ISSUE, { ...rendering, facts: {} });
 }
 
-export function createPremiumGrantEndingNotificationMessage({
-  locale,
-}: Pick<LocalizedVariantInput, "locale">): NotificationMessage {
-  return renderNotificationTemplate(SYSTEM_COPY.PREMIUM_GRANT_ENDING, { facts: {}, locale });
+export function createPremiumGrantEndingNotificationMessage(
+  rendering: NotificationRendering,
+): NotificationMessage {
+  return renderNotificationTemplate(SYSTEM_COPY.PREMIUM_GRANT_ENDING, { ...rendering, facts: {} });
 }
 
 /** 할 일을 찾지 못한 정리도 결과라 알린다. 그때는 할 일이 있다고 말하지 않는다. */
 export function createVoiceNoteDigestReadyNotificationMessage({
   hasTodo,
-  locale,
-}: Pick<LocalizedVariantInput, "locale"> & { readonly hasTodo: boolean }): NotificationMessage {
+  ...rendering
+}: NotificationRendering & { readonly hasTodo: boolean }): NotificationMessage {
   return renderNotificationTemplate(
     hasTodo ? SYSTEM_COPY.VOICE_NOTE_DIGEST_READY : SYSTEM_COPY.VOICE_NOTE_DIGEST_READY_NO_TODO,
-    { facts: {}, locale },
+    { ...rendering, facts: {} },
   );
 }
 
-export interface PremiumTrialEndingNotificationInput {
-  readonly locale: SupportedLocale;
+export interface PremiumTrialEndingNotificationInput extends LocalizedVariantInput {
   /** 받는 사람 시간대. 남은 일수와 날짜를 이 달력으로 센다. */
   readonly timezone: string;
   /** 스토어가 알려 준 체험 끝(expiration_at_ms) */
@@ -95,7 +85,6 @@ export interface PremiumTrialEndingNotificationInput {
   readonly willRenew: boolean;
   /** 체험 뒤 이어질 요금제. 모르는 상품이면 null이다. */
   readonly planType: SubscriptionPlanType | null;
-  readonly variantContext?: NotificationVariantContext;
 }
 
 /** 남은 일수는 ms가 아니라 받는 사람 달력 날짜 차이로 센다(0 = 오늘, 1 = 내일). 날짜는 렌더링 때 그 달력으로 쓴다. */
@@ -113,64 +102,69 @@ function billingDayFacts(input: {
 }
 
 /** 체험 종료 안내 */
-export function createPremiumTrialEndingNotificationMessage(
-  input: PremiumTrialEndingNotificationInput,
-): NotificationMessage {
-  const facts = billingDayFacts({ ...input, at: input.endsAt });
-  return input.willRenew
+export function createPremiumTrialEndingNotificationMessage({
+  endsAt,
+  now,
+  timezone,
+  willRenew,
+  planType,
+  ...rendering
+}: PremiumTrialEndingNotificationInput): NotificationMessage {
+  const facts = billingDayFacts({ at: endsAt, now, timezone });
+  return willRenew
     ? renderNotificationTemplate(SYSTEM_COPY.PREMIUM_TRIAL_ENDING_RENEWING, {
-        facts: { ...facts, planType: input.planType },
-        locale: input.locale,
-        variantContext: input.variantContext,
+        ...rendering,
+        facts: { ...facts, planType },
         templateKey: "premium_trial_ending.renewing",
       })
     : renderNotificationTemplate(SYSTEM_COPY.PREMIUM_TRIAL_ENDING_CANCELLED, {
+        ...rendering,
         facts,
-        locale: input.locale,
-        variantContext: input.variantContext,
         templateKey: "premium_trial_ending.cancelled",
       });
 }
 
-export interface PremiumRenewalUpcomingNotificationInput {
-  readonly locale: SupportedLocale;
+export interface PremiumRenewalUpcomingNotificationInput extends LocalizedVariantInput {
   /** 받는 사람 시간대. 남은 일수와 날짜를 이 달력으로 센다. */
   readonly timezone: string;
   /** 스토어가 알려 준 지금 기간의 끝(다음 결제 예정 시각) */
   readonly renewsAt: Date;
   readonly now: Date;
-  readonly variantContext?: NotificationVariantContext;
 }
 
 /** 연간 구독 자동 갱신 안내. 금액은 국가별 스토어 가격이라 서버가 모르므로 싣지 않는다. */
-export function createPremiumRenewalUpcomingNotificationMessage(
-  input: PremiumRenewalUpcomingNotificationInput,
-): NotificationMessage {
+export function createPremiumRenewalUpcomingNotificationMessage({
+  renewsAt,
+  now,
+  timezone,
+  ...rendering
+}: PremiumRenewalUpcomingNotificationInput): NotificationMessage {
   return renderNotificationTemplate(SYSTEM_COPY.PREMIUM_RENEWAL_UPCOMING, {
-    facts: billingDayFacts({ ...input, at: input.renewsAt }),
-    locale: input.locale,
-    variantContext: input.variantContext,
+    ...rendering,
+    facts: billingDayFacts({ at: renewsAt, now, timezone }),
   });
 }
 
 /** 2년 재확인 안내. 날짜는 받는 사람 시간대로 ko "2024.11.09", en "Nov 9, 2024"다. */
-export function createMarketingConsentReconfirmNotificationMessage(input: {
-  readonly locale: SupportedLocale;
+export function createMarketingConsentReconfirmNotificationMessage({
+  agreedAt,
+  timezone,
+  ...rendering
+}: NotificationRendering & {
   readonly timezone: string;
   readonly agreedAt: Date;
 }): NotificationMessage {
   return renderNotificationTemplate(SYSTEM_COPY.MARKETING_CONSENT_RECONFIRM, {
-    facts: { agreedAt: input.agreedAt.toISOString(), timezone: input.timezone },
-    locale: input.locale,
+    ...rendering,
+    facts: { agreedAt: agreedAt.toISOString(), timezone },
   });
 }
 
 export function createWinbackNotificationMessage({
   stage,
-  locale,
-  variantContext,
+  ...rendering
 }: WinbackNotificationInput): NotificationMessage {
-  const options = { facts: {}, locale, variantContext };
+  const options = { ...rendering, facts: {} };
   return match(stage)
     .with("day14", () =>
       renderNotificationTemplate(SYSTEM_COPY.WINBACK_DAY14, {
@@ -190,8 +184,8 @@ export function createWinbackNotificationMessage({
 export function createOnboardingNotificationMessage(
   input: OnboardingNotificationInput,
 ): NotificationMessage {
-  const { locale, variantContext } = input;
-  const options = { locale, variantContext };
+  const { locale, translator, variantContext } = input;
+  const options = { locale, translator, variantContext };
   return match(input)
     .with({ day: 0 }, () =>
       renderNotificationTemplate(SYSTEM_COPY.ONBOARDING_DAY0, {
@@ -256,7 +250,7 @@ const MILESTONE_COPY = {
 
 export function createMilestoneNotificationMessage({
   milestone,
-  locale,
+  ...rendering
 }: MilestoneNotificationInput): NotificationMessage {
-  return renderNotificationTemplate(MILESTONE_COPY[milestone], { facts: {}, locale });
+  return renderNotificationTemplate(MILESTONE_COPY[milestone], { ...rendering, facts: {} });
 }

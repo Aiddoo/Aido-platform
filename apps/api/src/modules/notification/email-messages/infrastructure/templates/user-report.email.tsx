@@ -1,4 +1,3 @@
-import { SUPPORT_EMAIL_ADDRESS, type SupportedLocale } from "@aido/api/vocabulary";
 import type { CSSProperties } from "react";
 import { Button, Section } from "react-email";
 
@@ -10,13 +9,9 @@ import {
   AdminEmailHeading,
 } from "./admin-email-sections.js";
 import { EMAIL_COLORS } from "./email-brand.constants.js";
-import { EMAIL_COPY, formatEmailText } from "./email-copy.messages.js";
-import { EmailLayout } from "./email-layout.js";
+import { EmailLayout, type EmailTemplateProps } from "./email-layout.js";
 
-interface UserReportEmailProps extends UserReportTemplateData {
-  readonly locale: SupportedLocale;
-  readonly supportEmail: string;
-}
+type UserReportEmailProps = UserReportTemplateData & EmailTemplateProps;
 
 const MISSING_TARGET_ID = "-";
 
@@ -36,61 +31,58 @@ const styles = {
 } satisfies Record<string, CSSProperties>;
 
 export default function UserReportEmail(props: UserReportEmailProps) {
-  const { locale, supportEmail, detail, resolutionDocsUrl } = props;
-  const copy = EMAIL_COPY[locale]["user-report"];
+  const { locale, text, supportEmail, detail, resolutionDocsUrl } = props;
   return (
     <EmailLayout
       locale={locale}
-      preview={formatEmailText(copy.preview, {
+      text={text}
+      preview={text("user-report.preview", {
         reasonLabel: props.reasonLabel,
         targetUserTag: props.targetUserTag,
       })}
       supportEmail={supportEmail}
     >
-      <AdminEmailHeading eyebrow={copy.eyebrow} title={copy.title} />
+      <AdminEmailHeading eyebrow={text("user-report.eyebrow")} title={text("user-report.title")} />
       <AdminEmailFields
         fields={[
-          { label: copy.reportId, value: props.reportId },
-          { label: copy.reason, value: `${props.reasonLabel} (${props.reason})` },
-          { label: copy.targetType, value: `${props.targetTypeLabel} (${props.targetType})` },
-          { label: copy.targetId, value: props.targetId ?? MISSING_TARGET_ID },
-          { label: copy.targetUser, value: `${props.targetUserTag} · ${props.targetUserId}` },
-          { label: copy.reporter, value: `${props.reporterTag} · ${props.reporterId}` },
-          { label: copy.submittedAt, value: props.submittedAt },
-          { label: copy.resolutionEndpoint, value: props.resolutionEndpoint },
+          { label: text("user-report.reportId"), value: props.reportId },
+          { label: text("user-report.reason"), value: `${props.reasonLabel} (${props.reason})` },
+          {
+            label: text("user-report.targetType"),
+            value: `${props.targetTypeLabel} (${props.targetType})`,
+          },
+          { label: text("user-report.targetId"), value: props.targetId ?? MISSING_TARGET_ID },
+          {
+            label: text("user-report.targetUser"),
+            value: `${props.targetUserTag} · ${props.targetUserId}`,
+          },
+          {
+            label: text("user-report.reporter"),
+            value: `${props.reporterTag} · ${props.reporterId}`,
+          },
+          { label: text("user-report.submittedAt"), value: props.submittedAt },
+          { label: text("user-report.resolutionEndpoint"), value: props.resolutionEndpoint },
         ]}
       />
-      <AdminEmailBlock title={copy.detail} body={detail ?? copy.noDetail} />
+      <AdminEmailBlock
+        title={text("user-report.detail")}
+        body={detail ?? text("user-report.noDetail")}
+      />
       <AdminEmailChecklist
-        title={copy.checklistTitle}
-        steps={[copy.checklist.review, copy.checklist.act, copy.checklist.resolve]}
+        title={text("user-report.checklistTitle")}
+        steps={[
+          text("user-report.checklist.review"),
+          text("user-report.checklist.act"),
+          text("user-report.checklist.resolve"),
+        ]}
       />
       {resolutionDocsUrl != null && (
         <Section style={styles.action}>
           <Button href={resolutionDocsUrl} style={styles.button}>
-            {copy.openDocs}
+            {text("user-report.openDocs")}
           </Button>
         </Section>
       )}
     </EmailLayout>
   );
 }
-
-UserReportEmail.PreviewProps = {
-  locale: "ko",
-  supportEmail: SUPPORT_EMAIL_ADDRESS,
-  reportId: "clz7x5p8k0123qz0z8z8z8z8z",
-  reporterId: "clz7x5p8k0001qz0z8z8z8z8z",
-  reporterTag: "MORNING7",
-  targetUserId: "clz7x5p8k0005qz0z8z8z8z8z",
-  targetUserTag: "NIGHT42",
-  targetType: "COMMENT",
-  targetTypeLabel: "댓글",
-  targetId: "clz7x5p8k0099qz0z8z8z8z8z",
-  reason: "HARASSMENT",
-  reasonLabel: "괴롭힘·혐오",
-  detail: "댓글에 욕설이 있어요.",
-  submittedAt: "2026-11-17 18:00 (KST)",
-  resolutionEndpoint: "POST /v1/admin/reports/clz7x5p8k0123qz0z8z8z8z8z/resolution",
-  resolutionDocsUrl: "https://api.example.com/api/admin/docs#/Admin/resolveUserReport",
-} satisfies UserReportEmailProps;

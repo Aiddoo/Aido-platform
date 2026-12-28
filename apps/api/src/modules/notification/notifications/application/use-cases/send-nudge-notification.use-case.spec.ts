@@ -1,12 +1,16 @@
 import { RecordingNotificationPublisher } from "#test/doubles/notification/recording-notification-publisher";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 
 import { TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY } from "../../../shared/domain/transactional-notification-campaign.constants.js";
 import { SendNudgeNotificationUseCase } from "./send-nudge-notification.use-case.js";
 
+const translator = await createTestMessageTranslator();
+
 function setup() {
   const notificationPublisher = new RecordingNotificationPublisher();
   const useCase = new SendNudgeNotificationUseCase({
+    translator,
     notificationPublisher: notificationPublisher.deduplicated,
     recipientLocaleReader: { getLocale: async () => "ko" },
     logger: new SilentLogger(),

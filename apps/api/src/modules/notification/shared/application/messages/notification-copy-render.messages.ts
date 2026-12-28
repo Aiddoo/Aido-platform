@@ -1,6 +1,7 @@
-import type { SupportedLocale } from "@aido/api/vocabulary";
-
-import type { NotificationCopy } from "./notification-copy-catalog.messages.js";
+import type {
+  NotificationCopy,
+  NotificationRendering,
+} from "./notification-copy-catalog.messages.js";
 import { NOTIFICATION_COPY_TEMPLATES } from "./notification-copy-templates.messages.js";
 import type { StoredNotificationCopyTemplate } from "./notification-copy.messages.js";
 
@@ -25,7 +26,7 @@ export const STORED_NOTIFICATION_COPY_TEMPLATES: readonly StoredNotificationCopy
  */
 export function renderNotificationCopy(
   stored: { readonly copyKey: string; readonly copyFacts: unknown },
-  locale: SupportedLocale,
+  rendering: NotificationRendering,
 ): NotificationCopy | null {
   const separator = stored.copyKey.lastIndexOf(".");
   if (separator < 0) {
@@ -33,6 +34,6 @@ export function renderNotificationCopy(
   }
   const template = TEMPLATES_BY_KEY.get(stored.copyKey.slice(0, separator));
   return (
-    template?.renderStored(stored.copyKey.slice(separator + 1), stored.copyFacts, locale) ?? null
+    template?.renderStored(stored.copyKey.slice(separator + 1), stored.copyFacts, rendering) ?? null
   );
 }

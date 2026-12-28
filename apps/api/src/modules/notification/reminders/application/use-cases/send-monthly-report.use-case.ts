@@ -1,4 +1,5 @@
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -16,6 +17,7 @@ import type { UserIdReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
 interface MonthlyReportStrategyDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly reader: Pick<ScheduledReminderReaderPort, "listMonthlyReportRecipients">;
   readonly preferenceReader: Pick<SchedulerPreferenceReaderPort, "getUserLocales">;
   readonly notificationPublisher: Pick<PublishNotificationBatchUseCase, "execute">;
@@ -77,6 +79,7 @@ export class SendMonthlyReportUseCase implements TimezoneReminderStrategyPort {
     );
     const notifications = filteredUsers.map((user) => {
       const message = createMonthlyReportNotificationMessage({
+        translator: this.#dependencies.translator,
         locale: localeOf(user.id),
         variantContext: {
           campaignKey: SCHEDULER_CAMPAIGN_KEY.MONTHLY_REPORT,

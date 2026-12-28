@@ -6,6 +6,7 @@ import {
   marketingReconfirmCutoff,
 } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { instantToDate } from "#api/shared/domain/time/instant";
@@ -44,6 +45,7 @@ export interface ReconfirmMarketingConsentsResult {
 }
 
 interface ReconfirmMarketingConsentsDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly reconfirmAccess: MarketingConsentReconfirmPort;
   readonly localeReader: Pick<NotificationRecipientLocaleReaderPort, "getLocales">;
   readonly timezoneReader: NotificationRecipientTimezoneReaderPort;
@@ -141,6 +143,7 @@ export class ReconfirmMarketingConsentsUseCase {
       return [];
     }
     const message = createMarketingConsentReconfirmNotificationMessage({
+      translator: this.#dependencies.translator,
       ...context,
       agreedAt: instantToDate(agreedAt),
     });

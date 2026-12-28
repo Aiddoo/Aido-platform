@@ -1,4 +1,5 @@
 import { toIsoString } from "#api/shared/domain/time/instant";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import {
   createInboxNotificationFixture,
   createNotificationSenderFixture,
@@ -10,6 +11,8 @@ import {
   toNotificationInboxResponse,
   toNotificationResponse,
 } from "./notification-response.mapper.js";
+
+const translator = await createTestMessageTranslator();
 
 const FOLLOW_ACCEPTED_VARIANT_CONTEXT = {
   campaignKey: "FOLLOW_ACCEPTED",
@@ -24,7 +27,7 @@ describe("notification-response.mapper — 알림 응답", () => {
       const notification = createInboxNotificationFixture({ userId: "user-1" });
 
       // When
-      const result = toNotificationResponse(notification, "ko");
+      const result = toNotificationResponse(notification, { translator, locale: "ko" });
 
       // Then
       expect(result).toMatchObject({
@@ -69,7 +72,7 @@ describe("notification-response.mapper — 알림 응답", () => {
       // Given
 
       // When
-      const result = toNotificationResponse(notification, "ko");
+      const result = toNotificationResponse(notification, { translator, locale: "ko" });
 
       // Then
       expect(result.context).toEqual(context);
@@ -80,7 +83,7 @@ describe("notification-response.mapper — 알림 응답", () => {
       const notification = createInboxNotificationFixture({ userId: "user-1" });
 
       // When
-      const result = toNotificationResponse(notification, "ko");
+      const result = toNotificationResponse(notification, { translator, locale: "ko" });
 
       // Then
       expect(result).not.toHaveProperty("context");
@@ -94,7 +97,7 @@ describe("notification-response.mapper — 알림 응답", () => {
       };
 
       // When
-      const result = toNotificationResponse(notification, "ko");
+      const result = toNotificationResponse(notification, { translator, locale: "ko" });
 
       // Then
       expect(result.metadata).toBeNull();
@@ -114,7 +117,7 @@ describe("notification-response.mapper — 알림 응답", () => {
       };
 
       // When
-      const result = toNotificationResponse(notification, "ko");
+      const result = toNotificationResponse(notification, { translator, locale: "ko" });
 
       // Then
       expect(result.action).toEqual({ type: "BROWSER", url: "https://aido.app/notice" });
@@ -143,8 +146,8 @@ describe("notification-response.mapper — 알림 응답", () => {
       };
 
       // When
-      const nudgeResult = toNotificationResponse(nudge, "ko");
-      const noticeResult = toNotificationResponse(browserNotice, "ko");
+      const nudgeResult = toNotificationResponse(nudge, { translator, locale: "ko" });
+      const noticeResult = toNotificationResponse(browserNotice, { translator, locale: "ko" });
 
       // Then
       expect(nudgeResult.navigation).toEqual({ kind: "NUDGE", nudgeId: 7 });
@@ -163,7 +166,7 @@ describe("notification-response.mapper — 알림 응답", () => {
       };
 
       // When
-      const result = toNotificationResponse(notification, "ko");
+      const result = toNotificationResponse(notification, { translator, locale: "ko" });
 
       // Then
       expect(result).not.toHaveProperty("navigation");
@@ -176,7 +179,7 @@ describe("notification-response.mapper — 알림 응답", () => {
       const source = { title: "저장 제목", body: "저장 본문", copyKey: null, copyFacts: null };
 
       // When
-      const result = renderInboxCopy(source, "en");
+      const result = renderInboxCopy(source, { translator, locale: "en" });
 
       // Then
       expect(result).toEqual({ title: "저장 제목", body: "저장 본문" });
@@ -185,18 +188,20 @@ describe("notification-response.mapper — 알림 응답", () => {
     it("한국어로 저장한 알림을 요청 언어(en)로 다시 그린다", () => {
       // Given
       const stored = createFollowAcceptedNotificationMessage({
+        translator,
         senderName: "민재",
         locale: "ko",
         variantContext: FOLLOW_ACCEPTED_VARIANT_CONTEXT,
       });
       const english = createFollowAcceptedNotificationMessage({
+        translator,
         senderName: "민재",
         locale: "en",
         variantContext: FOLLOW_ACCEPTED_VARIANT_CONTEXT,
       });
 
       // When
-      const result = renderInboxCopy(stored, "en");
+      const result = renderInboxCopy(stored, { translator, locale: "en" });
 
       // Then
       expect(english.copyKey).toBe(stored.copyKey);
@@ -214,7 +219,7 @@ describe("notification-response.mapper — 알림 응답", () => {
       };
 
       // When
-      const result = renderInboxCopy(source, "en");
+      const result = renderInboxCopy(source, { translator, locale: "en" });
 
       // Then
       expect(result).toEqual({ title: "저장 제목", body: "저장 본문" });
@@ -223,13 +228,14 @@ describe("notification-response.mapper — 알림 응답", () => {
     it("Accept-Language가 없는 요청은 저장한 문구를 준다", () => {
       // Given
       const stored = createFollowAcceptedNotificationMessage({
+        translator,
         senderName: "민재",
         locale: "en",
         variantContext: FOLLOW_ACCEPTED_VARIANT_CONTEXT,
       });
 
       // When
-      const result = renderInboxCopy(stored, null);
+      const result = renderInboxCopy(stored, { translator, locale: null });
 
       // Then
       expect(result).toEqual({ title: stored.title, body: stored.body });
@@ -248,7 +254,7 @@ describe("notification-response.mapper — 알림 응답", () => {
       const result = toNotificationInboxResponse(
         { items, pagination: { hasNext: true, nextCursor: 3, size: 3 } },
         5,
-        { locale: "ko", appVersion: "2.0.0" },
+        { translator, locale: "ko", appVersion: "2.0.0" },
       );
 
       // Then
@@ -268,7 +274,7 @@ describe("notification-response.mapper — 알림 응답", () => {
       const result = toNotificationInboxResponse(
         { items, pagination: { hasNext: false, nextCursor: null, size: 2 } },
         0,
-        { locale: "ko", appVersion: "2.0.0" },
+        { translator, locale: "ko", appVersion: "2.0.0" },
       );
 
       // Then

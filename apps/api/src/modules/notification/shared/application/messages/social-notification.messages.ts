@@ -2,8 +2,8 @@ import type { NudgeReplyKind, SupportedLocale, TodoCommentKind } from "@aido/api
 
 import { notificationCommentCountInvalid } from "../notification-copy.errors.js";
 import type {
+  LocalizedVariantInput,
   NotificationMessage,
-  NotificationVariantContext,
 } from "./notification-copy-catalog.messages.js";
 import { SOCIAL_COPY } from "./notification-copy-templates.messages.js";
 import {
@@ -17,44 +17,36 @@ export function getNotificationFriendFallback(locale: SupportedLocale): string {
   return notificationFriendFallback(locale);
 }
 
-interface LocalizedVariantInput {
-  readonly locale: SupportedLocale;
-  readonly variantContext?: NotificationVariantContext;
-}
-
 interface SenderNotificationInput extends LocalizedVariantInput {
   readonly senderName: string;
 }
 
-export function createNudgeReplyNotificationMessage(
-  input: SenderNotificationInput & {
-    readonly todoTitle: string;
-    readonly replyKind: NudgeReplyKind;
-  },
-): NotificationMessage {
-  const { locale } = input;
+export function createNudgeReplyNotificationMessage({
+  senderName,
+  todoTitle,
+  replyKind,
+  ...rendering
+}: SenderNotificationInput & {
+  readonly todoTitle: string;
+  readonly replyKind: NudgeReplyKind;
+}): NotificationMessage {
   return renderNotificationTemplate(SOCIAL_COPY.NUDGE_REPLIED, {
-    facts: {
-      senderName: toNameFact(input.senderName, locale),
-      todoTitle: input.todoTitle,
-      replyKind: input.replyKind,
-    },
-    locale,
-    variantContext: input.variantContext,
+    ...rendering,
+    facts: { senderName: toNameFact(senderName, rendering.locale), todoTitle, replyKind },
     templateKey: "nudge.reply",
   });
 }
 
-export function createNudgeThanksNotificationMessage(
-  input: SenderNotificationInput & {
-    readonly todoTitle: string;
-  },
-): NotificationMessage {
-  const { locale } = input;
+export function createNudgeThanksNotificationMessage({
+  senderName,
+  todoTitle,
+  ...rendering
+}: SenderNotificationInput & {
+  readonly todoTitle: string;
+}): NotificationMessage {
   return renderNotificationTemplate(SOCIAL_COPY.NUDGE_THANKED, {
-    facts: { senderName: toNameFact(input.senderName, locale), todoTitle: input.todoTitle },
-    locale,
-    variantContext: input.variantContext,
+    ...rendering,
+    facts: { senderName: toNameFact(senderName, rendering.locale), todoTitle },
     templateKey: "nudge.thanks",
   });
 }
@@ -100,22 +92,19 @@ export type TodoCommentNotificationCopyInput =
 
 export function createFollowRequestNotificationMessage({
   senderName,
-  locale,
-  variantContext,
+  ...rendering
 }: FollowRequestNotificationInput): NotificationMessage {
-  const senderNameFact = toNameFact(senderName, locale);
+  const senderNameFact = toNameFact(senderName, rendering.locale);
   // 빈 이름·대체 이름(친구)은 "친구가 친구 요청을…"처럼 겹쳐 이름 없는 문구를 쓰고 무작위 arm과 나눠 집계한다
   if (senderNameFact == null) {
     return renderNotificationTemplate(SOCIAL_COPY.FOLLOW_NEW_UNNAMED, {
-      locale,
-      variantContext,
+      ...rendering,
       templateKey: "follow.request.unnamed",
       facts: {},
     });
   }
   return renderNotificationTemplate(SOCIAL_COPY.FOLLOW_NEW, {
-    locale,
-    variantContext,
+    ...rendering,
     templateKey: "follow.request",
     facts: { senderName: senderNameFact },
   });
@@ -123,22 +112,19 @@ export function createFollowRequestNotificationMessage({
 
 export function createFollowAcceptedNotificationMessage({
   senderName,
-  locale,
-  variantContext,
+  ...rendering
 }: FollowAcceptedNotificationInput): NotificationMessage {
-  const senderNameFact = toNameFact(senderName, locale);
+  const senderNameFact = toNameFact(senderName, rendering.locale);
   // 빈 이름·대체 이름(친구)은 "친구가 친구 요청을 수락했어요"처럼 겹쳐 이름 없는 문구를 쓰고 무작위 arm과 나눠 집계한다
   if (senderNameFact == null) {
     return renderNotificationTemplate(SOCIAL_COPY.FOLLOW_ACCEPTED_UNNAMED, {
-      locale,
-      variantContext,
+      ...rendering,
       templateKey: "follow.accepted.unnamed",
       facts: {},
     });
   }
   return renderNotificationTemplate(SOCIAL_COPY.FOLLOW_ACCEPTED, {
-    locale,
-    variantContext,
+    ...rendering,
     templateKey: "follow.accepted",
     facts: { senderName: senderNameFact },
   });
@@ -150,13 +136,11 @@ export interface InviteJoinedNotificationInput extends LocalizedVariantInput {
 
 export function createInviteJoinedNotificationMessage({
   inviteeName,
-  locale,
-  variantContext,
+  ...rendering
 }: InviteJoinedNotificationInput): NotificationMessage {
   return renderNotificationTemplate(SOCIAL_COPY.INVITE_JOINED, {
-    facts: { inviteeName: toNameFact(inviteeName, locale) },
-    locale,
-    variantContext,
+    ...rendering,
+    facts: { inviteeName: toNameFact(inviteeName, rendering.locale) },
     templateKey: "invite.joined",
   });
 }
@@ -167,13 +151,11 @@ export interface InviteProgressNotificationInput extends LocalizedVariantInput {
 
 export function createInviteProgressNotificationMessage({
   inviteeName,
-  locale,
-  variantContext,
+  ...rendering
 }: InviteProgressNotificationInput): NotificationMessage {
   return renderNotificationTemplate(SOCIAL_COPY.INVITE_PROGRESS, {
-    facts: { inviteeName: toNameFact(inviteeName, locale) },
-    locale,
-    variantContext,
+    ...rendering,
+    facts: { inviteeName: toNameFact(inviteeName, rendering.locale) },
     templateKey: "invite.progress",
   });
 }
@@ -184,13 +166,11 @@ export interface InviteQualifyReminderNotificationInput extends LocalizedVariant
 
 export function createInviteQualifyReminderNotificationMessage({
   inviterName,
-  locale,
-  variantContext,
+  ...rendering
 }: InviteQualifyReminderNotificationInput): NotificationMessage {
   return renderNotificationTemplate(SOCIAL_COPY.INVITE_QUALIFY_REMINDER, {
-    facts: { inviterName: toNameFact(inviterName, locale) },
-    locale,
-    variantContext,
+    ...rendering,
+    facts: { inviterName: toNameFact(inviterName, rendering.locale) },
     templateKey: "invite.qualify-reminder",
   });
 }
@@ -203,13 +183,11 @@ export interface InviteRewardedNotificationInput extends LocalizedVariantInput {
 export function createInviteRewardedNotificationMessage({
   premiumDays,
   friendSlots,
-  locale,
-  variantContext,
+  ...rendering
 }: InviteRewardedNotificationInput): NotificationMessage {
   return renderNotificationTemplate(SOCIAL_COPY.INVITE_REWARDED, {
+    ...rendering,
     facts: { premiumDays, friendSlots },
-    locale,
-    variantContext,
     templateKey: "invite.rewarded",
   });
 }
@@ -218,24 +196,24 @@ export function createNudgeReceivedNotificationMessage({
   senderName,
   todoTitle,
   message,
-  locale,
-  variantContext,
+  ...rendering
 }: NudgeReceivedNotificationInput): NotificationMessage {
-  const facts = { senderName: toNameFact(senderName, locale), todoTitle: todoTitle || null };
+  const facts = {
+    senderName: toNameFact(senderName, rendering.locale),
+    todoTitle: todoTitle || null,
+  };
 
   if (message) {
     return renderNotificationTemplate(SOCIAL_COPY.NUDGE_RECEIVED_WITH_MESSAGE, {
+      ...rendering,
       facts: { ...facts, message },
-      locale,
-      variantContext,
       templateKey: "nudge.message",
     });
   }
 
   return renderNotificationTemplate(SOCIAL_COPY.NUDGE_RECEIVED, {
+    ...rendering,
     facts,
-    locale,
-    variantContext,
     templateKey: "nudge.standard",
   });
 }
@@ -243,22 +221,19 @@ export function createNudgeReceivedNotificationMessage({
 export function createTodoCreationNudgeNotificationMessage({
   senderName,
   message,
-  locale,
-  variantContext,
+  ...rendering
 }: TodoCreationNudgeNotificationInput): NotificationMessage {
   if (message) {
     return renderNotificationTemplate(SOCIAL_COPY.REMIND_NUDGE_RECEIVED_WITH_MESSAGE, {
-      facts: { senderName: toNameFact(senderName, locale), message },
-      locale,
-      variantContext,
+      ...rendering,
+      facts: { senderName: toNameFact(senderName, rendering.locale), message },
       templateKey: "nudge.todo_creation_message",
     });
   }
 
   return renderNotificationTemplate(SOCIAL_COPY.REMIND_NUDGE_RECEIVED, {
-    facts: { senderName: toNameFact(senderName, locale) },
-    locale,
-    variantContext,
+    ...rendering,
+    facts: { senderName: toNameFact(senderName, rendering.locale) },
     templateKey: "nudge.todo_creation",
   });
 }
@@ -266,35 +241,30 @@ export function createTodoCreationNudgeNotificationMessage({
 export function createCheerReceivedNotificationMessage({
   senderName,
   message,
-  locale,
-  variantContext,
+  ...rendering
 }: CheerReceivedNotificationInput): NotificationMessage {
   if (message) {
     return renderNotificationTemplate(SOCIAL_COPY.CHEER_RECEIVED, {
-      facts: { senderName: toNameFact(senderName, locale), message },
-      locale,
-      variantContext,
+      ...rendering,
+      facts: { senderName: toNameFact(senderName, rendering.locale), message },
       templateKey: "cheer.message",
     });
   }
 
   return renderNotificationTemplate(SOCIAL_COPY.CHEER_RECEIVED_NO_MESSAGE, {
-    facts: { senderName: toNameFact(senderName, locale) },
-    locale,
-    variantContext,
+    ...rendering,
+    facts: { senderName: toNameFact(senderName, rendering.locale) },
     templateKey: "cheer.standard",
   });
 }
 
 export function createFriendCompletedNotificationMessage({
   friendName,
-  locale,
-  variantContext,
+  ...rendering
 }: FriendCompletedNotificationInput): NotificationMessage {
   return renderNotificationTemplate(SOCIAL_COPY.FRIEND_COMPLETED, {
-    facts: { friendName: toNameFact(friendName, locale) },
-    locale,
-    variantContext,
+    ...rendering,
+    facts: { friendName: toNameFact(friendName, rendering.locale) },
     templateKey: "friend_completed",
   });
 }
@@ -302,8 +272,8 @@ export function createFriendCompletedNotificationMessage({
 export function createTodoCommentNotificationMessage(
   input: TodoCommentNotificationCopyInput,
 ): NotificationMessage {
-  const { locale } = input;
-  const options = { locale, variantContext: input.variantContext };
+  const { locale, translator, variantContext } = input;
+  const options = { locale, translator, variantContext };
   const facts = {
     senderName: toNameFact(input.senderName?.trim() ?? null, locale),
     todoTitle: input.todoTitle,

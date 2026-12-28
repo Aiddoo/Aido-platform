@@ -2,6 +2,7 @@ import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.
 import { InMemoryNotificationRepository } from "#test/doubles/notification/in-memory-notification.repository";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createInboxNotificationFixture } from "#test/fixtures/notification/notification.fixture";
 
 import type { PersistedBatchNotificationResultReadModel } from "../../../push-dispatches/application/read-models/push-delivery.read-model.js";
@@ -16,6 +17,8 @@ import type {
 import type { FinalizeBatchNotificationUseCase } from "./finalize-batch-notification.use-case.js";
 import type { PersistBatchNotificationUseCase } from "./persist-batch-notification.use-case.js";
 import { SendFriendCompletionNotificationsUseCase } from "./send-friend-completion-notifications.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 // 서울 2026-11-10 09:00
 const NOW = Temporal.Instant.from("2026-11-10T00:00:00Z");
@@ -116,6 +119,7 @@ function setup(history: InMemoryNotificationRepository = new InMemoryNotificatio
   const unitOfWork = new RecordingUnitOfWork(events);
   const persistBatch = new RecordingPersistBatch(events);
   const useCase = new SendFriendCompletionNotificationsUseCase({
+    translator,
     notificationHistoryReader: new RecordingHistoryReader(events, history),
     persistBatch,
     finalizeBatch: new RecordingFinalizeBatch(events),

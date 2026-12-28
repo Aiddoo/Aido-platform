@@ -24,6 +24,7 @@ import {
   pushToken,
   userConsent,
 } from "#api/platform/database/schema/index";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { instantFromDate } from "#api/shared/domain/time/instant";
@@ -1214,8 +1215,9 @@ describe("알림 E2E", () => {
         title: "옛 알림 제목",
         body: "옛 알림 본문",
       });
-      const korean = createBillingIssueNotificationMessage({ locale: "ko" });
-      const english = createBillingIssueNotificationMessage({ locale: "en" });
+      const translator = testContext.module.get(MessageTranslatorPort);
+      const korean = createBillingIssueNotificationMessage({ translator, locale: "ko" });
+      const english = createBillingIssueNotificationMessage({ translator, locale: "en" });
       const get = (path: string) =>
         request(testContext.app.getHttpServer())
           .get(path)

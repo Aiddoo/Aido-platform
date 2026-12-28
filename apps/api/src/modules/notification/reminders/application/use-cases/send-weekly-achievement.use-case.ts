@@ -1,5 +1,6 @@
 import type { NewCatBadgeReaderPort } from "#api/modules/insights/weekly-achievements/insights-weekly-achievements-queries.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { readRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -37,6 +38,7 @@ interface WeeklyAchievementTally {
 }
 
 interface WeeklyAchievementStrategyDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly reader: Pick<
     WeeklyAchievementStatsReaderPort,
     "listFreeRecipients" | "groupCompletedTodosByUser" | "groupTotalTodosByUser"
@@ -128,6 +130,7 @@ export class SendWeeklyAchievementUseCase implements TimezoneReminderStrategyPor
     ]);
     const notifications = finalRecords.map((r) => {
       const message = createWeeklyAchievementNotificationMessage({
+        translator: this.#dependencies.translator,
         completedCount: r.completedTodos,
         totalCount: r.totalTodos,
         hasNewCatBadge: newCatBadgeUserIds.has(r.userId),

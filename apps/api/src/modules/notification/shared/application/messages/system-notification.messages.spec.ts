@@ -1,7 +1,11 @@
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
+
 import {
   createPremiumRenewalUpcomingNotificationMessage,
   createPremiumTrialEndingNotificationMessage,
 } from "./system-notification.messages.js";
+
+const translator = await createTestMessageTranslator();
 
 describe("createPremiumTrialEndingNotificationMessage — 체험 종료 안내 문구", () => {
   // 서울 2026-12-06 12:00, 체험 끝은 서울 2026-12-09 09:00
@@ -49,7 +53,15 @@ describe("createPremiumTrialEndingNotificationMessage — 체험 종료 안내 �
     "$locale · 자동 갱신 · 요금제 $planType이면 그 요금제로 결제 예정을 알린다",
     ({ locale, planType, title, body }) => {
       // Given
-      const input = { locale, timezone: "Asia/Seoul", endsAt, now, willRenew: true, planType };
+      const input = {
+        translator,
+        locale,
+        timezone: "Asia/Seoul",
+        endsAt,
+        now,
+        willRenew: true,
+        planType,
+      };
 
       // When
       const message = createPremiumTrialEndingNotificationMessage(input);
@@ -75,6 +87,7 @@ describe("createPremiumTrialEndingNotificationMessage — 체험 종료 안내 �
     ({ locale, title, body }) => {
       // Given
       const input = {
+        translator,
         locale,
         timezone: "Asia/Seoul",
         endsAt,
@@ -94,6 +107,7 @@ describe("createPremiumTrialEndingNotificationMessage — 체험 종료 안내 �
   it("남은 일수와 날짜는 받는 사람 시간대 달력으로 센다", () => {
     // Given
     const input = {
+      translator,
       locale: "ko" as const,
       timezone: "America/Los_Angeles",
       endsAt,
@@ -121,6 +135,7 @@ describe("createPremiumTrialEndingNotificationMessage — 체험 종료 안내 �
     // When
     const messages = [tomorrow, today].map((input) =>
       createPremiumTrialEndingNotificationMessage({
+        translator,
         ...input,
         locale: "ko",
         timezone: "Asia/Seoul",
@@ -155,7 +170,7 @@ describe("createPremiumRenewalUpcomingNotificationMessage — 연간 구독 갱�
     },
   ])("$locale · 남은 일수와 결제 날짜를 받는 사람 달력으로 쓴다", ({ locale, title, body }) => {
     // Given
-    const input = { locale, timezone: "Asia/Seoul", renewsAt, now };
+    const input = { translator, locale, timezone: "Asia/Seoul", renewsAt, now };
 
     // When
     const message = createPremiumRenewalUpcomingNotificationMessage(input);
@@ -167,6 +182,7 @@ describe("createPremiumRenewalUpcomingNotificationMessage — 연간 구독 갱�
   it("다음 날 갱신되면 내일로 쓴다", () => {
     // Given
     const input = {
+      translator,
       locale: "en" as const,
       timezone: "Asia/Seoul",
       renewsAt: new Date("2026-11-03T00:00:00.000Z"),

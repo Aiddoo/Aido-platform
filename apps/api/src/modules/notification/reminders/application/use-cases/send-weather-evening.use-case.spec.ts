@@ -6,12 +6,15 @@ import { StubReminderWeatherReportReader } from "#test/doubles/notification/stub
 import { StubWeatherReminderReader } from "#test/doubles/notification/stub-weather-reminder.reader";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createReminderRecipientFixture } from "#test/fixtures/notification/reminder-recipient.fixture";
 import { createWeatherReportFixture } from "#test/fixtures/weather/weather-report.fixture";
 
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { SendWeatherEveningUseCase } from "./send-weather-evening.use-case.js";
 import { SendWeatherLocationNoticeUseCase } from "./send-weather-location-notice.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 const HOUR_MS = 60 * 60_000;
 /** 서울 2026-11-02 20:00 */
@@ -71,10 +74,12 @@ describe("SendWeatherEveningUseCase — 저녁 날씨 알림", () => {
     weatherReports = new StubReminderWeatherReportReader();
     logger = new SilentLogger();
     strategy = new SendWeatherEveningUseCase({
+      translator,
       reader,
       notificationPublisher: publisher.batch,
       notificationHistoryReader: history,
       locationNotice: new SendWeatherLocationNoticeUseCase({
+        translator,
         notificationPublisher: publisher.batch,
         notificationHistoryReader: history,
       }),

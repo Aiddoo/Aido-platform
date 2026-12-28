@@ -10,6 +10,7 @@ import {
 
 import type { WeatherBriefingDay } from "#api/modules/weather/weather-reports/weather-weather-reports.public";
 import { toIsoString } from "#api/shared/domain/time/instant";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 
 import {
   eveningReminderMessageOf,
@@ -73,6 +74,8 @@ import {
   createWeatherMorningFallbackNotificationMessage,
   createWeatherMorningNotificationMessage,
 } from "./weather-notification.messages.js";
+
+const translator = await createTestMessageTranslator();
 
 /** 한 알림을 같은 입력·variant seed로 만든다. 이름을 모를 때는 그 언어의 대체 이름을 쓴다. */
 type CopyCase = readonly [
@@ -186,13 +189,19 @@ const SCHEDULER_CASES: readonly CopyCase[] = [
     (["60min", "10min", "30min"] as const).map((stage): CopyCase => [
       `할 일 리마인더 ${stage} · ${label}`,
       (locale, variantContext) =>
-        createTodoReminderNotificationMessage({ todoTitle, stage, locale, variantContext }),
+        createTodoReminderNotificationMessage({
+          translator,
+          todoTitle,
+          stage,
+          locale,
+          variantContext,
+        }),
     ]),
   ),
   [
     "반복 할 일 멈춤",
     (locale, variantContext) =>
-      createTodoSeriesPausedNotificationMessage({ locale, variantContext }),
+      createTodoSeriesPausedNotificationMessage({ translator, locale, variantContext }),
   ],
   ...(
     [
@@ -203,6 +212,7 @@ const SCHEDULER_CASES: readonly CopyCase[] = [
     `다시 알림 ${label}`,
     (locale, variantContext) =>
       createTodoReminderSnoozedNotificationMessage({
+        translator,
         todoTitle: "한강 산책",
         timing,
         locale,
@@ -212,26 +222,28 @@ const SCHEDULER_CASES: readonly CopyCase[] = [
   ...MORNING_BRIEFINGS.map(([label, briefing, timeFormat = "TWELVE_HOUR"]): CopyCase => [
     `아침 리마인더 ${label}`,
     (locale, variantContext) =>
-      morningReminderMessageOf(briefing, { locale, timeFormat, variantContext }),
+      morningReminderMessageOf(briefing, { translator, locale, timeFormat, variantContext }),
   ]),
   ...EVENING_BRIEFINGS.map(([label, briefing, timeFormat = "TWELVE_HOUR"]): CopyCase => [
     `저녁 리마인더 ${label}`,
     (locale, variantContext) =>
-      eveningReminderMessageOf(briefing, { locale, timeFormat, variantContext }),
+      eveningReminderMessageOf(briefing, { translator, locale, timeFormat, variantContext }),
   ]),
   [
     "점심 콕",
-    (locale, variantContext) => createLunchNudgeNotificationMessage({ locale, variantContext }),
+    (locale, variantContext) =>
+      createLunchNudgeNotificationMessage({ translator, locale, variantContext }),
   ],
   ...[1, 5, 999].map((streak): CopyCase => [
     `연속 기록 위험 ${streak}일`,
     (locale, variantContext) =>
-      createStreakAtRiskNotificationMessage({ streak, locale, variantContext }),
+      createStreakAtRiskNotificationMessage({ translator, streak, locale, variantContext }),
   ]),
   ...NAMES.map(([label, name]): CopyCase => [
     `콕 제안 · ${label}`,
     (locale, variantContext) =>
       createNudgeSuggestionNotificationMessage({
+        translator,
         friendName: name(locale),
         locale,
         variantContext,
@@ -241,6 +253,7 @@ const SCHEDULER_CASES: readonly CopyCase[] = [
     `친구 완료 요약 한 명 · ${label}`,
     (locale, variantContext) =>
       createSocialDigestNotificationMessage({
+        translator,
         kind: "single",
         friendName: name(locale),
         locale,
@@ -251,6 +264,7 @@ const SCHEDULER_CASES: readonly CopyCase[] = [
     `친구 완료 요약 ${completedFriendCount}명`,
     (locale, variantContext) =>
       createSocialDigestNotificationMessage({
+        translator,
         kind: "multiple",
         completedFriendCount,
         locale,
@@ -273,6 +287,7 @@ const SCHEDULER_CASES: readonly CopyCase[] = [
     `주간 성취 ${label}`,
     (locale, variantContext) =>
       createWeeklyAchievementNotificationMessage({
+        translator,
         completedCount,
         totalCount,
         hasNewCatBadge,
@@ -296,6 +311,7 @@ const WEATHER_CASES: readonly CopyCase[] = [
       `아침 날씨 할 일 ${hazardLabel} · ${label}`,
       (locale, variantContext) =>
         createWeatherMorningNotificationMessage({
+          translator,
           briefing: {
             kind: "todoWet",
             hazard,
@@ -315,6 +331,7 @@ const WEATHER_CASES: readonly CopyCase[] = [
     `아침 날씨 더위 · ${toIsoString(scheduledAt)}`,
     (locale, variantContext) =>
       createWeatherMorningNotificationMessage({
+        translator,
         briefing: {
           kind: "todoHot",
           todo: { id: 1, title: "테니스", scheduledAt },
@@ -333,6 +350,7 @@ const WEATHER_CASES: readonly CopyCase[] = [
       `아침 날씨 나중에 ${isSnow ? "눈" : "비"} · ${toIsoString(startsAt)}`,
       (locale, variantContext) =>
         createWeatherMorningNotificationMessage({
+          translator,
           briefing: { kind: "wetLater", startsAt, isSnow },
           formatTime: formatTimeFor(locale),
           timezone: TIMEZONE,
@@ -346,6 +364,7 @@ const WEATHER_CASES: readonly CopyCase[] = [
     `아침 날씨 요약 · ${condition}`,
     (locale, variantContext) =>
       createWeatherMorningNotificationMessage({
+        translator,
         briefing: { kind: "summary", day: weatherDay(condition) },
         formatTime: formatTimeFor(locale),
         timezone: TIMEZONE,
@@ -358,6 +377,7 @@ const WEATHER_CASES: readonly CopyCase[] = [
     "아침 날씨 요약 · 눈일 수 있음",
     (locale, variantContext) =>
       createWeatherMorningNotificationMessage({
+        translator,
         briefing: { kind: "summary", day: weatherDay("CLOUDY", { precipitationType: "MIXED" }) },
         formatTime: formatTimeFor(locale),
         timezone: TIMEZONE,
@@ -372,6 +392,7 @@ const WEATHER_CASES: readonly CopyCase[] = [
         `저녁 날씨 내일 ${isSnow ? "눈" : "비"} · ${dayPart ?? "시간 모름"} · ${isChilly ? "쌀쌀함" : "보통"}`,
         (locale, variantContext) =>
           createWeatherEveningNotificationMessage({
+            translator,
             briefing: {
               kind: "wetTomorrow",
               isSnow,
@@ -390,6 +411,7 @@ const WEATHER_CASES: readonly CopyCase[] = [
       `저녁 날씨 내일 요약 · ${condition} · ${isChilly ? "쌀쌀함" : "보통"}`,
       (locale, variantContext) =>
         createWeatherEveningNotificationMessage({
+          translator,
           briefing: { kind: "tomorrowSummary", day: weatherDay(condition), isChilly, isDry: false },
           locale,
           variantContext,
@@ -400,6 +422,7 @@ const WEATHER_CASES: readonly CopyCase[] = [
     "저녁 날씨 내일 요약 · 우산이 필요 없음",
     (locale, variantContext) =>
       createWeatherEveningNotificationMessage({
+        translator,
         briefing: {
           kind: "tomorrowSummary",
           day: weatherDay("CLEAR"),
@@ -413,12 +436,12 @@ const WEATHER_CASES: readonly CopyCase[] = [
   [
     "아침 날씨 위치 없음",
     (locale, variantContext) =>
-      createWeatherMorningFallbackNotificationMessage({ locale, variantContext }),
+      createWeatherMorningFallbackNotificationMessage({ translator, locale, variantContext }),
   ],
   [
     "저녁 날씨 위치 없음",
     (locale, variantContext) =>
-      createWeatherEveningFallbackNotificationMessage({ locale, variantContext }),
+      createWeatherEveningFallbackNotificationMessage({ translator, locale, variantContext }),
   ],
 ];
 
@@ -428,6 +451,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `콕 답장 ${replyKind} · ${label}`,
       (locale, variantContext) =>
         createNudgeReplyNotificationMessage({
+          translator,
           senderName: name(locale),
           todoTitle: "긴할일".repeat(10),
           replyKind,
@@ -441,6 +465,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `콕 감사 · ${label} · ${titleLabel}`,
       (locale, variantContext) =>
         createNudgeThanksNotificationMessage({
+          translator,
           senderName: name(locale),
           todoTitle,
           locale,
@@ -453,6 +478,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `친구 요청 · ${label}`,
       (locale, variantContext) =>
         createFollowRequestNotificationMessage({
+          translator,
           senderName: name(locale),
           locale,
           variantContext,
@@ -462,6 +488,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `친구 수락 · ${label}`,
       (locale, variantContext) =>
         createFollowAcceptedNotificationMessage({
+          translator,
           senderName: name(locale),
           locale,
           variantContext,
@@ -471,6 +498,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `초대 가입 · ${label}`,
       (locale, variantContext) =>
         createInviteJoinedNotificationMessage({
+          translator,
           inviteeName: name(locale),
           locale,
           variantContext,
@@ -480,6 +508,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `초대 첫날 · ${label}`,
       (locale, variantContext) =>
         createInviteProgressNotificationMessage({
+          translator,
           inviteeName: name(locale),
           locale,
           variantContext,
@@ -489,6 +518,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `초대 하루 더 · ${label}`,
       (locale, variantContext) =>
         createInviteQualifyReminderNotificationMessage({
+          translator,
           inviterName: name(locale),
           locale,
           variantContext,
@@ -498,6 +528,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `콕 받음 · ${label} · 할 일 없음`,
       (locale, variantContext) =>
         createNudgeReceivedNotificationMessage({
+          translator,
           senderName: name(locale),
           locale,
           variantContext,
@@ -507,6 +538,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `콕 받음 · ${label} · 할 일 없음 · 한마디`,
       (locale, variantContext) =>
         createNudgeReceivedNotificationMessage({
+          translator,
           senderName: name(locale),
           message: USER_MESSAGE,
           locale,
@@ -517,6 +549,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `할 일 만들기 콕 · ${label}`,
       (locale, variantContext) =>
         createTodoCreationNudgeNotificationMessage({
+          translator,
           senderName: name(locale),
           locale,
           variantContext,
@@ -526,6 +559,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `할 일 만들기 콕 · ${label} · 한마디`,
       (locale, variantContext) =>
         createTodoCreationNudgeNotificationMessage({
+          translator,
           senderName: name(locale),
           message: USER_MESSAGE,
           locale,
@@ -536,6 +570,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `응원 · ${label}`,
       (locale, variantContext) =>
         createCheerReceivedNotificationMessage({
+          translator,
           senderName: name(locale),
           locale,
           variantContext,
@@ -545,6 +580,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `응원 · ${label} · 한마디`,
       (locale, variantContext) =>
         createCheerReceivedNotificationMessage({
+          translator,
           senderName: name(locale),
           message: USER_MESSAGE,
           locale,
@@ -555,6 +591,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `친구 완료 · ${label}`,
       (locale, variantContext) =>
         createFriendCompletedNotificationMessage({
+          translator,
           friendName: name(locale),
           locale,
           variantContext,
@@ -566,6 +603,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `콕 받음 · 할 일 ${titleLabel}`,
       (locale, variantContext) =>
         createNudgeReceivedNotificationMessage({
+          translator,
           senderName: "민재",
           todoTitle,
           locale,
@@ -576,6 +614,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `콕 받음 · 할 일 ${titleLabel} · 한마디`,
       (locale, variantContext) =>
         createNudgeReceivedNotificationMessage({
+          translator,
           senderName: "민재",
           todoTitle,
           message: USER_MESSAGE,
@@ -598,6 +637,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
     `초대 보상 프리미엄 ${premiumDays}일 · 친구 ${friendSlots}명`,
     (locale, variantContext) =>
       createInviteRewardedNotificationMessage({
+        translator,
         premiumDays,
         friendSlots,
         locale,
@@ -616,6 +656,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
         `${activityKind === "COMMENT" ? "댓글" : "답글"} ${commentCount}개 · ${label}`,
         (locale, variantContext) =>
           createTodoCommentNotificationMessage({
+            translator,
             activityKind,
             commentCount,
             senderName: name(locale),
@@ -629,6 +670,7 @@ const SOCIAL_CASES: readonly CopyCase[] = [
       `댓글 좋아요 · ${label}`,
       (locale, variantContext) =>
         createTodoCommentNotificationMessage({
+          translator,
           activityKind: "LIKE",
           senderName: name(locale),
           todoTitle: "한강 산책",
@@ -649,6 +691,7 @@ const UNTITLED_COMMENT_CASES: readonly CopyCase[] = [
   `${activity.activityKind} ${"commentCount" in activity ? activity.commentCount : 1}개 · 할 일을 볼 수 없음`,
   (locale, variantContext) =>
     createTodoCommentNotificationMessage({
+      translator,
       ...activity,
       senderName: "민재",
       todoTitle: null,
@@ -667,49 +710,62 @@ const BILLING_ENDS = [
 const SYSTEM_CASES: readonly CopyCase[] = [
   ...(["day14", "day30"] as const).map((stage): CopyCase => [
     `복귀 ${stage}`,
-    (locale, variantContext) => createWinbackNotificationMessage({ stage, locale, variantContext }),
+    (locale, variantContext) =>
+      createWinbackNotificationMessage({ translator, stage, locale, variantContext }),
   ]),
   ...[true, false].map((hasTodo): CopyCase => [
     `온보딩 1일 · 할 일 ${hasTodo ? "있음" : "없음"}`,
     (locale, variantContext) =>
-      createOnboardingNotificationMessage({ day: 1, hasTodo, locale, variantContext }),
+      createOnboardingNotificationMessage({ translator, day: 1, hasTodo, locale, variantContext }),
   ]),
   ...([0, 2, 3] as const).map((day): CopyCase => [
     `온보딩 ${day}일`,
     (locale, variantContext) =>
-      createOnboardingNotificationMessage({ day, locale, variantContext }),
+      createOnboardingNotificationMessage({ translator, day, locale, variantContext }),
   ]),
   ...([5, 7] as const).flatMap((day) =>
     [0, 1, 7].map((completedCount): CopyCase => [
       `온보딩 ${day}일 · 완료 ${completedCount}개`,
       (locale, variantContext) =>
-        createOnboardingNotificationMessage({ day, completedCount, locale, variantContext }),
+        createOnboardingNotificationMessage({
+          translator,
+          day,
+          completedCount,
+          locale,
+          variantContext,
+        }),
     ]),
   ),
   ...NOTIFICATION_MILESTONES.map((milestone): CopyCase => [
     `마일스톤 ${milestone}`,
-    (locale) => createMilestoneNotificationMessage({ milestone, locale }),
+    (locale) => createMilestoneNotificationMessage({ translator, milestone, locale }),
   ]),
   [
     "주간 리포트",
-    (locale, variantContext) => createWeeklyReportNotificationMessage({ locale, variantContext }),
+    (locale, variantContext) =>
+      createWeeklyReportNotificationMessage({ translator, locale, variantContext }),
   ],
   [
     "월간 리포트",
-    (locale, variantContext) => createMonthlyReportNotificationMessage({ locale, variantContext }),
+    (locale, variantContext) =>
+      createMonthlyReportNotificationMessage({ translator, locale, variantContext }),
   ],
-  ["AI 제안", (locale) => createAiSuggestionNotificationMessage({ locale })],
-  ["결제 문제", (locale) => createBillingIssueNotificationMessage({ locale })],
-  ["프리미엄 지급 종료", (locale) => createPremiumGrantEndingNotificationMessage({ locale })],
+  ["AI 제안", (locale) => createAiSuggestionNotificationMessage({ translator, locale })],
+  ["결제 문제", (locale) => createBillingIssueNotificationMessage({ translator, locale })],
+  [
+    "프리미엄 지급 종료",
+    (locale) => createPremiumGrantEndingNotificationMessage({ translator, locale }),
+  ],
   ...[true, false].map((hasTodo): CopyCase => [
     `녹음 정리 완료 · 할 일 ${hasTodo ? "있음" : "없음"}`,
-    (locale) => createVoiceNoteDigestReadyNotificationMessage({ hasTodo, locale }),
+    (locale) => createVoiceNoteDigestReadyNotificationMessage({ translator, hasTodo, locale }),
   ]),
   ...BILLING_ENDS.flatMap(([label, endsAt]) =>
     [...SUBSCRIPTION_PLAN_TYPES, null].map((planType): CopyCase => [
       `체험 종료 · 자동 갱신 · ${planType ?? "요금제 모름"} · ${label}`,
       (locale, variantContext) =>
         createPremiumTrialEndingNotificationMessage({
+          translator,
           locale,
           timezone: TIMEZONE,
           endsAt,
@@ -724,6 +780,7 @@ const SYSTEM_CASES: readonly CopyCase[] = [
     `체험 종료 · 해지 · ${label}`,
     (locale, variantContext) =>
       createPremiumTrialEndingNotificationMessage({
+        translator,
         locale,
         timezone: TIMEZONE,
         endsAt,
@@ -737,6 +794,7 @@ const SYSTEM_CASES: readonly CopyCase[] = [
     `연간 갱신 예정 · ${label}`,
     (locale, variantContext) =>
       createPremiumRenewalUpcomingNotificationMessage({
+        translator,
         locale,
         timezone: TIMEZONE,
         renewsAt,
@@ -748,6 +806,7 @@ const SYSTEM_CASES: readonly CopyCase[] = [
     `광고성 수신 동의 재확인 · ${timezone}`,
     (locale) =>
       createMarketingConsentReconfirmNotificationMessage({
+        translator,
         locale,
         timezone,
         agreedAt: new Date("2024-11-08T20:00:00.000Z"),
@@ -768,6 +827,7 @@ const RETENTION_CASES: readonly CopyCase[] = (
   `리텐션 ${selection.stage} ${selection.copyKey}`,
   (locale, { recipientId, occurrenceKey }) =>
     createRetentionNotificationMessage({
+      translator,
       ...selection,
       locale,
       selectionContext: { recipientId, occurrenceKey },
@@ -850,8 +910,8 @@ describe.each(LOCALES)("%s 알림함 다시 렌더링", (locale) => {
       };
 
       // When
-      const sameLocale = renderNotificationCopy(stored, locale);
-      const switchedLocale = renderNotificationCopy(stored, otherLocale);
+      const sameLocale = renderNotificationCopy(stored, { translator, locale });
+      const switchedLocale = renderNotificationCopy(stored, { translator, locale: otherLocale });
 
       // Then
       expect(other.copyKey).toBe(message.copyKey);
@@ -884,7 +944,7 @@ describe("renderNotificationCopy — 저장 문구로 되돌아가는 경우", (
     ],
   ] as const)("%s이면 null을 돌려준다", (_label, stored) => {
     // When
-    const copy = renderNotificationCopy(stored, "en");
+    const copy = renderNotificationCopy(stored, { translator, locale: "en" });
 
     // Then
     expect(copy).toBeNull();
@@ -893,7 +953,10 @@ describe("renderNotificationCopy — 저장 문구로 되돌아가는 경우", (
   it("더 보내지 않는 쉬는 사람 권유 단계도 알림함에서 읽는다", () => {
     // When
     const copies = ["DAY3", "DAY7", "DAY21"].map((stage) =>
-      renderNotificationCopy({ copyKey: `system.WINBACK_${stage}.v1`, copyFacts: {} }, "en"),
+      renderNotificationCopy(
+        { copyKey: `system.WINBACK_${stage}.v1`, copyFacts: {} },
+        { translator, locale: "en" },
+      ),
     );
 
     // Then
@@ -902,10 +965,10 @@ describe("renderNotificationCopy — 저장 문구로 되돌아가는 경우", (
 
   it("광고성 표기 같은 푸시 전용 장식을 붙이지 않는다", () => {
     // Given
-    const message = createWeeklyReportNotificationMessage({ locale: "ko" });
+    const message = createWeeklyReportNotificationMessage({ translator, locale: "ko" });
 
     // When
-    const copy = renderNotificationCopy(message, "ko");
+    const copy = renderNotificationCopy(message, { translator, locale: "ko" });
 
     // Then
     expect(copy?.title.startsWith("(광고)")).toBe(false);

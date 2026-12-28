@@ -1,4 +1,6 @@
-import type { Localized } from "@aido/api/vocabulary";
+import type { Localized, SupportedLocale } from "@aido/api/vocabulary";
+
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 
 import enNotification from "../../../../../i18n/en/notification.json" with { type: "json" };
 import koNotification from "../../../../../i18n/ko/notification.json" with { type: "json" };
@@ -15,7 +17,14 @@ export const NOTIFICATION_COPY_CATALOG = {
 /** 카탈로그 문구 하나. 복수형은 `count` 인자로 CLDR 범주를 고른다. */
 export type NotificationCopyText = string | { readonly other: string };
 
-export type NotificationCopyValues = Readonly<Record<string, string | number>>;
+export interface NotificationRendering {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
+  readonly locale: SupportedLocale;
+}
+
+export interface LocalizedVariantInput extends NotificationRendering {
+  readonly variantContext?: NotificationVariantContext;
+}
 
 /** 로케일 카탈로그가 렌더링하는 제목과 본문. */
 export interface NotificationCopy {
@@ -40,10 +49,9 @@ const NOTIFICATION_NAME_FORMS = [
 export type NotificationNameForm = (typeof NOTIFICATION_NAME_FORMS)[number];
 
 export interface NotificationLocaleGrammar {
-  /** 이름 하나를 자리별 표기로 만든다. 이름을 모르면 `name`은 그 언어의 대체 이름이다. */
   readonly nameForms: (
-    name: string,
-    names: NotificationCopyCatalog["parts"]["name"],
+    displayName: string,
+    unknownMention: string | null,
   ) => Readonly<Record<NotificationNameForm, string>>;
 }
 

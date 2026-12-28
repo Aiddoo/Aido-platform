@@ -1,7 +1,8 @@
 import { type Localized, NOTIFICATION_LIMITS, type SupportedLocale } from "@aido/api/vocabulary";
-import { capitalize } from "es-toolkit";
+import { capitalize, mapValues } from "es-toolkit";
 import type { z } from "zod";
 
+import type { MessageValues } from "#api/shared/application/ports/message-translator.port";
 import { deterministicIndex } from "#api/shared/domain/services/deterministic-variant";
 
 import {
@@ -13,15 +14,13 @@ import { KO_NOTIFICATION_GRAMMAR } from "./locales/ko/notification-grammar.messa
 import {
   NOTIFICATION_COPY_CATALOG,
   type NotificationCopy,
-  type NotificationCopyValues,
   type NotificationCopyCatalog,
   type NotificationCopyFacts,
-  type NotificationCopyText,
   type NotificationLocaleGrammar,
   type NotificationMessage,
+  type NotificationRendering,
   type NotificationVariantContext,
 } from "./notification-copy-catalog.messages.js";
-import { formatNotificationCopyText } from "./notification-copy-format.messages.js";
 
 const NOTIFICATION_LABEL_MAX_GRAPHEMES: Localized<number> = { ko: 24, en: 16 };
 /** 할 일 이름이 제목 전부일 때의 한도 */
@@ -105,44 +104,46 @@ export interface NotificationCopyContext {
   readonly locale: SupportedLocale;
   readonly parts: NotificationCopyCatalog["parts"];
   readonly overrides: NotificationCopyOverrides;
-  text(message: NotificationCopyText, values?: NotificationCopyValues): string;
-  copy(
-    variant: { readonly title: NotificationCopyText; readonly body: NotificationCopyText },
-    values?: NotificationCopyValues,
-  ): NotificationCopy;
+  text(key: string, values?: MessageValues): string;
+  copy(keys: NotificationCopy, values?: MessageValues): NotificationCopy;
   /** 문장 안에 넣는 할 일. 공백뿐이면 그 언어의 "할 일"이다 */
   preview(label: string): string;
   /** 제목 전부가 되는 할 일 이름 */
   titlePreview(label: string): string;
   /** `{sender}`·`{senderSubject}`… 이름 자리 인자. null이면 그 언어의 대체 이름이다. */
-  names(role: string, name: string | null): NotificationCopyValues;
+  names(role: string, name: string | null): MessageValues;
 }
 
-function createCopyContext(
-  locale: SupportedLocale,
-  overrides: NotificationCopyOverrides,
-): NotificationCopyContext {
-  const catalog = NOTIFICATION_COPY_CATALOG[locale];
-  const text = (message: NotificationCopyText, values: NotificationCopyValues = {}) =>
-    formatNotificationCopyText(message, values, locale);
+function createCopyContext({
+  locale,
+  translator,
+  overrides = {},
+}: NotificationCopyRendering): NotificationCopyContext {
+  const { parts } = NOTIFICATION_COPY_CATALOG[locale];
+  const text = (key: string, values?: MessageValues) =>
+    translator.translate(key, { locale, values });
   return {
     locale,
-    parts: catalog.parts,
+    parts,
     overrides,
     text,
-    copy: (variant, values) => ({
-      title: text(variant.title, values),
-      body: text(variant.body, values),
+    copy: (keys, values) => ({
+      title: text(keys.title, values),
+      body: text(keys.body, values),
     }),
-    preview: (label) =>
-      createNotificationLabelPreview({ label, locale }) || catalog.parts.untitledTodo,
+    preview: (label) => createNotificationLabelPreview({ label, locale }) || parts.untitledTodo,
     titlePreview: (label) =>
       truncateLabel({ label, locale }, NOTIFICATION_TITLE_LABEL_MAX_GRAPHEMES[locale]) ||
-      catalog.parts.untitledTodo,
+      parts.untitledTodo,
     names: (role, name) => {
+      const { unknownActor, unknownMention } = parts.name;
+      const isUnknown = name == null || name === unknownActor;
+      const displayName = isUnknown
+        ? unknownActor
+        : text("notification.parts.name.known", { name });
       const forms = NOTIFICATION_GRAMMAR[locale].nameForms(
-        name ?? catalog.parts.name.unknownActor,
-        catalog.parts.name,
+        displayName,
+        isUnknown ? unknownMention : null,
       );
       return Object.fromEntries(
         Object.entries(forms).map(([form, value]) => [
@@ -164,12 +165,11 @@ export interface StoredNotificationCopyTemplate {
   renderStored(
     variantName: string,
     facts: unknown,
-    locale: SupportedLocale,
+    rendering: NotificationRendering,
   ): NotificationCopy | null;
 }
 
-interface NotificationCopyRendering {
-  readonly locale: SupportedLocale;
+interface NotificationCopyRendering extends NotificationRendering {
   readonly overrides?: NotificationCopyOverrides;
 }
 
@@ -189,36 +189,33 @@ interface NotificationCopyDefinition<TFacts extends NotificationCopyFacts, TVari
   readonly variants: (catalog: NotificationCopyCatalog) => Readonly<Record<string, TVariant>>;
   readonly facts: z.ZodType<TFacts>;
   readonly render: (
-    variant: TVariant,
+    variant: Record<keyof TVariant, string>,
     facts: TFacts,
     context: NotificationCopyContext,
   ) => NotificationCopy | null;
 }
 
-export function defineNotificationCopy<TFacts extends NotificationCopyFacts, TVariant>(
-  definition: NotificationCopyDefinition<TFacts, TVariant>,
-): NotificationCopyTemplate<TFacts> {
-  const render: NotificationCopyTemplate<TFacts>["render"] = (
-    variantName,
-    facts,
-    { locale, overrides = {} },
-  ) => {
-    const variants = definition.variants(NOTIFICATION_COPY_CATALOG[locale]);
-    const variant = Object.hasOwn(variants, variantName) ? variants[variantName] : undefined;
-    return variant == null
-      ? null
-      : definition.render(variant, facts, createCopyContext(locale, overrides));
+export function defineNotificationCopy<
+  TFacts extends NotificationCopyFacts,
+  TVariant extends object,
+>(definition: NotificationCopyDefinition<TFacts, TVariant>): NotificationCopyTemplate<TFacts> {
+  const variants = mapValues(definition.variants(NOTIFICATION_COPY_CATALOG.ko), (variant, name) =>
+    mapValues(variant, (_, field) => `notification.${definition.key}.${name}.${String(field)}`),
+  );
+  const render: NotificationCopyTemplate<TFacts>["render"] = (variantName, facts, rendering) => {
+    const keys = Object.hasOwn(variants, variantName) ? variants[variantName] : undefined;
+    return keys == null ? null : definition.render(keys, facts, createCopyContext(rendering));
   };
   return {
     key: definition.key,
-    variantNames: Object.keys(definition.variants(NOTIFICATION_COPY_CATALOG.ko)),
+    variantNames: Object.keys(variants),
     render,
-    renderStored: (variantName, facts, locale) => {
+    renderStored: (variantName, facts, rendering) => {
       const parsedFacts = definition.facts.safeParse(facts);
       if (!parsedFacts.success) {
         return null;
       }
-      const copy = render(variantName, parsedFacts.data, { locale });
+      const copy = render(variantName, parsedFacts.data, rendering);
       return copy == null ? null : toNotificationContent(copy);
     },
   };
@@ -232,10 +229,10 @@ interface NotificationVariantRendering<TFacts> extends NotificationCopyRendering
 /** 기준 언어 variant 순서의 index번째 variant를 렌더링한다. 어느 variant를 고를지는 호출자가 정한다. */
 export function renderNotificationVariant<TFacts extends NotificationCopyFacts>(
   template: NotificationCopyTemplate<TFacts>,
-  { index, facts, locale, overrides }: NotificationVariantRendering<TFacts>,
+  { index, facts, ...rendering }: NotificationVariantRendering<TFacts>,
 ): Omit<NotificationMessage, "variantId"> {
   const variantName = template.variantNames[index] ?? template.variantNames[0] ?? "default";
-  const copy = template.render(variantName, facts, { locale, overrides });
+  const copy = template.render(variantName, facts, rendering);
   if (copy == null) {
     throw notificationCopyNotRenderable(template.key, variantName);
   }
@@ -263,30 +260,22 @@ function variantNamespaceOf(
   return `${variantContext.campaignKey}.${templateKey}`;
 }
 
-interface RenderNotificationTemplateInput<TFacts> {
+interface RenderNotificationTemplateInput<TFacts> extends NotificationCopyRendering {
   readonly facts: TFacts;
-  readonly locale: SupportedLocale;
   readonly variantContext?: NotificationVariantContext;
   readonly templateKey?: string;
-  readonly overrides?: NotificationCopyOverrides;
 }
 
 /** 동일한 seed에서 동일한 카피와 분석용 variant ID를 반환한다. 선택은 언어와 무관하다. */
 export function renderNotificationTemplate<TFacts extends NotificationCopyFacts>(
   template: NotificationCopyTemplate<TFacts>,
-  {
-    facts,
-    locale,
-    variantContext,
-    templateKey,
-    overrides,
-  }: RenderNotificationTemplateInput<TFacts>,
+  { variantContext, templateKey, ...rendering }: RenderNotificationTemplateInput<TFacts>,
 ): NotificationMessage {
   const variantNamespace = variantNamespaceOf(variantContext, templateKey);
 
   if (template.variantNames[0] === "default") {
     return {
-      ...renderNotificationVariant(template, { index: 0, facts, locale, overrides }),
+      ...renderNotificationVariant(template, { ...rendering, index: 0 }),
       variantId: variantNamespace ? `${variantNamespace}.default` : "default",
     };
   }
@@ -298,7 +287,7 @@ export function renderNotificationTemplate<TFacts extends NotificationCopyFacts>
       )
     : 0;
   return {
-    ...renderNotificationVariant(template, { index, facts, locale, overrides }),
+    ...renderNotificationVariant(template, { ...rendering, index }),
     variantId: variantNamespace ? `${variantNamespace}.v${index + 1}` : `v${index + 1}`,
   };
 }

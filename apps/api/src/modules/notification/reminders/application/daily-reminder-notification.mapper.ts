@@ -1,9 +1,10 @@
-import type { SupportedLocale, TimeFormat } from "@aido/api/vocabulary";
+import type { TimeFormat } from "@aido/api/vocabulary";
 import { match } from "ts-pattern";
 
 import type {
   NotificationCopyFacts,
   NotificationMessage,
+  NotificationRendering,
   NotificationVariantContext,
 } from "../../shared/application/messages/notification-copy-catalog.messages.js";
 import { SCHEDULER_COPY } from "../../shared/application/messages/notification-copy-templates.messages.js";
@@ -27,8 +28,12 @@ interface DailyReminderRecipient {
   readonly preference: { readonly locale: string; readonly timeFormat: TimeFormat };
 }
 
-interface DailyReminderRendering {
-  readonly locale: SupportedLocale;
+interface DailyReminderOptions {
+  readonly today: Temporal.PlainDate;
+  readonly translator: NotificationRendering["translator"];
+}
+
+interface DailyReminderRendering extends NotificationRendering {
   readonly timeFormat: TimeFormat;
   readonly variantContext: NotificationVariantContext;
 }
@@ -36,9 +41,9 @@ interface DailyReminderRendering {
 export function toMorningReminderNotification(
   user: DailyReminderRecipient,
   briefing: MorningReminderBriefing,
-  today: Temporal.PlainDate,
+  options: DailyReminderOptions,
 ): CreateNotificationData {
-  return toDailyReminderNotification(user, today, {
+  return toDailyReminderNotification(user, options, {
     type: "MORNING_REMINDER",
     createMessage: (rendering) => morningReminderMessageOf(briefing, rendering),
   });
@@ -47,9 +52,9 @@ export function toMorningReminderNotification(
 export function toEveningReminderNotification(
   user: DailyReminderRecipient,
   briefing: EveningReminderBriefing,
-  today: Temporal.PlainDate,
+  options: DailyReminderOptions,
 ): CreateNotificationData {
-  return toDailyReminderNotification(user, today, {
+  return toDailyReminderNotification(user, options, {
     type: "EVENING_REMINDER",
     createMessage: (rendering) => eveningReminderMessageOf(briefing, rendering),
   });
@@ -57,7 +62,7 @@ export function toEveningReminderNotification(
 
 function toDailyReminderNotification(
   user: DailyReminderRecipient,
-  today: Temporal.PlainDate,
+  { today, translator }: DailyReminderOptions,
   {
     type,
     createMessage,
@@ -68,6 +73,7 @@ function toDailyReminderNotification(
 ): CreateNotificationData {
   const campaignKey = SCHEDULER_CAMPAIGN_KEY[type];
   const message = createMessage({
+    translator,
     locale: resolveRecipientLocale({
       storedLocale: user.preference.locale,
       lastRequestLocale: null,
@@ -95,10 +101,9 @@ type DailyCopyRenderer = <TFacts extends NotificationCopyFacts>(
   facts: TFacts,
 ) => NotificationMessage;
 
-function dailyCopyRendererOf(options: {
-  readonly locale: SupportedLocale;
-  readonly variantContext: NotificationVariantContext;
-}): DailyCopyRenderer {
+function dailyCopyRendererOf(
+  options: Omit<DailyReminderRendering, "timeFormat">,
+): DailyCopyRenderer {
   return (template, templateKey, facts) =>
     renderNotificationTemplate(template, { ...options, facts, templateKey });
 }

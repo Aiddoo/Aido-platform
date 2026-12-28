@@ -7,6 +7,7 @@ import {
 } from "#api/modules/notification/notifications/notification-notifications.public";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { AiGenerationLogEvent } from "../../../ai-generations/application/ai-generations.log-events.js";
@@ -35,6 +36,7 @@ export class SuggestionAnalysisProcessor implements OnModuleInit {
   readonly #scheduler: Pick<SuggestionAnalysisScheduler, "dispatchAnalysis">;
   readonly #jobQueue: JobQueuePort;
   readonly #clock: ClockPort;
+  readonly #translator: MessageTranslatorPort;
 
   constructor(
     @Inject(AnalyzeAndCreateSuggestionsUseCase)
@@ -47,7 +49,9 @@ export class SuggestionAnalysisProcessor implements OnModuleInit {
     scheduler: Pick<SuggestionAnalysisScheduler, "dispatchAnalysis">,
     jobQueue: JobQueuePort,
     clock: ClockPort,
+    translator: MessageTranslatorPort,
   ) {
+    this.#translator = translator;
     this.#analyzeSuggestions = analyzeSuggestions;
     this.#notificationPublisher = notificationPublisher;
     this.#localePreferenceReader = localePreferenceReader;
@@ -111,7 +115,10 @@ export class SuggestionAnalysisProcessor implements OnModuleInit {
   }
 
   async #notify(userId: string, locale: SupportedLocale): Promise<void> {
-    const message = createAiSuggestionNotificationMessage({ locale });
+    const message = createAiSuggestionNotificationMessage({
+      translator: this.#translator,
+      locale,
+    });
     await this.#notificationPublisher.execute({
       userId,
       type: "AI_SUGGESTION",

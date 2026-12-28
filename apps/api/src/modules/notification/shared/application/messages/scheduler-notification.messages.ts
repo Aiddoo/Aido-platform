@@ -1,4 +1,4 @@
-import { completionRate, type SupportedLocale, weeklyAchievementBadge } from "@aido/api/vocabulary";
+import { completionRate, weeklyAchievementBadge } from "@aido/api/vocabulary";
 import { match } from "ts-pattern";
 
 import {
@@ -7,8 +7,8 @@ import {
   type SnoozedReminderTiming,
 } from "../../domain/todo-reminder-stage.constants.js";
 import type {
+  LocalizedVariantInput,
   NotificationMessage,
-  NotificationVariantContext,
 } from "./notification-copy-catalog.messages.js";
 import {
   SCHEDULER_COPY,
@@ -16,11 +16,6 @@ import {
   SYSTEM_COPY,
 } from "./notification-copy-templates.messages.js";
 import { renderNotificationTemplate, toNameFact } from "./notification-copy.messages.js";
-
-interface LocalizedVariantInput {
-  readonly locale: SupportedLocale;
-  readonly variantContext?: NotificationVariantContext;
-}
 
 export interface TodoReminderNotificationInput extends LocalizedVariantInput {
   readonly todoTitle: string;
@@ -51,8 +46,7 @@ export interface NudgeSuggestionNotificationInput extends LocalizedVariantInput 
 export function createTodoReminderNotificationMessage({
   todoTitle,
   stage,
-  locale,
-  variantContext,
+  ...rendering
 }: TodoReminderNotificationInput): NotificationMessage {
   if (stage !== "10min" && stage !== "60min") {
     const minutes = reminderLeadMinutes(stage);
@@ -60,14 +54,13 @@ export function createTodoReminderNotificationMessage({
       throw invalidReminderStage();
     }
     return renderNotificationTemplate(SCHEDULER_COPY.TODO_REMINDER_CUSTOM, {
+      ...rendering,
       facts: { todoTitle, minutes },
-      locale,
-      variantContext,
     });
   }
   return renderNotificationTemplate(
     stage === "10min" ? SCHEDULER_COPY.TODO_REMINDER_10MIN : SCHEDULER_COPY.TODO_REMINDER_60MIN,
-    { facts: { todoTitle }, locale, variantContext },
+    { ...rendering, facts: { todoTitle } },
   );
 }
 
@@ -79,33 +72,29 @@ export interface TodoReminderSnoozedNotificationInput extends LocalizedVariantIn
 export function createTodoReminderSnoozedNotificationMessage({
   todoTitle,
   timing,
-  locale,
-  variantContext,
+  ...rendering
 }: TodoReminderSnoozedNotificationInput): NotificationMessage {
   if (timing.kind === "minutes-left") {
     return createTodoReminderNotificationMessage({
+      ...rendering,
       todoTitle,
       stage: timing.stage,
-      locale,
-      variantContext,
     });
   }
   return renderNotificationTemplate(
     timing.kind === "soon"
       ? SCHEDULER_COPY.TODO_REMINDER_SNOOZED_BEFORE_START
       : SCHEDULER_COPY.TODO_REMINDER_SNOOZED,
-    { facts: { todoTitle }, locale, variantContext },
+    { ...rendering, facts: { todoTitle } },
   );
 }
 
-export function createTodoSeriesPausedNotificationMessage({
-  locale,
-  variantContext,
-}: LocalizedVariantInput): NotificationMessage {
+export function createTodoSeriesPausedNotificationMessage(
+  rendering: LocalizedVariantInput,
+): NotificationMessage {
   return renderNotificationTemplate(SCHEDULER_COPY.TODO_SERIES_PAUSED, {
+    ...rendering,
     facts: {},
-    locale,
-    variantContext,
     templateKey: "todo_series.paused",
   });
 }
@@ -114,39 +103,34 @@ export function createWeeklyAchievementNotificationMessage({
   completedCount,
   totalCount,
   hasNewCatBadge,
-  locale,
-  variantContext,
+  ...rendering
 }: WeeklyAchievementNotificationInput): NotificationMessage {
   if (hasNewCatBadge) {
     return renderNotificationTemplate(SYSTEM_COPY.WEEKLY_ACHIEVEMENT_NEW_BADGE, {
+      ...rendering,
       facts: { completedCount },
-      locale,
-      variantContext,
       templateKey: "weekly_achievement.new_badge",
     });
   }
   return match(weeklyAchievementBadge(completedCount, totalCount))
     .with("perfect", () =>
       renderNotificationTemplate(SYSTEM_COPY.WEEKLY_ACHIEVEMENT_PERFECT, {
+        ...rendering,
         facts: { completedCount },
-        locale,
-        variantContext,
         templateKey: "weekly_achievement.perfect",
       }),
     )
     .with("almost", () =>
       renderNotificationTemplate(SYSTEM_COPY.WEEKLY_ACHIEVEMENT_ALMOST, {
+        ...rendering,
         facts: { rate: completionRate(completedCount, totalCount) },
-        locale,
-        variantContext,
         templateKey: "weekly_achievement.almost",
       }),
     )
     .with("completed", () =>
       renderNotificationTemplate(SYSTEM_COPY.WEEKLY_ACHIEVEMENT, {
+        ...rendering,
         facts: { completedCount },
-        locale,
-        variantContext,
         templateKey: "weekly_achievement.standard",
       }),
     )
@@ -156,54 +140,50 @@ export function createWeeklyAchievementNotificationMessage({
 export function createSocialDigestNotificationMessage(
   input: SocialDigestNotificationInput,
 ): NotificationMessage {
-  const { locale } = input;
+  const { locale, translator, variantContext } = input;
   if (input.kind === "single") {
     return renderNotificationTemplate(SOCIAL_COPY.SOCIAL_DIGEST_SINGLE, {
       facts: { friendName: toNameFact(input.friendName, locale) },
       locale,
-      variantContext: input.variantContext,
+      translator,
+      variantContext,
       templateKey: "social_digest.single",
     });
   }
   return renderNotificationTemplate(SOCIAL_COPY.SOCIAL_DIGEST_MULTI, {
     facts: { completedFriendCount: input.completedFriendCount },
     locale,
-    variantContext: input.variantContext,
+    translator,
+    variantContext,
     templateKey: "social_digest.multi",
   });
 }
 
-export function createLunchNudgeNotificationMessage({
-  locale,
-  variantContext,
-}: LocalizedVariantInput): NotificationMessage {
+export function createLunchNudgeNotificationMessage(
+  rendering: LocalizedVariantInput,
+): NotificationMessage {
   return renderNotificationTemplate(SCHEDULER_COPY.LUNCH_NUDGE, {
+    ...rendering,
     facts: {},
-    locale,
-    variantContext,
   });
 }
 
 export function createStreakAtRiskNotificationMessage({
   streak,
-  locale,
-  variantContext,
+  ...rendering
 }: StreakAtRiskNotificationInput): NotificationMessage {
   return renderNotificationTemplate(SCHEDULER_COPY.STREAK_AT_RISK, {
+    ...rendering,
     facts: { streak },
-    locale,
-    variantContext,
   });
 }
 
 export function createNudgeSuggestionNotificationMessage({
   friendName,
-  locale,
-  variantContext,
+  ...rendering
 }: NudgeSuggestionNotificationInput): NotificationMessage {
   return renderNotificationTemplate(SOCIAL_COPY.NUDGE_SUGGEST, {
-    facts: { friendName: toNameFact(friendName, locale) },
-    locale,
-    variantContext,
+    ...rendering,
+    facts: { friendName: toNameFact(friendName, rendering.locale) },
   });
 }

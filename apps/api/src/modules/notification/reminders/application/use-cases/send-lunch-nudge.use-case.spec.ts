@@ -5,12 +5,15 @@ import { RecordingNotificationPublisher } from "#test/doubles/notification/recor
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
 import { StubScheduledReminderReader } from "#test/doubles/notification/stub-scheduled-reminder.reader";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createReminderRecipientFixture } from "#test/fixtures/notification/reminder-recipient.fixture";
 import { createTimezoneContextFixture } from "#test/fixtures/notification/timezone-context.fixture";
 
 import { createLunchNudgeNotificationMessage } from "../../../shared/application/messages/scheduler-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import { SendLunchNudgeUseCase } from "./send-lunch-nudge.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 describe("SendLunchNudgeUseCase — 점심 찔러보기 전략", () => {
   let reader: StubScheduledReminderReader;
@@ -32,6 +35,7 @@ describe("SendLunchNudgeUseCase — 점심 찔러보기 전략", () => {
     publisher = new RecordingNotificationPublisher();
     history = new StubNotificationHistoryReader();
     strategy = new SendLunchNudgeUseCase({
+      translator,
       reader,
       preferenceReader: preferences,
       notificationPublisher: publisher.batch,
@@ -87,6 +91,7 @@ describe("SendLunchNudgeUseCase — 점심 찔러보기 전략", () => {
     // Then
     const expectedFor = (recipientId: string, locale: SupportedLocale) =>
       createLunchNudgeNotificationMessage({
+        translator,
         locale,
         variantContext: {
           campaignKey: SCHEDULER_CAMPAIGN_KEY.LUNCH_NUDGE,

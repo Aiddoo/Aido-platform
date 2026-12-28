@@ -3,9 +3,12 @@ import { RecordingNotificationPublisher } from "#test/doubles/notification/recor
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
 import { RecordingMutationLock } from "#test/doubles/platform/recording-mutation-lock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createInboxNotificationFixture } from "#test/fixtures/notification/notification.fixture";
 
 import { SendMilestoneNotificationUseCase } from "./send-milestone-notification.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 const MILESTONE_LOCK_KEY = "mutation:v1:notification:milestone:u1:COUNT_10";
 
@@ -13,6 +16,7 @@ function setup(history = new InMemoryNotificationRepository()) {
   const notificationPublisher = new RecordingNotificationPublisher();
   const mutationLock = new RecordingMutationLock();
   const useCase = new SendMilestoneNotificationUseCase({
+    translator,
     notificationPublisher: notificationPublisher.single,
     recipientLocaleReader: { getLocale: async () => "ko" },
     notificationHistoryReader: history,

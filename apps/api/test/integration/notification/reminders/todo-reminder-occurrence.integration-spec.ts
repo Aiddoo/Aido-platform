@@ -65,6 +65,7 @@ import { createEntityId } from "#api/shared/domain/model/entity-id";
 import { StubNotificationRecipientLocaleReader } from "#test/doubles/notification/stub-notification-recipient-locale.reader";
 import { StubTodoSeriesOwnerDormancy } from "#test/doubles/notification/stub-todo-series-owner-dormancy";
 import { DateClock } from "#test/doubles/platform/date-clock";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
 import {
   createTodoCategoryRowFixture,
@@ -81,6 +82,8 @@ import { createDatabaseTransactionFixture, createTestClient } from "#test/setup/
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
 import { suppressLogger } from "../../../setup/suppress-logger.js";
+
+const translator = await createTestMessageTranslator();
 
 const SEOUL = "Asia/Seoul";
 const NEW_YORK = "America/New_York";
@@ -242,6 +245,7 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
         logger: new Logger(RecordReminderLateSkipUseCase.name),
         alert: { raise: () => undefined },
       }),
+      translator,
     );
   });
 

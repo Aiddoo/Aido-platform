@@ -1,11 +1,15 @@
 import { RecordingNotificationPublisher } from "#test/doubles/notification/recording-notification-publisher";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 
 import { SendBillingIssueNotificationUseCase } from "./send-billing-issue-notification.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 function setup() {
   const notificationPublisher = new RecordingNotificationPublisher();
   const useCase = new SendBillingIssueNotificationUseCase({
+    translator,
     notificationPublisher: notificationPublisher.single,
     recipientLocaleReader: { getLocale: async () => "en" },
     logger: new SilentLogger(),

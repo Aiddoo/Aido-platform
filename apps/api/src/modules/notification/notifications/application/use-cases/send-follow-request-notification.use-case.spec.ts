@@ -1,13 +1,17 @@
 import { RecordingNotificationPublisher } from "#test/doubles/notification/recording-notification-publisher";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 
 import { createFollowRequestNotificationMessage } from "../../../shared/application/messages/social-notification.messages.js";
 import { TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY } from "../../../shared/domain/transactional-notification-campaign.constants.js";
 import { SendFollowRequestNotificationUseCase } from "./send-follow-request-notification.use-case.js";
 
+const translator = await createTestMessageTranslator();
+
 function setup() {
   const notificationPublisher = new RecordingNotificationPublisher();
   const useCase = new SendFollowRequestNotificationUseCase({
+    translator,
     notificationPublisher: notificationPublisher.deduplicated,
     recipientLocaleReader: { getLocale: async () => "ko" },
     logger: new SilentLogger(),
@@ -26,6 +30,7 @@ describe("SendFollowRequestNotificationUseCase — 친구 요청 알림", () => 
       occurrenceKey: `${input.followerId}:${input.followingId}`,
     };
     const message = createFollowRequestNotificationMessage({
+      translator,
       senderName: input.followerName,
       locale: "ko",
       variantContext,

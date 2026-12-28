@@ -14,6 +14,7 @@ import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.const
 import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 
 import { GetUnreadNotificationCountUseCase } from "../../../application/use-cases/get-unread-notification-count.use-case.js";
 import { ListNotificationsUseCase } from "../../../application/use-cases/list-notifications.use-case.js";
@@ -42,6 +43,7 @@ export class NotificationController {
   readonly #markNotificationRead: MarkNotificationReadUseCase;
   readonly #markNotificationOpened: MarkNotificationOpenedUseCase;
   readonly #markAllNotificationsRead: MarkAllNotificationsReadUseCase;
+  readonly #translator: MessageTranslatorPort;
 
   constructor(
     listNotifications: ListNotificationsUseCase,
@@ -49,7 +51,9 @@ export class NotificationController {
     markNotificationRead: MarkNotificationReadUseCase,
     markNotificationOpened: MarkNotificationOpenedUseCase,
     markAllNotificationsRead: MarkAllNotificationsReadUseCase,
+    translator: MessageTranslatorPort,
   ) {
+    this.#translator = translator;
     this.#listNotifications = listNotifications;
     this.#getUnreadNotificationCount = getUnreadNotificationCount;
     this.#markNotificationRead = markNotificationRead;
@@ -110,7 +114,11 @@ export class NotificationController {
     ]);
     // 옛 앱 계약이라 알림함 전용 필드(navigation·sender)와 새 타입은 parse가 걸러 낸다
     return NotificationListResponseDto.parse(
-      toNotificationInboxResponse(page, unreadCount, client),
+      toNotificationInboxResponse(page, unreadCount, {
+        locale: client.locale,
+        appVersion: client.appVersion,
+        translator: this.#translator,
+      }),
     );
   }
 

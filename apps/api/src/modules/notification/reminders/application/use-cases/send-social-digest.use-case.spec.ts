@@ -3,12 +3,15 @@ import { RecordingNotificationPublisher } from "#test/doubles/notification/recor
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
 import { StubReEngagementReader } from "#test/doubles/notification/stub-re-engagement.reader";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { TEST_CUID } from "#test/fixtures/identity/user-id.fixture";
 import { createTimezoneContextFixture } from "#test/fixtures/notification/timezone-context.fixture";
 
 import { createSocialDigestNotificationMessage } from "../../../shared/application/messages/scheduler-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import { SendSocialDigestUseCase } from "./send-social-digest.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 describe("SendSocialDigestUseCase — 소셜 다이제스트 전략", () => {
   let reader: StubReEngagementReader;
@@ -31,6 +34,7 @@ describe("SendSocialDigestUseCase — 소셜 다이제스트 전략", () => {
     publisher = new RecordingNotificationPublisher();
     history = new StubNotificationHistoryReader();
     strategy = new SendSocialDigestUseCase({
+      translator,
       reader,
       preferenceReader: preferences,
       notificationPublisher: publisher.batch,
@@ -68,6 +72,7 @@ describe("SendSocialDigestUseCase — 소셜 다이제스트 전략", () => {
       },
     });
     const expected = createSocialDigestNotificationMessage({
+      translator,
       kind: "single",
       friendName: "친구1",
       locale: "ko",
@@ -103,6 +108,7 @@ describe("SendSocialDigestUseCase — 소셜 다이제스트 전략", () => {
     // Then
     expect(result).toEqual({ sent: 1 });
     const expected = createSocialDigestNotificationMessage({
+      translator,
       kind: "multiple",
       completedFriendCount: 2,
       locale: "ko",

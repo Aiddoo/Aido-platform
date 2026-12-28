@@ -85,6 +85,7 @@ import { userConsent, userPreference } from "#api/platform/database/schema/index
 import { InMemoryDedupAdapter } from "#api/platform/dedup/adapters/in-memory-dedup.adapter";
 import { DedupProviderPort } from "#api/platform/dedup/dedup-provider.port";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
+import { AppI18nModule } from "#api/platform/i18n/i18n.module";
 import { JobQueueRegistry } from "#api/platform/jobs/job-queue.registry";
 import { PgBossJobQueueAdapter } from "#api/platform/jobs/pg-boss-job-queue.adapter";
 import { SystemClock } from "#api/platform/time/system-clock";
@@ -166,6 +167,7 @@ export async function createCriticalQueueProcessorHarness(): Promise<CriticalQue
   const databaseModule = CriticalQueueDatabaseModule.register(client);
   const module = await Test.createTestingModule({
     imports: [
+      AppI18nModule,
       databaseModule,
       ClsModule.forRoot({
         global: true,

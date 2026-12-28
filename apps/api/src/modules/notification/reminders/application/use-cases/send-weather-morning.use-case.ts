@@ -1,4 +1,4 @@
-import { type SupportedLocale, USER_PREFERENCE_DEFAULTS } from "@aido/api/vocabulary";
+import { USER_PREFERENCE_DEFAULTS } from "@aido/api/vocabulary";
 import { groupBy } from "es-toolkit";
 import { match } from "ts-pattern";
 
@@ -8,6 +8,7 @@ import {
 } from "#api/modules/weather/weather-reports/weather-weather-reports.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { instantFromDate } from "#api/shared/domain/time/instant";
@@ -21,8 +22,8 @@ import type {
   PublishNotificationBatchUseCase,
 } from "../../../notifications/notification-notifications.public.js";
 import type {
+  LocalizedVariantInput,
   NotificationMessage,
-  NotificationVariantContext,
 } from "../../../shared/application/messages/notification-copy-catalog.messages.js";
 import { formatWeatherNotificationTime } from "../../../shared/application/messages/notification-copy-format.messages.js";
 import {
@@ -53,6 +54,7 @@ import type { SendWeatherLocationNoticeUseCase } from "./send-weather-location-n
 const NOTIFICATION_TYPE = "WEATHER_MORNING";
 
 interface WeatherMorningStrategyDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly reader: Pick<
     WeatherReminderReaderPort,
     "listWeatherMorningFallbackUsers" | "listWeatherMorningUsersWithLocation"
@@ -178,7 +180,11 @@ export class SendWeatherMorningUseCase implements TimezoneReminderStrategyPort {
         buildWeatherNotification({
           userId: user.id,
           type: NOTIFICATION_TYPE,
-          message: briefingMessageOf(user, briefing, { locale, variantContext }),
+          message: briefingMessageOf(user, briefing, {
+            translator: this.#dependencies.translator,
+            locale,
+            variantContext,
+          }),
           action: rescheduleActionOf(briefing),
           today,
         }),
@@ -266,10 +272,7 @@ function rescheduleActionOf(briefing: MorningWeatherBriefing): NotificationActio
 function briefingMessageOf(
   user: WeatherReminderUserReadModel,
   briefing: MorningWeatherBriefing,
-  rendering: {
-    readonly locale: SupportedLocale;
-    readonly variantContext: NotificationVariantContext;
-  },
+  rendering: Required<LocalizedVariantInput>,
 ): NotificationMessage {
   const timeFormat = user.preference?.timeFormat ?? USER_PREFERENCE_DEFAULTS.TIME_FORMAT;
   const timezone = displayTimezoneOf(briefing, {

@@ -2,6 +2,7 @@ import { isAllCompleted } from "@aido/api/vocabulary";
 
 import { computeEffectiveStreak } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -20,6 +21,7 @@ import type { UserWithTodosAndStreakReadModel } from "../read-models/scheduler.r
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
 interface StreakAtRiskStrategyDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly reader: Pick<ReEngagementReaderPort, "listStreakAtRiskUsers">;
   readonly notificationPublisher: Pick<PublishNotificationBatchUseCase, "execute">;
   readonly notificationHistoryReader: Pick<
@@ -98,6 +100,7 @@ export class SendStreakAtRiskUseCase implements TimezoneReminderStrategyPort {
 
     const notifications = filteredUsers.map((user) => {
       const message = createStreakAtRiskNotificationMessage({
+        translator: this.#dependencies.translator,
         streak: user.effectiveStreak,
         locale: user.locale,
         variantContext: {

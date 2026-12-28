@@ -1,10 +1,14 @@
 import { SUPPORTED_LOCALES, type SupportedLocale } from "@aido/api/vocabulary";
 
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
+
 import {
   NOTIFICATION_COPY_CATALOG,
   type NotificationCopyFacts,
 } from "./notification-copy-catalog.messages.js";
 import { STORED_NOTIFICATION_COPY_TEMPLATES } from "./notification-copy-render.messages.js";
+
+const translator = await createTestMessageTranslator();
 
 const LOCALES = SUPPORTED_LOCALES;
 
@@ -201,7 +205,7 @@ function renderCatalog(locale: SupportedLocale): RenderedCopy[] {
     const factsList = REPRESENTATIVE_FACTS[template.key];
     return (factsList ?? [{}]).flatMap((facts) =>
       template.variantNames.map((variantName) => {
-        const copy = template.renderStored(variantName, facts, locale);
+        const copy = template.renderStored(variantName, facts, { locale, translator });
         if (copy == null) {
           throw new Error(`${template.key}.${variantName}를 대표 사실로 렌더링하지 못했다`);
         }

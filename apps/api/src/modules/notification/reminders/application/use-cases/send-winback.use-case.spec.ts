@@ -5,6 +5,7 @@ import { RecordingNotificationPublisher } from "#test/doubles/notification/recor
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
 import { StubReEngagementReader } from "#test/doubles/notification/stub-re-engagement.reader";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createReminderRecipientFixture } from "#test/fixtures/notification/reminder-recipient.fixture";
 import { createTimezoneContextFixture } from "#test/fixtures/notification/timezone-context.fixture";
 
@@ -12,6 +13,8 @@ import { CachedNotificationHistoryAdapter } from "../../../notifications/infrast
 import { createWinbackNotificationMessage } from "../../../shared/application/messages/system-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import { SendWinbackUseCase } from "./send-winback.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 describe("SendWinbackUseCase — 윈백 전략", () => {
   let reader: StubReEngagementReader;
@@ -29,6 +32,7 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
     publisher = new RecordingNotificationPublisher();
     history = new StubNotificationHistoryReader();
     strategy = new SendWinbackUseCase({
+      translator,
       reader,
       preferenceReader: preferences,
       notificationPublisher: publisher.batch,
@@ -78,6 +82,7 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
       // Then
       expect(result).toEqual({ sent: 1 });
       const expected = createWinbackNotificationMessage({
+        translator,
         stage,
         locale: "ko",
         variantContext: {
@@ -116,6 +121,7 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
 
     // Then
     const expected = createWinbackNotificationMessage({
+      translator,
       stage: "day14",
       locale: "en",
       variantContext: {
@@ -218,6 +224,7 @@ describe("SendWinbackUseCase — 윈백 전략", () => {
     );
     const startProcess = () =>
       new SendWinbackUseCase({
+        translator,
         reader,
         preferenceReader: preferences,
         notificationPublisher: {

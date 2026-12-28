@@ -1,7 +1,6 @@
 import {
   buildWeatherRescheduleDeepLink,
   NOTIFICATION_ACTION_TYPE,
-  type SupportedLocale,
   type TimeFormat,
   type WeatherRescheduleReason,
 } from "@aido/api/vocabulary";
@@ -15,18 +14,13 @@ import { toIsoString } from "#api/shared/domain/time/instant";
 
 import type { NotificationAction } from "../../domain/notification-draft.constants.js";
 import type {
+  LocalizedVariantInput,
   NotificationMessage,
-  NotificationVariantContext,
 } from "./notification-copy-catalog.messages.js";
 import { WEATHER_COPY, WEATHER_FALLBACK_COPY } from "./notification-copy-templates.messages.js";
 import { renderNotificationTemplate } from "./notification-copy.messages.js";
 
-interface LocalizedWeatherInput {
-  readonly locale: SupportedLocale;
-  readonly variantContext?: NotificationVariantContext;
-}
-
-interface WeatherBriefingMessageInput<TBriefing> extends LocalizedWeatherInput {
+interface WeatherBriefingMessageInput<TBriefing> extends LocalizedVariantInput {
   readonly briefing: TBriefing;
   /** 알림 시간대로 시각을 표시한다. 카피 선택은 시간대를 모른다 */
   readonly formatTime: (instant: Date) => string;
@@ -55,10 +49,9 @@ export function createWeatherMorningNotificationMessage({
   formatTime,
   timezone,
   timeFormat,
-  locale,
-  variantContext,
+  ...rendering
 }: WeatherBriefingMessageInput<MorningWeatherBriefing>): NotificationMessage {
-  const options = { locale, variantContext, overrides: { formatTime } };
+  const options = { ...rendering, overrides: { formatTime } };
   const todoFacts = (todo: { readonly title: string; readonly scheduledAt: Temporal.Instant }) => ({
     scheduledAt: toIsoString(todo.scheduledAt),
     timezone: timezone ?? null,
@@ -127,8 +120,7 @@ export function createWeatherMorningNotificationMessage({
 
 export function createWeatherEveningNotificationMessage({
   briefing,
-  locale,
-  variantContext,
+  ...rendering
 }: Omit<
   WeatherBriefingMessageInput<EveningWeatherBriefing>,
   "formatTime" | "timezone" | "timeFormat"
@@ -136,14 +128,14 @@ export function createWeatherEveningNotificationMessage({
   return match(briefing)
     .with({ kind: "wetTomorrow" }, ({ isSnow, dayPart, day, isChilly }) =>
       renderNotificationTemplate(isSnow ? WEATHER_COPY.EVENING_SNOW : WEATHER_COPY.EVENING_RAIN, {
+        ...rendering,
         facts: { dayPart, chillyTemp: isChilly ? Math.round(day.temperatureMin) : null },
-        locale,
-        variantContext,
         templateKey: isSnow ? "weather.evening.snow" : "weather.evening.rain",
       }),
     )
     .with({ kind: "tomorrowSummary" }, ({ day, isChilly, isDry }) =>
       renderNotificationTemplate(WEATHER_COPY.EVENING_SUMMARY, {
+        ...rendering,
         facts: {
           condition: day.condition,
           tempMin: Math.round(day.temperatureMin),
@@ -151,8 +143,6 @@ export function createWeatherEveningNotificationMessage({
           isChilly,
           isDry,
         },
-        locale,
-        variantContext,
         templateKey: "weather.evening.summary",
       }),
     )
@@ -160,26 +150,22 @@ export function createWeatherEveningNotificationMessage({
 }
 
 /** 날씨 위치가 없을 때 */
-export function createWeatherMorningFallbackNotificationMessage({
-  locale,
-  variantContext,
-}: LocalizedWeatherInput): NotificationMessage {
+export function createWeatherMorningFallbackNotificationMessage(
+  rendering: LocalizedVariantInput,
+): NotificationMessage {
   return renderNotificationTemplate(WEATHER_FALLBACK_COPY.MORNING, {
+    ...rendering,
     facts: {},
-    locale,
-    variantContext,
     templateKey: "weather.morning.fallback",
   });
 }
 
-export function createWeatherEveningFallbackNotificationMessage({
-  locale,
-  variantContext,
-}: LocalizedWeatherInput): NotificationMessage {
+export function createWeatherEveningFallbackNotificationMessage(
+  rendering: LocalizedVariantInput,
+): NotificationMessage {
   return renderNotificationTemplate(WEATHER_FALLBACK_COPY.EVENING, {
+    ...rendering,
     facts: {},
-    locale,
-    variantContext,
     templateKey: "weather.evening.fallback",
   });
 }
