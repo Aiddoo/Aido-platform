@@ -229,8 +229,23 @@ describe("OpenAPI 계약 (e2e)", () => {
   it.each(["app", "admin"] as const)("%s 명세는 OpenAPI 3.0 구조와 참조를 지킨다", async (name) => {
     // Given
     const config = await createConfig({ extends: ["spec"] });
-    // 두 PATCH 경로의 updateTodoCategory 중복은 describeOpenApiNames에서 경로까지 고정한다.
-    const expected = name === "app" ? [{ ruleId: "operation-operationId-unique" }] : [];
+    // 출시 앱의 POST는 태그, DELETE는 ID를 받는다. 카테고리의 두 PATCH는 operationId를 공유한다.
+    const expected =
+      name === "app"
+        ? [
+            {
+              ruleId: "no-identical-paths",
+              path: "#/paths/~1v1~1follows~1{userId}",
+              message: expect.stringContaining(
+                "`/v1/follows/{userTag}` and `/v1/follows/{userId}`",
+              ),
+            },
+            {
+              ruleId: "operation-operationId-unique",
+              path: "#/paths/~1v1~1todo-categories~1{id}/patch/updateTodoCategory",
+            },
+          ]
+        : [];
 
     // When
     const problems = await lintFromString({ config, source: JSON.stringify(documents[name]) });

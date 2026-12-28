@@ -110,6 +110,7 @@ export type TodoResourceLimitQueryDto = z.infer<typeof TodoResourceLimitQueryDto
 
 export const TodoResourceLimitsQueryDto = todoResourceLimitsQuerySchema.meta({
   id: "TodoResourceLimitsQueryDto",
+  apiParameter: true,
 });
 export type TodoResourceLimitsQueryDto = z.infer<typeof TodoResourceLimitsQueryDto>;
 
