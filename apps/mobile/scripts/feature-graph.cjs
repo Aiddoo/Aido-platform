@@ -243,6 +243,50 @@ const COMPONENT_OR_HOOK_IMPORTER = /^src\/(?:features|shared)\/.+\/(?:components
 // 한 파일만 쓰지만 따로 두는 파일과 이유. 새 파일은 경고하고, 더는 해당하지 않는 파일은 목록에서 지우라고 실패한다.
 // `/`로 끝나는 항목은 그 폴더 아래 전부다. 같은 이유로 따로 두는 파일 묶음(Skia 장면 레이어)을 한 줄로 적는다
 const ALLOWED_LOCAL_ONLY_FILES = {
+  'src/features/billing/subscription/components/premium-scene.tsx':
+    '말하기·녹음·리포트의 예시 화면과 글자 크기 처리를 구독 선택·결제 상태에서 분리한다.',
+  'src/features/billing/subscription/components/premium-upsell.tsx':
+    '권한 훅은 진입을 판단하고 이 시트는 남은 양과 갱신 시점, 구독으로 가는 동작을 표시한다.',
+  'src/features/billing/subscription/components/subscription-billing-list.tsx':
+    '요금·갱신·결제 경로를 표시하는 행과 로딩 화면이 영수증 화면의 조회 경계 안에서 바뀐다.',
+  'src/features/engagement/comment/components/todo-comment-heart-flight.tsx':
+    '하트 경로와 Skia 애니메이션의 시작·종료를 댓글 작성 세션과 분리한다.',
+  'src/features/engagement/comment/components/todo-comment-like-button.tsx':
+    '좋아요의 동작 줄이기와 하트 애니메이션을 해당 버튼이 관리한다.',
+  'src/features/engagement/comment/components/todo-comment-row.tsx':
+    '댓글 한 줄의 편집·접근성·메뉴 상태를 답글 페이지 조회와 목록 스크롤에서 분리한다.',
+  'src/features/engagement/comment/hooks/use-todo-comment-actions.ts':
+    '메뉴와 스크린 리더의 동작을 함께 정한다. 수정 폼과 신고·차단 이동을 행 레이아웃과 분리한다.',
+  'src/features/identity/consent/components/ai-consent-action.tsx':
+    '활동 리포트가 사용자 동의의 절차와 버튼 상태를 직접 관리하지 않도록 identity에서 공개한다.',
+  'src/features/planning/category/components/category-color-picker.tsx':
+    '색상 조절 중 포인터와 미리보기 상태를 확정된 색상 입력과 분리한다.',
+  'src/features/planning/todo-import/components/calendar-source-list.tsx':
+    '기기 캘린더의 계정별 선택 목록과 갱신 상태를 가져오기 기간 폼과 분리한다.',
+  'src/features/planning/todo-import/components/category-target-bottom-sheet.tsx':
+    '여는 훅은 시트의 결과를 전달하고, 검색·카테고리 추가·한도 조회는 열린 시트에서만 실행한다.',
+  'src/features/planning/todo/components/calendar/calendar-completion-marks.tsx':
+    '날짜 칸의 배치와 완료 도장의 진입·회전 애니메이션 수명을 분리한다.',
+  'src/features/planning/todo/components/calendar/calendar-year-overview.tsx':
+    '출시 안내가 달력의 캔버스와 날짜 배치를 직접 가져오지 않도록 planning에서 연간 미리보기를 제공한다.',
+  'src/features/planning/todo/components/calendar/calendar-year-pictures.ts':
+    '연간 달력의 숫자 경로와 그림 기록을 캔버스의 배치·그리기에서 분리한다.',
+  'src/features/planning/todo/components/calendar/completion-mark-pictures.ts':
+    '도장의 Skia 그림을 기록하는 작업과 프레임마다 그림을 표시하는 작업을 분리한다.',
+  'src/features/planning/todo/components/my-todo-row.tsx':
+    '할 일 한 줄의 완료·하위 항목·상세 이동을 카테고리 전체의 정렬과 분리한다.',
+  'src/features/planning/todo/components/todo-day-summary/todo-day-summary-background.tsx':
+    '실과 타래가 움직이는 배경의 경로와 애니메이션을 요약 수치 표시와 분리한다.',
+  'src/features/planning/todo/components/todo-facts.tsx':
+    '기간·반복·알림을 자체 조회한다. 상세 요약이 먼저 표시돼도 이 영역만 로딩할 수 있다.',
+  'src/features/planning/todo/components/todo-reminder-picker.tsx':
+    '알림 여러 개를 편집하는 휠과 시트 높이를 할 일 시각 편집과 분리한다.',
+  'src/features/planning/todo/components/todo-repeat-preview.tsx':
+    '반복 날짜를 그리는 경로와 애니메이션을 규칙 편집 폼에서 분리한다.',
+  'src/features/planning/todo/hooks/use-format-spoken-schedule.ts':
+    '음성 기능이 할 일의 내부 표시 규칙을 가져오지 않도록 planning에서 시간 설정과 일정 문구를 함께 제공한다.',
+  'src/features/voice/components/quick-voice-note-bottom-sheet.tsx':
+    '마이크와 키보드가 전환되는 동안 시트의 초점과 표시 상태를 고양이 말풍선에서 분리한다.',
   'src/features/app-config/whats-new/components/voice-demo.tsx':
     '2.0.0 소개만 쓴다. 말하기와 녹음을 장면마다 돌려 보이는 스스로 완결된 예시라, 단계 흐름을 가진 소개 파일에 합치면 800줄이 넘는다. 소개를 지울 때 함께 지운다',
   'src/features/app-config/whats-new/components/widgets-demo.tsx':
