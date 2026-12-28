@@ -1,8 +1,8 @@
 import type { TodoCategoryIcon } from '@aido/api/vocabulary';
 import type { OsPermission } from '@src/core/ports/os-permission';
-import { getSuggestedCategoryIcon } from '@src/features/planning/category/domains/category-icon.model';
 import {
   type TodoCategory,
+  getCategoryIcon,
   TodoCategoryPolicy,
 } from '@src/features/planning/category/domains/todo-category.model';
 import type { DateKey } from '@src/shared/date/date-key';
@@ -124,7 +124,7 @@ export function findTargetAppearance(
     return {
       name: target.name,
       color: target.color,
-      icon: getSuggestedCategoryIcon(target.name),
+      icon: getCategoryIcon(target.name),
       isNew: true,
     };
   }

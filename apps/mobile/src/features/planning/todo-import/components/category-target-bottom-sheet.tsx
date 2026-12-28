@@ -8,10 +8,10 @@ import {
   getCategoryNameErrorMessage,
 } from '@src/features/planning/category/components/category-name-input';
 import { PickerChoice } from '@src/features/planning/category/components/picker-choice';
-import { getSuggestedCategoryIcon } from '@src/features/planning/category/domains/category-icon.model';
 import {
   filterByName,
   type TodoCategory,
+  getCategoryIcon,
   TodoCategoryPolicy,
 } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
@@ -246,13 +246,7 @@ function CategoryTargetBottomSheetChoices({ value, onChange }: ChoicesProps) {
       <VStack accessibilityRole="radiogroup">
         {value.kind === 'NEW_CATEGORY' && (
           <PickerChoice
-            icon={
-              <CategoryIcon
-                icon={getSuggestedCategoryIcon(value.name)}
-                color={value.color}
-                size="sm"
-              />
-            }
+            icon={<CategoryIcon icon={getCategoryIcon(value.name)} color={value.color} size="sm" />}
             label={value.name}
             hint={t('categories.sheet.pendingNew')}
             tone="neutral"

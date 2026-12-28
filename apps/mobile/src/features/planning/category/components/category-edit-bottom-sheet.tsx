@@ -19,12 +19,15 @@ import { type ComponentProps, Suspense, useEffect } from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 
 import { toTodoCategoryChange, toTodoCategoryFormValues } from '../apis/todo-category.mapper';
-import { getSuggestedCategoryIcon } from '../domains/category-icon.model';
 import {
   DUPLICATE_NAME_FIELD_ERROR,
   findCategoryNameFieldError,
 } from '../domains/todo-category.error';
-import { type TodoCategory, TodoCategoryPolicy } from '../domains/todo-category.model';
+import {
+  type TodoCategory,
+  getCategoryIcon,
+  TodoCategoryPolicy,
+} from '../domains/todo-category.model';
 import { useTodoCategoryId } from '../hooks/use-todo-category-params';
 import { prefetchDeletionPreview } from '../queries/todo-category-cache';
 import { useUpdateTodoCategoryMutationOptions } from '../queries/todo-category.mutations';
@@ -173,7 +176,7 @@ function CategoryEditForm({ category, ...props }: CategoryEditFormProps) {
       <Watch
         control={form.control}
         compute={(values) => ({
-          icon: values.icon ?? getSuggestedCategoryIcon(values.name),
+          icon: getCategoryIcon(values.name, values.icon),
           color: values.color,
         })}
         render={(preview) => (
