@@ -277,7 +277,10 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
         pollingIntervalSeconds: worker.pollingIntervalSeconds,
         // LISTEN이 살아 있을 때만 느린 안전 폴링을 쓴다. 신호가 끊기면 pg-boss가 원래 주기로 돌아간다.
         ...(worker.wakeOnEnqueue && {
-          notifyPollingIntervalSeconds: JOB_POLLING_SECONDS.SCHEDULED,
+          notifyPollingIntervalSeconds: Math.max(
+            worker.pollingIntervalSeconds,
+            JOB_POLLING_SECONDS.SCHEDULED,
+          ),
         }),
         ...(worker.batchSize != null && { batchSize: worker.batchSize }),
         ...(worker.burstWhenBatchFull != null && {
