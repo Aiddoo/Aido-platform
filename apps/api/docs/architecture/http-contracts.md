@@ -64,7 +64,7 @@ endpoint는 던질 수 있는 코드마다 `@ApiErrorResponse({ errorCode })`를
 
 - `@ApiSuccessResponse`·`@ApiCreatedSuccessResponse`가 Swagger에 등록한 바로 그 Zod schema로, 실제 상태 코드의 body를 JSON으로 바꾼 뒤(`@RawResponse`가 아니면 envelope 포함) `safeParse`한다. 응답 값은 바꾸지 않는다.
 - 다르거나 선언한 성공 상태와 다른 상태로 응답하면 `http.response-contract.violated` 로그(handler·path·Zod issues)를 남기고 500(`SYS_0001`)으로 실패한다. 그래서 E2E가 선언과 다른 응답을 바로 잡는다.
-- Zod가 아닌 선언(class `type`, OpenAPI `schema` 객체)과 `@Res()`로 직접 보낸 응답은 검사하지 않는다. 친구·카테고리 한도 응답의 class DTO는 Zod로 옮기면 제약 없는 nullable 숫자가 `nullable: true` 대신 `type: ["number", "null"]`이 되어 released 지문이 달라지므로 그대로 둔다.
+- class DTO·OpenAPI 객체처럼 Zod가 아닌 응답과 `@Res()`로 직접 보낸 응답은 검사하지 않는다.
 - 실패는 서버 응답을 출시 계약에 맞추거나, 선언이 틀렸으면 선언을 고쳐서 없앤다. 출시 계약과 released fixture는 바꾸지 않는다.
 
 ## 페이지네이션
@@ -98,6 +98,8 @@ endpoint는 던질 수 있는 코드마다 `@ApiErrorResponse({ errorCode })`를
 2. fixture에 이전 지문을 `pre<변경>SchemasFingerprint`·`pre<변경>PathsFingerprint`로 사유 주석과 함께 남기고 현재 지문을 갱신한다. 1.19.0 fixture는 schema·operation마다 지문이 따로 있어 바뀐 이름의 값만 갱신한다.
 3. 출시 앱 요청 모양으로 보낸 E2E로 동작을 증명한다.
 
-새 주소·쿼리·값 목록·`operationId`·큐 이름은 [계약 이름 검사](../../test/architecture/contract-names.spec.ts)가 본다. 규칙과 다른 출시된 이름은 그 파일의 `RELEASED_*` 목록에 고정돼 있고, 새 이름은 더하지 않는다.
+[HTTP 이름 검사](../../test/contracts/platform/openapi-names.contract.ts)는 Nest가 만든 경로·쿼리·enum·`operationId`를 검사한다. [큐 이름 검사](../../test/architecture/contract-names.spec.ts)는 큐 선언을 확인한다. 이미 출시된 이름만 예외로 허용한다.
+
+[문서 생성](../../src/api-docs.ts)은 앱과 관리자의 Module을 나눠 컨트롤러와 모델을 각각 수집한다. 두 문서 모두 Redocly `spec` 규칙으로 확인한다. `operationId` 중복은 기존 `updateTodoCategory` 두 경로만 허용하는 HTTP 이름 검사가 대신 확인한다. Zod의 `openapi-3.0` 출력에서 nullable 조합은 명시적인 null 분기로 나타낸다. 출시 지문을 대조할 때만 당시의 동등한 표기로 바꾼다.
 
 고정된 released fixture를 현재 schema로 재생성하지 않는다. 서버는 `@aido/api`의 `dist` 타입을 읽으므로 `packages/api`를 바꾸면 서버 타입 검사 전에 `pnpm --filter @aido/api build`를 돌린다. Swagger 설명은 지문에서 빠지므로 코드와 다른 설명(정렬 방향 등)은 바로 고친다.

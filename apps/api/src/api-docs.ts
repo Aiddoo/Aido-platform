@@ -1,6 +1,8 @@
 import { ErrorCode, Errors } from "@aido/api/errors";
-import type { INestApplication } from "@nestjs/common";
+import type { INestApplication, Type } from "@nestjs/common";
+import { ModulesContainer } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { difference } from "es-toolkit";
 
 import { AppConfigAppReleasesAdminModule } from "#api/modules/app-config/app-releases/app-config-app-releases.public";
 // identity-users.public이 이 Module을 열면 사용자 providers가 social·operations public을 거쳐 그 public으로 돌아와 파일 순환이다
@@ -11,6 +13,7 @@ import { appConfig, type AppSettings } from "#api/platform/config/app.config";
 import {
   SWAGGER_TAG_DESCRIPTIONS,
   SWAGGER_TAGS,
+  type SwaggerTag,
 } from "#api/platform/http/swagger/constants/swagger.constant";
 
 import { convertStandardSchema } from "./platform/http/swagger/standard-schema.converter.js";
@@ -38,7 +41,7 @@ const APP_DOCS_DESCRIPTION = `AI TodoList 앱을 위한 백엔드 API
 
 ## 공통 응답 형식
 
-모든 API 응답은 \`ResponseTransformInterceptor\`에 의해 다음 구조로 래핑됩니다:
+일반 응답은 성공 여부와 시각을 포함합니다. 기능 공지 설정 등 원문을 보내는 경로는 각 API의 응답 예시를 따릅니다.
 
 ### ✅ 성공 응답
 \`\`\`json
@@ -68,7 +71,7 @@ const APP_DOCS_DESCRIPTION = `AI TodoList 앱을 위한 백엔드 API
 
 ## API 버저닝
 - 경로에 버전을 둡니다(\`/v1\`, \`/v2\`). Deprecated 표시된 작업은 설명에 적힌 앱 버전까지만 지원합니다.
-- Health 체크만 예외: \`GET /health\`
+- 상태 확인은 \`GET /health\`를 사용합니다.
 `;
 
 function adminDocsDescription(): string {
@@ -84,72 +87,82 @@ ${adminErrorCodeTable()}
 `;
 }
 
-function withServers(builder: DocumentBuilder): DocumentBuilder {
-  return builder
+const ADMIN_MODULES: Type[] = [
+  AppConfigAppReleasesAdminModule,
+  IdentityUsersAdminModule,
+  OperationsBroadcastCampaignsModule,
+  SocialUserReportsAdminModule,
+];
+
+const ADMIN_TAGS: SwaggerTag[] = [
+  SWAGGER_TAGS.ADMIN_NOTIFICATIONS,
+  SWAGGER_TAGS.ADMIN_USERS,
+  SWAGGER_TAGS.ADMIN_REPORTS,
+  SWAGGER_TAGS.ADMIN_GROWTH,
+  SWAGGER_TAGS.ADMIN_SYSTEM,
+];
+
+function documentConfig(title: string, description: string, tags: readonly SwaggerTag[]) {
+  const builder = new DocumentBuilder()
+    .setTitle(title)
+    .setVersion("local")
+    .setDescription(description)
     .addServer("http://localhost:8080", "Local Development")
     .addServer("https://api-staging.aido.kr", "Staging")
-    .addServer("https://api.aido.kr", "Production");
+    .addServer("https://api.aido.kr", "Production")
+    .addBearerAuth({ type: "http", scheme: "bearer", bearerFormat: "JWT" });
+
+  for (const tag of tags) {
+    builder.addTag(tag, SWAGGER_TAG_DESCRIPTIONS[tag]);
+  }
+  return builder.build();
 }
 
-function setupAppDocs(app: INestApplication, apiVersion: string): void {
-  const config = withServers(
-    new DocumentBuilder()
-      .setTitle("Aido API")
-      .setDescription(APP_DOCS_DESCRIPTION)
-      .setVersion(apiVersion),
-  )
-    .addBearerAuth({
-      type: "http",
-      scheme: "bearer",
-      bearerFormat: "JWT",
-      description: "JWT 토큰을 입력하세요",
-    })
-    .addTag(SWAGGER_TAGS.USER_AUTH, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.USER_AUTH])
-    .addTag(SWAGGER_TAGS.TODOS, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.TODOS])
-    .addTag(SWAGGER_TAGS.TODO_CATEGORIES, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.TODO_CATEGORIES])
-    .addTag(SWAGGER_TAGS.TODO_IMPORTS, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.TODO_IMPORTS])
-    .addTag(SWAGGER_TAGS.TODO_COMMENTS, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.TODO_COMMENTS])
-    .addTag(SWAGGER_TAGS.AI, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.AI])
-    .addTag(SWAGGER_TAGS.ENTITLEMENTS, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.ENTITLEMENTS])
-    .addTag(SWAGGER_TAGS.FOLLOWS, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.FOLLOWS])
-    .addTag(SWAGGER_TAGS.CHEERS, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.CHEERS])
-    .addTag(SWAGGER_TAGS.NUDGES, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.NUDGES])
-    .addTag(SWAGGER_TAGS.NOTIFICATIONS, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.NOTIFICATIONS])
-    .addTag(SWAGGER_TAGS.BLOCKS, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.BLOCKS])
-    .addTag(SWAGGER_TAGS.REPORTS, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.REPORTS])
-    .addTag(
-      SWAGGER_TAGS.DAILY_COMPLETIONS,
-      SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.DAILY_COMPLETIONS],
-    )
-    .addTag(
-      SWAGGER_TAGS.WEATHER_DEPRECATED,
-      SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.WEATHER_DEPRECATED],
-    )
-    .addTag(SWAGGER_TAGS.WEATHER, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.WEATHER])
-    .addTag(SWAGGER_TAGS.COMMON_HEALTH, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.COMMON_HEALTH])
-    .build();
+export function createApiDocuments(app: INestApplication) {
+  const modules = [...app.get(ModulesContainer).values()]
+    .filter((module) => module.controllers.size > 0)
+    .map((module) => module.metatype);
+  const appTags = difference(Object.values(SWAGGER_TAGS), ADMIN_TAGS);
+  return {
+    app: SwaggerModule.createDocument(
+      app,
+      documentConfig("Aido API", APP_DOCS_DESCRIPTION, appTags),
+      {
+        include: difference(modules, ADMIN_MODULES),
+        standardSchemaConverter: convertStandardSchema,
+      },
+    ),
+    admin: SwaggerModule.createDocument(
+      app,
+      documentConfig("Aido Admin API", adminDocsDescription(), ADMIN_TAGS),
+      { include: ADMIN_MODULES, standardSchemaConverter: convertStandardSchema },
+    ),
+  };
+}
 
-  const appDocument = SwaggerModule.createDocument(app, config, {
-    standardSchemaConverter: convertStandardSchema,
-  });
-  SwaggerModule.setup(APP_DOCS_PATH, app, appDocument, {
+const SWAGGER_UI_OPTIONS = {
+  docExpansion: "list",
+  filter: true,
+  tryItOutEnabled: true,
+  operationsSorter: "method",
+  tagsSorter: "alpha",
+  defaultModelsExpandDepth: 1,
+  defaultModelExpandDepth: 2,
+  displayOperationId: true,
+  displayRequestDuration: true,
+  syntaxHighlight: { activate: true, theme: "monokai" },
+};
+
+export function setupApiDocs(app: INestApplication): string | undefined {
+  if (!app.get<AppSettings>(appConfig.KEY).devTools.swaggerUi) {
+    return undefined;
+  }
+
+  const documents = createApiDocuments(app);
+  SwaggerModule.setup(APP_DOCS_PATH, app, documents.app, {
     customSiteTitle: "Aido API Documentation",
     swaggerOptions: {
-      persistAuthorization: true,
-      docExpansion: "list",
-      filter: true,
-      showRequestDuration: true,
-      tryItOutEnabled: true,
-      operationsSorter: "method",
-      tagsSorter: "alpha",
-      defaultModelsExpandDepth: 1,
-      defaultModelExpandDepth: 2,
-      displayOperationId: true,
-      displayRequestDuration: true,
-      syntaxHighlight: {
-        activate: true,
-        theme: "monokai",
-      },
+      ...SWAGGER_UI_OPTIONS,
       requestSnippetsEnabled: true,
       requestSnippets: {
         generators: {
@@ -160,76 +173,10 @@ function setupAppDocs(app: INestApplication, apiVersion: string): void {
       },
     },
   });
-}
-
-function setupAdminDocs(app: INestApplication, apiVersion: string): void {
-  const adminConfig = withServers(
-    new DocumentBuilder()
-      .setTitle("Aido Admin API")
-      .setDescription(adminDocsDescription())
-      .setVersion(apiVersion),
-  )
-    .addBearerAuth({
-      type: "http",
-      scheme: "bearer",
-      bearerFormat: "JWT",
-      description: "관리자 JWT 토큰을 입력하세요 (role: ADMIN)",
-    })
-    .addTag(
-      SWAGGER_TAGS.ADMIN_NOTIFICATIONS,
-      SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.ADMIN_NOTIFICATIONS],
-    )
-    .addTag(SWAGGER_TAGS.ADMIN_USERS, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.ADMIN_USERS])
-    .addTag(SWAGGER_TAGS.ADMIN_REPORTS, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.ADMIN_REPORTS])
-    .addTag(SWAGGER_TAGS.ADMIN_SYSTEM, SWAGGER_TAG_DESCRIPTIONS[SWAGGER_TAGS.ADMIN_SYSTEM])
-    .build();
-
-  const adminDocument = SwaggerModule.createDocument(app, adminConfig, {
-    include: [
-      AppConfigAppReleasesAdminModule,
-      IdentityUsersAdminModule,
-      OperationsBroadcastCampaignsModule,
-      SocialUserReportsAdminModule,
-    ],
-    standardSchemaConverter: convertStandardSchema,
-  });
-  SwaggerModule.setup(ADMIN_DOCS_PATH, app, adminDocument, {
+  SwaggerModule.setup(ADMIN_DOCS_PATH, app, documents.admin, {
     customSiteTitle: "Aido Admin API Documentation",
-    swaggerOptions: {
-      persistAuthorization: true,
-      // 신고 접수 이메일이 처리 API로 바로 이동하는 #/{tag}/{operationId} 링크를 쓴다
-      deepLinking: true,
-      docExpansion: "list",
-      filter: true,
-      showRequestDuration: true,
-      tryItOutEnabled: true,
-      operationsSorter: "method",
-      tagsSorter: "alpha",
-      defaultModelsExpandDepth: 1,
-      defaultModelExpandDepth: 2,
-      displayOperationId: true,
-      displayRequestDuration: true,
-      syntaxHighlight: {
-        activate: true,
-        theme: "monokai",
-      },
-    },
+    // 신고 접수 이메일의 처리 링크는 #/{tag}/{operationId}를 쓴다.
+    swaggerOptions: { ...SWAGGER_UI_OPTIONS, deepLinking: true },
   });
-}
-
-/**
- * 앱·관리자 Swagger UI를 연다. 개발 도구(devTools.swaggerUi)가 꺼진 환경에서는 아무 경로도 열지 않는다.
- * 연 앱 문서 경로를 돌려준다(닫혔으면 undefined).
- */
-export function setupApiDocs(app: INestApplication): string | undefined {
-  const { devTools } = app.get<AppSettings>(appConfig.KEY);
-  if (!devTools.swaggerUi) {
-    return undefined;
-  }
-
-  // Swagger는 로컬 실행에서만 뜬다. 서버는 버전 번호 없이 커밋 SHA로 식별한다(docs/conventions/git.md)
-  const apiVersion = "local";
-  setupAppDocs(app, apiVersion);
-  setupAdminDocs(app, apiVersion);
   return `/${APP_DOCS_PATH}`;
 }
