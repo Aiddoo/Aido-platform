@@ -1,3 +1,4 @@
+import { createEventChannel } from '@src/core/events/event-channel';
 import type { SpeechRecognizer } from '@src/core/ports/speech-recognizer';
 import type { SignOutEpoch } from '@src/core/session/sign-out-epoch';
 import { orderBy } from 'es-toolkit';
@@ -46,7 +47,7 @@ export class VoiceRecordingIntakeSession {
   readonly #startedEpoch: number;
   #recordings: readonly VoiceNoteRecording[];
   #nextPartIndex: number;
-  #notifyArrived: (() => void) | null = null;
+  readonly #segmentsSettled = createEventChannel('voice-recording-settled');
   #stopLateListening: (() => void) | null = null;
   /** 늦은 파일을 듣고 있는 인식기 구독 함수. 같은 인식기를 화면이 다시 들으면 이 듣기를 거둔다 */
   #lateSubscribe: SpeechRecognizer['subscribe'] | null = null;
@@ -80,24 +81,23 @@ export class VoiceRecordingIntakeSession {
       this.#take(uri, startMs);
     }
     if (this.#segmentStarts.size === 0) {
-      this.#notifyArrived?.();
+      this.#segmentsSettled.emit();
     }
   };
 
   /** 일시정지·한도 직후에 끝내면 파일이 아직 안 왔을 수 있어 잠깐 기다린다 */
   waitUntilSettled = async (): Promise<void> => {
-    await new Promise<void>((resolve) => {
-      if (this.#segmentStarts.size === 0) {
-        resolve();
-        return;
-      }
-      const timer = setTimeout(resolve, VOICE_RECORDING_SAVE_WAIT_MS);
-      this.#notifyArrived = () => {
-        clearTimeout(timer);
-        resolve();
-      };
-    });
-    this.#notifyArrived = null;
+    if (this.#segmentStarts.size > 0) {
+      await new Promise<void>((resolve) => {
+        const finish = () => {
+          clearTimeout(timer);
+          unsubscribe();
+          resolve();
+        };
+        const timer = setTimeout(finish, VOICE_RECORDING_SAVE_WAIT_MS);
+        const unsubscribe = this.#segmentsSettled.subscribe(finish);
+      });
+    }
     await Promise.allSettled(this.#pendingSaves);
   };
 
@@ -114,15 +114,20 @@ export class VoiceRecordingIntakeSession {
     discard(accountId, draftId);
   };
 
-  /** 글자를 저장할 자리를 만들려고 마지막 소리 조각을 지운다. 글자가 소리보다 먼저다. 지울 조각이 없으면 false다 */
-  removeLastRecording = (): boolean => {
+  // 저장 공간을 비울 때 이전 초안이나 이미 저장한 구간까지 지우면 이어 듣기가 끊긴다.
+  removeUnsavedRecording = (): void => {
     const last = this.#recordings.at(-1);
-    if (last == null) {
-      return false;
+    const { accountId, draftId, initialRecordings, draftRepository, recordingRepository } =
+      this.#deps;
+    if (last == null || initialRecordings.includes(last)) {
+      return;
     }
-    this.#deps.recordingRepository.remove(this.#deps.accountId, last.fileName);
+    const saved = draftRepository.find(accountId, draftId);
+    if (saved?.recordings.some(({ fileName }) => fileName === last.fileName)) {
+      return;
+    }
+    recordingRepository.remove(accountId, last.fileName);
     this.#recordings = this.#recordings.slice(0, -1);
-    return true;
   };
 
   getRecordings = (): readonly VoiceNoteRecording[] => this.#recordings;
@@ -185,7 +190,7 @@ export class VoiceRecordingIntakeSession {
   dispose = (): void => {
     const { draftId, recordingRepository } = this.#deps;
     this.#stopLateListening?.();
-    this.#notifyArrived?.();
+    this.#segmentsSettled.emit();
     // 더 기다리지 않는 파일은 놓는다. 맡아 둔 채 두면 늦게 온 파일을 다른 녹음도 받지 못한다
     for (const uri of this.#segmentStarts.keys()) {
       recordingRepository.releaseSource(uri, draftId);

@@ -38,6 +38,22 @@ function createIntake(initialRecordings: readonly VoiceNoteRecording[] = []) {
 describe('VoiceRecordingIntakeSession', () => {
   setupFakeTimersPerTest();
 
+  it('복구와 끝내기가 한 파일을 기다리면 도착 즉시 둘 다 같은 녹음을 읽는다', async () => {
+    // Given
+    const { files, intake } = createIntake();
+    const uri = files.addFile(DIRECTORY, 'last.wav');
+    intake.segmentStarted(uri, 0);
+    const recovery = intake.waitUntilSettled();
+    const finish = intake.waitUntilSettled();
+
+    // When
+    intake.receive(uri, 0);
+    await Promise.all([recovery, finish]);
+
+    // Then
+    expect(intake.getRecordings()).toEqual([{ fileName: 'draft-1-0.wav', startMs: 0 }]);
+  });
+
   it('기다릴 파일이 없으면 바로 끝난다', async () => {
     // Given
     const { intake } = createIntake();
@@ -73,7 +89,7 @@ describe('VoiceRecordingIntakeSession', () => {
     expect(files.listFiles(DIRECTORY).map(({ sizeBytes }) => sizeBytes)).toEqual([100, 200, 300]);
   });
 
-  it('자리를 만들 때는 마지막 조각만 지우고, 지울 조각이 없으면 없다고 알린다', () => {
+  it('저장 공간을 비울 때 이어서 녹음하기 전부터 있던 조각은 보존한다', () => {
     // Given
     const { files, intake } = createIntake([
       { fileName: 'draft-1-0.wav', startMs: 0 },
@@ -83,13 +99,11 @@ describe('VoiceRecordingIntakeSession', () => {
     files.addFile(DIRECTORY, 'draft-1-1.wav');
 
     // When
-    const hasRemoved = intake.removeLastRecording();
+    intake.removeUnsavedRecording();
 
     // Then
-    expect(hasRemoved).toBe(true);
-    expect(intake.getRecordings()).toEqual([{ fileName: 'draft-1-0.wav', startMs: 0 }]);
-    expect(files.hasFile(DIRECTORY, 'draft-1-1.wav')).toBe(false);
-    expect(createIntake().intake.removeLastRecording()).toBe(false);
+    expect(intake.getRecordings()).toHaveLength(2);
+    expect(files.listFiles(DIRECTORY)).toHaveLength(2);
   });
 
   it('파일이 오지 않으면 3초만 기다린다', async () => {

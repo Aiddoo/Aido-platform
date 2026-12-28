@@ -32,8 +32,13 @@ export interface VoiceNoteDraftRepository {
   /** 저장돼 있지만 지금 앱이 읽지 못하는 초안. 지우지 않고 두어 그 녹음 파일의 주인으로 센다 */
   findUnreadableDraftIds(accountId: string): string[];
   save(accountId: string, note: VoiceNote): DraftSaveResult;
-  /** 잦은 변화를 모아 쓴다. 쓰지 못하면 `onFailed`를 부른다 */
-  scheduleSave(accountId: string, note: VoiceNote, onFailed?: () => void): void;
+  /** 가장 최근 요청만 쓰는 시점에 조립한다. 그 사이 소유권이 바뀌면 readNote가 null을 돌려준다. */
+  scheduleSave(
+    accountId: string,
+    draftId: string,
+    readNote: () => VoiceNote | null,
+    onFailed?: () => void,
+  ): void;
   flush(accountId: string, draftId: string): void;
   remove(accountId: string, draftId: string): void;
   removeAllExceptOwner(accountId: string): void;
@@ -46,11 +51,7 @@ interface Dependencies {
   logger: Pick<AppLogger, 'warn'>;
 }
 
-interface PendingSave {
-  note: VoiceNote;
-  onFailed: (() => void) | undefined;
-  run: ReturnType<typeof debounce<() => void>>;
-}
+type PendingSave = ReturnType<typeof debounce<(write: () => void) => void>>;
 
 function createOwnerPrefix(accountId: string) {
   return `${KEY_PREFIX}${encodeURIComponent(accountId)}${KEY_SEPARATOR}`;
@@ -136,7 +137,7 @@ export function createVoiceNoteDraftRepository({
   };
 
   const cancelPending = (key: string) => {
-    pendingSaves.get(key)?.run.cancel();
+    pendingSaves.get(key)?.cancel();
     pendingSaves.delete(key);
   };
 
@@ -181,36 +182,30 @@ export function createVoiceNoteDraftRepository({
       return write(accountId, note);
     },
 
-    scheduleSave: (accountId, note, onFailed) => {
-      const key = createVoiceNoteDraftKey(accountId, note.draftId);
-      const pending = pendingSaves.get(key);
-      if (pending != null) {
-        pending.note = note;
-        pending.onFailed = onFailed;
-        pending.run();
-        return;
-      }
-
-      const created: PendingSave = {
-        note,
-        onFailed,
-        run: debounce(
-          () => {
+    scheduleSave: (accountId, draftId, readNote, onFailed) => {
+      const key = createVoiceNoteDraftKey(accountId, draftId);
+      let schedule = pendingSaves.get(key);
+      if (schedule == null) {
+        schedule = debounce(
+          (save: () => void) => {
             pendingSaves.delete(key);
-            if (write(accountId, created.note) === 'failed') {
-              created.onFailed?.();
-            }
+            save();
           },
           VOICE_NOTE_DRAFT_SAVE_DEBOUNCE_MS,
           { maxWait: VOICE_NOTE_DRAFT_SAVE_MAX_WAIT_MS },
-        ),
-      };
-      pendingSaves.set(key, created);
-      created.run();
+        );
+        pendingSaves.set(key, schedule);
+      }
+      schedule(() => {
+        const note = readNote();
+        if (note != null && (note.draftId !== draftId || write(accountId, note) === 'failed')) {
+          onFailed?.();
+        }
+      });
     },
 
     flush: (accountId, draftId) => {
-      pendingSaves.get(createVoiceNoteDraftKey(accountId, draftId))?.run.flush();
+      pendingSaves.get(createVoiceNoteDraftKey(accountId, draftId))?.flush();
     },
 
     remove: (accountId, draftId) => {

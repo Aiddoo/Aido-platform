@@ -26,9 +26,12 @@ describe('getRecorderStep', () => {
     const steps = [
       getRecorderStep(
         { ...base, status: 'listening', listeningSince: 0 },
-        { limitMs: LIMIT_MS, isUnsaved: false },
+        { limitMs: LIMIT_MS, hasContent: false, isUnsaved: false },
       ),
-      getRecorderStep({ ...base, status: 'preparing' }, { limitMs: LIMIT_MS, isUnsaved: false }),
+      getRecorderStep(
+        { ...base, status: 'preparing' },
+        { limitMs: LIMIT_MS, hasContent: false, isUnsaved: false },
+      ),
     ];
 
     // Then
@@ -67,7 +70,7 @@ describe('getRecorderStep', () => {
     ],
   ])('%s', (_name, state, expected) => {
     // When
-    const step = getRecorderStep(state, { limitMs: LIMIT_MS, isUnsaved: false });
+    const step = getRecorderStep(state, { limitMs: LIMIT_MS, hasContent: false, isUnsaved: false });
 
     // Then
     expect(step).toEqual(expected);
@@ -81,7 +84,7 @@ describe('getRecorderStep', () => {
     ],
   ])('글자를 저장하지 못했으면 그것부터 알린다: %s', (_name, state) => {
     // When
-    const step = getRecorderStep(state, { limitMs: LIMIT_MS, isUnsaved: true });
+    const step = getRecorderStep(state, { limitMs: LIMIT_MS, hasContent: false, isUnsaved: true });
 
     // Then
     expect(step).toEqual({ type: 'storage-full', isSaved: false });
