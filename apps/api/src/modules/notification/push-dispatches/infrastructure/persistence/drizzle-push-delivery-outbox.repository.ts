@@ -9,6 +9,7 @@ import {
   notification,
   pushDispatch,
   pushDispatchOutbox,
+  pushDispatchOutboxStatus,
 } from "#api/platform/database/schema/index";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 
@@ -22,10 +23,7 @@ import type {
   PushDeliveryPublicationReadModel,
 } from "../../application/read-models/push-delivery.read-model.js";
 import { pushDeliveryLaneOf } from "../../domain/push-delivery-lane.domain-service.js";
-import {
-  FINISHED_PUSH_DISPATCH_STATUSES,
-  type PushDispatchStatus,
-} from "../../domain/push-delivery-status.constants.js";
+import { FINISHED_PUSH_DISPATCH_STATUSES } from "../../domain/push-delivery-status.constants.js";
 import type { PushDispatchId } from "../../domain/push-dispatch-id.vo.js";
 import { matchesPublicationGeneration } from "./push-outbox-generation.mapper.js";
 
@@ -109,37 +107,48 @@ export class DrizzlePushDeliveryOutboxRepository implements PushDeliveryOutboxRe
     return updated.length;
   }
 
-  async recoverStaleProcessing(lockedBefore: Temporal.Instant): Promise<number> {
+  async recoverStaleProcessing(lockedBefore: Temporal.Instant, limit: number): Promise<number> {
+    if (limit <= 0) {
+      return 0;
+    }
     const now = this.#clock.now();
-    const published = await this.#db
+    const stale = this.#db.$with("stale_outboxes").as(
+      this.#db
+        .select({ dispatchId: pushDispatchOutbox.dispatchId, status: pushDispatch.status })
+        .from(pushDispatchOutbox)
+        .innerJoin(pushDispatch, eq(pushDispatch.id, pushDispatchOutbox.dispatchId))
+        .where(
+          and(
+            eq(pushDispatchOutbox.status, "PROCESSING"),
+            lt(pushDispatchOutbox.lockedAt, lockedBefore),
+            inArray(pushDispatch.status, ["PENDING", ...FINISHED_PUSH_DISPATCH_STATUSES]),
+          ),
+        )
+        .orderBy(asc(pushDispatchOutbox.availableAt), asc(pushDispatchOutbox.dispatchId))
+        .limit(limit)
+        .for("update", { of: [pushDispatchOutbox, pushDispatch], skipLocked: true }),
+    );
+    const pending = eq(stale.status, "PENDING");
+    const publishedAt = sql.param(now, pushDispatchOutbox.publishedAt);
+    const { rowCount } = await this.#db
+      .with(stale)
       .update(pushDispatchOutbox)
       .set({
-        status: "PUBLISHED",
+        status: sql`CASE WHEN ${pending} THEN ${"PENDING"}::${pushDispatchOutboxStatus}
+          ELSE ${"PUBLISHED"}::${pushDispatchOutboxStatus} END`,
         lockedAt: null,
-        publishedAt: sql`COALESCE(${pushDispatchOutbox.publishedAt}, ${sql.param(now, pushDispatchOutbox.publishedAt)})`,
+        publishedAt: sql`CASE WHEN ${pending} THEN NULL
+          ELSE COALESCE(${pushDispatchOutbox.publishedAt}, ${publishedAt}) END`,
         updatedAt: now,
       })
+      .from(stale)
       .where(
         and(
-          inArray(
-            pushDispatchOutbox.dispatchId,
-            this.#staleProcessing(lockedBefore, FINISHED_PUSH_DISPATCH_STATUSES),
-          ),
+          eq(pushDispatchOutbox.dispatchId, stale.dispatchId),
           eq(pushDispatchOutbox.status, "PROCESSING"),
         ),
-      )
-      .returning({ dispatchId: pushDispatchOutbox.dispatchId });
-    const reopened = await this.#db
-      .update(pushDispatchOutbox)
-      .set({ status: "PENDING", lockedAt: null, publishedAt: null, updatedAt: now })
-      .where(
-        and(
-          inArray(pushDispatchOutbox.dispatchId, this.#staleProcessing(lockedBefore, ["PENDING"])),
-          eq(pushDispatchOutbox.status, "PROCESSING"),
-        ),
-      )
-      .returning({ dispatchId: pushDispatchOutbox.dispatchId });
-    return published.length + reopened.length;
+      );
+    return rowCount ?? 0;
   }
 
   get #db() {
@@ -164,26 +173,6 @@ export class DrizzlePushDeliveryOutboxRepository implements PushDeliveryOutboxRe
       matchesPublicationGeneration(publications),
       eq(pushDispatchOutbox.status, "PROCESSING"),
     );
-  }
-
-  // 발행 표시 전에 멈춘 outbox lease. 실행 중인 delivery(dispatch PROCESSING)와 다른 worker가 잡은 행은 건너뛴다
-  #staleProcessing(
-    lockedBefore: Temporal.Instant,
-    dispatchStatuses: readonly PushDispatchStatus[],
-  ) {
-    return this.#db
-      .select({ dispatchId: pushDispatchOutbox.dispatchId })
-      .from(pushDispatchOutbox)
-      .innerJoin(pushDispatch, eq(pushDispatch.id, pushDispatchOutbox.dispatchId))
-      .where(
-        and(
-          eq(pushDispatchOutbox.status, "PROCESSING"),
-          lt(pushDispatchOutbox.lockedAt, lockedBefore),
-          inArray(pushDispatch.status, [...dispatchStatuses]),
-        ),
-      )
-      .orderBy(asc(pushDispatchOutbox.availableAt), asc(pushDispatchOutbox.dispatchId))
-      .for("update", { of: pushDispatchOutbox, skipLocked: true });
   }
 
   async #claim(input: {

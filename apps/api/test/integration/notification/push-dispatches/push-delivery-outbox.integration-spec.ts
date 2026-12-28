@@ -18,7 +18,7 @@ import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { nowInstant } from "#test/fixtures/platform/clock.fixture";
 import { createPushDeliveryLifecycle } from "#test/integration/helpers/push-delivery-lifecycle";
 import { createPushDispatchStaging } from "#test/integration/helpers/push-dispatch-staging";
-import { createTransactionHost } from "#test/setup/database-context";
+import { createTestClient, createTransactionHost } from "#test/setup/database-context";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
 interface Deferred {
@@ -105,9 +105,15 @@ describe("일반 push delivery outbox (실제 PostgreSQL)", () => {
   let testDatabase: TestDatabase;
   let db: TestDatabaseClient;
   let host: DatabaseTransactionHost;
+  let statementCount = 0;
 
   beforeAll(async () => {
-    testDatabase = new TestDatabase();
+    testDatabase = new TestDatabase({
+      createClient: (url) =>
+        createTestClient(url, {}, () => {
+          statementCount += 1;
+        }),
+    });
     db = await testDatabase.start();
     host = createTransactionHost(db);
   });
@@ -115,6 +121,14 @@ describe("일반 push delivery outbox (실제 PostgreSQL)", () => {
   // db.transaction처럼 호출마다 새 트랜잭션을 열어 동시 claim 경합을 그대로 만든다
   function inTransaction<T>(work: () => Promise<T>): Promise<T> {
     return host.withTransaction(Propagation.RequiresNew, work);
+  }
+
+  function measureRecovery(work: () => Promise<number>) {
+    return inTransaction(async () => {
+      const before = statementCount;
+      const recovered = await work();
+      return { recovered, statements: statementCount - before };
+    });
   }
 
   afterAll(async () => {
@@ -387,7 +401,7 @@ describe("일반 push delivery outbox (실제 PostgreSQL)", () => {
     try {
       await waitUntilTransactionHoldsLock(claimOwnsRows, claimTransaction, "general claim");
       recovered = await inTransaction(() =>
-        outbox(host).recoverStaleProcessing(Temporal.Instant.from("2026-08-29T00:15:00.000Z")),
+        outbox(host).recoverStaleProcessing(Temporal.Instant.from("2026-08-29T00:15:00.000Z"), 1),
       );
     } finally {
       releaseClaim.resolve();
@@ -418,6 +432,7 @@ describe("일반 push delivery outbox (실제 PostgreSQL)", () => {
     const recoveryTransaction = inTransaction(async () => {
       const recovered = await outbox(host).recoverStaleProcessing(
         Temporal.Instant.from("2026-08-29T00:15:00.000Z"),
+        1,
       );
       recoveryOwnsOutbox.resolve();
       await releaseRecovery.promise;
@@ -960,6 +975,126 @@ describe("일반 push delivery outbox (실제 PostgreSQL)", () => {
     expect(nextGenerationClaim[0]?.rateLimitReservation).toEqual({ status: "reserved" });
   });
 
+  it("만료된 발송은 잠긴 행을 건너뛰고 한도만큼만 아웃박스와 함께 다시 연다", async () => {
+    // Given
+    const user = await createUser("LEASE001");
+    const lockedOutbox = await stageNotification({ userId: user.id, suffix: "locked-outbox" });
+    const lockedDispatch = await stageNotification({ userId: user.id, suffix: "locked-dispatch" });
+    const next = await stageNotification({ userId: user.id, suffix: "next" });
+    const first = await stageNotification({ userId: user.id, suffix: "first" });
+    const startedAt = Temporal.Instant.from("2026-08-29T00:00:00Z");
+    const cutoff = startedAt.add({ milliseconds: 2 });
+    const publications = await inTransaction(() =>
+      outbox(host).claimAvailable({ limit: 4, lockedAt: startedAt }),
+    );
+    await inTransaction(() =>
+      lifecycle(host).claim({
+        publications,
+        processingJobId: PushDeliveryJobId.reconstitute("stale-batch"),
+        processingJobAttempt: 1,
+        startedAt,
+      }),
+    );
+
+    // 발송을 먼저 시작한 행이 아웃박스에서는 나중에 만들어졌다.
+    await db
+      .update(pushDispatch)
+      .set({ processingStartedAt: startedAt.add({ milliseconds: 1 }) })
+      .where(eq(pushDispatch.id, next.dispatchId));
+
+    // When
+    const atCutoff = await inTransaction(() =>
+      lifecycle(host).recoverStaleProcessing(startedAt, 1),
+    );
+    const recovered = await db.transaction(async (transaction) => {
+      await transaction
+        .select({ dispatchId: pushDispatchOutbox.dispatchId })
+        .from(pushDispatchOutbox)
+        .where(eq(pushDispatchOutbox.dispatchId, lockedOutbox.dispatchId))
+        .for("update");
+      await transaction
+        .select({ id: pushDispatch.id })
+        .from(pushDispatch)
+        .where(eq(pushDispatch.id, lockedDispatch.dispatchId))
+        .for("update");
+      return inTransaction(() => lifecycle(host).recoverStaleProcessing(cutoff, 1));
+    });
+
+    // Then
+    expect(atCutoff).toBe(0);
+    expect(recovered).toBe(1);
+    await expectGeneralOwnershipState(first.dispatchId, {
+      dispatchStatus: "PENDING",
+      outboxStatus: "PENDING",
+    });
+    for (const untouched of [lockedOutbox, lockedDispatch, next]) {
+      await expectGeneralOwnershipState(untouched.dispatchId, {
+        dispatchStatus: "PROCESSING",
+        outboxStatus: "PUBLISHED",
+      });
+    }
+
+    // When
+    const remaining = await measureRecovery(() =>
+      lifecycle(host).recoverStaleProcessing(cutoff, 3),
+    );
+    const repeated = await inTransaction(() => lifecycle(host).recoverStaleProcessing(cutoff, 3));
+
+    // Then
+    expect(remaining).toEqual({ recovered: 3, statements: 1 });
+    expect(repeated).toBe(0);
+  });
+
+  it("만료된 아웃박스는 발송 대기와 종결 행을 합쳐 한도만큼만 복구한다", async () => {
+    // Given
+    const user = await createUser("LEASE002");
+    const pending = await stageNotification({ userId: user.id, suffix: "pending" });
+    const finished = await stageNotification({ userId: user.id, suffix: "finished" });
+    const next = await stageNotification({ userId: user.id, suffix: "next" });
+    const lockedAt = Temporal.Instant.from("2026-08-29T00:00:00Z");
+    const cutoff = lockedAt.add({ milliseconds: 1 });
+    await inTransaction(() => outbox(host).claimAvailable({ limit: 3, lockedAt }));
+    await db
+      .update(pushDispatch)
+      .set({ status: "SKIPPED" })
+      .where(eq(pushDispatch.id, finished.dispatchId));
+
+    // When
+    const recovered = await measureRecovery(() => outbox(host).recoverStaleProcessing(cutoff, 2));
+
+    // Then
+    expect(recovered).toEqual({ recovered: 2, statements: 1 });
+    await expectGeneralOwnershipState(pending.dispatchId, {
+      dispatchStatus: "PENDING",
+      outboxStatus: "PENDING",
+    });
+    await expectGeneralOwnershipState(finished.dispatchId, {
+      dispatchStatus: "SKIPPED",
+      outboxStatus: "PUBLISHED",
+    });
+    await expect(
+      db.query.pushDispatchOutbox.findFirst({ where: { dispatchId: finished.dispatchId } }),
+    ).resolves.toMatchObject({
+      lockedAt: null,
+      publishedAt: expect.any(Temporal.Instant),
+      publishAttempts: 1,
+    });
+    await expectGeneralOwnershipState(next.dispatchId, {
+      dispatchStatus: "PENDING",
+      outboxStatus: "PROCESSING",
+    });
+
+    // When
+    const remaining = await inTransaction(() => outbox(host).recoverStaleProcessing(cutoff, 2));
+
+    // Then
+    expect(remaining).toBe(1);
+    await expectGeneralOwnershipState(next.dispatchId, {
+      dispatchStatus: "PENDING",
+      outboxStatus: "PENDING",
+    });
+  });
+
   it("release DB 실패로 남은 stale delivery lease는 서버 시계가 DB보다 앞서도 dispatch와 outbox를 함께 다시 열어 바로 claim한다", async () => {
     // Given
     const user = await createUser("STALE001");
@@ -989,7 +1124,7 @@ describe("일반 push delivery outbox (실제 PostgreSQL)", () => {
 
     // When
     const recovered = await inTransaction(() =>
-      aheadOfDatabase.recoverStaleProcessing(Temporal.Instant.from("2026-08-29T00:15:03Z")),
+      aheadOfDatabase.recoverStaleProcessing(Temporal.Instant.from("2026-08-29T00:15:03Z"), 1),
     );
 
     // Then

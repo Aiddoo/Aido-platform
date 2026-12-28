@@ -12,5 +12,5 @@ export interface ReleasePushDeliveryInput {
 // 만료 회수는 수천 건일 수 있어 PushDispatch를 한 건씩 복원하지 않고 집합 SQL로 돌린다
 export abstract class PushDeliveryLeaseRepositoryPort {
   abstract release(inputs: readonly ReleasePushDeliveryInput[]): Promise<number>;
-  abstract recoverStaleProcessing(startedBefore: Temporal.Instant): Promise<number>;
+  abstract recoverStaleProcessing(startedBefore: Temporal.Instant, limit: number): Promise<number>;
 }
