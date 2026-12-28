@@ -27,8 +27,8 @@ import {
   useFetchNextPage,
   VStack,
   QueryErrorFallback,
+  getTextMetrics,
 } from '@src/shared/ui';
-import { getTextMetrics } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import {
   useInfiniteQuery,

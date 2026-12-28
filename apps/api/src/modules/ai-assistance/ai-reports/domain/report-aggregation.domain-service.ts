@@ -11,8 +11,6 @@ import type {
   DayPatternItem,
   StoredCategoryBreakdownItem,
   TimePatternItem,
-} from "./ai-reports.constants.js";
-import type {
   AggregationInputs,
   CategoryTodoGroup,
   ReportCategory,

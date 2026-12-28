@@ -2,8 +2,10 @@ import { AI_DATA_SHARING_CONSENT } from '@aido/api/vocabulary';
 import '@src/shared/i18n/init';
 import { ok } from '@src/core/errors/result';
 import { useClaimAiConsentRenewal } from '@src/features/device/coachmark/hooks/use-claim-ai-consent-renewal';
-import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
-import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
+import {
+  createUser,
+  createCurrentUserDto,
+} from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
 import { NetworkError } from '@src/shared/errors';
 import { Button, Text } from '@src/shared/ui';

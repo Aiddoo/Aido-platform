@@ -2,8 +2,7 @@ import { z } from "zod";
 
 import { datetimeSchema } from "../../../common/datetime.js";
 import { entityIdSchema } from "../../../common/entity-id.js";
-import { USER_TAG_LENGTH } from "../../../vocabulary/follow.constants.js";
-import { FOLLOW_STATUSES } from "../../../vocabulary/follow.constants.js";
+import { USER_TAG_LENGTH, FOLLOW_STATUSES } from "../../../vocabulary/follow.constants.js";
 import { nudgeAvailabilitySchema } from "../../nudge/v1/nudge.common.js";
 
 export const followStatusSchema = z.enum(FOLLOW_STATUSES);

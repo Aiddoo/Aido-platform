@@ -3,8 +3,10 @@ import type { CatchUpTodoSeriesUseCase } from "#api/modules/planning/todo-series
 import { clampPageSize, type CursorPage, toCursorPage } from "#api/shared/application/cursor-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import { type TodoReadRepositoryPort } from "../ports/todo-read.repository.port.js";
-import type { ListTodosParams } from "../ports/todo-read.repository.port.js";
+import type {
+  ListTodosParams,
+  TodoReadRepositoryPort,
+} from "../ports/todo-read.repository.port.js";
 import type { TodoReadModel } from "../read-models/todo.read-model.js";
 import { invalidDateRange } from "../todos.errors.js";
 

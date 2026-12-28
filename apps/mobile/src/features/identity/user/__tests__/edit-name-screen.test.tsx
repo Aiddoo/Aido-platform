@@ -19,8 +19,7 @@ import { router, useNavigation } from 'expo-router';
 
 import EditNameScreen from '../../../../../app/(app)/(tabs)/(me,todos)/settings/edit-name';
 import { USER_QUERY_KEYS } from '../queries/user-query-keys';
-import { createUser } from './user.fixtures';
-import { createUpdateProfileDto } from './user.fixtures';
+import { createUser, createUpdateProfileDto } from './user.fixtures';
 
 async function renderEditName(
   httpClient: ReturnType<typeof createHttpClientStub>,

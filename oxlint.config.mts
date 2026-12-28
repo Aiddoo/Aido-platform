@@ -39,6 +39,7 @@ export default defineConfig({
     'eslint/no-unused-vars': 'error',
     'eslint/prefer-const': 'error',
     'import/no-cycle': 'error',
+    'import/no-duplicates': 'error',
     'typescript/consistent-type-imports': 'error',
     'typescript/no-explicit-any': 'error',
     'typescript/no-non-null-assertion': 'error',
@@ -296,23 +297,11 @@ export default defineConfig({
         'apps/api/test/contracts/**/*.contract.ts',
         'packages/api/test/**/*.ts',
       ],
-      rules: {
-        'aido/test-gwt-comments': 'error',
-      },
-    },
-    {
-      files: [
-        'apps/api/**/*.spec.ts',
-        'apps/api/**/*.integration-spec.ts',
-        'apps/api/**/*.e2e-spec.ts',
-        'apps/api/**/*.performance-spec.ts',
-        'apps/api/test/contracts/**/*.contract.ts',
-        'packages/api/test/**/*.ts',
-      ],
       plugins: ['vitest'],
       rules: {
         ...VITEST_RULES,
-        'aido/no-vitest-mock': ['error', { onlyModuleMock: true }],
+        'aido/test-gwt-comments': 'error',
+        'aido/no-vitest-module-mock': 'error',
       },
     },
     {
@@ -321,8 +310,18 @@ export default defineConfig({
         'apps/api/test/fixtures/**/*.ts',
         'apps/api/test/doubles/**/*.ts',
       ],
+      plugins: ['vitest'],
       rules: {
-        'aido/no-vitest-mock': 'error',
+        'aido/no-vitest-module-mock': 'error',
+        'vitest/no-restricted-vi-methods': [
+          'error',
+          {
+            fn: '포트에 맞는 Stub이나 InMemory 구현을 주입합니다.',
+            spyOn: 'Recording 구현에 남은 상태를 확인합니다.',
+            useFakeTimers: 'FixedClock으로 시각을 고정합니다.',
+            setSystemTime: 'FixedClock에 시각을 전달합니다.',
+          },
+        ],
       },
     },
     {

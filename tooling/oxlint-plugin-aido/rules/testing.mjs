@@ -53,7 +53,6 @@ const noJestModuleMock = {
   },
 };
 
-const VITEST_MOCK_METHODS = new Set(['fn', 'spyOn', 'useFakeTimers', 'setSystemTime']);
 const VITEST_MODULE_MOCK_METHODS = new Set(['mock', 'doMock']);
 
 function isServerModule(moduleName) {
@@ -67,43 +66,22 @@ function getMockedModuleName(argument) {
   return getStringValue(argument?.type === 'ImportExpression' ? argument.source : argument);
 }
 
-// UseCase spec과 그 spec이 쓰는 fixture·double은 손으로 쓴 InMemory·Stub·Recording과 FixedClock으로 상태를 확인한다.
-// 모듈 mock은 어댑터 테스트의 외부 SDK만 쓴다. onlyModuleMock이면 우리 모듈을 mock하는 것만 본다
-const noVitestMock = {
-  meta: {
-    type: 'suggestion',
-    schema: [
-      {
-        type: 'object',
-        properties: { onlyModuleMock: { type: 'boolean' } },
-        additionalProperties: false,
-      },
-    ],
-  },
+const noVitestModuleMock = {
+  meta: { type: 'suggestion' },
   create(context) {
-    const onlyModuleMock = context.options[0]?.onlyModuleMock ?? false;
     return {
       CallExpression(node) {
         const names = getMemberNames(node.callee);
-        if (names?.[0] !== 'vi') {
+        if (names?.[0] !== 'vi' || !VITEST_MODULE_MOCK_METHODS.has(names[1])) {
           return;
         }
-        if (VITEST_MODULE_MOCK_METHODS.has(names[1])) {
-          const moduleName = getMockedModuleName(node.arguments[0]);
-          if (moduleName != null && isServerModule(moduleName)) {
-            context.report({
-              node,
-              message: `${moduleName}를 vi.${names[1]}하지 않습니다. 포트로 받아 test/doubles의 double을 넣습니다. 모듈 mock은 외부 SDK만 씁니다.`,
-            });
-          }
-          return;
-        }
-        if (onlyModuleMock || !VITEST_MOCK_METHODS.has(names[1])) {
+        const moduleName = getMockedModuleName(node.arguments[0]);
+        if (moduleName == null || !isServerModule(moduleName)) {
           return;
         }
         context.report({
           node,
-          message: `UseCase spec과 test fixture·double에서 vi.${names[1]}을 쓰지 않습니다. test/doubles의 InMemory·Stub·Recording double과 FixedClock으로 바꾸고 호출 대신 상태를 확인합니다.`,
+          message: '내부 모듈을 mock하지 않습니다. 포트에 test/doubles의 대역을 주입합니다.',
         });
       },
     };
@@ -497,7 +475,7 @@ const testGwtComments = {
 
 export default {
   'no-jest-module-mock': noJestModuleMock,
-  'no-vitest-mock': noVitestMock,
+  'no-vitest-module-mock': noVitestModuleMock,
   'no-logger-prototype': noLoggerPrototype,
   'todo-comment-test-location': todoCommentTestLocation,
   'todo-comment-test-purity': todoCommentTestPurity,

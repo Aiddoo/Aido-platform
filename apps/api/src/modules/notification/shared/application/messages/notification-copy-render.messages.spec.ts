@@ -51,8 +51,8 @@ import {
   createNudgeThanksNotificationMessage,
   createTodoCommentNotificationMessage,
   createTodoCreationNudgeNotificationMessage,
+  getNotificationFriendFallback,
 } from "./social-notification.messages.js";
-import { getNotificationFriendFallback } from "./social-notification.messages.js";
 import {
   createAiSuggestionNotificationMessage,
   createBillingIssueNotificationMessage,

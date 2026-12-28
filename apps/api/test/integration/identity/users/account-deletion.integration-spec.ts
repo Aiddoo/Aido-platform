@@ -86,8 +86,6 @@ import {
   publishAccountRestoredProvider,
   provisionUserProvider,
   issueUserTagProvider,
-} from "../../../../src/modules/identity/users/identity-users.providers.js";
-import {
   deleteAccountProvider,
   purgeDeletedAccountsProvider,
 } from "../../../../src/modules/identity/users/identity-users.providers.js";

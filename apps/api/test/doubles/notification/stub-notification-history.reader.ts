@@ -1,5 +1,5 @@
-import type { NotificationHistoryReaderPort } from "#api/modules/notification/notifications/application/ports/notification-history.reader.port";
 import type {
+  NotificationHistoryReaderPort,
   ListAlreadyNotifiedUserIdsQuery,
   ListNudgeSuggestedFriendsQuery,
   ListUserIdsNotifiedWithCopyQuery,
