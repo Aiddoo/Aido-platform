@@ -1,4 +1,4 @@
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import type { DateKey } from '@src/shared/date/date-key';
 import { formatHHmmTime } from '@src/shared/date/format/date-format';
 import { fromEpochMs, toEpochMs } from '@src/shared/date/instant';
@@ -20,9 +20,7 @@ export interface TodoReminderClockOptions {
 /** 고르고 있는 시각에서 센 알림의 범위와 글자. 시간 고르기와 알림 직접 고르기가 같은 시계를 본다 */
 export function useTodoReminderClock({ startDate, time, isRecurring }: TodoReminderClockOptions) {
   const { t } = useTranslation('todo');
-  const {
-    data: { timeFormat },
-  } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
   const dateFormatContext = useDateFormatContext();
   const { timezone } = dateFormatContext;
   const nowMs = toEpochMs(useMinuteNow());

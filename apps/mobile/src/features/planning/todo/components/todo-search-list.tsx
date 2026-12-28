@@ -1,4 +1,7 @@
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import {
+  useGetPreferenceQueryOptions,
+  useGetTimeFormatQueryOptions,
+} from '@src/features/identity/preference/queries/preference.queries';
 import { useTrack } from '@src/shared/analytics';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
@@ -103,7 +106,7 @@ interface TodoSearchListItemProps {
 function TodoSearchListItem({ todo, term, onOpenDetail }: TodoSearchListItemProps) {
   const { t, i18n } = useTranslation('todo');
   const todayKey = useTodayKey();
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
   const router = useRouter();
   const push = useNavigationTap(router.push);
   const fontScaledSize = useFontScaledSize();
@@ -115,7 +118,7 @@ function TodoSearchListItem({ todo, term, onOpenDetail }: TodoSearchListItemProp
 
   const date = getOptimisticListDate(todo, todayKey);
   const period = formatTodoPeriod(todo, todayKey, dateFormatContext);
-  const timeLabel = formatTodoTime(todo, preference.timeFormat, dateFormatContext);
+  const timeLabel = formatTodoTime(todo, timeFormat, dateFormatContext);
   const openDetail = () => onOpenDetail(todo.id);
   const openActions = () =>
     push({ pathname: '/todo/[todoId]/actions', params: { todoId: todo.id, date } });

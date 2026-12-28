@@ -456,33 +456,49 @@ function ReportListEmpty() {
 }
 ReportList.Empty = ReportListEmpty;
 
+function useTrendWeeks({ year }: { year: number }): TrendWeek[] {
+  const { data: achievements } = useSuspenseInfiniteQuery(
+    useGetWeeklyAchievementsInfiniteQueryOptions({ year }),
+  );
+  return achievements.items.map((week) => ({
+    startDate: week.dateRange.startDate,
+    completionRate: week.completionRate,
+  }));
+}
+
 function RecentCompletionTrend() {
+  const { startYear, endYear } = getTrendIsoWeekYears(useTodayKey());
+  const weeks = useTrendWeeks({ year: endYear });
+
+  if (startYear !== endYear) {
+    return <RecentCompletionTrend.AcrossYears startYear={startYear} weeks={weeks} />;
+  }
+
+  return <RecentCompletionTrend.Chart weeks={weeks} />;
+}
+
+function RecentCompletionTrendAcrossYears({
+  startYear,
+  weeks,
+}: {
+  startYear: number;
+  weeks: TrendWeek[];
+}) {
+  const previousWeeks = useTrendWeeks({ year: startYear });
+  return <RecentCompletionTrend.Chart weeks={[...weeks, ...previousWeeks]} />;
+}
+RecentCompletionTrend.AcrossYears = RecentCompletionTrendAcrossYears;
+
+function RecentCompletionTrendChart({ weeks }: { weeks: TrendWeek[] }) {
   const { trackEvent } = useTrack();
-  const todayKey = useTodayKey();
-  const { startYear, endYear } = getTrendIsoWeekYears(todayKey);
-
-  // 두 해는 ReportList가 함께 미리 받기 시작해 차례로 읽어도 기다림이 겹치지 않는다. 같은 해면 같은 쿼리다
-  const { data: endYearWeeks } = useSuspenseInfiniteQuery(
-    useGetWeeklyAchievementsInfiniteQueryOptions({ year: endYear }),
-  );
-  const { data: startYearWeeks } = useSuspenseInfiniteQuery(
-    useGetWeeklyAchievementsInfiniteQueryOptions({ year: startYear }),
-  );
-
-  const recentWeeks = getRecentTrendWeeks(
-    [...endYearWeeks.items, ...startYearWeeks.items].map((week) => ({
-      startDate: week.dateRange.startDate,
-      completionRate: week.completionRate,
-    })),
-  );
-
   return (
     <CompletionTrend
-      weeks={recentWeeks}
+      weeks={getRecentTrendWeeks(weeks)}
       onFirstTap={() => trackEvent('ai_report_chart_tapped', { chart: 'completion_trend' })}
     />
   );
 }
+RecentCompletionTrend.Chart = RecentCompletionTrendChart;
 
 function RecentCompletionTrendLoading() {
   const { t } = useTranslation('ai');

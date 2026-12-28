@@ -1,5 +1,5 @@
 import type { WeatherPressureTrend } from '@aido/api/vocabulary';
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { formatInstantHour } from '@src/shared/date/format/date-format';
 import { type Instant } from '@src/shared/date/instant';
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
@@ -137,15 +137,15 @@ export function WeatherDetailGrid() {
   const { columns } = useTileLayout();
   // select가 지금 시각으로 남은 시간을 고르므로 조회보다 먼저 읽는다
   const now = useMinuteNow();
-  const [{ data: weather }, { data: preference }] = useSuspenseQueries({
+  const [{ data: weather }, { data: timeFormat }] = useSuspenseQueries({
     queries: [
       { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.details(now) },
-      useGetPreferenceQueryOptions(),
+      useGetTimeFormatQueryOptions(),
     ],
   });
   const dateFormat = useLocationDateFormat(weather.timezone);
 
-  const formatHour = (date: Instant) => formatInstantHour(date, preference.timeFormat, dateFormat);
+  const formatHour = (date: Instant) => formatInstantHour(date, timeFormat, dateFormat);
   const formatSpeed = (metersPerSecond: number) =>
     formatDecimal(metersPerSecond, dateFormat.locale);
   const { current, nextDayPrecipitation } = weather;

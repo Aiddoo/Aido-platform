@@ -1,6 +1,6 @@
 import {
   selectTimeFormat,
-  useGetPreferenceQueryOptions,
+  useGetTimeFormatQueryOptions,
 } from '@src/features/identity/preference/queries/preference.queries';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
@@ -86,7 +86,9 @@ function TodoActionsBottomSheetActionList({ onClose, children }: TodoActionListP
   const dateFormatContext = useDateFormatContext();
   const isPushOff = useIsPushOff();
   // 시간 표기만 정하는 값이라 기다리지 않는다. 받기 전에는 기본 표기로 보인다
-  const { data: preference } = useQuery(useGetPreferenceQueryOptions());
+  const { data: timeFormat = selectTimeFormat(undefined) } = useQuery(
+    useGetTimeFormatQueryOptions(),
+  );
 
   if (todo == null) {
     return null;
@@ -102,7 +104,7 @@ function TodoActionsBottomSheetActionList({ onClose, children }: TodoActionListP
   const timeLabel = getScheduleSpokenLabel({
     repeat: null,
     isRepeating: false,
-    timeLabel: formatTodoTime(todo, selectTimeFormat(preference), dateFormatContext),
+    timeLabel: formatTodoTime(todo, timeFormat, dateFormatContext),
     isReminderSilent: TodoPolicy.isReminderSilent(todo, isPushOff),
     language: i18n.language,
   });

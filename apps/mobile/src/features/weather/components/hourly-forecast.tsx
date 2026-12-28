@@ -1,4 +1,4 @@
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import {
   formatClockTime,
   formatInstantHour,
@@ -89,10 +89,10 @@ export function HourlyForecast() {
 
   // select가 지금 시각으로 칸을 고르므로 조회보다 먼저 읽는다
   const now = useMinuteNow();
-  const [{ data: weather }, { data: preference }] = useSuspenseQueries({
+  const [{ data: weather }, { data: timeFormat }] = useSuspenseQueries({
     queries: [
       { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.hourly(now) },
-      useGetPreferenceQueryOptions(),
+      useGetTimeFormatQueryOptions(),
     ],
   });
 
@@ -100,7 +100,6 @@ export function HourlyForecast() {
   const dateFormat = useLocationDateFormat(weather.timezone);
 
   const { timeline, summary } = weather;
-  const { timeFormat } = preference;
   const cellWidth = CELL_WIDTH[timeFormat] * fontScaleRatio;
 
   // 칸마다 번역·단위 훅을 부르지 않게 글자까지 만들어 넘긴다. 글자가 같으면 칸은 다시 그려지지 않는다
@@ -186,10 +185,9 @@ function HourlyForecastSummary({
 }) {
   const { t } = useTranslation('weather');
   const unit = useTemperatureUnit();
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
   const localTime = useFormatLocalTime(dateFormat.timezone, now);
-  const hourLabel = (date: Instant) =>
-    localTime(formatInstantHour(date, preference.timeFormat, dateFormat));
+  const hourLabel = (date: Instant) => localTime(formatInstantHour(date, timeFormat, dateFormat));
 
   const sentence = match(summary)
     .with({ kind: 'precipitationOngoing' }, ({ precipitationType, endsAt, isEndingOnLaterDay }) => {

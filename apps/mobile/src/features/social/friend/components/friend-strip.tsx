@@ -3,7 +3,10 @@ import { useHaptics } from '@src/bootstrap/providers/di-context';
 import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { UserAvatar } from '@src/features/identity/user/components/user-avatar';
 import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
-import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
+import {
+  selectProfileImage,
+  useGetMeQueryOptions,
+} from '@src/features/identity/user/queries/user.queries';
 import { useFeedFriendId } from '@src/features/planning/todo/hooks/use-feed-params';
 import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
 import { useGetInviteAvailabilityQueryOptions } from '@src/features/social/invite/queries/invite.queries';
@@ -86,7 +89,10 @@ export function FriendStrip({ empty }: FriendStripProps) {
   usePrefetchInfiniteQuery(friendsQueryOptions);
   // 빈 안내가 초대를 권할지 친구와 함께 받아 두어, 뜬 뒤에 모양이 바뀌지 않게 한다
   usePrefetchQuery(useGetInviteAvailabilityQueryOptions());
-  const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
+  const { data: profileImage } = useSuspenseQuery({
+    ...useGetMeQueryOptions(),
+    select: selectProfileImage,
+  });
   const [selectedFriendId, selectFriend] = useFeedFriendId();
   const {
     data: friendPages,
@@ -110,7 +116,7 @@ export function FriendStrip({ empty }: FriendStripProps) {
       <Box style={{ paddingLeft: STRIP_PADDING + edgeInsets.start }}>
         <FriendStrip.Item
           name={t('friendStrip.me')}
-          profileImage={user.profileImage}
+          profileImage={profileImage}
           width={width}
           isSelected={selectedFriendId == null}
           onPress={selectFriend}

@@ -1,5 +1,5 @@
 import type { WeatherMoonPhase } from '@aido/api/vocabulary';
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { formatClockTime, formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { type Instant } from '@src/shared/date/instant';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
@@ -48,15 +48,15 @@ export function WeatherSunMoon() {
   const { t } = useTranslation('weather');
   // select가 지금 시각으로 오늘 예보와 다음 해 시각을 고르므로 조회보다 먼저 읽는다
   const now = useMinuteNow();
-  const [{ data: weather }, { data: preference }] = useSuspenseQueries({
+  const [{ data: weather }, { data: timeFormat }] = useSuspenseQueries({
     queries: [
       { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.sunMoon(now) },
-      useGetPreferenceQueryOptions(),
+      useGetTimeFormatQueryOptions(),
     ],
   });
   const dateFormat = useLocationDateFormat(weather.timezone);
   const localTime = useFormatLocalTime(weather.timezone, now);
-  const formatTime = (date: Instant) => formatClockTime(date, preference.timeFormat, dateFormat);
+  const formatTime = (date: Instant) => formatClockTime(date, timeFormat, dateFormat);
   const { today, todayKey, nextSunEvent: nextEvent, nextFullMoon } = weather;
   if (today == null) {
     return null;

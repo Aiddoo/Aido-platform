@@ -41,14 +41,20 @@ export function useGetSuggestionsQueryOptions() {
   });
 }
 
-export const SuggestionListSelect = {
-  /** 피드 입구의 한 줄. 상태와 제안 수만 골라 제안 내용이 바뀌어도 다시 그리지 않는다 */
-  entry: (list: AiSuggestionList) => ({
+function selectSuggestionEntry(list: AiSuggestionList) {
+  return {
     state: AiSuggestionListPolicy.getStatus(list),
     count: list.suggestions.length,
-  }),
+  };
+}
 
-  nextAnalysisAt: (list: AiSuggestionList) => list.analysis.nextAnalysisAt,
+export const SuggestionListSelect = {
+  entry: selectSuggestionEntry,
+  status: (list: AiSuggestionList) => ({
+    ...selectSuggestionEntry(list),
+    nextAnalysisAt: list.analysis.nextAnalysisAt,
+    canRequestNow: list.analysis.canRequestNow,
+  }),
 
   preview: (list: AiSuggestionList) => take(list.suggestions, PREVIEW_SUGGESTION_COUNT),
 };

@@ -1,4 +1,4 @@
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { formatClockTime } from '@src/shared/date/format/date-format';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useOpenInAppBrowser } from '@src/shared/hooks/use-open-in-app-browser';
@@ -32,10 +32,10 @@ const LINK_HIT_SLOP = {
 export function WeatherAttribution() {
   const { t } = useTranslation('weather');
   const openUrl = useOpenInAppBrowser();
-  const [{ data: weather }, { data: preference }] = useSuspenseQueries({
+  const [{ data: weather }, { data: timeFormat }] = useSuspenseQueries({
     queries: [
       { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.attribution },
-      useGetPreferenceQueryOptions(),
+      useGetTimeFormatQueryOptions(),
     ],
   });
   const dateFormat = useLocationDateFormat(weather.timezone);
@@ -49,7 +49,7 @@ export function WeatherAttribution() {
       <Text size="e1" align="center" color="onSky" className="tabular-nums opacity-[0.88]">
         {t('attribution.updatedAt', {
           source: attribution.serviceName,
-          time: localTime(formatClockTime(weather.fetchedAt, preference.timeFormat, dateFormat)),
+          time: localTime(formatClockTime(weather.fetchedAt, timeFormat, dateFormat)),
         })}
       </Text>
       <PressableFeedback

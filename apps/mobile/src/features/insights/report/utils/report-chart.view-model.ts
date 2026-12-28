@@ -73,7 +73,7 @@ export function getTrendIsoWeekYears(todayKey: DateKey): { startYear: number; en
   };
 }
 
-/** 해마다 받은 주를 합쳐 최근 주들을 오래된 주부터 둔다. 두 해가 같으면 같은 주가 두 번 와서 시작일로 한 번만 센다 */
+/** 해마다 받은 주를 합쳐 최근 주들을 오래된 주부터 둔다. */
 export function getRecentTrendWeeks(weeks: readonly TrendWeek[]): TrendWeek[] {
   return takeRight(
     sortBy(

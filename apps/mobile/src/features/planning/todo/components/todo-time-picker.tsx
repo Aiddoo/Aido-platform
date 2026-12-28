@@ -1,4 +1,4 @@
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import type { DateKey } from '@src/shared/date/date-key';
 import { formatHHmmTime } from '@src/shared/date/format/date-format';
 import {
@@ -82,7 +82,7 @@ export function TodoTimePicker({
   isConfirmDisabled = false,
 }: TodoTimePickerProps) {
   const { t } = useTranslation('todo');
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
   const dateFormatContext = useDateFormatContext();
   const isShort = isShortWindow(useAppWindow());
   const [isAllDay, setIsAllDay] = useState(value.isAllDay);
@@ -90,7 +90,6 @@ export function TodoTimePicker({
   const [reminderMinutes, setReminderMinutes] = useState(value.reminderMinutes);
   const [isPickingReminders, setIsPickingReminders] = useState(false);
 
-  const { timeFormat } = preference;
   const schedule = { startDate, time, isRecurring };
 
   const pickTime = (picked: TimeOfDay) => {

@@ -1,4 +1,4 @@
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
 import { hasTodoPriority } from '@src/features/planning/todo/domains/todo.model';
 import { useToggleTodoWithReviewMutationOptions } from '@src/features/planning/todo/hooks/use-toggle-todo-with-review-mutation-options';
@@ -72,8 +72,8 @@ export function WeatherBriefing() {
   const dateFormat = useDateFormatContext();
   const { timezone: deviceTimezone } = dateFormat;
   const unit = useTemperatureUnit();
-  const [{ data: todoList }, { data: preference }] = useSuspenseQueries({
-    queries: [useGetTodosByDateQueryOptions({ date: todayKey }), useGetPreferenceQueryOptions()],
+  const [{ data: todoList }, { data: timeFormat }] = useSuspenseQueries({
+    queries: [useGetTodosByDateQueryOptions({ date: todayKey }), useGetTimeFormatQueryOptions()],
   });
   const todos = todoList.todos.map((todo) =>
     toWeatherBriefingTodo(todo, { date: todayKey, timezone: deviceTimezone }),
@@ -92,7 +92,6 @@ export function WeatherBriefing() {
     return <WeatherBriefing.Empty />;
   }
 
-  const { timeFormat } = preference;
   const view = getBriefingView(briefing, {
     now,
     formatClock: (date) => formatClockTime(date, timeFormat, dateFormat),
@@ -184,7 +183,7 @@ WeatherBriefing.Contents = WeatherBriefingContents;
 /** 할 일 시각은 어디서든 그 시각이라 벽시계 그대로 보인다. 서머타임 시작일 02:30도 02:30이다 */
 function WeatherBriefingItem({ row }: { row: BriefingRow }) {
   const { t } = useTranslation(['todo', 'weather']);
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
   const fontScaledSize = useFontScaledSize();
   const translate = useTranslateBriefingCopy();
   const dateFormat = useDateFormatContext();
@@ -195,7 +194,7 @@ function WeatherBriefingItem({ row }: { row: BriefingRow }) {
   // 가장 큰 글자에서는 제목 옆에 날씨 자리가 남지 않아 제목 아래에 둔다
   const isForecastBelow = useFontScale().fontScale === 'xlarge';
   const { todo, value } = row;
-  const time = formatHHmmTime(todo.localTime, preference.timeFormat, dateFormat);
+  const time = formatHHmmTime(todo.localTime, timeFormat, dateFormat);
   const advice = translate(row.advice);
   const openActions = () =>
     push({ pathname: '/todo/[todoId]/actions', params: { todoId: todo.todoId, date: todayKey } });

@@ -1,5 +1,8 @@
 import { AI_SUGGESTION_LIMITS } from '@aido/api/vocabulary';
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import {
+  useGetPreferenceQueryOptions,
+  useGetTimeFormatQueryOptions,
+} from '@src/features/identity/preference/queries/preference.queries';
 import { formatDayCountLabel } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
@@ -81,7 +84,7 @@ interface PendingSuggestionProps {
 
 /** 서버에 있는 제안 한 줄. 거절과 그 연타 가드를 줄마다 가져 다른 줄의 거절을 막거나 덮지 않는다 */
 function PendingSuggestion({ suggestion, onMake, isLast }: PendingSuggestionProps) {
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
   const promptSuggestionLimit = usePromptSuggestionLimit();
   // 한도 안내는 mutation 단계에 건다. 호출 단계 콜백은 줄이 내려가면 불리지 않는다
   const dismissSuggestion = useMutation({
@@ -100,7 +103,7 @@ function PendingSuggestion({ suggestion, onMake, isLast }: PendingSuggestionProp
   return (
     <SuggestionRow
       suggestion={suggestion}
-      timeFormat={preference.timeFormat}
+      timeFormat={timeFormat}
       onMake={onMake}
       onDismiss={handleDismiss}
       isDismissing={dismissSuggestion.isPending}

@@ -1,7 +1,7 @@
 import { DEFAULT_TODO_REMINDER_MINUTES, type TodoPriority } from '@aido/api/vocabulary';
 import {
   selectTimeFormat,
-  useGetPreferenceQueryOptions,
+  useGetTimeFormatQueryOptions,
 } from '@src/features/identity/preference/queries/preference.queries';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
@@ -310,18 +310,20 @@ function TodoScheduleChipsTime<TValue extends TodoScheduleChipsValue>({
   const openSheet = useOpenSheet();
   const dateFormatContext = useDateFormatContext();
   // 루트 overlay라 경계로 터지지 않게 Suspense 대신 상태로 읽는다. 읽지 못하면 설정 기본 표기다
-  const { data: preference, isFetched } = useQuery(useGetPreferenceQueryOptions());
+  const { data: timeFormat = selectTimeFormat(undefined), isPending } = useQuery(
+    useGetTimeFormatQueryOptions(),
+  );
   const scheduledTime = TodoSchedulePolicy.findScheduledTime(value);
 
   if (scheduledTime == null) {
     return null;
   }
   // 설정을 읽는 동안 다른 표기로 먼저 보였다가 바뀌지 않게 카테고리 칩과 같은 자리 잡기를 보인다
-  if (preference == null && !isFetched) {
+  if (isPending) {
     return <ScheduleChip.Loading />;
   }
 
-  const label = formatHHmmTime(scheduledTime, selectTimeFormat(preference), dateFormatContext);
+  const label = formatHHmmTime(scheduledTime, timeFormat, dateFormatContext);
   const isMuted = isReminderTurnedOff(value.reminderMinutes);
   const reminderCount = (value.reminderMinutes ?? DEFAULT_TODO_REMINDER_MINUTES).length;
   const reminderLabel = isMuted

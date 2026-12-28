@@ -1,7 +1,4 @@
-import {
-  selectTimeFormat,
-  useGetPreferenceQueryOptions,
-} from '@src/features/identity/preference/queries/preference.queries';
+import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { formatHHmmTime } from '@src/shared/date/format/date-format';
@@ -51,13 +48,13 @@ export function TodoFacts() {
   const isPushOff = useIsPushOff();
   const router = useRouter();
   const push = useNavigationTap(router.push);
-  const [{ data: facts }, { data: preference }] = useSuspenseQueries({
+  const [{ data: facts }, { data: timeFormat }] = useSuspenseQueries({
     queries: [
       {
         ...useGetTodoDetailsQueryOptions({ todoId }),
         select: createSelectFacts({ todayKey, timezone, isPushOff }),
       },
-      useGetPreferenceQueryOptions(),
+      useGetTimeFormatQueryOptions(),
     ],
   });
   const { canEdit, category, period, localTime, isReminderSilent, isRepeating, priority } = facts;
@@ -68,9 +65,7 @@ export function TodoFacts() {
     select: createSelectRepeat(todoId),
   });
   const timeLabel =
-    localTime == null
-      ? null
-      : formatHHmmTime(localTime, selectTimeFormat(preference), dateFormatContext);
+    localTime == null ? null : formatHHmmTime(localTime, timeFormat, dateFormatContext);
   const sheetParams = { todoId, date: facts.listDate };
 
   const openEdit = () => push({ pathname: '/todo/[todoId]/edit', params: sheetParams });
