@@ -119,6 +119,62 @@ describe('openEncryptedStorage', () => {
     expect(mockCreateMMKV).not.toHaveBeenCalled();
   });
 
+  it('메모리 초안의 같은 콜백을 따로 구독하고, 예전 구독을 다시 해제해도 새 구독은 유지한다', async () => {
+    // Given
+    const secureStorage = createMemoryKeyValueStorage();
+    secureStorage.get.mockRejectedValue(new Error('keychain unavailable'));
+    const { draftStorage } = await openEncryptedStorage(secureStorage, null);
+    const key = 'aido_draft_v1:user-1:memo:create';
+    const listener = jest.fn();
+    const unsubscribeFirst = draftStorage.subscribe(key, listener);
+    const unsubscribeSecond = draftStorage.subscribe(key, listener);
+
+    // When
+    unsubscribeFirst();
+    unsubscribeFirst();
+    draftStorage.set(key, '{"v":1}');
+
+    // Then
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    // When
+    unsubscribeSecond();
+    const unsubscribeLatest = draftStorage.subscribe(key, listener);
+    unsubscribeSecond();
+    draftStorage.clear();
+    unsubscribeLatest();
+    draftStorage.set(key, '{"v":2}');
+
+    // Then
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('메모리 초안 알림 안에서 다시 구독하면 다음 변경부터 받는다', async () => {
+    // Given
+    const secureStorage = createMemoryKeyValueStorage();
+    secureStorage.get.mockRejectedValue(new Error('keychain unavailable'));
+    const { draftStorage } = await openEncryptedStorage(secureStorage, null);
+    const key = 'aido_draft_v1:user-1:memo:create';
+    const next = jest.fn();
+    const unsubscribe = draftStorage.subscribe(key, () => {
+      unsubscribe();
+      draftStorage.subscribe(key, next);
+    });
+    draftStorage.subscribe(key, jest.fn());
+
+    // When
+    draftStorage.set(key, '{"v":1}');
+
+    // Then
+    expect(next).not.toHaveBeenCalled();
+
+    // When
+    draftStorage.remove(key);
+
+    // Then
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     [
       '로그아웃',

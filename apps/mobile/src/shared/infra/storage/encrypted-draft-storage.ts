@@ -1,3 +1,4 @@
+import { createEventChannel } from '@src/core/events/event-channel';
 import type { KeyValueStorage } from '@src/core/ports/key-value-storage';
 import type { ObservableSyncStorage } from '@src/core/ports/observable-sync-storage';
 import type { EnumerableSyncStorage } from '@src/core/ports/sync-storage';
@@ -41,39 +42,32 @@ interface DiscardedSessionStorage {
 /** 키를 읽지 못한 실행(재부팅 뒤 잠금 해제 전 깨어남)의 초안 저장소. 버리지 않고 이번 실행 동안 들고 있어 쓰던 글자와 말로 메모가 화면을 옮겨도 남는다 */
 function createSessionDraftStorage(): EncryptedSyncStorage {
   const values = new Map<string, string>();
-  const listenersByKey = new Map<string, Set<() => void>>();
-  const notify = (key: string) => {
-    for (const listener of listenersByKey.get(key) ?? []) {
-      listener();
-    }
-  };
+  const changes = createEventChannel<string>('session-drafts');
 
   return {
     get: (key) => values.get(key),
     set: (key, value) => {
       values.set(key, value);
-      notify(key);
+      changes.emit(key);
     },
     remove: (key) => {
       values.delete(key);
-      notify(key);
+      changes.emit(key);
     },
     keys: () => [...values.keys()],
     clear: () => {
       const keys = [...values.keys()];
       values.clear();
       for (const key of keys) {
-        notify(key);
+        changes.emit(key);
       }
     },
-    subscribe: (key, listener) => {
-      const listeners = listenersByKey.get(key) ?? new Set<() => void>();
-      listeners.add(listener);
-      listenersByKey.set(key, listeners);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: (key, listener) =>
+      changes.subscribe((changedKey) => {
+        if (key === changedKey) {
+          listener();
+        }
+      }),
   };
 }
 
