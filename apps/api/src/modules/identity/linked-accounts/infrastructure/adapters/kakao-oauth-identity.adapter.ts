@@ -2,7 +2,6 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { ConfigType } from "@nestjs/config";
 import { HttpClient, InjectHttpClient } from "@nestjs/http-client";
 
-import { readJson } from "#api/platform/http/read-json";
 import type { OutboundPolicy } from "#api/platform/resilience/outbound-policy";
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
 import { ApplicationException } from "#api/shared/application/application.exception";
@@ -79,10 +78,10 @@ export class KakaoOAuthIdentityAdapter extends OAuthIdentityProviderPort {
       throw invalidCredentials();
     }
 
-    const { data: tokenResponse } = await this.#policy.execute((signal) =>
+    const tokenResponse = await this.#policy.execute((signal) =>
       this.#http.request("https://kauth.kakao.com/oauth/token", {
         method: "POST",
-        responseType: "response",
+        responseType: "json",
         retry: false,
         throwOnHttpError: false,
         signal,
@@ -102,12 +101,12 @@ export class KakaoOAuthIdentityAdapter extends OAuthIdentityProviderPort {
         event: LinkedAccountsLogEvent.OAUTH_TOKEN_EXCHANGE_FAILED,
         provider: this.provider,
         statusCode: tokenResponse.status,
-        providerError: await readOAuthProviderError(tokenResponse),
+        providerError: readOAuthProviderError(tokenResponse.data),
       });
       throw invalidCredentials();
     }
 
-    const tokenData = await readJson(tokenResponse, kakaoTokenResponseSchema);
+    const tokenData = kakaoTokenResponseSchema.safeParse(tokenResponse.data);
     if (!tokenData.success) {
       this.#logger.error({
         event: LinkedAccountsLogEvent.OAUTH_TOKEN_EXCHANGE_INVALID,
@@ -120,9 +119,9 @@ export class KakaoOAuthIdentityAdapter extends OAuthIdentityProviderPort {
 
   async verifyToken(accessToken: string): Promise<VerifiedProfile> {
     try {
-      const { data: response } = await this.#policy.execute((signal) =>
+      const response = await this.#policy.execute((signal) =>
         this.#http.request(KAKAO_USER_INFO_URL, {
-          responseType: "response",
+          responseType: "json",
           retry: false,
           throwOnHttpError: false,
           signal,
@@ -137,7 +136,7 @@ export class KakaoOAuthIdentityAdapter extends OAuthIdentityProviderPort {
         throw response.status === 401 ? expiredSocialToken("KAKAO") : invalidSocialToken("KAKAO");
       }
 
-      const parsed = await readJson(response, kakaoUserInfoSchema);
+      const parsed = kakaoUserInfoSchema.safeParse(response.data);
       if (!parsed.success) {
         throw invalidSocialToken("KAKAO");
       }

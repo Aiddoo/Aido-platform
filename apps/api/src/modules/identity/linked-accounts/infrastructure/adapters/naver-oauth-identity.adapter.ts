@@ -2,7 +2,6 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { ConfigType } from "@nestjs/config";
 import { HttpClient, InjectHttpClient } from "@nestjs/http-client";
 
-import { readJson } from "#api/platform/http/read-json";
 import type { OutboundPolicy } from "#api/platform/resilience/outbound-policy";
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
 import { ApplicationException } from "#api/shared/application/application.exception";
@@ -89,10 +88,10 @@ export class NaverOAuthIdentityAdapter extends OAuthIdentityProviderPort {
       tokenRequestBody.set("state", state);
     }
 
-    const { data: tokenResponse } = await this.#policy.execute((signal) =>
+    const tokenResponse = await this.#policy.execute((signal) =>
       this.#http.request("https://nid.naver.com/oauth2.0/token", {
         method: "POST",
-        responseType: "response",
+        responseType: "json",
         retry: false,
         throwOnHttpError: false,
         signal,
@@ -106,12 +105,12 @@ export class NaverOAuthIdentityAdapter extends OAuthIdentityProviderPort {
         event: LinkedAccountsLogEvent.OAUTH_TOKEN_EXCHANGE_FAILED,
         provider: this.provider,
         statusCode: tokenResponse.status,
-        providerError: await readOAuthProviderError(tokenResponse),
+        providerError: readOAuthProviderError(tokenResponse.data),
       });
       throw invalidCredentials();
     }
 
-    const tokenData = await readJson(tokenResponse, naverTokenResponseSchema);
+    const tokenData = naverTokenResponseSchema.safeParse(tokenResponse.data);
     if (!tokenData.success) {
       this.#logger.error({
         event: LinkedAccountsLogEvent.OAUTH_TOKEN_EXCHANGE_INVALID,
@@ -124,9 +123,9 @@ export class NaverOAuthIdentityAdapter extends OAuthIdentityProviderPort {
 
   async verifyToken(accessToken: string): Promise<VerifiedProfile> {
     try {
-      const { data: response } = await this.#policy.execute((signal) =>
+      const response = await this.#policy.execute((signal) =>
         this.#http.request(NAVER_USER_INFO_URL, {
-          responseType: "response",
+          responseType: "json",
           retry: false,
           throwOnHttpError: false,
           signal,
@@ -138,7 +137,7 @@ export class NaverOAuthIdentityAdapter extends OAuthIdentityProviderPort {
         throw response.status === 401 ? expiredSocialToken("NAVER") : invalidSocialToken("NAVER");
       }
 
-      const parsed = await readJson(response, naverUserInfoSchema);
+      const parsed = naverUserInfoSchema.safeParse(response.data);
       if (!parsed.success || parsed.data.resultcode !== "00" || !parsed.data.response) {
         throw invalidSocialToken("NAVER");
       }

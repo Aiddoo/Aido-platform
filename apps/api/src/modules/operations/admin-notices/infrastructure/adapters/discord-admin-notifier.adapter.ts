@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { HttpClient, InjectHttpClient } from "@nestjs/http-client";
+import { noop } from "es-toolkit";
 
 import type { OutboundPolicy } from "#api/platform/resilience/outbound-policy";
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
@@ -86,6 +87,8 @@ export class DiscordAdminNotifierAdapter extends AdminNotifierPort {
         }),
       );
 
+      // 상태 코드로 이미 발송 결과가 정해졌다. 본문을 버리다 실패해도 재발송하지 않는다.
+      void response.body?.cancel().catch(noop);
       if (response.ok) {
         return { status: "sent" };
       }
