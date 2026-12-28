@@ -45,6 +45,7 @@ import type { PushRegistrationService } from '@src/features/notification/service
 import type { PushNotificationEntryStore } from '@src/features/notification/stores/push-notification-entry.store';
 import type { PushOnboardingGuardStore } from '@src/features/notification/stores/push-onboarding-guard.store';
 import type { TodoCategoryApi } from '@src/features/planning/category/apis/todo-category.api';
+import type { TodoCategoryQueryCache } from '@src/features/planning/category/queries/todo-category-cache';
 import type { TodoImportApi } from '@src/features/planning/todo-import/apis/todo-import.api';
 import type { TodoImportUploadSession } from '@src/features/planning/todo-import/services/todo-import-upload.session';
 import type { SubTodoApi } from '@src/features/planning/todo/apis/sub-todo.api';
@@ -127,6 +128,7 @@ export interface DIContainer extends SharedDependencies {
   todoHighlightStore: TodoHighlightStore;
 
   todoCategoryApi: TodoCategoryApi;
+  todoCategoryQueryCache: TodoCategoryQueryCache;
 
   /** 시작·세션 정리만 쓴다. 화면은 저장 값(`coachmarkCompletedAtStoredValue`)을 읽어 훅을 두지 않는다 */
   coachmarkRepository: CoachmarkRepository;
@@ -342,6 +344,9 @@ export function useTodoHighlightStore() {
 
 export function useTodoCategoryApi() {
   return useDI().todoCategoryApi;
+}
+export function useTodoCategoryQueryCache() {
+  return useDI().todoCategoryQueryCache;
 }
 
 export function useStoreReviewService() {

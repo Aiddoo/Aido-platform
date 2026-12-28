@@ -1,7 +1,10 @@
 import { ErrorCode } from '@aido/api/errors';
 import '@src/shared/i18n/init';
 import { fail, ok } from '@src/core/errors/result';
-import { createTodoDetails } from '@src/features/planning/todo/__tests__/todo.fixtures';
+import {
+  createTodoDetails,
+  createTodoSummary,
+} from '@src/features/planning/todo/__tests__/todo.fixtures';
 import { TODO_QUERY_KEYS } from '@src/features/planning/todo/queries/todo-query-keys';
 import { NetworkError } from '@src/shared/errors/infra-error';
 import {
@@ -28,6 +31,7 @@ import { TODO_CATEGORY_QUERY_KEYS } from './todo-category-query-keys';
 import {
   useCreateTodoCategoryMutationOptions,
   useDeleteTodoCategoryMutationOptions,
+  useReorderTodoCategoryMutationOptions,
   useUpdateTodoCategoryMutationOptions,
 } from './todo-category.mutations';
 
@@ -48,6 +52,7 @@ async function renderMutations() {
     create?: ReturnType<typeof useCreate>;
     update?: ReturnType<typeof useUpdate>;
     remove?: ReturnType<typeof useRemove>;
+    reorder?: ReturnType<typeof useReorder>;
   } = {};
   function useCreate() {
     return useMutation(useCreateTodoCategoryMutationOptions());
@@ -58,7 +63,11 @@ async function renderMutations() {
   function useRemove() {
     return useMutation(useDeleteTodoCategoryMutationOptions());
   }
+  function useReorder() {
+    return useMutation(useReorderTodoCategoryMutationOptions());
+  }
   function Capture() {
+    actions.reorder = useReorder();
     actions.remove = useRemove();
     actions.create = useCreate();
     actions.update = useUpdate();
@@ -78,6 +87,8 @@ async function renderMutations() {
     create: (input: { name: string; color: string }) => actions.create?.mutateAsync(input),
     update: (id: number, input: { name: string; color?: string }) =>
       actions.update?.mutateAsync({ id, input }),
+    reorder: (id: number, targetCategoryId: number) =>
+      actions.reorder?.mutateAsync({ id, input: { position: 'after', targetCategoryId } }),
     remove: (id: number, deletion: TodoCategoryDeletionPlan = MOVE_TO_WORK) =>
       actions.remove?.mutateAsync({ id, deletion }),
   };
@@ -184,6 +195,29 @@ describe('todo-category.mutations', () => {
         ).toBe(true),
       );
     });
+  });
+
+  it('순서만 바꾸면 위젯 요약을 갱신하고 열린 할 일 상세는 유지한다', async () => {
+    // Given
+    const { httpClient, queryClient, reorder } = await renderMutations();
+    const summary = createTodoSummary();
+    const widgetKey = TODO_QUERY_KEYS.widgetSummaryByDate({ date: summary.date, userId: 'owner' });
+    const detailsKey = TODO_QUERY_KEYS.detail({ todoId: 7 });
+    queryClient.setQueryData(widgetKey, summary);
+    queryClient.setQueryData(detailsKey, createTodoDetails());
+    httpClient.patch.mockResolvedValue(
+      ok({
+        message: '정렬',
+        category: createTodoCategoryDto({ sortOrder: 1 }),
+      }),
+    );
+
+    // When
+    await reorder(1, 2);
+
+    // Then
+    expect(queryClient.getQueryState(widgetKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(detailsKey)?.isInvalidated).toBe(false);
   });
 
   describe('카테고리 지우기', () => {

@@ -926,14 +926,5 @@ export function refreshDailyCompletions(queryClient: QueryClient) {
 
 /** 카테고리 이름·색을 함께 보여 주는 할 일 행·달력 점·상세·검색 결과를 다시 불러온다 */
 export function invalidateCategorizedTodos(queryClient: QueryClient) {
-  return settleTodoQueries(
-    queryClient,
-    [
-      { queryKey: TODO_QUERY_KEYS.lists() },
-      { queryKey: TODO_QUERY_KEYS.completions() },
-      { queryKey: TODO_QUERY_KEYS.pages() },
-      { queryKey: TODO_QUERY_KEYS.searches() },
-    ],
-    { isOutsideWrites: true },
-  );
+  return settleTodoQueries(queryClient, ALL_MY_TODO_FILTERS, { isOutsideWrites: true });
 }

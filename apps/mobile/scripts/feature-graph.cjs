@@ -1,9 +1,10 @@
 // feature 층 표와 dependency-cruiser 리포터. 규칙(.dependency-cruiser.cjs)과 리포터가 같은 표를 읽는다.
 // 모듈 import 규칙은 dependency-cruiser가 보고, 이 리포터는 규칙으로 쓸 수 없는 feature 그래프만 본다:
-// di-context 훅이 돌려주는 값의 주인 feature, 두 feature가 서로 import하는 쌍, 컴포넌트·훅 하나만 쓰는 파일(경고).
+// di-context 훅이 돌려주는 값의 주인 feature, 기능 사이의 순환, 컴포넌트·훅 하나만 쓰는 파일(경고).
 //   depcruise src app --config .dependency-cruiser.cjs --output-type plugin:$PWD/scripts/feature-graph.cjs
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
+const { Graph, alg } = require('@dagrejs/graphlib');
 
 // 서버 모듈 이름의 업무 영역. 이 아래는 `영역/기능` 두 단계, 나머지는 한 단계 feature다
 const FEATURE_AREAS = [
@@ -51,12 +52,6 @@ const FEATURE_LAYERS = {
   'social/friend': 4,
   'social/invite': 4,
   'device/activation': 4,
-};
-
-// 끊지 못한 양방향 쌍과 이유. 새 쌍은 막고, 사라진 쌍은 목록에서 지우라고 실패한다
-const ALLOWED_FEATURE_CYCLES = {
-  'planning/category <-> planning/todo':
-    'todo→category는 할 일 화면이 카테고리 조회, 부품, 스키마, 캐시를 쓴다. category→todo는 카테고리 변경 뒤 todo-cache 갱신이다. 변경마다 다시 받는 범위가 달라(추가·삭제는 할 일 전체, 이름·색은 목록과 완료 통계, 순서는 위젯 요약) meta 태그 하나로 묶으면 다시 받는 범위가 바뀌고, 이벤트는 갱신을 mutation 밖으로 숨겨 남긴다',
 };
 
 const FEATURE_PATTERN = `(?:${FEATURE_AREAS.join('|')})/[^/]+|[^/]+`;
@@ -192,13 +187,7 @@ function checkFeatureGraph(modules, root) {
   const errors = [];
   const ts = loadTypeScript();
   const diHookOwners = loadDiHookOwners(ts, root, errors);
-  const edges = new Map();
-  const addEdge = (owner, target) => {
-    if (!edges.has(owner)) {
-      edges.set(owner, new Set());
-    }
-    edges.get(owner).add(target);
-  };
+  const graph = new Graph({ directed: true });
 
   for (const module of modules) {
     const owner = getFeatureName(module.source);
@@ -208,7 +197,7 @@ function checkFeatureGraph(modules, root) {
     for (const dependency of module.dependencies) {
       const target = getFeatureName(dependency.resolved);
       if (target != null && target !== owner) {
-        addEdge(owner, target);
+        graph.setEdge(owner, target);
       }
     }
     const usesDiContext = module.dependencies.some(
@@ -224,7 +213,7 @@ function checkFeatureGraph(modules, root) {
       if (target == null || target === owner) {
         continue;
       }
-      addEdge(owner, target);
+      graph.setEdge(owner, target);
       const location = `${module.source}:${line}`;
       const ownerLayer = FEATURE_LAYERS[owner];
       const targetLayer = FEATURE_LAYERS[target];
@@ -240,77 +229,12 @@ function checkFeatureGraph(modules, root) {
     }
   }
 
-  const cycles = new Set();
-  for (const [owner, targets] of edges) {
-    for (const target of targets) {
-      if (owner < target && edges.get(target)?.has(owner)) {
-        cycles.add(`${owner} <-> ${target}`);
-      }
-    }
-  }
-  for (const cycle of cycles) {
-    if (!(cycle in ALLOWED_FEATURE_CYCLES)) {
-      errors.push(
-        `${cycle}: 두 feature가 서로 import합니다. 한쪽을 끊거나 이유를 적어 scripts/feature-graph.cjs의 ALLOWED_FEATURE_CYCLES에 더하세요.`,
-      );
-    }
-  }
-  for (const cycle of Object.keys(ALLOWED_FEATURE_CYCLES)) {
-    if (!cycles.has(cycle)) {
-      errors.push(
-        `${cycle}: 이제 서로 import하지 않습니다. scripts/feature-graph.cjs의 ALLOWED_FEATURE_CYCLES에서 지우세요.`,
-      );
-    }
-  }
-  for (const members of findLongFeatureCycles(edges)) {
+  for (const members of alg.findCycles(graph)) {
     errors.push(
-      `${members.join(', ')}: 세 feature 이상이 돌아서 서로 import합니다. 공용 값은 shared로 내리거나 슬롯·인자로 받아 한쪽을 끊으세요.`,
+      `${members.toSorted().join(', ')}: 기능 사이에 순환 의존이 있습니다. 한쪽의 변경 처리를 포트로 받고 bootstrap에서 연결하세요.`,
     );
   }
   return errors;
-}
-
-/**
- * 세 feature 이상이 도는 고리(강하게 연결된 묶음, Tarjan). 두 feature가 서로 import하는 쌍은 위에서 따로 보고
- * ALLOWED_FEATURE_CYCLES로 허용하므로 여기서는 셋 이상인 묶음만 낸다
- */
-function findLongFeatureCycles(edges) {
-  const order = new Map();
-  const lowest = new Map();
-  const stack = [];
-  const onStack = new Set();
-  const groups = [];
-  const visit = (feature) => {
-    order.set(feature, order.size);
-    lowest.set(feature, order.get(feature));
-    stack.push(feature);
-    onStack.add(feature);
-    for (const target of edges.get(feature) ?? []) {
-      if (!order.has(target)) {
-        visit(target);
-        lowest.set(feature, Math.min(lowest.get(feature), lowest.get(target)));
-      } else if (onStack.has(target)) {
-        lowest.set(feature, Math.min(lowest.get(feature), order.get(target)));
-      }
-    }
-    if (lowest.get(feature) !== order.get(feature)) {
-      return;
-    }
-    const group = [];
-    let member = null;
-    while (member !== feature) {
-      member = stack.pop();
-      onStack.delete(member);
-      group.push(member);
-    }
-    groups.push(group.toSorted());
-  };
-  for (const feature of edges.keys()) {
-    if (!order.has(feature)) {
-      visit(feature);
-    }
-  }
-  return groups.filter((group) => group.length >= 3);
 }
 
 const LOCAL_ONLY_CANDIDATE = /^src\/features\/.+\/(?:components|hooks)\/.+\.tsx?$/u;
@@ -463,5 +387,5 @@ module.exports = report;
 module.exports.FEATURE_LAYERS = FEATURE_LAYERS;
 module.exports.FEATURE_PATTERN = FEATURE_PATTERN;
 module.exports.findLocalOnlyFiles = findLocalOnlyFiles;
-module.exports.findLongFeatureCycles = findLongFeatureCycles;
+module.exports.checkFeatureGraph = checkFeatureGraph;
 module.exports.findStaleLocalOnlyAllowances = findStaleLocalOnlyAllowances;

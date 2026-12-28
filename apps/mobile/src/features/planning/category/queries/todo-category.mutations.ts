@@ -1,13 +1,8 @@
-import { useTodoCategoryApi } from '@src/bootstrap/providers/di-context';
+import { useTodoCategoryApi, useTodoCategoryQueryCache } from '@src/bootstrap/providers/di-context';
 import { unwrap } from '@src/core/errors/result';
 import { isLimitedFeatureError } from '@src/features/billing/subscription/domains/entitlement.error';
 import { invalidateEntitlements } from '@src/features/billing/subscription/queries/entitlement-cache';
 import { getCachedMe } from '@src/features/identity/user/queries/user-cache';
-import {
-  invalidateCategorizedTodos,
-  invalidateTodoDependentQueries,
-  invalidateWidgetSummary,
-} from '@src/features/planning/todo/queries/todo-cache';
 import { useTrack } from '@src/shared/analytics';
 import { t } from '@src/shared/i18n';
 import { isLastMutation } from '@src/shared/query/is-last-mutation';
@@ -126,6 +121,7 @@ interface UpdateTodoCategoryVariables {
 
 export function useUpdateTodoCategoryMutationOptions() {
   const todoCategoryApi = useTodoCategoryApi();
+  const categoryCache = useTodoCategoryQueryCache();
   const { trackEvent } = useTrack();
   const queryClient = useQueryClient();
   const toast = useAppToast();
@@ -174,7 +170,7 @@ export function useUpdateTodoCategoryMutationOptions() {
     onSettled: (_data, error) => {
       if (error == null) {
         // 할 일 행·달력 점·할 일 상세가 카테고리 이름·색·그림을 함께 보여 준다
-        invalidateCategorizedTodos(queryClient);
+        categoryCache.settleUpdated();
         return;
       }
       if (isLastMutation(queryClient, TODO_CATEGORY_MUTATION_KEYS.writes())) {
@@ -229,6 +225,7 @@ function getCategoryDeletedMessage(
 
 export function useDeleteTodoCategoryMutationOptions() {
   const todoCategoryApi = useTodoCategoryApi();
+  const categoryCache = useTodoCategoryQueryCache();
   const { trackEvent } = useTrack();
   const queryClient = useQueryClient();
   const toast = useAppToast();
@@ -262,8 +259,7 @@ export function useDeleteTodoCategoryMutationOptions() {
         return;
       }
       // 할 일이 옮겨지거나 지워져 어느 날짜·상세가 바뀌었는지 모르고, 카테고리 목록은 응답으로 고쳐 다시 받지 않는다
-      invalidateCategorizedTodos(queryClient);
-      invalidateTodoDependentQueries(queryClient);
+      categoryCache.settleDeleted();
       // 카테고리 수가 한도(TODO_CATEGORY)를 돌려받으므로 남은 개수를 다시 받는다
       invalidateEntitlements(queryClient);
     },
@@ -278,6 +274,7 @@ interface ReorderTodoCategoryVariables {
 
 export function useReorderTodoCategoryMutationOptions() {
   const todoCategoryApi = useTodoCategoryApi();
+  const categoryCache = useTodoCategoryQueryCache();
   const queryClient = useQueryClient();
   const { trackEvent, trackAttributedFeatureSuccess } = useTrack();
 
@@ -297,7 +294,7 @@ export function useReorderTodoCategoryMutationOptions() {
     // 성공하면 서버 순서를, 실패하면 끌기 전 순서를 받아 화면이 붙잡은 순서를 놓는다. 위젯 요약도 카테고리 순서로 그린다
     onSettled: (_data, error) => {
       if (error == null) {
-        invalidateWidgetSummary(queryClient);
+        categoryCache.settleReordered();
       }
       // 기다리지 않으면 이어 옮길 때 앞 재조회가 늦게 와 앞 순서가 잠깐 보인다
       return invalidateTodoCategories(queryClient);
