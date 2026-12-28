@@ -74,7 +74,7 @@ interface ApplyFollowingTodosUpdateDependencies {
   readonly todoRepository: Pick<TodoRepositoryPort, "findByIdAndUserId" | "countCategoryUsage">;
   readonly occurrenceWriter: Pick<
     TodoOccurrenceWriterPort,
-    "listOccurrencesFrom" | "updateFollowingOccurrences" | "updateOccurrenceTimes"
+    "lockOccurrencesForEdit" | "updateFollowingOccurrences" | "updateOccurrenceTimes"
   >;
   readonly remapOccurrences: Pick<RemapFollowingOccurrencesUseCase, "execute">;
   readonly seriesRepository: Pick<
@@ -252,12 +252,13 @@ export class ApplyFollowingTodosUpdateUseCase {
     if (typeof changes.scheduledLocalTime !== "undefined") {
       addRescheduled(plan, await this.#rescheduleRows(segment, pivot, changes.scheduledLocalTime));
     } else if (typeof changes.reminderMinutes !== "undefined") {
-      const occurrences = await this.#dependencies.occurrenceWriter.listOccurrencesFrom(
+      const occurrences = await this.#dependencies.occurrenceWriter.lockOccurrencesForEdit(
         [segment.id],
         pivot.toString(),
+        { includeCompleted: false },
       );
       for (const occurrence of occurrences) {
-        if (!occurrence.completed && occurrence.scheduledTime != null) {
+        if (occurrence.scheduledTime != null) {
           const todoId = TodoId.reconstitute(occurrence.todoId);
           plan.cancelledTodoIds.push(occurrence.todoId);
           plan.reminders.push({
@@ -278,15 +279,15 @@ export class ApplyFollowingTodosUpdateUseCase {
     localTime: string | null,
   ): Promise<readonly RescheduledOccurrence[]> {
     const { occurrenceWriter } = this.#dependencies;
-    const rows = await occurrenceWriter.listOccurrencesFrom([target.id], pivot.toString());
-    const times = rows
-      .filter((row) => !row.completed)
-      .map((row) => ({
-        todoId: TodoId.reconstitute(row.todoId),
-        scheduledLocalTime: localTime,
-        reminderMinutes: row.reminderMinutes,
-        scheduledTime: resolveScheduledInstant(row.startDate, localTime, target.timezone),
-      }));
+    const rows = await occurrenceWriter.lockOccurrencesForEdit([target.id], pivot.toString(), {
+      includeCompleted: false,
+    });
+    const times = rows.map((row) => ({
+      todoId: TodoId.reconstitute(row.todoId),
+      scheduledLocalTime: localTime,
+      reminderMinutes: row.reminderMinutes,
+      scheduledTime: resolveScheduledInstant(row.startDate, localTime, target.timezone),
+    }));
     await occurrenceWriter.updateOccurrenceTimes(times);
     return times.map((time) => ({ ...time, userId: target.userId }));
   }

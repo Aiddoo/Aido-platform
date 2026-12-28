@@ -59,10 +59,11 @@ export abstract class TodoOccurrenceWriterPort {
     checklist: readonly { title: string }[],
   ): Promise<readonly CreatedOccurrence[]>;
 
-  // fromDate 이후(포함) 회차를 회차 날짜 순으로 준다. 옮긴 회차도 원래 회차 날짜로 찾는다
-  abstract listOccurrencesFrom(
+  // 회차 날짜 순으로 읽는다. 범위 수정 트랜잭션에서는 계획을 세우기 전에 미완료 회차를 잠근다.
+  abstract lockOccurrencesForEdit(
     seriesIds: readonly TodoSeriesId[],
     fromDate: string,
+    options: { readonly includeCompleted: boolean },
   ): Promise<readonly TodoOccurrenceReadModel[]>;
 
   // fromDate 이후(포함) 미완료 회차의 내용을 함께 고치고 고친 행 수를 준다. 완료한 회차는 기록이라 두지 않는다
@@ -72,7 +73,7 @@ export abstract class TodoOccurrenceWriterPort {
     patch: TodoOccurrencePatch,
   ): Promise<number>;
 
-  // 회차마다 값이 다른 시각을 한 문장으로 저장한다
+  // 미완료 회차마다 값이 다른 시각을 한 문장으로 저장한다
   abstract updateOccurrenceTimes(times: readonly TodoOccurrenceTime[]): Promise<void>;
 
   // 할 일 id를 유지한 채 다른 규칙으로 옮겨 댓글·진행을 보존한다
@@ -84,5 +85,6 @@ export abstract class TodoOccurrenceWriterPort {
   // 규칙들의 fromDate 이후 회차를 지우고 지운 id를 돌려준다. 완료 회차는 includeCompleted일 때만 지운다
   abstract deleteOccurrences(deletion: TodoOccurrenceDeletion): Promise<readonly number[]>;
 
-  abstract deleteMany(todoIds: readonly TodoId[]): Promise<void>;
+  // 새 규칙과 맞지 않는 회차 중 아직 미완료인 것만 지운다.
+  abstract deletePendingOccurrences(todoIds: readonly TodoId[]): Promise<void>;
 }

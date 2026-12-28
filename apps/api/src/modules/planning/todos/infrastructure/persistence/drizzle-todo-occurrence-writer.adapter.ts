@@ -84,11 +84,28 @@ export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterP
     }));
   }
 
-  async listOccurrencesFrom(
+  async lockOccurrencesForEdit(
     seriesIds: readonly TodoSeriesId[],
     fromDate: string,
+    options: { readonly includeCompleted: boolean },
   ): Promise<readonly TodoOccurrenceReadModel[]> {
-    const rows = await this.#db
+    const range = and(
+      inArray(
+        todo.seriesId,
+        seriesIds.map((seriesId) => seriesId.value),
+      ),
+      gte(todo.occurrenceDate, Temporal.PlainDate.from(fromDate)),
+    );
+    if (options.includeCompleted && this.#transactionHost.isTransactionActive()) {
+      // 완료 회차가 새 응답이면 할 일 잠금을 먼저 잡아야 하므로 여기서는 미완료 행만 잠근다.
+      await this.#db
+        .select({ id: todo.id })
+        .from(todo)
+        .where(and(range, eq(todo.completed, false)))
+        .orderBy(asc(todo.occurrenceDate), asc(todo.id))
+        .for("update");
+    }
+    const query = this.#db
       .select({
         todoId: todo.id,
         seriesId: todo.seriesId,
@@ -99,16 +116,10 @@ export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterP
         completed: todo.completed,
       })
       .from(todo)
-      .where(
-        and(
-          inArray(
-            todo.seriesId,
-            seriesIds.map((seriesId) => seriesId.value),
-          ),
-          gte(todo.occurrenceDate, Temporal.PlainDate.from(fromDate)),
-        ),
-      )
-      .orderBy(asc(todo.occurrenceDate));
+      .where(and(range, options.includeCompleted ? undefined : eq(todo.completed, false)))
+      .orderBy(asc(todo.occurrenceDate), asc(todo.id));
+    // 재배치는 완료 대기 뒤 최신 기록까지 다시 읽는다. 시각·알림 편집은 미완료 행만 한 번에 읽고 잠근다.
+    const rows = options.includeCompleted ? await query : await query.for("update");
     return rows.map((row) => ({
       todoId: row.todoId,
       seriesId: requireRecord(row.seriesId),
@@ -180,9 +191,12 @@ export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterP
         updatedAt: this.#clock.now(),
       })
       .where(
-        inArray(
-          todo.id,
-          times.map(({ todoId }) => todoId.value),
+        and(
+          eq(todo.completed, false),
+          inArray(
+            todo.id,
+            times.map(({ todoId }) => todoId.value),
+          ),
         ),
       );
   }
@@ -214,7 +228,7 @@ export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterP
         isAllDay: move.scheduledTime == null,
         updatedAt: this.#clock.now(),
       })
-      .where(eq(todo.id, todoId.value))
+      .where(and(eq(todo.id, todoId.value), eq(todo.completed, false)))
       .returning({ id: todo.id });
     requireRecord(updated);
   }
@@ -240,14 +254,17 @@ export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterP
     return deleted.map((row) => row.id);
   }
 
-  async deleteMany(todoIds: readonly TodoId[]): Promise<void> {
+  async deletePendingOccurrences(todoIds: readonly TodoId[]): Promise<void> {
     if (todoIds.length === 0) {
       return;
     }
     await this.#db.delete(todo).where(
-      inArray(
-        todo.id,
-        todoIds.map((todoId) => todoId.value),
+      and(
+        eq(todo.completed, false),
+        inArray(
+          todo.id,
+          todoIds.map((todoId) => todoId.value),
+        ),
       ),
     );
   }
