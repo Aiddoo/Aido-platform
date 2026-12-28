@@ -3,11 +3,7 @@ import { toInstant } from '@src/shared/date/instant';
 import { createTestQueryClient } from '@src/testing/core';
 import { QueryObserver } from '@tanstack/react-query';
 
-import {
-  createHourlyForecasts,
-  createHourlySeries,
-  createWeatherReport,
-} from '../__tests__/weather-report.fixtures';
+import { createHourlyForecasts, createWeatherReport } from '../__tests__/weather-report.fixtures';
 import { WEATHER_QUERY_KEYS } from './weather-query-keys';
 import {
   getReportRefetchIntervalMs,
@@ -20,12 +16,7 @@ describe('WeatherReportSelect.hourly', () => {
     // Given
     const client = createTestQueryClient();
     const queryKey = WEATHER_QUERY_KEYS.report({ locationRevision: 0 });
-    client.setQueryData(
-      queryKey,
-      createWeatherReport({
-        hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [10, 10, 10, 10]),
-      }),
-    );
+    client.setQueryData(queryKey, createWeatherReport());
     const selectAt = (now: string) => WeatherReportSelect.hourly(toInstant(now));
     const observer = new QueryObserver(client, {
       queryKey,
@@ -100,7 +91,7 @@ describe('getReportStaleTimeMs', () => {
 
   it('받은 때부터 만료까지를 같은 리포트로 본다', () => {
     // Given
-    const report = createWeatherReport({ expiresAt: '2026-11-02T06:50:00.000Z' });
+    const report = createWeatherReport({ expiresAt: toInstant('2026-11-02T06:50:00.000Z') });
 
     // When
     const staleTimeMs = getReportStaleTimeMs(report, RECEIVED_AT);
@@ -111,8 +102,8 @@ describe('getReportStaleTimeMs', () => {
 
   it('만료가 이미 지났거나 임박해도 1분보다 짧게 다시 묻지 않는다', () => {
     // Given
-    const expired = createWeatherReport({ expiresAt: '2026-11-02T06:10:00.000Z' });
-    const imminent = createWeatherReport({ expiresAt: '2026-11-02T06:20:10.000Z' });
+    const expired = createWeatherReport({ expiresAt: toInstant('2026-11-02T06:10:00.000Z') });
+    const imminent = createWeatherReport({ expiresAt: toInstant('2026-11-02T06:20:10.000Z') });
 
     // When
     const expiredMs = getReportStaleTimeMs(expired, RECEIVED_AT);
@@ -125,7 +116,7 @@ describe('getReportStaleTimeMs', () => {
 
   it('만료가 없는 리포트(공급자 장애로 받은 마지막 리포트)는 5분 뒤 다시 묻는다', () => {
     // Given
-    const report = createWeatherReport({ expiresAt: undefined });
+    const report = createWeatherReport({ expiresAt: null });
 
     // When
     const staleTimeMs = getReportStaleTimeMs(report, RECEIVED_AT);
@@ -136,7 +127,7 @@ describe('getReportStaleTimeMs', () => {
 
   it('만료가 하루보다 멀면 하루로 줄인다', () => {
     // Given
-    const report = createWeatherReport({ expiresAt: '2026-12-31T00:00:00.000Z' });
+    const report = createWeatherReport({ expiresAt: toInstant('2026-12-31T00:00:00.000Z') });
 
     // When
     const staleTimeMs = getReportStaleTimeMs(report, RECEIVED_AT);
@@ -155,7 +146,7 @@ describe('getReportStaleTimeMs', () => {
 
   it('남은 시간은 받은 때를 기준으로 세므로 지금과 다른 시각을 넘기면 다른 값이 나온다', () => {
     // Given
-    const report = createWeatherReport({ expiresAt: '2026-11-02T06:50:00.000Z' });
+    const report = createWeatherReport({ expiresAt: toInstant('2026-11-02T06:50:00.000Z') });
 
     // When
     const fromReceived = getReportStaleTimeMs(report, toInstant('2026-11-02T06:20:00.000Z'));
@@ -172,7 +163,7 @@ describe('getReportRefetchIntervalMs', () => {
 
   it('지금부터 만료까지 남은 시간 뒤에 다시 받는다', () => {
     // Given
-    const report = createWeatherReport({ expiresAt: '2026-11-02T06:35:00.000Z' });
+    const report = createWeatherReport({ expiresAt: toInstant('2026-11-02T06:35:00.000Z') });
 
     // When
     const intervalMs = getReportRefetchIntervalMs(report, NOW_AT);
@@ -183,8 +174,8 @@ describe('getReportRefetchIntervalMs', () => {
 
   it('만료가 지났으면 1분마다, 만료가 없으면 5분마다 다시 받는다', () => {
     // Given
-    const expired = createWeatherReport({ expiresAt: '2026-11-02T06:00:00.000Z' });
-    const noExpiry = createWeatherReport({ expiresAt: undefined });
+    const expired = createWeatherReport({ expiresAt: toInstant('2026-11-02T06:00:00.000Z') });
+    const noExpiry = createWeatherReport({ expiresAt: null });
 
     // When
     const expiredMs = getReportRefetchIntervalMs(expired, NOW_AT);
@@ -197,7 +188,7 @@ describe('getReportRefetchIntervalMs', () => {
 
   it('만료가 아주 멀어도 타이머 상한(2^31-1ms)을 넘지 않게 하루로 줄인다', () => {
     // Given
-    const report = createWeatherReport({ expiresAt: '2099-01-01T00:00:00.000Z' });
+    const report = createWeatherReport({ expiresAt: toInstant('2099-01-01T00:00:00.000Z') });
 
     // When
     const intervalMs = getReportRefetchIntervalMs(report, NOW_AT);

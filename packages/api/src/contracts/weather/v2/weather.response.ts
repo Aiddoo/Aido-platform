@@ -76,8 +76,6 @@ export const weatherNextHourPeriodSchema = z.object({
   precipitationIntensity: z.number().min(0).meta({ description: "구간 최대 강수 강도 (mm/h)" }),
 });
 
-export type WeatherNextHourPeriod = z.infer<typeof weatherNextHourPeriodSchema>;
-
 export const weatherNextHourSchema = z.object({
   periods: z
     .array(weatherNextHourPeriodSchema)

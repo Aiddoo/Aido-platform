@@ -1,4 +1,4 @@
-import { createCurrentWeather, createWeatherReport } from '../__tests__/weather-report.fixtures';
+import { createCurrentWeather } from '../__tests__/weather-report.fixtures';
 import { CurrentWeatherPolicy } from './current-weather.model';
 
 describe('CurrentWeatherPolicy', () => {
@@ -54,14 +54,10 @@ describe('CurrentWeatherPolicy', () => {
       '기온 %s°, 체감 %s°이면 %s로 안내한다',
       (temperature, apparentTemperature, expected) => {
         // Given
-        const { current } = createWeatherReport();
+        const current = createCurrentWeather({ temperature, apparentTemperature });
 
         // When
-        const comparison = CurrentWeatherPolicy.getFeelsLikeComparison({
-          ...current,
-          temperature,
-          apparentTemperature,
-        });
+        const comparison = CurrentWeatherPolicy.getFeelsLikeComparison(current);
 
         // Then
         expect(comparison).toBe(expected);

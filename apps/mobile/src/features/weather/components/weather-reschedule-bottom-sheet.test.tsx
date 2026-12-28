@@ -25,7 +25,7 @@ import { View } from 'react-native';
 
 import {
   createBriefingDto,
-  createHourlySeries,
+  createRescheduleHoursDto,
   createRescheduleOptionDto,
   createWeatherReportDto,
 } from '../__tests__/weather-report.fixtures';
@@ -44,7 +44,7 @@ const WALK = createTodayTodoDto({ id: 7, title: '산책', localTime: '16:30' });
 /** router가 가짜라 닫아도 시트가 내려가지 않는다. 닫히는 애니메이션 동안의 화면이다 */
 async function renderClosingSheet() {
   const report = createWeatherReportDto({
-    hourly: createHourlySeries('2026-11-02T06:00:00.000Z', [10, 70, 80, 20, 10, 10]),
+    hourly: createRescheduleHoursDto(),
     briefing: createBriefingDto({
       reason: 'rain',
       affectedTodoIds: [WALK.id],

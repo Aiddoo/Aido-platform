@@ -1,10 +1,6 @@
 import { PLAN_CATALOG } from '@aido/api/vocabulary';
 
-import {
-  createEntitlementSnapshot,
-  createFeatureQuotaDto,
-} from '../__tests__/entitlement.fixtures';
-import { toFeatureQuota } from '../apis/entitlement.mapper';
+import { createEntitlementSnapshot, createFeatureQuota } from '../__tests__/entitlement.fixtures';
 import { EntitlementPolicy } from '../domains/entitlement.model';
 import { getBenefitQuotaLabel, getPremiumBenefitAmounts } from './plan-benefit.view-model';
 
@@ -72,7 +68,7 @@ describe('getBenefitQuotaLabel', () => {
     // Given
     const snapshot = EntitlementPolicy.withFeatureQuota(
       createEntitlementSnapshot(),
-      toFeatureQuota({ ...createFeatureQuotaDto('AI_PARSE'), limit: 15 }),
+      createFeatureQuota('AI_PARSE', { limit: 15 }),
     );
 
     // When

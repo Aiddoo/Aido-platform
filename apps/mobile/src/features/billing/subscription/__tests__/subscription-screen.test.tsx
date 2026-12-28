@@ -1,5 +1,5 @@
 import { PurchasesGatewayError, type PurchaseOffering } from '@src/core/ports/purchases-gateway';
-import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-access.fixtures';
+import { PREMIUM_ME_EXAMPLES } from '@src/features/identity/user/__tests__/premium-me.fixtures';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
 import { i18n } from '@src/shared/i18n';
 import { createPendingResponse, getTrackedEvents } from '@src/testing/core';

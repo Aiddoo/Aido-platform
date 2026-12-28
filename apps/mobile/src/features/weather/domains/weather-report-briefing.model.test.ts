@@ -1,33 +1,11 @@
 import { toInstant } from '@src/shared/date/instant';
 
-import {
-  createBriefingDto,
-  createHourlySeries,
-  createRescheduleOptionDto,
-  createWeatherReport,
-} from '../__tests__/weather-report.fixtures';
+import { createReportBriefing, createRescheduleOption } from '../__tests__/weather-report.fixtures';
 import {
   filterByUpcomingOption,
-  type WeatherReportBriefing,
   WeatherReportBriefingPolicy,
 } from './weather-report-briefing.model';
 
-const HOURLY = createHourlySeries('2026-11-02T06:00:00.000Z', [10, 70, 80, 20, 10, 30, 10, 10, 60]);
-
-function createReportBriefing(
-  overrides: Parameters<typeof createBriefingDto>[0],
-): WeatherReportBriefing {
-  const { briefing } = createWeatherReport({
-    hourly: HOURLY,
-    briefing: createBriefingDto(overrides),
-  });
-  if (briefing == null) {
-    throw new Error('서버 브리핑을 만들지 못했다');
-  }
-  return briefing;
-}
-
-/** 서버가 16:30 할 일 1만 비와 겹친다고 보고 19시·21시를 후보로 고른다 */
 const BRIEFING = createReportBriefing({
   reason: 'rain',
   affectedTodoIds: [1],
@@ -35,8 +13,8 @@ const BRIEFING = createReportBriefing({
     {
       todoId: 1,
       options: [
-        createRescheduleOptionDto('2026-11-02T10:00:00.000Z', { isRecommended: true }),
-        createRescheduleOptionDto('2026-11-02T12:00:00.000Z'),
+        createRescheduleOption({ isRecommended: true }),
+        createRescheduleOption({ startsAt: toInstant('2026-11-02T12:00:00.000Z') }),
       ],
     },
   ],

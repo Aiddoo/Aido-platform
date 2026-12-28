@@ -80,6 +80,14 @@ const ROOT_LAYOUT = '^app/_layout\\.tsx$';
 
 const modelAndFolderRules = [
   {
+    name: 'model-test-contract',
+    comment:
+      '모델·뷰모델 단위 테스트는 앱 모델 픽스처로 검증한다. 서버 응답을 mapper로 바꾸는 경계는 mapper 테스트나 __tests__/*-contract.test.ts에서 다룬다.',
+    severity: 'error',
+    from: { path: '^src/.+\\.(?:view-)?model\\.test\\.tsx?$' },
+    to: { path: [WIRE_CONTRACT, '/apis/', '/schemas/[^/]+-response\\.schema\\.ts$'] },
+  },
+  {
     name: 'domain-model-constants',
     comment:
       '도메인 모델은 기능 constants/를 import하지 않는다. 업무 규칙 표는 모델에 두고, constants/는 시간·한도·id·이벤트·로그 키만 둔다.',

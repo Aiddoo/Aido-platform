@@ -1,10 +1,6 @@
 import { toInstant } from '@src/shared/date/instant';
 
-import {
-  createBriefingDto,
-  createRescheduleOptionDto,
-  createWeatherReport,
-} from '../__tests__/weather-report.fixtures';
+import { createRescheduleOption } from '../__tests__/weather-report.fixtures';
 import { ScheduleChangePolicy } from './schedule-change.model';
 import { filterByUpcomingOption } from './weather-report-briefing.model';
 
@@ -81,16 +77,7 @@ describe('ScheduleChangePolicy', () => {
   });
 
   describe('getExpired·filterByUpcomingOption 정각 경계', () => {
-    const STARTS_AT = '2026-11-02T08:00:00.000Z';
-    const options =
-      createWeatherReport({
-        briefing: createBriefingDto({
-          reason: 'rain',
-          affectedTodoIds: [12],
-          rescheduleOptions: [{ todoId: 12, options: [createRescheduleOptionDto(STARTS_AT)] }],
-        }),
-      }).briefing?.rescheduleOptions[0]?.options ?? [];
-    const change = { todoId: 12, startsAt: toInstant(STARTS_AT) };
+    const STARTS_AT = toInstant('2026-11-02T08:00:00.000Z');
 
     it.each([
       { name: '1ms 전', now: '2026-11-02T07:59:59.999Z', isUpcoming: true, isExpired: false },
@@ -99,13 +86,18 @@ describe('ScheduleChangePolicy', () => {
     ])(
       '후보 시각의 $name이면 후보는 남는지 $isUpcoming, 선택은 지났는지 $isExpired',
       ({ now, isUpcoming, isExpired }) => {
+        // Given
+        const option = createRescheduleOption({ startsAt: STARTS_AT });
+        const change = { todoId: 12, startsAt: STARTS_AT };
+        const instant = toInstant(now);
+
         // When
-        const upcoming = options.filter((option) => filterByUpcomingOption(option, toInstant(now)));
-        const expired = ScheduleChangePolicy.getExpired([change], toInstant(now));
+        const upcoming = filterByUpcomingOption(option, instant);
+        const expired = ScheduleChangePolicy.getExpired([change], instant);
 
         // Then
-        expect(upcoming.length === 1).toBe(isUpcoming);
-        expect(expired.length === 1).toBe(isExpired);
+        expect(upcoming).toBe(isUpcoming);
+        expect(expired).toEqual(isExpired ? [change] : []);
       },
     );
   });
