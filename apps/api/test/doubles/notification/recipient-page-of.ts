@@ -1,4 +1,4 @@
-import type { RecipientPage } from "#api/modules/notification/reminders/application/ports/recipient-page.port";
+import type { RecipientPage } from "#api/shared/application/recipient-page";
 
 // Drizzle reader처럼 사용자 ID 오름차순으로 afterUserId 다음부터 limit명을 준다
 export function recipientPageOf<TRecipient>(

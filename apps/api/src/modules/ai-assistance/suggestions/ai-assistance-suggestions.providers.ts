@@ -23,6 +23,7 @@ import { OnDemandSuggestionAnalysisConfigPort } from "./application/ports/on-dem
 import { SuggestionActivityReaderPort } from "./application/ports/suggestion-activity.reader.port.js";
 import { SuggestionAnalysisEnqueuerPort } from "./application/ports/suggestion-analysis-enqueuer.port.js";
 import { SuggestionAnalysisRunRepositoryPort } from "./application/ports/suggestion-analysis-run.repository.port.js";
+import { SuggestionCandidateReaderPort } from "./application/ports/suggestion-candidate.reader.port.js";
 import { SuggestionRepositoryPort } from "./application/ports/suggestion.repository.port.js";
 import { AnalyzeAndCreateSuggestionsUseCase } from "./application/use-cases/analyze-and-create-suggestions.use-case.js";
 import { CountRecentSuggestionTodosUseCase } from "./application/use-cases/count-recent-suggestion-todos.use-case.js";
@@ -37,6 +38,7 @@ import { SuggestionAnalysisProcessor } from "./infrastructure/jobs/suggestion-an
 import { SuggestionAnalysisScheduler } from "./infrastructure/jobs/suggestion-analysis.scheduler.js";
 import { DrizzleSuggestionActivityReader } from "./infrastructure/persistence/drizzle-suggestion-activity.reader.js";
 import { DrizzleSuggestionAnalysisRunRepository } from "./infrastructure/persistence/drizzle-suggestion-analysis-run.repository.js";
+import { DrizzleSuggestionCandidateReader } from "./infrastructure/persistence/drizzle-suggestion-candidate.reader.js";
 import { DrizzleSuggestionRepository } from "./infrastructure/persistence/drizzle-suggestion.repository.js";
 
 export const AI_ASSISTANCE_SUGGESTIONS_PROVIDERS = [
@@ -122,6 +124,7 @@ export const AI_ASSISTANCE_SUGGESTIONS_PROVIDERS = [
     clock: ClockPort,
     logger: loggerFor(HandleSuggestionActionUseCase),
   }),
+  { provide: SuggestionCandidateReaderPort, useClass: DrizzleSuggestionCandidateReader },
   SuggestionAnalysisScheduler,
   SuggestionAnalysisProcessor,
 ] satisfies Provider[];

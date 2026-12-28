@@ -1,4 +1,5 @@
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type {
@@ -13,7 +14,6 @@ import {
   lastUseRangeWithin,
   recipientActivityStatusOf,
 } from "../../domain/recipient-activity.domain-service.js";
-import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder.reader.port.js";
 import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";

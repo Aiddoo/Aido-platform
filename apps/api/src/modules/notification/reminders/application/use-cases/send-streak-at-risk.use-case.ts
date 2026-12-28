@@ -2,6 +2,7 @@ import { isAllCompleted } from "@aido/api/vocabulary";
 
 import { computeEffectiveStreak } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type {
@@ -14,7 +15,6 @@ import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { EVENING_STREAK_COPY_KEY_PREFIX } from "../daily-reminder-notification.mapper.js";
 import { type ReEngagementReaderPort } from "../ports/re-engagement.reader.port.js";
-import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { UserWithTodosAndStreakReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";

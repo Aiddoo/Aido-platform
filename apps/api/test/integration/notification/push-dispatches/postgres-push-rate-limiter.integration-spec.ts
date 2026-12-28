@@ -1,7 +1,7 @@
 import { and, count, eq, type SQL } from "drizzle-orm";
 
 import { PushDispatchId } from "#api/modules/notification/push-dispatches/domain/push-dispatch-id.vo";
-import { PostgresPushRateLimiterAdapter } from "#api/modules/notification/push-dispatches/infrastructure/adapters/postgres-push-rate-limiter.adapter";
+import { PostgresPushRateLimiterAdapter } from "#api/modules/notification/push-dispatches/infrastructure/persistence/postgres-push-rate-limiter.adapter";
 import {
   notification,
   pushDispatch,

@@ -6,9 +6,9 @@ import { userDeliveryPreference } from "#api/modules/identity/user-preferences/i
 import type { userRecipients } from "#api/modules/identity/users/identity-users.public";
 import { retentionExperimentAssignment } from "#api/platform/database/schema/index";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
+import type { RecipientPage } from "#api/shared/application/recipient-page";
 
 import type { notificationRetentionAssignmentsConfig } from "../../../retention-assignments/notification-retention-assignments.public.js";
-import type { RecipientPage } from "../../application/ports/recipient-page.port.js";
 import type { LastUseRange } from "../../domain/recipient-activity.domain-service.js";
 
 // 리마인더 조회 reader들이 함께 쓰는 SQL 조각이다

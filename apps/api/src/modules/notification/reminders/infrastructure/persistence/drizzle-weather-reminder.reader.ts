@@ -9,8 +9,8 @@ import {
   userCoordinates,
 } from "#api/modules/weather/user-locations/weather-user-locations.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
+import type { RecipientPage } from "#api/shared/application/recipient-page";
 
-import type { RecipientPage } from "../../application/ports/recipient-page.port.js";
 import type {
   WeatherReminderParams,
   WeatherReminderReaderPort,

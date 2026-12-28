@@ -1,4 +1,3 @@
-import type { RecipientPage } from "#api/modules/notification/reminders/application/ports/recipient-page.port";
 import {
   type WeatherReminderParams,
   WeatherReminderReaderPort,
@@ -7,6 +6,7 @@ import type {
   WeatherFallbackUserReadModel,
   WeatherReminderUserReadModel,
 } from "#api/modules/notification/reminders/application/read-models/scheduler.read-model";
+import type { RecipientPage } from "#api/shared/application/recipient-page";
 import { recipientPageOf } from "#test/doubles/notification/recipient-page-of";
 
 // 아침·저녁 날씨 알림 수신자를 고정해 돌려주고 조회 조건을 기록한다

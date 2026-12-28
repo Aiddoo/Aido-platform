@@ -1,6 +1,7 @@
 import { decideEveningWeatherBriefing } from "#api/modules/weather/weather-reports/weather-weather-reports.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
+import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { resolveDeliveryTimezone } from "#api/shared/domain/time/timezone-name";
 
@@ -10,7 +11,6 @@ import type {
 } from "../../../notifications/notification-notifications.public.js";
 import { createWeatherEveningNotificationMessage } from "../../../shared/application/messages/weather-notification.messages.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
-import { readRecipientPages, sendRecipientPages } from "../ports/recipient-page.port.js";
 import type { ReminderWeatherReportReaderPort } from "../ports/reminder-weather-report.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import { type WeatherReminderReaderPort } from "../ports/weather-reminder.reader.port.js";

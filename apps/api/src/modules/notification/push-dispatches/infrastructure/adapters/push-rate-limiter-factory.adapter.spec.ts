@@ -4,8 +4,8 @@ import { Pool } from "pg";
 import { createDatabase } from "#api/platform/database/database.client";
 import { DateClock } from "#test/doubles/platform/date-clock";
 
+import { PostgresPushRateLimiterAdapter } from "../persistence/postgres-push-rate-limiter.adapter.js";
 import { InMemoryPushRateLimiterAdapter } from "./in-memory-push-rate-limiter.adapter.js";
-import { PostgresPushRateLimiterAdapter } from "./postgres-push-rate-limiter.adapter.js";
 import { selectPushRateLimiter } from "./push-rate-limiter-factory.adapter.js";
 import { RedisPushRateLimiterAdapter } from "./redis-push-rate-limiter.adapter.js";
 

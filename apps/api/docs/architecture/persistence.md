@@ -62,7 +62,7 @@ Repository·Reader·스키마·마이그레이션·DB 오류 번역을 바꿀 �
 | 트랜잭션 한정 `set_config('statement_timeout', …)`                          | `ClsUnitOfWork`                                                 |
 | 잠금만 쥔 트랜잭션의 `set_config('idle_in_transaction_session_timeout', …)` | `ClsExclusiveRunner`                                            |
 | VALUES CTE + `FOR UPDATE OF` + 데이터 변경 CTE(claim·finalize·release)      | `DrizzlePushDelivery{Claim,Finalization,Lease}Repository`       |
-| 리텐션 단계 후보 CTE, 시스템 뷰 `pg_timezone_names`                         | `DrizzleRetentionAssignmentRepository`                          |
+| 리텐션 단계 후보 CTE                                                        | `DrizzleRetentionAssignmentRepository`                          |
 | 성장 지표 요약 CTE                                                          | `DrizzleGrowthMetricsReader`                                    |
 | 배열 셋을 `unnest`로 펼쳐 `EXISTS`로 거르는 조회                            | `DrizzleTodoActivationReader`                                   |
 | pg-boss 테이블 조회·SQL 브리지                                              | `pg-boss-schedule-run.reader.ts`, `drizzle-pg-boss.database.ts` |

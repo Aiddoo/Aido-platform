@@ -7,10 +7,10 @@ import { userRecipients } from "#api/modules/identity/users/identity-users.publi
 import { todoDaysInPeriodByUser } from "#api/modules/planning/todos/planning-todos-queries.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
+import type { RecipientPage } from "#api/shared/application/recipient-page";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { instantToDate } from "#api/shared/domain/time/instant";
 
-import type { RecipientPage } from "../../application/ports/recipient-page.port.js";
 import type {
   WeeklyAchievementStatsReaderPort,
   WeeklyStatsParams,

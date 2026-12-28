@@ -1,4 +1,3 @@
-import type { RecipientPage } from "#api/modules/notification/reminders/application/ports/recipient-page.port";
 import {
   type CustomTimeReminderParams,
   type DailyReminderParams,
@@ -12,6 +11,7 @@ import type {
   MorningReminderUserReadModel,
   UserIdReadModel,
 } from "#api/modules/notification/reminders/application/read-models/scheduler.read-model";
+import type { RecipientPage } from "#api/shared/application/recipient-page";
 import { recipientPageOf } from "#test/doubles/notification/recipient-page-of";
 
 export interface ScheduledReminderQuery {

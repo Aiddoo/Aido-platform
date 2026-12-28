@@ -10,15 +10,20 @@ import { ExperimentAssignerPort } from "./application/ports/experiment-assigner.
 import { RetentionAssignmentRepositoryPort } from "./application/ports/retention-assignment.repository.port.js";
 import { RetentionConfigPort } from "./application/ports/retention-config.port.js";
 import { RetentionEnrollmentPort } from "./application/ports/retention-enrollment.port.js";
+import { RetentionTimezoneReaderPort } from "./application/ports/retention-timezone.reader.port.js";
 import { ActivateRetentionExperimentUseCase } from "./application/use-cases/activate-retention-experiment.use-case.js";
 import { EnrollRetentionExperimentUseCase } from "./application/use-cases/enroll-retention-experiment.use-case.js";
 import { ProcessRetentionStagesUseCase } from "./application/use-cases/process-retention-stages.use-case.js";
+import { CachedRetentionTimezoneReader } from "./infrastructure/adapters/cached-retention-timezone.reader.js";
 import { DeterministicHashExperimentAssignerAdapter } from "./infrastructure/adapters/deterministic-hash-experiment-assigner.adapter.js";
 import { RetentionEnrollmentAdapter } from "./infrastructure/adapters/retention-enrollment.adapter.js";
 import { DrizzleRetentionAssignmentRepository } from "./infrastructure/persistence/drizzle-retention-assignment.repository.js";
+import { DrizzleRetentionTimezoneReader } from "./infrastructure/persistence/drizzle-retention-timezone.reader.js";
 import { notificationRetentionAssignmentsConfig } from "./notification-retention-assignments.config.js";
 
 export const NOTIFICATION_RETENTION_ASSIGNMENTS_PERSISTENCE_PROVIDERS: Provider[] = [
+  DrizzleRetentionTimezoneReader,
+  { provide: RetentionTimezoneReaderPort, useClass: CachedRetentionTimezoneReader },
   DrizzleRetentionAssignmentRepository,
   { provide: RetentionAssignmentRepositoryPort, useExisting: DrizzleRetentionAssignmentRepository },
 ];

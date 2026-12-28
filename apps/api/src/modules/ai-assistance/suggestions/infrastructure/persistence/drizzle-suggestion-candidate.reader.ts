@@ -1,0 +1,48 @@
+import { TransactionHost } from "@nestjs-cls/transactional";
+import { Injectable } from "@nestjs/common";
+import { and, asc, eq, gt } from "drizzle-orm";
+
+import { premiumAccessCondition } from "#api/modules/access/feature-grants/access-feature-grants.public";
+import { userDeliveryPreference } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
+import { userAccessSubjects } from "#api/modules/identity/users/identity-users-queries.public";
+import { hasNonRepeatingTodoFrom } from "#api/modules/planning/todos/planning-todos-queries.public";
+import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
+import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { instantToDate } from "#api/shared/domain/time/instant";
+
+import {
+  SuggestionCandidateReaderPort,
+  type SuggestionCandidatePage,
+} from "../../application/ports/suggestion-candidate.reader.port.js";
+
+@Injectable()
+export class DrizzleSuggestionCandidateReader extends SuggestionCandidateReaderPort {
+  readonly #transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
+
+  constructor(transactionHost: TransactionHost<DrizzleTransactionalAdapter>) {
+    super();
+    this.#transactionHost = transactionHost;
+  }
+
+  async listCandidates(page: SuggestionCandidatePage) {
+    const subject = userAccessSubjects({ activeOnly: true });
+    const preference = userDeliveryPreference();
+    const recipients = await this.#transactionHost.tx
+      .select({ id: subject.id, timezone: preference.timezone })
+      .from(subject)
+      .leftJoin(preference, eq(preference.userId, subject.id))
+      .where(
+        and(
+          page.afterUserId == null ? undefined : gt(subject.id, page.afterUserId.value),
+          premiumAccessCondition(subject, instantToDate(page.at)),
+          hasNonRepeatingTodoFrom(subject.id, page.recentFrom),
+        ),
+      )
+      .orderBy(asc(subject.id))
+      .limit(page.limit);
+    return recipients.map(({ id, ...recipient }) => ({
+      userId: UserId.reconstitute(id),
+      ...recipient,
+    }));
+  }
+}

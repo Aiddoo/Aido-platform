@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
 import { omit } from "es-toolkit";
 
-import type { RecipientPage } from "#api/modules/notification/reminders/application/ports/recipient-page.port";
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import {
   todo,
@@ -11,6 +10,7 @@ import {
   userPreference,
   userProfile,
 } from "#api/platform/database/schema/index";
+import type { RecipientPage } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
 import { describeSchedulerPreferenceReaderContract } from "#test/contracts/notification/scheduler-preference-reader.contract";

@@ -50,6 +50,7 @@ import { SendWeeklyReportUseCase } from "./application/use-cases/send-weekly-rep
 import { SendWinbackUseCase } from "./application/use-cases/send-winback.use-case.js";
 import { SnoozeTodoReminderUseCase } from "./application/use-cases/snooze-todo-reminder.use-case.js";
 import { SweepTimezoneRemindersUseCase } from "./application/use-cases/sweep-timezone-reminders.use-case.js";
+import { CachedSchedulerPreferenceReader } from "./infrastructure/adapters/cached-scheduler-preference.reader.js";
 import { InboxSnoozeNotificationAdapter } from "./infrastructure/adapters/inbox-snooze-notification.adapter.js";
 import { PlanningSnoozeTodoAdapter } from "./infrastructure/adapters/planning-snooze-todo.adapter.js";
 import { PlanningWeatherBriefingTodoAdapter } from "./infrastructure/adapters/planning-weather-briefing-todo.adapter.js";
@@ -71,7 +72,8 @@ export const NOTIFICATION_REMINDERS_PERSISTENCE_PROVIDERS = [
   { provide: WeatherReminderReaderPort, useClass: DrizzleWeatherReminderReader },
   { provide: WeeklyAchievementStatsReaderPort, useClass: DrizzleWeeklyAchievementStatsReader },
   { provide: TodoReminderReaderPort, useClass: DrizzleTodoReminderReader },
-  { provide: SchedulerPreferenceReaderPort, useClass: DrizzleSchedulerPreferenceReader },
+  DrizzleSchedulerPreferenceReader,
+  { provide: SchedulerPreferenceReaderPort, useClass: CachedSchedulerPreferenceReader },
   { provide: TodoSeriesOwnerDormancyPort, useClass: TodoSeriesOwnerDormancyAdapter },
   { provide: TodoReminderSchedulerPort, useClass: TodoReminderSchedulerAdapter },
   { provide: SnoozeTodoReaderPort, useClass: PlanningSnoozeTodoAdapter },

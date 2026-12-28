@@ -14,7 +14,6 @@ import { DrizzleNotificationTodoTargetReader } from "#api/modules/notification/n
 import { DrizzleNotificationReader } from "#api/modules/notification/notifications/infrastructure/persistence/drizzle-notification.reader";
 import { DrizzleNotificationRepository } from "#api/modules/notification/notifications/infrastructure/persistence/drizzle-notification.repository";
 import { DrizzlePushDispatchRepository } from "#api/modules/notification/push-dispatches/infrastructure/persistence/drizzle-push-dispatch.repository";
-import { RECIPIENT_PAGE_SIZE } from "#api/modules/notification/reminders/application/ports/recipient-page.port";
 import { ReminderLogEvent } from "#api/modules/notification/reminders/application/reminders.log-events";
 import { DispatchDueRemindersUseCase } from "#api/modules/notification/reminders/application/use-cases/dispatch-due-reminders.use-case";
 import { RecordReminderLateSkipUseCase } from "#api/modules/notification/reminders/application/use-cases/record-reminder-late-skip.use-case";
@@ -37,6 +36,7 @@ import {
 } from "#api/platform/database/schema/index";
 import { DrizzleSweepCursorAdapter } from "#api/platform/jobs/drizzle-sweep-cursor.adapter";
 import { SweepCursorPort } from "#api/shared/application/ports/sweep-cursor.port";
+import { RECIPIENT_PAGE_SIZE } from "#api/shared/application/recipient-page";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
 import { InMemoryNotificationDeduplication } from "#test/doubles/notification/in-memory-notification-deduplication";
 import { StubNotificationRecipientLocaleReader } from "#test/doubles/notification/stub-notification-recipient-locale.reader";

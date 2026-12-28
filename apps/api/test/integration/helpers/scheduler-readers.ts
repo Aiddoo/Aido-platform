@@ -1,5 +1,6 @@
 import type { TransactionHost } from "@nestjs-cls/transactional";
 
+import { CachedSchedulerPreferenceReader } from "#api/modules/notification/reminders/infrastructure/adapters/cached-scheduler-preference.reader";
 import { DrizzleReEngagementReader } from "#api/modules/notification/reminders/infrastructure/persistence/drizzle-re-engagement.reader";
 import { DrizzleScheduledReminderReader } from "#api/modules/notification/reminders/infrastructure/persistence/drizzle-scheduled-reminder.reader";
 import { DrizzleSchedulerPreferenceReader } from "#api/modules/notification/reminders/infrastructure/persistence/drizzle-scheduler-preference.reader";
@@ -29,6 +30,9 @@ export function createSchedulerReaders(dependencies: SchedulerReadersDependencie
     weatherReminder: new DrizzleWeatherReminderReader(transactionHost),
     weeklyAchievementStats: new DrizzleWeeklyAchievementStatsReader(transactionHost, clock),
     todoReminder: new DrizzleTodoReminderReader(transactionHost),
-    schedulerPreference: new DrizzleSchedulerPreferenceReader(transactionHost, cache),
+    schedulerPreference: new CachedSchedulerPreferenceReader(
+      new DrizzleSchedulerPreferenceReader(transactionHost),
+      cache,
+    ),
   };
 }

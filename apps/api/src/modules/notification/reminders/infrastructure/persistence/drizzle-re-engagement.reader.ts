@@ -20,6 +20,7 @@ import {
 import { acceptedFriendshipsOf } from "#api/modules/social/friendships/social-friendships-queries.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
+import type { RecipientPage } from "#api/shared/application/recipient-page";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { notificationRetentionAssignmentsConfig } from "../../../retention-assignments/notification-retention-assignments.public.js";
@@ -29,7 +30,6 @@ import type {
   TodayRangeParams,
   WinbackParams,
 } from "../../application/ports/re-engagement.reader.port.js";
-import type { RecipientPage } from "../../application/ports/recipient-page.port.js";
 import type {
   ActiveUserReadModel,
   FollowPairReadModel,

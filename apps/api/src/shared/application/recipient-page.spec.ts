@@ -1,4 +1,23 @@
-import { sendRecipientPages } from "./recipient-page.port.js";
+import { readRecipientPages, sendRecipientPages } from "./recipient-page.js";
+
+describe("readRecipientPages", () => {
+  it.each([2, 3])("대상이 %i명일 때 직전 묶음의 마지막 사용자 다음부터 읽는다", async (count) => {
+    // Given
+    const users = ["a", "b", "c"].slice(0, count);
+    const pages = readRecipientPages(
+      async ({ afterUserId, limit }) =>
+        users.filter((id) => afterUserId == null || id > afterUserId.value).slice(0, limit),
+      (id) => id,
+      2,
+    );
+
+    // When
+    const received = await Array.fromAsync(pages);
+
+    // Then
+    expect(received).toEqual(count === 2 ? [["a", "b"]] : [["a", "b"], ["c"]]);
+  });
+});
 
 describe("sendRecipientPages — 묶음 발송", () => {
   it("앞 묶음을 다 보낸 뒤 다음 묶음을 읽고 보낸 수를 더한다", async () => {

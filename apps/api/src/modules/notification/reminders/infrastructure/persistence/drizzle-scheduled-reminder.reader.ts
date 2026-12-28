@@ -19,10 +19,10 @@ import {
 } from "#api/modules/planning/todos/planning-todos-queries.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
+import type { RecipientPage } from "#api/shared/application/recipient-page";
 import { instantToDate } from "#api/shared/domain/time/instant";
 
 import { notificationRetentionAssignmentsConfig } from "../../../retention-assignments/notification-retention-assignments.public.js";
-import type { RecipientPage } from "../../application/ports/recipient-page.port.js";
 import type {
   CustomTimeReminderParams,
   DailyReminderParams,
