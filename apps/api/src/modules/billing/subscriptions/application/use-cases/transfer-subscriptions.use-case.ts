@@ -140,9 +140,11 @@ export class TransferSubscriptionsUseCase {
     const { subscriptionRepository, projectPremiumAccess, clock } = this.#dependencies;
     const { event, receiver, previousOwners, receiverAppUserId } = params;
     const now = clock.now();
-    for (const owner of previousOwners) {
-      await subscriptionRepository.takeOverChains(owner.id, receiver.id, now);
-    }
+    await subscriptionRepository.takeOverChains(
+      previousOwners.map((owner) => owner.id),
+      receiver.id,
+      now,
+    );
     const { access } = await projectPremiumAccess.execute({ userId: receiver.id, now });
     for (const owner of previousOwners) {
       await projectPremiumAccess.execute({ userId: owner.id, now });

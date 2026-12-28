@@ -17,7 +17,7 @@ import type { ProjectPremiumAccessUseCase } from "./project-premium-access.use-c
 export type GrantPremiumCommand = GrantPremiumInput;
 
 export interface GrantPremiumDependencies {
-  readonly premiumGrantRepository: Pick<PremiumGrantRepositoryPort, "existsBySourceKey" | "save">;
+  readonly premiumGrantRepository: Pick<PremiumGrantRepositoryPort, "insertNew">;
   readonly getPremiumEntitlements: Pick<GetPremiumEntitlementsUseCase, "execute">;
   readonly projectPremiumAccess: Pick<ProjectPremiumAccessUseCase, "execute">;
   readonly userLock: Pick<UserMutationLockPort, "lockById">;
@@ -79,12 +79,10 @@ export class GrantPremiumUseCase {
       start: planNewGrantStart(entitlements, now),
       now,
     });
-    // 같은 보상은 같은 사용자 잠금 아래에서 출처 키로 한 번만 저장한다
-    if (await premiumGrantRepository.existsBySourceKey(grant.sourceKey)) {
+    if ((await premiumGrantRepository.insertNew([grant])) === 0) {
       return { status: "duplicate" };
     }
 
-    await premiumGrantRepository.save(grant);
     await projectPremiumAccess.execute({ userId, now });
     // 커밋된 뒤에만 구독·프로필 캐시를 비운다
     afterCommit.register(() => cache.invalidate(userId));
