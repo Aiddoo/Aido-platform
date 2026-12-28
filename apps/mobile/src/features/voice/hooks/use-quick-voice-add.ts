@@ -48,7 +48,7 @@ export function useQuickVoiceAdd({ state, send, draft, timeZone }: UseQuickVoice
     /** 나누지 않고 말 전체를 할 일 하나로 적는다. 제목 한도를 넘으면 false다 */
     addAsOne: (): boolean => {
       const heard = draft.find();
-      if (heard == null || !QuickVoiceDraftPolicy.isTitleLength(heard)) {
+      if (heard == null || !QuickVoiceDraftPolicy.isWithinTodoTitleLimit(heard)) {
         return false;
       }
       const todo = QuickVoiceDraftPolicy.getSpokenTodo(heard, { timeZone, isWhole: true });

@@ -1,4 +1,4 @@
-import { ACTION_PLAN_LIMITS, TODO_LIMITS } from '@aido/api/vocabulary';
+import { ACTION_PLAN_LIMITS } from '@aido/api/vocabulary';
 import {
   EntitlementPolicy,
   type EntitlementSnapshot,
@@ -7,6 +7,7 @@ import {
   findTitleSchedule,
   type TitleReadingMoment,
 } from '@src/features/planning/todo/domains/title-schedule.model';
+import { isTodoTitleTooLong } from '@src/features/planning/todo/domains/todo.model';
 import { DAY_MS } from '@src/shared/constants/time-units';
 import { diffMs, type Instant, instantSchema } from '@src/shared/date/instant';
 import { toDateKey, toHHmm } from '@src/shared/date/zoned';
@@ -139,7 +140,7 @@ export const QuickVoiceDraftPolicy = {
 
   /** AI가 답하지 못해도 휴대폰이 할 일 하나로 적을 수 있는 말인지 */
   canReadOnPhone(draft: QuickVoiceDraft, timeZone: string): boolean {
-    return this.getKind(draft, timeZone) === 'single' && this.isTitleLength(draft);
+    return this.getKind(draft, timeZone) === 'single' && this.isWithinTodoTitleLimit(draft);
   },
 
   getKind(draft: QuickVoiceDraft, timeZone: string): SpokenKind {
@@ -171,8 +172,8 @@ export const QuickVoiceDraftPolicy = {
   },
 
   /** 말 전체를 할 일 하나의 제목으로 쓸 수 있는지 */
-  isTitleLength(draft: QuickVoiceDraft): boolean {
-    return draft.text.length <= TODO_LIMITS.TITLE_MAX_LENGTH;
+  isWithinTodoTitleLimit(draft: QuickVoiceDraft): boolean {
+    return !isTodoTitleTooLong(draft.text);
   },
 
   // 키를 버리면(null) 다음에 새 키로 나눈다
