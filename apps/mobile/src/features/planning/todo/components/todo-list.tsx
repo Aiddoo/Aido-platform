@@ -15,7 +15,6 @@ import { noop } from 'es-toolkit';
 import { TodoListPolicy } from '../domains/todo-list.model';
 import { useDayCompletion } from '../hooks/use-day-completion';
 import { useFeedDateKey } from '../hooks/use-feed-params';
-import { PushOffProvider } from '../hooks/use-is-push-off';
 import { TodoListTimeFormatProvider } from '../hooks/use-todo-list-time-format';
 import { useGetTodosByDateQueryOptions } from '../queries/todo.queries';
 import { getInitialRowCounts, getLoadingRowCount } from '../utils/todo-group.view-model';
@@ -28,13 +27,11 @@ const UNKNOWN_GROUP_ROW_COUNTS = [2, 1, 2] as const;
 const UNKNOWN_ROW_COUNT = 1;
 
 interface TodoListProps {
-  /** 알림 권한은 위층 기능이라 화면이 넘긴다. 켜져 있으면 시간 옆 종 꺼짐을 그리지 않는다 */
-  isPushOff?: boolean;
   /** 줄을 집어 든 동안 화면이 당겨서 새로고침을 끈다 */
   onRowHeldChange?: (isHeld: boolean) => void;
 }
 
-export function TodoList({ isPushOff = false, onRowHeldChange = noop }: TodoListProps) {
+export function TodoList({ onRowHeldChange = noop }: TodoListProps) {
   const [date] = useFeedDateKey();
 
   const categoryGroups = useSuspenseQueries({
@@ -48,28 +45,26 @@ export function TodoList({ isPushOff = false, onRowHeldChange = noop }: TodoList
 
   const hasRows = categoryGroups.some((group) => group.todos.length > 0);
   return (
-    <PushOffProvider isPushOff={isPushOff}>
-      <TodoListTimeFormatProvider hasRows={hasRows}>
-        <VStack gap={GROUP_GAP}>
-          {categoryGroups.map((group, index) => (
-            <TodoGroup
-              key={group.category.id}
-              group={group}
-              date={date}
-              initialRowCount={initialRowCounts[index] ?? 0}
-              onRowHeldChange={onRowHeldChange}
-            />
-          ))}
-          {/* 목록 위에 나타나면 행이 통째로 밀려 누르려던 곳이 움직인다. 나타나고 닫혀도 행은 그 자리다 */}
-          {canReorderTodos && (
-            <Box className="px-4">
-              <ReorderCoachmark kind="todo" />
-            </Box>
-          )}
-          <TodoList.RefetchError />
-        </VStack>
-      </TodoListTimeFormatProvider>
-    </PushOffProvider>
+    <TodoListTimeFormatProvider hasRows={hasRows}>
+      <VStack gap={GROUP_GAP}>
+        {categoryGroups.map((group, index) => (
+          <TodoGroup
+            key={group.category.id}
+            group={group}
+            date={date}
+            initialRowCount={initialRowCounts[index] ?? 0}
+            onRowHeldChange={onRowHeldChange}
+          />
+        ))}
+        {/* 목록 위에 나타나면 행이 통째로 밀려 누르려던 곳이 움직인다. 나타나고 닫혀도 행은 그 자리다 */}
+        {canReorderTodos && (
+          <Box className="px-4">
+            <ReorderCoachmark kind="todo" />
+          </Box>
+        )}
+        <TodoList.RefetchError />
+      </VStack>
+    </TodoListTimeFormatProvider>
   );
 }
 

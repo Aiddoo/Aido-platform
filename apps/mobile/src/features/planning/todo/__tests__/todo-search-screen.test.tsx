@@ -1,7 +1,9 @@
 import '@src/shared/i18n/init';
 import { searchTodosResponseSchema, type Todo as TodoDto } from '@aido/api/contracts/todo/v1';
 import { ErrorCode } from '@aido/api/errors';
+import { TodoReminderProvider } from '@src/bootstrap/providers/todo-reminder-provider';
 import { fail, ok } from '@src/core/errors/result';
+import { createPreferenceDto } from '@src/features/identity/preference/__tests__/preference.fixtures';
 import {
   createAnalyticsStub,
   createApiError,
@@ -39,11 +41,16 @@ async function renderSearch({
   syncStorage = createMemoryObservableSyncStorage(),
 } = {}) {
   const analytics = createAnalyticsStub();
-  await renderScreen(<TodoSearchScreen />, {
-    di: createTestDi({ ports: { httpClient, analytics, syncStorage } }),
-    withLocalDate: true,
-    withOverlay: true,
-  });
+  await renderScreen(
+    <TodoReminderProvider>
+      <TodoSearchScreen />
+    </TodoReminderProvider>,
+    {
+      di: createTestDi({ ports: { httpClient, analytics, syncStorage } }),
+      withLocalDate: true,
+      withOverlay: true,
+    },
+  );
   // 내 정보를 받아야 이 계정의 최근 검색어를 읽고 쓴다
   await waitFor(() => expect(countGetRequests(httpClient)['v1/auth/me']).toBe(1));
 
@@ -84,6 +91,32 @@ describe('TodoSearchScreen', () => {
       SEARCH_PATH,
       expect.objectContaining({ params: { q: '장보', sort: 'LATEST', cursor: undefined } }),
     );
+  });
+
+  it('앱 알림이 꺼지면 검색한 할 일 중 아직 끝나지 않은 시간 일정에만 꺼짐을 읽는다', async () => {
+    // Given
+    const completed = createTodoDto({
+      id: 2,
+      title: '장보기 완료',
+      startDate: TODAY,
+      completed: true,
+    });
+    const httpClient = createTodoServer({
+      get: {
+        'v1/auth/preference': ok(createPreferenceDto({ pushEnabled: false })),
+        [SEARCH_PATH]: ok(createSearchDto([GROCERY, completed])),
+      },
+    });
+    await renderSearch({ httpClient });
+
+    // When
+    await typeQuery('장보기');
+    await waitForDebounce();
+
+    // Then
+    await screen.findByTestId('todo-search-result-2');
+    expect(await screen.findByLabelText(/장보기,.*알림 꺼짐/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/장보기 완료.*알림 꺼짐/)).toBeNull();
   });
 
   it('새 검색어의 결과를 받는 동안 앞 결과를 그대로 보인다', async () => {
