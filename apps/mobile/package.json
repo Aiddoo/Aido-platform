@@ -122,6 +122,7 @@
   "devDependencies": {
     "@aido/test-config": "workspace:*",
     "@aido/typescript-config": "workspace:*",
+    "@dagrejs/graphlib": "catalog:",
     "@react-native/jest-preset": "catalog:expo59",
     "@react-native/metro-config": "catalog:expo59",
     "@testing-library/react-native": "14.1.1",

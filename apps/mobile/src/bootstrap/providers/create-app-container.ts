@@ -1,4 +1,5 @@
 import { createSessionQueryCache } from '@src/bootstrap/query/session-query-cache';
+import { createTodoCategoryQueryCache } from '@src/bootstrap/query/todo-category-query-cache';
 import { createTodoDeletionQueryCache } from '@src/bootstrap/query/todo-deletion-query-cache';
 import { createTodoImportQueryCache } from '@src/bootstrap/query/todo-import-query-cache';
 import { createVoiceNoteDigestConsent } from '@src/bootstrap/query/voice-note-digest-consent';
@@ -482,6 +483,7 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
     todoHighlightStore: createTodoHighlightStore(),
 
     todoCategoryApi: new TodoCategoryApi(authHttpClient),
+    todoCategoryQueryCache: createTodoCategoryQueryCache(ports.queryClient),
 
     coachmarkRepository,
 

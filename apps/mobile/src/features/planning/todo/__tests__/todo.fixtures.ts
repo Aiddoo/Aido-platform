@@ -13,6 +13,7 @@ import { createDateKey } from '@src/testing/date-key';
 import { defineFixture } from '@src/testing/fixture';
 
 import { todoDetailsSchema } from '../domains/todo-details.model';
+import { todoSummarySchema } from '../domains/todo-summary.model';
 import { todoComposerFormSchema } from '../schemas/todo-form.schema';
 import {
   lenientTodoSchema,
@@ -20,6 +21,16 @@ import {
   type TodoResponse,
 } from '../schemas/todo-response.schema';
 import { createParentTodo } from './sub-todo.fixtures';
+
+export const createTodoSummary = defineFixture(todoSummarySchema, {
+  date: createDateKey('2026-07-14'),
+  totalTodos: 0,
+  completedTodos: 0,
+  completionRate: 0,
+  isComplete: false,
+  currentStreak: 0,
+  topTodos: [],
+});
 
 export const createTodoResourceLimitsDto = defineFixture(todoResourceLimitsResponseSchema, {
   maxPerCategory: 300,

@@ -10,12 +10,12 @@ import {
   createParentTodo,
   createTodoListResult,
 } from '../__tests__/sub-todo.fixtures';
+import { createTodoSummary } from '../__tests__/todo.fixtures';
 import {
   type DailyCompletionsResult,
   getCompletionMonthRange,
 } from '../domains/daily-completion.model';
 import type { TodoSearchPage } from '../domains/todo-search.model';
-import type { TodoSummary } from '../domains/todo-summary.model';
 import type { Todo } from '../domains/todo.model';
 import {
   beginTodoWrite,
@@ -50,16 +50,6 @@ const toCompletions = (month: DateKey): DailyCompletionsResult => ({
   totalCompleteDays: 0,
   dateRange: getCompletionMonthRange(month),
 });
-const toSummary = (date: string): TodoSummary => ({
-  date: createDateKey(date),
-  totalTodos: 0,
-  completedTodos: 0,
-  completionRate: 0,
-  isComplete: false,
-  currentStreak: 0,
-  topTodos: [],
-});
-
 const toSearch = (todos: Todo[]): InfiniteData<TodoSearchPage, number | undefined> => ({
   pages: [{ items: todos, nextCursor: null }],
   pageParams: [undefined],
@@ -244,11 +234,11 @@ describe('todo-cache', () => {
       );
       client.setQueryData(
         TODO_QUERY_KEYS.widgetSummaryByDate({ date: DAY, userId: null }),
-        toSummary(DAY),
+        createTodoSummary({ date: DAY }),
       );
       client.setQueryData(
         TODO_QUERY_KEYS.widgetSummaryByDate({ date: NEXT_DAY, userId: null }),
-        toSummary(NEXT_DAY),
+        createTodoSummary({ date: NEXT_DAY }),
       );
       return client;
     }
@@ -568,7 +558,7 @@ describe('todo-cache', () => {
       // Given
       const client = createTestQueryClient();
       const widgetKey = TODO_QUERY_KEYS.widgetSummaryByDate({ date: DAY, userId: 'u' });
-      const widgetSummary = toSummary(DAY);
+      const widgetSummary = createTodoSummary({ date: DAY });
       const overview = { hasTodo: true, hasCompletedTodo: false, hasActiveRepeat: false };
       const nextMonth = toCompletions(NEXT_MONTH);
       client.setQueryData(widgetKey, widgetSummary);

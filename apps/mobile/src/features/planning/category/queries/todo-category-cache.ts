@@ -19,6 +19,12 @@ import type { TodoCategory } from '../domains/todo-category.model';
 import { TODO_CATEGORY_MUTATION_KEYS } from './todo-category-mutation-keys';
 import { TODO_CATEGORY_QUERY_KEYS } from './todo-category-query-keys';
 
+export interface TodoCategoryQueryCache {
+  settleUpdated(): void;
+  settleDeleted(): void;
+  settleReordered(): void;
+}
+
 /** 만들기 응답 전에 목록에 먼저 그리는 임시 행 */
 export type OptimisticTodoCategoryWithCount = TodoCategoryWithCount & { readonly optimistic: true };
 

@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 import test from 'node:test';
 
 const require = createRequire(import.meta.url);
 const { forbidden } = require('../../.dependency-cruiser.cjs');
 const {
   findLocalOnlyFiles,
-  findLongFeatureCycles,
+  checkFeatureGraph,
   findStaleLocalOnlyAllowances,
 } = require('../feature-graph.cjs');
 
@@ -400,19 +401,35 @@ test('폴더로 적은 이유는 그 아래 파일만 가리고, 아래에 한 �
   );
 });
 
-test('세 feature 이상이 도는 고리를 찾고, 두 feature 쌍과 한 방향 의존은 내지 않는다', () => {
+test('두 기능과 세 기능의 순환을 모두 찾고 한쪽으로만 향하는 참조와 테스트는 제외한다', () => {
   // Given
-  const edges = new Map([
-    ['identity/user', new Set(['device/app-icon'])],
-    ['device/app-icon', new Set(['billing/subscription'])],
-    ['billing/subscription', new Set(['identity/user'])],
-    ['planning/todo', new Set(['planning/category', 'identity/user'])],
-    ['planning/category', new Set(['planning/todo'])],
-  ]);
+  const root = resolve(import.meta.dirname, '../..');
+  const dependencies = (feature, targets) => ({
+    source: `src/features/${feature}/queries/feature-cache.ts`,
+    dependencies: targets.map((target) => ({
+      resolved: `src/features/${target}/queries/feature-cache.ts`,
+      dependencyTypes: ['type-only'],
+    })),
+  });
+  const modules = [
+    dependencies('identity/user', ['device/app-icon']),
+    dependencies('device/app-icon', ['billing/subscription']),
+    dependencies('billing/subscription', ['identity/user']),
+    dependencies('planning/todo', ['planning/category', 'identity/user']),
+    dependencies('planning/category', ['planning/todo']),
+    dependencies('weather', ['planning/todo']),
+    {
+      ...dependencies('planning/todo', ['weather']),
+      source: 'src/features/planning/todo/queries/todo-cache.test.ts',
+    },
+  ];
 
   // When
-  const cycles = findLongFeatureCycles(edges);
+  const results = checkFeatureGraph(modules, root);
 
   // Then
-  assert.deepEqual(cycles, [['billing/subscription', 'device/app-icon', 'identity/user']]);
+  assert.deepEqual(results.map((issue) => issue.split(':')[0]).toSorted(), [
+    'billing/subscription, device/app-icon, identity/user',
+    'planning/category, planning/todo',
+  ]);
 });
