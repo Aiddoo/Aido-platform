@@ -22,6 +22,10 @@ export function selectAccountId(user: User) {
   return user.id;
 }
 
+export function selectPremiumAccess(user: User) {
+  return user.premiumAccess;
+}
+
 export function selectIsNeverSubscribed(user: User) {
   return UserPolicy.isNeverSubscribed(user);
 }

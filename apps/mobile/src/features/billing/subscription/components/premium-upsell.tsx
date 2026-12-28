@@ -26,7 +26,6 @@ import { EntitlementPolicy } from '../domains/entitlement.model';
 import type { EntitlementFeature } from '../domains/feature-quota.model';
 import { useFormatPlanValue } from '../hooks/use-format-plan-value';
 import { useFormatRefillSentence } from '../hooks/use-format-refill-sentence';
-import { useQuotaStatus } from '../hooks/use-quota-status';
 import { useGetEntitlementsQueryOptions } from '../queries/entitlement.queries';
 import { getLockedDescriptionKey } from '../utils/upsell.view-model';
 import { PremiumFeatureIcon } from './premium-feature-icon';
@@ -149,9 +148,9 @@ function Usage({ feature }: { feature: PlanLimitFeatureKey }) {
   const { t } = useTranslation('subscription');
   const { locale } = useDateFormatContext();
   const { data: entitlements } = useSuspenseQuery(useGetEntitlementsQueryOptions());
-  const { type } = useQuotaStatus(feature);
   const formatRefillSentence = useFormatRefillSentence();
   const now = useMinuteNow();
+  const { type } = EntitlementPolicy.getQuotaStatus(entitlements, feature, now);
   const usage = EntitlementPolicy.findUsage(entitlements, feature, now);
 
   if (type !== 'used-up' || usage == null) {

@@ -1,9 +1,15 @@
-import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
-import { useQuotaStatus } from '@src/features/billing/subscription/hooks/use-quota-status';
-import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
+import {
+  FeatureQuotaPolicy,
+  type QuotaStatus,
+} from '@src/features/billing/subscription/domains/feature-quota.model';
+import {
+  selectVoiceDigestAccess,
+  useGetEntitlementsQueryOptions,
+} from '@src/features/billing/subscription/queries/entitlement.queries';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
 import { SECONDS_PER_MINUTE } from '@src/shared/constants/time-units';
 import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
+import type { Instant } from '@src/shared/date/instant';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
@@ -25,7 +31,6 @@ import {
 import { useCurrentVoiceNote } from '../hooks/use-current-voice-note';
 import { useCurrentVoiceNotePlayer } from '../hooks/use-current-voice-note-player';
 import { useVoiceNoteDigest } from '../hooks/use-voice-note-digest';
-import { useVoiceNoteMaxSeconds } from '../hooks/use-voice-note-max-seconds';
 import { useVoiceNoteDraftId } from '../hooks/use-voice-note-params';
 import { getHeardDuration } from '../utils/heard-duration.view-model';
 import { SentenceCaptionList } from './sentence-caption-list';
@@ -45,8 +50,8 @@ export function VoiceNoteDigest() {
   const note = useCurrentVoiceNote(accountId);
   const { digest, isUnsaved } = useVoiceNoteDigest({ accountId, draftId });
   const { player, sound } = useCurrentVoiceNotePlayer(accountId);
-  const choice = useDigestChoice(note, { isUnsaved });
-  const { type: quotaType } = useQuotaStatus('VOICE_NOTE');
+  const allowance = useDigestAllowance();
+  const choice = getDigestChoice(note, { isUnsaved, allowance });
   const openRecordings = useNavigationTap(() => router.navigate('/voice-notes'));
   const continueRecording = useNavigationTap(() =>
     router.replace({ pathname: '/voice-notes/record', params: { draftId } }),
@@ -61,7 +66,7 @@ export function VoiceNoteDigest() {
         .with('too-long', () => <DigestFailure reason="too-long" />)
         .with('retry', () => (
           <DigestFailure reason={note.digestRequest?.failure ?? 'no-answer'}>
-            {quotaType !== 'untracked' &&
+            {allowance.status.type !== 'untracked' &&
               note.digestRequest?.isFreeOfCharge === true &&
               t('subscription:gate.notCharged')}
           </DigestFailure>
@@ -93,7 +98,7 @@ export function VoiceNoteDigest() {
         ))
         .with('continue', () => (
           <VStack gap={12}>
-            <ContinueHint />
+            <ContinueHint maxSeconds={allowance.access?.maxSeconds ?? null} />
             <ButtonGroup
               secondary={
                 <Button variant="tertiary" onPress={digest} testID="voice-note-digest">
@@ -115,7 +120,7 @@ export function VoiceNoteDigest() {
         ))
         .with('used-up', () => (
           <VStack gap={12}>
-            <DigestCost />
+            <DigestCost allowance={allowance} />
             <ButtonGroup
               secondary={<VoiceNoteLaterButton />}
               primary={<VoiceNotePremiumButton />}
@@ -124,7 +129,7 @@ export function VoiceNoteDigest() {
         ))
         .with('start', () => (
           <VStack gap={12}>
-            <DigestCost />
+            <DigestCost allowance={allowance} />
             <ButtonGroup
               secondary={<VoiceNoteLaterButton />}
               primary={
@@ -148,12 +153,39 @@ export function VoiceNoteDigest() {
 /** `too-long`은 보내기 전에도 고른다. `free-up`은 키를 남길 자리가 없어 보내지 않았다. `continue`는 무료 길이에서 끝난 녹음을 두고 구독했다 */
 type DigestChoice = 'free-up' | 'too-long' | 'retry' | 'continue' | 'used-up' | 'start';
 
-/** 이 녹음과 지금 구독으로 무엇을 고르게 할지 */
-function useDigestChoice(note: VoiceNote, { isUnsaved }: { isUnsaved: boolean }): DigestChoice {
-  const { data: snapshot } = useQuery(useGetEntitlementsQueryOptions());
-  const { type: quotaType } = useQuotaStatus('VOICE_NOTE');
-  const maxSeconds = useVoiceNoteMaxSeconds();
-  const hasFullAccess = snapshot != null && EntitlementPolicy.hasFullAccess(snapshot);
+interface DigestAllowance {
+  access: ReturnType<typeof selectVoiceDigestAccess> | undefined;
+  isPending: boolean;
+  status: QuotaStatus;
+  limit: number | null;
+  resetsAt: Instant | null;
+}
+
+function useDigestAllowance(): DigestAllowance {
+  const { data: access, isPending } = useQuery({
+    ...useGetEntitlementsQueryOptions(),
+    select: selectVoiceDigestAccess,
+  });
+  const now = useMinuteNow();
+  const quota = access?.quota;
+  const status: QuotaStatus =
+    quota == null ? { type: 'untracked' } : FeatureQuotaPolicy.getStatus(quota, now);
+
+  return {
+    access,
+    isPending,
+    status,
+    limit: quota?.limit ?? null,
+    resetsAt: quota == null ? null : FeatureQuotaPolicy.findUpcomingResetAt(quota, now),
+  };
+}
+
+function getDigestChoice(
+  note: VoiceNote,
+  { isUnsaved, allowance }: { isUnsaved: boolean; allowance: DigestAllowance },
+): DigestChoice {
+  const { access, status } = allowance;
+  const hasFullAccess = access?.hasFullAccess === true;
 
   if (isUnsaved) {
     return 'free-up';
@@ -162,22 +194,21 @@ function useDigestChoice(note: VoiceNote, { isUnsaved }: { isUnsaved: boolean })
     // 지금 요금제로는 다시 보내도 같은 답이다. 그 사이 구독했으면 다시 정리할 수 있다
     return note.digestRequest?.failure === 'too-long' && !hasFullAccess ? 'too-long' : 'retry';
   }
-  if (snapshot == null) {
+  if (access == null) {
     return 'start';
   }
+  const { maxSeconds, freeMaxSeconds } = access;
   if (!hasFullAccess && VoiceNotePolicy.isTooLongToDigest(note, maxSeconds)) {
     return 'too-long';
   }
   const canContinueRecording = VoiceNotePolicy.canContinuePastFreeLimit(note, {
-    freeMaxSeconds: EntitlementPolicy.findPlanMaxSeconds(snapshot, 'VOICE_NOTE', 'free'),
+    freeMaxSeconds,
     maxSeconds,
   });
   if (canContinueRecording) {
     return 'continue';
   }
-  return quotaType === 'used-up' && EntitlementPolicy.shouldOfferPremium(snapshot)
-    ? 'used-up'
-    : 'start';
+  return status.type === 'used-up' && access.canUpgrade ? 'used-up' : 'start';
 }
 
 function HeardDuration({ durationMs }: { durationMs: number }) {
@@ -226,19 +257,16 @@ function DigestFailure({ reason, children }: DigestFailureProps) {
 }
 
 /** 확인 창 없이 횟수를 쓰므로 누르기 전에 알린다. 프리미엄·관리자는 숨기고, 읽는 동안 자리를 잡아 밀리지 않게 한다 */
-function DigestCost() {
+function DigestCost({ allowance }: { allowance: DigestAllowance }) {
   const { t } = useTranslation('voiceNote');
   const dateFormatContext = useDateFormatContext();
   const todayKey = useTodayKey();
-  const now = useMinuteNow();
-  const { data: snapshot, isPending } = useQuery(useGetEntitlementsQueryOptions());
+  const { access, isPending, status, limit, resetsAt } = allowance;
 
-  if (snapshot == null) {
+  if (access == null) {
     return isPending && <TextSkeleton size="b4" className="mx-auto w-40" />;
   }
-  const limit = EntitlementPolicy.findLimit(snapshot, 'VOICE_NOTE');
-  const resetsAt = EntitlementPolicy.findUpcomingResetAt(snapshot, 'VOICE_NOTE', now);
-  const cost = match(EntitlementPolicy.getQuotaStatus(snapshot, 'VOICE_NOTE', now))
+  const cost = match(status)
     .with({ type: 'untracked' }, () => null)
     .with({ type: 'remaining' }, ({ count }) =>
       t('digest.cost', { amount: formatCount(count, dateFormatContext.locale) }),
@@ -262,9 +290,8 @@ function DigestCost() {
   );
 }
 
-function ContinueHint() {
+function ContinueHint({ maxSeconds }: { maxSeconds: number | null }) {
   const { t } = useTranslation('voiceNote');
-  const maxSeconds = useVoiceNoteMaxSeconds();
 
   return (
     maxSeconds != null && (

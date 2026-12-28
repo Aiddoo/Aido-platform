@@ -8,6 +8,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { clamp } from 'es-toolkit';
 
 import { EntitlementPolicy, type EntitlementSnapshot } from '../domains/entitlement.model';
+import type { EntitlementFeature } from '../domains/feature-quota.model';
 import { ENTITLEMENT_QUERY_KEYS } from './entitlement-query-keys';
 
 /** 한도·사용량이 서버에서 바뀌어도 1분 안에는 다시 묻지 않는다. AI 응답의 featureQuota가 그 사이를 채운다 */
@@ -15,8 +16,28 @@ const ENTITLEMENTS_STALE_TIME_MS = MINUTE_MS;
 /** 초기화 순간에 다시 받되, 한 달 뒤 초기화는 타이머 상한을 넘지 않게 하루마다 다시 잰다 */
 const ENTITLEMENTS_REFETCH_INTERVAL_MS = { min: MINUTE_MS, max: DAY_MS } as const;
 
-export function selectVoiceNoteMaxSeconds(snapshot: EntitlementSnapshot): number | null {
-  return EntitlementPolicy.findMaxSeconds(snapshot, 'VOICE_NOTE');
+export function selectFeatureQuota(feature: EntitlementFeature) {
+  return (snapshot: EntitlementSnapshot) => EntitlementPolicy.findFeatureQuota(snapshot, feature);
+}
+
+export function selectAccessTier(snapshot: EntitlementSnapshot) {
+  return snapshot.tier;
+}
+
+export function selectVoiceRecordingAccess(snapshot: EntitlementSnapshot) {
+  return {
+    maxSeconds: EntitlementPolicy.findMaxSeconds(snapshot, 'VOICE_NOTE'),
+    hasFullAccess: EntitlementPolicy.hasFullAccess(snapshot),
+  };
+}
+
+export function selectVoiceDigestAccess(snapshot: EntitlementSnapshot) {
+  return {
+    ...selectVoiceRecordingAccess(snapshot),
+    quota: EntitlementPolicy.findFeatureQuota(snapshot, 'VOICE_NOTE'),
+    canUpgrade: EntitlementPolicy.shouldOfferPremium(snapshot),
+    freeMaxSeconds: EntitlementPolicy.findPlanMaxSeconds(snapshot, 'VOICE_NOTE', 'free'),
+  };
 }
 
 export function selectHasFullAccess(snapshot: EntitlementSnapshot): boolean {
