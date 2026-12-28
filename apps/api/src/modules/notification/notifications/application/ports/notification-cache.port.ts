@@ -8,5 +8,5 @@ export abstract class NotificationCachePort {
     factory: () => Promise<number>,
     scope?: NotificationInboxScope,
   ): Promise<number>;
-  abstract invalidateUnreadCount(userId: UserId): Promise<void>;
+  abstract invalidateUnreadCounts(userIds: readonly UserId[]): Promise<void>;
 }

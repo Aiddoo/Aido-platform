@@ -198,7 +198,7 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
         notificationRepository: new DrizzleNotificationRepository(transactionHost),
         pushDispatchRepository: new DrizzlePushDispatchRepository(transactionHost),
         clock: new DateClock(),
-        cache: { invalidateUnreadCount: async () => undefined },
+        cache: { invalidateUnreadCounts: async () => undefined },
         unitOfWork: uow,
         afterCommit: { register: () => undefined },
         afterCommitPublisher: { execute: () => undefined },

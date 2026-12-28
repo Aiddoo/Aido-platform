@@ -119,7 +119,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
         notificationRepository: new DrizzleNotificationRepository(transactionHost),
         pushDispatchRepository: new DrizzlePushDispatchRepository(transactionHost),
         clock: new DateClock(),
-        cache: { invalidateUnreadCount: async () => undefined },
+        cache: { invalidateUnreadCounts: async () => undefined },
         unitOfWork: uow,
         afterCommit: { register: () => undefined },
         afterCommitPublisher: { execute: () => undefined },

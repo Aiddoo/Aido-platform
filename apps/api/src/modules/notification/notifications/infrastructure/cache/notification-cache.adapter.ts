@@ -47,11 +47,10 @@ export class NotificationCacheAdapter implements NotificationCachePort {
     });
   }
 
-  async invalidateUnreadCount(userId: UserId): Promise<void> {
-    await Promise.all(
-      notificationInboxScopes().map((scope) =>
-        this.#unreadCounts.invalidate(unreadCountKey(userId, scope)),
-      ),
+  invalidateUnreadCounts(userIds: readonly UserId[]): Promise<void> {
+    const scopes = notificationInboxScopes();
+    return this.#unreadCounts.invalidateMany(
+      userIds.flatMap((userId) => scopes.map((scope) => unreadCountKey(userId, scope))),
     );
   }
 }

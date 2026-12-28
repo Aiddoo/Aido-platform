@@ -1,4 +1,5 @@
 import {
+  type CacheInvalidation,
   type CacheStats,
   CacheStorePort,
   type CacheValueSchema,
@@ -25,6 +26,13 @@ export class NoCacheStore extends CacheStorePort {
 
   async del(key: string): Promise<void> {
     this.deletedKeys.push(key);
+  }
+
+  async invalidate({ valueKeysByGenerationKey, ttlMs }: CacheInvalidation): Promise<void> {
+    for (const [key, valueKeys] of valueKeysByGenerationKey) {
+      this.stored.push({ key, ttlMs });
+      this.deletedKeys.push(...valueKeys);
+    }
   }
 
   async mget<T>(keys: readonly string[], _schema: CacheValueSchema<T>): Promise<(T | undefined)[]> {

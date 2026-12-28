@@ -31,11 +31,14 @@ const INITIAL_GENERATION = "initial";
  * 같은 세대에서 난 동시 미스는 factory를 한 번만 부른다.
  */
 export class GenerationGuardedCache {
-  readonly #store: Pick<CacheStorePort, "get" | "set" | "del">;
+  readonly #store: Pick<CacheStorePort, "get" | "set" | "del" | "invalidate">;
   readonly #generationTtlMs: number;
   readonly #singleflight = new CacheSingleflight();
 
-  constructor(store: Pick<CacheStorePort, "get" | "set" | "del">, generationTtlMs: number) {
+  constructor(
+    store: Pick<CacheStorePort, "get" | "set" | "del" | "invalidate">,
+    generationTtlMs: number,
+  ) {
     this.#store = store;
     this.#generationTtlMs = generationTtlMs;
   }
@@ -55,9 +58,23 @@ export class GenerationGuardedCache {
     );
   }
 
-  async invalidate(key: GenerationGuardedCacheKey): Promise<void> {
-    await this.#store.set(key.generationKey, randomUUID(), this.#generationTtlMs);
-    await this.#store.del(key.valueKey);
+  invalidate(key: GenerationGuardedCacheKey): Promise<void> {
+    return this.invalidateMany([key]);
+  }
+
+  async invalidateMany(keys: readonly GenerationGuardedCacheKey[]): Promise<void> {
+    if (keys.length === 0) {
+      return;
+    }
+    const valueKeysByGenerationKey = new Map<string, Set<string>>();
+    for (const { valueKey, generationKey } of keys) {
+      valueKeysByGenerationKey.getOrInsertComputed(generationKey, () => new Set()).add(valueKey);
+    }
+    await this.#store.invalidate({
+      valueKeysByGenerationKey,
+      generation: randomUUID(),
+      ttlMs: this.#generationTtlMs,
+    });
   }
 
   async #loadAndStoreIfCurrent<T>(

@@ -5,6 +5,7 @@ import { PlatformLogEvent } from "#api/platform/logging/platform.log-events";
 
 import { CacheSingleflight } from "../cache-singleflight.js";
 import {
+  type CacheInvalidation,
   type CacheStats,
   CacheStorePort,
   type CacheValueSchema,
@@ -73,6 +74,21 @@ export class InMemoryCacheStore extends CacheStorePort {
   async del(key: string): Promise<void> {
     if (this.#entries.delete(key)) {
       this.#logger.debug({ event: PlatformLogEvent.CACHE_ENTRY_DELETED, key });
+    }
+  }
+
+  async invalidate({
+    valueKeysByGenerationKey,
+    generation,
+    ttlMs,
+  }: CacheInvalidation): Promise<void> {
+    for (const [key, valueKeys] of valueKeysByGenerationKey) {
+      for (const valueKey of valueKeys) {
+        this.#entries.delete(valueKey);
+      }
+      if (ttlMs > 0) {
+        this.#entries.set(key, { value: generation }, { ttl: ttlMs });
+      }
     }
   }
 

@@ -100,6 +100,26 @@ export function describeCacheStoreContract(context: {
       expect(await cache.get("contract:short", z.unknown())).toBeUndefined();
     });
 
+    it("같은 세대의 모든 값을 함께 비우고 다른 세대의 값은 남긴다", async () => {
+      // Given
+      const keys = ["inbox:old", "inbox:new", "profile", "untouched"];
+      await Promise.all(keys.map((key) => cache.set(key, 3)));
+
+      // When
+      await cache.invalidate({
+        valueKeysByGenerationKey: new Map([
+          ["inbox:gen", new Set(["inbox:old", "inbox:new"])],
+          ["profile:gen", new Set(["profile"])],
+        ]),
+        generation: "next",
+        ttlMs: 60_000,
+      });
+
+      // Then
+      expect(await cache.mget(keys, z.number())).toEqual([undefined, undefined, undefined, 3]);
+      expect(await cache.mget(["inbox:gen", "profile:gen"], z.string())).toEqual(["next", "next"]);
+    });
+
     it("set한 여러 값을 mget으로 읽고 없는 키는 undefined로 채운다", async () => {
       // Given
       await cache.set("contract:a", 1);

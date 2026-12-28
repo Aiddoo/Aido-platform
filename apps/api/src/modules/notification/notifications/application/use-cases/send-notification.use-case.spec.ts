@@ -51,9 +51,8 @@ class FailingNotificationRepository extends InMemoryNotificationRepository {
 }
 
 class HangingNotificationCache extends PassThroughNotificationCache {
-  override invalidateUnreadCount(user: UserId): Promise<void> {
-    const userId = user.value;
-    this.invalidatedUnreadCountUserIds.push(userId);
+  override invalidateUnreadCounts(users: readonly UserId[]): Promise<void> {
+    this.invalidatedUnreadCountUserIds.push(...users.map((user) => user.value));
     return new Promise(() => undefined);
   }
 }

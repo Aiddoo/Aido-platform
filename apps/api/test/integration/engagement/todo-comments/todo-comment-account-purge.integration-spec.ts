@@ -228,7 +228,7 @@ describe("댓글 계정 purge (실제 PostgreSQL)", () => {
     client = await testDatabase.start();
     notificationCache = {
       wrapUnreadCount: vi.fn(),
-      invalidateUnreadCount: vi.fn(),
+      invalidateUnreadCounts: vi.fn(),
     };
     todoViewCache = new RecordingTodoViewCacheInvalidator();
     const databaseModule = AccountPurgeDatabaseTestModule.register(client);
@@ -371,7 +371,7 @@ describe("댓글 계정 purge (실제 PostgreSQL)", () => {
     expect(
       await client.query.notification.findFirst({ where: { id: notification.id } }),
     ).toBeDefined();
-    expect(vi.mocked(notificationCache.invalidateUnreadCount)).not.toHaveBeenCalled();
+    expect(vi.mocked(notificationCache.invalidateUnreadCounts)).not.toHaveBeenCalled();
   });
 
   it("서로 다른 사용자의 같은 멱등 키는 작성자를 삭제 사용자로 바꾸기 전에 다시 키워 충돌하지 않는다", async () => {
@@ -586,10 +586,10 @@ describe("댓글 계정 purge (실제 PostgreSQL)", () => {
     expect(
       await client.query.notification.findMany({ where: { userId: fixture.otherUserId } }),
     ).toEqual([expect.objectContaining({ type: "SYSTEM_NOTICE", body: "계정과 관계없는 내용" })]);
-    expect(vi.mocked(notificationCache.invalidateUnreadCount)).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(notificationCache.invalidateUnreadCount)).toHaveBeenCalledWith(
+    expect(vi.mocked(notificationCache.invalidateUnreadCounts)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(notificationCache.invalidateUnreadCounts)).toHaveBeenCalledWith([
       UserId.reconstitute(fixture.otherUserId),
-    );
+    ]);
     const hardDeleted = await client.query.securityLog.findFirst({
       where: { event: "ACCOUNT_HARD_DELETED" },
     });

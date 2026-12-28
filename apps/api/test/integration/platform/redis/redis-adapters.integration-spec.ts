@@ -75,6 +75,19 @@ describe.each([
       expect(await redis.get("cache:prefix:key")).toBe('{"count":1}');
     });
 
+    it("한 키의 JSON이 깨져도 같은 묶음의 정상 값과 순서를 보존한다", async () => {
+      // Given
+      const store = new RedisCacheStore(redis, 60_000);
+      await redis.mset("cache:valid", "12", "cache:damaged", "{");
+
+      // When
+      const result = await store.mget(["valid", "damaged", "valid"], z.number());
+
+      // Then
+      expect(result).toEqual([12, undefined, 12]);
+      expect(store.getStats()).toMatchObject({ hits: 2, misses: 1 });
+    });
+
     it("연결이 끊겨도 읽기는 미스, 쓰기는 조용히 넘어간다", async () => {
       // Given
       const broken = createFailFastClient();
@@ -82,6 +95,11 @@ describe.each([
 
       // When
       await store.set("offline", 1);
+      await store.invalidate({
+        valueKeysByGenerationKey: new Map([["generation", new Set(["offline"])]]),
+        generation: "next",
+        ttlMs: 60_000,
+      });
       const value = await store.get("offline", z.number());
 
       // Then

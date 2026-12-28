@@ -15,7 +15,7 @@ export interface MarkNotificationReadCommand {
 
 export interface MarkNotificationReadDependencies {
   readonly notificationRepository: Pick<NotificationRepositoryPort, "findById" | "save">;
-  readonly cache: Pick<NotificationCachePort, "invalidateUnreadCount">;
+  readonly cache: Pick<NotificationCachePort, "invalidateUnreadCounts">;
   readonly clock: ClockPort;
   readonly logger: Pick<ApplicationLoggerPort, "debug">;
 }
@@ -42,7 +42,7 @@ export class MarkNotificationReadUseCase {
 
     const isChanged = await notificationRepository.save(notification);
     if (isChanged) {
-      await cache.invalidateUnreadCount(userId);
+      await cache.invalidateUnreadCounts([userId]);
     }
 
     logger.debug({

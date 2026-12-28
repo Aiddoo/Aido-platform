@@ -22,7 +22,7 @@ interface SendNotificationDependencies {
   readonly notificationRepository: Pick<NotificationRepositoryPort, "createNotification">;
   readonly pushDispatchRepository: Pick<PushDispatchRepositoryPort, "nextIds" | "saveAll">;
   readonly clock: Pick<ClockPort, "now">;
-  readonly cache: Pick<NotificationCachePort, "invalidateUnreadCount">;
+  readonly cache: Pick<NotificationCachePort, "invalidateUnreadCounts">;
   readonly unitOfWork: Pick<UnitOfWorkPort, "run">;
   readonly afterCommit: Pick<AfterCommitTaskRegistryPort, "register">;
   readonly afterCommitPublisher: Pick<PublishPushDeliveryAfterCommitUseCase, "execute">;
@@ -78,7 +78,7 @@ export class SendNotificationUseCase {
 
   #registerUnreadCountInvalidation(userId: string): void {
     this.#dependencies.afterCommit.register(() => {
-      this.#dependencies.cache.invalidateUnreadCount(UserId.reconstitute(userId)).catch(() => {
+      this.#dependencies.cache.invalidateUnreadCounts([UserId.reconstitute(userId)]).catch(() => {
         this.#dependencies.logger.warn({
           event: NotificationLogEvent.SEND_NOTIFICATION_UNREAD_CACHE_FAILED,
           userId,

@@ -1,4 +1,4 @@
-import { forEachAsync, uniq } from "es-toolkit";
+import { uniq } from "es-toolkit";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -8,10 +8,8 @@ import { NotificationLogEvent } from "../notifications.log-events.js";
 import { type NotificationCachePort } from "../ports/notification-cache.port.js";
 import { type NotificationDeduplicationPort } from "../ports/notification-deduplication.port.js";
 
-const CACHE_INVALIDATION_CONCURRENCY = 5;
-
 interface FinalizeBatchNotificationDependencies {
-  readonly cache: Pick<NotificationCachePort, "invalidateUnreadCount">;
+  readonly cache: Pick<NotificationCachePort, "invalidateUnreadCounts">;
   readonly notificationDeduplication: Pick<NotificationDeduplicationPort, "recordNotifiedUsers">;
   readonly logger: Pick<ApplicationLoggerPort, "warn">;
 }
@@ -29,21 +27,17 @@ export class FinalizeBatchNotificationUseCase {
     }
 
     const uniqueUserIds = uniq(input.sourceData.map((data) => data.userId));
-    await forEachAsync(
-      uniqueUserIds,
-      async (userId) => {
-        try {
-          await this.#dependencies.cache.invalidateUnreadCount(UserId.reconstitute(userId));
-        } catch {
-          this.#dependencies.logger.warn({
-            event: NotificationLogEvent.FINALIZE_BATCH_NOTIFICATION_UNREAD_CACHE_FAILED,
-            userId,
-            errorType: "cache-invalidation",
-          });
-        }
-      },
-      { concurrency: CACHE_INVALIDATION_CONCURRENCY },
-    );
+    try {
+      await this.#dependencies.cache.invalidateUnreadCounts(
+        uniqueUserIds.map((userId) => UserId.reconstitute(userId)),
+      );
+    } catch {
+      this.#dependencies.logger.warn({
+        event: NotificationLogEvent.FINALIZE_BATCH_NOTIFICATION_UNREAD_CACHE_FAILED,
+        count: uniqueUserIds.length,
+        errorType: "cache-invalidation",
+      });
+    }
 
     try {
       await this.#dependencies.notificationDeduplication.recordNotifiedUsers(

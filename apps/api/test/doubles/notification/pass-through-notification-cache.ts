@@ -17,10 +17,10 @@ export class PassThroughNotificationCache extends NotificationCachePort {
     return factory();
   }
 
-  async invalidateUnreadCount(user: UserId): Promise<void> {
-    const userId = user.value;
-    this.invalidatedUnreadCountUserIds.push(userId);
-    if (this.failUnreadCountInvalidationFor.has(userId)) {
+  async invalidateUnreadCounts(users: readonly UserId[]): Promise<void> {
+    const userIds = users.map((user) => user.value);
+    this.invalidatedUnreadCountUserIds.push(...userIds);
+    if (userIds.some((userId) => this.failUnreadCountInvalidationFor.has(userId))) {
       throw new Error("synthetic cache failure");
     }
   }

@@ -13,7 +13,7 @@
     "types": ["node", "vitest/globals"],
     "jsx": "react-jsx",
     "erasableSyntaxOnly": true,
-    "lib": ["ES2025", "esnext.array", "esnext.date", "esnext.temporal"]
+    "lib": ["ES2025", "esnext.array", "esnext.collection", "esnext.date", "esnext.temporal"]
   },
   "include": ["src/**/*", "test/**/*", "scripts/**/*.ts", "vitest.config.ts"],
   "exclude": ["node_modules", "dist"]

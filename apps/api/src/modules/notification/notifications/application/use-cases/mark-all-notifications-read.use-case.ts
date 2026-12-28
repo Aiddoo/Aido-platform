@@ -14,7 +14,7 @@ export interface MarkAllNotificationsReadCommand {
 
 export interface MarkAllNotificationsReadDependencies {
   readonly notificationRepository: Pick<NotificationRepositoryPort, "markAllAsRead">;
-  readonly cache: Pick<NotificationCachePort, "invalidateUnreadCount">;
+  readonly cache: Pick<NotificationCachePort, "invalidateUnreadCounts">;
   readonly clock: ClockPort;
   readonly logger: Pick<ApplicationLoggerPort, "debug">;
 }
@@ -35,7 +35,7 @@ export class MarkAllNotificationsReadUseCase {
       visibleNotificationTypes(command.appVersion),
       clock.now(),
     );
-    await cache.invalidateUnreadCount(userId);
+    await cache.invalidateUnreadCounts([userId]);
 
     logger.debug({
       event: NotificationLogEvent.MARK_ALL_AS_READ_READ_ALL_PROCESSED,
