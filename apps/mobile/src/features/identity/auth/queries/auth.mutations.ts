@@ -19,7 +19,6 @@ import { mutationOptions, onlineManager, useQueryClient } from '@tanstack/react-
 import { useRouter } from 'expo-router';
 
 import { toOAuthProviderSlug } from '../apis/oauth.mapper';
-import { AuthTokensPolicy } from '../domains/auth-tokens.model';
 import {
   findLoginFailure,
   isAccountDeletionUnanswered,
@@ -32,7 +31,6 @@ import { type OAuthProvider, type OAuthProviderSlug } from '../domains/oauth.mod
 import type {
   ChangePasswordInput,
   DeleteAccountInput,
-  ExchangeCodeInput,
   ForgotPasswordInput,
   RegisterInput,
   ResendVerificationInput,
@@ -95,7 +93,9 @@ function useTrackLoginFailure() {
 }
 
 function isHandledByLoginForm(error: unknown) {
-  return isEmailNotVerifiedError(error) || isPasswordMismatchError(error);
+  return (
+    isLoginCancelledError(error) || isEmailNotVerifiedError(error) || isPasswordMismatchError(error)
+  );
 }
 
 export function useEmailLoginMutationOptions() {
@@ -108,6 +108,7 @@ export function useEmailLoginMutationOptions() {
 
   return mutationOptions({
     mutationKey: AUTH_MUTATION_KEYS.emailLogin(),
+    gcTime: 0,
     // 인증 폼이 오프라인에 스피너로 멈추지 않고 바로 실패해 입력값을 둔 채 안내한다
     networkMode: 'always',
     mutationFn: async ({ email, password }: { email: string; password: string }) =>
@@ -122,7 +123,7 @@ export function useEmailLoginMutationOptions() {
     // 미인증 계정은 폼이 인증 화면으로 보내고, 틀린 비밀번호는 폼이 그 칸에 보인다
     onError: (error) => {
       trackLoginFailure('email', error);
-      if (isHandledByLoginForm(error)) {
+      if (!isLoginCancelledError(error) && isHandledByLoginForm(error)) {
         haptics.notify('error');
       }
     },
@@ -136,51 +137,7 @@ export function useEmailLoginMutationOptions() {
   });
 }
 
-export function useExchangeCodeMutationOptions() {
-  const signInService = useSignInService();
-  const { trackEvent } = useTrack();
-  const trackLoginFailure = useTrackLoginFailure();
-  const { signIn } = useAuthSession();
-  const toast = useAppToast();
-  const haptics = useHaptics();
-
-  return mutationOptions({
-    mutationKey: AUTH_MUTATION_KEYS.exchangeCode(),
-    // 받은 코드로 바로 로그인해야 해 오프라인에 멈추지 않고 실패해 다시 로그인하게 한다
-    networkMode: 'always',
-    mutationFn: async ({
-      code,
-      codeVerifier,
-    }: ExchangeCodeInput & { provider: OAuthProviderSlug }) =>
-      unwrap(await signInService.exchangeCode({ code, codeVerifier })),
-    onSuccess: (data, variables) => {
-      signIn();
-      if (data.accountRestored) {
-        toast.success(t('auth:toasts.accountRestored'));
-      }
-
-      trackEvent(AuthTokensPolicy.isSignUp(data) ? 'auth_signup' : 'auth_login', {
-        method: variables.provider,
-      });
-    },
-    onError: (error, variables) => {
-      trackLoginFailure(variables.provider, error);
-      // 사용자가 직접 닫은 소셜 인증 창은 실패 문구 없이 햅틱만 울린다
-      if (isLoginCancelledError(error)) {
-        haptics.notify('error');
-      }
-    },
-    meta: {
-      errorFeedback: {
-        feature: 'auth',
-        fallbackKey: 'auth:toasts.loginFailed',
-        isHandledByFeature: isLoginCancelledError,
-      },
-    },
-  });
-}
-
-export function useOpenAppleLoginMutationOptions() {
+export function useSocialLoginMutationOptions() {
   const signInService = useSignInService();
   const { signIn } = useAuthSession();
   const { trackEvent } = useTrack();
@@ -189,104 +146,19 @@ export function useOpenAppleLoginMutationOptions() {
   const haptics = useHaptics();
 
   return mutationOptions({
-    mutationKey: AUTH_MUTATION_KEYS.openAppleLogin(),
-    // 오프라인에 멈추면 버튼이 돌기만 하다 연결되는 순간 로그인 창이 뜬다. 바로 실패해 안내한다
+    mutationKey: AUTH_MUTATION_KEYS.socialLogin(),
     networkMode: 'always',
-    mutationFn: async () => unwrap(await signInService.openAppleLogin()),
-    onSuccess: (data) => {
+    mutationFn: async (provider: OAuthProviderSlug) =>
+      unwrap(await signInService.socialLogin(provider)),
+    onSuccess: ({ accountRestored, isSignUp }, method) => {
       signIn();
-      if (data.accountRestored) {
+      if (accountRestored) {
         toast.success(t('auth:toasts.accountRestored'));
       }
-
-      trackEvent(AuthTokensPolicy.isSignUp(data) ? 'auth_signup' : 'auth_login', {
-        method: 'apple',
-      });
+      trackEvent(isSignUp ? 'auth_signup' : 'auth_login', { method });
     },
-    onError: (error) => {
-      trackLoginFailure('apple', error);
-      // 사용자가 직접 닫은 소셜 인증 창은 실패 문구 없이 햅틱만 울린다
-      if (isLoginCancelledError(error)) {
-        haptics.notify('error');
-      }
-    },
-    meta: {
-      errorFeedback: {
-        feature: 'auth',
-        fallbackKey: 'auth:toasts.loginFailed',
-        isHandledByFeature: isLoginCancelledError,
-      },
-    },
-  });
-}
-
-export function useOpenGoogleLoginMutationOptions() {
-  const signInService = useSignInService();
-  const haptics = useHaptics();
-  const trackLoginFailure = useTrackLoginFailure();
-
-  return mutationOptions({
-    mutationKey: AUTH_MUTATION_KEYS.openGoogleLogin(),
-    // 오프라인에 멈추면 버튼이 돌기만 하다 연결되는 순간 로그인 창이 뜬다. 바로 실패해 안내한다
-    networkMode: 'always',
-    mutationFn: async () => unwrap(await signInService.openGoogleLogin()),
-    onError: (error) => {
-      trackLoginFailure('google', error);
-      // 사용자가 직접 닫은 소셜 인증 창은 실패 문구 없이 햅틱만 울린다
-      if (isLoginCancelledError(error)) {
-        haptics.notify('error');
-      }
-    },
-    meta: {
-      errorFeedback: {
-        feature: 'auth',
-        fallbackKey: 'auth:toasts.loginFailed',
-        isHandledByFeature: isLoginCancelledError,
-      },
-    },
-  });
-}
-
-export function useOpenKakaoLoginMutationOptions() {
-  const signInService = useSignInService();
-  const haptics = useHaptics();
-  const trackLoginFailure = useTrackLoginFailure();
-
-  return mutationOptions({
-    mutationKey: AUTH_MUTATION_KEYS.openKakaoLogin(),
-    // 오프라인에 멈추면 버튼이 돌기만 하다 연결되는 순간 로그인 창이 뜬다. 바로 실패해 안내한다
-    networkMode: 'always',
-    mutationFn: async () => unwrap(await signInService.openKakaoLogin()),
-    onError: (error) => {
-      trackLoginFailure('kakao', error);
-      // 사용자가 직접 닫은 소셜 인증 창은 실패 문구 없이 햅틱만 울린다
-      if (isLoginCancelledError(error)) {
-        haptics.notify('error');
-      }
-    },
-    meta: {
-      errorFeedback: {
-        feature: 'auth',
-        fallbackKey: 'auth:toasts.loginFailed',
-        isHandledByFeature: isLoginCancelledError,
-      },
-    },
-  });
-}
-
-export function useOpenNaverLoginMutationOptions() {
-  const signInService = useSignInService();
-  const haptics = useHaptics();
-  const trackLoginFailure = useTrackLoginFailure();
-
-  return mutationOptions({
-    mutationKey: AUTH_MUTATION_KEYS.openNaverLogin(),
-    // 오프라인에 멈추면 버튼이 돌기만 하다 연결되는 순간 로그인 창이 뜬다. 바로 실패해 안내한다
-    networkMode: 'always',
-    mutationFn: async () => unwrap(await signInService.openNaverLogin()),
-    onError: (error) => {
-      trackLoginFailure('naver', error);
-      // 사용자가 직접 닫은 소셜 인증 창은 실패 문구 없이 햅틱만 울린다
+    onError: (error, provider) => {
+      trackLoginFailure(provider, error);
       if (isLoginCancelledError(error)) {
         haptics.notify('error');
       }
@@ -439,6 +311,7 @@ export function useVerifyEmailMutationOptions() {
 
   return mutationOptions({
     mutationKey: AUTH_MUTATION_KEYS.verifyEmail(),
+    gcTime: 0,
     // 인증 폼이 오프라인에 스피너로 멈추지 않고 바로 실패해 입력값을 둔 채 안내한다
     networkMode: 'always',
     mutationFn: async ({ email, code }: VerifyEmailVariables) =>
@@ -447,7 +320,13 @@ export function useVerifyEmailMutationOptions() {
       trackEvent('auth_email_verified', { source });
       signIn();
     },
-    meta: { errorFeedback: { feature: 'auth', fallbackKey: 'auth:toasts.emailVerifyFailed' } },
+    meta: {
+      errorFeedback: {
+        feature: 'auth',
+        fallbackKey: 'auth:toasts.emailVerifyFailed',
+        isHandledByFeature: isLoginCancelledError,
+      },
+    },
   });
 }
 

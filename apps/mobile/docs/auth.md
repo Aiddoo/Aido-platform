@@ -151,16 +151,16 @@
 ## Google·Kakao·Naver: 서버 흐름
 
 ```
-SignInService.openKakaoLogin()                # openGoogleLogin·openNaverLogin도 같다
+SignInService.socialLogin(provider)
   → WebBrowser.openAuthSessionAsync(GET {API}/v1/auth/{provider}/start?redirect_uri&mode=login, redirectUri)
   → 서버가 공급자 인증을 끝내고 redirectUri로 일회용 code를 돌려준다
-  → SignInService.exchangeCode: AuthApi.exchangeCode(POST v1/auth/exchange { code }) → 토큰 저장
+  → AuthApi.exchangeCode(POST v1/auth/exchange { code, codeVerifier }) → 토큰 저장
   → mutation onSuccess: signIn(), auth_login 또는 auth_signup
 ```
 
 - `redirectUri`는 `makeRedirectUri({ scheme: ENV.SCHEME, path: 'auth/{provider}' })`다. scheme은 환경별로 다르다(`app.config.ts`). 서버가 `start-oauth-authorization.use-case.ts`의 허용 패턴으로 검사하므로 scheme을 바꾸면 거기도 고친다.
-- Android는 `app.config.ts`의 `intentFilters`(`auth/kakao`·`auth/naver`·`auth/google`)로 콜백을 받는다. `app/auth/[provider].tsx`는 그리지 않는다. `useCloseOAuthCallback`이 `maybeCompleteAuthSession()`을 불러 `openAuthSessionAsync`가 URL을 받게 하고, 로그인·계정 연결을 시작한 화면으로 돌아가 그 화면이 코드 교환을 마친다. 로그인은 Index가 이어 받아 로그인 전에 누른 푸시·링크·초대를 연다. 돌아갈 화면이 없으면(브라우저에 있는 사이 앱이 꺼졌다) `/`로 가 첫 화면이 정한다(판정 전·잠긴 키체인이면 `/loading`, 미인증으로 보지 않는다). 다른 화면으로 보내면 로그인 화면이 두 겹 쌓이거나 계정 연결 중에 피드로 끌려간다(`oauth-callback-screen.test.tsx`).
-- 화면은 `useOpen{Kakao,Google,Naver}LoginMutationOptions`로 code를 받고 `useExchangeCodeMutationOptions`에 `{ code, provider }`를 넘긴다(`components/social-login-buttons.tsx`).
+- Android는 `app.config.ts`의 `intentFilters`(`auth/kakao`·`auth/naver`·`auth/google`)로 콜백을 받는다. `app/auth/[provider].tsx`는 그리지 않는다. `useCloseOAuthCallback`이 `maybeCompleteAuthSession()`을 불러 `openAuthSessionAsync`가 URL을 받게 하고, 로그인·계정 연결을 시작한 화면으로 돌아가 서비스가 코드 교환을 마친다. 로그인은 Index가 이어 받아 로그인 전에 누른 푸시·링크·초대를 연다. 돌아갈 화면이 없으면(브라우저에 있는 사이 앱이 꺼졌다) `/`로 가 첫 화면이 정한다(판정 전·잠긴 키체인이면 `/loading`, 미인증으로 보지 않는다). 다른 화면으로 보내면 로그인 화면이 두 겹 쌓이거나 계정 연결 중에 피드로 끌려간다(`oauth-callback-screen.test.tsx`).
+- 화면은 `useSocialLoginMutationOptions`에 공급자만 넘긴다. 서비스가 인증 창부터 저장까지 한 시도로 처리한다. 토큰을 쓰기 전에는 가장 최근 시도만 유효하다. 쓰기를 시작하면 세션이 끝나기 전까지 다른 계정이 덮어쓸 수 없다. 저장이 실패하면 다시 시도할 수 있다.
 - 콜백 URL에 code가 없고 `error`가 있으면 그 코드의 `BusinessError`(카탈로그에 없으면 호출부 폴백 문구), 없으면 `AUTH_NO_CODE_RECEIVED`다. 창을 닫으면 `AUTH_LOGIN_CANCELLED`다.
 
 ## Apple: 네이티브
@@ -168,7 +168,7 @@ SignInService.openKakaoLogin()                # openGoogleLogin·openNaverLogin�
 iOS에서만 버튼을 보인다(`process.env.EXPO_OS === 'ios'`). `usesAppleSignIn`은 `app.config.ts`에 있다.
 
 ```
-SignInService.openAppleLogin()
+SignInService.socialLogin('apple')
   → SocialAuthGateway.signInWithApple(): nonce 생성, SHA-256 해시를 AppleAuthentication.signInAsync에 넘김
   → toAppleSignInRequest → AuthApi.signInWithApple(POST v1/auth/apple/callback { idToken, nonce, userName, deviceType })
   → 토큰 저장

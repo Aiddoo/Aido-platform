@@ -10,6 +10,7 @@ import { act, screen } from '@testing-library/react-native';
 import { ACCOUNT_A_TOKENS, createAuthSession } from '../__tests__/auth-session.test-utils';
 import {
   createAppleSignInSuccess,
+  createOAuthSuccess,
   createAuthApiError,
   createAuthTokensDto,
   createRegisterDto,
@@ -17,10 +18,8 @@ import {
 import { useAuthStatus } from '../hooks/use-auth-status';
 import {
   useEmailLoginMutationOptions,
-  useExchangeCodeMutationOptions,
+  useSocialLoginMutationOptions,
   useLinkAccountMutationOptions,
-  useOpenAppleLoginMutationOptions,
-  useOpenKakaoLoginMutationOptions,
   useRegisterMutationOptions,
   useResetPasswordMutationOptions,
   useVerifyEmailMutationOptions,
@@ -90,13 +89,13 @@ describe('로그인 실패 추적', () => {
     const session = createAuthSession({ ports: { analytics } });
     session.socialAuthGateway.openOAuthSession.mockResolvedValue({ type: 'cancelled' });
     const { result } = await session.renderSession(
-      () => useMutation(useOpenKakaoLoginMutationOptions()),
+      () => useMutation(useSocialLoginMutationOptions()),
       'unauthenticated',
     );
 
     // When
     await act(async () => {
-      await result.current.mutateAsync().catch(() => undefined);
+      await result.current.mutateAsync('kakao').catch(() => undefined);
     });
 
     // Then
@@ -143,14 +142,17 @@ describe('구글·카카오·네이버 코드 교환', () => {
   ) {
     const analytics = createAnalyticsStub();
     const session = createAuthSession({ ports: { analytics } });
+    session.socialAuthGateway.openOAuthSession.mockResolvedValue(
+      createOAuthSuccess(`aido://auth/${provider}?code=exchange-code`),
+    );
     session.publicHttp.post.mockResolvedValue(ok(dto));
     const { result } = await session.renderSession(
-      () => ({ status: useAuthStatus(), exchange: useMutation(useExchangeCodeMutationOptions()) }),
+      () => ({ status: useAuthStatus(), exchange: useMutation(useSocialLoginMutationOptions()) }),
       'unauthenticated',
     );
 
     await act(async () => {
-      await result.current.exchange.mutateAsync({ code: 'exchange-code', provider });
+      await result.current.exchange.mutateAsync(provider);
     });
     return { status: result.current.status, analytics };
   }
@@ -181,12 +183,12 @@ describe('Apple 로그인', () => {
     session.socialAuthGateway.signInWithApple.mockResolvedValue(createAppleSignInSuccess());
     session.publicHttp.post.mockResolvedValue(ok(dto));
     const { result } = await session.renderSession(
-      () => ({ status: useAuthStatus(), login: useMutation(useOpenAppleLoginMutationOptions()) }),
+      () => ({ status: useAuthStatus(), login: useMutation(useSocialLoginMutationOptions()) }),
       'unauthenticated',
     );
 
     await act(async () => {
-      await result.current.login.mutateAsync();
+      await result.current.login.mutateAsync('apple');
     });
     return { status: result.current.status, analytics };
   }
@@ -215,13 +217,13 @@ describe('Apple 로그인', () => {
     const session = createAuthSession();
     session.socialAuthGateway.signInWithApple.mockResolvedValue({ type: 'cancelled' });
     const { result } = await session.renderSession(
-      () => ({ status: useAuthStatus(), login: useMutation(useOpenAppleLoginMutationOptions()) }),
+      () => ({ status: useAuthStatus(), login: useMutation(useSocialLoginMutationOptions()) }),
       'unauthenticated',
     );
 
     // When
     await act(async () => {
-      await result.current.login.mutateAsync().catch(() => undefined);
+      await result.current.login.mutateAsync('apple').catch(() => undefined);
     });
 
     // Then
@@ -362,12 +364,12 @@ describe('소셜 로그인 실패 안내', () => {
 
   async function loginWithApple(session: ReturnType<typeof createAuthSession>) {
     const { result } = await session.renderSession(
-      () => useMutation(useOpenAppleLoginMutationOptions()),
+      () => useMutation(useSocialLoginMutationOptions()),
       'unauthenticated',
     );
 
     await act(async () => {
-      await result.current.mutateAsync().catch(() => undefined);
+      await result.current.mutateAsync('apple').catch(() => undefined);
     });
     return result;
   }
@@ -408,13 +410,13 @@ describe('소셜 로그인 실패 안내', () => {
       codeVerifier: 'verifier',
     });
     const { result } = await session.renderSession(
-      () => useMutation(useOpenKakaoLoginMutationOptions()),
+      () => useMutation(useSocialLoginMutationOptions()),
       'unauthenticated',
     );
 
     // When
     await act(async () => {
-      await result.current.mutateAsync().catch(() => undefined);
+      await result.current.mutateAsync('kakao').catch(() => undefined);
     });
 
     // Then
@@ -426,14 +428,14 @@ describe('소셜 로그인 실패 안내', () => {
     const session = createAuthSession();
     session.socialAuthGateway.signInWithApple.mockResolvedValue({ type: 'unavailable' });
     const { result } = await session.renderSession(
-      () => useMutation(useOpenAppleLoginMutationOptions()),
+      () => useMutation(useSocialLoginMutationOptions()),
       'unauthenticated',
     );
     onlineManager.setOnline(false);
 
     // When
     await act(async () => {
-      result.current.mutate();
+      result.current.mutate('apple');
     });
 
     // Then

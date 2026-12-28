@@ -1,4 +1,5 @@
 import '@src/shared/i18n/init';
+import { createSessionEpoch } from '@src/core/session/session-epoch';
 import {
   fail,
   getUserFacingMessage,
@@ -15,6 +16,7 @@ import {
 
 import {
   createAuthApiError,
+  createOAuthSuccess,
   createAuthTokensDto,
   createDeleteAccountDto,
 } from '../__tests__/auth.fixtures';
@@ -29,29 +31,22 @@ const APPLE_CREDENTIAL = {
   givenName: null,
 };
 
-function oauthSuccess(url: string) {
-  return {
-    type: 'success' as const,
-    url,
-    queryParams: Object.fromEntries(new URL(url).searchParams.entries()),
-    codeVerifier: 'verifier',
-  };
-}
-
 function setup({ deviceType = 'IOS' }: { deviceType?: 'IOS' | 'ANDROID' } = {}) {
   const publicHttp = createHttpClientStub();
   const authHttp = createHttpClientStub();
   const tokenStore = createMemoryTokenStore();
   const gateway = createSocialAuthGatewayStub();
   const logger = createAppLoggerStub();
+  const sessionEpoch = createSessionEpoch();
   const service = new SignInService({
+    sessionEpoch,
     authApi: new AuthApi({ publicHttpClient: publicHttp, authHttpClient: authHttp }),
     tokenStore,
     socialAuth: gateway,
     deviceType,
     logger,
   });
-  return { publicHttp, authHttp, tokenStore, gateway, logger, service };
+  return { publicHttp, authHttp, tokenStore, gateway, logger, service, sessionEpoch };
 }
 
 describe('SignInService', () => {
@@ -103,60 +98,133 @@ describe('SignInService', () => {
     });
   });
 
-  it.each([
-    ['코드 교환', (service: SignInService) => service.exchangeCode({ code: 'one-time' })],
-    [
-      '이메일 인증',
-      (service: SignInService) => service.verifyEmail({ email: 'a@aido.app', code: '123456' }),
-    ],
-  ])('%s에 성공하면 받은 토큰을 저장한다', async (_name, signIn) => {
+  it('이메일 인증에 성공하면 토큰만 기기에 저장하고 화면에는 가입·복구 여부만 보낸다', async () => {
     // Given
     const { service, publicHttp, tokenStore } = setup();
     const dto = createAuthTokensDto();
     publicHttp.post.mockResolvedValue(ok(dto));
 
     // When
-    await signIn(service);
+    const result = await service.verifyEmail({ email: 'a@aido.app', code: '123456' });
 
     // Then
+    expect(result).toEqual(ok({ isSignUp: false, accountRestored: false }));
     await expect(tokenStore.getAccessToken()).resolves.toBe(dto.accessToken);
   });
 
-  describe('브라우저 로그인(카카오, 네이버, 구글)', () => {
-    it.each([
-      ['kakao', (service: SignInService) => service.openKakaoLogin()],
-      ['naver', (service: SignInService) => service.openNaverLogin()],
-      ['google', (service: SignInService) => service.openGoogleLogin()],
-    ])('%s은 출시된 시작 경로와 돌아올 경로로 세션을 연다', async (provider, open) => {
+  describe('로그인 시도 순서', () => {
+    it('늦게 도착한 이전 계정의 응답은 새 계정의 토큰을 덮지 않는다', async () => {
       // Given
-      const { service, gateway } = setup();
-      gateway.openOAuthSession.mockResolvedValue(oauthSuccess(`aido://auth/${provider}?code=abc`));
+      const { service, publicHttp, tokenStore } = setup();
+      const first = Promise.withResolvers<Awaited<ReturnType<typeof publicHttp.post>>>();
+      const next = createAuthTokensDto({ accessToken: 'new-access', refreshToken: 'new-refresh' });
+      publicHttp.post.mockReturnValueOnce(first.promise).mockResolvedValueOnce(ok(next));
 
       // When
-      const result = await open(service);
+      const earlier = service.emailLogin({ email: 'first@aido.app', password: 'pw' });
+      const latest = await service.verifyEmail({ email: 'second@aido.app', code: '123456' });
+      first.resolve(ok(createAuthTokensDto()));
+      const discarded = await earlier;
 
       // Then
-      expect(result).toEqual(ok({ code: 'abc', codeVerifier: 'verifier' }));
-      expect(gateway.openOAuthSession).toHaveBeenCalledWith({
-        startPath: `v1/auth/${provider}/start`,
-        callbackPath: `auth/${provider}`,
-        params: { mode: 'login' },
-      });
+      expect(latest.ok).toBe(true);
+      expect(!discarded.ok && isCodedError(discarded.error, 'AUTH_LOGIN_CANCELLED')).toBe(true);
+      await expect(tokenStore.getRefreshToken()).resolves.toBe(next.refreshToken);
     });
+
+    it('인증 창을 연 뒤 세션이 끝나면 돌아온 코드로 토큰을 요청하지 않는다', async () => {
+      // Given
+      const { service, sessionEpoch, gateway, publicHttp } = setup();
+      gateway.openOAuthSession.mockResolvedValue(
+        createOAuthSuccess('aido://auth/kakao?code=stale'),
+      );
+
+      // When
+      const pending = service.socialLogin('kakao');
+      sessionEpoch.advance();
+      const result = await pending;
+
+      // Then
+      expect(result.ok).toBe(false);
+      expect(publicHttp.post).not.toHaveBeenCalled();
+    });
+
+    it('토큰 쓰기가 시작되면 다른 인증 요청은 세션을 종료해야만 받는다', async () => {
+      // Given
+      const { service, sessionEpoch, tokenStore, publicHttp } = setup();
+      const started = Promise.withResolvers<void>();
+      const saved = Promise.withResolvers<void>();
+      tokenStore.save.mockImplementationOnce(() => {
+        started.resolve();
+        return saved.promise;
+      });
+      publicHttp.post.mockResolvedValue(ok(createAuthTokensDto()));
+      const credentials = { email: 'first@aido.app', password: 'pw' };
+
+      // When
+      const pending = service.emailLogin(credentials);
+      await started.promise;
+      const duplicate = await service.emailLogin(credentials);
+      saved.resolve();
+      const signedIn = await pending;
+      sessionEpoch.advance();
+      const next = await service.emailLogin(credentials);
+
+      // Then
+      expect(duplicate.ok).toBe(false);
+      expect(signedIn.ok).toBe(true);
+      expect(next.ok).toBe(true);
+    });
+  });
+
+  describe('브라우저 로그인(카카오, 네이버, 구글)', () => {
+    it.each(['kakao', 'naver', 'google'] as const)(
+      '%s은 출시된 경로에서 받은 코드와 검증값으로 로그인한다',
+      async (provider) => {
+        // Given
+        const { service, gateway, publicHttp, tokenStore } = setup();
+        const dto = createAuthTokensDto();
+        gateway.openOAuthSession.mockResolvedValue(
+          createOAuthSuccess(`aido://auth/${provider}?code=abc`),
+        );
+        publicHttp.post.mockResolvedValue(ok(dto));
+
+        // When
+        const result = await service.socialLogin(provider);
+
+        // Then
+        expect(result.ok).toBe(true);
+        expect(publicHttp.post).toHaveBeenCalledWith('v1/auth/exchange', {
+          code: 'abc',
+          codeVerifier: 'verifier',
+        });
+        await expect(tokenStore.getRefreshToken()).resolves.toBe(dto.refreshToken);
+        expect(gateway.openOAuthSession).toHaveBeenCalledWith({
+          startPath: `v1/auth/${provider}/start`,
+          callbackPath: `auth/${provider}`,
+          params: { mode: 'login' },
+        });
+      },
+    );
 
     it.each([
       ['쿼리', 'aido://auth/kakao?code=from-query', 'from-query'],
       ['해시', 'aido://auth/kakao#code=from-hash', 'from-hash'],
     ])('돌아온 주소의 %s에서 코드를 읽는다', async (_name, url, code) => {
       // Given
-      const { service, gateway } = setup();
-      gateway.openOAuthSession.mockResolvedValue(oauthSuccess(url));
+      const { service, gateway, publicHttp } = setup();
+      publicHttp.post.mockResolvedValue(ok(createAuthTokensDto()));
+      gateway.openOAuthSession.mockResolvedValue(createOAuthSuccess(url));
 
       // When
-      const result = await service.openKakaoLogin();
+      const result = await service.socialLogin('kakao');
 
       // Then
-      expect(result).toEqual(ok({ code, codeVerifier: 'verifier' }));
+      expect(result.ok).toBe(true);
+      expect(publicHttp.post).toHaveBeenCalledWith('v1/auth/exchange', {
+        code,
+        codeVerifier: 'verifier',
+      });
     });
 
     it.each([
@@ -168,7 +236,7 @@ describe('SignInService', () => {
       gateway.openOAuthSession.mockResolvedValue({ type });
 
       // When
-      const result = await service.openNaverLogin();
+      const result = await service.socialLogin('naver');
 
       // Then
       expect(!result.ok && isCodedError(result.error, code)).toBe(true);
@@ -180,15 +248,15 @@ describe('SignInService', () => {
       // Given
       const { service, gateway } = setup();
       gateway.openOAuthSession.mockResolvedValueOnce(
-        oauthSuccess('aido://auth/kakao?error=AUTH_0101&error_description=fail'),
+        createOAuthSuccess('aido://auth/kakao?error=AUTH_0101&error_description=fail'),
       );
       gateway.openOAuthSession.mockResolvedValueOnce(
-        oauthSuccess('aido://auth/kakao?error=authentication_failed'),
+        createOAuthSuccess('aido://auth/kakao?error=authentication_failed'),
       );
 
       // When
-      const known = await service.openKakaoLogin();
-      const unknown = await service.openKakaoLogin();
+      const known = await service.socialLogin('kakao');
+      const unknown = await service.socialLogin('kakao');
 
       // Then
       expect(!known.ok && getUserFacingMessage(known.error)).toBeTruthy();
@@ -198,10 +266,10 @@ describe('SignInService', () => {
     it('코드도 오류도 없이 돌아오면 코드를 받지 못한 오류다', async () => {
       // Given
       const { service, gateway } = setup();
-      gateway.openOAuthSession.mockResolvedValue(oauthSuccess('aido://auth/kakao'));
+      gateway.openOAuthSession.mockResolvedValue(createOAuthSuccess('aido://auth/kakao'));
 
       // When
-      const result = await service.openKakaoLogin();
+      const result = await service.socialLogin('kakao');
 
       // Then
       expect(!result.ok && isCodedError(result.error, 'AUTH_NO_CODE_RECEIVED')).toBe(true);
@@ -217,7 +285,7 @@ describe('SignInService', () => {
       publicHttp.post.mockResolvedValue(ok(dto));
 
       // When
-      const result = await service.openAppleLogin();
+      const result = await service.socialLogin('apple');
 
       // Then
       expect(result.ok).toBe(true);
@@ -237,7 +305,7 @@ describe('SignInService', () => {
       publicHttp.post.mockResolvedValue(ok(createAuthTokensDto()));
 
       // When
-      await service.openAppleLogin();
+      await service.socialLogin('apple');
 
       // Then
       expect(publicHttp.post).toHaveBeenCalledWith(
@@ -258,7 +326,7 @@ describe('SignInService', () => {
       gateway.signInWithApple.mockResolvedValue({ type });
 
       // When
-      const result = await service.openAppleLogin();
+      const result = await service.socialLogin('apple');
 
       // Then
       expect(!result.ok && isCodedError(result.error, code)).toBe(true);
@@ -270,7 +338,7 @@ describe('SignInService', () => {
     it('브라우저 공급자는 link 모드로 연 뒤 받은 코드를 인증된 요청으로 보낸다', async () => {
       // Given
       const { service, gateway, authHttp, tokenStore } = setup();
-      gateway.openOAuthSession.mockResolvedValue(oauthSuccess('aido://auth/google?code=abc'));
+      gateway.openOAuthSession.mockResolvedValue(createOAuthSuccess('aido://auth/google?code=abc'));
       authHttp.post.mockResolvedValue(ok({ message: '연결됨' }));
 
       // When
