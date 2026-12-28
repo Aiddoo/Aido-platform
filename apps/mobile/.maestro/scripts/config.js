@@ -2,7 +2,6 @@
 // 운영 앱·운영 API면 어떤 요청도 보내기 전에 멈춘다.
 // docs: https://docs.maestro.dev/maestro-flows/flow-control-and-logic/parameters-and-constants
 
-const PRODUCTION_APP_ID = 'com.aido.mobile';
 // 시뮬레이터·에뮬레이터·같은 망의 실기기에서 닿는 개발 서버 주소만 받는다
 const DEV_API_HOST =
   /^(localhost|127\.0\.0\.1|10\.0\.2\.2|host\.docker\.internal|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/;
@@ -15,19 +14,15 @@ const metroUrl = typeof MAESTRO_METRO_URL === 'undefined' ? '' : MAESTRO_METRO_U
 const apiUrl = (typeof MAESTRO_API_URL === 'undefined' ? 'http://localhost:8080' : MAESTRO_API_URL)
   .trim()
   .replace(/\/$/, '');
-// run-e2e.ts가 연 시뮬레이터 푸시 입구. maestro test를 직접 돌리면 비어 push 흐름이 멈춘다
-const simulatorPushUrl =
-  typeof MAESTRO_SIMULATOR_PUSH_URL === 'undefined' ? '' : MAESTRO_SIMULATOR_PUSH_URL;
+const fixtureUrl = typeof MAESTRO_FIXTURE_URL === 'undefined' ? '' : MAESTRO_FIXTURE_URL;
 
-if (appId === '' || appId === PRODUCTION_APP_ID) {
-  throw new Error(
-    'MAESTRO_APP_ID는 개발 빌드(com.aido.mobile.dev 등)여야 합니다. 현재: "' + appId + '"',
-  );
+if (appId !== 'com.aido.mobile.dev' || appScheme !== 'aido-dev') {
+  throw new Error('MAESTRO_APP_ID와 MAESTRO_APP_SCHEME에는 개발 빌드 값을 사용하세요.');
 }
 
 const apiHost = /^http:\/\/([^/:]+)(:\d+)?$/.exec(apiUrl);
 if (apiHost == null || !DEV_API_HOST.test(apiHost[1])) {
-  throw new Error('개발 서버(http, 로컬·사설망)에만 연결합니다. 현재 MAESTRO_API_URL: ' + apiUrl);
+  throw new Error('개발 서버(http, 로컬·사설망)에만 연결합니다.');
 }
 
 function account(email, password, name) {
@@ -41,7 +36,7 @@ output.config = {
   appId: appId,
   appScheme: appScheme,
   apiUrl: apiUrl,
-  simulatorPushUrl: simulatorPushUrl,
+  fixtureUrl: fixtureUrl,
   // Metro 주소가 없으면(Release 로컬 빌드) 개발 클라이언트 연결을 건너뛴다
   // docs: https://docs.expo.dev/develop/development-builds/development-workflows/
   devClientLink:

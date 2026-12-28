@@ -7,6 +7,7 @@ tags:
   - cold-start
   - ios-only
   - needs-second-account
+  - needs-friend-request
 onFlowStart:
   - runFlow: ../../subflows/app/load-helpers.yaml
   - evalScript: ${output.main = output.api.signIn('main')}
@@ -31,8 +32,9 @@ onFlowComplete:
             EMAIL: ${output.main.email}
             PASSWORD: ${output.main.password}
       - runFlow: ../../subflows/notification/allow-push.yaml
+      - evalScript: ${output.api.prepareFixture('friend-request')}
       - evalScript: ${output.second.sendFriendRequest(output.main.userTag)}
-      - evalScript: ${output.notification = output.main.waitForNotification('FOLLOW_NEW')}
+      - evalScript: ${output.notification = output.main.waitForNotification('FOLLOW_NEW', output.second.userId)}
       - stopApp
 
       # When: 그 알림의 푸시가 오고 배너를 누른다

@@ -202,11 +202,15 @@ function signIn(role) {
         '댓글 ' + commentId + '의 내 좋아요가 ' + isLiked + '인 것',
       ),
 
-    waitForNotification: (type) =>
+    waitForNotification: (type, senderId) =>
       poll(
         () =>
-          inbox().find((notification) => notification.type === type && !notification.isRead) ||
-          null,
+          inbox().find(
+            (notification) =>
+              notification.type === type &&
+              !notification.isRead &&
+              notification.context?.friendId === senderId,
+          ) || null,
         '읽지 않은 ' + type + ' 알림',
       ),
     isNotificationRead: (notificationId) =>
@@ -228,27 +232,38 @@ function signIn(role) {
   };
 }
 
-// iOS 시뮬레이터에 서버 푸시와 같은 모양의 알림을 넣는다. 알림함의 실제 알림 id·문구를 실어야 앱의 소유 확인(읽음)이 통과한다.
-// run-e2e.ts가 연 입구가 push/<template>.json을 채워 `xcrun simctl push`로 넘긴다
-function pushToSimulator(template, notification) {
-  if (output.config.simulatorPushUrl === '') {
-    throw new Error('시뮬레이터 푸시 입구가 없습니다. maestro test 대신 pnpm e2e로 돌리세요.');
+function sendFixtureRequest(name, request) {
+  const baseUrl = output.config.fixtureUrl;
+  if (!/^http:\/\/127\.0\.0\.1:\d+\/[a-f0-9-]+$/.test(baseUrl)) {
+    throw new Error('이 흐름은 pnpm e2e로 실행하세요.');
   }
-  const response = http.post(output.config.simulatorPushUrl, {
+  const response = http.post(baseUrl + '/' + name, {
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      template: template,
-      alert: { title: notification.title, body: notification.body },
-      data: { notificationId: notification.id, context: notification.context || {} },
-    }),
+    body: JSON.stringify(request),
   });
   if (!response.ok) {
-    throw new Error('시뮬레이터에 ' + template + ' 푸시를 넣지 못했습니다: ' + response.status);
+    throw new Error(name + ' 준비에 실패했습니다. 로컬 테스트 계정과 DB를 확인하세요.');
   }
+}
+
+// 직접 실행한 단일 흐름은 필요하면 e2e:accounts reset으로 미리 준비한다.
+function prepareFixture(name) {
+  if (output.config.fixtureUrl) {
+    sendFixtureRequest(name, {});
+  }
+}
+
+function pushToSimulator(template, notification) {
+  sendFixtureRequest('push', {
+    template: template,
+    alert: { title: notification.title, body: notification.body },
+    data: { notificationId: notification.id, context: notification.context || {} },
+  });
 }
 
 output.api = {
   signIn: signIn,
   dateKeyFromToday: dateKeyFromToday,
+  prepareFixture: prepareFixture,
   pushToSimulator: pushToSimulator,
 };

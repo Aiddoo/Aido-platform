@@ -7,18 +7,15 @@
 
 | 자리                              | 무엇                                                                                           |
 | --------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `config.yaml`                     | 작업 공간. `flows/**`만 테스트로 찾고 순서가 필요한 흐름을 `flowsOrder`에 둔다                 |
+| `config.yaml`                     | 작업 공간. `flows/**`만 테스트로 찾는다. 각 흐름이 자기 데이터를 준비한다                      |
 | `flows/<기능>/<동작>-<결과>.yaml` | 흐름 하나 = 지키는 것 하나                                                                     |
 | `subflows/<기능>/<동작>.yaml`     | 두 흐름 이상이 되풀이하는 화면 동작. 한 흐름만 쓰면 그 흐름 안에 둔다                          |
 | `scripts/*.js`                    | 흐름 안에서 Maestro가 돌리는 JS(GraalJS, `runScript`): `config.js` → `selectors.js` → `api.js` |
-| `scripts/*.ts`                    | Node로 돌리는 도구(`package.json`의 `e2e*`): `run-e2e.ts`, `accounts.ts`                       |
+| `../scripts/maestro/*.ts`         | Node로 돌리는 도구(`package.json`의 `e2e*`): `run-e2e.ts`, `accounts.ts`                       |
 | `push/<이름>.json`                | 시뮬레이터 푸시 payload 템플릿(서버 푸시 data 모양)                                            |
 | `store-screenshots/`              | 스토어·랜딩 캡처 도구([자체 README](store-screenshots/README.md))                              |
 
-두 런타임을 확장자로 나눈다. `scripts/` 폴더 이름은 루트 `oxlint.config.mts`과 `apps/mobile/tsconfig.json`이 `.maestro/**/scripts/*`로 잡아 그대로 둔다.
-`store-screenshots/`는 Release 빌드(`com.aido.mobile`)·캡처 계정(`MAESTRO_QA_*`)·찍기 전 대기가 달라 이 작업 공간의 하위 흐름·도우미를 쓰지 않는다(`config.js`가 운영 앱 ID를 거부한다).
-구성은 Maestro 문서의 권장을 따른다([Repository configuration](https://docs.maestro.dev/maestro-flows/workspace-management/design-your-test-architecture/repository-configuration), [Workspace configuration](https://docs.maestro.dev/reference/workspace-configuration), [Nested flows](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/nested-flows)).
-`.maestro/`는 앱 코드가 import하지 않아 Metro 번들에 없고, EAS 업로드에서는 루트 `.easignore`가 `/apps/mobile/.maestro/`와 `/apps/mobile/maestro-output/`을 뺀다([.easignore](https://docs.expo.dev/build-reference/easignore/)). EAS Workflows `type: maestro` job은 로컬 DB·개발 서버에 기대는 지금 흐름과 맞지 않아 두지 않는다.
+[공식 작업 공간](https://docs.maestro.dev/reference/workspace-configuration)에 따라 실행 흐름과 [공유 흐름](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/nested-flows)을 분리한다. 스토어 캡처는 별도 계정·빌드를 쓴다.
 
 ## 흐름
 
@@ -68,7 +65,7 @@
 | ------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | 흐름 폴더     | 앱 기능 폴더 이름(`src/features/*/<기능>`). 앱 전체(실행·네트워크)는 `app`. 폴더 이름을 태그로도 단다                     | `flows/todo-import/`                    |
 | 흐름 파일     | `<동작>-<결과>` kebab-case, 결과는 3인칭 동사(saves·opens·keeps). 작업 공간 전체에서 하나                                 | `delete-moves-todos.yaml`               |
-| 흐름 `name`   | "…하면 …한다" 한 문장. `flowsOrder`가 이 이름으로 찾는다                                                                  | `할 일이 있는 카테고리를 지우며 …`      |
+| 흐름 `name`   | "…하면 …한다" 한 문장. 보고서에 그대로 보인다                                                                             | `할 일이 있는 카테고리를 지우며 …`      |
 | 하위 흐름     | `subflows/<기능>/<동작>.yaml`, 입력은 머리 `# env:` 주석의 UPPER_SNAKE                                                    | `subflows/todo/write-new.yaml`          |
 | 실행 설정     | `.env.maestro`의 `MAESTRO_` 접두 UPPER_SNAKE                                                                              | `MAESTRO_APP_ID`, `MAESTRO_MAIN_EMAIL`  |
 | testID        | `<feature>-<element>[-<action>]`, 목록 행은 끝에 id                                                                       | `todo-add-submit`, `todo-checkbox-4200` |
@@ -77,7 +74,8 @@
 
 - `smoke`: 몇 분 안에 끝나는 핵심 경로. 출시 빌드마다 먼저 돈다. `regression`: 지난 버그·정책 경계. 출시 전에 전체로 돈다.
 - 기능 태그(`todo`, `invite`, `app`, …): `pnpm e2e:feature <태그>`로 그 기능만 돈다.
-- `needs-second-account`: `MAESTRO_SECOND_*` 계정이 있어야 한다. `push`: `pnpm e2e`가 연 시뮬레이터 푸시 입구가 있어야 한다. 친구 요청 알림을 기다리는 흐름 셋(알림함·`push` 둘)은 `accounts reset` 뒤 처음 하나만 통과했다(같은 두 계정의 요청에는 알림이 다시 생기지 않는 것으로 보인다, 2026-11-27). 꺼진 채 푸시 흐름은 `--include-tags cold-start`로, 나머지는 `accounts reset` 뒤 하나씩 돌린다.
+- `needs-second-account`는 두 번째 계정이 필요하다. `needs-invitation`은 두 계정 사이의 초대 수락, `needs-friend-request`는 두 번째 계정이 주 계정에 보낸 요청 알림과 해당 작업만 흐름마다 정리한다.
+- `push`는 iOS 시뮬레이터 한 대에서만 확인한다. `pnpm e2e`로 실행한다.
 - `needs-recording`: 정리가 끝난 녹음이 있는 기기여야 한다. 녹음은 기기에만 있어 심을 수 없으므로 `config.yaml`이 전체 실행에서 빼고, 그 파일만 `maestro test`로 돌린다.
 - `android-only`·`ios-only`: 다른 플랫폼에서는 본문을 건너뛴다(통과로 표시된다). 그 플랫폼은 아래 수동 목록으로 본다.
 
@@ -100,12 +98,13 @@ pnpm --filter @aido/mobile e2e                    # 전체
 pnpm --filter @aido/mobile e2e:smoke              # smoke만
 pnpm --filter @aido/mobile e2e:feature todo       # 한 기능(태그)만
 pnpm --filter @aido/mobile e2e --device <udid> --exclude-tags android-only
-pnpm --filter @aido/mobile e2e:accounts reset     # 초대 수락 기록·두 계정 사이 친구 알림 지우기(e2e가 시작할 때 자동으로 부른다)
+pnpm --filter @aido/mobile e2e:accounts reset     # 직접 실행 전 두 계정의 초대 수락·친구 관계와 요청 알림 정리
 ```
 
 `run-e2e.ts`는 `.env.maestro`를 환경으로 올리고(Maestro가 `MAESTRO_*`를 바로 읽어 비밀번호가 `-e` 인자에 남지 않는다,
-[Parameters and constants](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/parameters-and-constants)), second 계정이 있으면
-`accounts.ts reset`을 먼저 부르고, 결과를 `maestro-output/<시각>/`(git이 무시한다)에 HTML 보고서와 함께 모은다. 산출물에는 입력한 비밀번호가 남을 수 있으니 공유하지 않는다.
+[Parameters and constants](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/parameters-and-constants)). [태그](https://docs.maestro.dev/maestro-flows/workspace-management/test-discovery-and-tags)로 고른 흐름에 필요한 도구만 연다.
+초대·친구 요청 초기화는 `e2e:accounts create`로 만든 두 계정에만 적용한다. 구독·보상·다른 사용자의 알림은 보존한다.
+결과와 HTML 보고서는 `maestro-output/<시각>/`에 쌓인다. 비밀번호가 남을 수 있어 공유하지 않는다.
 직접 돌릴 때(또는 Maestro MCP `run`)는 같은 값을 환경으로 준다. `push` 태그 흐름은 `pnpm e2e`로만 돈다.
 
 ```bash
@@ -121,7 +120,7 @@ iOS 시뮬레이터는 영어 키보드를 첫 번째로 둔다(`xcrun simctl sp
 
 ### 시뮬레이터 푸시
 
-`run-e2e.ts`가 `127.0.0.1:8091/push`에 입구를 열고 `MAESTRO_SIMULATOR_PUSH_URL`로 흐름에 알린다. 흐름은 알림함의 실제 알림(id·문구)을
+`run-e2e.ts`는 필요할 때만 `127.0.0.1`의 빈 포트에 실행별 주소를 열고 `MAESTRO_FIXTURE_URL`로 알린다. 흐름은 알림함의 실제 알림(id·문구)을
 `output.api.pushToSimulator('friend-request', notification)`으로 보내고, 입구는 `push/friend-request.json`을 채워
 `xcrun simctl push <--device 값 또는 booted> <MAESTRO_APP_ID> -`로 넣는다(APNs 없이, [시뮬레이터 재현](../docs/push-notifications.md#시뮬레이터-재현)).
 id가 실제 알림이어야 앱의 소유 확인(읽음)이 통과한다. 개발 서버가 실제 푸시도 보내게 설정돼 있으면 배너가 둘 뜰 수 있다.
@@ -194,7 +193,5 @@ Maestro는 기기 밖 서비스와 시간 경과를 흉내 내지 못한다. 출
 | 실제 스토어 결제                      | 샌드박스 계정으로 구독 → 영수증·복원                                                                                          |
 | 고양이에게 말하기·긴 녹음             | 실기기에서 말하기 → 할 일 생김, 녹음 → 화면을 닫고 기다리기 → 알림 → 결과                                                     |
 | 위젯·홈 화면 빠른 동작                | 기기 홈 화면에서 위젯 추가·누르기                                                                                             |
-
-## 버전
 
 Maestro CLI 2.14.0(Homebrew `mobile-dev-inc/tap/maestro`). 흐름 문법은 설치된 CLI(`maestro check-syntax`, Maestro MCP cheat sheet)를 기준으로 한다. 업데이트: [Update the Maestro CLI](https://docs.maestro.dev/maestro-cli/how-to-install-maestro-cli/update-the-maestro-cli), [CHANGELOG](https://github.com/mobile-dev-inc/maestro/blob/main/CHANGELOG.md).

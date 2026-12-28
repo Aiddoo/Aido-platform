@@ -13,6 +13,7 @@
         "src/**/*.{ts,tsx}",
         "app/**/*.{ts,tsx}",
         "scripts/**/*.{mjs,cjs}",
+        "scripts/maestro/**/*.ts",
         "plugins/**/*.js",
         "global.css",
       ],

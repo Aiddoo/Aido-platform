@@ -21,6 +21,7 @@ coverage/
 /apps/mobile/src/testing/
 /apps/mobile/jest.*
 /apps/mobile/.maestro/
+/apps/mobile/scripts/maestro/
 /apps/mobile/maestro-output/
 
 # Mobile: 스토어 문구·그림은 빌드에 들어가지 않는다

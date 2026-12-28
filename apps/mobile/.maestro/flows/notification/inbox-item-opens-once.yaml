@@ -4,14 +4,16 @@ tags:
   - regression
   - notification
   - needs-second-account
+  - needs-friend-request
 onFlowStart:
   - runFlow: ../../subflows/app/load-helpers.yaml
   - evalScript: ${output.main = output.api.signIn('main')}
   - evalScript: ${output.second = output.api.signIn('second')}
   - evalScript: ${output.second.removeFriendship(output.main.userId)}
   - evalScript: ${output.main.removeFriendship(output.second.userId)}
+  - evalScript: ${output.api.prepareFixture('friend-request')}
   - evalScript: ${output.second.sendFriendRequest(output.main.userTag)}
-  - evalScript: ${output.notification = output.main.waitForNotification('FOLLOW_NEW')}
+  - evalScript: ${output.notification = output.main.waitForNotification('FOLLOW_NEW', output.second.userId)}
   - runFlow: ../../subflows/app/launch-fresh.yaml
 onFlowComplete:
   - evalScript: ${output.second && output.main && output.second.removeFriendship(output.main.userId)}
