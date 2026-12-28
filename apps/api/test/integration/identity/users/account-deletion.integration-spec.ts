@@ -42,7 +42,6 @@ import { UserRepositoryPort } from "#api/modules/identity/users/application/port
 import { DeleteAccountUseCase } from "#api/modules/identity/users/application/use-cases/delete-account.use-case";
 import { PurgeDeletedAccountsUseCase } from "#api/modules/identity/users/application/use-cases/purge-deleted-accounts.use-case";
 import { RegisterUseCase } from "#api/modules/identity/users/application/use-cases/register.use-case";
-import { UserMutationLockAdapter } from "#api/modules/identity/users/infrastructure/adapters/user-mutation-lock.adapter";
 import { UserProfileCacheAdapter } from "#api/modules/identity/users/infrastructure/adapters/user-profile-cache.adapter";
 import { RandomUserTagGeneratorAdapter } from "#api/modules/identity/users/infrastructure/adapters/user-tag-generator.adapter";
 import { DrizzleSecurityLogRepository } from "#api/modules/identity/users/infrastructure/persistence/drizzle-security-log.repository";
@@ -183,7 +182,7 @@ describe("회원 탈퇴 통합 테스트 (실제 DB)", () => {
         DrizzleVerificationRepository,
         { provide: UserRepositoryPort, useExisting: DrizzleUserRepository },
         { provide: UserTagGeneratorPort, useClass: RandomUserTagGeneratorAdapter },
-        { provide: UserMutationLockPort, useClass: UserMutationLockAdapter },
+        { provide: UserMutationLockPort, useExisting: DrizzleUserRepository },
         { provide: LinkedAccountsRepositoryPort, useExisting: DrizzleLinkedAccountsRepository },
         { provide: SessionRepositoryPort, useExisting: DrizzleSessionRepository },
         {

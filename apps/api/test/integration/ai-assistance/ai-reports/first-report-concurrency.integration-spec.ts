@@ -12,7 +12,6 @@ import { DraftReportUseCase } from "#api/modules/ai-assistance/ai-reports/applic
 import { GenerateReportUseCase } from "#api/modules/ai-assistance/ai-reports/application/use-cases/generate-report.use-case";
 import { DrizzleAiReportRepository } from "#api/modules/ai-assistance/ai-reports/infrastructure/persistence/drizzle-ai-report.repository";
 import { DrizzleTodoStatsReader } from "#api/modules/ai-assistance/ai-reports/infrastructure/persistence/drizzle-todo-stats.reader";
-import { UserMutationLockAdapter } from "#api/modules/identity/users/infrastructure/adapters/user-mutation-lock.adapter";
 import { DrizzleUserRepository } from "#api/modules/identity/users/infrastructure/persistence/drizzle-user.repository";
 import { requireRecord } from "#api/platform/database/database-error.util";
 import { aiReport, todo, todoCategory, user } from "#api/platform/database/schema/index";
@@ -88,9 +87,7 @@ describe("첫 리포트를 만드는 요청이 겹칠 때 (실제 PostgreSQL)", 
     const clock = new FixedClock(WEEK_BOUNDARY);
     const logger = new RecordingApplicationLogger();
     const aiReportRepository = new DrizzleAiReportRepository(transactionHost);
-    const userMutationLock = new UserMutationLockAdapter(
-      new DrizzleUserRepository(transactionHost, clock),
-    );
+    const userMutationLock = new DrizzleUserRepository(transactionHost, clock);
     const draftReport = new DraftReportUseCase({
       aiReportRepository,
       todoStatsReader: new DrizzleTodoStatsReader(transactionHost),
