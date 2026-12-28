@@ -1,5 +1,5 @@
 import type { WeatherPrecipitationType } from '@aido/api/vocabulary';
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { formatClockTime, formatInstantHour } from '@src/shared/date/format/date-format';
 import { getMinutesUntil, type Instant } from '@src/shared/date/instant';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
@@ -125,14 +125,14 @@ function NextHourPrecipitationHourlyOutlook({
   now: Instant;
 }) {
   const { t } = useTranslation('weather');
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
   const dateFormat = useLocationDateFormat(timezone);
   const localTime = useFormatLocalTime(timezone, now);
   const iconSize = Math.round(HOURLY_OUTLOOK_ICON_SIZE * useFontScaleRatio());
   const { hour, isOngoing } = outlook;
   const isSnow = isFrozenPrecipitation(hour.precipitationType);
   const chance = hour.precipitationChance;
-  const time = localTime(formatInstantHour(hour.startsAt, preference.timeFormat, dateFormat));
+  const time = localTime(formatInstantHour(hour.startsAt, timeFormat, dateFormat));
   const title = match({ isOngoing, isSnow })
     .with({ isOngoing: true, isSnow: true }, () => t('nextHour.fallback.snowNow', { chance }))
     .with({ isOngoing: true, isSnow: false }, () => t('nextHour.fallback.rainNow', { chance }))
@@ -294,8 +294,7 @@ interface PrecipitationMessage {
 /** 시각은 위치 시간대로 말하고, 위치 벽시계가 기기와 다르면 '현지'를 붙인다 */
 function useFormatPrecipitationMessage({ timezone, now }: { timezone: string; now: Instant }) {
   const { t } = useTranslation('weather');
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
-  const { timeFormat } = preference;
+  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
   const dateFormat = useLocationDateFormat(timezone);
   const localTime = useFormatLocalTime(timezone, now);
 

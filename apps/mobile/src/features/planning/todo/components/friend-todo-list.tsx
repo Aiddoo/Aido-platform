@@ -1,5 +1,5 @@
 import type { Preference } from '@src/features/identity/preference/domains/preference.model';
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import {
@@ -70,13 +70,13 @@ export function FriendTodoList({ friend, onNudge, emptyAction, children }: Frien
   const openTodoDetail = useNavigationTap(useOpenFeedTodoDetail());
   const paneSizeClass = usePaneSizeClass();
   const now = useMinuteNow();
-  const [{ data: categoryGroups }, { data: preference }] = useSuspenseQueries({
+  const [{ data: categoryGroups }, { data: timeFormat }] = useSuspenseQueries({
     queries: [
       {
         ...useGetFriendTodosQueryOptions({ friendUserId: friend.id, date: dateKey }),
         select: selectFriendTodoGroups,
       },
-      useGetPreferenceQueryOptions(),
+      useGetTimeFormatQueryOptions(),
     ],
   });
   // 링크 미리보기와 메뉴는 iOS에만 있고, 펼친 화면은 같은 화면의 칸을 바꿔 미리볼 상세 화면이 없다
@@ -102,7 +102,7 @@ export function FriendTodoList({ friend, onNudge, emptyAction, children }: Frien
                 key={todo.id}
                 todo={todo}
                 nudgeState={NudgeAvailabilityPolicy.getState(todo.nudgeAvailability, now)}
-                timeFormat={preference.timeFormat}
+                timeFormat={timeFormat}
                 hasLinkMenu={hasLinkMenu}
                 onOpenDetail={openTodoDetail}
                 onNudge={onNudge}

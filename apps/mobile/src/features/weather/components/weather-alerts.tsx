@@ -1,4 +1,4 @@
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useTrack } from '@src/shared/analytics';
 import { formatClockTime } from '@src/shared/date/format/date-format';
 import { type Instant } from '@src/shared/date/instant';
@@ -61,11 +61,10 @@ function WeatherAlertsItem({ alert, otherCount, timezone, now }: WeatherAlertIte
   const openUrl = useOpenInAppBrowser();
   const { trackEvent } = useTrack();
   const fontScaleRatio = useFontScaleRatio();
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
   const dateFormat = useLocationDateFormat(timezone);
   const localTime = useFormatLocalTime(timezone, now);
-  const time = (date: Instant) =>
-    localTime(formatClockTime(date, preference.timeFormat, dateFormat));
+  const time = (date: Instant) => localTime(formatClockTime(date, timeFormat, dateFormat));
   const period = WeatherAlertPolicy.isInEffect(alert, now)
     ? t('alerts.until', { time: time(alert.expiresAt) })
     : t('alerts.startsAt', { time: time(alert.effectiveAt) });

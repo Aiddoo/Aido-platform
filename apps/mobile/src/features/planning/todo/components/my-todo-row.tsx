@@ -1,7 +1,4 @@
-import {
-  selectTimeFormat,
-  useGetPreferenceQueryOptions,
-} from '@src/features/identity/preference/queries/preference.queries';
+import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import type { DateKey } from '@src/shared/date/date-key';
 import { useAccessibilityFocus } from '@src/shared/hooks/use-accessibility-focus';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -66,10 +63,7 @@ export function MyTodoRow({
   const { t, i18n } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
-  const { data: timeFormat } = useSuspenseQuery({
-    ...useGetPreferenceQueryOptions(),
-    select: selectTimeFormat,
-  });
+  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
   const openDetailOnce = useNavigationTap(useOpenFeedTodoDetail());
   const router = useRouter();
   const push = useNavigationTap(router.push);

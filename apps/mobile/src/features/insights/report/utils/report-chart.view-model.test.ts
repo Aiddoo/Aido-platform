@@ -41,7 +41,7 @@ describe('getRecentTrendWeeks', () => {
     expect(weeks.map((week) => week.completionRate)).toEqual([20, 30, 40, 50, 60, 70, 80, 90]);
   });
 
-  it('두 해가 같아 같은 목록이 두 번 와도 주마다 한 번만 센다', () => {
+  it('목록에 같은 주가 겹치면 시작일로 한 번만 센다', () => {
     // Given
     const weeks = range(3).map((index) => ({
       startDate: createDateKey(`2026-11-0${index + 2}`),

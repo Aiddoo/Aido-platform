@@ -2,7 +2,7 @@ import { AI_SUGGESTION_LIMITS } from '@aido/api/vocabulary';
 import { ConsentPolicy } from '@src/features/identity/consent/domains/consent.model';
 import { useAiDataSharingConsentGate } from '@src/features/identity/consent/hooks/use-ai-data-sharing-consent-gate';
 import { useGetConsentQueryOptions } from '@src/features/identity/consent/queries/consent.queries';
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useTrack, useTrackView } from '@src/shared/analytics';
 import { formatDayCountLabel } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -29,7 +29,7 @@ import { Spinner } from 'heroui-native';
 import type { ReactNode } from 'react';
 import { match } from 'ts-pattern';
 
-import { AiSuggestionListPolicy } from '../domains/ai-suggestion-list.model';
+import type { SuggestionAnalysis } from '../domains/suggestion-analysis.model';
 import { SUGGESTION_QUERY_KEYS } from '../queries/suggestion-query-keys';
 import { useRequestSuggestionAnalysisMutationOptions } from '../queries/suggestion.mutations';
 import { SuggestionListSelect, useGetSuggestionsQueryOptions } from '../queries/suggestion.queries';
@@ -37,35 +37,57 @@ import { getNextAnalysisLabels } from '../utils/suggestion-schedule.view-model';
 
 /** 제안 화면의 머리. 아래 제안 목록은 스크린이 잇는다 */
 export function SuggestionStatus() {
+  const { t } = useTranslation('ai');
   const isFocused = useIsFocused();
-  const { data: list } = useSuspenseQuery({
+  const { data: suggestionStatus } = useSuspenseQuery({
     ...useGetSuggestionsQueryOptions(),
+    select: SuggestionListSelect.status,
     subscribed: isFocused,
   });
-  const status = AiSuggestionListPolicy.getStatus(list);
+  const { state: status, count, nextAnalysisAt, canRequestNow } = suggestionStatus;
 
   useTrackView(
     'ai_suggestions_viewed',
     isFocused
       ? {
           key: status,
-          params: { state: status, suggestion_count: list.suggestions.length },
+          params: { state: status, suggestion_count: count },
         }
       : null,
   );
 
   return match(status)
-    .with('HAS_SUGGESTIONS', () => (
-      <SuggestionStatus.HasSuggestions count={list.suggestions.length} />
-    ))
+    .with('HAS_SUGGESTIONS', () => <SuggestionStatus.HasSuggestions count={count} />)
     .with('ANALYZING', () => <SuggestionStatus.Analyzing />)
-    .with('DONE_FOR_TODAY', () => <SuggestionStatus.DoneForToday />)
-    .with('NO_PATTERN_FOUND', () => <SuggestionStatus.NoPatternFound />)
-    .with('UNAVAILABLE_TODAY', () => <SuggestionStatus.UnavailableToday />)
+    .with('DONE_FOR_TODAY', () => (
+      <SuggestionStatus.NextAnalysis
+        title={t('suggestions.status.doneForToday')}
+        nextAnalysisAt={nextAnalysisAt}
+      />
+    ))
+    .with('NO_PATTERN_FOUND', () => (
+      <SuggestionStatus.NextAnalysis
+        title={t('suggestions.status.noPatternFound')}
+        nextAnalysisAt={nextAnalysisAt}
+      />
+    ))
+    .with('UNAVAILABLE_TODAY', () => (
+      <SuggestionStatus.NextAnalysis
+        title={t('suggestions.status.unavailableToday')}
+        nextAnalysisAt={nextAnalysisAt}
+      >
+        <SuggestionStatus.GoToTodos />
+      </SuggestionStatus.NextAnalysis>
+    ))
     .with('NEEDS_MORE_TODOS', () => <SuggestionStatus.NeedsMoreTodos />)
     .with('NEEDS_AI_CONSENT', () => <SuggestionStatus.NeedsAiConsent />)
     .with('WAITING_FOR_NEXT_RUN', () => (
-      <SuggestionStatus.WaitingForNextRun canRequestNow={list.analysis.canRequestNow} />
+      <SuggestionStatus.NextAnalysis
+        title={t('suggestions.status.waitingForNextRun')}
+        nextAnalysisAt={nextAnalysisAt}
+      >
+        {canRequestNow && <SuggestionStatus.RequestAnalysis />}
+      </SuggestionStatus.NextAnalysis>
     ))
     .exhaustive();
 }
@@ -97,31 +119,17 @@ function SuggestionStatusAnalyzing() {
 }
 SuggestionStatus.Analyzing = SuggestionStatusAnalyzing;
 
-function SuggestionStatusDoneForToday() {
-  const { t } = useTranslation('ai');
-  return <SuggestionStatus.NextAnalysis title={t('suggestions.status.doneForToday')} />;
-}
-SuggestionStatus.DoneForToday = SuggestionStatusDoneForToday;
-
-function SuggestionStatusNoPatternFound() {
-  const { t } = useTranslation('ai');
-  return <SuggestionStatus.NextAnalysis title={t('suggestions.status.noPatternFound')} />;
-}
-SuggestionStatus.NoPatternFound = SuggestionStatusNoPatternFound;
-
-function SuggestionStatusUnavailableToday() {
+function SuggestionStatusGoToTodos() {
   const { t } = useTranslation('ai');
   const leaveToFeed = useSingleTap(() => dismissToTab('/feed'));
 
   return (
-    <SuggestionStatus.NextAnalysis title={t('suggestions.status.unavailableToday')}>
-      <Button size="sm" onPress={leaveToFeed}>
-        {t('suggestions.status.goToTodos')}
-      </Button>
-    </SuggestionStatus.NextAnalysis>
+    <Button size="sm" onPress={leaveToFeed}>
+      {t('suggestions.status.goToTodos')}
+    </Button>
   );
 }
-SuggestionStatus.UnavailableToday = SuggestionStatusUnavailableToday;
+SuggestionStatus.GoToTodos = SuggestionStatusGoToTodos;
 
 function SuggestionStatusNeedsMoreTodos() {
   const { t } = useTranslation('ai');
@@ -175,7 +183,7 @@ function SuggestionStatusNeedsAiConsent() {
 }
 SuggestionStatus.NeedsAiConsent = SuggestionStatusNeedsAiConsent;
 
-function SuggestionStatusWaitingForNextRun({ canRequestNow }: { canRequestNow: boolean }) {
+function SuggestionStatusRequestAnalysis() {
   const { t } = useTranslation('ai');
   const { trackEvent } = useTrack();
   const fontScaledSize = useFontScaledSize();
@@ -188,26 +196,22 @@ function SuggestionStatusWaitingForNextRun({ canRequestNow }: { canRequestNow: b
   });
 
   return (
-    <SuggestionStatus.NextAnalysis title={t('suggestions.status.waitingForNextRun')}>
-      {canRequestNow && (
-        <Button
-          size="sm"
-          accessibilityLabel={t('suggestions.status.requestNow')}
-          isLoading={requestAnalysis.isPending}
-          onPress={handleRequestPress}
-        >
-          <AiIcon
-            width={fontScaledSize(16)}
-            height={fontScaledSize(16)}
-            colorClassName="text-accent-foreground"
-          />
-          <Button.Label>{t('suggestions.status.requestNow')}</Button.Label>
-        </Button>
-      )}
-    </SuggestionStatus.NextAnalysis>
+    <Button
+      size="sm"
+      accessibilityLabel={t('suggestions.status.requestNow')}
+      isLoading={requestAnalysis.isPending}
+      onPress={handleRequestPress}
+    >
+      <AiIcon
+        width={fontScaledSize(16)}
+        height={fontScaledSize(16)}
+        colorClassName="text-accent-foreground"
+      />
+      <Button.Label>{t('suggestions.status.requestNow')}</Button.Label>
+    </Button>
   );
 }
-SuggestionStatus.WaitingForNextRun = SuggestionStatusWaitingForNextRun;
+SuggestionStatus.RequestAnalysis = SuggestionStatusRequestAnalysis;
 
 interface MessageProps {
   title: string;
@@ -236,26 +240,25 @@ function SuggestionStatusMessage({ title, description, children }: MessageProps)
 SuggestionStatus.Message = SuggestionStatusMessage;
 
 /** 다음 분석 시각 안내. 누를 것이 없는 상태도 버튼 자리를 비워 둔다 */
-function SuggestionStatusNextAnalysis({
-  title,
-  children,
-}: Pick<MessageProps, 'title' | 'children'>) {
+interface NextAnalysisProps extends Pick<MessageProps, 'title' | 'children'> {
+  nextAnalysisAt: SuggestionAnalysis['nextAnalysisAt'];
+}
+
+function SuggestionStatusNextAnalysis({ title, nextAnalysisAt, children }: NextAnalysisProps) {
   const { t } = useTranslation('ai');
   const dateFormatContext = useDateFormatContext();
   const isFocused = useIsFocused();
-  const { data: nextAnalysisAt } = useSuspenseQuery({
-    ...useGetSuggestionsQueryOptions(),
-    select: SuggestionListSelect.nextAnalysisAt,
+  const { data: timeFormat } = useSuspenseQuery({
+    ...useGetTimeFormatQueryOptions(),
     subscribed: isFocused,
   });
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
 
   return (
     <SuggestionStatus.Message
       title={title}
       description={t(
         'suggestions.status.nextAnalysisAt',
-        getNextAnalysisLabels(nextAnalysisAt, preference.timeFormat, dateFormatContext),
+        getNextAnalysisLabels(nextAnalysisAt, timeFormat, dateFormatContext),
       )}
     >
       <SuggestionStatus.ActionRow>{children}</SuggestionStatus.ActionRow>

@@ -1,6 +1,7 @@
 import { TODO_COMMENT_LIMITS } from '@aido/api/vocabulary';
 import { useDraftService, useIdGenerator, useLogger } from '@src/bootstrap/providers/di-context';
 import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
+import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
 import { useDraftStorage } from '@src/shared/draft/use-draft-storage';
@@ -197,9 +198,7 @@ export function TodoCommentForm() {
 
 function useTodoCommentSubmit() {
   const [todoId] = useTodoId();
-  const {
-    data: { id: userId },
-  } = useSuspenseQuery(useGetMeQueryOptions());
+  const userId = useSuspenseMyAccountId();
   const logger = useLogger();
   const dismissKeyboard = useDismissKeyboard();
   const draftService = useDraftService();

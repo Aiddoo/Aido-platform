@@ -1,4 +1,4 @@
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { formatClockTime, formatDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
@@ -22,12 +22,12 @@ export function ReportStatusBanner() {
   const now = useMinuteNow();
 
   const [reportType] = useReportType();
-  const [{ data: status }, { data: preference }] = useSuspenseQueries({
-    queries: [useGetReportStatusQueryOptions(), useGetPreferenceQueryOptions()],
+  const [{ data: status }, { data: timeFormat }] = useSuspenseQueries({
+    queries: [useGetReportStatusQueryOptions(), useGetTimeFormatQueryOptions()],
   });
 
   const nextReportAt = ReportStatusPolicy.getNextReportAt(status, reportType);
-  const time = formatClockTime(nextReportAt, preference.timeFormat, dateFormatContext);
+  const time = formatClockTime(nextReportAt, timeFormat, dateFormatContext);
   // 주간은 늘 월요일이라 요일만, 월간은 1일이라 날짜로 쓴다
   const date = formatDateLabel(
     nextReportAt,

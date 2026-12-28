@@ -1,6 +1,9 @@
 import type { WeatherRescheduleReason } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import {
+  useGetPreferenceQueryOptions,
+  useGetTimeFormatQueryOptions,
+} from '@src/features/identity/preference/queries/preference.queries';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
@@ -153,11 +156,11 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
   const { data: todoList } = useSuspenseQuery(
     useGetTodosByDateQueryOptions({ date: useTodayKey() }),
   );
-  const report = useQuery({ ...reportOptions, enabled: false });
-  const { data: reschedule } = useSuspenseQuery({
+  const report = useSuspenseQuery({
     ...reportOptions,
     select: useRescheduleSelect(todoList.todos),
   });
+  const reschedule = report.data;
   // 링크의 이유가 지금 브리핑과 다르면 지금 브리핑의 이유로 문구를 고른다
   const { reason, hazard, todos: affectedTodos } = reschedule;
   const copy = getRescheduleCopyKeys(hazard);
@@ -231,13 +234,13 @@ interface RescheduleTodoListItemProps {
 /** 옮길 할 일과 지금 시각. 왜 옮기는지는 그 시각의 날씨 그림과 숫자 하나로만 말한다 */
 function RescheduleTodoListItem({ todo, reason }: RescheduleTodoListItemProps) {
   const { t } = useTranslation('weather');
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
   const dateFormat = useDateFormatContext();
   const fontScaledSize = useFontScaledSize();
   const unit = useTemperatureUnit();
   const describeForecast = useDescribeForecast(reason);
   const { category, hour } = todo;
-  const time = formatHHmmTime(todo.localTime, preference.timeFormat, dateFormat);
+  const time = formatHHmmTime(todo.localTime, timeFormat, dateFormat);
   const { condition, value } = match(reason)
     .with('rain', () => ({
       condition: toPrecipitationCondition(hour.precipitationType),
@@ -306,7 +309,7 @@ function RescheduleTimeInput({
   ...props
 }: RescheduleTimeInputProps) {
   const { t } = useTranslation('weather');
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
   const dateFormat = useDateFormatContext();
   const describeForecast = useDescribeForecast(reason);
   const { width } = useAppWindow();
@@ -320,7 +323,7 @@ function RescheduleTimeInput({
           <Grid.Item key={option.startsAt}>
             <RescheduleTimeInput.Item
               value={option.startsAt}
-              label={formatClockTime(option.startsAt, preference.timeFormat, dateFormat)}
+              label={formatClockTime(option.startsAt, timeFormat, dateFormat)}
               description={describeForecast(option)}
             />
           </Grid.Item>

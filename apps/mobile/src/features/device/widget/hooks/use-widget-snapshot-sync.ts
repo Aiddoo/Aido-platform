@@ -2,7 +2,7 @@ import { useErrorReporter, useWidgetSyncService } from '@src/bootstrap/providers
 import type { ErrorReporter } from '@src/core/ports/error-reporter';
 import {
   selectTimeFormat,
-  useGetPreferenceQueryOptions,
+  useGetTimeFormatQueryOptions,
 } from '@src/features/identity/preference/queries/preference.queries';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import type {
@@ -196,9 +196,8 @@ export function useWidgetSnapshotSync(authState: WidgetSyncAuthState): void {
     throwOnError: false,
   });
   const { data: timeFormat = selectTimeFormat(undefined) } = useQuery({
-    ...useGetPreferenceQueryOptions(),
+    ...useGetTimeFormatQueryOptions(),
     enabled: isUserDataEnabled,
-    select: selectTimeFormat,
     // 전 화면 위의 백그라운드 조회라 실패를 ErrorBoundary로 보내지 않는다. 실패하면 기본 표기로 쓴다
     throwOnError: false,
   });

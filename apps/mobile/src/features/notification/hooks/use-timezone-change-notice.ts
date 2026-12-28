@@ -2,7 +2,7 @@ import { useLogger } from '@src/bootstrap/providers/di-context';
 import type { SyncStorage } from '@src/core/ports/sync-storage';
 import {
   selectTimeFormat,
-  useGetPreferenceQueryOptions,
+  useGetTimeFormatQueryOptions,
 } from '@src/features/identity/preference/queries/preference.queries';
 import { useGetUpcomingTodosQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { useTrack } from '@src/shared/analytics';
@@ -44,7 +44,10 @@ export function useTimezoneChangeNotice({
   const { t } = useTranslation('notification');
   const dateFormatContext = useDateFormatContext();
   // 앱 전체에 걸린 훅이라 요청하지 않고 받아 둔 설정 캐시만 읽는다. 없으면 기본 표기다
-  const { data: preference } = useQuery({ ...useGetPreferenceQueryOptions(), enabled: false });
+  const { data: timeFormat = selectTimeFormat(undefined) } = useQuery({
+    ...useGetTimeFormatQueryOptions(),
+    enabled: false,
+  });
 
   const [recorded, settleChange] = useRecordedTimezoneChange({ accountId, reportCount });
   const change = recorded?.change ?? null;
@@ -56,11 +59,7 @@ export function useTimezoneChangeNotice({
 
   const announce = useEffectEvent((settled: DeviceTimezoneChange, isNoticeShown: boolean) => {
     if (isNoticeShown) {
-      const time = formatTimeOfDay(
-        EXAMPLE_TODO_TIME,
-        selectTimeFormat(preference),
-        dateFormatContext,
-      );
+      const time = formatTimeOfDay(EXAMPLE_TODO_TIME, timeFormat, dateFormatContext);
       toast(t('timezoneChanged.title'), {
         description: t('timezoneChanged.description', { time }),
       });

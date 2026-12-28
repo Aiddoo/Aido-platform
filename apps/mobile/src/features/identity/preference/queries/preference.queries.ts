@@ -23,3 +23,10 @@ export function useGetPreferenceQueryOptions() {
 export function selectTimeFormat(preference: Preference | undefined): TimeFormat {
   return preference?.timeFormat ?? USER_PREFERENCE_DEFAULTS.TIME_FORMAT;
 }
+
+export function useGetTimeFormatQueryOptions() {
+  return queryOptions({
+    ...useGetPreferenceQueryOptions(),
+    select: selectTimeFormat,
+  });
+}

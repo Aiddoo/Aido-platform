@@ -18,6 +18,7 @@ import { INVITED_FRIEND_SUMMARY_LIMIT } from '../constants/invite.constants';
 import type { InviteCode } from '../domains/invite-code.model';
 import type { RedemptionResult } from '../domains/invite-redemption.model';
 import { isInviteDisabledError } from '../domains/invite.error';
+import type { Invite } from '../domains/invite.model';
 import {
   type InvitedFriendPage,
   orderByJoinedAtDesc,
@@ -54,6 +55,10 @@ export function useGetInvitePreviewQueryOptions({ inviteCode }: { inviteCode: In
 
 // 발자국은 친구가 할 일을 끝낼 때 바뀌어서 짧게만 재사용한다
 const INVITE_STALE_TIME_MS = 30 * SECOND_MS;
+
+export function selectWaitingCount(invite: Invite) {
+  return invite.waitingCount;
+}
 
 export function useGetInviteQueryOptions() {
   const inviteApi = useInviteApi();

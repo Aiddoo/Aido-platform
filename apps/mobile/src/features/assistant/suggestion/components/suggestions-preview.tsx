@@ -1,4 +1,7 @@
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import {
+  useGetPreferenceQueryOptions,
+  useGetTimeFormatQueryOptions,
+} from '@src/features/identity/preference/queries/preference.queries';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import { Box, HStack, Spacing, Text, TextButton, TextSkeleton, VStack } from '@src/shared/ui';
@@ -64,7 +67,7 @@ interface SuggestionsPreviewItemProps {
 }
 
 function SuggestionsPreviewItem({ suggestion, isLast }: SuggestionsPreviewItemProps) {
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
   const router = useRouter();
   const push = useNavigationTap(router.push);
 
@@ -77,7 +80,7 @@ function SuggestionsPreviewItem({ suggestion, isLast }: SuggestionsPreviewItemPr
   return (
     <SuggestionRow
       suggestion={suggestion}
-      timeFormat={preference.timeFormat}
+      timeFormat={timeFormat}
       onMake={handleMakePress}
       isLast={isLast}
     />

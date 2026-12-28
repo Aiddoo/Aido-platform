@@ -6,6 +6,7 @@ import { Tabs } from 'heroui-native';
 
 import { useInvitedFriendsView } from '../hooks/use-invite-params';
 import {
+  selectWaitingCount,
   useGetInviteQueryOptions,
   useGetInvitedFriendCountInfiniteQueryOptions,
 } from '../queries/invite.queries';
@@ -15,7 +16,10 @@ import { invitedFriendsViewSchema } from '../schemas/invite-params.schema';
 export function InvitedFriendFilterTabs() {
   const { t } = useTranslation('invite');
   const [view, setView] = useInvitedFriendsView();
-  const { data: myInvite } = useSuspenseQuery(useGetInviteQueryOptions());
+  const { data: waitingCount } = useSuspenseQuery({
+    ...useGetInviteQueryOptions(),
+    select: selectWaitingCount,
+  });
   const { data: totalCount } = useSuspenseInfiniteQuery(
     useGetInvitedFriendCountInfiniteQueryOptions(),
   );
@@ -36,7 +40,7 @@ export function InvitedFriendFilterTabs() {
         <PillTabTrigger value="all" count={totalCount} testID="invitees-tab-all">
           {t('friendList.tab.all')}
         </PillTabTrigger>
-        <PillTabTrigger value="waiting" count={myInvite.waitingCount} testID="invitees-tab-waiting">
+        <PillTabTrigger value="waiting" count={waitingCount} testID="invitees-tab-waiting">
           {t('friendList.tab.waiting')}
         </PillTabTrigger>
       </PillTabList>

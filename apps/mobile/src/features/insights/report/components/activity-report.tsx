@@ -3,7 +3,10 @@ import { useFeatureAccess } from '@src/features/billing/subscription/hooks/use-f
 import { useInlinePremiumGate } from '@src/features/billing/subscription/hooks/use-inline-premium-gate';
 import { useIsConfirmingPremium } from '@src/features/billing/subscription/hooks/use-is-confirming-premium';
 import { AiConsentAction } from '@src/features/identity/consent/components/ai-consent-action';
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import {
+  useGetPreferenceQueryOptions,
+  useGetTimeFormatQueryOptions,
+} from '@src/features/identity/preference/queries/preference.queries';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { getCategoryIcon } from '@src/features/planning/category/domains/todo-category.model';
@@ -229,20 +232,20 @@ function ActivityReportCompletionHours({
 }: CompletionHoursProps) {
   const { t } = useTranslation('ai');
   const dateFormatContext = useDateFormatContext();
-  const { data: preference } = useSuspenseQuery(useGetPreferenceQueryOptions());
+  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
 
   const [selectedHour, setSelectedHour] = useState<number | null>(null);
 
   const hourLabels = range(HOURS_PER_DAY).map((hour) =>
-    formatHourLabel(hour, preference.timeFormat, dateFormatContext),
+    formatHourLabel(hour, timeFormat, dateFormatContext),
   );
   const valueLine =
     selectedHour == null
       ? t('report.detail.peakHour', {
-          hour: formatHourLabel(peakHour, preference.timeFormat, dateFormatContext),
+          hour: formatHourLabel(peakHour, timeFormat, dateFormatContext),
         })
       : t('report.detail.hourCompletions', {
-          hour: formatHourLabel(selectedHour, preference.timeFormat, dateFormatContext),
+          hour: formatHourLabel(selectedHour, timeFormat, dateFormatContext),
           count: hourlyCounts[selectedHour] ?? 0,
         });
 
