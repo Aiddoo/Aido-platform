@@ -175,8 +175,9 @@ function useFlagBars(barCount: SharedValue<number>, bookmarksMs: readonly number
   const [flagBars, setFlagBars] = useState<ReadonlyMap<number, number>>(new Map());
 
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- 표시는 찍은 순간의 칸에 쌓아 두어야 해서 렌더 중에 계산할 수 없다
-    setFlagBars((previous) => withFlagBars(previous, bookmarksMs, barCount.get() - 1));
+    const currentBarIndex = barCount.get() - 1;
+    // oxlint-disable-next-line react/set-state-in-effect -- 표시를 남긴 순간의 칸을 보존한다
+    setFlagBars((previous) => withFlagBars(previous, bookmarksMs, currentBarIndex));
   }, [barCount, bookmarksMs]);
 
   return [...flagBars.values()];
