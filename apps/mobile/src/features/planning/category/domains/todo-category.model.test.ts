@@ -1,10 +1,37 @@
 import { createTodoCategoryWithCount } from '../__tests__/todo-category.fixtures';
-import { filterByName, TodoCategoryPolicy } from './todo-category.model';
+import { filterByName, getCategoryIcon, TodoCategoryPolicy } from './todo-category.model';
 
 const PERSONAL = createTodoCategoryWithCount({ id: 1, name: '개인', sortOrder: 0 });
 const WORK = createTodoCategoryWithCount({ id: 3, name: '업무', sortOrder: 2 });
 const WORKOUT = createTodoCategoryWithCount({ id: 7, name: '운동', sortOrder: 1, todoCount: 12 });
 const CATEGORIES = [PERSONAL, WORK, WORKOUT];
+
+describe('getCategoryIcon', () => {
+  it.each([
+    ['운동', 'paw'],
+    ['Morning workout', 'paw'],
+    ['회사 업무', 'box'],
+    ['Work', 'box'],
+    ['장보기', 'can'],
+    ['친구 약속', 'bell'],
+    ['약 먹기', 'milk'],
+    ['집안일', 'comb'],
+    ['영어 공부', 'mouse'],
+    ['취미', 'yarn'],
+    ['여름 여행', 'wand'],
+    ['고양이 돌보기', 'cat'],
+    ['우리 집', 'bowl'],
+    ['할 일', 'bone'],
+    ['Education', 'bone'],
+    ['', 'bone'],
+  ])('이름이 "%s"면 %s를 고른다', (name, expected) => {
+    // When
+    const icon = getCategoryIcon(name);
+
+    // Then
+    expect(icon).toBe(expected);
+  });
+});
 
 describe('filterByName', () => {
   const categories = ['할 일', 'Work', '업무 일지'].map((name, index) =>

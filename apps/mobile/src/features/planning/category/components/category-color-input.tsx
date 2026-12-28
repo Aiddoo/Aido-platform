@@ -8,7 +8,7 @@ import { StyleSheet } from 'react-native';
 import { Canvas, Circle, SweepGradient, vec } from 'react-native-skia';
 
 import { CATEGORY_COLOR_OPTIONS } from '../constants/todo-category.constants';
-import { getSuggestedCategoryIcon } from '../domains/category-icon.model';
+import { getCategoryIcon } from '../domains/todo-category.model';
 import { getHueTrackColors } from '../utils/category-color.view-model';
 import { CategoryColorPicker } from './category-color-picker';
 import { CategoryOptionGroup } from './category-option-group';
@@ -32,14 +32,15 @@ interface CategoryColorInputProps extends Omit<
 export function CategoryColorInput({
   value,
   onChange,
-  icon = getSuggestedCategoryIcon(''),
+  icon = getCategoryIcon(''),
   onFocusReturn,
   ...props
 }: CategoryColorInputProps) {
   const { t } = useTranslation('todo');
   const openSheet = useOpenSheet();
   const selectedColor = value.toUpperCase();
-  const isOwnColor = !CATEGORY_COLOR_OPTIONS.some((option) => option === selectedColor);
+  const presetColors: readonly string[] = CATEGORY_COLOR_OPTIONS;
+  const isOwnColor = !presetColors.includes(selectedColor);
 
   const openColorPicker = async () => {
     const color = await openSheet<string>(
