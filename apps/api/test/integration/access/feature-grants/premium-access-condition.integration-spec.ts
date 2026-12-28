@@ -5,7 +5,12 @@ import { activeSubscriptionCondition } from "#api/modules/access/feature-grants/
 import { hasPaidAccess } from "#api/modules/access/shared/domain/paid-access.domain-service";
 import { STORE_RENEWAL_GRACE_MS } from "#api/modules/billing/subscriptions/billing-subscriptions.public";
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
-import { subscription, user, userPreference } from "#api/platform/database/schema/index";
+import {
+  featureGrant,
+  subscription,
+  user,
+  userPreference,
+} from "#api/platform/database/schema/index";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
 import { instantFromDate } from "#api/shared/domain/time/instant";
@@ -35,7 +40,11 @@ type Scenario =
   | "free";
 
 describe("유효 프리미엄 SQL 조건과 스케줄러 대상 (실제 PostgreSQL)", () => {
-  const database = new TestDatabase({ createClient: (url) => createTestClient(url, { max: 2 }) });
+  const statements: string[] = [];
+  const database = new TestDatabase({
+    createClient: (url) =>
+      createTestClient(url, { max: 2 }, (statement) => statements.push(statement)),
+  });
   let client: TestDatabaseClient;
   let memory: InMemoryCacheStore;
   let reader: ReturnType<typeof createSchedulerReaders>;
@@ -117,6 +126,10 @@ describe("유효 프리미엄 SQL 조건과 스케줄러 대상 (실제 PostgreS
     });
     await client.insert(subscription).values([
       store(userIds.renewingInGrace, "ACTIVE", at(-HOUR_MS)),
+      {
+        ...store(userIds.renewingInGrace, "CANCELLED", at(-2 * DAY_MS)),
+        storeSubscriptionId: "prior-store",
+      },
       store(userIds.renewingAfterGrace, "ACTIVE", at(-STORE_RENEWAL_GRACE_MS - HOUR_MS)),
       store(userIds.cancelledStoreExpired, "CANCELLED", at(-HOUR_MS)),
       // 결제 실패(BILLING_ISSUE + CANCELLATION) 뒤 스토어 결제 유예 10일째
@@ -146,6 +159,26 @@ describe("유효 프리미엄 SQL 조건과 스케줄러 대상 (실제 PostgreS
     "billingGraceEnded",
     "free",
   ];
+
+  it("스토어 구독이 두 건이어도 지급 수량은 한 번만 합산하고 권한을 한 SQL로 읽는다", async () => {
+    // Given
+    const userId = userIds.renewingInGrace;
+    await client.insert(featureGrant).values([
+      { userId, resource: "FRIEND", quantity: 1, sourceKey: "invite:1" },
+      { userId, resource: "FRIEND", quantity: 2, sourceKey: "invite:2" },
+    ]);
+    statements.length = 0;
+
+    // When
+    const { state, grants } = await entitlementReader.readSnapshot(UserId.reconstitute(userId), {
+      activeOnly: true,
+    });
+
+    // Then
+    expect(statements).toHaveLength(1);
+    expect(state?.subscriptionStatus).toBe("ACTIVE");
+    expect(grants).toEqual({ FRIEND: 3 });
+  });
 
   it("만료가 지난 ACTIVE projection은 무료 대상이고 자동 갱신 유예 안의 구독자는 프리미엄 대상이다", async () => {
     // When
@@ -211,7 +244,9 @@ describe("유효 프리미엄 SQL 조건과 스케줄러 대상 (실제 PostgreS
     // When
     const decisions = await Promise.all(
       Object.entries(userIds).map(async ([scenario, id]) => {
-        const state = await entitlementReader.findActiveUserAccessState(UserId.reconstitute(id));
+        const { state } = await entitlementReader.readSnapshot(UserId.reconstitute(id), {
+          activeOnly: true,
+        });
         return {
           scenario,
           sql: sqlPaid.get(id),

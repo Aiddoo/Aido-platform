@@ -1,13 +1,10 @@
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import type { FeatureGrants } from "../../../shared/domain/access.constants.js";
-import type { AccessState } from "../../../shared/domain/entitlement.domain-service.js";
-
-export interface StoredAccess {
-  readonly state: AccessState | null;
-  readonly grants: FeatureGrants;
-}
+import type { AccessSnapshotReadModel } from "../read-models/access-snapshot.read-model.js";
 
 export abstract class EntitlementCachePort {
-  abstract wrap(userId: UserId, factory: () => Promise<StoredAccess>): Promise<StoredAccess>;
+  abstract wrap(
+    userId: UserId,
+    factory: () => Promise<AccessSnapshotReadModel>,
+  ): Promise<AccessSnapshotReadModel>;
 }

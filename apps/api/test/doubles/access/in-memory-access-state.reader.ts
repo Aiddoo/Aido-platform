@@ -1,7 +1,7 @@
 import type { SubscriptionStatus, UserRole } from "@aido/api/vocabulary";
 
 import { AccessStateReaderPort } from "#api/modules/access/feature-grants/application/ports/access-state.reader.port";
-import type { FeatureGrants } from "#api/modules/access/shared/domain/access.constants";
+import type { AccessSnapshotReadModel } from "#api/modules/access/feature-grants/application/read-models/access-snapshot.read-model";
 import type { AccessState } from "#api/modules/access/shared/domain/entitlement.domain-service";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -33,18 +33,20 @@ export class InMemoryAccessStateReader extends AccessStateReaderPort {
     this.featureGrants = featureGrants;
   }
 
-  async findActiveUserAccessState(userId: UserId): Promise<AccessState | null> {
+  async readSnapshot(
+    userId: UserId,
+    { activeOnly }: { readonly activeOnly: boolean },
+  ): Promise<AccessSnapshotReadModel> {
     const user = this.users.get(userId.value);
-    return user?.isActive === true ? toAccessState(user) : null;
+    if (user == null || (activeOnly && !user.isActive)) {
+      return { state: null, grants: {} };
+    }
+    return { state: toAccessState(user), grants: this.featureGrants.totalFor(userId.value) };
   }
 
   async findAccessState(userId: UserId): Promise<AccessState | null> {
     const user = this.users.get(userId.value);
     return user == null ? null : toAccessState(user);
-  }
-
-  async sumFeatureGrants(userId: UserId): Promise<FeatureGrants> {
-    return this.featureGrants.totalFor(userId.value);
   }
 }
 

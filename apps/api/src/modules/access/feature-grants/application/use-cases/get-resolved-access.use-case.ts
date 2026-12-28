@@ -9,7 +9,7 @@ import {
   type AccessState,
 } from "../../../shared/domain/entitlement.domain-service.js";
 import type { AccessStateReaderPort } from "../ports/access-state.reader.port.js";
-import type { EntitlementCachePort, StoredAccess } from "../ports/entitlement-cache.port.js";
+import type { EntitlementCachePort } from "../ports/entitlement-cache.port.js";
 import type { ResolvedAccessReadModel } from "../read-models/resolved-access.read-model.js";
 
 const ACCESS_READ_CONSISTENCIES = ["cached", "latest"] as const;
@@ -26,10 +26,7 @@ export interface GetResolvedAccessQuery {
 }
 
 export interface GetResolvedAccessDependencies {
-  readonly accessStateReader: Pick<
-    AccessStateReaderPort,
-    "findActiveUserAccessState" | "sumFeatureGrants"
-  >;
+  readonly accessStateReader: Pick<AccessStateReaderPort, "readSnapshot">;
   readonly entitlementCache: Pick<EntitlementCachePort, "wrap">;
   readonly clock: ClockPort;
 }
@@ -51,21 +48,15 @@ export class GetResolvedAccessUseCase {
   async execute(query: GetResolvedAccessQuery): Promise<ResolvedAccessReadModel> {
     const { accessStateReader, entitlementCache, clock } = this.#dependencies;
     const { userId } = query;
-    const readStored = async (): Promise<StoredAccess> => {
-      const [state, grants] = await Promise.all([
-        accessStateReader.findActiveUserAccessState(userId),
-        accessStateReader.sumFeatureGrants(userId),
-      ]);
-      return { state, grants };
-    };
-    const stored = await match(query.consistency)
-      .with("latest", readStored)
-      .with("cached", () => entitlementCache.wrap(userId, readStored))
+    const readSnapshot = () => accessStateReader.readSnapshot(userId, { activeOnly: true });
+    const { state, grants } = await match(query.consistency)
+      .with("latest", readSnapshot)
+      .with("cached", () => entitlementCache.wrap(userId, readSnapshot))
       .exhaustive();
     const subject = resolveAccessSubject({
-      state: stored.state ?? FREE_USER_STATE,
+      state: state ?? FREE_USER_STATE,
       now: clock.now(),
     });
-    return { ...subject, grants: stored.grants };
+    return { ...subject, grants };
   }
 }
