@@ -104,7 +104,7 @@ export class InMemoryTodoOccurrenceWriter extends TodoOccurrenceWriterPort {
   }
 
   async updateFollowingOccurrences(
-    seriesId: TodoSeriesId,
+    seriesIds: readonly TodoSeriesId[],
     fromDate: string,
     patch: TodoOccurrencePatch,
   ): Promise<number> {
@@ -113,7 +113,7 @@ export class InMemoryTodoOccurrenceWriter extends TodoOccurrenceWriterPort {
     if (isEmptyObject(values)) {
       return 0;
     }
-    const open = await this.lockOccurrencesForEdit([seriesId], fromDate, {
+    const open = await this.lockOccurrencesForEdit(seriesIds, fromDate, {
       includeCompleted: false,
     });
     for (const row of open) {
@@ -122,8 +122,11 @@ export class InMemoryTodoOccurrenceWriter extends TodoOccurrenceWriterPort {
     return open.length;
   }
 
-  async updateOccurrenceTimes(times: readonly TodoOccurrenceTime[]): Promise<void> {
-    for (const { todoId, scheduledLocalTime, scheduledTime } of times) {
+  async updateOccurrenceTimes(
+    times: readonly TodoOccurrenceTime[],
+    scheduledLocalTime: string | null,
+  ): Promise<void> {
+    for (const { todoId, scheduledTime } of times) {
       const record = this.#record(todoId.value);
       if (record.completed) {
         continue;

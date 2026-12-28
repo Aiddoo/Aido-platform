@@ -161,19 +161,19 @@ export class ApplyFollowingTodosUpdateUseCase {
     const { target, split } = reshapeSeries(segmentEdit);
     const plan: ReminderPlan = { cancelledTodoIds: [], reminders: [], patchedCount: 0 };
 
-    // 합칠 회차는 옮기기 전에 맞춘다. 옮긴 뒤에는 어느 구간의 행이었는지 알 수 없다.
-    for (const segment of following) {
-      const changes = edit.changedRule == null ? edit.details : changesToMatch(segment, target);
-      await this.#applyDetailsToSegment(plan, segment, { changes, pivot });
+    const seriesIds = [target.id];
+    let responseTodoId = input.id;
+    if (edit.changedRule == null) {
+      for (const segment of following) {
+        segment.applyDetails(edit.details);
+        seriesIds.push(segment.id);
+      }
+    } else {
+      // 옮긴 뒤에는 원래 구간을 알 수 없어 각 구간의 차이를 먼저 반영한다.
+      await this.#alignFollowing(plan, target, segmentEdit);
+      responseTodoId = await this.#remap(segmentEdit, target, plan);
     }
-    const responseTodoId =
-      edit.changedRule != null || split ? await this.#remap(segmentEdit, target, plan) : input.id;
-    plan.patchedCount += await this.#dependencies.occurrenceWriter.updateFollowingOccurrences(
-      target.id,
-      pivot.toString(),
-      toOccurrencePatch(edit.details),
-    );
-    await this.#refreshReminders(plan, target, { pivot, changes: edit.details });
+    await this.#updateOccurrences(plan, { seriesIds, target, pivot, changes: edit.details });
     await this.#saveSegments(segmentEdit, target, split);
     await this.#commitReminders(plan);
     // 규칙 값과 같은 수정도 따로 고친 회차를 덮어쓰면 행이 바뀌어 기준 회차가 알린다
@@ -232,68 +232,80 @@ export class ApplyFollowingTodosUpdateUseCase {
     );
   }
 
-  /** 뒤 구간의 규칙 값과 이미 있는 미완료 회차를 함께 고친다. 시각을 다시 계산했으면 예약도 다시 잡는다. */
-  async #applyDetailsToSegment(
+  async #alignFollowing(
     plan: ReminderPlan,
-    segment: TodoSeries,
-    change: { readonly changes: TodoSeriesDetailChanges; readonly pivot: Temporal.PlainDate },
+    target: TodoSeries,
+    { following, pivot }: SegmentEdit,
   ): Promise<void> {
-    const { changes, pivot } = change;
-    segment.applyDetails(changes);
-    plan.patchedCount += await this.#dependencies.occurrenceWriter.updateFollowingOccurrences(
-      segment.id,
-      pivot.toString(),
-      toOccurrencePatch(changes),
-    );
-    await this.#refreshReminders(plan, segment, change);
-  }
-
-  async #refreshReminders(
-    plan: ReminderPlan,
-    segment: TodoSeries,
-    { pivot, changes }: { pivot: Temporal.PlainDate; changes: TodoSeriesDetailChanges },
-  ): Promise<void> {
-    if (typeof changes.scheduledLocalTime !== "undefined") {
-      addRescheduled(plan, await this.#rescheduleRows(segment, pivot, changes.scheduledLocalTime));
-    } else if (typeof changes.reminderMinutes !== "undefined") {
-      const occurrences = await this.#dependencies.occurrenceWriter.lockOccurrencesForEdit(
-        [segment.id],
-        pivot.toString(),
-        { includeCompleted: false },
-      );
-      for (const occurrence of occurrences) {
-        if (occurrence.scheduledTime != null) {
-          const todoId = TodoId.reconstitute(occurrence.todoId);
-          plan.cancelledTodoIds.push(occurrence.todoId);
-          plan.reminders.push({
-            todoId,
-            scheduledTime: occurrence.scheduledTime,
-            userId: segment.userId,
-            reminderMinutes: occurrence.reminderMinutes,
-          });
-        }
-      }
+    const groups = new Map<
+      string,
+      { changes: TodoSeriesDetailChanges; seriesIds: TodoSeriesId[] }
+    >();
+    for (const segment of following) {
+      const changes = changesToMatch(segment, target);
+      segment.applyDetails(changes);
+      // 모든 구간이 같은 target에 맞춰진다. 생략한 칸은 개별 회차의 사용자 수정을 보존한다.
+      const key = JSON.stringify(changes);
+      groups
+        .getOrInsertComputed(key, () => ({ changes, seriesIds: [] }))
+        .seriesIds.push(segment.id);
+    }
+    for (const group of groups.values()) {
+      await this.#updateOccurrences(plan, { ...group, target, pivot });
     }
   }
 
-  /** DST로 오프셋이 달라지므로 회차의 실제 날짜마다 규칙 시간대로 다시 해석한다. */
-  async #rescheduleRows(
-    target: TodoSeries,
-    pivot: Temporal.PlainDate,
-    localTime: string | null,
-  ): Promise<readonly RescheduledOccurrence[]> {
+  async #updateOccurrences(
+    plan: ReminderPlan,
+    edit: {
+      readonly seriesIds: readonly TodoSeriesId[];
+      readonly target: TodoSeries;
+      readonly pivot: Temporal.PlainDate;
+      readonly changes: TodoSeriesDetailChanges;
+    },
+  ): Promise<void> {
+    const { seriesIds, target, pivot, changes } = edit;
     const { occurrenceWriter } = this.#dependencies;
-    const rows = await occurrenceWriter.lockOccurrencesForEdit([target.id], pivot.toString(), {
+    const fromDate = pivot.toString();
+    plan.patchedCount += await occurrenceWriter.updateFollowingOccurrences(
+      seriesIds,
+      fromDate,
+      toOccurrencePatch(changes),
+    );
+    const { scheduledLocalTime } = changes;
+    if (
+      typeof scheduledLocalTime === "undefined" &&
+      typeof changes.reminderMinutes === "undefined"
+    ) {
+      return;
+    }
+    const open = await occurrenceWriter.lockOccurrencesForEdit(seriesIds, fromDate, {
       includeCompleted: false,
     });
-    const times = rows.map((row) => ({
+    if (typeof scheduledLocalTime === "undefined") {
+      for (const row of open) {
+        if (row.scheduledTime != null) {
+          plan.cancelledTodoIds.push(row.todoId);
+          plan.reminders.push({
+            todoId: TodoId.reconstitute(row.todoId),
+            scheduledTime: row.scheduledTime,
+            userId: target.userId,
+            reminderMinutes: row.reminderMinutes,
+          });
+        }
+      }
+      return;
+    }
+
+    // 같은 현지 시각도 일광절약시간 전환 전후에는 실제 시각이 달라진다.
+    const times = open.map((row) => ({
       todoId: TodoId.reconstitute(row.todoId),
-      scheduledLocalTime: localTime,
       reminderMinutes: row.reminderMinutes,
-      scheduledTime: resolveScheduledInstant(row.startDate, localTime, target.timezone),
+      scheduledTime: resolveScheduledInstant(row.startDate, scheduledLocalTime, target.timezone),
+      userId: target.userId,
     }));
-    await occurrenceWriter.updateOccurrenceTimes(times);
-    return times.map((time) => ({ ...time, userId: target.userId }));
+    await occurrenceWriter.updateOccurrenceTimes(times, scheduledLocalTime);
+    addRescheduled(plan, times);
   }
 
   async #assertLimits(

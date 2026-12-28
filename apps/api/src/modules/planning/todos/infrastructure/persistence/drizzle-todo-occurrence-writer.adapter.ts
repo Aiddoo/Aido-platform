@@ -1,7 +1,7 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, asc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
-import { isEmptyObject, isUndefined, omitBy } from "es-toolkit";
+import { chunk, isEmptyObject, isUndefined, omitBy } from "es-toolkit";
 
 import { requireRecord } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
@@ -22,6 +22,9 @@ import type {
 } from "../../application/ports/todo-occurrence-writer.port.js";
 import type { TodoOccurrenceReadModel } from "../../application/read-models/todo-occurrence.read-model.js";
 import { TodoId } from "../../domain/todo-id.vo.js";
+
+// 회차별 CASE 분기의 크기를 제한한다.
+const OCCURRENCE_TIMES_PER_WRITE = 500;
 
 @Injectable()
 export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterPort {
@@ -132,7 +135,7 @@ export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterP
   }
 
   async updateFollowingOccurrences(
-    seriesId: TodoSeriesId,
+    seriesIds: readonly TodoSeriesId[],
     fromDate: string,
     patch: TodoOccurrencePatch,
   ): Promise<number> {
@@ -146,7 +149,7 @@ export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterP
       },
       isUndefined,
     );
-    if (isEmptyObject(values)) {
+    if (seriesIds.length === 0 || isEmptyObject(values)) {
       return 0;
     }
     const updated = await this.#db
@@ -154,7 +157,10 @@ export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterP
       .set({ ...values, updatedAt: this.#clock.now() })
       .where(
         and(
-          eq(todo.seriesId, seriesId.value),
+          inArray(
+            todo.seriesId,
+            seriesIds.map((id) => id.value),
+          ),
           gte(todo.occurrenceDate, Temporal.PlainDate.from(fromDate)),
           eq(todo.completed, false),
         ),
@@ -163,42 +169,33 @@ export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterP
     return updated.length;
   }
 
-  async updateOccurrenceTimes(times: readonly TodoOccurrenceTime[]): Promise<void> {
+  async updateOccurrenceTimes(
+    times: readonly TodoOccurrenceTime[],
+    scheduledLocalTime: string | null,
+  ): Promise<void> {
     if (times.length === 0) {
       return;
     }
-    // 행마다 다른 값을 쓰므로 CASE 한 문장으로 갱신한다
-    const instantCases = sql.join(
-      times.map(
-        ({ todoId, scheduledTime }) =>
-          sql`WHEN ${todoId.value}::integer THEN ${scheduledTime == null ? null : toIsoString(scheduledTime)}::timestamptz`,
-      ),
-      sql` `,
-    );
-    const localTimeCases = sql.join(
-      times.map(
-        ({ todoId, scheduledLocalTime }) =>
-          sql`WHEN ${todoId.value}::integer THEN ${scheduledLocalTime}::varchar`,
-      ),
-      sql` `,
-    );
-    await this.#db
-      .update(todo)
-      .set({
-        scheduledTime: sql`CASE ${todo.id} ${instantCases} END`,
-        scheduledLocalTime: sql`CASE ${todo.id} ${localTimeCases} END`,
-        isAllDay: times.every(({ scheduledTime }) => scheduledTime == null),
-        updatedAt: this.#clock.now(),
-      })
-      .where(
-        and(
-          eq(todo.completed, false),
-          inArray(
-            todo.id,
-            times.map(({ todoId }) => todoId.value),
+    const updatedAt = this.#clock.now();
+    for (const batch of chunk(times, OCCURRENCE_TIMES_PER_WRITE)) {
+      await this.#db
+        .update(todo)
+        .set({
+          scheduledTime: scheduledLocalTime == null ? null : occurrenceTimeCases(batch),
+          scheduledLocalTime,
+          isAllDay: scheduledLocalTime == null,
+          updatedAt,
+        })
+        .where(
+          and(
+            inArray(
+              todo.id,
+              batch.map(({ todoId }) => todoId.value),
+            ),
+            eq(todo.completed, false),
           ),
-        ),
-      );
+        );
+    }
   }
 
   async reassignOccurrences(todoIds: readonly TodoId[], toSeriesId: TodoSeriesId): Promise<void> {
@@ -272,4 +269,15 @@ export class DrizzleTodoOccurrenceWriterAdapter implements TodoOccurrenceWriterP
   get #db() {
     return this.#transactionHost.tx;
   }
+}
+
+function occurrenceTimeCases(times: readonly TodoOccurrenceTime[]) {
+  const instantCases = sql.join(
+    times.map(
+      ({ todoId, scheduledTime }) =>
+        sql`WHEN ${todoId.value}::integer THEN ${scheduledTime == null ? null : toIsoString(scheduledTime)}::timestamptz`,
+    ),
+    sql` `,
+  );
+  return sql`CASE ${todo.id} ${instantCases} END`;
 }

@@ -24,7 +24,6 @@ export interface TodoOccurrencePatch {
 
 export interface TodoOccurrenceTime {
   readonly todoId: TodoId;
-  readonly scheduledLocalTime: string | null;
   readonly scheduledTime: Temporal.Instant | null;
 }
 
@@ -66,15 +65,18 @@ export abstract class TodoOccurrenceWriterPort {
     options: { readonly includeCompleted: boolean },
   ): Promise<readonly TodoOccurrenceReadModel[]>;
 
-  // fromDate 이후(포함) 미완료 회차의 내용을 함께 고치고 고친 행 수를 준다. 완료한 회차는 기록이라 두지 않는다
+  // fromDate 이후(포함) 미완료 회차의 내용을 함께 고치고 고친 행 수를 준다. 완료한 회차는 건드리지 않는다
   abstract updateFollowingOccurrences(
-    seriesId: TodoSeriesId,
+    seriesIds: readonly TodoSeriesId[],
     fromDate: string,
     patch: TodoOccurrencePatch,
   ): Promise<number>;
 
-  // 미완료 회차마다 값이 다른 시각을 한 문장으로 저장한다
-  abstract updateOccurrenceTimes(times: readonly TodoOccurrenceTime[]): Promise<void>;
+  // 같은 현지 시각과 각 날짜의 실제 시각을 묶어 저장한다
+  abstract updateOccurrenceTimes(
+    times: readonly TodoOccurrenceTime[],
+    scheduledLocalTime: string | null,
+  ): Promise<void>;
 
   // 할 일 id를 유지한 채 다른 규칙으로 옮겨 댓글·진행을 보존한다
   abstract reassignOccurrences(todoIds: readonly TodoId[], toSeriesId: TodoSeriesId): Promise<void>;

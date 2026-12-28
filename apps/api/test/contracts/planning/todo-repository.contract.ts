@@ -388,6 +388,9 @@ export function describeTodoRepositoryContract(
       const seriesId = TodoSeriesId.reconstitute(SERIES_ID);
       const plans = await occurrencePlans(context, ["2026-11-10", "2026-11-11", "2026-11-12"]);
       await context.occurrenceWriter.insertOccurrences(plans, seriesId, []);
+      const secondSeriesId = TodoSeriesId.reconstitute("0f9d7c1e-6a4b-4c2d-9e8f-1a2b3c4d5e70");
+      const following = await occurrencePlans(context, ["2026-11-13"]);
+      await context.occurrenceWriter.insertOccurrences(following, secondSeriesId, []);
       const completedId = plans[2]?.id ?? TodoId.reconstitute(0);
       const completed = await context.todoRepository.findByIdAndUserId(completedId, OWNER_ID);
       completed?.complete("Asia/Seoul", LATER);
@@ -397,7 +400,7 @@ export function describeTodoRepositoryContract(
 
       // When
       const updatedCount = await context.occurrenceWriter.updateFollowingOccurrences(
-        seriesId,
+        [seriesId, secondSeriesId],
         "2026-11-11",
         OCCURRENCE_PATCH,
       );
@@ -410,16 +413,17 @@ export function describeTodoRepositoryContract(
         visibility: "PUBLIC",
       };
       const saved = [];
-      for (const plan of plans) {
+      for (const plan of [...plans, ...following]) {
         saved.push(
           (await context.todoRepository.findByIdAndUserId(plan.id, OWNER_ID))?.toPrimitives(),
         );
       }
-      expect(updatedCount).toBe(1);
+      expect(updatedCount).toBe(2);
       expect(saved).toEqual([
         expect.objectContaining(untouched),
         expect.objectContaining(OCCURRENCE_PATCH),
         expect.objectContaining(untouched),
+        expect.objectContaining(OCCURRENCE_PATCH),
       ]);
     });
 
