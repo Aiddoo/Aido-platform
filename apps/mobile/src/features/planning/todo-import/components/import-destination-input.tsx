@@ -1,5 +1,4 @@
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
-import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { useTranslation } from '@src/shared/i18n';
 import {
   HStack,
@@ -10,7 +9,6 @@ import {
   VStack,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { compact } from 'es-toolkit';
 import { PressableFeedback, Skeleton } from 'heroui-native';
 import type { ComponentProps } from 'react';
@@ -18,10 +16,9 @@ import type { ComponentProps } from 'react';
 import type { TodoImportCollection } from '../domains/todo-import-collection.model';
 import { TodoImportPlacementPolicy } from '../domains/todo-import-placement.model';
 import { type TodoImportPlan, TodoImportPlanPolicy } from '../domains/todo-import-plan.model';
-import { createDefaultTarget, type TodoImportTarget } from '../domains/todo-import-target.model';
+import type { TodoImportTarget } from '../domains/todo-import-target.model';
 import { useFormatImportTargetName } from '../hooks/use-format-import-target-name';
 import { useFormatPlacementStatus } from '../hooks/use-format-placement-status';
-import { useNewCategoryDefaults } from '../hooks/use-new-category-defaults';
 import { useOpenCategoryTargetSheet } from '../hooks/use-open-category-target-sheet';
 import { useSuspenseTodoImportPlacements } from '../hooks/use-suspense-todo-import-placements';
 import { findTargetAppearance } from '../utils/todo-import.view-model';
@@ -50,7 +47,6 @@ export function ImportDestinationInput({
   ...props
 }: ImportDestinationInputProps) {
   const { t } = useTranslation('todoImport');
-  const newCategoryDefaults = useNewCategoryDefaults();
   const formatTargetName = useFormatImportTargetName();
   const formatPlacementStatus = useFormatPlacementStatus();
   const openTargetSheet = useOpenCategoryTargetSheet();
@@ -62,15 +58,9 @@ export function ImportDestinationInput({
     targets: {},
   };
 
-  const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
-  const placements = useSuspenseTodoImportPlacements({ plan });
-
-  const destination = TodoImportPlanPolicy.getDestination(
-    plan,
-    createDefaultTarget(categoriesResult.categories, newCategoryDefaults),
-  );
-  // 고른 카테고리가 삭제됐으면 null이다
-  const appearance = findTargetAppearance(destination, categoriesResult.categories);
+  const { placements, categoriesById, defaultTarget } = useSuspenseTodoImportPlacements({ plan });
+  const destination = TodoImportPlanPolicy.getDestination(plan, defaultTarget);
+  const appearance = findTargetAppearance(destination, categoriesById);
   const name = formatTargetName(appearance);
   const placement = TodoImportPlacementPolicy.findByTarget(placements, destination);
   const status =

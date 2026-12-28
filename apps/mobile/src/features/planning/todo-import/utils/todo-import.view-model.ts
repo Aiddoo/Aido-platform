@@ -118,7 +118,7 @@ export interface TodoImportTargetAppearance {
 // 넣을 곳의 이름·색·그림. 고른 카테고리가 목록에서 사라졌으면(삭제) null이다
 export function findTargetAppearance(
   target: TodoImportTarget,
-  categories: readonly TodoCategory[],
+  categoriesById: Readonly<Record<number, TodoCategory>>,
 ): TodoImportTargetAppearance | null {
   if (target.kind === 'NEW_CATEGORY') {
     return {
@@ -128,7 +128,7 @@ export function findTargetAppearance(
       isNew: true,
     };
   }
-  const category = categories.find(({ id }) => id === target.categoryId);
+  const category = categoriesById[target.categoryId];
   return category == null
     ? null
     : {

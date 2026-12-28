@@ -108,10 +108,9 @@ export function toTodoOverview(dto: TodoOverviewResponse): TodoOverview {
 export function toTodoResourceLimits(dto: TodoResourceLimitsResponse): TodoResourceLimits {
   return {
     maxPerCategory: dto.maxPerCategory,
-    categories: dto.categories.map(({ categoryId, remainingCount }) => ({
-      id: categoryId,
-      roomLeft: remainingCount,
-    })),
+    roomLeftByCategoryId: Object.fromEntries(
+      dto.categories.map(({ categoryId, remainingCount }) => [categoryId, remainingCount]),
+    ),
   };
 }
 

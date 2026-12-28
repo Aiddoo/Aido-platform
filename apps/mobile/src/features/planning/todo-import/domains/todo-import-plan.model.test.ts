@@ -30,7 +30,7 @@ function createPlan(overrides: Partial<TodoImportPlan> = {}): TodoImportPlan {
 function createLimits(entries: [number, number][]): TodoResourceLimits {
   return {
     maxPerCategory: MAX_PER_CATEGORY,
-    categories: entries.map(([id, roomLeft]) => ({ id, roomLeft })),
+    roomLeftByCategoryId: Object.fromEntries(entries),
   };
 }
 
@@ -128,24 +128,7 @@ describe('TodoImportPlanPolicy', () => {
     });
   });
 
-  describe('getUniqueTargets', () => {
-    it('이름의 대소문자·공백만 다른 새 카테고리는 한 곳이다', () => {
-      // Given
-      const target = { ...SCHOOL_TARGET, name: 'Work' };
-      const plan = createPlan({
-        categoryMode: 'separate',
-        targets: { school: target, work: { ...target, name: ' work ' } },
-      });
-
-      // When
-      const uniqueTargets = TodoImportPlanPolicy.getUniqueTargets(plan, DEFAULT_TARGET);
-
-      // Then
-      expect(uniqueTargets).toEqual([target]);
-    });
-  });
-
-  describe('findTarget', () => {
+  describe('getTargetsByCollection', () => {
     it.each<[string, string, TodoImportTarget | null]>([
       ['고른 곳이 있는 캘린더는 그곳이다', 'school', SCHOOL_TARGET],
       ['고르지 않은 캘린더는 기본 넣을 곳이다', 'work', DEFAULT_TARGET],
@@ -155,13 +138,10 @@ describe('TodoImportPlanPolicy', () => {
       const plan = createPlan({ categoryMode: 'separate', targets: { school: SCHOOL_TARGET } });
 
       // When
-      const target = TodoImportPlanPolicy.findTarget(plan, {
-        defaultTarget: DEFAULT_TARGET,
-        collectionKey,
-      });
+      const targets = TodoImportPlanPolicy.getTargetsByCollection(plan, DEFAULT_TARGET);
 
       // Then
-      expect(target).toEqual(expected);
+      expect(targets.get(collectionKey) ?? null).toEqual(expected);
     });
   });
 
@@ -355,6 +335,27 @@ describe('TodoImportPlanPolicy', () => {
           skippedCount: 1,
           remainingCount: 0,
         },
+      ]);
+    });
+
+    it('기존 id와 새 이름이 같아도 빈 자리와 순서를 각자 유지한다', () => {
+      // Given
+      const newCategory = { ...SCHOOL_TARGET, name: String(WORK_TARGET.categoryId) };
+      const plan = createPlan({
+        categoryMode: 'separate',
+        targets: { school: newCategory, work: WORK_TARGET },
+      });
+
+      // When
+      const placements = TodoImportPlanPolicy.calculatePlacements(plan, {
+        defaultTarget: DEFAULT_TARGET,
+        categoryLimits: createLimits([[WORK_TARGET.categoryId, 0]]),
+      });
+
+      // Then
+      expect(placements).toMatchObject([
+        { target: newCategory, roomLeft: MAX_PER_CATEGORY, importCount: SCHOOL.itemCount },
+        { target: WORK_TARGET, roomLeft: 0, placedCount: 0, skippedCount: OFFICE.itemCount },
       ]);
     });
 

@@ -1,10 +1,12 @@
+import type { TodoCategory } from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { useGetTodoResourceLimitsQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { keyBy } from 'es-toolkit';
 
 import type { TodoImportPlacement } from '../domains/todo-import-placement.model';
 import { type TodoImportPlan, TodoImportPlanPolicy } from '../domains/todo-import-plan.model';
-import { createDefaultTarget } from '../domains/todo-import-target.model';
+import { createDefaultTarget, type TodoImportTarget } from '../domains/todo-import-target.model';
 import { useNewCategoryDefaults } from './use-new-category-defaults';
 
 interface TodoImportPlacementsInput {
@@ -13,11 +15,17 @@ interface TodoImportPlacementsInput {
   refetchOnMount?: boolean;
 }
 
-// 고르지 않은 카테고리는 묻지 않고, 넣을 곳 카드·캘린더 줄·요약이 같은 키를 읽어 요청은 한 번이다
+interface TodoImportPlacements {
+  categoriesById: Readonly<Record<number, TodoCategory>>;
+  defaultTarget: TodoImportTarget;
+  placements: TodoImportPlacement[];
+}
+
+// 기본 카테고리가 정해져야 한도를 물을 id가 정해진다. 행마다 구독하지 않고 목록이 한 번만 읽는다.
 export function useSuspenseTodoImportPlacements({
   plan,
   refetchOnMount = true,
-}: TodoImportPlacementsInput): TodoImportPlacement[] {
+}: TodoImportPlacementsInput): TodoImportPlacements {
   const newCategoryDefaults = useNewCategoryDefaults();
 
   const { data: categoriesResult } = useSuspenseQuery({
@@ -32,5 +40,9 @@ export function useSuspenseTodoImportPlacements({
     refetchOnMount,
   });
 
-  return TodoImportPlanPolicy.calculatePlacements(plan, { defaultTarget, categoryLimits });
+  return {
+    categoriesById: keyBy(categoriesResult.categories, (category) => category.id),
+    defaultTarget,
+    placements: TodoImportPlanPolicy.calculatePlacements(plan, { defaultTarget, categoryLimits }),
+  };
 }

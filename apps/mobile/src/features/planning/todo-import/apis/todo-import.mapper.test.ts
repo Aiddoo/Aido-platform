@@ -89,11 +89,11 @@ describe('toStartTodoImportRequest', () => {
 });
 
 describe('toTodoImportSelection', () => {
-  it('같은 곳을 고른 캘린더는 대상 하나를 함께 가리킨다', () => {
+  it('공백·대소문자만 다른 새 카테고리는 처음 고른 이름과 색으로 한 곳에 넣는다', () => {
     // Given
     const school = createTodoImportCollection({ collectionKey: 'a'.repeat(64), itemCount: 3 });
     const work = createTodoImportCollection({ collectionKey: 'b'.repeat(64), itemCount: 5 });
-    const shared = { kind: 'NEW_CATEGORY', name: '가져온 일정', color: '#339AF0' } as const;
+    const shared = { kind: 'NEW_CATEGORY', name: 'Work', color: '#339AF0' } as const;
 
     // When
     const selection = toTodoImportSelection(
@@ -102,7 +102,7 @@ describe('toTodoImportSelection', () => {
         categoryMode: 'separate',
         targets: {
           [school.collectionKey]: shared,
-          [work.collectionKey]: { ...shared, name: ' 가져온 일정' },
+          [work.collectionKey]: { ...shared, name: ' work ', color: '#FF6B43' },
         },
       }),
     );
