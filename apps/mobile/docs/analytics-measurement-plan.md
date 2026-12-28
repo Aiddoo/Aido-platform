@@ -26,6 +26,7 @@ GA로 무엇을 보고 어떤 결정을 내리는지, 퍼널·지표 정의를 �
 - 어제 남은 할 일: 오늘로 가져오면 `todo_carry_over_completed`(`todo_count`: 실제로 옮긴 수), 카드를 닫으면 `todo_carry_over_dismissed`를 보낸다. 되돌리면 `todo_undo_completed`의 `reschedule`로 센다.
 - 무료 예시 리포트(`/reports/sample`)는 차트를 눌러도 `ai_report_chart_tapped`·기능 귀속 성공을 보내지 않는다. 연 횟수는 `screen_view`(`/reports/sample`)로 센다. 같은 화면의 결제 안내는 `premium_gate_shown`·`premium_gate_cta_tapped`의 `surface=report_sample`이고, 목록 안내(`report_list`)를 거쳐 열려 한 사용자가 두 번 노출될 수 있어 게이트 퍼널은 이벤트 수가 아니라 사용자로 본다. 실제 리포트 상세의 안내는 `surface=report_detail`이다. 1.19.0부터 구독이 끝난 뒤 예전 알림·링크로 연 막힌 리포트, 2.0.0부터 무료 회원이 읽은 첫 리포트의 끝에 있다.
 - 기능 발견(`feature_card_cta` → `feature_action_success`)의 `feature` 값은 [feature-key](../src/shared/analytics/feature-key.ts)가 원본이다. 1.16.0 소개(캠페인 `feature-discovery-1.16.0`)는 `ai_suggestion`(제안을 반복 할 일로 만듦)과 `ai_report`(리포트 상세 차트를 처음 누름)를 성공으로 센다. 이번 주 기록(`this_week_record`)은 리포트가 아니라 할 일 기록이라 성공으로 세지 않는다.
+- 광고 ID를 쓰지 않는다. iOS는 [Firebase 플러그인](https://rnfirebase.io/)의 `ios.withoutAdIdSupport`로 빌드한다. Android는 [앱 설정](../app.config.ts)에서 광고 ID 권한을 차단하고 [Firebase 설정](../firebase.json)에서 수집을 끈다. 구독 연동에는 Firebase 앱 인스턴스 ID를 쓴다.
 - 보내는 곳은 `git grep -n "'<이벤트 이름>'" -- apps/mobile/src`로 찾는다. 전송은 `track()`·`useTrack().trackEvent()` → `createFirebaseAnalytics` → `logEvent`이고, 자동 화면 수집은 꺼 두고(`firebase.json`) `useScreenTracking`이 route 템플릿으로 `screen_view`를 보낸다.
 - 숫자 엔터티 id(`todo_id` 등)는 개인정보는 아니지만 고카디널리티라 커스텀 측정기준으로 등록하지 않는다([GA 콘솔 설정](./analytics-ga-console.md#b-커스텀-측정기준)).
 
