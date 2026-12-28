@@ -3,7 +3,7 @@ import { HStack, Text } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import { PressableFeedback } from 'heroui-native';
 
-import { useWeatherEntryButton } from '../hooks/use-weather-entry-button';
+import type { WeatherEntryButton } from '../hooks/use-weather-entry-button';
 import { formatDegrees } from '../utils/weather-temperature.view-model';
 import { WeatherIcon } from './weather-icon';
 
@@ -13,13 +13,17 @@ const BADGE_ICON_SIZE = 20;
 const PLACEHOLDER_TEMPERATURE = 20;
 
 interface WeatherForecastBadgeProps {
+  weather: WeatherEntryButton;
   /** 좁은 화면과 큰 글자에서 헤더의 남은 할 일이 잘리지 않게 기온을 뺀다 */
   isTemperatureHidden?: boolean;
 }
 
 /** 주황 머리 위라 흰색이다. 받는 동안에도 그림이 있고 기온만 뒤이어 나타나, 버튼이 사라지거나 옆으로 밀리지 않는다 */
-export function WeatherForecastBadge({ isTemperatureHidden = false }: WeatherForecastBadgeProps) {
-  const { condition, isDaylight, temperature, isPending, ...button } = useWeatherEntryButton();
+export function WeatherForecastBadge({
+  weather,
+  isTemperatureHidden = false,
+}: WeatherForecastBadgeProps) {
+  const { condition, isDaylight, temperature, isPending, ...button } = weather;
   const fontScaledSize = useFontScaledSize();
   const iconSize = fontScaledSize(BADGE_ICON_SIZE);
   const hasTemperatureSlot = !isTemperatureHidden && (temperature != null || isPending);

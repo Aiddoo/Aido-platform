@@ -15,6 +15,7 @@ import { router, Stack } from 'expo-router';
 
 import { createWeatherReportDto } from '../__tests__/weather-report.fixtures';
 import { createSeoulLocationStub, createWeatherHttpClient } from '../__tests__/weather.test-utils';
+import { useWeatherEntryButton } from '../hooks/use-weather-entry-button';
 import { WeatherForecastBadge } from './weather-forecast-badge';
 
 jest.unmock('expo-router');
@@ -22,6 +23,11 @@ jest.unmock('expo-router');
 setupFakeTimersPerTest({ now: new Date('2026-11-02T07:00:00.000Z') });
 
 const REPORT_PATH = 'v2/weather';
+
+function FeedBadge() {
+  const weather = useWeatherEntryButton();
+  return <WeatherForecastBadge weather={weather} />;
+}
 
 async function renderFeedWithBadge() {
   // 위치를 확인하는 동안에도 배지는 서버 저장 위치로 리포트를 받는다
@@ -37,7 +43,7 @@ async function renderFeedWithBadge() {
   await renderAppRoute(
     {
       _layout: () => <Stack screenOptions={{ headerShown: false, animation: 'none' }} />,
-      'feed/index': () => <WeatherForecastBadge />,
+      'feed/index': FeedBadge,
       'notifications/index': () => null,
     },
     { url: '/feed', di: createTestDi({ ports: { httpClient, deviceLocation } }) },
@@ -62,7 +68,7 @@ async function renderBadge({
   const route = await renderAppRoute(
     {
       _layout: () => <Stack screenOptions={{ headerShown: false, animation: 'none' }} />,
-      'feed/index': () => <WeatherForecastBadge />,
+      'feed/index': FeedBadge,
       'weather/index': () => null,
     },
     { url: '/feed', di: createTestDi({ ports: { httpClient, deviceLocation } }) },
@@ -112,7 +118,7 @@ describe('WeatherForecastBadge', () => {
     await renderAppRoute(
       {
         _layout: () => <Stack screenOptions={{ headerShown: false, animation: 'none' }} />,
-        'feed/index': () => <WeatherForecastBadge />,
+        'feed/index': FeedBadge,
       },
       {
         url: '/feed',

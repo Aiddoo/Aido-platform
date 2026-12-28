@@ -74,11 +74,11 @@ export default function WeatherScreen() {
             <WeatherBackground />
             <QueryErrorBoundary fallback={WeatherScreen.Error} resetKeys={[locationRevision]}>
               <WeatherReportGate
-                fallback={
+                renderLocationPrompt={(props) => (
                   <WeatherScrollView.Status>
-                    <WeatherReportGate.NotRegistered />
+                    <WeatherReportGate.Error {...props} />
                   </WeatherScrollView.Status>
-                }
+                )}
               >
                 <AdaptivePane
                   hasDivider={false}

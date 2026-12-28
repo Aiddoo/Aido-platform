@@ -39,6 +39,7 @@ import {
 import { cn } from '@src/shared/utils/cn';
 import { usePrefetchQuery, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
+import { useIsFocused } from 'expo-router';
 import { PressableFeedback, RadioGroup, Skeleton, useRadioGroup } from 'heroui-native';
 import type { ComponentProps } from 'react';
 import { Controller, useForm, type UseFormReturn, useFormState } from 'react-hook-form';
@@ -152,7 +153,7 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
   const { t } = useTranslation('weather');
   const [, setTodoIds] = useWeatherRescheduleTodoIds();
   const now = useMinuteNow();
-  const reportOptions = useGetWeatherReportQueryOptions();
+  const reportOptions = useGetWeatherReportQueryOptions({ refreshOnExpiry: useIsFocused() });
   // 리포트의 select가 오늘 할 일을 받아 할 일 조회 뒤에 구독한다. 할 일을 기다리는 동안 리포트도 함께 받기 시작한다
   usePrefetchQuery(reportOptions);
   const { data: todoList } = useSuspenseQuery(
