@@ -33,6 +33,7 @@ import {
 import { createRewardClaimFixture } from "#test/fixtures/social/reward-claim.fixture";
 
 import { InviteRedemptionId } from "../../domain/invite-redemption-id.vo.js";
+import { CheckInvitePairReachabilityUseCase } from "./check-invite-pair-reachability.use-case.js";
 import { RecordInviteRedemptionUseCase } from "./record-invite-redemption.use-case.js";
 import { RedeemInviteUseCase } from "./redeem-invite.use-case.js";
 
@@ -61,7 +62,7 @@ function createRedeemer(options: { readonly isEnabled?: boolean } = {}) {
   const rewardApplier = new RecordingRewardApplier();
   const mutualFriendReader = new StubMutualFriendReader();
   const blockReader = new StubUserBlockReader();
-  const friendshipEstablisher = new StubFriendshipEstablisher();
+  const friendshipEstablisher = new StubFriendshipEstablisher(mutualFriendReader);
   const notifier = new RecordingInviteNotifier();
   const rewardScheduler = new RecordingInviteRewardScheduler();
   const mutationLock = new RecordingMutationLock();
@@ -82,6 +83,7 @@ function createRedeemer(options: { readonly isEnabled?: boolean } = {}) {
     userReader,
     mutualFriendReader,
     blockReader,
+    pairReachability: new CheckInvitePairReachabilityUseCase({ mutualFriendReader, blockReader }),
     friendshipEstablisher,
     claimHasher: new FakeClaimHasher(),
     notifier,
@@ -130,6 +132,7 @@ describe("RedeemInviteUseCase — 초대 수락", () => {
         FriendshipLockKeys.list(INVITER_ID),
         FriendshipLockKeys.list(INVITEE_ID),
       ],
+      [FriendshipLockKeys.pair(INVITEE_ID, INVITER_ID)],
     ]);
     const redemption =
       await redeemer.inviteRedemptionRepository.findByInviteeIdForUpdate(INVITEE_ID);
@@ -177,6 +180,23 @@ describe("RedeemInviteUseCase — 초대 수락", () => {
 
     // Then
     expect(replay).toEqual({ ...first, isReplay: true });
+    expect(redeemer.rewardApplier.applied).toHaveLength(1);
+    expect(redeemer.notifier.joined).toHaveLength(1);
+  });
+
+  it("수락 뒤에 차단하면 같은 초대의 재시도도 관계와 보상을 다시 만들지 않는다", async () => {
+    // Given
+    const redeemer = createRedeemer();
+    await redeemer.useCase.execute(COMMAND);
+    redeemer.blockReader.block(INVITE_FIXTURE_INVITER_ID, INVITE_FIXTURE_INVITEE_ID);
+    redeemer.mutualFriendReader.removeMutual(INVITE_FIXTURE_INVITER_ID, INVITE_FIXTURE_INVITEE_ID);
+
+    // When
+    const replay = redeemer.useCase.execute(COMMAND);
+
+    // Then
+    await expect(replay).rejects.toMatchObject({ errorCode: ErrorCode.BLOCK_2204 });
+    expect(redeemer.friendshipEstablisher.requests).toHaveLength(1);
     expect(redeemer.rewardApplier.applied).toHaveLength(1);
     expect(redeemer.notifier.joined).toHaveLength(1);
   });

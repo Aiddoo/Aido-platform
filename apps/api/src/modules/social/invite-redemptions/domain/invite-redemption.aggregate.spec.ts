@@ -11,6 +11,7 @@ import {
   INVITE_FIXTURE_INVITEE_ID,
   INVITE_FIXTURE_INVITER_ID,
 } from "#test/fixtures/social/invite.fixture";
+import { createRewardGrantFixture } from "#test/fixtures/social/reward-grant.fixture";
 
 import { InviteId } from "../../invites/domain/invite-id.vo.js";
 import { InviteRedemptionId } from "./invite-redemption-id.vo.js";
@@ -67,6 +68,19 @@ describe("InviteRedemption — 초대 수락", () => {
   });
 
   describe("recordActivity", () => {
+    it("수락 전에 끝낸 할 일은 늦게 도착해도 빼고 수락 시각부터 센다", () => {
+      // Given
+      const redemption = createRedemption();
+
+      // When
+      const before = redemption.recordActivity(JOINED_AT.subtract({ milliseconds: 1 }));
+      const atJoin = redemption.recordActivity(JOINED_AT);
+
+      // Then
+      expect([before, atJoin]).toEqual([false, true]);
+      expect(redemption.activeDays.map(String)).toEqual(["2028-02-20"]);
+    });
+
     it("같은 날 두 번 마치면 두 번째는 false이고 날짜 하나만 남는다", () => {
       // Given
       const redemption = createRedemption();
@@ -155,9 +169,45 @@ describe("InviteRedemption — 초대 수락", () => {
   });
 
   describe("상태 전이", () => {
+    it("활동일이 하루면 사용 시작으로 바꾸지 않는다", () => {
+      // Given
+      const redemption = createRedemption({ activeDays: activeDaysOf("2028-02-20") });
+
+      // When
+      const qualified = redemption.qualify(JOINED_AT);
+
+      // Then
+      expect(qualified).toBe(false);
+      expect(redemption.toPrimitives()).toMatchObject({ status: "JOINED", qualifiedAt: null });
+    });
+
+    it.each([
+      { label: "지급이 없을 때", grants: [] },
+      { label: "아직 적용하지 않았을 때", grants: [createRewardGrantFixture()] },
+      {
+        label: "초대받은 사람만 보상을 받았을 때",
+        grants: [
+          createRewardGrantFixture({ recipientId: INVITE_FIXTURE_INVITEE_ID, status: "APPLIED" }),
+        ],
+      },
+    ])("$label 보상 지급 완료로 바꾸지 않는다", ({ grants }) => {
+      // Given
+      const redemption = createRedemption({ status: "QUALIFIED" });
+
+      // When
+      const rewarded = redemption.markRewarded(JOINED_AT, grants);
+
+      // Then
+      expect(rewarded).toBe(false);
+      expect(redemption.toPrimitives()).toMatchObject({ status: "QUALIFIED", rewardedAt: null });
+    });
+
     it("JOINED → QUALIFIED → REWARDED로 진행하고 같은 전이를 반복하면 false를 반환한다", () => {
       // Given
-      const redemption = createRedemption();
+      const redemption = createRedemption({
+        activeDays: activeDaysOf("2028-02-20", "2028-02-21"),
+      });
+      const grants = [createRewardGrantFixture({ status: "APPLIED" })];
       const qualifiedAt = Temporal.Instant.from("2028-02-22T00:00:00Z");
       const rewardedAt = Temporal.Instant.from("2028-02-22T00:01:00Z");
 
@@ -165,8 +215,8 @@ describe("InviteRedemption — 초대 수락", () => {
       const results = [
         redemption.qualify(qualifiedAt),
         redemption.qualify(qualifiedAt),
-        redemption.markRewarded(rewardedAt),
-        redemption.markRewarded(rewardedAt),
+        redemption.markRewarded(rewardedAt, grants),
+        redemption.markRewarded(rewardedAt, grants),
       ];
 
       // Then
@@ -181,7 +231,8 @@ describe("InviteRedemption — 초대 수락", () => {
     it.each([
       {
         status: "JOINED" as const,
-        act: (redemption: InviteRedemption, at: Temporal.Instant) => redemption.markRewarded(at),
+        act: (redemption: InviteRedemption, at: Temporal.Instant) =>
+          redemption.markRewarded(at, [createRewardGrantFixture({ status: "APPLIED" })]),
       },
       {
         status: "REWARDED" as const,

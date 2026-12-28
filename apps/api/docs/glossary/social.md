@@ -169,13 +169,13 @@
 | 보상 안내      | `rewardProgram`(`inviteRewardProgramSchema`)                                          | 내 초대와 미리보기에 싣는, 모두에게 같은 보상 규칙. 지급 계산이 쓰는 상수(`INVITER_REWARD_MILESTONES`·`INVITE_REWARD_CAPS`)에서 만든다                                       |
 | 혜택 반영      | `RewardApplierPort`, `benefitSourceKey`                                               | 지급 한 건을 보상 기간·친구 자리로 바꾼다. 출처 키 `reward-grant:<id>`로 한 번만 반영된다                                                                                    |
 
-| 상태                | 행동                            | 다음                       | 다시·금지                                                                     |
-| ------------------- | ------------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
-| 없음                | `InviteRedemption.create`       | JOINED, 마감 = 수락 + 14일 | 초대받은 사람의 수락이 이미 있으면 `INVITE_2104`                              |
-| JOINED              | `recordActivity(at)`            | JOINED + 활동일            | 같은 날짜·마감 뒤·JOINED 아님은 `false`                                       |
-| JOINED(2일)         | `qualify(now)`                  | QUALIFIED                  | 같은 상태면 `false`, 허용 표 밖 전이는 `SYS_0001`                             |
-| QUALIFIED           | `markRewarded(now)`             | REWARDED                   | 초대한 사람 지급이 모두 APPLIED일 때만. 같은 상태면 `false`                   |
-| JOINED              | `expireJoinedBefore`(묶음 정비) | REJECTED(EXPIRED)          | JOINED 아니면 `false`                                                         |
-| JOINED              | `markQualifyReminderSent(now)`  | JOINED + 알림 시각         | 이미 보냈거나 JOINED 아니면 `false`                                           |
-| 지급 PENDING·FAILED | `markApplied`                   | APPLIED                    | 이미 APPLIED면 `false`. 행을 잠그고 다시 읽어 동시 적용을 막는다              |
-| 지급 PENDING·FAILED | `recordFailure`                 | FAILED, 첫 실행만 시도 +1  | 5번 실패하면 자동 재시도를 멈추고 경보 `social.invite-reward.retry.exhausted` |
+| 상태                | 행동                               | 다음                       | 다시·금지                                                                     |
+| ------------------- | ---------------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
+| 없음                | `InviteRedemption.create`          | JOINED, 마감 = 수락 + 14일 | 초대받은 사람의 수락이 이미 있으면 `INVITE_2104`                              |
+| JOINED              | `recordActivity(at)`               | JOINED + 활동일            | 수락 전·같은 날짜·마감 시각 이후·JOINED 아님은 `false`                        |
+| JOINED(2일)         | `qualify(now)`                     | QUALIFIED                  | 활동일 미달·같은 상태면 `false`, 허용 표 밖 전이는 `SYS_0001`                 |
+| QUALIFIED           | `markRewarded(now, inviterGrants)` | REWARDED                   | 해당 수락과 초대한 사람의 지급이 하나 이상이고 모두 APPLIED일 때만            |
+| JOINED              | `expireJoinedBefore`(묶음 정비)    | REJECTED(EXPIRED)          | JOINED 아니면 `false`                                                         |
+| JOINED              | `markQualifyReminderSent(now)`     | JOINED + 알림 시각         | 이미 보냈거나 JOINED 아니면 `false`                                           |
+| 지급 PENDING·FAILED | `markApplied`                      | APPLIED                    | 이미 APPLIED거나 5번 실패했으면 `false`. 잠근 행에서 상태를 확인한다          |
+| 지급 PENDING·FAILED | `recordFailure`                    | FAILED, 첫 실행만 시도 +1  | 5번 실패하면 자동 재시도를 멈추고 경보 `social.invite-reward.retry.exhausted` |

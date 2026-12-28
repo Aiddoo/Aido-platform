@@ -36,7 +36,7 @@ export interface GrantInviteRewardsResult {
   readonly failedCount: number;
 }
 
-type GrantOutcome = "applied" | "already-applied" | "failed";
+type GrantOutcome = "applied" | "skipped" | "failed";
 
 interface RewardedRedemption {
   readonly inviterId: UserId;
@@ -129,7 +129,7 @@ export class GrantInviteRewardsUseCase {
       return await unitOfWork.run(async (): Promise<GrantOutcome> => {
         const locked = await rewardGrantRepository.findByIdForUpdate(grant.id);
         if (locked == null || !locked.markApplied(now)) {
-          return "already-applied";
+          return "skipped";
         }
         await rewardGrantRepository.save(locked);
         await rewardApplier.apply(locked);
@@ -212,10 +212,7 @@ export class GrantInviteRewardsUseCase {
 
       const grants = await rewardGrantRepository.listByRedemptionId(redemptionId);
       const inviterGrants = grants.filter((grant) => grant.isFor(inviterId));
-      if (!inviterGrants.every((grant) => grant.isApplied())) {
-        return null;
-      }
-      if (!redemption.markRewarded(now)) {
+      if (!redemption.markRewarded(now, inviterGrants)) {
         return null;
       }
       await inviteRedemptionRepository.save(redemption);
@@ -225,10 +222,6 @@ export class GrantInviteRewardsUseCase {
 
   // 발자국 알림은 초대한 사람에게만 보낸다. 초대받은 사람은 수락 화면에서 보상을 바로 본다
   async #notify(redemptionId: InviteRedemptionId, rewarded: RewardedRedemption): Promise<void> {
-    if (rewarded.grants.length === 0) {
-      return;
-    }
-
     const quantityOf = (rewardType: RewardType) =>
       sumBy(
         rewarded.grants.filter((grant) => grant.rewardType === rewardType),

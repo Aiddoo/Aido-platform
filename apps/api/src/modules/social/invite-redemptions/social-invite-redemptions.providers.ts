@@ -91,6 +91,7 @@ export const SOCIAL_INVITE_REDEMPTIONS_PROVIDERS = [
     userReader: InviteUserReaderPort,
     mutualFriendReader: MutualFriendReaderPort,
     blockReader: UserBlockReaderPort,
+    pairReachability: CheckInvitePairReachabilityUseCase,
     friendshipEstablisher: FriendshipEstablisherPort,
     claimHasher: ClaimHasherPort,
     notifier: InviteNotifierPort,
@@ -139,6 +140,8 @@ export const SOCIAL_INVITE_REDEMPTIONS_PROVIDERS = [
   }),
   provideUseCase(SendInviteQualifyReminderUseCase, {
     unitOfWork: UnitOfWorkPort,
+    mutationLock: MutationLockPort,
+    inviteRedemptionReader: InviteRedemptionReaderPort,
     inviteRedemptionRepository: InviteRedemptionRepositoryPort,
     userReader: InviteUserReaderPort,
     pairReachability: CheckInvitePairReachabilityUseCase,

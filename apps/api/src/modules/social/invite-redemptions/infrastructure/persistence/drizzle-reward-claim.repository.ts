@@ -1,6 +1,7 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { inArray } from "drizzle-orm";
+import { sortBy } from "es-toolkit";
 
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { rewardClaim } from "#api/platform/database/schema/index";
@@ -32,9 +33,11 @@ export class DrizzleRewardClaimRepository implements RewardClaimRepositoryPort {
     if (claims.length === 0) {
       return false;
     }
+    // 여러 신원이 겹치는 동시 수락도 같은 순서로 유일 키를 잡는다
+    const rows = sortBy(claims.map(toRewardClaimRow), ["claimHash"]);
     const inserted = await this.#db
       .insert(rewardClaim)
-      .values(claims.map(toRewardClaimRow))
+      .values(rows)
       .onConflictDoNothing({ target: rewardClaim.claimHash })
       .returning({ claimHash: rewardClaim.claimHash });
     if (inserted.length === claims.length) {

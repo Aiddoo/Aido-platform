@@ -1,10 +1,13 @@
+import { FriendshipLockKeys } from "#api/modules/social/friendships/social-friendships.public";
 import type { InviteConfigPort } from "#api/modules/social/invites/social-invites.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
 import { InviteRedemptionId } from "../../domain/invite-redemption-id.vo.js";
 import { InviteRedemptionLogEvent } from "../invite-redemptions.log-events.js";
 import type { InviteNotifierPort } from "../ports/invite-notifier.port.js";
+import type { InviteRedemptionReaderPort } from "../ports/invite-redemption.reader.port.js";
 import type { InviteRedemptionRepositoryPort } from "../ports/invite-redemption.repository.port.js";
 import type { InviteUserReaderPort } from "../ports/invite-user.reader.port.js";
 import type { CheckInvitePairReachabilityUseCase } from "./check-invite-pair-reachability.use-case.js";
@@ -22,6 +25,8 @@ export type SendInviteQualifyReminderResult =
 
 export interface SendInviteQualifyReminderDependencies {
   readonly unitOfWork: UnitOfWorkPort;
+  readonly mutationLock: MutationLockPort;
+  readonly inviteRedemptionReader: Pick<InviteRedemptionReaderPort, "findPairById">;
   readonly inviteRedemptionRepository: Pick<
     InviteRedemptionRepositoryPort,
     "findByIdForUpdate" | "save"
@@ -71,6 +76,8 @@ export class SendInviteQualifyReminderUseCase {
   async #send(command: SendInviteQualifyReminderCommand): Promise<SendInviteQualifyReminderResult> {
     const {
       unitOfWork,
+      mutationLock,
+      inviteRedemptionReader,
       inviteRedemptionRepository,
       userReader,
       pairReachability,
@@ -81,14 +88,22 @@ export class SendInviteQualifyReminderUseCase {
       return skipped("disabled");
     }
 
+    const redemptionId = InviteRedemptionId.reconstitute(command.redemptionId);
+    const pair = await inviteRedemptionReader.findPairById(redemptionId);
+    if (pair == null) {
+      return skipped("not-due");
+    }
+
     return unitOfWork.run(async () => {
-      const redemption = await inviteRedemptionRepository.findByIdForUpdate(
-        InviteRedemptionId.reconstitute(command.redemptionId),
-      );
+      // 같은 초대 재수락과 잠금 순서를 맞춰 친구 쌍을 먼저, 수락 행을 나중에 잠근다
+      await mutationLock.acquire([FriendshipLockKeys.pair(pair.inviteeId, pair.inviterId)]);
+      const redemption = await inviteRedemptionRepository.findByIdForUpdate(redemptionId);
       const inviterId = redemption?.inviterId;
       if (
         redemption == null ||
         inviterId == null ||
+        !inviterId.equals(pair.inviterId) ||
+        !redemption.inviteeId.equals(pair.inviteeId) ||
         !redemption.isQualifyReminderDue(command.now)
       ) {
         return skipped("not-due");
@@ -97,7 +112,7 @@ export class SendInviteQualifyReminderUseCase {
       if (await notifier.isInQuietHours(redemption.inviteeId, command.now)) {
         return skipped("quiet-hours");
       }
-      if (!(await pairReachability.execute({ inviteeId: redemption.inviteeId, inviterId }))) {
+      if (!(await pairReachability.execute(pair))) {
         return skipped("unreachable");
       }
       const inviterName = await userReader.findDisplayName(inviterId);

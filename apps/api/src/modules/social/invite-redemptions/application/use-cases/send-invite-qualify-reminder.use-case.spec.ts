@@ -1,6 +1,9 @@
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
+import { RecordingMutationLock } from "#test/doubles/platform/recording-mutation-lock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { InMemoryInviteRedemptionReader } from "#test/doubles/social/in-memory-invite-redemption.reader";
 import { InMemoryInviteRedemptionRepository } from "#test/doubles/social/in-memory-invite-redemption.repository";
+import { InMemoryRewardGrantRepository } from "#test/doubles/social/in-memory-reward-grant.repository";
 import { RecordingInviteNotifier } from "#test/doubles/social/recording-invite-notifier";
 import { StubInviteUserReader } from "#test/doubles/social/stub-invite-user-reader";
 import { StubMutualFriendReader } from "#test/doubles/social/stub-mutual-friend-reader";
@@ -56,6 +59,11 @@ function createSender(
   const userReader = new StubInviteUserReader();
   const useCase = new SendInviteQualifyReminderUseCase({
     unitOfWork: new ImmediateUnitOfWork(),
+    mutationLock: new RecordingMutationLock(),
+    inviteRedemptionReader: new InMemoryInviteRedemptionReader(
+      inviteRedemptionRepository,
+      new InMemoryRewardGrantRepository(),
+    ),
     inviteRedemptionRepository,
     userReader,
     pairReachability: new CheckInvitePairReachabilityUseCase({ mutualFriendReader, blockReader }),

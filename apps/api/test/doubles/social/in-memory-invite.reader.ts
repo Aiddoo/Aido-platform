@@ -4,6 +4,7 @@ import type {
   InviteWithInviterReadModel,
 } from "#api/modules/social/invites/application/read-models/inviter-profile.read-model";
 import type { InviteCode } from "#api/modules/social/shared/domain/invite-code.vo";
+import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { type InviteFixtureUser, INVITE_FIXTURE_USERS } from "#test/fixtures/social/invite.fixture";
 
 import type { InMemoryInviteRepository } from "./in-memory-invite.repository.js";
@@ -37,6 +38,10 @@ export class InMemoryInviteReader extends InviteReaderPort {
   // 탈퇴 대기 중인 사람
   withdraw(userId: string): void {
     this.#withdrawnUserIds.add(userId);
+  }
+
+  async findInviterIdByCode(code: InviteCode): Promise<UserId | null> {
+    return this.#invites.listAll().find((invite) => invite.code.equals(code))?.inviterId ?? null;
   }
 
   async findByCodeWithInviter(code: InviteCode): Promise<InviteWithInviterReadModel | null> {

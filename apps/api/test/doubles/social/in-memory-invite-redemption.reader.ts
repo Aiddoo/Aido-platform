@@ -1,9 +1,13 @@
 import { REWARD_TYPE, type RedemptionStatus } from "@aido/api/vocabulary";
 import { sumBy } from "es-toolkit";
 
-import { InviteRedemptionReaderPort } from "#api/modules/social/invite-redemptions/application/ports/invite-redemption.reader.port";
+import {
+  type InvitePair,
+  InviteRedemptionReaderPort,
+} from "#api/modules/social/invite-redemptions/application/ports/invite-redemption.reader.port";
 import type { InviteRedemptionSummaryReadModel } from "#api/modules/social/invite-redemptions/application/read-models/invite-redemption-summary.read-model";
 import type { QualifyReminderCandidateReadModel } from "#api/modules/social/invite-redemptions/application/read-models/qualify-reminder-candidate.read-model";
+import type { InviteRedemptionId } from "#api/modules/social/invite-redemptions/domain/invite-redemption-id.vo";
 import type { InviteRedemption } from "#api/modules/social/invite-redemptions/domain/invite-redemption.aggregate";
 import { INVITE_REWARD_MAX_ATTEMPTS } from "#api/modules/social/invite-redemptions/domain/invite-redemptions.constants";
 import type { InviterRewardTotal } from "#api/modules/social/invite-redemptions/domain/invite-reward.domain-service";
@@ -42,6 +46,16 @@ export class InMemoryInviteRedemptionReader extends InviteRedemptionReaderPort {
     super();
     this.#redemptions = redemptions;
     this.#grants = grants;
+  }
+
+  async findPairById(redemptionId: InviteRedemptionId): Promise<InvitePair | null> {
+    const row = this.#redemptions
+      .listAll()
+      .find((redemption) => redemption.id.equals(redemptionId));
+    if (row?.inviterId == null) {
+      return null;
+    }
+    return { inviterId: row.inviterId, inviteeId: row.inviteeId };
   }
 
   async summarizeByInviterId(inviterId: UserId): Promise<InviteRedemptionSummaryReadModel> {

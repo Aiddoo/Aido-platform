@@ -1,5 +1,8 @@
-import { REDEMPTION_STATUS, type RedemptionRejectionReason } from "@aido/api/vocabulary";
-import type { RedemptionStatus as RedemptionStatusValue } from "@aido/api/vocabulary";
+import {
+  REDEMPTION_STATUS,
+  type RedemptionRejectionReason,
+  type RedemptionStatus as RedemptionStatusValue,
+} from "@aido/api/vocabulary";
 
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { AggregateRoot } from "#api/shared/domain/model/aggregate-root";
@@ -17,6 +20,7 @@ import {
 } from "./invite-qualify-reminder.domain-service.js";
 import { InviteRedemptionId } from "./invite-redemption-id.vo.js";
 import { RedemptionStatus } from "./redemption-status.vo.js";
+import type { RewardGrant } from "./reward-grant.entity.js";
 
 export interface InviteRedemptionPrimitives {
   readonly id: string;
@@ -174,12 +178,13 @@ export class InviteRedemption extends AggregateRoot<InviteRedemptionId, InviteRe
     return this.props.activeDays.length === 1;
   }
 
-  /**
-   * 할 일을 마친 순간을 수락 때 고정한 시간대의 날짜로 센다. 사용 시작 전·만료 전의 새 날짜만 기록하고
-   * 같은 날짜를 다시 기록하면 false다.
-   */
   recordActivity(occurredAt: Temporal.Instant): boolean {
-    if (!this.props.status.is(REDEMPTION_STATUS.JOINED) || this.isExpiredAt(occurredAt)) {
+    // 지연된 완료 이벤트는 처리 시점에 이미 수락했더라도 수락 전 활동일 수 있다
+    if (
+      !this.props.status.is(REDEMPTION_STATUS.JOINED) ||
+      Temporal.Instant.compare(occurredAt, this.props.joinedAt) < 0 ||
+      this.isExpiredAt(occurredAt)
+    ) {
       return false;
     }
     const localDate = localActivityDate(occurredAt, this.props.timezone);
@@ -191,6 +196,9 @@ export class InviteRedemption extends AggregateRoot<InviteRedemptionId, InviteRe
   }
 
   qualify(now: Temporal.Instant): boolean {
+    if (this.props.status.is(REDEMPTION_STATUS.JOINED) && !this.hasEnoughActiveDays()) {
+      return false;
+    }
     if (!this.#transitionTo(REDEMPTION_STATUS.QUALIFIED)) {
       return false;
     }
@@ -198,7 +206,18 @@ export class InviteRedemption extends AggregateRoot<InviteRedemptionId, InviteRe
     return true;
   }
 
-  markRewarded(now: Temporal.Instant): boolean {
+  markRewarded(now: Temporal.Instant, inviterGrants: readonly RewardGrant[]): boolean {
+    const { inviterId } = this.props;
+    if (
+      inviterId == null ||
+      !this.isInviterRewardEligible() ||
+      inviterGrants.length === 0 ||
+      !inviterGrants.every(
+        (grant) => grant.sourceId === this.id.value && grant.isFor(inviterId) && grant.isApplied(),
+      )
+    ) {
+      return false;
+    }
     if (!this.#transitionTo(REDEMPTION_STATUS.REWARDED)) {
       return false;
     }

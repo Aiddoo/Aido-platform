@@ -1,5 +1,5 @@
 import { Logger } from "@nestjs/common";
-import { and, count, eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray, sql } from "drizzle-orm";
 
 import { EntitlementReaderPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import { PremiumAccessReaderPort } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
@@ -406,6 +406,33 @@ describe("초대 보상 지급 멱등성과 재시도 (실제 PostgreSQL)", () =
     }
   });
 
+  it("내가 초대받아 받은 프리미엄은 다른 사람을 초대해 받은 보상에 합산하지 않는다", async () => {
+    // Given
+    const { inviteeId: inviterId } = await redeemed("OWNINVTR", "OWNINVTE");
+    const inviteeId = await createUser("OWNNEXT1");
+    const { code } = await issueMyInvite.execute({ inviterId });
+    await redeemInvite.execute({
+      inviteeId,
+      code,
+      installationId: "OWNNEXT1",
+      timezone: "Asia/Seoul",
+    });
+    const now = instantFromDate(JOINED_AT);
+    await recordActivity.execute({ inviteeId, occurredAt: now });
+    await recordActivity.execute({ inviteeId, occurredAt: now.add({ hours: 24 }) });
+
+    // When
+    const summary = summarizeInviterRewards(
+      await context.module
+        .get(InviteRedemptionReaderPort)
+        .summarizeInviterRewards(UserId.reconstitute(inviterId), rewardCapWindowStart(now)),
+    );
+
+    // Then
+    expect(summary).toEqual({ premiumDaysInWindow: 7, totalPremiumDays: 7, rewardsEarned: [] });
+    expect(await premiumGrantsOf(inviterId)).toHaveLength(1);
+  });
+
   it("윤년 2월을 지나는 최근 30일 상한은 기간 시작 시각 기록을 빼고 1ms 뒤 기록부터 세며 누적 90일이면 더 주지 않는다", async () => {
     // Given
     const inviterId = await createUser("CAPLEAP1");
@@ -563,9 +590,21 @@ describe("초대 보상 지급 멱등성과 재시도 (실제 PostgreSQL)", () =
       occurredAt: Temporal.Instant.from("2028-02-29T03:00:00.000Z"),
     });
 
+    if (result.status !== "qualified") {
+      throw new Error("둘째 날에 사용 시작으로 바뀌어야 합니다");
+    }
+    await grantInviteRewards.execute({ redemptionId: result.redemptionId, countsAttempt: true });
+
     // Then
     expect(second).toMatchObject({ outcome: "REDEEMED", rewards: [] });
     expect(result).toMatchObject({ status: "qualified", grantCount: 0 });
+    expect(
+      await client.query.inviteRedemption.findFirst({
+        columns: { status: true, rewardedAt: true },
+        where: { id: result.redemptionId },
+      }),
+    ).toEqual({ status: "QUALIFIED", rewardedAt: null });
+    expect(await rewardedNotices()).toEqual([]);
     expect(
       await client
         .select({ id: rewardGrant.id })
@@ -628,6 +667,48 @@ describe("초대 보상 지급 멱등성과 재시도 (실제 PostgreSQL)", () =
     expect(await rewardedNotices()).toEqual([
       { userId: inviterId, body: "프리미엄 7일을 받았고, 친구도 1명 더 추가할 수 있어요" },
     ]);
+  });
+
+  it("지급 행 잠금을 기다리던 작업은 그 사이 재시도를 소진한 보상을 지급하지 않는다", async () => {
+    // Given
+    const { inviterId, redemptionId } = await qualified("LOCKINVR", "LOCKINVE");
+    const failing = grantRewardsWith({ failing: () => true });
+    await expect(failing.execute({ redemptionId, countsAttempt: true })).rejects.toMatchObject({
+      name: "InviteRewardGrantFailedError",
+    });
+
+    // When
+    const { outcomes } = await client.transaction(async (transaction) => {
+      await transaction
+        .update(rewardGrant)
+        .set({ attempts: INVITE_REWARD_MAX_ATTEMPTS })
+        .where(
+          and(eq(rewardGrant.recipientId, inviterId), eq(rewardGrant.rewardType, "PREMIUM_DAYS")),
+        );
+      const pending = Promise.allSettled([
+        grantInviteRewards.execute({ redemptionId, countsAttempt: true }),
+      ]);
+      await vi.waitFor(
+        async () => {
+          const waiting = await transaction.execute<{ blocked: boolean }>(sql`
+            SELECT EXISTS (
+              SELECT 1 FROM pg_locks
+              WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
+            ) AS blocked
+          `);
+          expect(waiting.rows[0]?.blocked).toBe(true);
+        },
+        { timeout: 5000, interval: 10 },
+      );
+      return { outcomes: pending };
+    });
+
+    // Then
+    expect(await outcomes).toEqual([
+      { status: "fulfilled", value: { appliedCount: 0, failedCount: 0 } },
+    ]);
+    expect(await premiumGrantsOf(inviterId)).toEqual([]);
+    expect(await rewardedNotices()).toEqual([]);
   });
 
   it("큐 재시도는 시도 횟수를 늘리지 않고 마지막 정비 재시도가 실패하면 한 번 알린다", async () => {

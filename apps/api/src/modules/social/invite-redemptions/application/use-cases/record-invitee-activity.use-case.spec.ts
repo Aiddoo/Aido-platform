@@ -136,6 +136,11 @@ describe("RecordInviteeActivityUseCase — 초대받은 사람 활동일 기록"
     it.each([
       { label: "친구를 끊음", arrange: () => createRecorder({ areFriends: false }) },
       {
+        label: "기기·신원 재사용으로 초대한 사람의 보상이 없음",
+        arrange: () =>
+          createRecorder({ redemption: joinedRedemption({ inviterRewardEligible: false }) }),
+      },
+      {
         label: "초대한 사람을 차단함",
         arrange: () => {
           const recorder = createRecorder();
@@ -262,6 +267,32 @@ describe("RecordInviteeActivityUseCase — 초대받은 사람 활동일 기록"
       ]);
     });
 
+    it("지연된 활동의 최근 30일 상한은 지급 원장에 기록하는 시각을 기준으로 센다", async () => {
+      // Given
+      const recorder = createRecorder({
+        redemption: joinedRedemption({ activeDays: activeDaysOf("2028-03-02") }),
+      });
+      await recorder.rewardGrantRepository.addPending([
+        createRewardGrantFixture({
+          sourceId: "c0000000000000000000rdm0z",
+          quantity: 30,
+          status: "APPLIED",
+          createdAt: PROCESSED_AT.subtract({ hours: 30 * 24 }),
+        }),
+      ]);
+
+      // When
+      const result = await recorder.useCase.execute({
+        inviteeId: INVITE_FIXTURE_INVITEE_ID,
+        occurredAt: SECOND_DAY,
+      });
+
+      // Then
+      expect(result).toMatchObject({ status: "qualified", grantCount: 2 });
+      const grants = await recorder.rewardGrantRepository.listByRedemptionId(REDEMPTION_ID);
+      expect(grants.find((grant) => grant.rewardType === "PREMIUM_DAYS")?.quantity).toBe(7);
+    });
+
     it("같은 기기·신원으로 이미 보상을 받은 수락은 사용 시작해도 초대한 사람 보상을 만들지 않는다", async () => {
       // Given
       const recorder = createRecorder({
@@ -279,6 +310,7 @@ describe("RecordInviteeActivityUseCase — 초대받은 사람 활동일 기록"
 
       // Then
       expect(result).toMatchObject({ status: "qualified", grantCount: 0 });
+      expect(recorder.rewardScheduler.scheduled).toEqual([]);
       expect(await recorder.rewardGrantRepository.listByRedemptionId(REDEMPTION_ID)).toEqual([]);
     });
 

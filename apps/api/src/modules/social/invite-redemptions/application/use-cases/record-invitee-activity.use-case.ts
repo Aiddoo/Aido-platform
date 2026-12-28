@@ -1,3 +1,4 @@
+import { FriendshipLockKeys } from "#api/modules/social/friendships/social-friendships.public";
 import type { InviteConfigPort } from "#api/modules/social/invites/social-invites.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -12,6 +13,7 @@ import {
   planInviterRewards,
   qualifiedRedemptionCount,
   rewardCapWindowStart,
+  type RewardGrantPlan,
   summarizeInviterRewards,
 } from "../../domain/invite-reward.domain-service.js";
 import { RewardGrantId } from "../../domain/reward-grant-id.vo.js";
@@ -95,18 +97,20 @@ export class RecordInviteeActivityUseCase {
         return { status: "skipped" };
       }
       const { inviterId } = redemption;
-      if (!redemption.hasEnoughActiveDays() || inviterId == null) {
+      if (inviterId == null || !redemption.qualify(command.occurredAt)) {
         await inviteRedemptionRepository.save(redemption);
         // 활동일 기록은 수락 행 잠금으로 직렬화되어 첫날로 바뀌는 실행은 한 번뿐이다. 배포 전에 이미
         // 첫날이 있던 수락은 여기서 다시 첫날이 되지 않으므로 지난 소식을 보내지 않는다
         const firstActiveDay =
-          redemption.isOnFirstActiveDay() && inviterId != null
+          redemption.isOnFirstActiveDay() &&
+          redemption.isInviterRewardEligible() &&
+          inviterId != null
             ? { redemptionId: redemption.id.value, inviterId }
             : null;
         return { status: "recorded", firstActiveDay };
       }
 
-      return this.#qualify(redemption, inviterId, command.occurredAt);
+      return this.#saveQualified(redemption, inviterId);
     });
 
     if (result.status === "qualified") {
@@ -129,10 +133,12 @@ export class RecordInviteeActivityUseCase {
 
   /** 기록은 이미 커밋됐으므로 알림 실패는 할 일 흐름에 전파하지 않고 남긴다. */
   async #notifyFirstActiveDay(inviteeId: UserId, firstActiveDay: FirstActiveDay): Promise<void> {
-    const { userReader, notifier, logger } = this.#dependencies;
-    const { redemptionId, inviterId } = firstActiveDay;
+    const { unitOfWork, inviteConfig, logger } = this.#dependencies;
+    const { redemptionId } = firstActiveDay;
     try {
-      const skippedReason = await this.#progressSkipReason(inviteeId, inviterId);
+      const skippedReason = inviteConfig.isEnabled
+        ? await unitOfWork.run(() => this.#sendProgress(inviteeId, firstActiveDay))
+        : "disabled";
       if (skippedReason != null) {
         logger.log({
           event: InviteRedemptionLogEvent.PROGRESS_NOTIFICATION_SKIPPED,
@@ -141,15 +147,6 @@ export class RecordInviteeActivityUseCase {
         });
         return;
       }
-      const inviteeName = await userReader.findDisplayName(inviteeId);
-      if (inviteeName == null) {
-        return;
-      }
-      await notifier.notifyInviteProgress({
-        inviterId,
-        inviteeName,
-        redemptionId: InviteRedemptionId.reconstitute(redemptionId),
-      });
       logger.log({ event: InviteRedemptionLogEvent.PROGRESS_NOTIFIED, redemptionId });
     } catch (error) {
       logger.warn({
@@ -160,63 +157,69 @@ export class RecordInviteeActivityUseCase {
     }
   }
 
-  async #progressSkipReason(
+  async #sendProgress(
     inviteeId: UserId,
-    inviterId: UserId,
-  ): Promise<"disabled" | "unreachable" | null> {
-    // 꺼져 있는 동안은 INVITE_REWARDED처럼 초대 알림을 보내지 않는다
-    if (!this.#dependencies.inviteConfig.isEnabled) {
-      return "disabled";
-    }
-    if (!(await this.#dependencies.pairReachability.execute({ inviteeId, inviterId }))) {
+    { inviterId, redemptionId }: FirstActiveDay,
+  ): Promise<"unreachable" | null> {
+    const { mutationLock, pairReachability, userReader, notifier } = this.#dependencies;
+    await mutationLock.acquire([FriendshipLockKeys.pair(inviteeId, inviterId)]);
+    if (!(await pairReachability.execute({ inviteeId, inviterId }))) {
       return "unreachable";
     }
+    const inviteeName = await userReader.findDisplayName(inviteeId);
+    if (inviteeName == null) {
+      return "unreachable";
+    }
+    await notifier.notifyInviteProgress({
+      inviterId,
+      inviteeName,
+      redemptionId: InviteRedemptionId.reconstitute(redemptionId),
+    });
     return null;
   }
 
-  async #qualify(
-    redemption: InviteRedemption,
-    inviterId: UserId,
-    occurredAt: Temporal.Instant,
-  ): Promise<RecordedActivity> {
-    const {
-      mutationLock,
-      inviteRedemptionRepository,
-      inviteRedemptionReader,
-      rewardGrantRepository,
-      rewardScheduler,
-      inviteConfig,
-      clock,
-    } = this.#dependencies;
+  async #saveQualified(redemption: InviteRedemption, inviterId: UserId): Promise<RecordedActivity> {
+    const { mutationLock, inviteRedemptionRepository, rewardGrantRepository, rewardScheduler } =
+      this.#dependencies;
     // 같은 초대한 사람의 상한을 여러 초대받은 사람이 동시에 읽지 않도록 잠근다
     await mutationLock.acquire([InviteRedemptionLockKeys.rewardLedger(inviterId)]);
-    const rewardTotals = await inviteRedemptionReader.summarizeInviterRewards(
-      inviterId,
-      rewardCapWindowStart(occurredAt),
-    );
-    const summary = await inviteRedemptionReader.summarizeByInviterId(inviterId);
-
-    // 상한에 닿아도 사용 시작은 인정하고 지급할 보상만 줄인다. 같은 기기·신원 재사용으로 초대받은
-    // 사람 보상을 막은 수락은 초대한 사람 보상도 계획하지 않는다
+    const now = this.#dependencies.clock.now();
     const plans = redemption.isInviterRewardEligible()
-      ? planInviterRewards({
-          redemptionId: redemption.id,
-          inviterId,
-          summary: summarizeInviterRewards(rewardTotals),
-          priorQualifiedCount: qualifiedRedemptionCount(summary),
-        })
+      ? await this.#planRewards(redemption.id, inviterId, now)
       : [];
 
-    redemption.qualify(occurredAt);
     await inviteRedemptionRepository.save(redemption);
-    const now = clock.now();
+    if (plans.length === 0) {
+      return { status: "qualified", redemptionId: redemption.id.value, grantCount: 0 };
+    }
+
     const grantCount = await rewardGrantRepository.addPending(
       plans.map((plan) => RewardGrant.create({ id: RewardGrantId.generate(), plan, now })),
     );
     // 꺼져 있으면 원장만 PENDING으로 남긴다. 다시 켜면 정비 작업이 골라 적용하므로 보상을 잃지 않는다
-    if (inviteConfig.isEnabled) {
+    if (this.#dependencies.inviteConfig.isEnabled && grantCount > 0) {
       await rewardScheduler.schedule(redemption.id, { kind: "qualified" });
     }
     return { status: "qualified", redemptionId: redemption.id.value, grantCount };
+  }
+
+  async #planRewards(
+    redemptionId: InviteRedemptionId,
+    inviterId: UserId,
+    now: Temporal.Instant,
+  ): Promise<RewardGrantPlan[]> {
+    const { inviteRedemptionReader } = this.#dependencies;
+    // 활동일과 달리 지급 상한은 원장에 기록하는 시각을 기준으로 센다
+    const rewardTotals = await inviteRedemptionReader.summarizeInviterRewards(
+      inviterId,
+      rewardCapWindowStart(now),
+    );
+    const summary = await inviteRedemptionReader.summarizeByInviterId(inviterId);
+    return planInviterRewards({
+      redemptionId,
+      inviterId,
+      summary: summarizeInviterRewards(rewardTotals),
+      priorQualifiedCount: qualifiedRedemptionCount(summary),
+    });
   }
 }
