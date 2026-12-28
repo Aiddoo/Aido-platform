@@ -1,9 +1,9 @@
 import type { WeatherRescheduleReason } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  useGetPreferenceQueryOptions,
-  useGetTimeFormatQueryOptions,
-} from '@src/features/identity/preference/queries/preference.queries';
+  TimeFormatProvider,
+  useTimeFormat,
+} from '@src/features/identity/preference/hooks/use-time-format';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
@@ -92,13 +92,17 @@ export function WeatherRescheduleBottomSheet() {
   });
 
   return (
-    <RouteBottomSheet
-      fallbackHref={WEATHER_HREF}
-      loading={<WeatherRescheduleBottomSheet.Loading />}
-      footer={(sheet) => <RescheduleSubmitButton form={form} onClose={() => sheet.close()} />}
-    >
-      {(sheet) => sheet.isOpen && <RescheduleTodoList form={form} onClose={() => sheet.close()} />}
-    </RouteBottomSheet>
+    <TimeFormatProvider>
+      <RouteBottomSheet
+        fallbackHref={WEATHER_HREF}
+        loading={<WeatherRescheduleBottomSheet.Loading />}
+        footer={(sheet) => <RescheduleSubmitButton form={form} onClose={() => sheet.close()} />}
+      >
+        {(sheet) =>
+          sheet.isOpen && <RescheduleTodoList form={form} onClose={() => sheet.close()} />
+        }
+      </RouteBottomSheet>
+    </TimeFormatProvider>
   );
 }
 
@@ -151,8 +155,6 @@ function RescheduleTodoList({ form, onClose }: RescheduleTodoListProps) {
   const reportOptions = useGetWeatherReportQueryOptions();
   // 리포트의 select가 오늘 할 일을 받아 할 일 조회 뒤에 구독한다. 할 일을 기다리는 동안 리포트도 함께 받기 시작한다
   usePrefetchQuery(reportOptions);
-  // 줄이 읽는 시간 표기도 함께 받기 시작해 줄을 그릴 때 다시 기다리지 않는다
-  usePrefetchQuery(useGetPreferenceQueryOptions());
   const { data: todoList } = useSuspenseQuery(
     useGetTodosByDateQueryOptions({ date: useTodayKey() }),
   );
@@ -234,7 +236,7 @@ interface RescheduleTodoListItemProps {
 /** 옮길 할 일과 지금 시각. 왜 옮기는지는 그 시각의 날씨 그림과 숫자 하나로만 말한다 */
 function RescheduleTodoListItem({ todo, reason }: RescheduleTodoListItemProps) {
   const { t } = useTranslation('weather');
-  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
+  const timeFormat = useTimeFormat();
   const dateFormat = useDateFormatContext();
   const fontScaledSize = useFontScaledSize();
   const unit = useTemperatureUnit();
@@ -309,7 +311,7 @@ function RescheduleTimeInput({
   ...props
 }: RescheduleTimeInputProps) {
   const { t } = useTranslation('weather');
-  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
+  const timeFormat = useTimeFormat();
   const dateFormat = useDateFormatContext();
   const describeForecast = useDescribeForecast(reason);
   const { width } = useAppWindow();

@@ -1,3 +1,4 @@
+import { useTimeFormat } from '@src/features/identity/preference/hooks/use-time-format';
 import type { DateKey } from '@src/shared/date/date-key';
 import { useAccessibilityFocus } from '@src/shared/hooks/use-accessibility-focus';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -39,7 +40,6 @@ import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { useIsPushOff } from '../hooks/use-is-push-off';
 import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
 import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
-import { useTodoListTimeFormat } from '../hooks/use-todo-list-time-format';
 import { useRevealTodoRow } from '../hooks/use-todo-reveal';
 import { useToggleTodoWithReviewMutationOptions } from '../hooks/use-toggle-todo-with-review-mutation-options';
 import {
@@ -80,7 +80,7 @@ export function MyTodoRow({
   const { t, i18n } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const dateFormatContext = useDateFormatContext();
-  const timeFormat = useTodoListTimeFormat();
+  const timeFormat = useTimeFormat();
   const openDetailOnce = useNavigationTap(useOpenFeedTodoDetail());
   const router = useRouter();
   const push = useNavigationTap(router.push);

@@ -1,5 +1,5 @@
 import type { WeatherPressureTrend } from '@aido/api/vocabulary';
-import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useTimeFormat } from '@src/features/identity/preference/hooks/use-time-format';
 import { formatInstantHour } from '@src/shared/date/format/date-format';
 import { type Instant } from '@src/shared/date/instant';
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
@@ -9,7 +9,7 @@ import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { Box, Grid, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { formatDecimal } from '@src/shared/utils/number-format';
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import type { ReactNode } from 'react';
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -137,11 +137,10 @@ export function WeatherDetailGrid() {
   const { columns } = useTileLayout();
   // select가 지금 시각으로 남은 시간을 고르므로 조회보다 먼저 읽는다
   const now = useMinuteNow();
-  const [{ data: weather }, { data: timeFormat }] = useSuspenseQueries({
-    queries: [
-      { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.details(now) },
-      useGetTimeFormatQueryOptions(),
-    ],
+  const timeFormat = useTimeFormat();
+  const { data: weather } = useSuspenseQuery({
+    ...useGetWeatherReportQueryOptions(),
+    select: WeatherReportSelect.details(now),
   });
   const dateFormat = useLocationDateFormat(weather.timezone);
 

@@ -1,3 +1,7 @@
+import {
+  TimeFormatProvider,
+  useTimeFormat,
+} from '@src/features/identity/preference/hooks/use-time-format';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useTrack } from '@src/shared/analytics';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -31,10 +35,6 @@ import type { TodoSearch } from '../domains/todo-search.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { useIsPushOff } from '../hooks/use-is-push-off';
 import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
-import {
-  TodoListTimeFormatProvider,
-  useTodoListTimeFormat,
-} from '../hooks/use-todo-list-time-format';
 import { useTodoSearchHistory } from '../hooks/use-todo-search-history';
 import { useToggleTodoWithReviewMutationOptions } from '../hooks/use-toggle-todo-with-review-mutation-options';
 import { getOptimisticListDate } from '../queries/todo-cache';
@@ -70,7 +70,7 @@ export function TodoSearchList({ term, sort }: TodoSearchListProps) {
   });
 
   return (
-    <TodoListTimeFormatProvider hasRows={search.data.length > 0}>
+    <TimeFormatProvider isEnabled={search.data.length > 0}>
       <InfiniteList
         // 다른 검색이면 새 목록이라 맨 위부터 보인다
         key={`${loadedSort}:${loadedTerm}`}
@@ -89,7 +89,7 @@ export function TodoSearchList({ term, sort }: TodoSearchListProps) {
         isFetchNextPageError={search.isFetchNextPageError}
         fetchNextPage={search.fetchNextPage}
       />
-    </TodoListTimeFormatProvider>
+    </TimeFormatProvider>
   );
 }
 
@@ -105,7 +105,7 @@ interface TodoSearchListItemProps {
 function TodoSearchListItem({ todo, term, onOpenDetail }: TodoSearchListItemProps) {
   const { t, i18n } = useTranslation('todo');
   const todayKey = useTodayKey();
-  const timeFormat = useTodoListTimeFormat();
+  const timeFormat = useTimeFormat();
   const isPushOff = useIsPushOff();
   const router = useRouter();
   const push = useNavigationTap(router.push);

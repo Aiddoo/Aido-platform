@@ -1,3 +1,4 @@
+import { TimeFormatProvider } from '@src/features/identity/preference/hooks/use-time-format';
 import { DailyForecast } from '@src/features/weather/components/daily-forecast';
 import { DevOverrideBadge } from '@src/features/weather/components/dev-override-badge';
 import { HourlyForecast } from '@src/features/weather/components/hourly-forecast';
@@ -69,7 +70,7 @@ export default function WeatherScreen() {
           <WeatherLocationPrompt status="denied" onPress={openSettings} />
         ))
         .with({ status: 'checking' }, { status: 'unavailable' }, { status: 'ready' }, () => (
-          <>
+          <TimeFormatProvider>
             <WeatherBackground />
             <QueryErrorBoundary fallback={WeatherScreen.Error} resetKeys={[locationRevision]}>
               <WeatherReportGate
@@ -135,7 +136,7 @@ export default function WeatherScreen() {
                 />
               </WeatherReportGate>
             </QueryErrorBoundary>
-          </>
+          </TimeFormatProvider>
         ))
         .exhaustive()}
       <DevOverrideBadge

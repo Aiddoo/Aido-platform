@@ -1,4 +1,4 @@
-import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useTimeFormat } from '@src/features/identity/preference/hooks/use-time-format';
 import { ANIMATION } from '@src/shared/constants/animation';
 import {
   formatClockTime,
@@ -160,7 +160,7 @@ DailyForecast.Item = memo(function Item({
 }: DailyForecastItemProps) {
   const { t } = useTranslation('weather');
   const unit = useTemperatureUnit();
-  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
+  const timeFormat = useTimeFormat();
   const high = getDisplayTemperature(day.temperatureMax, unit);
   const low = getDisplayTemperature(day.temperatureMin, unit);
   // 글자 배율에 맞춰 고정 폭 열을 늘린다

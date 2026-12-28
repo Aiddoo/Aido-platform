@@ -1,10 +1,10 @@
-import { useGetTimeFormatQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import { useTimeFormat } from '@src/features/identity/preference/hooks/use-time-format';
 import { formatClockTime } from '@src/shared/date/format/date-format';
 import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useOpenInAppBrowser } from '@src/shared/hooks/use-open-in-app-browser';
 import { useTranslation } from '@src/shared/i18n';
 import { getTouchTargetInset, Image, Text, TextSkeleton, VStack } from '@src/shared/ui';
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import type { ImageLoadEventData } from 'expo-image';
 import { PressableFeedback } from 'heroui-native';
 import { useState } from 'react';
@@ -32,11 +32,10 @@ const LINK_HIT_SLOP = {
 export function WeatherAttribution() {
   const { t } = useTranslation('weather');
   const openUrl = useOpenInAppBrowser();
-  const [{ data: weather }, { data: timeFormat }] = useSuspenseQueries({
-    queries: [
-      { ...useGetWeatherReportQueryOptions(), select: WeatherReportSelect.attribution },
-      useGetTimeFormatQueryOptions(),
-    ],
+  const timeFormat = useTimeFormat();
+  const { data: weather } = useSuspenseQuery({
+    ...useGetWeatherReportQueryOptions(),
+    select: WeatherReportSelect.attribution,
   });
   const dateFormat = useLocationDateFormat(weather.timezone);
   const now = useMinuteNow();
