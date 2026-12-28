@@ -4,7 +4,7 @@ import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { toIsoString } from "#api/shared/domain/time/instant";
 
-import { StoreSubscriptionId } from "../../domain/store-subscription-id.vo.js";
+import type { StoreSubscriptionId } from "../../domain/store-subscription-id.vo.js";
 import {
   providerEventIdOf,
   type StoreSubscriptionChainEvent,
@@ -32,6 +32,7 @@ import { SubscriptionLogEvent } from "../subscriptions.log-events.js";
 type Instant = Temporal.Instant;
 
 export interface ChangeSubscriptionChainCommand {
+  readonly storeSubscriptionId: StoreSubscriptionId;
   readonly user: SubscriptionUserReadModel;
   readonly event: Exclude<StoreSubscriptionChainEvent, { kind: "IGNORED" }>;
   /** 이벤트의 체인 키로 읽은 행. 없으면 null이다. */
@@ -78,8 +79,7 @@ export class ChangeSubscriptionChainUseCase {
   async execute(
     command: ChangeSubscriptionChainCommand,
   ): Promise<SubscriptionEventPayloadReadModel | null> {
-    const { user, event, subscription } = command;
-    const storeSubscriptionId = StoreSubscriptionId.create(event.storeSubscriptionId);
+    const { user, event, subscription, storeSubscriptionId } = command;
     if (event.kind === "BILLING_ISSUE") {
       return this.#enterBillingGrace({ user, event, storeSubscriptionId, subscription });
     }
@@ -252,7 +252,7 @@ export class ChangeSubscriptionChainUseCase {
   }): Promise<SubscriptionEventPayloadReadModel | null> {
     const { user, event, subscription, renewalExpiresAt } = params;
     const now = this.#dependencies.clock.now();
-    const isTransferred = subscription.transferTo(user.id, now);
+    const isTransferred = !subscription.userId.equals(user.id);
     const change = applySubscriptionChange({
       subscription,
       event,
@@ -261,13 +261,11 @@ export class ChangeSubscriptionChainUseCase {
       eventId: providerEventIdOf(event),
       now,
     });
-    // 상태가 그대로인 늦은 이벤트여도 옮겨 간 소유자는 남긴다
-    if (change != null || isTransferred) {
-      await this.#dependencies.subscriptionRepository.save(subscription);
-    }
     if (change == null) {
       return null;
     }
+    subscription.transferTo(user.id, now);
+    await this.#dependencies.subscriptionRepository.save(subscription);
     const reportedExpiresAt = change.reportedExpiresAt;
     return this.#projectPremium(user.id, {
       subscription,

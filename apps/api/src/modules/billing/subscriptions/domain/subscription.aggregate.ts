@@ -170,16 +170,14 @@ export class Subscription extends AggregateRoot<SubscriptionId, SubscriptionProp
 
   // App Store는 상품 변경을 갱신에 적용하므로 갱신의 상품을 저장한다
   renew(input: {
+    readonly isTransferred?: boolean;
     readonly expiresAt: Instant;
     readonly now: Instant;
     readonly eventId?: ProviderEventId;
     readonly periodType?: StorePeriodType;
     readonly productId?: string;
   }): boolean {
-    if (
-      this.#isPreviousPeriod(input.expiresAt) ||
-      (this.isActive() && this.props.expiresAt.equals(input.expiresAt))
-    ) {
+    if (this.#isPreviousPeriod(input.expiresAt) || this.#keepsActivePeriod(input)) {
       return false;
     }
     if (input.periodType != null) {

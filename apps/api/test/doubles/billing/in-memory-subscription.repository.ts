@@ -32,6 +32,10 @@ export class InMemorySubscriptionRepository extends SubscriptionRepositoryPort {
     return SubscriptionId.reconstitute(this.#sequence);
   }
 
+  async findOwnerId(storeSubscriptionId: StoreSubscriptionId): Promise<UserId | null> {
+    return (await this.findByStoreSubscriptionId(storeSubscriptionId))?.userId ?? null;
+  }
+
   async findByStoreSubscriptionId(
     storeSubscriptionId: StoreSubscriptionId,
   ): Promise<Subscription | null> {

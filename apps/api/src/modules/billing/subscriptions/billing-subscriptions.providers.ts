@@ -85,6 +85,7 @@ export const BILLING_SUBSCRIPTIONS_PROVIDERS = [
     userLock: UserMutationLockPort,
     mutationLock: MutationLockPort,
     unitOfWork: UnitOfWorkPort,
+    projectPremiumAccess: ProjectPremiumAccessUseCase,
     changeSubscriptionChain: ChangeSubscriptionChainUseCase,
     notifier: SubscriptionEventNotifierPort,
     reconcileScheduler: StoreSubscriptionReconcileSchedulerPort,

@@ -10,6 +10,8 @@ import type { Subscription } from "../../domain/subscription.aggregate.js";
  */
 export abstract class SubscriptionRepositoryPort {
   abstract nextId(): Promise<SubscriptionId>;
+  abstract findOwnerId(storeSubscriptionId: StoreSubscriptionId): Promise<UserId | null>;
+
   abstract findByStoreSubscriptionId(
     storeSubscriptionId: StoreSubscriptionId,
   ): Promise<Subscription | null>;

@@ -1,3 +1,4 @@
+import type { ProjectPremiumAccessUseCase } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
 import type { UserMutationLockPort } from "#api/modules/identity/users/identity-users.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -13,7 +14,6 @@ import {
   type StoreSubscriptionChainEvent,
 } from "../../domain/store-subscription.event.js";
 import { SubscriptionEventReceipt } from "../../domain/subscription-event-receipt.entity.js";
-import type { Subscription } from "../../domain/subscription.aggregate.js";
 import type { StoreSubscriptionReconcileSchedulerPort } from "../ports/store-subscription-reconcile-scheduler.port.js";
 import type { SubscriptionEventNotifierPort } from "../ports/subscription-event-notifier.port.js";
 import type { SubscriptionEventReceiptRepositoryPort } from "../ports/subscription-event-receipt.repository.port.js";
@@ -36,12 +36,16 @@ export type ApplySubscriptionChainEventCommand = Exclude<
 >;
 
 export interface ApplySubscriptionChainEventDependencies {
-  readonly subscriptionRepository: Pick<SubscriptionRepositoryPort, "findByStoreSubscriptionId">;
+  readonly subscriptionRepository: Pick<
+    SubscriptionRepositoryPort,
+    "findByStoreSubscriptionId" | "findOwnerId"
+  >;
   readonly subscriptionUserReader: Pick<SubscriptionUserReaderPort, "findFirstByStoreCustomerIds">;
   readonly receiptRepository: SubscriptionEventReceiptRepositoryPort;
-  readonly userLock: Pick<UserMutationLockPort, "lockById">;
+  readonly userLock: Pick<UserMutationLockPort, "lockByIds">;
   readonly mutationLock: Pick<MutationLockPort, "tryAcquire">;
   readonly unitOfWork: UnitOfWorkPort;
+  readonly projectPremiumAccess: Pick<ProjectPremiumAccessUseCase, "execute">;
   readonly changeSubscriptionChain: Pick<ChangeSubscriptionChainUseCase, "execute">;
   readonly notifier: Pick<SubscriptionEventNotifierPort, "recordBillingIssue">;
   readonly reconcileScheduler: StoreSubscriptionReconcileSchedulerPort;
@@ -87,29 +91,51 @@ export class ApplySubscriptionChainEventUseCase {
       this.#dependencies;
     return this.#dependencies.unitOfWork.run(async () => {
       await this.#lockWebhook(event.appUserId);
-      if (!(await userLock.lockById(user.id))) {
+      const storeSubscriptionId = StoreSubscriptionId.create(event.storeSubscriptionId);
+      const { subscriptionRepository, projectPremiumAccess } = this.#dependencies;
+      // 체인을 잠그기 전에 두 사용자부터 같은 순서로 잠가 명시적 이전과 교착하지 않게 한다.
+      const ownerId = await subscriptionRepository.findOwnerId(storeSubscriptionId);
+      const locked = await userLock.lockByIds(ownerId == null ? [user.id] : [user.id, ownerId]);
+      if (!locked.has(user.id.value)) {
         throw subscriptionUserNotFound(event.appUserId);
       }
-      // 처리 원장은 업무 변경과 함께 커밋한다. 실패한 트랜잭션은 다시 처리할 수 있다
       if (!(await this.#claimReceipt(event))) {
         return { status: "duplicate", userId: user.id };
       }
-      // 이벤트는 신호다. 늦거나 빠진 이벤트로 어긋난 상태를 스토어에서 다시 읽어 맞추도록 함께 커밋한다
+
+      const subscription =
+        await subscriptionRepository.findByStoreSubscriptionId(storeSubscriptionId);
+      const previousOwner = subscription?.userId;
+      if (previousOwner != null && !locked.has(previousOwner.value)) {
+        throw subscriptionWebhookLockContended(event.appUserId);
+      }
       await reconcileScheduler.schedule(user.id, clock.now());
-      const subscription = await this.#findSubscription(event);
-      // 배포 이전 마지막 이벤트 ID도 중복 처리하지 않는다
       const eventId = providerEventIdOf(event);
       if (eventId != null && subscription?.isAlreadyProcessed(eventId) === true) {
         return { status: "unchanged", userId: user.id };
       }
-      const payload = await changeSubscriptionChain.execute({ user, event, subscription });
+      const payload = await changeSubscriptionChain.execute({
+        user,
+        event,
+        subscription,
+        storeSubscriptionId,
+      });
       if (payload == null) {
         return { status: "unchanged", userId: user.id };
       }
       if (event.kind === "BILLING_ISSUE") {
         await notifier.recordBillingIssue(user.id, clock.now());
       }
-      return { status: "applied", userId: user.id, affectedUserIds: [user.id], payload };
+      const affectedUserIds = [user.id];
+      if (
+        previousOwner != null &&
+        subscription != null &&
+        !previousOwner.equals(subscription.userId)
+      ) {
+        await projectPremiumAccess.execute({ userId: previousOwner, now: clock.now() });
+        affectedUserIds.push(previousOwner);
+      }
+      return { status: "applied", userId: user.id, affectedUserIds, payload };
     });
   }
 
@@ -137,16 +163,6 @@ export class ApplySubscriptionChainEventUseCase {
     );
   }
 
-  async #findSubscription(event: ApplySubscriptionChainEventCommand): Promise<Subscription | null> {
-    if (event.storeSubscriptionId == null || event.storeSubscriptionId === "") {
-      return null;
-    }
-    return this.#dependencies.subscriptionRepository.findByStoreSubscriptionId(
-      StoreSubscriptionId.create(event.storeSubscriptionId),
-    );
-  }
-
-  // 영구 실패는 공급자가 다시 보내지 않으므로 스토어 상태를 다시 읽어 스스로 맞춘다
   async #scheduleRecovery(userId: UserId): Promise<void> {
     try {
       await this.#dependencies.reconcileScheduler.schedule(userId, this.#dependencies.clock.now());

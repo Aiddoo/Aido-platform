@@ -5,7 +5,7 @@ import { and, asc, eq, inArray, isNull, type SQL } from "drizzle-orm";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { subscription } from "#api/platform/database/schema/billing.schema";
 import { nextSequenceValue } from "#api/platform/database/sequence";
-import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { ENTITLED_STORE_STATUSES } from "../../../shared/domain/store-renewal-grace.domain-service.js";
 import type { SubscriptionRepositoryPort } from "../../application/ports/subscription.repository.port.js";
@@ -24,6 +24,15 @@ export class DrizzleSubscriptionRepository implements SubscriptionRepositoryPort
 
   async nextId(): Promise<SubscriptionId> {
     return SubscriptionId.reconstitute(await nextSequenceValue(this.#db, subscription.id));
+  }
+
+  async findOwnerId(storeSubscriptionId: StoreSubscriptionId): Promise<UserId | null> {
+    const [owner] = await this.#db
+      .select({ userId: subscription.userId })
+      .from(subscription)
+      .where(eq(subscription.storeSubscriptionId, storeSubscriptionId.value))
+      .limit(1);
+    return owner == null ? null : UserId.reconstitute(owner.userId);
   }
 
   async findByStoreSubscriptionId(
