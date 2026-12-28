@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { AI_PROVIDER_IDS } from "@aido/api/vocabulary";
 import { Inject, Injectable, Logger } from "@nestjs/common";
+import pMemoize from "p-memoize";
 
 import type { OutboundPolicy } from "#api/platform/resilience/outbound-policy";
 import { OutboundRejectedError } from "#api/platform/resilience/outbound-policy.errors";
@@ -47,7 +48,13 @@ type GeneratorConfig = Pick<
 export class AiSdkGeneratorAdapter extends AiGeneratorPort {
   readonly #logger = new Logger(AiSdkGeneratorAdapter.name);
   readonly #classPolicies: Readonly<Record<AiTaskClass, OutboundPolicy>>;
-  readonly #inflight = new Map<string, Promise<AiGeneration<unknown>>>();
+  readonly #generateShared = pMemoize(
+    async <TTask extends AiTaskId>(request: AiGenerationRequest<TTask>) => ({
+      request,
+      generation: await this.#generateOnce(request),
+    }),
+    { cache: false, cacheKey: ([request]) => buildCoalescingKey(request) },
+  );
   readonly #config: GeneratorConfig;
   readonly #spend: AiSpendBudgetAdapter;
   readonly #chain: AiProviderChain;
@@ -86,20 +93,16 @@ export class AiSdkGeneratorAdapter extends AiGeneratorPort {
     this.#assertInputSize(request);
     await this.#assertSpendAllowed(request);
 
+    assertCallerActive(request.signal);
+    const shared = await this.#generateShared(request);
+    assertCallerActive(request.signal);
+    if (shared.request === request) {
+      return shared.generation;
+    }
+
+    const generation = shared.generation.toPrimitives();
     const schema = AI_TASK_OUTPUT_SCHEMAS[request.task];
-    const key = buildCoalescingKey(request);
-    const shared = this.#inflight.get(key);
-    if (shared != null) {
-      const generation = (await shared).toPrimitives();
-      return AiGeneration.create({ ...generation, output: schema.parse(generation.output) });
-    }
-    const pending = this.#generateOnce(request);
-    this.#inflight.set(key, pending);
-    try {
-      return await pending;
-    } finally {
-      this.#inflight.delete(key);
-    }
+    return AiGeneration.create({ ...generation, output: schema.parse(generation.output) });
   }
 
   #assertInputSize(request: AiGenerationRequest<AiTaskId>): void {
@@ -173,13 +176,21 @@ export class AiSdkGeneratorAdapter extends AiGeneratorPort {
   }
 }
 
-/** 같은 사용자의 같은 프롬프트가 동시에 들어오면(연타·재시도) 업체 호출 하나를 나눠 쓴다. */
+function assertCallerActive(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    throw aiGenerationWithheld("TIMEOUT");
+  }
+}
+
+// 동의 버전이 다르면 업체 범위가, 작업 분류가 다르면 대기열과 실행 예산이 달라진다.
 function buildCoalescingKey(request: AiGenerationRequest<AiTaskId>): string {
   return createHash("sha256")
     .update(
       JSON.stringify([
         request.userId?.value ?? null,
         request.task,
+        request.taskClass,
+        request.agreedConsentVersion,
         request.promptVersion,
         request.system,
         request.prompt,

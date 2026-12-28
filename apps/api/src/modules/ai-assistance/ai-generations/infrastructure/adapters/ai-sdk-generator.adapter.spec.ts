@@ -578,6 +578,52 @@ describe("AiSdkGeneratorAdapter — 업체 체인·폴백·제한 시간", () =>
     expect(chain.anthropic.callCount).toBe(1);
   });
 
+  it("같은 사용자의 같은 입력도 동의 버전별로 허용된 업체에만 보낸다", async () => {
+    // Given
+    const chain = createChain({});
+
+    // When
+    const [current, released] = await Promise.all([
+      generate(chain.generator, "2026-11-04"),
+      generate(chain.generator, "2026-10-26"),
+    ]);
+
+    // Then
+    expect(current.provider).toBe("anthropic");
+    expect(released.provider).toBe("google");
+    expect([chain.anthropic.callCount, chain.google.callCount]).toEqual([1, 1]);
+  });
+
+  it("같은 입력의 사용자 요청과 백그라운드 작업은 각각의 실행 예산으로 처리한다", async () => {
+    // Given
+    const chain = createChain({});
+
+    // When
+    await Promise.all([
+      chain.generator.generate(request({ taskClass: "interactive" })),
+      chain.generator.generate(request({ taskClass: "background" })),
+    ]);
+
+    // Then
+    expect(chain.anthropic.callCount).toBe(2);
+  });
+
+  it("이미 취소한 요청은 동시에 들어온 같은 입력의 결과를 받지 않는다", async () => {
+    // Given
+    const chain = createChain({});
+
+    // When
+    const [active, aborted] = await Promise.allSettled([
+      generate(chain.generator),
+      chain.generator.generate(request({ signal: AbortSignal.abort() })),
+    ]);
+
+    // Then
+    expect(active.status).toBe("fulfilled");
+    expect(aborted).toMatchObject({ status: "rejected", reason: { kind: "TIMEOUT" } });
+    expect(chain.anthropic.callCount).toBe(1);
+  });
+
   it("제한 시간은 대기열을 지난 뒤부터 재므로 기다린 요청도 업체를 부른다", async () => {
     // Given
     const chain = createChain({
