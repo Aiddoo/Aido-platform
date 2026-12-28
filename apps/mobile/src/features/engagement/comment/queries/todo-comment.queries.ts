@@ -5,6 +5,7 @@ import { MINUTE_MS, SECOND_MS } from '@src/shared/constants/time-units';
 import { getNextCursor } from '@src/shared/query/cursor-page';
 import { infiniteQueryOptions } from '@tanstack/react-query';
 
+import type { TodoCommentApi } from '../apis/todo-comment.api';
 import { toRepliesQuery, toThreadsQuery } from '../apis/todo-comment.mapper';
 import {
   flattenReplyPages,
@@ -31,8 +32,6 @@ interface TodoCommentRepliesQueryInput {
   todoId: number;
   commentId: string;
   aroundReplyId: string | null;
-  /** 묶음을 펼쳤을 때만 받는다 */
-  isEnabled: boolean;
 }
 
 function selectTodoCommentThreads(data: TodoCommentThreadPages) {
@@ -76,14 +75,16 @@ export function useGetTodoCommentThreadsInfiniteQueryOptions({
   });
 }
 
-export function useGetTodoCommentRepliesInfiniteQueryOptions({
-  todoId,
-  commentId,
-  aroundReplyId,
-  isEnabled,
-}: TodoCommentRepliesQueryInput) {
-  const todoCommentApi = useTodoCommentApi();
+export function useGetTodoCommentRepliesInfiniteQueryOptions(input: TodoCommentRepliesQueryInput) {
+  return createRepliesOptions(useTodoCommentApi(), input);
+}
 
+export type TodoCommentRepliesOptions = ReturnType<typeof createRepliesOptions>;
+
+function createRepliesOptions(
+  todoCommentApi: TodoCommentApi,
+  { todoId, commentId, aroundReplyId }: TodoCommentRepliesQueryInput,
+) {
   return infiniteQueryOptions({
     queryKey: TODO_COMMENT_QUERY_KEYS.replies({ todoId, commentId, aroundReplyId }),
     initialPageParam: INITIAL_TODO_COMMENT_PAGE_PARAM,
@@ -98,7 +99,6 @@ export function useGetTodoCommentRepliesInfiniteQueryOptions({
       ),
     getNextPageParam: getNextCursor,
     getPreviousPageParam: (firstPage) => firstPage.previousCursor ?? undefined,
-    enabled: isEnabled,
     staleTime: TODO_COMMENT_QUERY_TIMING.latestStaleTimeMs,
     gcTime: TODO_COMMENT_QUERY_TIMING.gcTimeMs,
     select: selectTodoCommentReplies,

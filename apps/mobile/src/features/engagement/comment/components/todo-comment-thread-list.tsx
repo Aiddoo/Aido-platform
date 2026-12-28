@@ -62,12 +62,14 @@ import {
 } from '../hooks/use-todo-comment-reveal';
 import { ensureTodoCommentReplies, invalidateTodoComments } from '../queries/todo-comment-cache';
 import {
+  type TodoCommentRepliesOptions,
   useGetTodoCommentRepliesInfiniteQueryOptions,
   useGetTodoCommentThreadsInfiniteQueryOptions,
 } from '../queries/todo-comment.queries';
 import {
   getCollapsedHiddenReplyCount,
   getReplyFooter,
+  type ThreadExpansion,
 } from '../utils/todo-comment-replies.view-model';
 import {
   MORE_REPLIES_ROW_HEIGHT_PT,
@@ -255,10 +257,7 @@ function Replies({ thread, anchor }: ThreadProps) {
     todoId,
     commentId: thread.comment.id,
     aroundReplyId: anchoredReplyId,
-    isEnabled: expansion.isExpanded,
   });
-  const repliesQuery = useInfiniteQuery(repliesOptions);
-  const replies = repliesQuery.data;
 
   const formatCount = (count: number) => ({
     count,
@@ -268,33 +267,65 @@ function Replies({ thread, anchor }: ThreadProps) {
   const trackLoadedCount = (loadedCount: number) =>
     trackEvent('todo_comment_replies_expanded', { todo_id: todoId, loaded_count: loadedCount });
 
-  if (!expansion.isExpanded) {
-    const preview = thread.previewReply;
-    const hiddenCount = getCollapsedHiddenReplyCount(thread);
-
+  if (expansion.isExpanded) {
     return (
-      <VStack>
-        {preview != null && (
-          <TodoCommentRow key={preview.id} comment={preview} hasMore={hiddenCount > 0} />
-        )}
-        {hiddenCount > 0 && (
-          <MoreRepliesRow
-            label={t(
-              preview == null ? 'replies.view' : 'replies.viewMore',
-              formatCount(hiddenCount),
-            )}
-            onPress={() => {
-              setExpansion({ isExpanded: true, source: 'user' });
-              ensureTodoCommentReplies(queryClient, repliesOptions)
-                .then((loadedReplies) => trackLoadedCount(loadedReplies.length))
-                // 실패는 조회 캐시가 보고하고 답글 줄이 다시 시도 줄로 바뀐다
-                .catch(noop);
-            }}
-          />
-        )}
-      </VStack>
+      <Replies.Pages
+        thread={thread}
+        anchoredReplyId={anchoredReplyId}
+        expansion={expansion}
+        options={repliesOptions}
+        onLoaded={trackLoadedCount}
+        onHide={() => setExpansion({ isExpanded: false, source: 'user' })}
+      />
     );
   }
+
+  const preview = thread.previewReply;
+  const hiddenCount = getCollapsedHiddenReplyCount(thread);
+
+  return (
+    <VStack>
+      {preview != null && (
+        <TodoCommentRow key={preview.id} comment={preview} hasMore={hiddenCount > 0} />
+      )}
+      {hiddenCount > 0 && (
+        <MoreRepliesRow
+          label={t(preview == null ? 'replies.view' : 'replies.viewMore', formatCount(hiddenCount))}
+          onPress={() => {
+            setExpansion({ isExpanded: true, source: 'user' });
+            ensureTodoCommentReplies(queryClient, repliesOptions)
+              .then((loadedReplies) => trackLoadedCount(loadedReplies.length))
+              // 실패는 조회 캐시가 보고하고 답글 줄이 다시 시도 줄로 바뀐다
+              .catch(noop);
+          }}
+        />
+      )}
+    </VStack>
+  );
+}
+
+interface RepliesPagesProps {
+  thread: TodoCommentThread;
+  anchoredReplyId: string | null;
+  expansion: ThreadExpansion;
+  options: TodoCommentRepliesOptions;
+  onLoaded: (count: number) => void;
+  onHide: () => void;
+}
+
+// 접어 둔 묶음에는 목록이 준 대표 답글만 필요하다. 펼칠 때부터 페이지 캐시를 구독한다.
+function RepliesPages({
+  thread,
+  anchoredReplyId,
+  expansion,
+  options,
+  onLoaded,
+  onHide,
+}: RepliesPagesProps) {
+  const { t } = useTranslation('todoComment');
+  const { resolvedLanguage } = useLanguage();
+  const repliesQuery = useInfiniteQuery(options);
+  const replies = repliesQuery.data;
 
   if (replies == null) {
     return repliesQuery.isError ? (
@@ -311,10 +342,11 @@ function Replies({ thread, anchor }: ThreadProps) {
   }
 
   const { hasNextPage, hasPreviousPage, isFetchingNextPage } = repliesQuery;
-  const viewMoreLabel = t(
-    'replies.viewMore',
-    formatCount(TodoCommentThreadPolicy.getRemainingReplyCount(thread, replies.length)),
-  );
+  const remaining = TodoCommentThreadPolicy.getRemainingReplyCount(thread, replies.length);
+  const viewMoreLabel = t('replies.viewMore', {
+    count: remaining,
+    formatted: formatCompactCount(remaining, resolvedLanguage),
+  });
   const footer = getReplyFooter(thread, { loadedCount: replies.length, hasNextPage, expansion });
   const lastReplyId = footer === 'none' && !isFetchingNextPage ? replies.at(-1)?.id : null;
 
@@ -347,24 +379,20 @@ function Replies({ thread, anchor }: ThreadProps) {
               onPress={() => {
                 repliesQuery
                   .fetchNextPage()
-                  .then((result) => trackLoadedCount(result.data?.length ?? replies.length))
+                  .then((result) => onLoaded(result.data?.length ?? replies.length))
                   // 실패는 조회 캐시가 보고하고 버튼이 그대로 남아 다시 누를 수 있다
                   .catch(noop);
               }}
             />
           ))
-          .with('hide', () => (
-            <MoreRepliesRow
-              label={t('replies.hide')}
-              onPress={() => setExpansion({ isExpanded: false, source: 'user' })}
-            />
-          ))
+          .with('hide', () => <MoreRepliesRow label={t('replies.hide')} onPress={onHide} />)
           .with('none', () => null)
           .exhaustive()
       )}
     </VStack>
   );
 }
+Replies.Pages = RepliesPages;
 
 interface MoreRepliesRowProps extends Pick<ComponentProps<typeof PressableFeedback>, 'onPress'> {
   label: string;

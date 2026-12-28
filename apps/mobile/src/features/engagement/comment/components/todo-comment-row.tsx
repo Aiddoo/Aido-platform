@@ -20,6 +20,12 @@ import {
   ThreadLineTrunk,
   useOpenSheet,
   VStack,
+  BlockIcon,
+  CopyIcon,
+  EditIcon,
+  FlagIcon,
+  SettingsListGroup,
+  TrashIcon,
 } from '@src/shared/ui';
 import {
   getAccessibilityActionProps,
@@ -50,6 +56,7 @@ import { match } from 'ts-pattern';
 
 import { toReplyFormValues } from '../apis/todo-comment.mapper';
 import { type TodoComment, TodoCommentPolicy } from '../domains/todo-comment.model';
+import type { TodoCommentActions } from '../hooks/use-todo-comment-actions';
 import { useTodoCommentActions } from '../hooks/use-todo-comment-actions';
 import { useTodoCommentForm } from '../hooks/use-todo-comment-form';
 import { useTodoCommentHeartFlight } from '../hooks/use-todo-comment-heart-flight';
@@ -62,7 +69,6 @@ import {
   TODO_COMMENT_ROW_INSET,
   TODO_COMMENT_THREAD,
 } from '../utils/todo-comment-row.geometry';
-import { TodoCommentActionsBottomSheet } from './todo-comment-actions-bottom-sheet';
 import { TodoCommentAuthorAvatar } from './todo-comment-author-avatar';
 import { TodoCommentLikeButton } from './todo-comment-like-button';
 
@@ -176,7 +182,7 @@ function ActiveComment({ comment, rowRef }: ActiveCommentProps) {
 
   const openActions = async () => {
     const action = await openSheet<NamedAccessibilityAction>((close) => (
-      <TodoCommentActionsBottomSheet comment={comment} actions={actions} onChange={close} />
+      <TodoCommentRow.Actions comment={comment} actions={actions} onChange={close} />
     ));
     action?.onAction();
   };
@@ -421,3 +427,86 @@ function HiddenComment({ state }: { state: 'deleted' | 'blockedAuthor' }) {
     </Box>
   );
 }
+
+interface TodoCommentRowActionsProps {
+  comment: TodoComment;
+  actions: TodoCommentActions;
+  /** 고른 일. 시트가 닫히기 시작한 뒤에 부르는 쪽이 한다 */
+  onChange: (action: NamedAccessibilityAction) => void;
+}
+
+/** ⋯와 길게 누르기가 여는 댓글 메뉴. 맨 위에 어떤 댓글인지 보인다. 주소가 아니라 `useOpenSheet`로 열어 뒤 화면의 작성기가 그대로 남는다 */
+function TodoCommentRowActions({ comment, actions, onChange }: TodoCommentRowActionsProps) {
+  const formatUserName = useFormatUserName();
+  const { edit, copy, remove, report, block } = actions;
+  const hasSafeActions = edit != null || copy != null || report != null;
+  const hasDangerActions = remove != null || block != null;
+
+  return (
+    <VStack gap={12}>
+      <HStack gap={12} align="start">
+        <TodoCommentAuthorAvatar author={comment.author} size="md" />
+        <VStack flex={1} className="min-w-0">
+          <Text size="b3" weight="bold" numberOfLines={1}>
+            {formatUserName(comment.author?.name, 'stranger')}
+          </Text>
+          <Text size="b4" color="muted" numberOfLines={2}>
+            {comment.content}
+          </Text>
+        </VStack>
+      </HStack>
+
+      <SettingsListGroup className="-mx-4 bg-transparent py-0">
+        {edit != null && (
+          <SettingsListGroup.Item
+            icon={<SettingsListGroup.Icon Icon={EditIcon} />}
+            label={edit.label}
+            hasArrow={false}
+            testID="todo-comment-edit"
+            onPress={() => onChange(edit)}
+          />
+        )}
+        {copy != null && (
+          <SettingsListGroup.Item
+            icon={<SettingsListGroup.Icon Icon={CopyIcon} />}
+            label={copy.label}
+            hasArrow={false}
+            testID="todo-comment-copy"
+            onPress={() => onChange(copy)}
+          />
+        )}
+        {report != null && (
+          <SettingsListGroup.Item
+            icon={<SettingsListGroup.Icon Icon={FlagIcon} />}
+            label={report.label}
+            hasArrow={false}
+            testID="todo-comment-report"
+            onPress={() => onChange(report)}
+          />
+        )}
+        {hasSafeActions && hasDangerActions && <SettingsListGroup.Separator />}
+        {remove != null && (
+          <SettingsListGroup.Item
+            icon={<SettingsListGroup.Icon Icon={TrashIcon} tone="danger" />}
+            label={remove.label}
+            tone="danger"
+            hasArrow={false}
+            testID="todo-comment-delete"
+            onPress={() => onChange(remove)}
+          />
+        )}
+        {block != null && (
+          <SettingsListGroup.Item
+            icon={<SettingsListGroup.Icon Icon={BlockIcon} tone="danger" />}
+            label={block.label}
+            tone="danger"
+            hasArrow={false}
+            testID="todo-comment-block"
+            onPress={() => onChange(block)}
+          />
+        )}
+      </SettingsListGroup>
+    </VStack>
+  );
+}
+TodoCommentRow.Actions = TodoCommentRowActions;
