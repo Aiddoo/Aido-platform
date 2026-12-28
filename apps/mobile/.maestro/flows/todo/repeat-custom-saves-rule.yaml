@@ -42,7 +42,11 @@ onFlowComplete:
     notVisible:
       id: ${output.ids.todo.addSheet}
     timeout: 10000
-- evalScript: ${output.todo = output.main.waitForTodo(output.category.id, output.todoTitle, false)}
+- runFlow:
+    file: ../../subflows/todo/read-created.yaml
+    env:
+      CATEGORY_ID: ${output.category.id}
+      TODO_TITLE: ${output.todoTitle}
 - assertTrue:
     condition: ${output.main.isRepeatingEveryTwoWeeks(output.todo.id)}
     label: 서버의 반복 규칙이 2주마다다

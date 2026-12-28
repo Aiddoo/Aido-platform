@@ -59,6 +59,4 @@ onFlowComplete:
           id: ${output.ids.auth.emailEntry}
       - assertNotVisible:
           id: ${output.ids.notification.inbox}
-      - assertTrue:
-          condition: ${output.main.waitForNotificationRead(output.notification.id)}
-          label: 서버에서 알림이 읽음이 됐다
+      - runFlow: ../../subflows/notification/assert-read.yaml

@@ -1,15 +1,13 @@
 // 흐름이 개발 서버에 데이터를 준비·확인·정리할 때 쓰는 HTTP 도우미(Maestro runScript, GraalJS). config.js 다음에 실행한다.
 // 흐름은 `output.main = output.api.signIn('main')`으로 세션을 얻고 세션의 메서드를 evalScript 한 줄로 부른다.
 // 이름 규칙: 준비는 create*·send*·accept*·complete*, 정리는 remove*(없으면 넘긴다), 조회는 find*,
-// 참·거짓 확인은 has*·is*, 개수는 count*, 서버 반영을 기다리면 waitFor*(못 찾으면 무엇을 기다렸는지 말하며 실패한다).
+// 참·거짓 확인은 has*·is*, 개수는 count*다. 서버 반영을 기다리는 조회만 흐름에서 retry로 감싼다.
 // Node 도구(accounts.ts)와 store-screenshots/scripts/lib.js도 로그인·로컬 주소 확인을 따로 갖는다. 런타임(Node·GraalJS)과
 // 계정·앱(개발 빌드·Release 캡처)이 달라 한 파일로 모을 수 없다.
 // docs: https://docs.maestro.dev/maestro-flows/javascript/make-http-requests
 //       https://docs.maestro.dev/maestro-flows/javascript/manage-data-and-states
 
 const E2E_PREFIX = 'E2E ';
-const POLL_INTERVAL_MS = 300;
-const POLL_TIMEOUT_MS = 15000;
 const BODYLESS_METHODS = new Set(['GET', 'DELETE']);
 
 // Maestro http는 POST·PUT·PATCH에 본문이 없으면 보내지 않는다
@@ -34,25 +32,6 @@ function call(method, path, token, body, allowedStatuses) {
     throw new Error(method + ' ' + path + ' 가 ' + response.status + '로 응답했습니다.');
   }
   return response.ok && response.body ? json(response.body).data : null;
-}
-
-// Maestro의 동기 GraalJS에는 setTimeout이 없다. 응답이 아직 없을 때만 실행 스레드를 재운다.
-function poll(read, description) {
-  const deadline = Date.now() + POLL_TIMEOUT_MS;
-  const signal = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
-  for (;;) {
-    const value = read();
-    if (value) {
-      return value;
-    }
-    const remainingMs = deadline - Date.now();
-    if (remainingMs <= 0) {
-      throw new Error(
-        '서버에서 ' + description + '을(를) ' + POLL_TIMEOUT_MS + 'ms 동안 기다렸습니다.',
-      );
-    }
-    Atomics.wait(signal, 0, 0, Math.min(POLL_INTERVAL_MS, remainingMs));
-  }
 }
 
 // 오늘에서 며칠 떨어진 날(기기 시간대의 YYYY-MM-DD). 어제는 -1이다
@@ -89,8 +68,8 @@ function signIn(role) {
   const todosIn = (categoryId) =>
     call('GET', '/v1/todos?size=200&categoryId=' + categoryId, token).items;
   // 카테고리를 주지 않으면 모든 카테고리의 할 일이다. 가져오기처럼 넣을 곳을 앱이 정하는 흐름이 쓴다
-  const todosTitled = (title) =>
-    call('GET', '/v1/todos?size=200', token).items.filter((todo) => todo.title === title);
+  const hasTodoTitled = (title) =>
+    call('GET', '/v1/todos?size=200', token).items.some((todo) => todo.title === title);
   const commentsOn = (todoId) =>
     call('GET', '/v2/todos/' + todoId + '/comments', token).items.map((thread) => thread.comment);
   const inbox = () => call('GET', '/v1/notifications/inbox', token).notifications;
@@ -133,32 +112,14 @@ function signIn(role) {
       return repeat != null && repeat.frequency === 'WEEKLY' && repeat.interval === 2;
     },
     isTodoCompleted: (todoId) => call('GET', '/v1/todos/' + todoId, token).completed,
-    waitForTodoDate: (todoId, startDate) =>
-      poll(
-        () => call('GET', '/v1/todos/' + todoId, token).startDate === startDate,
-        '할 일 ' + todoId + '의 날짜가 ' + startDate + '인 것',
-      ),
-    // 연타가 같은 할 일을 두 번 만들지 않았는지 본다
+    isTodoScheduledFor: (todoId, startDate) =>
+      call('GET', '/v1/todos/' + todoId, token).startDate === startDate,
     countTodos: (categoryId, title) =>
       todosIn(categoryId).filter((todo) => todo.title === title).length,
-    waitForTodo: (categoryId, title, isCompleted) =>
-      poll(
-        () =>
-          todosIn(categoryId).find(
-            (todo) => todo.title === title && todo.completed === isCompleted,
-          ) || null,
-        (isCompleted ? '완료한' : '완료하지 않은') + ' 할 일 "' + title + '"',
-      ),
-    waitForTodoGone: (categoryId, title) =>
-      poll(
-        () => !todosIn(categoryId).some((todo) => todo.title === title),
-        '할 일 "' + title + '"이 지워진 것',
-      ),
+    findOpenTodo: (categoryId, title) =>
+      todosIn(categoryId).find((todo) => todo.title === title && todo.completed === false) ?? null,
+    hasTodoTitled,
     removeTodo: (todoId) => call('DELETE', '/v1/todos/' + todoId, token, undefined, [404]),
-    waitForTodoTitled: (title) =>
-      poll(() => todosTitled(title)[0] || null, '할 일 "' + title + '"'),
-    waitForTodoTitledGone: (title) =>
-      poll(() => todosTitled(title).length === 0, '할 일 "' + title + '"이 모두 지워진 것'),
     // 지난 실행이 남긴 같은 접두의 할 일까지 치운다(기기 캘린더 일정은 실행마다 쌓여 다시 가져올 수 있다)
     removeTodosStartingWith: (prefix) => {
       const todos = call('GET', '/v1/todos?size=200', token).items;
@@ -181,37 +142,20 @@ function signIn(role) {
       call('POST', '/v1/todos/' + todoId + '/comments', token, {
         items: [{ clientRequestId: randomUuid(), content: content }],
       }).comments[0],
-    waitForComment: (todoId, content) =>
-      poll(
-        () => commentsOn(todoId).find((comment) => comment.content === content) || null,
-        '할 일 ' + todoId + '의 댓글 "' + content + '"',
-      ),
-    waitForCommentLike: (todoId, commentId, isLiked) =>
-      poll(
-        () =>
-          commentsOn(todoId).some(
-            (comment) => comment.id === commentId && comment.viewer.isLiked === isLiked,
-          ),
-        '댓글 ' + commentId + '의 내 좋아요가 ' + isLiked + '인 것',
-      ),
+    findComment: (todoId, content) =>
+      commentsOn(todoId).find((comment) => comment.content === content) ?? null,
+    isCommentLiked: (todoId, commentId) =>
+      commentsOn(todoId).some((comment) => comment.id === commentId && comment.viewer.isLiked),
 
-    waitForNotification: (type, senderId) =>
-      poll(
-        () =>
-          inbox().find(
-            (notification) =>
-              notification.type === type &&
-              !notification.isRead &&
-              notification.context?.friendId === senderId,
-          ) || null,
-        '읽지 않은 ' + type + ' 알림',
-      ),
-    waitForNotificationRead: (notificationId) =>
-      poll(
-        () =>
-          inbox().some((notification) => notification.id === notificationId && notification.isRead),
-        '알림 ' + notificationId + '의 읽음 처리',
-      ),
+    findUnreadNotification: (type, senderId) =>
+      inbox().find(
+        (notification) =>
+          notification.type === type &&
+          !notification.isRead &&
+          notification.context?.friendId === senderId,
+      ) ?? null,
+    isNotificationRead: (notificationId) =>
+      inbox().some((notification) => notification.id === notificationId && notification.isRead),
 
     findInviteCode: () => call('GET', '/v1/invites/me', token).code,
     hasInvited: (userId) =>

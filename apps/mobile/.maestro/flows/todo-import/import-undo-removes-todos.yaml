@@ -101,7 +101,12 @@ onFlowComplete:
       - extendedWaitUntil:
           visible: ${output.labels.todoImport.completedTitle}
           timeout: 60000
-      - evalScript: ${output.main.waitForTodoTitled(output.eventTitle)}
+      - retry:
+          maxRetries: 3
+          commands:
+            - assertTrue:
+                condition: ${output.main.hasTodoTitled(output.eventTitle)}
+                label: 가져온 일정이 저장됐다
 
       # When: 결과 화면에서 되돌리기를 누르고 확인한다
       - tapOn:
@@ -119,6 +124,11 @@ onFlowComplete:
       - extendedWaitUntil:
           visible: ${output.labels.todoImport.undoneTitle}
           timeout: 60000
-      - evalScript: ${output.main.waitForTodoTitledGone(output.eventTitle)}
+      - retry:
+          maxRetries: 3
+          commands:
+            - assertTrue:
+                condition: ${!output.main.hasTodoTitled(output.eventTitle)}
+                label: 가져온 일정이 지워졌다
       - assertNotVisible:
           id: ${output.ids.app.rootError}
