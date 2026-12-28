@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { calendarDaysBetween } from "../../../common/datetime.js";
 import { entityIdSchema } from "../../../common/entity-id.js";
 import { notificationActionSchema } from "../../../common/notification-value.js";
 import {
@@ -8,7 +9,6 @@ import {
 } from "../../../vocabulary/admin.constants.js";
 
 const MAX_GROWTH_QUERY_DAYS = 90;
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export const growthSummaryQuerySchema = z
   .object({
@@ -36,8 +36,7 @@ export const growthSummaryQuerySchema = z
       return;
     }
 
-    const inclusiveDays =
-      (Date.parse(data.cohortTo) - Date.parse(data.cohortFrom)) / MILLISECONDS_PER_DAY + 1;
+    const inclusiveDays = calendarDaysBetween(data.cohortFrom, data.cohortTo) + 1;
     if (inclusiveDays < 1) {
       issues.push({
         code: "custom",

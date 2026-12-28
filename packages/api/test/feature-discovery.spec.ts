@@ -16,6 +16,30 @@ describe("기능 발견 응답 계약", () => {
     expect(disabledWithCampaign.success).toBe(false);
   });
 
+  it.each([
+    ["2028-02-29T00:00Z", true],
+    ["2028-02-29T23:59:59Z", true],
+    ["2028-02-29T23:59:59.123456Z", true],
+    ["2027-02-29T00:00Z", false],
+    ["2028-02-29T00:00", false],
+    ["2028-02-29T00:00+00:00", false],
+  ])("출시 시각 %s의 달력 날짜와 UTC 표기를 검사한다", (launchedAt, valid) => {
+    // Given
+    const campaign = {
+      enabled: true,
+      campaignId: "intro",
+      minAppVersion: "1.8.0",
+      launchedAt,
+      autoOpen: true,
+    };
+
+    // When
+    const result = featureDiscoveryResponseSchema.safeParse(campaign);
+
+    // Then
+    expect(result.success).toBe(valid);
+  });
+
   it("SemVer가 아닌 버전과 UTC가 아닌 출시 시각을 거부한다", () => {
     // When
     const nonSemanticVersion = featureDiscoveryResponseSchema.safeParse({
