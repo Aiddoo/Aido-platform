@@ -1,5 +1,22 @@
 const fs = require('node:fs/promises');
-const { IOSConfig, withDangerousMod } = require('expo/config-plugins');
+const {
+  CodeGenerator,
+  IOSConfig,
+  withDangerousMod,
+  withInfoPlist,
+} = require('expo/config-plugins');
+
+const defaultParametersKey = 'AidoAnalyticsDefaultEventParameters';
+
+function configureAnalyticsDefaults(infoPlist, defaultEventParameters) {
+  const updated = { ...infoPlist };
+  if (defaultEventParameters == null) {
+    delete updated[defaultParametersKey];
+  } else {
+    updated[defaultParametersKey] = defaultEventParameters;
+  }
+  return updated;
+}
 
 /**
  * RNFirebase 26.4's plugin does not recognize Expo's scene-based AppDelegate.
@@ -14,6 +31,7 @@ function configureFirebaseAppDelegate(contents) {
     throw new Error('[withFirebaseInitialization] Unsupported Swift AppDelegate launch method.');
   }
 
+  const newline = contents.includes('\r\n') ? '\r\n' : '\n';
   const insertion = match.index + match[0].length;
   const calls = contents.match(/FirebaseApp\.configure\s*\(/g) ?? [];
   if (calls.length > 0) {
@@ -23,21 +41,39 @@ function configureFirebaseAppDelegate(contents) {
       );
     }
   } else {
-    const newline = contents.includes('\r\n') ? '\r\n' : '\n';
     contents = `${contents.slice(0, insertion)}    FirebaseApp.configure()${newline}${newline}${contents.slice(insertion)}`;
   }
 
-  if (!/^import FirebaseCore\s*$/m.test(contents)) {
-    const newline = contents.includes('\r\n') ? '\r\n' : '\n';
-    contents = `import FirebaseCore${newline}${contents}`;
+  for (const moduleName of ['FirebaseCore', 'FirebaseAnalytics']) {
+    if (!contents.split(newline).includes(`import ${moduleName}`)) {
+      contents = `import ${moduleName}${newline}${contents}`;
+    }
   }
-  return contents;
+
+  // 설정 직후에 표시하면 iOS의 JS 브리지에 Promise 콜백을 만들지 않는다.
+  const result = CodeGenerator.mergeContents({
+    src: contents.replaceAll('\r\n', '\n'),
+    tag: 'aido-analytics-defaults',
+    anchor: /^\s*FirebaseApp\.configure\(\)/,
+    offset: 1,
+    comment: '//',
+    newSrc: [
+      `    if let parameters = Bundle.main.object(forInfoDictionaryKey: "${defaultParametersKey}") as? [String: Any] {`,
+      '      Analytics.setDefaultEventParameters(parameters)',
+      '    }',
+    ].join('\n'),
+  });
+  return result.contents.replaceAll('\n', newline);
 }
 
-const withFirebaseInitialization = (config) =>
+function withFirebaseInitialization(config, { defaultEventParameters } = {}) {
+  const configured = withInfoPlist(config, (mod) => {
+    mod.modResults = configureAnalyticsDefaults(mod.modResults, defaultEventParameters);
+    return mod;
+  });
   // Register after RNFirebase: dangerous mods run in reverse registration order.
   // Its plugin then sees the existing initialization and does not skip with a warning.
-  withDangerousMod(config, [
+  return withDangerousMod(configured, [
     'ios',
     async (config) => {
       const delegate = IOSConfig.Paths.getAppDelegate(config.modRequest.projectRoot);
@@ -48,6 +84,8 @@ const withFirebaseInitialization = (config) =>
       return config;
     },
   ]);
+}
 
 module.exports = withFirebaseInitialization;
 module.exports.configureFirebaseAppDelegate = configureFirebaseAppDelegate;
+module.exports.configureAnalyticsDefaults = configureAnalyticsDefaults;

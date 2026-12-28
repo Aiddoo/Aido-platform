@@ -72,7 +72,7 @@
 
 ### 측정 규칙
 
-- **내부 트래픽**: 운영이 아닌 빌드는 JS 이벤트를 console로만 남긴다. 네이티브 SDK는 자동 수집 이벤트에 `markFirebaseTrafficAsInternal`의 `setDefaultEventParameters({ traffic_type: 'internal' })`를 건다. GA 데이터 필터 "내부 트래픽"을 활성화해야 제외된다. JS가 뜨기 전 첫 실행의 `first_open`에는 붙지 않는다.
+- **내부 트래픽**은 개발·프리뷰 빌드에서 구분한다. JS 이벤트는 콘솔에만 남긴다. 자동 수집 이벤트의 기본값 `traffic_type=internal`은 iOS에서 Firebase 초기화 직후, Android에서 JS 분석 어댑터를 만들 때 설정한다. GA의 “내부 트래픽” 필터를 켜야 집계에서 제외된다. 설정 전에 수집된 `first_open`에는 표시가 없을 수 있다.
 - **매출 원본**: RevenueCat이 Firebase로 보내는 `purchase`·`rc_*`만 매출과 전환에 쓴다. 앱 `subscription_started`는 결제 UI 단계다. 자동 수집 `in_app_purchase`는 iOS에서 끌 수 없어 GA 키 이벤트에서 해제만 한다.
 - **사용자 속성**(`UserPropertyMap`): `is_premium`·`subscription_status`는 대시보드 연속성 때문에 유지한다. `is_premium`은 ADMIN과 보상 기간을 포함하므로 유료 전환은 `premium_source = store`로 센다. 비인증이면 `Analytics.clearUser()`가 사용자 id와 모든 속성을 지운다.
 - **가입·로그인**: 인증 성공 한 번에 `auth_signup`·`auth_login` 중 하나만 보낸다. 소셜은 서버 응답 `isNewUser`가 true면 `auth_signup`이다. 탈퇴 유예 복구·이메일 자동 연결은 가입이 아니다.

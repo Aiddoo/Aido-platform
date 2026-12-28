@@ -110,7 +110,7 @@ export function createFirebaseAnalytics(logger: AppLogger): Analytics {
   };
 }
 
-/** 네이티브 SDK는 개발·프리뷰에서도 자동 수집 이벤트를 GA로 보내므로 traffic_type=internal로 걸러낸다 (JS 전 첫 실행의 first_open은 제외) */
+// iOS는 AppDelegate에서 Firebase 초기화 직후 같은 기본 매개변수를 설정한다.
 export function markFirebaseTrafficAsInternal(logger: AppLogger): void {
   invokeAsync(logger, FIREBASE_ANALYTICS_LOG_EVENT.SET_DEFAULT_EVENT_PARAMETERS_FAILED, () =>
     setDefaultEventParameters(getAnalytics(), INTERNAL_TRAFFIC_EVENT_PARAMETERS),
