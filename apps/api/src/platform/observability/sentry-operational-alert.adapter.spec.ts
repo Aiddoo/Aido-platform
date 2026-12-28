@@ -1,8 +1,8 @@
 import { ErrorCode } from "@aido/api/errors";
-import { Logger } from "@nestjs/common";
 
 import { defineAlerts } from "#api/shared/application/alerts/define-alerts";
 import { ApplicationException } from "#api/shared/application/application.exception";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { SentryOperationalAlertAdapter } from "./sentry-operational-alert.adapter.js";
 
@@ -37,11 +37,6 @@ describe("SentryOperationalAlertAdapter", () => {
     sentry.withScope.mockImplementation((callback: (current: typeof scope) => void) =>
       callback(scope),
     );
-  });
-
-  afterEach(() => {
-    vi.clearAllMocks();
-    vi.restoreAllMocks();
   });
 
   it("경보 key를 fingerprint로 고정하고 카탈로그 정보를 고정 태그로 싣는다", () => {
@@ -98,7 +93,7 @@ describe("SentryOperationalAlertAdapter", () => {
 
   it("Sentry가 실패해도 호출 흐름으로 던지지 않고 경고만 남긴다", () => {
     // Given
-    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+    const logs = recordNestLogs();
     sentry.withScope.mockImplementation(() => {
       throw new TypeError("sentry down");
     });
@@ -108,7 +103,7 @@ describe("SentryOperationalAlertAdapter", () => {
 
     // Then
     expect(raise).not.toThrow();
-    expect(warn).toHaveBeenCalledWith({
+    expect(logs.messagesAt("warn")).toContainEqual({
       event: "observability.alert.failed",
       alertKey: "vendor.billing.failed",
       errorType: "TypeError",

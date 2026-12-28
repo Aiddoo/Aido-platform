@@ -1,4 +1,3 @@
-import { Logger } from "@nestjs/common";
 import { HttpClient } from "@nestjs/http-client";
 
 import { Coordinate } from "#api/modules/weather/shared/domain/coordinate.vo";
@@ -26,6 +25,7 @@ import {
   createTokyoObservedWeatherKitReportFixture,
   createWeatherKitAvailabilityFixture,
 } from "#test/fixtures/weather/weatherkit-report.fixture";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { WeatherReportAlerts } from "../../application/weather-reports.alerts.js";
 import { WeatherKitReportAdapter } from "./weatherkit-report.adapter.js";
@@ -54,8 +54,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
   let memory: InMemoryCacheStore;
   let cacheService: InMemoryCacheStore;
   let tokenResolver: StubWeatherKitTokenResolver;
-  let logSpy: ReturnType<typeof vi.spyOn>;
-  let warnSpy: ReturnType<typeof vi.spyOn>;
+  let logs: ReturnType<typeof recordNestLogs>;
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -63,9 +62,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
     memory = new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
     cacheService = memory;
     tokenResolver = new StubWeatherKitTokenResolver();
-    logSpy = vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
-    warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    vi.spyOn(Logger.prototype, "debug").mockImplementation(() => undefined);
+    logs = recordNestLogs();
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -120,7 +117,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
     ]);
     expect(report.nextHour).toBeNull();
     expect(report.alerts).toEqual([]);
-    expect(warnSpy).not.toHaveBeenCalled();
+    expect(logs.messagesAt("warn")).toEqual([]);
   });
 
   it("실제 서울 응답은 분 단위 예보·특보 없이 경고 없이 매핑되고 fetchedAt은 공급자 readTime이다", async () => {
@@ -138,7 +135,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
     expect(report.daily[0]?.moonrise).toBeNull();
     expect(report.daily[0]?.restOfDay?.precipitationType).toBe("NONE");
     expect(report.daily[1]?.restOfDay).toBeNull();
-    expect(warnSpy).not.toHaveBeenCalled();
+    expect(logs.messagesAt("warn")).toEqual([]);
   });
 
   it("metadata의 expireTime만 형식이 틀려도 readTime은 fetchedAt으로 남는다", async () => {
@@ -173,7 +170,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
       expect.objectContaining({ condition: "CLEAR", precipitationType: "NONE", endsAt: null }),
     ]);
     expect(report.nextHour?.minutes).toHaveLength(84);
-    expect(warnSpy).not.toHaveBeenCalled();
+    expect(logs.messagesAt("warn")).toEqual([]);
   });
 
   it("가용성은 칸별로 7일 캐시해 다음 요청은 날씨 한 번만 부른다", async () => {
@@ -217,7 +214,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
       "currentWeather,forecastHourly,forecastDaily",
     );
     expect(report.current.condition).toBe("RAIN");
-    expect(warnSpy).toHaveBeenCalledWith({
+    expect(logs.messagesAt("warn")).toContainEqual({
       event: "weather.weatherkit.availability.failed",
       cellKey: cell.key,
       status: 503,
@@ -274,14 +271,14 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
     // When
     await provider.getReport(cell, REQUEST);
     // Then
-    expect(logSpy).toHaveBeenCalledWith({
+    expect(logs.messagesAt("log")).toContainEqual({
       event: "weather.weatherkit.request.completed",
       cellKey: cell.key,
       status: 200,
       latencyMs: expect.any(Number),
       dataSets: ["currentWeather", "forecastHourly", "forecastDaily"],
     });
-    const logged = JSON.stringify([...logSpy.mock.calls, ...warnSpy.mock.calls]);
+    const logged = logs.text;
     expect(logged).not.toContain("synthetic.jwt");
     expect(logged).not.toContain("37.5665");
   });
@@ -301,12 +298,12 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
     const report = await provider.getReport(cell, REQUEST);
     // Then
     expect(report.nextHour).toBeNull();
-    expect(warnSpy).toHaveBeenCalledWith({
+    expect(logs.messagesAt("warn")).toContainEqual({
       event: "weather.weatherkit.dataset.dropped",
       cellKey: cell.key,
       dataSets: ["forecastNextHour"],
     });
-    expect(JSON.stringify(warnSpy.mock.calls)).not.toContain("broken");
+    expect(logs.text).not.toContain("broken");
   });
 
   it.each([429, 500, 503])(
@@ -321,7 +318,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
       const result = provider.getReport(cell, REQUEST);
       // Then
       await expect(result).rejects.toBeInstanceOf(WeatherKitRequestError);
-      expect(warnSpy).toHaveBeenCalledWith({
+      expect(logs.messagesAt("warn")).toContainEqual({
         event: "weather.weatherkit.request.failed",
         cellKey: cell.key,
         status,
@@ -362,7 +359,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
     // Then
     await expect(result).rejects.toMatchObject({ reason: "auth_rejected", status: 403 });
     expect(requests).toHaveLength(3);
-    expect(warnSpy).toHaveBeenCalledWith(
+    expect(logs.messagesAt("warn")).toContainEqual(
       expect.objectContaining({ errorType: "auth_rejected", status: 403 }),
     );
   });
@@ -383,7 +380,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
     // Then
     expect(beforeTimeout).toBe("pending");
     expect(await settled).toMatchObject({ name: "HttpTimeoutError" });
-    expect(warnSpy).toHaveBeenCalledWith(
+    expect(logs.messagesAt("warn")).toContainEqual(
       expect.objectContaining({
         event: "weather.weatherkit.request.failed",
         status: null,
@@ -469,9 +466,9 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
       }
     }
 
-    function circuitEvents(spy: ReturnType<typeof vi.spyOn>, event: string) {
-      return spy.mock.calls.filter(
-        ([entry]: unknown[]) =>
+    function circuitEvents(messages: readonly unknown[], event: string) {
+      return messages.filter(
+        (entry) =>
           typeof entry === "object" && entry != null && "event" in entry && entry.event === event,
       );
     }
@@ -486,16 +483,14 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
       await readCells(provider, cells.slice(0, 3));
       // Then
       expect(requests).toHaveLength(3);
-      expect(circuitEvents(warnSpy, "outbound.circuit.opened")).toEqual([
-        [
-          {
-            event: "outbound.circuit.opened",
-            policy: "weatherkit",
-            breaker: "health",
-            cooldownMs: 60_000,
-            errorType: "HttpNetworkError",
-          },
-        ],
+      expect(circuitEvents(logs.messagesAt("warn"), "outbound.circuit.opened")).toEqual([
+        {
+          event: "outbound.circuit.opened",
+          policy: "weatherkit",
+          breaker: "health",
+          cooldownMs: 60_000,
+          errorType: "HttpNetworkError",
+        },
       ]);
     });
 
@@ -543,8 +538,8 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
       const recovered = await provider.getReport(cells[3] ?? cell, REQUEST);
       // Then
       expect(recovered.current.condition).toBe("RAIN");
-      expect(circuitEvents(logSpy, "outbound.circuit.closed")).toEqual([
-        [{ event: "outbound.circuit.closed", policy: "weatherkit", breaker: "health" }],
+      expect(circuitEvents(logs.messagesAt("log"), "outbound.circuit.closed")).toEqual([
+        { event: "outbound.circuit.closed", policy: "weatherkit", breaker: "health" },
       ]);
       expect(requests).toHaveLength(5);
     });
@@ -581,7 +576,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
       const report = await provider.getReport(cells[3] ?? cell, REQUEST);
       // Then
       expect(report.current.condition).toBe("RAIN");
-      expect(circuitEvents(warnSpy, "outbound.circuit.opened")).toEqual([]);
+      expect(circuitEvents(logs.messagesAt("warn"), "outbound.circuit.opened")).toEqual([]);
     });
 
     it("400·404 같은 요청 오류는 몇 번이 나도 전체 장애로 세지 않는다", async () => {
@@ -598,7 +593,7 @@ describe("WeatherKitReportAdapter — 가용성·REST 요청과 실패 분류", 
       // Then
       expect(report.current.condition).toBe("RAIN");
       expect(requests).toHaveLength(8);
-      expect(circuitEvents(warnSpy, "outbound.circuit.opened")).toEqual([]);
+      expect(circuitEvents(logs.messagesAt("warn"), "outbound.circuit.opened")).toEqual([]);
     });
   });
 

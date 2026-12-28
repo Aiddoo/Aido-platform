@@ -1,12 +1,11 @@
 import { ClsPluginTransactional, TransactionHost } from "@nestjs-cls/transactional";
 import { TransactionalAdapterDrizzleOrm } from "@nestjs-cls/transactional-adapter-drizzle-orm";
-import { Global, Logger, Module } from "@nestjs/common";
+import { Global, Module } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { sql } from "drizzle-orm";
 import { ClsModule } from "nestjs-cls";
 import { PgBoss } from "pg-boss";
-import { vi } from "vitest";
 import { z } from "zod";
 
 import { databaseConfig } from "#api/platform/config/database.config";
@@ -23,6 +22,7 @@ import {
 } from "#api/shared/application/ports/domain-event-publisher.port";
 import { defineQueue } from "#api/shared/application/ports/job-queue.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
+import { suppressLogger } from "#test/setup/suppress-logger";
 import { TestDatabase } from "#test/setup/test-database";
 
 const SCHEMA = "pgboss";
@@ -159,7 +159,6 @@ describe("도메인 이벤트 fan-out (실제 PostgreSQL·pg-boss)", () => {
 
   afterEach(() => {
     eventEmitter.removeAllListeners();
-    vi.restoreAllMocks();
   });
 
   afterAll(async () => {
@@ -212,7 +211,7 @@ describe("도메인 이벤트 fan-out (실제 PostgreSQL·pg-boss)", () => {
 
   it("after-commit 핸들러가 실패해도 커밋한 쓰기와 durable 작업은 남는다", async () => {
     // Given
-    vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    suppressLogger();
     const delivered: unknown[] = [];
     eventEmitter.on(CACHE_CHANNEL, async (payload: unknown) => {
       delivered.push(payload);

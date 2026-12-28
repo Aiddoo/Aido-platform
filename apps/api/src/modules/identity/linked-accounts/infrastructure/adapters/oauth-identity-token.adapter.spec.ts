@@ -2,14 +2,14 @@ import { createHash } from "node:crypto";
 import { createServer, type Server } from "node:http";
 
 import { ErrorCode } from "@aido/api/errors";
-import { Logger } from "@nestjs/common";
 import { HttpClient } from "@nestjs/http-client";
 import { SignJWT, exportJWK, generateKeyPair, type JWK } from "jose";
 import { vi } from "vitest";
 
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
-import { RecordingNestLogger } from "#test/doubles/platform/recording-nest-logger";
+import type { RecordingNestLogger } from "#test/doubles/platform/recording-nest-logger";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { ProviderAccountId } from "../../domain/provider-account-id.vo.js";
 import { AppleOAuthIdentityAdapter } from "./apple-oauth-identity.adapter.js";
@@ -102,8 +102,7 @@ describe("OAuth 공급자 어댑터 — 앱이 보낸 공급자 토큰 검증", 
   let naver: NaverOAuthIdentityAdapter;
 
   beforeEach(() => {
-    logs = new RecordingNestLogger();
-    Logger.overrideLogger(logs);
+    logs = recordNestLogs();
     googleIdTokens.clientOptions.length = 0;
     googleIdTokens.verifications.length = 0;
     providerFetch = new ProviderFetch();

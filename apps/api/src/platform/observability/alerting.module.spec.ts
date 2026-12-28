@@ -1,4 +1,4 @@
-import { type DynamicModule, Logger, Module } from "@nestjs/common";
+import { type DynamicModule, Module } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 
 import { appConfig } from "#api/platform/config/app.config";
@@ -9,6 +9,7 @@ import { ExceptionReporterPort } from "#api/shared/application/ports/exception-r
 import { JobHeartbeatPort } from "#api/shared/application/ports/job-heartbeat.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
+import { suppressLogger } from "#test/setup/suppress-logger";
 
 import { AlertingModule } from "./alerting.module.js";
 import { DeduplicatingOperationalAlertAdapter } from "./deduplicating-operational-alert.adapter.js";
@@ -61,6 +62,7 @@ async function resolveAdapters(settings: ObservabilitySettings) {
   const moduleRef = await Test.createTestingModule({
     imports: [ConfigStubModule.with(settings), AlertingModule],
   }).compile();
+  suppressLogger();
   return {
     alert: moduleRef.get(OperationalAlertPort),
     exceptions: moduleRef.get(ExceptionReporterPort),
@@ -73,11 +75,6 @@ const TestAlerts = defineAlerts("test", {
 });
 
 describe("AlertingModule — 환경별 관측 어댑터 선택", () => {
-  beforeEach(() => {
-    vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
-    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-  });
-
   it("운영에 DSN이 있으면 Sentry 어댑터를 쓰고 경보는 중복 제거로 감싼다", async () => {
     // Given
     const adapters = await resolveAdapters({ app: appIn("production"), sentry: { dsn: DSN } });

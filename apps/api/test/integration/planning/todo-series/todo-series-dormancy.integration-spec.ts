@@ -33,6 +33,7 @@ import { instantFromDate } from "#api/shared/domain/time/instant";
 import { InMemoryTodoSeriesCatchUpThrottle } from "#test/doubles/planning/in-memory-todo-series-catch-up-throttle";
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
+import { RecordingApplicationLogger } from "#test/doubles/platform/recording-application-logger";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
 import { StubCurrentUserAccess } from "#test/fixtures/identity/auth-credential-scenario.fixture";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
@@ -185,14 +186,14 @@ describe("반복 할 일 휴면·복귀 (실제 PostgreSQL)", () => {
   }
 
   /** 서버 프로세스 하나. 메모리 캐시는 프로세스마다 따로다. */
-  function catchUp() {
+  function catchUp(logger = new RecordingApplicationLogger()) {
     return new CatchUpTodoSeriesUseCase({
       clock: new DateClock(),
       seriesRepository: new DrizzleTodoSeriesRepository(fixture.transactionHost, new DateClock()),
       seriesOwner: seriesOwner(),
       throttle: new InMemoryTodoSeriesCatchUpThrottle(),
       dueRunner: dueRunner(),
-      logger: new Logger("DormancyIntegration"),
+      logger,
     });
   }
 
@@ -543,14 +544,14 @@ describe("반복 할 일 휴면·복귀 (실제 PostgreSQL)", () => {
         await transaction.execute(sql`SET LOCAL session_replication_role = replica`);
         await transaction.delete(todoCategory).where(eq(todoCategory.id, goneCategory.id));
       });
-      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      const logs = new RecordingApplicationLogger();
       // When
-      await expect(catchUp().execute(userId)).resolves.toBeUndefined();
+      await expect(catchUp(logs).execute(userId)).resolves.toBeUndefined();
       // Then
       expect(await cursorOf(goneId)).toBe(STALE_CURSOR);
       expect(await occurrenceDates(goneId)).toEqual([]);
       expect((await occurrenceDates(aliveId)).at(0)).toBe(TODAY);
-      expect(warn).toHaveBeenCalledWith(
+      expect(logs.messagesAt("warn")).toContainEqual(
         expect.objectContaining({
           event: "planning.todo-series.catch-up.failed",
           seriesId: goneId,

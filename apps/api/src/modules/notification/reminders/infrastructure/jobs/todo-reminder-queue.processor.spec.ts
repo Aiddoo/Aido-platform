@@ -1,4 +1,3 @@
-import { Logger } from "@nestjs/common";
 import { vi } from "vitest";
 
 import type { InboxNotificationReadModel } from "#api/modules/notification/notifications/application/read-models/inbox-notification.read-model";
@@ -17,6 +16,7 @@ import { StubTodoSeriesOwnerDormancy } from "#test/doubles/notification/stub-tod
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { ActiveTodoReadModel } from "../../application/read-models/scheduler.read-model.js";
@@ -104,6 +104,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
   let clock: FixedClock;
   let alert: RecordingOperationalAlert;
   let processor: TodoReminderQueueProcessor;
+  let logs: ReturnType<typeof recordNestLogs>;
 
   beforeEach(() => {
     reader = new StubTodoReminderReader();
@@ -113,6 +114,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
     jobQueue = new InMemoryJobQueue();
     clock = new FixedClock(NOW);
     alert = new RecordingOperationalAlert();
+    logs = recordNestLogs();
     processor = new TodoReminderQueueProcessor(
       reader,
       seriesOwnerDormancy,
@@ -121,21 +123,12 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       localeReader,
       jobQueue,
       clock,
-      new RecordReminderLateSkipUseCase({
-        logger: new Logger(RecordReminderLateSkipUseCase.name),
-        alert: alert,
-      }),
+      new RecordReminderLateSkipUseCase({ logger: logs, alert }),
     );
     reader.todos.set(1, activeTodo());
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   describe("반복 회차와 휴면", () => {
-    const logSpy = () => vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
-
     it("소유자가 휴면이면 보내지 않고 내용 없이 로그 키로 남긴다", async () => {
       // Given
       reader.todos.set(
@@ -143,26 +136,26 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
         activeTodo({ seriesId: "series-1", scheduledAt: NOW.add({ minutes: 10 }) }),
       );
       seriesOwnerDormancy.dormantSince = "2026-08-01";
-      const log = logSpy();
       // When
       await processor.process(makeJob({ stageLabel: "10min" }));
       // Then
       expect(seriesOwnerDormancy.askedUserIds).toEqual([USER_ID]);
       expect(publisher.published).toEqual([]);
-      expect(log).toHaveBeenCalledExactlyOnceWith({
-        event: ReminderJobLogEvent.TODO_REMINDER_DORMANT_OWNER_SKIPPED,
-        todoId: 1,
-        userId: USER_ID,
-        stage: "10min",
-      });
-      expect(JSON.stringify(log.mock.calls)).not.toContain(TODO_TITLE);
+      expect(logs.messagesAt("log")).toEqual([
+        {
+          event: ReminderJobLogEvent.TODO_REMINDER_DORMANT_OWNER_SKIPPED,
+          todoId: 1,
+          userId: USER_ID,
+          stage: "10min",
+        },
+      ]);
+      expect(logs.text).not.toContain(TODO_TITLE);
     });
 
     it("휴면 기간마다 같은 key로 안내 작업을 하나만 등록한다", async () => {
       // Given
       reader.todos.set(1, activeTodo({ seriesId: "series-1" }));
       seriesOwnerDormancy.dormantSince = "2026-08-01";
-      logSpy();
       // When
       await processor.process(makeJob({ stageLabel: "60min" }));
       clock.advanceBy({ minutes: 50 });
@@ -189,7 +182,6 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       async ({ locale, title, body }) => {
         // Given
         localeReader.locale = locale;
-        logSpy();
         // When
         await processor.process({
           name: TODO_SERIES_PAUSED_JOB_NAME,
@@ -285,25 +277,25 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // Given
       // 60분 단계가 16분 전에 울렸어야 했다(배포로 worker가 멈춘 사이)
       reader.todos.set(1, activeTodo({ scheduledAt: NOW.add({ minutes: 44 }) }));
-      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
       // When
       await processor.process(makeJob({ stageLabel: "60min" }));
       // Then
       expect(publisher.published).toEqual([]);
-      expect(warn).toHaveBeenCalledExactlyOnceWith({
-        event: ReminderLogEvent.TODO_REMINDER_LATE_SKIPPED,
-        todoId: 1,
-        userId: USER_ID,
-        stage: "60min",
-        reason: "late-over-15m",
-        lateMinutes: 16,
-      });
+      expect(logs.messagesAt("warn")).toEqual([
+        {
+          event: ReminderLogEvent.TODO_REMINDER_LATE_SKIPPED,
+          todoId: 1,
+          userId: USER_ID,
+          stage: "60min",
+          reason: "late-over-15m",
+          lateMinutes: 16,
+        },
+      ]);
     });
 
     it("한 시간 안에 버린 리마인더가 기준 수에 닿는 순간 한 번만 경보한다", async () => {
       // Given
       reader.todos.set(1, activeTodo({ scheduledAt: NOW.add({ minutes: 44 }) }));
-      vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
 
       // When
       for (let index = 0; index <= REMINDER_LATE_SKIP_THRESHOLD; index++) {
@@ -336,19 +328,20 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       // Given
       // 10분 단계가 11분 늦었다. 할 일은 1분 전에 시작했다
       reader.todos.set(1, activeTodo({ scheduledAt: NOW.subtract({ minutes: 1 }) }));
-      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
       // When
       await processor.process(makeJob({ stageLabel: "10min" }));
       // Then
       expect(publisher.published).toEqual([]);
-      expect(warn).toHaveBeenCalledExactlyOnceWith({
-        event: ReminderLogEvent.TODO_REMINDER_LATE_SKIPPED,
-        todoId: 1,
-        userId: USER_ID,
-        stage: "10min",
-        reason: "todo-started",
-        lateMinutes: 11,
-      });
+      expect(logs.messagesAt("warn")).toEqual([
+        {
+          event: ReminderLogEvent.TODO_REMINDER_LATE_SKIPPED,
+          todoId: 1,
+          userId: USER_ID,
+          stage: "10min",
+          reason: "todo-started",
+          lateMinutes: 11,
+        },
+      ]);
     });
 
     it("종일로 바꾼 뒤 이미 꺼낸 작업은 보내지 않는다", async () => {
@@ -413,7 +406,6 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
     it("이미 울린 회차는 묶음 발행이 세지 않은 수로 남긴다", async () => {
       // Given
       const alreadyNotified = new AlreadyNotifiedPublisher();
-      const log = vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
       // When
       await new TodoReminderQueueProcessor(
         reader,
@@ -423,17 +415,16 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
         localeReader,
         jobQueue,
         clock,
-        new RecordReminderLateSkipUseCase({
-          logger: new Logger(RecordReminderLateSkipUseCase.name),
-          alert: alert,
-        }),
+        new RecordReminderLateSkipUseCase({ logger: logs, alert }),
       ).process(makeJob());
       // Then
-      expect(log).toHaveBeenCalledExactlyOnceWith({
-        event: ReminderLogEvent.TODO_REMINDER_BATCH_PUBLISHED,
-        attempted: 1,
-        published: 0,
-      });
+      expect(logs.messagesAt("log")).toEqual([
+        {
+          event: ReminderLogEvent.TODO_REMINDER_BATCH_PUBLISHED,
+          attempted: 1,
+          published: 0,
+        },
+      ]);
     });
   });
 
@@ -476,7 +467,6 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       reader.todos.set(2, activeTodo({ id: 2 }));
       const failing = new BatchFailingPublisher();
       failing.failingTodoIds.add(2);
-      vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
       const batchProcessor = new TodoReminderQueueProcessor(
         reader,
         seriesOwnerDormancy,
@@ -485,10 +475,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
         localeReader,
         jobQueue,
         clock,
-        new RecordReminderLateSkipUseCase({
-          logger: new Logger(RecordReminderLateSkipUseCase.name),
-          alert: alert,
-        }),
+        new RecordReminderLateSkipUseCase({ logger: logs, alert }),
       );
       // When
       const failures = await batchProcessor.processBatch([
@@ -632,20 +619,20 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
     });
 
     it("울릴 시각보다 15분을 넘게 늦으면 보내지 않고 사유를 남긴다", async () => {
-      // Given
-      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
       // When
       await processor.process(snoozeJob(NOW.subtract({ minutes: 16 })));
       // Then
       expect(publisher.published).toEqual([]);
-      expect(warn).toHaveBeenCalledExactlyOnceWith({
-        event: ReminderLogEvent.TODO_REMINDER_LATE_SKIPPED,
-        todoId: 1,
-        userId: USER_ID,
-        stage: "snooze",
-        reason: "late-over-15m",
-        lateMinutes: 16,
-      });
+      expect(logs.messagesAt("warn")).toEqual([
+        {
+          event: ReminderLogEvent.TODO_REMINDER_LATE_SKIPPED,
+          todoId: 1,
+          userId: USER_ID,
+          stage: "snooze",
+          reason: "late-over-15m",
+          lateMinutes: 16,
+        },
+      ]);
     });
   });
 

@@ -1,4 +1,4 @@
-import { Controller, Get, type INestApplication, Logger, Post } from "@nestjs/common";
+import { Controller, Get, type INestApplication, Post } from "@nestjs/common";
 import { APP_INTERCEPTOR, Reflector } from "@nestjs/core";
 import { ApiResponse } from "@nestjs/swagger";
 import { Test } from "@nestjs/testing";
@@ -6,6 +6,7 @@ import request from "supertest";
 import { z } from "zod";
 
 import { HttpLogEvent } from "#api/platform/logging/http-log";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { RawResponse } from "../decorators/raw-response.decorator.js";
 import { createHttpAdapter } from "../http-adapter.js";
@@ -50,18 +51,15 @@ class ContractFixtureController {
 
 describe("ResponseContractInterceptor", () => {
   let app: INestApplication;
-  let errorLogs: unknown[];
+  let logs: ReturnType<typeof recordNestLogs>;
 
   beforeEach(async () => {
-    errorLogs = [];
-    vi.spyOn(Logger.prototype, "error").mockImplementation((message: unknown) => {
-      errorLogs.push(message);
-    });
     const module = await Test.createTestingModule({
       controllers: [ContractFixtureController],
       providers: [{ provide: APP_INTERCEPTOR, useClass: ResponseTransformInterceptor }],
     }).compile();
     app = module.createNestApplication(createHttpAdapter());
+    logs = recordNestLogs();
     app.useGlobalInterceptors(new ResponseContractInterceptor(app.get(Reflector)));
     await app.init();
   });
@@ -87,7 +85,7 @@ describe("ResponseContractInterceptor", () => {
     const response = await request(server).get("/contract/invalid");
     // Then
     expect(response.status).toBe(500);
-    expect(errorLogs).toContainEqual(
+    expect(logs.messagesAt("error")).toContainEqual(
       expect.objectContaining({
         event: HttpLogEvent.RESPONSE_CONTRACT_VIOLATED,
         handler: "ContractFixtureController.invalid",
@@ -103,7 +101,7 @@ describe("ResponseContractInterceptor", () => {
     const response = await request(server).get("/contract/raw");
     // Then
     expect(response.status).toBe(500);
-    expect(errorLogs).toContainEqual(
+    expect(logs.messagesAt("error")).toContainEqual(
       expect.objectContaining({ issues: [expect.objectContaining({ path: ["enabled"] })] }),
     );
   });
@@ -115,7 +113,7 @@ describe("ResponseContractInterceptor", () => {
     const response = await request(server).post("/contract/created");
     // Then
     expect(response.status).toBe(500);
-    expect(errorLogs).toContainEqual(
+    expect(logs.messagesAt("error")).toContainEqual(
       expect.objectContaining({ statusCode: 201, declaredStatuses: [200] }),
     );
   });

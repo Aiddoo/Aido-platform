@@ -1,11 +1,11 @@
 import { ErrorCode } from "@aido/api/errors";
-import { Logger } from "@nestjs/common";
 import { HttpClient } from "@nestjs/http-client";
 import type { MockInstance } from "vitest";
 
 import { FakeTimerClock } from "#test/doubles/platform/fake-timer-clock";
 import { createWeatherOutbound } from "#test/doubles/weather/weather-outbound";
 import { createForecastTimingFixture } from "#test/fixtures/weather/weather.fixture";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { GridCoordinate } from "../../../shared/domain/grid-coordinate.vo.js";
 import { KmaWeatherForecastAdapter } from "./kma-weather-forecast.adapter.js";
@@ -100,8 +100,7 @@ describe("KMA 예보 HTTP 요청·오류 계약", () => {
 
   it("현재 발표가 실패 코드이면 직전 발표로 한 번 재요청하고 대상일 예보를 반환한다", async () => {
     // Given
-    const warnLog = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
-    const errorLog = vi.spyOn(Logger.prototype, "error").mockImplementation(() => {});
+    const logs = recordNestLogs();
     fetchSpy.mockResolvedValueOnce(providerResultResponse("03")).mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -127,24 +126,21 @@ describe("KMA 예보 HTTP 요청·오류 계약", () => {
     expect([current?.get("base_date"), current?.get("base_time")]).toEqual(["20260723", "0800"]);
     expect([previous?.get("base_date"), previous?.get("base_time")]).toEqual(["20260723", "0500"]);
     expect(result.hourlyForecasts[0]?.temperature).toBe(24);
-    expect(warnLog.mock.calls).toEqual([
-      [
-        {
-          event: WeatherProviderLogEvent.PREVIOUS_BASE_RETRIED,
-          provider: "kma",
-          operation: "forecast",
-          resultCode: "03",
-        },
-      ],
+    expect(logs.messagesAt("warn")).toEqual([
+      {
+        event: WeatherProviderLogEvent.PREVIOUS_BASE_RETRIED,
+        provider: "kma",
+        operation: "forecast",
+        resultCode: "03",
+      },
     ]);
-    expect(errorLog).not.toHaveBeenCalled();
+    expect(logs.messagesAt("error")).toEqual([]);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
   it("직전 발표도 실패 코드이면 더 재요청하지 않고 마지막 실패 코드로 WEATHER_1901을 던진다", async () => {
     // Given
-    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
-    const errorLog = vi.spyOn(Logger.prototype, "error").mockImplementation(() => {});
+    const logs = recordNestLogs();
     fetchSpy
       .mockResolvedValueOnce(providerResultResponse("03"))
       .mockResolvedValueOnce(providerResultResponse("99"));
@@ -155,16 +151,14 @@ describe("KMA 예보 HTTP 요청·오류 계약", () => {
       errorCode: ErrorCode.WEATHER_1901,
       details: { code: "99", message: "UNKNOWN_ERROR" },
     });
-    expect(errorLog.mock.calls).toEqual([
-      [
-        {
-          event: WeatherProviderLogEvent.RESPONSE_UNAVAILABLE,
-          provider: "kma",
-          operation: "forecast",
-          errorType: "provider_result",
-          resultCode: "99",
-        },
-      ],
+    expect(logs.messagesAt("error")).toEqual([
+      {
+        event: WeatherProviderLogEvent.RESPONSE_UNAVAILABLE,
+        provider: "kma",
+        operation: "forecast",
+        errorType: "provider_result",
+        resultCode: "99",
+      },
     ]);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
@@ -172,8 +166,7 @@ describe("KMA 예보 HTTP 요청·오류 계약", () => {
   it("공급자 응답 원문은 로그에 노출하지 않고 기존 1901 details 계약을 유지한다", async () => {
     // Given
     const secret = "PRIVATE_KEY=secret&latitude=37.5665&longitude=126.978 BODY_SECRET";
-    const warnLog = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
-    const errorLog = vi.spyOn(Logger.prototype, "error").mockImplementation(() => {});
+    const logs = recordNestLogs();
     fetchSpy.mockImplementation(async () => providerResultResponse("03", secret));
 
     // When
@@ -183,18 +176,16 @@ describe("KMA 예보 HTTP 요청·오류 계약", () => {
       errorCode: ErrorCode.WEATHER_1901,
       details: { code: "03", message: secret },
     });
-    expect(errorLog.mock.calls).toEqual([
-      [
-        {
-          event: WeatherProviderLogEvent.RESPONSE_UNAVAILABLE,
-          provider: "kma",
-          operation: "forecast",
-          errorType: "provider_result",
-          resultCode: "03",
-        },
-      ],
+    expect(logs.messagesAt("error")).toEqual([
+      {
+        event: WeatherProviderLogEvent.RESPONSE_UNAVAILABLE,
+        provider: "kma",
+        operation: "forecast",
+        errorType: "provider_result",
+        resultCode: "03",
+      },
     ]);
-    expect(JSON.stringify([warnLog.mock.calls, errorLog.mock.calls])).not.toContain(secret);
+    expect(logs.text).not.toContain(secret);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 });

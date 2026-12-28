@@ -1,5 +1,3 @@
-import { Logger } from "@nestjs/common";
-
 import {
   type AiAssistanceAiGenerationsConfig,
   aiAssistanceAiGenerationsConfig,
@@ -13,6 +11,7 @@ import { DateClock } from "#test/doubles/platform/date-clock";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
 import { createTestClient } from "#test/setup/database-context";
+import { suppressLogger } from "#test/setup/suppress-logger";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 
 import {
@@ -43,11 +42,7 @@ describe("AI 비용 예산 누적 (실제 PostgreSQL)", () => {
     await context.reset();
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
-    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
+    suppressLogger();
   });
   afterAll(async () => {
     if (context) {

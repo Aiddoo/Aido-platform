@@ -1,7 +1,7 @@
-import { Logger } from "@nestjs/common";
-
 import type { AppEnvironment } from "#api/platform/config/schemas/app.schema";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
+import { suppressLogger } from "#test/setup/suppress-logger";
 
 import { billingSubscriptionsConfig } from "../../../billing-subscriptions.config.js";
 import { RevenueCatStoreWebhookAdapter } from "./revenuecat-store-webhook.adapter.js";
@@ -38,10 +38,7 @@ function adapterIn(appEnv: AppEnvironment) {
 }
 
 describe("RevenueCatStoreWebhookAdapter — 웹훅 인증", () => {
-  beforeEach(() => {
-    vi.spyOn(Logger.prototype, "error").mockImplementation(() => {});
-    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
-  });
+  beforeEach(suppressLogger);
 
   describe("webhook secret이 설정된 운영", () => {
     const { adapter } = adapterFor({
@@ -114,12 +111,9 @@ describe("RevenueCatStoreWebhookAdapter — 웹훅 인증", () => {
 });
 
 describe("RevenueCatStoreWebhookAdapter — Test Store 웹훅", () => {
-  beforeEach(() => {
-    vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
-  });
-
   it("운영은 Test Store 구매를 반영하지 않고 경보 없이 받은 것으로 닫는다", () => {
     // Given
+    const logs = recordNestLogs();
     const { adapter, alert } = adapterIn("production");
 
     // When
@@ -128,12 +122,14 @@ describe("RevenueCatStoreWebhookAdapter — Test Store 웹훅", () => {
     // Then
     expect(event).toBeNull();
     expect(alert.alerts).toEqual([]);
-    expect(Logger.prototype.log).toHaveBeenCalledExactlyOnceWith({
-      event: "billing.subscription.webhook.skipped",
-      reason: "TEST_STORE",
-      eventType: "INITIAL_PURCHASE",
-      eventId: "5B2F3C1E-8A41-4C0B-9D7E-2F7A1C9B3E10",
-    });
+    expect(logs.messagesAt("log")).toEqual([
+      {
+        event: "billing.subscription.webhook.skipped",
+        reason: "TEST_STORE",
+        eventType: "INITIAL_PURCHASE",
+        eventId: "5B2F3C1E-8A41-4C0B-9D7E-2F7A1C9B3E10",
+      },
+    ]);
   });
 
   it("운영도 App Store SANDBOX 구매는 반영한다", () => {

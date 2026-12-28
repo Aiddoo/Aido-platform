@@ -1,9 +1,9 @@
-import { Logger } from "@nestjs/common";
 import { vi } from "vitest";
 
 import { PushTicketId } from "#api/modules/notification/push-dispatches/domain/push-ticket-id.vo";
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { RetryablePushProviderTransportError } from "../../application/push-dispatches.errors.js";
 import { ExpoPushChannelAdapter } from "./expo-push-channel.adapter.js";
@@ -29,8 +29,7 @@ const payload = () => ({
 });
 const sendPath = "/--/api/v2/push/send";
 let provider: ExpoPushChannelAdapter;
-let warn: ReturnType<typeof vi.spyOn>;
-let error: ReturnType<typeof vi.spyOn>;
+let logs: ReturnType<typeof recordNestLogs>;
 let nativeFetch: ReturnType<typeof vi.spyOn>;
 let expectedReplies: Array<{ path: string; response: Response }>;
 
@@ -45,16 +44,15 @@ function reply(path: string, statusCode: number, data: unknown) {
   });
 }
 function expectPrivateLogsAbsent() {
-  const logs = JSON.stringify([...warn.mock.calls, ...error.mock.calls]);
+  const logged = logs.text;
   for (const value of [credential, token, body]) {
-    expect(logs).not.toContain(value);
+    expect(logged).not.toContain(value);
   }
 }
 
 beforeEach(() => {
   expectedReplies = [];
-  warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-  error = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+  logs = recordNestLogs();
   nativeFetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const expected = expectedReplies.shift();
     if (!expected) {
@@ -108,7 +106,7 @@ describe("ExpoPushChannelAdapter — 설치된 SDK와 차단된 외부 네트워
         },
       },
     ]);
-    expect(warn).toHaveBeenCalledWith({
+    expect(logs.messagesAt("warn")).toContainEqual({
       event: "notification.push-ticket.failed",
       provider: "expo",
       failureKind: "DEVICE_UNREGISTERED",
@@ -202,7 +200,7 @@ describe("ExpoPushChannelAdapter — 설치된 SDK와 차단된 외부 네트워
       },
       cause: { message: privateMessage, statusCode: 500 },
     });
-    expect(error).toHaveBeenCalledWith(
+    expect(logs.messagesAt("error")).toContainEqual(
       expect.objectContaining({
         event: "notification.push-transport.failed",
         statusCode: 500,

@@ -1,4 +1,3 @@
-import { Logger } from "@nestjs/common";
 import {
   InMemoryMailTransport,
   MailConnectionError,
@@ -28,6 +27,8 @@ import {
   EMAIL_MESSAGE_FIXTURE_CODE,
   EMAIL_MESSAGE_FIXTURE_RECIPIENT,
 } from "#test/fixtures/notification/email-message.fixture";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
+import { suppressLogger } from "#test/setup/suppress-logger";
 
 import type { EmailDeliveryOutcome } from "../../application/ports/email-sender.port.js";
 import { EmailLogEvent } from "./email-provider.log-events.js";
@@ -81,12 +82,7 @@ describe("NestMailEmailSenderAdapter — ResendTransport 원문 fixture", () => 
 
   beforeEach(() => {
     givenResponses([]);
-    vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
+    suppressLogger();
   });
 
   describeEmailSenderContract({
@@ -171,6 +167,7 @@ describe("NestMailEmailSenderAdapter — ResendTransport 원문 fixture", () => 
 
   it("모르는 오류 이름은 거절로 보고 로그에 HTTP 상태만 남기고 오류 이름·수신자·원문은 남기지 않는다", async () => {
     // Given
+    const logs = recordNestLogs();
     const secret = `${EMAIL_MESSAGE_FIXTURE_RECIPIENT}:${EMAIL_MESSAGE_FIXTURE_CODE}:synthetic-private-key`;
     givenResponses([
       () =>
@@ -185,13 +182,13 @@ describe("NestMailEmailSenderAdapter — ResendTransport 원문 fixture", () => 
 
     // Then
     expect(outcome).toEqual({ status: "failed", reason: "rejected", retryable: false });
-    expect(Logger.prototype.error).toHaveBeenCalledWith({
+    expect(logs.messagesAt("error")).toContainEqual({
       event: EmailLogEvent.DELIVERY_FAILED,
       reason: "rejected",
       retryable: false,
       statusCode: 422,
     });
-    expect(JSON.stringify(vi.mocked(Logger.prototype.error).mock.calls)).not.toContain(secret);
+    expect(logs.text).not.toContain(secret);
   });
 
   it("응답이 없으면 10초 뒤 기다리기를 멈추고 재시도 가능한 unavailable로 끝낸다", async () => {
@@ -267,16 +264,12 @@ describe("NestMailEmailSenderAdapter — InMemoryMailTransport", () => {
 
   beforeEach(() => {
     transport.clear();
-    vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    suppressLogger();
     sender = new NestMailEmailSenderAdapter({
       mailer: testMailer.mailer,
       policies: new OutboundPolicyRegistry(new RecordingOperationalAlert()),
       isConfigured: true,
     });
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   it("렌더된 제목·본문 그대로 수신자에게 한 통 보낸다", async () => {

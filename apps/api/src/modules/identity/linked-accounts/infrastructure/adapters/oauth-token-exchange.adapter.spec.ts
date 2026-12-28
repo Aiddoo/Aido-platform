@@ -1,10 +1,10 @@
 import { ErrorCode } from "@aido/api/errors";
-import { Logger } from "@nestjs/common";
 import { HttpClient, HttpNetworkError } from "@nestjs/http-client";
 
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
-import { RecordingNestLogger } from "#test/doubles/platform/recording-nest-logger";
+import type { RecordingNestLogger } from "#test/doubles/platform/recording-nest-logger";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { GoogleOAuthIdentityAdapter } from "./google-oauth-identity.adapter.js";
 import { KakaoOAuthIdentityAdapter } from "./kakao-oauth-identity.adapter.js";
@@ -58,8 +58,7 @@ describe("OAuth 공급자 토큰 교환 로그", () => {
   let policies: OutboundPolicyRegistry;
 
   beforeEach(() => {
-    logs = new RecordingNestLogger();
-    Logger.overrideLogger(logs);
+    logs = recordNestLogs();
     providerFetch = new ProviderFetch();
     http = new HttpClient({ retry: false, throwOnHttpError: false, fetch: providerFetch.fetch });
     policies = new OutboundPolicyRegistry(new RecordingOperationalAlert());

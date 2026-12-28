@@ -1,7 +1,6 @@
-import { Logger } from "@nestjs/common";
-
 import { defineAlerts } from "#api/shared/application/alerts/define-alerts";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { OutboundRejectedError, OutboundTimeoutError } from "./outbound-policy.errors.js";
 import type { OutboundPolicySpec } from "./outbound-policy.js";
@@ -45,19 +44,12 @@ function createPolicy(spec: OutboundPolicySpec = HEALTH) {
 const fail = () => Promise.reject(new VendorDown());
 
 describe("OutboundPolicy — 회로·bulkhead·시도별 timeout", () => {
-  let warn: ReturnType<typeof vi.spyOn>;
-  let log: ReturnType<typeof vi.spyOn>;
+  let logs: ReturnType<typeof recordNestLogs>;
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(START);
-    warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
-    log = vi.spyOn(Logger.prototype, "log").mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
+    logs = recordNestLogs();
   });
 
   it("연속 실패가 기준에 닿으면 회로를 한 번 열고 차단 시간 동안 호출하지 않고 거절한다", async () => {
@@ -74,13 +66,14 @@ describe("OutboundPolicy — 회로·bulkhead·시도별 timeout", () => {
     expect(rejected).toMatchObject({ policy: "vendor", reason: "circuit-open" });
     expect(call).toHaveBeenCalledTimes(3);
     expect(policy.isOpen()).toBe(true);
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith({
-      event: "outbound.circuit.opened",
-      policy: "vendor",
-      breaker: "health",
-      cooldownMs: 60_000,
-    });
+    expect(logs.messagesAt("warn")).toEqual([
+      {
+        event: "outbound.circuit.opened",
+        policy: "vendor",
+        breaker: "health",
+        cooldownMs: 60_000,
+      },
+    ]);
   });
 
   it("기준 전에 성공하면 연속 실패 수를 다시 센다", async () => {
@@ -108,16 +101,10 @@ describe("OutboundPolicy — 회로·bulkhead·시도별 timeout", () => {
     const result = await policy.execute(async () => "ok");
     // Then
     expect([beforeTrial, result, policy.isOpen()]).toEqual([false, "ok", false]);
-    expect(log).toHaveBeenCalledWith({
-      event: "outbound.circuit.half-open.entered",
-      policy: "vendor",
-      breaker: "health",
-    });
-    expect(log).toHaveBeenCalledWith({
-      event: "outbound.circuit.closed",
-      policy: "vendor",
-      breaker: "health",
-    });
+    expect(logs.messagesAt("log")).toEqual([
+      { event: "outbound.circuit.half-open.entered", policy: "vendor", breaker: "health" },
+      { event: "outbound.circuit.closed", policy: "vendor", breaker: "health" },
+    ]);
   });
 
   it("시험 호출에서 세지 않는 오류가 나도 회로를 닫지 않고 다시 연다", async () => {
@@ -162,7 +149,7 @@ describe("OutboundPolicy — 회로·bulkhead·시도별 timeout", () => {
     // Then
     expect(results).toEqual([503, 503, 503]);
     expect(policy.isOpen()).toBe(true);
-    expect(warn).toHaveBeenCalledWith(expect.objectContaining({ statusCode: "503" }));
+    expect(logs.messagesAt("warn")).toContainEqual(expect.objectContaining({ statusCode: "503" }));
   });
 
   it("회로가 세지 않는 오류(요청 오류 등)는 그대로 던지고 회로를 열지 않는다", async () => {
@@ -227,7 +214,10 @@ describe("OutboundPolicy — 회로·bulkhead·시도별 timeout", () => {
     release();
     // Then
     expect(rejected).toMatchObject({ policy: "narrow", reason: "bulkhead-full" });
-    expect(warn).toHaveBeenCalledWith({ event: "outbound.bulkhead.rejected", policy: "narrow" });
+    expect(logs.messagesAt("warn")).toContainEqual({
+      event: "outbound.bulkhead.rejected",
+      policy: "narrow",
+    });
     await running;
     expect(await queued).toBe("queued");
   });

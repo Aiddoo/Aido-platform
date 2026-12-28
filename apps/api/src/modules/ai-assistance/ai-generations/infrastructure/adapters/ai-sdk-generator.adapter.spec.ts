@@ -1,5 +1,4 @@
 import type { AiDataSharingConsentVersion } from "@aido/api/vocabulary";
-import { Logger } from "@nestjs/common";
 
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import {
@@ -14,6 +13,7 @@ import {
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { InMemoryUsageMeterAdapter } from "#test/doubles/platform/in-memory-usage-meter.adapter";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { AiGenerationAlerts } from "../../application/ai-generations.alerts.js";
 import {
@@ -117,17 +117,10 @@ describe("AiSpendBudgetAdapter — 기동 검사", () => {
 });
 
 describe("AiSdkGeneratorAdapter — 업체 체인·폴백·제한 시간", () => {
-  let warn: ReturnType<typeof vi.spyOn>;
-  let error: ReturnType<typeof vi.spyOn>;
+  let logs: ReturnType<typeof recordNestLogs>;
 
   beforeEach(() => {
-    warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
-    error = vi.spyOn(Logger.prototype, "error").mockImplementation(() => {});
-    vi.spyOn(Logger.prototype, "log").mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
+    logs = recordNestLogs();
   });
 
   it("첫 업체가 성공하면 다음 업체를 부르지 않고 업체·모델·비용을 돌려준다", async () => {
@@ -164,7 +157,7 @@ describe("AiSdkGeneratorAdapter — 업체 체인·폴백·제한 시간", () =>
       fallbackFrom: "anthropic",
       estimatedCostMicroUsd: 1000 * 0.25 + 200 * 1.5,
     });
-    expect(warn).toHaveBeenCalledWith({
+    expect(logs.messagesAt("warn")).toContainEqual({
       event: "ai-assistance.provider.fallback",
       task: "parse-todo",
       from: "anthropic",
@@ -172,7 +165,7 @@ describe("AiSdkGeneratorAdapter — 업체 체인·폴백·제한 시간", () =>
       errorType: "QUOTA_EXHAUSTED",
       statusCode: 402,
     });
-    expect(JSON.stringify([warn.mock.calls, error.mock.calls])).not.toContain("PRIVATE_PROMPT");
+    expect(logs.text).not.toContain("PRIVATE_PROMPT");
   });
 
   it.each([
@@ -224,7 +217,7 @@ describe("AiSdkGeneratorAdapter — 업체 체인·폴백·제한 시간", () =>
     // When
     await generate(chain.generator);
     // Then
-    expect(error).toHaveBeenCalledWith(
+    expect(logs.messagesAt("error")).toContainEqual(
       expect.objectContaining({
         event: "ai-assistance.provider.fallback",
         errorType: "BAD_REQUEST",
@@ -343,7 +336,7 @@ describe("AiSdkGeneratorAdapter — 업체 체인·폴백·제한 시간", () =>
       attempts: 2,
     });
     expect(result.meta.latencyMs).toBeLessThan(200);
-    expect(warn).toHaveBeenCalledWith(
+    expect(logs.messagesAt("warn")).toContainEqual(
       expect.objectContaining({ event: "ai-assistance.provider.fallback", errorType: "TIMEOUT" }),
     );
   });
@@ -689,20 +682,12 @@ describe("AiSdkGeneratorAdapter — 업체 체인·폴백·제한 시간", () =>
 });
 
 describe("AiSdkGeneratorAdapter — 입력 상한·킬 스위치·비용 예산", () => {
-  let warn: ReturnType<typeof vi.spyOn>;
-  let error: ReturnType<typeof vi.spyOn>;
+  let logs: ReturnType<typeof recordNestLogs>;
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
-    warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
-    error = vi.spyOn(Logger.prototype, "error").mockImplementation(() => {});
-    vi.spyOn(Logger.prototype, "log").mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
+    logs = recordNestLogs();
   });
 
   it("user 턴이 작업 입력 상한을 넘으면 업체를 부르지 않고 BAD_REQUEST(AI_1302)로 끝내고 error로 남긴다", async () => {
@@ -715,7 +700,7 @@ describe("AiSdkGeneratorAdapter — 입력 상한·킬 스위치·비용 예산"
     // Then
     expect(failure).toMatchObject({ kind: "BAD_REQUEST", errorCode: "AI_1302", attempts: 0 });
     expect(chain.anthropic.callCount).toBe(0);
-    expect(error).toHaveBeenCalledWith({
+    expect(logs.messagesAt("error")).toContainEqual({
       event: "ai-assistance.generation.input.rejected",
       task: "parse-todo",
       inputChars: 11,
@@ -739,7 +724,7 @@ describe("AiSdkGeneratorAdapter — 입력 상한·킬 스위치·비용 예산"
       // Then
       expect(failure).toMatchObject({ kind: "HALTED", errorCode: "AI_1301", attempts: 0 });
       expect(chain.anthropic.callCount).toBe(0);
-      expect(warn).toHaveBeenCalledWith({
+      expect(logs.messagesAt("warn")).toContainEqual({
         event: "ai-assistance.spend.halted",
         task,
         taskClass,
@@ -852,11 +837,11 @@ describe("AiSdkGeneratorAdapter — 입력 상한·킬 스위치·비용 예산"
     const result = await generate(chain.generator);
     // Then
     expect(result.meta.provider).toBe("anthropic");
-    expect(error).toHaveBeenCalledWith({
+    expect(logs.messagesAt("error")).toContainEqual({
       event: "ai-assistance.spend.read.failed",
       errorType: "TypeError",
     });
-    expect(error).toHaveBeenCalledWith(
+    expect(logs.messagesAt("error")).toContainEqual(
       expect.objectContaining({
         event: "ai-assistance.spend.record.failed",
         errorType: "TypeError",
@@ -898,8 +883,7 @@ describe("AiSdkGeneratorAdapter — 입력 상한·킬 스위치·비용 예산"
 
 describe("AiSdkGeneratorAdapter — 업체 회로 (공용 OutboundPolicy, 가짜 시계)", () => {
   const MINUTE = 60_000;
-  let log: ReturnType<typeof vi.spyOn>;
-  let warn: ReturnType<typeof vi.spyOn>;
+  let logs: ReturnType<typeof recordNestLogs>;
 
   function createCircuitChain(anthropic: StubProviderAdapter) {
     const chain = createChain({ anthropic });
@@ -913,14 +897,7 @@ describe("AiSdkGeneratorAdapter — 업체 회로 (공용 OutboundPolicy, 가짜
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
-    log = vi.spyOn(Logger.prototype, "log").mockImplementation(() => {});
-    warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
-    vi.spyOn(Logger.prototype, "error").mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
+    logs = recordNestLogs();
   });
 
   it("401은 한 번으로 열지 않고 연속 세 번째에 인증 회로를 열고 경보를 올린다", async () => {
@@ -970,7 +947,7 @@ describe("AiSdkGeneratorAdapter — 업체 회로 (공용 OutboundPolicy, 가짜
         details: { cooldownMs: 15 * MINUTE },
       },
     ]);
-    expect(warn).toHaveBeenCalledWith({
+    expect(logs.messagesAt("warn")).toContainEqual({
       event: "outbound.circuit.opened",
       policy: "ai:anthropic",
       breaker: "billing",
@@ -995,16 +972,10 @@ describe("AiSdkGeneratorAdapter — 업체 회로 (공용 OutboundPolicy, 가짜
     // Then
     expect([recovered.provider, next.provider]).toEqual(["anthropic", "anthropic"]);
     expect(chain.alert.alerts).toHaveLength(1);
-    expect(log).toHaveBeenCalledWith({
-      event: "outbound.circuit.half-open.entered",
-      policy: "ai:anthropic",
-      breaker: "billing",
-    });
-    expect(log).toHaveBeenCalledWith({
-      event: "outbound.circuit.closed",
-      policy: "ai:anthropic",
-      breaker: "billing",
-    });
+    expect(logs.messagesAt("log")).toEqual([
+      { event: "outbound.circuit.half-open.entered", policy: "ai:anthropic", breaker: "billing" },
+      { event: "outbound.circuit.closed", policy: "ai:anthropic", breaker: "billing" },
+    ]);
   });
 
   it("시험 호출도 크레딧 소진이면 다시 열고 다음 차단 시간 동안 건너뛴다", async () => {

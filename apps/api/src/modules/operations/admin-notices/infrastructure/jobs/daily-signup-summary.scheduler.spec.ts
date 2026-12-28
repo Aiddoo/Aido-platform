@@ -1,7 +1,6 @@
-import { Logger } from "@nestjs/common";
-
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { ADMIN_NOTIFICATION_QUEUE } from "./admin-notification.queue.js";
 import { DailySignupSummaryScheduler } from "./daily-signup-summary.scheduler.js";
@@ -39,14 +38,14 @@ describe("DailySignupSummaryScheduler — 스케줄 등록 격리", () => {
     const secret = "synthetic-private-queue-credential";
     const jobQueue: JobQueuePort = new FailingScheduleJobQueue(new Error(secret));
     const scheduler = new DailySignupSummaryScheduler(jobQueue);
-    const errorLog = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const logs = recordNestLogs();
 
     // When
     scheduler.onModuleInit();
 
     // Then
     await expect(scheduler.registration).resolves.toBeUndefined();
-    expect(errorLog).toHaveBeenCalledOnce();
-    expect(JSON.stringify(errorLog.mock.calls)).not.toContain(secret);
+    expect(logs.messagesAt("error")).toHaveLength(1);
+    expect(logs.text).not.toContain(secret);
   });
 });

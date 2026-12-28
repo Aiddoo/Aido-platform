@@ -1,7 +1,7 @@
-import { Logger } from "@nestjs/common";
 import { vi } from "vitest";
 
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
+import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { NotificationQueueProcessor } from "./notification-queue.processor.js";
 import {
@@ -120,11 +120,12 @@ describe("NotificationQueueProcessor", () => {
 
   it("재시도를 다 쓴 이벤트는 다시 보내지 않고 작업 이름만 기록한다", async () => {
     // Given
-    const error = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const logs = recordNestLogs();
     const units = await setup();
+    const userId = "u1";
     await units.jobQueue.enqueue(NOTIFICATION_DEAD_LETTER_QUEUE, {
       name: NotificationJobName.BILLING_ISSUE,
-      data: { userId: "u1" },
+      data: { userId },
     });
 
     // When
@@ -132,9 +133,10 @@ describe("NotificationQueueProcessor", () => {
 
     // Then
     expect(units.sendBillingIssue.execute).not.toHaveBeenCalled();
-    expect(error).toHaveBeenCalledWith({
+    expect(logs.messagesAt("error")).toContainEqual({
       event: "notification.job.dead-letter.sent",
       jobName: NotificationJobName.BILLING_ISSUE,
     });
+    expect(logs.text).not.toContain(userId);
   });
 });
