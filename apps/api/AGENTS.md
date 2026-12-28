@@ -1,18 +1,19 @@
 # Aido API
 
-서버 작업의 진입점이다. 업무는 `src/modules`, 실행 기술은 `src/platform`, 순수 공통 코드는 `src/shared`에 있다. 공통 코드 규칙은 [루트 AGENTS](../../AGENTS.md#공통-코드-규칙)이고, 작업에 맞는 문서만 아래 표에서 골라 읽는다.
+서버 작업의 진입점이다. 공통 코드 규칙은 [루트 AGENTS](../../AGENTS.md#공통-코드-규칙)이고, 작업에 맞는 문서만 아래 표에서 골라 읽는다.
 
 ## 명령
 
 - 새 기능 뼈대: `pnpm gen:api-slice`(slice·계약·fixture·InMemory·계약 테스트). 순서는 [새 기능 추가](docs/new-feature.md)이고 스킬은 `api-feature`(Claude Code `/api-feature <기능>`)다.
-- 검사: `pnpm lint`(Oxlint와 `aido/*`) · `pnpm lint:names`(ls-lint) · `pnpm --filter @aido/server lint:deps`(dependency-cruiser) · `pnpm check:unused`(knip, 루트 `knip.jsonc`). 모두 `pnpm check`에 있다. Claude Code는 코드 파일을 고친 직후 `scripts/agent-hooks/lint-edited-file.mjs` hook이 Oxlint와 Oxfmt를 돌린다.
+- 정적 검사는 [루트 명령](../../AGENTS.md#명령)을 따른다. 서버 의존 경계만 볼 때는 `pnpm --filter @aido/server lint:deps`를 쓴다.
 - 테스트: `pnpm test` · `pnpm test:integration` · `pnpm test:e2e` · `pnpm test:contract`([테스트](docs/testing.md)).
 
 ## 무엇을 할 때 무엇을 읽나
 
 | 작업                                                  | 문서                                                                                              |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| 새 slice·UseCase를 더하는 순서                        | [새 기능 추가](docs/new-feature.md), 기준 구현 notes/memos                                        |
+| 새 slice·UseCase                                      | [새 기능 추가](docs/new-feature.md)                                                               |
+| 기존 코드 정리·교체                                   | [교체 순서](docs/README.md#기존-구현을-바꿀-때)                                                   |
 | Context·slice·레이어 의존·공개 면·포트·조립           | [아키텍처](docs/architecture/structure.md)                                                        |
 | 파일·클래스·메서드·상수 이름, 축약어, 공유 값 선언    | [이름 사전](docs/architecture/conventions.md)                                                     |
 | Aggregate·VO·팩토리·상태 전이·도메인 이벤트·업무 오류 | [도메인 모델](docs/architecture/domain-modeling.md), 업무 용어 [용어집](docs/glossary.md)         |
@@ -34,7 +35,7 @@
 - **이름은 사전을 따른다.** 역할 접미사는 루트 `.ls-lint.yml` 목록 하나, UseCase 공개 메서드는 `execute` 하나, 축약어(`ctx`·`tx`·`repo`)를 쓰지 않는다(`aido/use-case-single-execute`, [이름 사전](docs/architecture/conventions.md)).
 - **상태 전이는 바뀌면 `true`, 이미 그 상태면 `false`다.** `false`면 UseCase가 저장·발송을 건너뛴다. 이벤트는 Aggregate가 `raise`하고 UseCase가 `pullDomainEvents()`를 publish한다([도메인 모델](docs/architecture/domain-modeling.md)).
 - **업무 오류는 `<slice>.errors.ts`의 이름 있는 함수다.** 거부는 `ApplicationException`, 불변식은 `DomainException`이다(`aido/no-inline-coded-exception`, [도메인 모델](docs/architecture/domain-modeling.md)).
-- **포트는 abstract class이자 DI 토큰이다.** 조립은 `*.providers.ts`의 `provideUseCase`, 의존성 타입은 `Pick<Port, "…">`다([아키텍처](docs/architecture/structure.md)).
+- **외부 기술은 어댑터에서 조립한다.** [표준 API와 라이브러리](../../docs/conventions/functions.md#라이브러리-기능을-쓰는-순서)를 먼저 확인한다. 포트는 abstract class이자 DI 토큰이다. 조립은 `*.providers.ts`의 `provideUseCase`, 의존성 타입은 `Pick<Port, "…">`다([아키텍처](docs/architecture/structure.md)).
 - **같은 Aggregate를 `save`하는 UseCase는 같은 잠금을 읽기 전에 잡는다**([영속성](docs/architecture/persistence.md#저장과-잠금)).
 - **외부 I/O는 트랜잭션 밖이다.** 상태를 바꾸는 후속 작업은 같은 트랜잭션 enqueue 또는 `publish` + durable 구독이고, after-commit 구독은 캐시 정리만 한다. 큐는 `defineQueue` 한 곳이고 큐 이름 `*.v1`·job key는 바꾸지 않는다([작업과 이벤트](docs/architecture/jobs-and-events.md)).
 - **지금 시각은 `ClockPort.now()` 하나다.** Domain·UseCase에서 `new Date()`·`Date.now()`를 쓰지 않는다([날짜](../../docs/conventions/dates.md)).

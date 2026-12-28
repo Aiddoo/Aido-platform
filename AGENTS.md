@@ -6,38 +6,28 @@ Turborepo + pnpm 모노레포. AI 할 일 관리 서비스의 API 서버와 모�
 
 서버·앱 파일을 고치기 전에 그 앱의 `AGENTS.md`를 먼저 읽는다(Codex는 실행 위치 아래 `AGENTS.md`를 자동으로 읽지 않는다).
 
-- API: [`apps/api/AGENTS.md`](apps/api/AGENTS.md) → 필요한 문서만 [서버 문서 안내](apps/api/docs/README.md)에서 고른다. 새 서버 기능은 [새 기능 추가](apps/api/docs/new-feature.md) 순서를 따른다.
-- Mobile: [`apps/mobile/AGENTS.md`](apps/mobile/AGENTS.md).
-- 앱·서버 공통: [서버·앱 책임](docs/conventions/ownership.md) · [오류](docs/conventions/errors.md) · [날짜·언어](docs/conventions/dates.md) · [호환](docs/conventions/compatibility.md) · [nullish](docs/conventions/nullish.md) · [이름](docs/conventions/naming.md) · [함수 형태](docs/conventions/functions.md) · [테스트 파일](docs/conventions/testing.md) · [Git](docs/conventions/git.md) · [스크립트](docs/conventions/scripts.md).
-- 문서·`AGENTS.md`·rules·스킬을 고칠 때는 [문서 규칙](docs/conventions/docs.md)을 읽는다.
+| 작업                     | 먼저 읽기                                                                                                                                                                     |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 서버 기능 추가·수정      | [API 지침](apps/api/AGENTS.md) · [서버 문서 안내](apps/api/docs/README.md)                                                                                                    |
+| 앱 기능과 화면           | [모바일 지침](apps/mobile/AGENTS.md)                                                                                                                                          |
+| 외부 계약·저장 형식 변경 | [판단의 주인](docs/conventions/ownership.md) · [하위 호환](docs/conventions/compatibility.md) · [오류](docs/conventions/errors.md) · [날짜와 언어](docs/conventions/dates.md) |
+| 코드 정리·도구 교체      | [함수와 라이브러리](docs/conventions/functions.md) · [이름](docs/conventions/naming.md) · [nullish](docs/conventions/nullish.md)                                              |
+| 테스트·자동화·PR         | [테스트 파일](docs/conventions/testing.md) · [스크립트](docs/conventions/scripts.md) · [Git](docs/conventions/git.md)                                                         |
+| 문서·에이전트 지침·스킬  | [문서 규칙](docs/conventions/docs.md)                                                                                                                                         |
 
-## 스택
-
-Node 26 · NestJS 12 ESM · Drizzle ORM 1.0 RC · PostgreSQL 16 · pg-boss 12 · Expo SDK 59 베타 · React Native 0.89 · React 19 · TypeScript 6 · Zod 4 · Oxlint·Oxfmt · Turbo 2 · pnpm 12. 정확한 버전은 `pnpm-workspace.yaml` catalog와 `.nvmrc`가 정본이다. 상세: [README](README.md).
-
-## 모노레포
-
-```text
-apps/api        NestJS 서버 (문서: apps/api/docs)
-apps/mobile     Expo 앱
-packages/api    REST 계약·오류 코드·공용 어휘 (@aido/api)
-tooling/*       공유 설정(vitest·typescript·test-config), Oxlint 관례 플러그인, migration CLI
-docs/           앱·서버 공통 규칙(conventions), 릴리스 기록(releases)
-```
+서버 런타임은 [.nvmrc](.nvmrc), 라이브러리는 [catalog](pnpm-workspace.yaml), 패키지 관계는 [README](README.md)에서 확인한다.
 
 ## 명령
 
 - `pnpm install` · `pnpm docker:up`(PostgreSQL) · `pnpm dev` · `pnpm build`
-- `pnpm check`: lint(관례 포함)·format:check·docs:check·이름(ls-lint)·경계(dependency-cruiser)·미사용(knip)·typecheck를 turbo 한 번으로 돌린다(커밋 전 한 번, 바뀐 패키지만)
+- `pnpm check`: lint(관례 포함)·format:check·docs:check·이름(ls-lint)·경계(dependency-cruiser)·미사용(knip)·typecheck를 Turbo로 실행한다. 바뀐 패키지만 검사할 때는 `pnpm check --affected`를 쓴다.
 - 가드레일: `pnpm lint`(Oxlint, 관례 규칙은 `tooling/oxlint-plugin-aido`의 `aido/*`) · `pnpm docs:check`(문서 링크·경로·길이·에이전트 파일) · `pnpm lint:names`(ls-lint) · `turbo run lint:deps`(dependency-cruiser, 서버·모바일) · `pnpm check:unused`(knip: 모바일을 뺀 모든 workspace의 파일·export·의존성·catalog) · `pnpm --filter @aido/mobile check:unused`(모바일 knip)
 - `pnpm lint` · `pnpm lint:fix` · `pnpm format` · `pnpm format:check` · `pnpm typecheck`
-- `pnpm test` · `pnpm test:integration` · `pnpm test:e2e` · `pnpm test:contract`. 여러 러너가 함께 돌면 `AIDO_TEST_WORKERS`·`AIDO_TEST_DB_WORKERS`로 worker를 줄인다
+- `pnpm test` · `pnpm test:integration` · `pnpm test:e2e` · `pnpm test:contract`. 검증 범위는 [테스트 기준](docs/conventions/testing.md)을 따른다.
 - `pnpm db:generate` · `pnpm db:migrate` · `pnpm commit`
 - Swagger UI: `http://localhost:8080/api/docs`(로컬 `pnpm dev` 실행에서만)
 
 ## 공통 코드 규칙
-
-서버·앱 공통이다. 앱·서버 문서는 여기로 링크하고 되풀이하지 않는다.
 
 **가독성**
 
@@ -72,9 +62,9 @@ docs/           앱·서버 공통 규칙(conventions), 릴리스 기록(release
 
 **그 밖**
 
-- 라이브러리·프레임워크가 주는 기능을 다시 만들지 않는다(es-toolkit, ts-pattern, Zod, 공식 Nest·Expo 모듈). 공식 문서의 권장 방식을 먼저 본다.
-- 주석은 코드로 알 수 없는 이유(제약·버전·정책·순서·호환·QA 근거)만 한 줄로 남긴다. 이름을 되풀이하는 JSDoc, 다음 줄 설명, 구역 구분선, 변경 이력을 쓰지 않는다. 테스트 단계 주석은 아래 테스트 파일 형식을 따른다.
-- 테스트는 중요한 비즈니스 로직과 공용 유틸에만 쓴다. 파일 이름·본문 형식은 [테스트 파일](docs/conventions/testing.md)이다.
+- 구현 전에 표준 API와 설치된 라이브러리의 [선택·교체 기준](docs/conventions/functions.md#라이브러리-기능을-쓰는-순서)을 확인한다.
+- 주석은 코드로 알 수 없는 이유(제약·버전·정책·순서·호환·QA 근거)만 한 줄로 남긴다. 이름을 되풀이하는 JSDoc, 다음 줄 설명, 구역 구분선, 변경 이력을 쓰지 않는다.
+- 테스트는 사용자가 보는 결과와 업무 규칙을 검증한다. 범위와 형식은 [테스트 파일](docs/conventions/testing.md)을 따른다.
 - 안 쓰는 코드·파일·빈 폴더·레거시는 지운다. 하위 호환에 필요한 계약만 남긴다([호환](docs/conventions/compatibility.md)).
 - env 값·토큰·키를 로그·문서·커밋에 쓰지 않는다.
 - 판단이 갈리면 사용자 사용성 > 일관성 > 구현 편의다.
@@ -83,7 +73,7 @@ docs/           앱·서버 공통 규칙(conventions), 릴리스 기록(release
 
 - 요청·응답 계약은 `@aido/api`, 앱 모델은 앱이 소유한다. 오류는 `@aido/api/errors`의 `ErrorCode`를 쓰고 문자열을 하드코딩하지 않는다.
 - 서버 Controller에서 `@Headers("x-…")`를 쓰지 않는다. `RequestClient`(`@CurrentRequestClient()`·`@AppVersion()`)로 읽는다.
-- 출시 앱이 보는 외부 계약(HTTP·푸시 payload·딥링크·기기 저장 key·DB·큐 이름)은 추가만 한다.
+- 출시 앱이 보는 외부 계약은 [호환 기준](docs/conventions/compatibility.md)에 따라 추가만 한다.
 - 커밋·PR은 한국어 Conventional Commits(`refactor(server): …`), 본문 줄 100자 이하(commitlint), `Co-Authored-By` 트레일러 없음, `--no-verify` 금지. PR에는 실제 검증과 측정한 숫자만 쓴다. stack·CI 범위·머지 방법은 [Git](docs/conventions/git.md#stack)이다.
 
 ## 검증

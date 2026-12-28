@@ -26,60 +26,23 @@ HTTP → Guard/Interceptor → Controller → UseCase → Domain 행동 + Port
 
 ## 폴더 구조
 
-`pnpm gen:api-slice`(turbo generator, `turbo/generators`)가 아래 뼈대와 계약·테스트 파일을 만들고 Context Module에 slice를 더한다. 쓰지 않는 파일은 지운다.
+[새 기능 추가](../new-feature.md)에서 생성기 사용 순서를 확인한다. [생성기](../../../../turbo/generators/config.ts)가 만드는 기본 파일과 [이름 사전](conventions.md)을 따른다. 기존 기능을 고칠 때는 아래 구현에서 시작한다.
 
-```text
-apps/api/src/
-  modules/<context>/
-    <context>.module.ts                # slice Module 묶음만 import·export
-    shared/                            # 같은 Context의 slice 2개 이상이 쓰는 VO·도메인 서비스만 (Aggregate 없음)
-    <slice>/                           # Aggregate 이름의 kebab 복수형
-      <context>-<slice>.module.ts
-      <context>-<slice>-queries.module.ts # (다른 Context가 읽을 때만) import 없는 조회 포트 Module
-      <context>-<slice>-admin.module.ts  # (관리자 HTTP가 있을 때만)
-      <context>-<slice>.providers.ts   # 포트 바인딩 + UseCase 조립 (한 파일)
-      <context>-<slice>.public.ts      # 다른 Context에 여는 문
-      <context>-<slice>-queries.public.ts # (아래층이 쓰거나 순환이 생길 때만) -queries 쪽만 여는 문
-      <context>-<slice>.config.ts      # (있을 때) defineConfig 설정
-      domain/          <noun>.aggregate.ts  <noun>.entity.ts  <noun>-id.vo.ts  <noun>.vo.ts
-                       <noun>-<past-verb>.event.ts  <topic>.domain-service.ts  <slice>.constants.ts
-                       <slice>.errors.ts(불변식 DomainException)
-                       <noun>-published-events.constants.ts(다른 Context가 구독하는 이벤트 이름·payload schema, zod만 import)
-      application/     use-cases/<verb>-<noun>.use-case.ts  ports/<noun>.repository.port.ts
-                       ports/<noun>.reader.port.ts  read-models/<noun>.read-model.ts
-                       messages/<topic>.messages.ts  <slice>.lock-keys.ts  <slice>.log-events.ts
-                       <slice>.alerts.ts  <slice>.errors.ts
-      infrastructure/  persistence/drizzle-<noun>.repository.ts  drizzle-<noun>.reader.ts  <noun>-row.mapper.ts
-                       adapters/<vendor>-<capability>.adapter.ts  <vendor>.wire.ts  <vendor>-outbound.policy.ts
-                       jobs/<job>.queue.ts  <job>.processor.ts  <job>.scheduler.ts
-                       cache/<noun>.cache.ts  <noun>.keyspace.ts  event-handlers/<reaction>.event-handler.ts
-      presentation/    http/<slice>.rate-limits.ts  http/v1/<noun>.controller.ts  <noun>.dto.ts  <noun>-response.mapper.ts
-                       http/v2/…  (출시 앱 호환 때문에 계약이 갈라질 때만)
-  platform/  shared/{domain,application}/
-```
+기능 하나의 기본 위치는 `src/modules/<context>/<slice>/`다. `domain/`은 동작과 상태, `application/`은 UseCase와 포트, `infrastructure/`는 구현, `presentation/http/v<n>/`은 버전별 HTTP를 담는다.
+
+| 질문                           | 구현                                                                                                                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 할 일 하나가 언제 바뀌는가     | [Todo](../../src/modules/planning/todos/domain/todo.aggregate.ts)                                                                                                                                                  |
+| 생성 요청은 어디서 처리하는가  | [CreateTodoUseCase](../../src/modules/planning/todos/application/use-cases/create-todo.use-case.ts)                                                                                                                |
+| 저장 방식을 어디서 바꾸는가    | [TodoRepositoryPort](../../src/modules/planning/todos/application/ports/todo.repository.port.ts) · [DrizzleTodoRepository](../../src/modules/planning/todos/infrastructure/persistence/drizzle-todo.repository.ts) |
+| 다른 기능에 어떤 동작을 여는가 | [PlanningTodosModule](../../src/modules/planning/todos/planning-todos.module.ts) · [공개 진입점](../../src/modules/planning/todos/planning-todos.public.ts)                                                        |
 
 - slice 기준은 "Aggregate Root 하나 = slice 하나"이고 폴더는 그 Aggregate 이름의 kebab 복수형이다. 읽기만 하는 slice는 두지 않는다([도메인 모델](domain-modeling.md#원칙)).
 - 버전은 HTTP 경계(`presentation/http/v<n>/`, `@aido/api/contracts/<resource>/v<n>/`)에만 둔다. Application·Domain에는 버전이 없다.
 - AppModule은 `<context>.module.ts`(`<Context>Module`)만 import한다. slice Module을 AppModule에 직접 넣지 않는다.
 - presentation은 계약을 `@aido/api/contracts/<resource>/v<n>` 경로로 import한다. 루트 `@aido/api`는 쓰지 않는다.
 
-|  층 | Context       | slice                                                                                                                              |
-| --: | ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-|   9 | voice         | `voice-digests`, `plan-applications`                                                                                               |
-|   8 | notes         | `memos`                                                                                                                            |
-|   8 | engagement    | `todo-comments`, `todo-comment-likes`                                                                                              |
-|   8 | insights      | `daily-completions`, `weekly-achievements` (+ `shared/`)                                                                           |
-|   8 | ai-assistance | `ai-generations`, `parsed-drafts`, `action-plan-drafts`, `ai-reports`, `suggestions` (+ `shared/`)                                 |
-|   7 | planning      | `todos`, `todo-series`, `todo-categories`, `todo-imports` (+ `shared/`)                                                            |
-|   6 | social        | `friendships`, `user-blocks`, `cheers`, `nudges`, `reminder-nudges`, `invites`, `invite-redemptions`, `user-reports` (+ `shared/`) |
-|   5 | billing       | `subscriptions`, `premium-grants` (+ `shared/`)                                                                                    |
-|   4 | operations    | `broadcast-campaigns`, `admin-notices`                                                                                             |
-|   4 | support       | `inquiries`                                                                                                                        |
-|   3 | notification  | `notifications`, `push-devices`, `push-dispatches`, `email-messages`, `reminders`, `retention-assignments` (+ `shared/`)           |
-|   2 | access        | `feature-grants`, `quota-charges` (+ `shared/`)                                                                                    |
-|   2 | weather       | `weather-reports`, `user-locations` (+ `shared/`)                                                                                  |
-|   2 | app-config    | `app-releases`, `feature-discovery-campaigns` (+ `shared/`)                                                                        |
-|   1 | identity      | `sessions`, `verifications`, `oauth-states`, `linked-accounts`, `users`, `user-preferences` (+ `shared/`)                          |
+Context별 업무와 상태는 [용어집](../glossary.md), 실제 의존 순서는 [계층 설정](../../.dependency-cruiser.cjs)의 `CONTEXT_LAYERS`에서 확인한다.
 
 ## 의존 규칙과 강제
 
@@ -122,7 +85,7 @@ presentation → application → domain        infrastructure → application(po
 
 ### Context 층
 
-위층은 아래층의 `*.public.ts`를 부른다. 아래층이 위층의 값을 쓰거나 위층에 일을 넘겨야 하면 위층의 `-queries.public.ts`만 부른다. 층은 [Context 표](#폴더-구조)와 `.dependency-cruiser.cjs`의 `CONTEXT_LAYERS`에 함께 적는다. 가입·내 정보·탈퇴·이용 한도처럼 여러 Context를 모아 한 요청을 끝내는 slice(`COMPOSER_SLICES`)는 층 검사에서 뺀다. 위층의 id VO를 포트에 쓰면 타입만으로 순환할 수 있어, `-queries.public`이 열지 않은 id는 자기 VO로 둔다(notification의 `SentNudgeId`·`SentCheerId`).
+위층은 아래층의 `*.public.ts`를 부른다. 아래층이 위층의 값을 쓰거나 위층에 일을 넘겨야 하면 위층의 `-queries.public.ts`만 부른다. 가입·내 정보·탈퇴·이용 한도처럼 여러 Context를 모아 한 요청을 끝내는 slice(`COMPOSER_SLICES`)는 층 검사에서 뺀다. 위층의 id VO를 포트에 쓰면 타입만으로 순환할 수 있어, `-queries.public`이 열지 않은 id는 자기 VO로 둔다(notification의 `SentNudgeId`·`SentCheerId`).
 
 ## 공개 면과 재수출
 
