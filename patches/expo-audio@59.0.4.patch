@@ -1,0 +1,21 @@
+diff --git a/android/src/main/java/expo/modules/audio/AudioModule.kt b/android/src/main/java/expo/modules/audio/AudioModule.kt
+index 2a820605abf7818b035bea86daa4d174a98d8462..6c6b6dede9160c4e3c704d02004767d55f6d4f02 100644
+--- a/android/src/main/java/expo/modules/audio/AudioModule.kt
++++ b/android/src/main/java/expo/modules/audio/AudioModule.kt
+@@ -611,8 +611,16 @@ class AudioModule : Module() {
+     players[player.id] = player
+   }
+ 
++  @OptIn(DelicateCoroutinesApi::class)
+   internal fun registerPlaylist(playlist: AudioPlaylist) {
+     ensureStarted()
++    val playlistId = playlist.id
++    playlist.onRelease = {
++      GlobalScope.launch(Dispatchers.Main) {
++        playlists.remove(playlistId)
++        releaseAudioFocusIfUnused()
++      }
++    }
+     playlist.onPlaybackStateChange = { isPlaying ->
+       if (!isPlaying) {
+         releaseAudioFocusIfUnused()
