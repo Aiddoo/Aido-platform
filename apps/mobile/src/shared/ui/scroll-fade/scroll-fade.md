@@ -16,7 +16,7 @@
 | --------- | --------------------- | ---------------------------------------------------- |
 | `surface` | `'screen' \| 'sheet'` | 화면은 `bg-background`, 시트는 `bg-overlay`로 흐린다 |
 
-`ScrollShadow`에서 `LinearGradientComponent`·`color`·`size`를 뺀 나머지는 `...props`다. 흐림은 heroui-native 1.1.2의 기본 그라디언트(`backgroundImage`)로 그린다.
+`ScrollShadow`에서 `LinearGradientComponent`·`color`·`size`를 뺀 나머지는 `...props`다. 스크롤 가장자리는 HeroUI 기본 그라디언트(`backgroundImage`)로 덮어 자식 글자가 선명하게 남는다. [Expo UI의 단계적 블러](https://docs.expo.dev/versions/v59.0.0/sdk/ui/jetpack-compose/modifiers/#progressive-blur)는 Android 13 이상에서 Compose 뷰 안의 내용 자체를 흐릴 때 쓴다.
 
 ## 동작
 
