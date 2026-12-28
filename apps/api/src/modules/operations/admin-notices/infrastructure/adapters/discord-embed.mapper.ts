@@ -1,7 +1,7 @@
 import { match } from "ts-pattern";
 
-import type { AdminNoticePrimitives } from "../../domain/admin-notice.aggregate.js";
 import type {
+  AdminNoticePrimitives,
   AdminNotification,
   AdminNotificationField,
 } from "../../domain/admin-notice.aggregate.js";

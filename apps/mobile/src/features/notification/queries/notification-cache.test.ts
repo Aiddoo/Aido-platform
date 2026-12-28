@@ -1,7 +1,6 @@
 import { createTestQueryClient } from '@src/testing/core';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
-import type { InfiniteData } from '@tanstack/react-query';
-import type { QueryClient } from '@tanstack/react-query';
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 
 import { createNotification } from '../__tests__/notification.fixtures';
 import type { NotificationPage } from '../domains/notification.model';

@@ -9,8 +9,10 @@ import type { UserNotificationSettingsPort } from "../../../shared/application/p
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
 import { TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY } from "../../../shared/domain/transactional-notification-campaign.constants.js";
 import { DuplicateNotificationError } from "../notifications.errors.js";
-import type { NotificationHistoryReaderPort } from "../ports/notification-history.reader.port.js";
-import type { ListAlreadyNotifiedUserIdsQuery } from "../ports/notification-history.reader.port.js";
+import type {
+  NotificationHistoryReaderPort,
+  ListAlreadyNotifiedUserIdsQuery,
+} from "../ports/notification-history.reader.port.js";
 import type { FinalizeBatchNotificationUseCase } from "./finalize-batch-notification.use-case.js";
 import type { PersistBatchNotificationUseCase } from "./persist-batch-notification.use-case.js";
 import { SendFriendCompletionNotificationsUseCase } from "./send-friend-completion-notifications.use-case.js";

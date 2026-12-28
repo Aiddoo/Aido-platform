@@ -13,8 +13,8 @@ import {
   TimeSpinner,
   useOpenSheet,
   VStack,
+  useAppToast,
 } from '@src/shared/ui';
-import { useAppToast } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 

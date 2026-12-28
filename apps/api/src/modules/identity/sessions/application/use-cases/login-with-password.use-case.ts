@@ -1,6 +1,8 @@
 import type { LoginReadModel } from "#api/modules/identity/sessions/application/read-models/login.read-model";
-import { LOGIN_FAILURE_REASON } from "#api/modules/identity/sessions/domain/sessions.constants";
-import { LOGIN_ATTEMPT } from "#api/modules/identity/sessions/domain/sessions.constants";
+import {
+  LOGIN_FAILURE_REASON,
+  LOGIN_ATTEMPT,
+} from "#api/modules/identity/sessions/domain/sessions.constants";
 import { Email } from "#api/modules/identity/shared/domain/email.vo";
 import type { RequestMetadata } from "#api/modules/identity/shared/domain/request-metadata.constants";
 import { REQUEST_ORIGIN_DEFAULTS } from "#api/modules/identity/shared/domain/request-metadata.constants";

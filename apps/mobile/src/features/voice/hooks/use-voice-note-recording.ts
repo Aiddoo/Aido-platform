@@ -13,8 +13,7 @@ import { useIsUnmountedRef } from '@src/shared/hooks/use-is-unmounted-ref';
 import { t } from '@src/shared/i18n';
 import { readStoredValue, writeStoredValue } from '@src/shared/storage/define-stored-value';
 import { useStoredValueStorage } from '@src/shared/storage/use-stored-value';
-import { useConfirmBottomSheet } from '@src/shared/ui';
-import { useAppToast } from '@src/shared/ui';
+import { useConfirmBottomSheet, useAppToast } from '@src/shared/ui';
 import { noop } from 'es-toolkit';
 import {
   type RefObject,
