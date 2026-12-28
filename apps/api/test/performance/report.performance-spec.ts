@@ -2,43 +2,72 @@ import { performance } from "node:perf_hooks";
 
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Test, type TestingModule } from "@nestjs/testing";
-import { and, count, eq, gte, isNotNull, lt } from "drizzle-orm";
 
-import type { AggregateParams } from "#api/modules/ai-assistance/ai-reports/domain/ai-reports.constants";
+import type { AggregationInputs } from "#api/modules/ai-assistance/ai-reports/domain/ai-reports.constants";
 import { assembleAggregatedData } from "#api/modules/ai-assistance/ai-reports/domain/report-aggregation.domain-service";
 import { DrizzleTodoStatsReader } from "#api/modules/ai-assistance/ai-reports/infrastructure/persistence/drizzle-todo-stats.reader";
+import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
+import { CacheStorePort } from "#api/platform/cache/cache-store.port";
 import { requireRecord } from "#api/platform/database/database-error.util";
+import { PostgresTimezoneReader } from "#api/platform/database/postgres-timezone.reader";
 import { todo, todoCategory, user as userTable } from "#api/platform/database/schema/index";
 import { instantFromDate, instantToDate } from "#api/shared/domain/time/instant";
-import { plainDateFromDate, plainDateToDate } from "#api/shared/domain/time/plain-date";
+import { plainDateFromDate } from "#api/shared/domain/time/plain-date";
 import { nowInstant, wallClockInstant } from "#test/fixtures/platform/clock.fixture";
-import { createTestClient } from "#test/setup/database-context";
+import { createTestClient, createTransactionHost } from "#test/setup/database-context";
 import { TestDatabase } from "#test/setup/test-database";
 
-/** 수동 측정 전용. 일반 unit/integration/E2E와 CI에는 포함하지 않는다. */
-it("같은 PostgreSQL·pool·데이터에서 기존 8쿼리와 준비된 ORM 집계 5쿼리를 교차 측정한다", async () => {
+import { readParallelCounts, readSequentialCounts, toBaselineInputs } from "./report-baselines.js";
+
+// 그룹 키가 다른 SQL끼리 비교하므로 같은 합계의 카테고리는 ID순으로 입력한다.
+function comparableReport(
+  inputs: AggregationInputs,
+  period: Parameters<typeof assembleAggregatedData>[1],
+) {
+  const categoryCounts = inputs.categoryCounts.toSorted(
+    (left, right) => left.categoryId - right.categoryId,
+  );
+  return assembleAggregatedData({ ...inputs, categoryCounts }, period, "기타");
+}
+
+it("같은 DB와 풀에서 병렬 8조회, 순차 5조회, 시각별 4조회의 결과와 비용을 비교한다", async () => {
   // Given
   let module: TestingModule | undefined;
-  let recordedStatements: number | undefined;
-  const onStatement = () => {
-    if (recordedStatements !== undefined) {
-      recordedStatements += 1;
+  let measured: { statements: number; selects: number; peakConnections: number } | undefined;
+  const dailyStatements: { text: string; values: unknown[] }[] = [];
+  const onStatement = (statement: string, values: unknown[]) => {
+    if (measured != null) {
+      measured.statements++;
+      if (/^\s*select\b/i.test(statement)) {
+        measured.selects++;
+        if (statement.includes("completion_hour")) {
+          dailyStatements.push({ text: statement, values });
+        }
+      }
     }
   };
-  const countStatements = async (fetch: () => Promise<unknown>): Promise<number> => {
-    recordedStatements = 0;
+  const profileReads = async (fetch: () => Promise<unknown>) => {
+    measured = { statements: 0, selects: 0, peakConnections: 0 };
     try {
       await fetch();
-      return recordedStatements;
+      return measured;
     } finally {
-      recordedStatements = undefined;
+      measured = undefined;
     }
   };
-  let pooledConnections: (() => number) | undefined;
   const testDb = new TestDatabase({
     createClient: (connectionUri) => {
       const client = createTestClient(connectionUri, {}, onStatement);
-      pooledConnections = () => client.$client.totalCount;
+      let inUse = 0;
+      client.$client.on("acquire", () => {
+        inUse++;
+        if (measured != null) {
+          measured.peakConnections = Math.max(measured.peakConnections, inUse);
+        }
+      });
+      client.$client.on("release", () => {
+        inUse--;
+      });
       return client;
     },
   });
@@ -47,9 +76,14 @@ it("같은 PostgreSQL·pool·데이터에서 기존 8쿼리와 준비된 ORM 집
     module = await Test.createTestingModule({
       providers: [
         DrizzleTodoStatsReader,
+        PostgresTimezoneReader,
+        {
+          provide: CacheStorePort,
+          useValue: new InMemoryCacheStore({ defaultTtlMs: 60_000, maxItems: 10 }),
+        },
         {
           provide: TransactionHost,
-          useValue: { tx: client, isTransactionActive: () => false },
+          useValue: createTransactionHost(client),
         },
       ],
     }).compile();
@@ -68,91 +102,14 @@ it("같은 PostgreSQL·pool·데이터에서 기존 8쿼리와 준비된 ORM 집
     const summarize = (rounds: Awaited<ReturnType<typeof measure>>[]) => {
       const samples = rounds.flatMap((round) => round.samples).sort((a, b) => a - b);
       return {
-        p50Ms: samples[Math.floor(samples.length * 0.5)],
-        p95Ms: samples[Math.floor(samples.length * 0.95)],
-        cpuMs: rounds.reduce((total, round) => total + round.cpuMs, 0),
-      };
-    };
-    // 같은 날짜 계약의 8조회 기준이다. 과거 날짜 버그나 서로 다른 ORM 버전의 성능을 비교하지 않는다.
-    const baseline = async (params: AggregateParams) => {
-      const { userId, startDate, endDate, prevStartDate, prevEndDate } = params;
-      const day = (value: Date) =>
-        instantFromDate(value).toZonedDateTimeISO(params.timezone).toPlainDate();
-      const inRange = (from: Date, to: Date) =>
-        and(eq(todo.userId, userId), gte(todo.startDate, day(from)), lt(todo.startDate, day(to)));
-      const [
-        dailyTotalGroups,
-        dailyCompletedGroups,
-        prevTotalCount,
-        prevCompletedCount,
-        catTotalGroups,
-        catCompletedGroups,
-        categories,
-        completedTodos,
-      ] = await Promise.all([
-        client
-          .select({ startDate: todo.startDate, _count: { id: count() } })
-          .from(todo)
-          .where(inRange(startDate, endDate))
-          .groupBy(todo.startDate),
-        client
-          .select({ startDate: todo.startDate, _count: { id: count() } })
-          .from(todo)
-          .where(and(inRange(startDate, endDate), eq(todo.completed, true)))
-          .groupBy(todo.startDate),
-        client
-          .select({ count: count() })
-          .from(todo)
-          .where(inRange(prevStartDate, prevEndDate))
-          .then((rows) => requireRecord(rows[0]).count),
-        client
-          .select({ count: count() })
-          .from(todo)
-          .where(and(inRange(prevStartDate, prevEndDate), eq(todo.completed, true)))
-          .then((rows) => requireRecord(rows[0]).count),
-        client
-          .select({ categoryId: todo.categoryId, _count: { id: count() } })
-          .from(todo)
-          .where(inRange(startDate, endDate))
-          .groupBy(todo.categoryId),
-        client
-          .select({ categoryId: todo.categoryId, _count: { id: count() } })
-          .from(todo)
-          .where(and(inRange(startDate, endDate), eq(todo.completed, true)))
-          .groupBy(todo.categoryId),
-        client
-          .select({
-            id: todoCategory.id,
-            name: todoCategory.name,
-            color: todoCategory.color,
-            icon: todoCategory.icon,
-          })
-          .from(todoCategory)
-          .where(eq(todoCategory.userId, userId)),
-        client
-          .select({ startDate: todo.startDate, completedAt: todo.completedAt })
-          .from(todo)
-          .where(
-            and(inRange(startDate, endDate), eq(todo.completed, true), isNotNull(todo.completedAt)),
-          ),
-      ]);
-      // 리포트 집계 입력은 아직 UTC 자정 Date와 Date 순간이다
-      const toDateGroup = (group: { startDate: Temporal.PlainDate; _count: { id: number } }) => ({
-        ...group,
-        startDate: plainDateToDate(group.startDate),
-      });
-      return {
-        dailyTotalGroups: dailyTotalGroups.map(toDateGroup),
-        dailyCompletedGroups: dailyCompletedGroups.map(toDateGroup),
-        prevTotalCount,
-        prevCompletedCount,
-        catTotalGroups,
-        catCompletedGroups,
-        categories,
-        completedTodos: completedTodos.map((row) => ({
-          startDate: plainDateToDate(row.startDate),
-          completedAt: row.completedAt == null ? null : instantToDate(row.completedAt),
-        })),
+        sampleCount: samples.length,
+        roundP50Ms: rounds.map(
+          (round) =>
+            round.samples.toSorted((a, b) => a - b)[Math.ceil(round.samples.length * 0.5) - 1],
+        ),
+        p50Ms: samples[Math.ceil(samples.length * 0.5) - 1],
+        p95Ms: samples[Math.ceil(samples.length * 0.95) - 1],
+        nodeCpuMs: rounds.reduce((total, round) => total + round.cpuMs, 0),
       };
     };
     for (const rowCount of [1000, 10_000, 100_000]) {
@@ -217,47 +174,93 @@ it("같은 PostgreSQL·pool·데이터에서 기존 8쿼리와 준비된 ORM 집
         timezone: "Asia/Seoul",
       };
 
+      const parallel = () => readParallelCounts(client, params);
+      const sequential = () => readSequentialCounts(client, params);
+      const grouped = () => reader.fetchAggregationInputs(params);
+
       // When
-      const legacy = await baseline(params);
-      const current = await reader.fetchAggregationInputs(params);
+      const original = await parallel();
+      const previous = await sequential();
+      const current = await grouped();
+      const expected = comparableReport(toBaselineInputs(original, params.timezone), params);
 
       // Then
-      expect(assembleAggregatedData(current, params, "기타")).toEqual(
-        assembleAggregatedData(legacy, params, "기타"),
+      expect(comparableReport(toBaselineInputs(previous, params.timezone), params)).toEqual(
+        expected,
       );
+      expect(comparableReport(current, params)).toEqual(expected);
 
       // When
-      const beforeRounds: Awaited<ReturnType<typeof measure>>[] = [];
-      const afterRounds: Awaited<ReturnType<typeof measure>>[] = [];
       for (let warmup = 0; warmup < 5; warmup++) {
-        await baseline(params);
-        await reader.fetchAggregationInputs(params);
+        await parallel();
+        await sequential();
+        await grouped();
       }
-      const beforeStatements = await countStatements(() => baseline(params));
-      const afterStatements = await countStatements(() => reader.fetchAggregationInputs(params));
+      const parallelReads = await profileReads(parallel);
+      const sequentialReads = await profileReads(sequential);
+      const groupedReads = await profileReads(grouped);
+      // 같은 풀에서 일별 SELECT를 계측 구간 밖에서 다시 읽어 DB가 반환한 행 수를 센다.
+      const dailyStatement = requireRecord(dailyStatements.pop());
+      const daily = await client.$client.query(dailyStatement);
 
       // Then
-      expect(beforeStatements).toBe(8);
-      expect(afterStatements).toBe(5);
+      expect(parallelReads.selects).toBe(8);
+      expect(sequentialReads.selects).toBe(5);
+      expect(groupedReads.selects).toBe(4);
+      expect(groupedReads.peakConnections).toBe(1);
+      expect(current.completionHours.length).toBeLessThanOrEqual(24);
+      // 하루에 현지 시각 24개, 시각 없는 완료, 미완료까지다.
+      expect(daily.rows.length).toBeGreaterThan(0);
+      expect(daily.rows.length).toBeLessThanOrEqual(7 * (24 + 2));
 
-      // 실행 순서와 공유 프로세스의 GC 영향을 줄이도록 6회 교차 측정한다.
-      // RSS는 seed와 두 측정이 공유하는 프로세스 값이므로 특정 조회의 사용량으로 표시하지 않는다.
+      // 각 순서로 한 번씩 측정한다. RSS는 데이터 생성과 세 경로가 공유하는 프로세스 전체 값이다.
+      const sample = (fetch: () => Promise<unknown>) => {
+        const rounds: Awaited<ReturnType<typeof measure>>[] = [];
+        return {
+          run: async () => {
+            rounds.push(await measure(fetch));
+          },
+          summary: () => summarize(rounds),
+        };
+      };
+      const parallelSamples = sample(parallel);
+      const sequentialSamples = sample(sequential);
+      const groupedSamples = sample(grouped);
       let sharedPeakRssMiB = process.memoryUsage().rss / 1024 / 1024;
-      for (let round = 0; round < 6; round++) {
-        const before = async () => beforeRounds.push(await measure(() => baseline(params)));
-        const after = async () =>
-          afterRounds.push(await measure(() => reader.fetchAggregationInputs(params)));
-        if (round % 2 === 0) {
-          await before();
-          await after();
-        } else {
-          await after();
-          await before();
+      for (const order of [
+        [parallelSamples, sequentialSamples, groupedSamples],
+        [sequentialSamples, groupedSamples, parallelSamples],
+        [groupedSamples, parallelSamples, sequentialSamples],
+        [groupedSamples, sequentialSamples, parallelSamples],
+        [sequentialSamples, parallelSamples, groupedSamples],
+        [parallelSamples, groupedSamples, sequentialSamples],
+      ]) {
+        for (const path of order) {
+          await path.run();
+          sharedPeakRssMiB = Math.max(sharedPeakRssMiB, process.memoryUsage().rss / 1024 / 1024);
         }
-        sharedPeakRssMiB = Math.max(sharedPeakRssMiB, process.memoryUsage().rss / 1024 / 1024);
       }
       process.stdout.write(
-        `${JSON.stringify({ count: rowCount, before: { ...summarize(beforeRounds), statements: beforeStatements }, after: { ...summarize(afterRounds), statements: afterStatements }, sharedPeakRssMiB, connections: pooledConnections?.() })}\n`,
+        `${JSON.stringify({
+          count: rowCount,
+          parallel: {
+            ...parallelSamples.summary(),
+            ...parallelReads,
+            completedInstants: original.completedTodos.length,
+          },
+          sequential: {
+            ...sequentialSamples.summary(),
+            ...sequentialReads,
+            completedInstants: previous.completedTodos.length,
+          },
+          grouped: {
+            ...groupedSamples.summary(),
+            ...groupedReads,
+            dailyRows: daily.rows.length,
+            completionHourBuckets: current.completionHours.length,
+          },
+          sharedPeakRssMiB,
+        })}\n`,
       );
     }
   } finally {
@@ -267,4 +270,4 @@ it("같은 PostgreSQL·pool·데이터에서 기존 8쿼리와 준비된 ORM 집
       await testDb.stop();
     }
   }
-}, 180_000);
+}, 300_000);

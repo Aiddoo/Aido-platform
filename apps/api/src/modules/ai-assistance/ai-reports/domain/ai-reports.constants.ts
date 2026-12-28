@@ -92,17 +92,12 @@ export interface ReportContent extends GeneratedReportContent {
   readonly promptVersion: string | null;
 }
 
-export interface DailyTodoGroup {
-  readonly startDate: Date;
-  readonly _count: { readonly id: number };
-}
-
 export interface CategoryTodoGroup {
   readonly categoryId: number;
-  readonly _count: { readonly id: number };
+  readonly total: number;
+  readonly completed: number;
 }
 
-/** 리포트에 이름·색·그림을 싣는 카테고리 */
 export interface ReportCategory {
   readonly id: number;
   readonly name: string;
@@ -110,22 +105,11 @@ export interface ReportCategory {
   readonly icon: TodoCategoryIcon | null;
 }
 
-/** 완료 시각 분석에 쓰는 할 일의 날짜와 완료 시각 */
-export interface CompletedTodoTime {
-  readonly startDate: Date;
-  readonly completedAt: Date | null;
-}
-
-/**
- * 집계 입력 원시 데이터 — 저장소(reader)가 조회하고 도메인이 계산한다.
- */
 export interface AggregationInputs {
-  readonly dailyTotalGroups: DailyTodoGroup[];
-  readonly dailyCompletedGroups: DailyTodoGroup[];
-  readonly prevTotalCount: number;
-  readonly prevCompletedCount: number;
-  readonly catTotalGroups: CategoryTodoGroup[];
-  readonly catCompletedGroups: CategoryTodoGroup[];
-  readonly categories: ReportCategory[];
-  readonly completedTodos: CompletedTodoTime[];
+  readonly dailyCounts: readonly DailyCompletionItem[];
+  readonly previousTotal: number;
+  readonly previousCompleted: number;
+  readonly categoryCounts: readonly CategoryTodoGroup[];
+  readonly categories: readonly ReportCategory[];
+  readonly completionHours: readonly TimePatternItem[];
 }
