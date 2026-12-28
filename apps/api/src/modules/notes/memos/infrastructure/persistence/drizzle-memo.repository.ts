@@ -1,6 +1,6 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, count, desc, eq, getTableColumns, gte, lte, max, sql } from "drizzle-orm";
+import { and, count, desc, eq, getColumns, gte, lte, max, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import {
@@ -59,7 +59,7 @@ export class DrizzleMemoRepository implements MemoRepositoryPort {
     readonly limit: number;
   }): Promise<Memo[]> {
     const { userId, afterMemoId, limit } = params;
-    const memos = this.#db.select(getTableColumns(memoTable)).from(memoTable);
+    const memos = this.#db.select(getColumns(memoTable)).from(memoTable);
     const page =
       afterMemoId == null
         ? memos

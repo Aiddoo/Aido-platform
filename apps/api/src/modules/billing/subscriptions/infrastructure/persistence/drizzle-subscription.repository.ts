@@ -15,6 +15,8 @@ import { SubscriptionId } from "../../domain/subscription-id.vo.js";
 import type { Subscription } from "../../domain/subscription.aggregate.js";
 import { toSubscription, toSubscriptionRow } from "./subscription-row.mapper.js";
 
+const excluded = alias(subscription, "excluded");
+
 @Injectable()
 export class DrizzleSubscriptionRepository implements SubscriptionRepositoryPort {
   readonly #transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
@@ -93,7 +95,6 @@ export class DrizzleSubscriptionRepository implements SubscriptionRepositoryPort
     if (aggregates.length === 0) {
       return;
     }
-    const excluded = alias(subscription, "excluded");
     await this.#db
       .insert(subscription)
       .values(aggregates.map(toSubscriptionRow))

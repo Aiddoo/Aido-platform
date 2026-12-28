@@ -1,6 +1,7 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, eq, lt, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { outboundUsage } from "#api/platform/database/schema/outbound.schema";
@@ -26,6 +27,8 @@ function whereUsageKey(key: UsageKey) {
 }
 
 /** 기간별 한 행을 `ON CONFLICT DO UPDATE … RETURNING`으로 원자적으로 더한다(QuotaUsage와 같은 방식). */
+const excluded = alias(outboundUsage, "excluded");
+
 @Injectable()
 export class DrizzleUsageMeterAdapter extends UsageMeterPort {
   readonly #transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
@@ -58,7 +61,7 @@ export class DrizzleUsageMeterAdapter extends UsageMeterPort {
       )
       .onConflictDoUpdate({
         target: [outboundUsage.meter, outboundUsage.periodKey, outboundUsage.subject],
-        set: { used: sql`${outboundUsage.used} + excluded."used"`, updatedAt: at },
+        set: { used: sql`${outboundUsage.used} + ${excluded.used}`, updatedAt: at },
       })
       .returning({
         meter: outboundUsage.meter,

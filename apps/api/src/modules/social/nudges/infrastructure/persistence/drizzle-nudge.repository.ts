@@ -1,7 +1,7 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, eq, getTableName, gte, lt, type SQL, sql } from "drizzle-orm";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { and, eq, gte, lt, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import {
   TodoBriefReaderPort,
@@ -29,24 +29,7 @@ import {
   toNudgeTargetTodo,
 } from "./nudge-row.mapper.js";
 
-// 동시에 읽음·감사가 저장돼도 먼저 남은 시각을 덮어쓰지 않는다
-function keepStoredInstant(column: AnyPgColumn): SQL {
-  const name = sql.identifier(column.name);
-  return sql`coalesce(${sql.identifier(getTableName(nudgeTable))}.${name}, excluded.${name})`;
-}
-
-function excludedValue(column: AnyPgColumn): SQL {
-  return sql`excluded.${sql.identifier(column.name)}`;
-}
-
-// save·saveAll이 같은 칸 규칙으로 덮어쓴다. 답장은 새 값, 읽음·감사 시각은 먼저 남은 값이다
-const NUDGE_UPSERT_SET = {
-  readAt: keepStoredInstant(nudgeTable.readAt),
-  replyKind: excludedValue(nudgeTable.replyKind),
-  repliedAt: excludedValue(nudgeTable.repliedAt),
-  replyUpdatedAt: excludedValue(nudgeTable.replyUpdatedAt),
-  thankedAt: keepStoredInstant(nudgeTable.thankedAt),
-};
+const excluded = alias(nudgeTable, "excluded");
 
 @Injectable()
 export class DrizzleNudgeRepository implements NudgeRepositoryPort {
@@ -127,7 +110,17 @@ export class DrizzleNudgeRepository implements NudgeRepositoryPort {
     await this.#db
       .insert(nudgeTable)
       .values(nudges.map(toNudgeRow))
-      .onConflictDoUpdate({ target: nudgeTable.id, set: NUDGE_UPSERT_SET });
+      .onConflictDoUpdate({
+        target: nudgeTable.id,
+        set: {
+          // 읽음과 감사는 처음 남긴 시각을 보존하고 답장만 최신 값으로 바꾼다.
+          readAt: sql`coalesce(${nudgeTable.readAt}, ${excluded.readAt})`,
+          thankedAt: sql`coalesce(${nudgeTable.thankedAt}, ${excluded.thankedAt})`,
+          replyKind: excluded.replyKind,
+          repliedAt: excluded.repliedAt,
+          replyUpdatedAt: excluded.replyUpdatedAt,
+        },
+      });
   }
 
   async findTargetTodo(todoId: TodoId): Promise<NudgeTargetTodo | null> {

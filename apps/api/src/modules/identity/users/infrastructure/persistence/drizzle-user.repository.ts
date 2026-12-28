@@ -2,6 +2,7 @@ import { ACCOUNT_DELETION } from "@aido/api/vocabulary";
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import { IdentityPersistenceConflict } from "#api/modules/identity/shared/domain/identity.errors";
 import type { UserActivityWriterPort } from "#api/modules/identity/users/application/ports/user-activity-writer.port";
@@ -44,6 +45,8 @@ const PURGE_GRACE_PERIOD = Temporal.Duration.from({
 });
 
 // 같은 인스턴스가 활동 기록·앱 버전·활동 조회 포트로도 쓰여(useExisting) implements로 서명을 함께 검사한다
+const excluded = alias(userActivityDay, "excluded");
+
 @Injectable()
 export class DrizzleUserRepository
   extends UserRepositoryPort
@@ -180,12 +183,12 @@ export class DrizzleUserRepository
         target: [userActivityDay.userId, userActivityDay.localDate],
         set: {
           timezone: sql`CASE
-            WHEN excluded.${sql.identifier(userActivityDay.lastSeenAt.name)} >= ${userActivityDay.lastSeenAt}
-              THEN excluded.${sql.identifier(userActivityDay.timezone.name)}
+            WHEN ${excluded.lastSeenAt} >= ${userActivityDay.lastSeenAt}
+              THEN ${excluded.timezone}
             ELSE ${userActivityDay.timezone}
           END`,
-          firstSeenAt: sql`LEAST(${userActivityDay.firstSeenAt}, excluded.${sql.identifier(userActivityDay.firstSeenAt.name)})`,
-          lastSeenAt: sql`GREATEST(${userActivityDay.lastSeenAt}, excluded.${sql.identifier(userActivityDay.lastSeenAt.name)})`,
+          firstSeenAt: sql`LEAST(${userActivityDay.firstSeenAt}, ${excluded.firstSeenAt})`,
+          lastSeenAt: sql`GREATEST(${userActivityDay.lastSeenAt}, ${excluded.lastSeenAt})`,
         },
       });
   }

@@ -1,6 +1,7 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, eq, lt, sql } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { suggestion as suggestionTable } from "#api/platform/database/schema/ai-assistance.schema";
@@ -11,6 +12,8 @@ import { SuggestionRepositoryPort } from "../../application/ports/suggestion.rep
 import { SuggestionId } from "../../domain/suggestion-id.vo.js";
 import type { Suggestion } from "../../domain/suggestion.aggregate.js";
 import { toSuggestion, toSuggestionRow } from "./suggestion-row.mapper.js";
+
+const excluded = alias(suggestionTable, "excluded");
 
 @Injectable()
 export class DrizzleSuggestionRepository extends SuggestionRepositoryPort {
@@ -36,8 +39,8 @@ export class DrizzleSuggestionRepository extends SuggestionRepositoryPort {
       .onConflictDoUpdate({
         target: suggestionTable.id,
         set: {
-          status: sql`excluded."status"`,
-          updatedAt: sql`excluded."updatedAt"`,
+          status: excluded.status,
+          updatedAt: excluded.updatedAt,
         },
       });
   }

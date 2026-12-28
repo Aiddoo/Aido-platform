@@ -20,6 +20,8 @@ const grantOf = alias(premiumGrant, "grant");
 const currentOf = alias(premiumGrant, "current");
 const storeOf = alias(subscription, "store");
 
+const excluded = alias(premiumGrant, "excluded");
+
 @Injectable()
 export class DrizzlePremiumGrantRepository implements PremiumGrantRepositoryPort {
   readonly #transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
@@ -70,7 +72,6 @@ export class DrizzlePremiumGrantRepository implements PremiumGrantRepositoryPort
     if (grants.length === 0) {
       return;
     }
-    const excluded = alias(premiumGrant, "excluded");
     await this.#db
       .insert(premiumGrant)
       .values(grants.map(toPremiumGrantRow))
