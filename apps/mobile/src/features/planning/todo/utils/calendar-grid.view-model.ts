@@ -2,6 +2,8 @@ import { DAYS_PER_WEEK, MONTHS_PER_YEAR } from '@src/shared/constants/time-units
 import {
   addDaysToDateKey,
   addMonthsToDateKey,
+  diffDateKeysInCalendarWeeks,
+  diffDateKeysInMonths,
   getCalendarWeek,
   getMonthCalendarWeekStartDateKeys,
   getMonthStartDateKey,
@@ -72,19 +74,34 @@ export function getCalendarPageWeekCount(viewMode: CalendarViewMode, pageKey: Da
     .exhaustive();
 }
 
+export function getCalendarPageOffset(
+  viewMode: CalendarViewMode,
+  from: DateKey,
+  to: DateKey,
+): number {
+  return match(viewMode)
+    .with('week', () => diffDateKeysInCalendarWeeks(from, to))
+    .with('month', () => diffDateKeysInMonths(from, to))
+    .exhaustive();
+}
+
+// 밀면 요일이나 일을 유지하고 말일을 넘을 때만 그 달의 마지막 날에 맞춘다.
+export function addCalendarPages(view: CalendarView, dateKey: DateKey, offset: number): DateKey {
+  return match(view)
+    .with('week', () => addDaysToDateKey(dateKey, offset * DAYS_PER_WEEK))
+    .with('month', () => addMonthsToDateKey(dateKey, offset))
+    .with('year', () => addMonthsToDateKey(dateKey, offset * MONTHS_PER_YEAR))
+    .exhaustive();
+}
+
 interface ShiftCalendarDateInput {
   view: CalendarView;
   dateKey: DateKey;
   step: -1 | 1;
 }
 
-/** 주 보기는 그 주 일요일에서, 월 보기는 그 달 1일에서 한 칸 옮긴다. 한 해는 같은 날로 옮겨 되돌아오면 보던 날이다 */
+// 제목 줄의 화살표는 새 쪽의 첫날을 고른다. 연도만 바꿀 때는 선택한 날을 유지한다.
 export function shiftCalendarDateKey({ view, dateKey, step }: ShiftCalendarDateInput): DateKey {
-  return match(view)
-    .with('week', (viewMode) =>
-      addDaysToDateKey(getCalendarPageKey(viewMode, dateKey), step * DAYS_PER_WEEK),
-    )
-    .with('month', (viewMode) => addMonthsToDateKey(getCalendarPageKey(viewMode, dateKey), step))
-    .with('year', () => addMonthsToDateKey(dateKey, step * MONTHS_PER_YEAR))
-    .exhaustive();
+  const anchor = view === 'year' ? dateKey : getCalendarPageKey(view, dateKey);
+  return addCalendarPages(view, anchor, step);
 }

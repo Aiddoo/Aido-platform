@@ -4,7 +4,13 @@ import { range } from 'es-toolkit';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { FlatList, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
-import { findCalendarPageAtOffset } from '../../utils/calendar-pager.geometry';
+import {
+  addCalendarPages,
+  getCalendarPageKey,
+  getCalendarPageOffset,
+} from '../../utils/calendar-grid.view-model';
+import { clampCalendarPage, findCalendarPageAtOffset } from '../../utils/calendar-pager.geometry';
+import type { CalendarGridPage } from './calendar-grid';
 
 /** 가운데(오늘이 있는 쪽)에서 양쪽으로 둘 쪽 수. 주 보기에서는 약 5년, 월 보기에서는 약 21년이다 */
 const CALENDAR_PAGE_RADIUS = 260;
@@ -16,7 +22,7 @@ const MAX_ANIMATED_PAGE_JUMP = 1;
 const PAGER_WINDOW_SIZE = 2.5;
 const PAGES = range(CALENDAR_TOTAL_PAGES);
 
-interface CalendarPagerProps {
+interface CalendarPageListProps {
   value: number;
   /** 달력이 잰 쪽 너비. 주·월을 바꿀 때마다 새로 재지 않도록 바깥에서 받는다 */
   pageWidth: number;
@@ -25,16 +31,47 @@ interface CalendarPagerProps {
   children: (page: number, isShown: boolean) => ReactNode;
 }
 
-export function CalendarPager({ value, pageWidth, onChange, children }: CalendarPagerProps) {
-  // 같은 목록이면 폭이 반 아래로 줄 때(Duo 분할) 이전 오프셋이 마지막 쪽(+260주)으로 잘려 그 주가 선택된다(792e95e2b)
+interface CalendarPagerProps extends Pick<
+  CalendarGridPage,
+  'value' | 'onChange' | 'viewMode' | 'pageWidth'
+> {
+  children: (page: CalendarGridPage) => ReactNode;
+}
+
+export function CalendarPager({
+  viewMode,
+  value,
+  pageWidth,
+  onChange,
+  children,
+}: CalendarPagerProps) {
+  // 보기마다 처음 연 주·달이 가운데 쪽이다. 선택한 날이 바뀌어도 기준은 그대로다.
+  const [centerPageKey] = useState(() => getCalendarPageKey(viewMode, value));
+  const selectedPage = CALENDAR_CENTER_PAGE + getCalendarPageOffset(viewMode, centerPageKey, value);
+
+  // 분할 화면에서 폭이 줄면 예전 오프셋으로 마지막 쪽이 선택될 수 있어 목록만 새로 단다.
   return (
-    <CalendarPageList key={pageWidth} value={value} pageWidth={pageWidth} onChange={onChange}>
-      {children}
+    <CalendarPageList
+      key={pageWidth}
+      value={clampCalendarPage(selectedPage, CALENDAR_TOTAL_PAGES)}
+      pageWidth={pageWidth}
+      onChange={(page) => onChange(addCalendarPages(viewMode, value, page - selectedPage))}
+    >
+      {(page, isShown) =>
+        children({
+          viewMode,
+          pageKey: addCalendarPages(viewMode, centerPageKey, page - CALENDAR_CENTER_PAGE),
+          pageWidth,
+          value,
+          isShown,
+          onChange,
+        })
+      }
     </CalendarPageList>
   );
 }
 
-function CalendarPageList({ value, pageWidth, onChange, children }: CalendarPagerProps) {
+function CalendarPageList({ value, pageWidth, onChange, children }: CalendarPageListProps) {
   const { isLowMemoryDevice } = useDeviceTraits();
   const flatListRef = useRef<FlatList<number>>(null);
   // 새 목록은 옛 목록이 머문 쪽이 아니라 고른 쪽에서 시작한다. 폭이 바뀌는 동안 옛 목록은 고른 날짜와 어긋날 수 있다

@@ -2,6 +2,9 @@ import type { DateFormatContext } from '@src/shared/date/format/date-format';
 import { createDateKey } from '@src/testing/date-key';
 
 import {
+  addCalendarPages,
+  getCalendarPageKey,
+  getCalendarPageOffset,
   getCalendarPageRange,
   getCalendarPageWeekCount,
   getCalendarPageWeeks,
@@ -10,6 +13,52 @@ import {
 } from './calendar-grid.view-model';
 
 const CONTEXT: DateFormatContext = { locale: 'ko-KR', timezone: 'Asia/Seoul' };
+
+describe('달력을 밀어서 선택일을 옮기기', () => {
+  it.each([
+    {
+      view: 'week',
+      date: '2026-12-30',
+      offset: 1,
+      expected: '2027-01-06',
+      rule: '새해의 같은 요일',
+    },
+    {
+      view: 'week',
+      date: '2028-03-07',
+      offset: -1,
+      expected: '2028-02-29',
+      rule: '윤년의 지난주 같은 요일',
+    },
+    { view: 'month', date: '2028-01-31', offset: 1, expected: '2028-02-29', rule: '윤년 2월 말일' },
+    {
+      view: 'month',
+      date: '2027-03-31',
+      offset: -1,
+      expected: '2027-02-28',
+      rule: '평년 2월 말일',
+    },
+    {
+      view: 'month',
+      date: '2026-12-17',
+      offset: 2,
+      expected: '2027-02-17',
+      rule: '두 달 뒤 같은 일',
+    },
+  ] as const)('$date에서 $rule로 옮긴다', ({ view, date, offset, expected }) => {
+    // Given
+    const value = createDateKey(date);
+    const center = getCalendarPageKey(view, value);
+
+    // When
+    const selected = addCalendarPages(view, value, offset);
+
+    // Then
+    expect(selected).toBe(expected);
+    expect(getCalendarPageOffset(view, center, selected)).toBe(offset);
+    expect(getCalendarPageKey(view, selected)).toBe(addCalendarPages(view, center, offset));
+  });
+});
 
 describe('getSelectedPageMonth', () => {
   it.each([
