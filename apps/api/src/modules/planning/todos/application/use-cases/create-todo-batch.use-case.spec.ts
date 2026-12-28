@@ -202,6 +202,22 @@ describe("할 일 한 번에 만들기", () => {
     expect(afterCommit.tasks).toEqual([]);
   });
 
+  it("진행 중인 반복이 30개면 묶음에서 막힌 반복 줄의 코드는 TODO_0842다", async () => {
+    // Given
+    const { fixture, afterCommit, create } = setUp();
+    fixture.todoSeriesRepository.countActiveByUserId = async () => 30;
+
+    // When
+    const creating = create([line("하나"), line("반복", { repeat: THREE_DAYS })]);
+
+    // Then
+    await expect(creating).rejects.toMatchObject({
+      errorCode: ErrorCode.TODO_0848,
+      details: { index: 1, code: ErrorCode.TODO_0842 },
+    });
+    expect(afterCommit.tasks).toEqual([]);
+  });
+
   it("앞 줄이 채운 자리까지 세어 한도를 넘는 첫 줄을 알린다", async () => {
     // Given
     const { create } = setUp({

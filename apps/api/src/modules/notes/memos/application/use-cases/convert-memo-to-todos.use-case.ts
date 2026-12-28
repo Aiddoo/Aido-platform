@@ -28,21 +28,7 @@ export interface ConvertMemoToTodosCommand {
   readonly userId: string;
   readonly memoId: number;
   readonly timezone: string | undefined;
-  readonly todos: readonly Pick<
-    CreateTodoData,
-    | "title"
-    | "categoryId"
-    | "startDate"
-    | "endDate"
-    | "scheduledTime"
-    | "isAllDay"
-    | "priority"
-    | "reminderMinutes"
-    | "visibility"
-    | "items"
-    | "repeat"
-    | "usesLegacySeriesLimit"
-  >[];
+  readonly todos: readonly Omit<CreateTodoData, "userId" | "timezone">[];
 }
 
 export interface ConvertMemoToTodosDependencies {

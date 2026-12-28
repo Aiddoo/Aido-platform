@@ -38,6 +38,7 @@ import { CreateTodoUseCase } from "../../../application/use-cases/create-todo.us
 import { DeleteTodoUseCase } from "../../../application/use-cases/delete-todo.use-case.js";
 import { EditTodoUseCase } from "../../../application/use-cases/edit-todo.use-case.js";
 import type { TodoBatchLine } from "../../../application/use-cases/stage-todo-lines.use-case.js";
+import { TODO_SERIES_LIMIT_POLICY } from "../../../domain/todo-series-admission.domain-service.js";
 import { toTodoResponse } from "./todo-response.mapper.js";
 import {
   CreateRecurringTodoDto,
@@ -259,7 +260,7 @@ export class TodoController {
           weekdays: dto.daysOfWeek,
           end: { type: "UNTIL", date: dto.endDate },
         },
-        usesLegacySeriesLimit: true,
+        seriesLimit: TODO_SERIES_LIMIT_POLICY.LEGACY_RECURRING,
       })
       .catch((error: unknown) => {
         // 출시 앱 계약: 이 경로의 날짜 없음은 SYS_0002다. TODO_0843은 새 경로의 코드다.

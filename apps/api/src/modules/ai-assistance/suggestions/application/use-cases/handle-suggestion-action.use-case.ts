@@ -9,9 +9,9 @@ import {
   TodoCategoryId,
   TodoCategoryLockKeys,
 } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
-import type { RepeatSpec } from "#api/modules/planning/todo-series/planning-todo-series.public";
 import {
   type StagedTodoCreatorPort,
+  TODO_SERIES_LIMIT_POLICY,
   TodoLockKeys,
 } from "#api/modules/planning/todos/planning-todos.public";
 import type { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
@@ -131,6 +131,7 @@ export class HandleSuggestionActionUseCase {
     // 반복은 사용자 로컬 "오늘"부터 시작해야 KST 새벽·미주 저녁 수락이 하루 밀리지 않는다.
     const localToday = localDateIn(at.now, at.timezone);
     const startDate = command.startDate ?? localToday.toString();
+    const { end, seriesLimit } = resolveSuggestionRepeat(command, localToday);
     await this.#dependencies.repository.save(suggestion);
     await this.#dependencies.mutationLock.acquire([
       TodoCategoryLockKeys.userCategories(command.userId),
@@ -148,10 +149,9 @@ export class HandleSuggestionActionUseCase {
         frequency: "WEEKLY",
         interval: 1,
         weekdays: [...weekdays],
-        end: resolveRepeatEnd(command, localToday),
+        end,
       },
-      // repeatEnd를 모르는 출시 앱은 기간이 정해진 반복만 만들어 옛 서버에 없던 상한으로 거절하지 않는다
-      usesLegacySeriesLimit: command.repeatEnd == null,
+      seriesLimit,
     });
     this.#dependencies.afterCommit.register(staged.afterCommit);
     return { suggestion, createdTodosCount: staged.todos.length };
@@ -170,13 +170,16 @@ export class HandleSuggestionActionUseCase {
   }
 }
 
-function resolveRepeatEnd(
+function resolveSuggestionRepeat(
   { repeatEnd, endDate }: HandleSuggestionActionCommand,
   localToday: Temporal.PlainDate,
-): RepeatSpec["end"] {
-  if (repeatEnd === "NEVER") {
-    return { type: "NEVER" };
+) {
+  if (repeatEnd != null) {
+    return { end: { type: repeatEnd }, seriesLimit: TODO_SERIES_LIMIT_POLICY.STANDARD } as const;
   }
   const defaultEndDate = localToday.add({ weeks: AI_SUGGESTION_LIMITS.DEFAULT_RECURRING_WEEKS });
-  return { type: "UNTIL", date: endDate ?? defaultEndDate.toString() };
+  return {
+    end: { type: "UNTIL", date: endDate ?? defaultEndDate.toString() },
+    seriesLimit: TODO_SERIES_LIMIT_POLICY.LEGACY_RECURRING,
+  } as const;
 }
