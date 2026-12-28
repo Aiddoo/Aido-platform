@@ -6,6 +6,7 @@ import pThrottle from "p-throttle";
 import { match, P } from "ts-pattern";
 
 import type { OutboundPolicy } from "#api/platform/resilience/outbound-policy";
+import { OutboundRejectedError } from "#api/platform/resilience/outbound-policy.errors";
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
 import { SECOND_MS } from "#api/shared/domain/time/time-units";
 
@@ -27,7 +28,7 @@ import {
 } from "../../domain/push-failure-kind.constants.js";
 import { PushTicketId } from "../../domain/push-ticket-id.vo.js";
 import { notificationPushDispatchesConfig } from "../../notification-push-dispatches.config.js";
-import { EXPO_PUSH_POLICY } from "./expo-outbound.policy.js";
+import { EXPO_PUSH_POLICY, EXPO_REQUEST_POLICY } from "./expo-outbound.policy.js";
 import { EXPO_PUSH_CHANNEL_CONFIG } from "./expo-push-channel.constants.js";
 import { buildExpoPushMessage } from "./expo-push-message.mapper.js";
 import { PushProviderLogEvent, pushTransportStatusCode } from "./push-provider.log-events.js";
@@ -61,7 +62,8 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
   readonly timing = EXPO_PUSH_CHANNEL_CONFIG.timing;
   readonly #logger = new Logger(ExpoPushChannelAdapter.name);
   readonly #expo: Expo;
-  readonly #policy: OutboundPolicy;
+  readonly #timeout: OutboundPolicy;
+  readonly #requests: OutboundPolicy;
 
   // 하나의 인스턴스를 모든 작업과 재전송이 공유한다. SDK 요청당 수신자는 최대 100명이다.
   readonly #sendChunk = pThrottle({
@@ -70,7 +72,7 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
     strict: true,
     weight: (messages: ExpoPushMessage[]) => messages.length,
   })((messages: ExpoPushMessage[]) =>
-    this.#policy.execute(() => this.#expo.sendPushNotificationsAsync(messages)),
+    this.#request(() => this.#expo.sendPushNotificationsAsync(messages)),
   );
 
   constructor(
@@ -79,8 +81,12 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
     policies: OutboundPolicyRegistry,
   ) {
     const accessToken = config.expoAccessToken;
-    this.#expo = new Expo(accessToken ? { accessToken } : undefined);
-    this.#policy = policies.get(EXPO_PUSH_POLICY);
+    this.#expo = new Expo({
+      maxConcurrentRequests: EXPO_PUSH_CHANNEL_CONFIG.maxConcurrentRequests,
+      ...(accessToken && { accessToken }),
+    });
+    this.#timeout = policies.get(EXPO_PUSH_POLICY);
+    this.#requests = policies.get(EXPO_REQUEST_POLICY);
   }
 
   async readReceipts(ticketIds: readonly PushTicketId[]): Promise<PushReceiptResult[]> {
@@ -88,7 +94,7 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
     for (const receiptBatch of this.#expo.chunkPushNotificationReceiptIds(
       ticketIds.map((ticketId) => ticketId.value),
     )) {
-      const receipts = await this.#policy.execute(() =>
+      const receipts = await this.#request(() =>
         this.#expo.getPushNotificationReceiptsAsync(receiptBatch),
       );
       for (const ticketId of receiptBatch) {
@@ -175,6 +181,10 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
     return results.filter((result) => result != null);
   }
 
+  #request<T>(send: () => Promise<T>): Promise<T> {
+    return this.#timeout.execute(() => this.#requests.execute(send));
+  }
+
   async #sendMessages(
     batch: readonly SendableMessage[],
     progress: { readonly resolved: number; readonly accepted: number; readonly total: number },
@@ -182,13 +192,17 @@ export class ExpoPushChannelAdapter implements PushChannelPort {
     try {
       return await this.#sendChunk(batch.map(({ message }) => message));
     } catch (error) {
+      const unconfirmedPayloadCount = error instanceof OutboundRejectedError ? 0 : batch.length;
       const transportError = retryablePushProviderTransport(
         {
           providerName: EXPO_PROVIDER_LOG_NAME,
           resolvedPayloadCountBeforeFailure: progress.resolved,
           acceptedTicketCountBeforeFailure: progress.accepted,
-          unconfirmedPayloadCount: batch.length,
-          unattemptedPayloadCount: Math.max(progress.total - progress.resolved - batch.length, 0),
+          unconfirmedPayloadCount,
+          unattemptedPayloadCount: Math.max(
+            progress.total - progress.resolved - unconfirmedPayloadCount,
+            0,
+          ),
         },
         error,
       );
