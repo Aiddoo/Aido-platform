@@ -18,19 +18,22 @@ import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import {
   Box,
+  type DuotoneIcon,
   FriendsIcon,
+  getTextMetrics,
   HStack,
   PlusIcon,
+  QueryErrorFallback,
   type QueryErrorFallbackProps,
   RefreshIcon,
-  type DuotoneIcon,
   Text,
   TextSkeleton,
   useAdaptivePaneLayoutKey,
   useFetchNextPage,
   VStack,
-  QueryErrorFallback,
-  getTextMetrics,
+  BottomSheet,
+  TextButton,
+  useOpenSheet,
 } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import {
@@ -43,17 +46,25 @@ import {
 import { range } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { PressableFeedback, Separator, Skeleton } from 'heroui-native';
-import { memo, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import {
+  memo,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+  useEffectEvent,
+} from 'react';
 import { I18nManager } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { FriendUser } from '../domains/friend.model';
-import { useOpenFriendRequests } from '../hooks/use-open-friend-requests';
 import {
   useGetFriendsInfiniteQueryOptions,
   useGetReceivedRequestsInfiniteQueryOptions,
 } from '../queries/friend.queries';
 import { findFriendStripRevealOffset } from '../utils/friend-strip-scroll.geometry';
+import { ReceivedRequestList } from './received-request-list';
 
 /** 얼굴 40 + 양쪽 선택 테두리 2.5 + 테두리 안쪽 여백 1.5. 선택 여부와 관계없이 늘 같은 크기다 */
 const AVATAR_FRAME_SIZE = 48;
@@ -587,4 +598,58 @@ function useStripEdgeInsets() {
   return I18nManager.isRTL
     ? { start: insets.right, end: insets.left }
     : { start: insets.left, end: insets.right };
+}
+
+/** 받은 친구 요청에 답하는 시트를 연다. 한 쪽에 다 담기지 않으면 친구 화면의 받은 요청으로 간다 */
+function useOpenFriendRequests() {
+  const openSheet = useOpenSheet();
+  const router = useRouter();
+
+  return async () => {
+    const choice = await openSheet<'all'>((close) => (
+      <FriendRequestBottomSheet onClose={() => close()} onSeeAll={() => close('all')} />
+    ));
+
+    if (choice === 'all') {
+      router.push({ pathname: '/friends', params: { view: 'receiver' } });
+    }
+  };
+}
+
+interface FriendRequestBottomSheetProps {
+  /** 마지막 요청까지 답했을 때 */
+  onClose: () => void;
+  onSeeAll: () => void;
+}
+
+/** 받은 친구 요청에 그 자리에서 답하는 시트 내용 */
+function FriendRequestBottomSheet({ onClose, onSeeAll }: FriendRequestBottomSheetProps) {
+  const { t } = useTranslation('friend');
+  const { data: requests, hasNextPage } = useInfiniteQuery(
+    useGetReceivedRequestsInfiniteQueryOptions(),
+  );
+  const isFinished = requests?.items.length === 0;
+  const close = useEffectEvent(onClose);
+
+  useEffect(() => {
+    if (isFinished) {
+      close();
+    }
+  }, [isFinished]);
+
+  return (
+    <VStack gap={8}>
+      <BottomSheet.Title>{t('requestSheet.title')}</BottomSheet.Title>
+      <Box>
+        {requests?.items.map((request) => (
+          <ReceivedRequestList.Item key={request.id} request={request} className="px-0" />
+        ))}
+      </Box>
+      {hasNextPage && (
+        <TextButton variant="arrow" className="self-center" onPress={onSeeAll}>
+          {t('requestSheet.seeAll')}
+        </TextButton>
+      )}
+    </VStack>
+  );
 }

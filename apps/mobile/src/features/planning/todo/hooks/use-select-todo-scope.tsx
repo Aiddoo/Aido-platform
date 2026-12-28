@@ -1,9 +1,9 @@
-import { TODO_UPDATE_SCOPES, type TodoUpdateScope } from '@aido/api/vocabulary';
+import { TODO_UPDATE_SCOPES } from '@aido/api/vocabulary';
 import type { DateKey } from '@src/shared/date/date-key';
 import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import type { TodoEditScope } from '../domains/todo-repeat.model';
+import type { TodoEditScope, TodoUpdateScope } from '../domains/todo-repeat.model';
 
 export interface ScopeRequest {
   action: 'edit' | 'delete';

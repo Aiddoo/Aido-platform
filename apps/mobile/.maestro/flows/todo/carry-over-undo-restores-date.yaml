@@ -16,7 +16,7 @@ onFlowComplete:
   - evalScript: ${output.main && output.main.removeE2eCategories()}
 ---
 # 지키는 것: 가져오기와 되돌리기가 요청 하나로 여러 할 일의 날짜를 함께 옮기고 돌려놓는다
-# (src/features/planning/todo/hooks/use-move-carry-over-todos-mutation-options.ts)
+# (src/features/planning/todo/components/todo-carry-over-card.tsx)
 
 # Given: 어제 끝내지 못한 할 일 둘이 있어 오늘 피드에 가져오기 카드가 있다
 - runFlow: ../../subflows/auth/sign-in.yaml

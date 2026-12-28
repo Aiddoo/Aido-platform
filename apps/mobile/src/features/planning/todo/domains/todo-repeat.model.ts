@@ -39,6 +39,10 @@ export type TodoEditScope = z.infer<typeof todoEditScopeSchema>;
 const todoUpdateScopeSchema = z.enum(TODO_UPDATE_SCOPES);
 export type TodoUpdateScope = z.infer<typeof todoUpdateScopeSchema>;
 
+export function affectsFollowingOccurrences(scope: TodoUpdateScope | undefined): boolean {
+  return scope === 'THIS_AND_FOLLOWING';
+}
+
 // 할 일·음성 계획 폼이 이 규칙을 그대로 쓰므로 폼 입력도 날짜 key다
 export const todoRepeatEndSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('NEVER') }),

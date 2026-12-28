@@ -1,3 +1,4 @@
+import type { DateKey } from '@src/shared/date/date-key';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
@@ -7,6 +8,7 @@ import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { Trans, useTranslation } from '@src/shared/i18n';
 import { Box, HStack, Text } from '@src/shared/ui';
 import { formatTodoCount } from '@src/shared/utils/number-format';
+import { useQuery } from '@tanstack/react-query';
 import { clamp } from 'es-toolkit';
 import type { ComponentProps } from 'react';
 import { useReservedRegions } from 'react-native-reserved-regions';
@@ -14,9 +16,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { match, P } from 'ts-pattern';
 
 import type { DailyCompletionSummary } from '../../domains/daily-completion.model';
+import { useCalendarView } from '../../hooks/use-calendar-view';
+import type { DayCompletion } from '../../hooks/use-day-completion';
 import { useDayCompletion } from '../../hooks/use-day-completion';
 import { useFeedDateKey, useFeedFriendId } from '../../hooks/use-feed-params';
-import { useFriendDayCompletion } from '../../hooks/use-friend-day-completion';
+import { useGetFriendDailyCompletionsQueryOptions } from '../../queries/todo.queries';
+import { getSelectedPageMonth } from '../../utils/calendar-grid.view-model';
 import {
   getCountFontSize,
   getDaySummaryLayout,
@@ -259,4 +264,27 @@ function SentenceText({ scale, ...props }: ComponentProps<typeof Text> & { scale
       {...props}
     />
   );
+}
+
+interface UseFriendDayCompletionOptions {
+  /** 친구임을 확인한 사람. 확인하기 전에는 비워 묻지 않는다 */
+  friendId: string | undefined;
+}
+
+/** 친구의 그날 완료 기록. 친구 달력이 받는 달과 같은 키라 요청이 늘지 않는다 */
+function useFriendDayCompletion(
+  date: DateKey,
+  { friendId }: UseFriendDayCompletionOptions,
+): DayCompletion {
+  const [view] = useCalendarView();
+  const { data: completions } = useQuery({
+    ...useGetFriendDailyCompletionsQueryOptions({
+      friendUserId: friendId ?? '',
+      month: getSelectedPageMonth(view === 'year' ? 'month' : view, date),
+      range: { startDate: date, endDate: date },
+    }),
+    enabled: friendId != null,
+  });
+
+  return { completion: completions?.[date] ?? null, isLoaded: completions != null };
 }
