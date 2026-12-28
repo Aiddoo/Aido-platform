@@ -7,6 +7,7 @@ import {
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { ExclusiveRunnerPort } from "#api/shared/application/ports/exclusive-runner.port";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { SweepCursorPort } from "#api/shared/application/ports/sweep-cursor.port";
 
@@ -108,6 +109,7 @@ export const NOTIFICATION_REMINDERS_PERSISTENCE_PROVIDERS = [
 
 export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
   provideUseCase(SendMorningReminderUseCase, {
+    translator: MessageTranslatorPort,
     reader: ScheduledReminderReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
     notificationHistoryReader: NotificationHistoryReaderPort,
@@ -115,6 +117,7 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     logger: loggerFor(SendMorningReminderUseCase),
   }),
   provideUseCase(SendEveningReminderUseCase, {
+    translator: MessageTranslatorPort,
     reader: ScheduledReminderReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
     notificationHistoryReader: NotificationHistoryReaderPort,
@@ -122,6 +125,7 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     logger: loggerFor(SendEveningReminderUseCase),
   }),
   provideUseCase(SendLunchNudgeUseCase, {
+    translator: MessageTranslatorPort,
     reader: ScheduledReminderReaderPort,
     preferenceReader: SchedulerPreferenceReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
@@ -129,6 +133,7 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     logger: loggerFor(SendLunchNudgeUseCase),
   }),
   provideUseCase(SendWeeklyReportUseCase, {
+    translator: MessageTranslatorPort,
     reader: ScheduledReminderReaderPort,
     preferenceReader: SchedulerPreferenceReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
@@ -136,6 +141,7 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     logger: loggerFor(SendWeeklyReportUseCase),
   }),
   provideUseCase(SendMonthlyReportUseCase, {
+    translator: MessageTranslatorPort,
     reader: ScheduledReminderReaderPort,
     preferenceReader: SchedulerPreferenceReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
@@ -143,6 +149,7 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     logger: loggerFor(SendMonthlyReportUseCase),
   }),
   provideUseCase(SendWeeklyAchievementUseCase, {
+    translator: MessageTranslatorPort,
     reader: WeeklyAchievementStatsReaderPort,
     preferenceReader: SchedulerPreferenceReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
@@ -152,6 +159,7 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     logger: loggerFor(SendWeeklyAchievementUseCase),
   }),
   provideUseCase(SendWinbackUseCase, {
+    translator: MessageTranslatorPort,
     reader: ReEngagementReaderPort,
     preferenceReader: SchedulerPreferenceReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
@@ -159,6 +167,7 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     logger: loggerFor(SendWinbackUseCase),
   }),
   provideUseCase(SendNudgeSuggestUseCase, {
+    translator: MessageTranslatorPort,
     reader: ReEngagementReaderPort,
     preferenceReader: SchedulerPreferenceReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
@@ -166,6 +175,7 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     logger: loggerFor(SendNudgeSuggestUseCase),
   }),
   provideUseCase(SendOnboardingUseCase, {
+    translator: MessageTranslatorPort,
     reader: ReEngagementReaderPort,
     preferenceReader: SchedulerPreferenceReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
@@ -173,6 +183,7 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     logger: loggerFor(SendOnboardingUseCase),
   }),
   provideUseCase(SendSocialDigestUseCase, {
+    translator: MessageTranslatorPort,
     reader: ReEngagementReaderPort,
     preferenceReader: SchedulerPreferenceReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
@@ -180,16 +191,19 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     logger: loggerFor(SendSocialDigestUseCase),
   }),
   provideUseCase(SendStreakAtRiskUseCase, {
+    translator: MessageTranslatorPort,
     reader: ReEngagementReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
     notificationHistoryReader: NotificationHistoryReaderPort,
     logger: loggerFor(SendStreakAtRiskUseCase),
   }),
   provideUseCase(SendWeatherLocationNoticeUseCase, {
+    translator: MessageTranslatorPort,
     notificationPublisher: PublishNotificationBatchUseCase,
     notificationHistoryReader: NotificationHistoryReaderPort,
   }),
   provideUseCase(SendWeatherMorningUseCase, {
+    translator: MessageTranslatorPort,
     reader: WeatherReminderReaderPort,
     todoReader: WeatherBriefingTodoReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
@@ -200,6 +214,7 @@ export const NOTIFICATION_REMINDERS_USE_CASE_PROVIDERS = [
     logger: loggerFor(SendWeatherMorningUseCase),
   }),
   provideUseCase(SendWeatherEveningUseCase, {
+    translator: MessageTranslatorPort,
     reader: WeatherReminderReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
     notificationHistoryReader: NotificationHistoryReaderPort,

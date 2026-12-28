@@ -2,6 +2,7 @@ import { USER_PREFERENCE_DEFAULTS } from "@aido/api/vocabulary";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -28,6 +29,7 @@ import type { MorningReminderUserReadModel } from "../read-models/scheduler.read
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
 interface MorningReminderStrategyDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly reader: Pick<
     ScheduledReminderReaderPort,
     "listFreeMorningReminderUsers" | "listPremiumMorningReminderUsers"
@@ -137,7 +139,12 @@ export class SendMorningReminderUseCase implements TimezoneReminderStrategyPort 
       });
     const notifications = candidates
       .filter(({ user }) => !alreadyNotified.has(user.id))
-      .map(({ user, briefing }) => toMorningReminderNotification(user, briefing, today));
+      .map(({ user, briefing }) =>
+        toMorningReminderNotification(user, briefing, {
+          today,
+          translator: this.#dependencies.translator,
+        }),
+      );
     if (notifications.length === 0) {
       return 0;
     }

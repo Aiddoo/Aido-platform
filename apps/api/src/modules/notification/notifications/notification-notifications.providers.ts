@@ -3,6 +3,7 @@ import type { Provider } from "@nestjs/common";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
@@ -169,31 +170,37 @@ export const NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS = [
     attachTodoTargets: AttachTodoTargetsUseCase,
   }),
   provideUseCase(SendFollowRequestNotificationUseCase, {
+    translator: MessageTranslatorPort,
     notificationPublisher: PublishDeduplicatedNotificationUseCase,
     recipientLocaleReader: NotificationRecipientLocaleReaderPort,
     logger: loggerFor(SendFollowRequestNotificationUseCase),
   }),
   provideUseCase(SendFollowAcceptedNotificationUseCase, {
+    translator: MessageTranslatorPort,
     notificationPublisher: PublishDeduplicatedNotificationUseCase,
     recipientLocaleReader: NotificationRecipientLocaleReaderPort,
     logger: loggerFor(SendFollowAcceptedNotificationUseCase),
   }),
   provideUseCase(SendNudgeNotificationUseCase, {
+    translator: MessageTranslatorPort,
     notificationPublisher: PublishDeduplicatedNotificationUseCase,
     recipientLocaleReader: NotificationRecipientLocaleReaderPort,
     logger: loggerFor(SendNudgeNotificationUseCase),
   }),
   provideUseCase(SendCheerNotificationUseCase, {
+    translator: MessageTranslatorPort,
     notificationPublisher: PublishDeduplicatedNotificationUseCase,
     recipientLocaleReader: NotificationRecipientLocaleReaderPort,
     logger: loggerFor(SendCheerNotificationUseCase),
   }),
   provideUseCase(SendBillingIssueNotificationUseCase, {
+    translator: MessageTranslatorPort,
     notificationPublisher: PublishNotificationUseCase,
     recipientLocaleReader: NotificationRecipientLocaleReaderPort,
     logger: loggerFor(SendBillingIssueNotificationUseCase),
   }),
   provideUseCase(SendMilestoneNotificationUseCase, {
+    translator: MessageTranslatorPort,
     notificationPublisher: PublishNotificationUseCase,
     recipientLocaleReader: NotificationRecipientLocaleReaderPort,
     notificationHistoryReader: NotificationHistoryReaderPort,
@@ -202,6 +209,7 @@ export const NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS = [
     logger: loggerFor(SendMilestoneNotificationUseCase),
   }),
   provideUseCase(SendFriendCompletionNotificationsUseCase, {
+    translator: MessageTranslatorPort,
     notificationHistoryReader: NotificationHistoryReaderPort,
     persistBatch: PersistBatchNotificationUseCase,
     finalizeBatch: FinalizeBatchNotificationUseCase,
@@ -211,6 +219,7 @@ export const NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS = [
     logger: loggerFor(SendFriendCompletionNotificationsUseCase),
   }),
   provideUseCase(ReconfirmMarketingConsentsUseCase, {
+    translator: MessageTranslatorPort,
     reconfirmAccess: MarketingConsentReconfirmPort,
     localeReader: NotificationRecipientLocaleReaderPort,
     timezoneReader: NotificationRecipientTimezoneReaderPort,

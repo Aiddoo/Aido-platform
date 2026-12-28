@@ -3,56 +3,6 @@ import type { Localized, SupportedLocale, TimeFormat } from "@aido/api/vocabular
 import { instantFromDate, instantToDate } from "#api/shared/domain/time/instant";
 import { localDateIn, resolveDateBoundaryTimezone } from "#api/shared/domain/time/timezone-name";
 
-import type {
-  NotificationCopyValues,
-  NotificationCopyText,
-} from "./notification-copy-catalog.messages.js";
-
-// @nestjs/i18n 기본 PlaceholderMessageFormatter와 같은 문법: `{name}`(영숫자·_), `{{`·`}}`는 중괄호 글자
-const PLACEHOLDER = /\{\{|\}\}|\{(\w+)\}/g;
-
-const pluralRulesByLocale = new Map<SupportedLocale, Intl.PluralRules>();
-
-function pluralCategory(locale: SupportedLocale, count: number): Intl.LDMLPluralRule {
-  let rules = pluralRulesByLocale.get(locale);
-  if (rules == null) {
-    rules = new Intl.PluralRules(locale);
-    pluralRulesByLocale.set(locale, rules);
-  }
-  return rules.select(count);
-}
-
-function selectPluralForm(
-  forms: { readonly other: string },
-  count: string | number | undefined,
-  locale: SupportedLocale,
-): string {
-  // count가 숫자가 아니면 @nestjs/i18n처럼 other를 쓴다
-  const category = typeof count === "number" ? pluralCategory(locale, count) : "other";
-  const selected = Object.entries(forms).find(([form]) => form === category)?.[1];
-  return typeof selected === "string" ? selected : forms.other;
-}
-
-/**
- * 카탈로그 문구를 채운다. `I18nService.translate(key, { locale, args })`와 같은 결과를 낸다
- * (자리표시자 한 번 치환·인자 없는 자리표시자는 그대로·복수형은 `values.count`).
- * 인자 값은 다시 해석하지 않아 사용자가 쓴 `{}`도 그대로 남는다.
- */
-export function formatNotificationCopyText(
-  message: NotificationCopyText,
-  values: NotificationCopyValues,
-  locale: SupportedLocale,
-): string {
-  const text =
-    typeof message === "string" ? message : selectPluralForm(message, values.count, locale);
-  return text.replaceAll(PLACEHOLDER, (match: string, name: string | undefined) => {
-    if (name == null) {
-      return match.charAt(0);
-    }
-    return Object.hasOwn(values, name) ? String(values[name]) : match;
-  });
-}
-
 interface LocalizedInstantFormat {
   readonly instant: Date;
   readonly locale: SupportedLocale;

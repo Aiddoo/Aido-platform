@@ -1,3 +1,4 @@
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type {
@@ -26,6 +27,7 @@ export interface SendWeatherLocationNoticeCommand {
 }
 
 interface SendWeatherLocationNoticeDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly notificationPublisher: Pick<PublishNotificationBatchUseCase, "execute">;
   readonly notificationHistoryReader: Pick<
     NotificationHistoryReaderPort,
@@ -78,7 +80,9 @@ export class SendWeatherLocationNoticeUseCase {
       return 0;
     }
 
-    const notifications = targets.map((user) => toLocationNotice(user, type, today));
+    const notifications = targets.map((user) =>
+      toLocationNotice(user, { type, today, translator: this.#dependencies.translator }),
+    );
     await this.#dependencies.notificationPublisher.execute(notifications);
     return notifications.length;
   }
@@ -86,8 +90,15 @@ export class SendWeatherLocationNoticeUseCase {
 
 function toLocationNotice(
   user: WeatherFallbackUserReadModel,
-  type: WeatherNotificationType,
-  today: Temporal.PlainDate,
+  {
+    type,
+    today,
+    translator,
+  }: {
+    readonly type: WeatherNotificationType;
+    readonly today: Temporal.PlainDate;
+    readonly translator: Pick<MessageTranslatorPort, "translate">;
+  },
 ) {
   const createMessageByType = {
     WEATHER_MORNING: createWeatherMorningFallbackNotificationMessage,
@@ -97,6 +108,7 @@ function toLocationNotice(
     userId: user.id,
     type,
     message: createMessageByType[type]({
+      translator,
       locale: weatherRecipientLocale(user),
       variantContext: weatherVariantContext(type, user.id, today),
     }),

@@ -1,4 +1,5 @@
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { NotificationRecipientLocaleReaderPort } from "../../../push-dispatches/notification-push-dispatches.public.js";
@@ -16,6 +17,7 @@ export interface SendCheerNotificationInput {
 }
 
 interface SendCheerNotificationDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly notificationPublisher: Pick<PublishDeduplicatedNotificationUseCase, "execute">;
   readonly recipientLocaleReader: Pick<NotificationRecipientLocaleReaderPort, "getLocale">;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
@@ -38,6 +40,7 @@ export class SendCheerNotificationUseCase {
       occurrenceKey: String(input.cheerId),
     };
     const message = createCheerReceivedNotificationMessage({
+      translator: this.#dependencies.translator,
       senderName: input.senderName,
       message: input.message,
       locale,

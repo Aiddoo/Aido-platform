@@ -66,9 +66,11 @@ import {
   user as userTable,
 } from "#api/platform/database/schema/index";
 import { DedupProviderPort } from "#api/platform/dedup/dedup-provider.port";
+import { AppI18nModule } from "#api/platform/i18n/i18n.module";
 import { SystemClock } from "#api/platform/time/system-clock";
 import { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -130,20 +132,19 @@ function buildNotificationTestApi(module: TestingModule) {
 
 const GRANTED_PERMISSION = { status: "GRANTED", canAskAgain: false } as const;
 
-function morningMessageOf(briefing: MorningReminderBriefing) {
-  return morningReminderMessageOf(briefing, {
-    locale: "ko",
-    timeFormat: "TWELVE_HOUR",
-    variantContext: {
-      campaignKey: "morning_reminder_test",
-      recipientId: "user-1",
-      occurrenceKey: "2026-12-26",
-    },
-  });
-}
-
 describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
   let module: TestingModule;
+  const morningMessageOf = (briefing: MorningReminderBriefing) =>
+    morningReminderMessageOf(briefing, {
+      translator: module.get(MessageTranslatorPort),
+      locale: "ko",
+      timeFormat: "TWELVE_HOUR",
+      variantContext: {
+        campaignKey: "morning_reminder_test",
+        recipientId: "user-1",
+        occurrenceKey: "2026-12-26",
+      },
+    });
   let facade: ReturnType<typeof buildNotificationTestApi>;
   let testDatabase: TestDatabase;
   let client: TestDatabaseClient;
@@ -192,6 +193,7 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
     pushDispatchRepository = new DrizzlePushDispatchRepository(transaction.transactionHost);
 
     module = await Test.createTestingModule({
+      imports: [AppI18nModule],
       providers: [
         ...NOTIFICATION_NOTIFICATIONS_PROVIDERS,
         { provide: ClockPort, useClass: SystemClock },

@@ -14,18 +14,24 @@ import {
   Text,
 } from "react-email";
 
+import type { EmailMessageKey } from "#api/platform/i18n/i18n-translations";
+import type { MessageValues } from "#api/shared/application/ports/message-translator.port";
+
 import {
   EMAIL_COLORS,
   EMAIL_FONT_FAMILY,
   EMAIL_LOGO_URL,
   emailLinksOf,
 } from "./email-brand.constants.js";
-import { EMAIL_COPY } from "./email-copy.messages.js";
 
-interface EmailLayoutProps {
+export interface EmailTemplateProps {
   readonly locale: SupportedLocale;
-  readonly preview: string;
   readonly supportEmail: string;
+  readonly text: (key: EmailMessageKey, values?: MessageValues) => string;
+}
+
+interface EmailLayoutProps extends EmailTemplateProps {
+  readonly preview: string;
   readonly children: ReactNode;
 }
 
@@ -74,8 +80,7 @@ const styles = {
 } satisfies Record<string, CSSProperties>;
 
 // 메일 앱이 어두운 화면으로 바꿔도 읽히도록 밝은 화면만 선언하고 배경을 모두 칠한다
-export function EmailLayout({ locale, preview, supportEmail, children }: EmailLayoutProps) {
-  const copy = EMAIL_COPY[locale].layout;
+export function EmailLayout({ locale, text, preview, supportEmail, children }: EmailLayoutProps) {
   const links = emailLinksOf(locale);
   return (
     <Html lang={locale} dir="ltr">
@@ -94,30 +99,30 @@ export function EmailLayout({ locale, preview, supportEmail, children }: EmailLa
                   src={EMAIL_LOGO_URL}
                   width={LOGO_SIZE_PX}
                   height={LOGO_SIZE_PX}
-                  alt={copy.logoAlt}
+                  alt={text("layout.logoAlt")}
                   style={styles.logo}
                 />
               </Column>
               <Column>
-                <Text style={styles.brandName}>{copy.brandName}</Text>
+                <Text style={styles.brandName}>{text("layout.brandName")}</Text>
               </Column>
             </Row>
             <Section style={styles.content}>{children}</Section>
           </Section>
           <Section style={styles.footer}>
             <Text style={styles.footerText}>
-              {copy.noReply} {copy.contact}{" "}
+              {text("layout.noReply")} {text("layout.contact")}{" "}
               <Link href={`mailto:${supportEmail}`} style={styles.footerLink}>
                 {supportEmail}
               </Link>
             </Text>
             <Text style={styles.footerText}>
               <Link href={links.terms} style={styles.footerLink}>
-                {copy.terms}
+                {text("layout.terms")}
               </Link>
               {" · "}
               <Link href={links.privacy} style={styles.footerLink}>
-                {copy.privacy}
+                {text("layout.privacy")}
               </Link>
               {" · "}
               <Link href={links.home} style={styles.footerLink}>

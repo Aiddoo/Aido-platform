@@ -1,12 +1,16 @@
 import { SUPPORTED_LOCALES, type SupportedLocale } from "@aido/api/vocabulary";
 import { pretty } from "react-email";
 
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
+
 import type {
   EmailTemplate,
   InquiryTemplateData,
   UserReportTemplateData,
 } from "../../application/ports/email-template-renderer.port.js";
 import { EmailTemplateMail } from "./email-template.mail.js";
+
+const translator = await createTestMessageTranslator();
 
 const SUPPORT_EMAIL = "support@example.com";
 
@@ -65,7 +69,7 @@ const CODE_MAIL_COPY: Readonly<
   },
 };
 
-const mail = new EmailTemplateMail(SUPPORT_EMAIL);
+const mail = new EmailTemplateMail(SUPPORT_EMAIL, translator);
 
 function rendered(template: EmailTemplate, locale: SupportedLocale) {
   return mail.render({ template, locale });
@@ -139,7 +143,7 @@ describe("EmailTemplateMail — React Email 메일 렌더", () => {
   it("렌더러를 불러오지 못하면 그 실패를 남기지 않고 다음 렌더가 다시 불러온다", async () => {
     // Given
     let importAttempts = 0;
-    const mail = new EmailTemplateMail(SUPPORT_EMAIL, async () => {
+    const mail = new EmailTemplateMail(SUPPORT_EMAIL, translator, async () => {
       importAttempts += 1;
       if (importAttempts === 1) {
         throw new Error("renderer import failed");

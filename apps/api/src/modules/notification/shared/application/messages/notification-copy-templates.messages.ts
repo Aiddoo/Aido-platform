@@ -9,6 +9,8 @@ import {
 } from "@aido/api/vocabulary";
 import { z } from "zod";
 
+import type { MessageValues } from "#api/shared/application/ports/message-translator.port";
+
 import type {
   NotificationCopy,
   NotificationCopyCatalog,
@@ -116,7 +118,7 @@ function todoWeatherCopy({
   context,
   values = {},
 }: {
-  readonly variant: StaticVariant;
+  readonly variant: NotificationCopy;
   readonly facts: {
     readonly scheduledAt: string;
     readonly timezone: string | null;
@@ -124,7 +126,7 @@ function todoWeatherCopy({
     readonly todoTitle: string;
   };
   readonly context: NotificationCopyContext;
-  readonly values?: Readonly<Record<string, string | number>>;
+  readonly values?: MessageValues;
 }): NotificationCopy | null {
   const time = weatherTime(context, {
     instant: facts.scheduledAt,
@@ -162,17 +164,17 @@ function remainingDays(context: NotificationCopyContext, days: number): string {
   if (days === 1) {
     return phrases.tomorrow;
   }
-  return context.text(phrases.later, { days });
+  return context.text("notification.parts.remainingDays.later", { days });
 }
 
 function trialEndingCancelledTitle(
   variant: {
-    readonly title: NotificationCopyText;
-    readonly titleToday: NotificationCopyText;
-    readonly titleTomorrow: NotificationCopyText;
+    readonly title: string;
+    readonly titleToday: string;
+    readonly titleTomorrow: string;
   },
   days: number,
-): NotificationCopyText {
+): string {
   if (days <= 0) {
     return variant.titleToday;
   }
@@ -184,12 +186,12 @@ function trialEndingCancelledTitle(
 
 function inviteRewardedBody(
   variant: {
-    readonly bodyBoth: NotificationCopyText;
-    readonly bodyPremium: NotificationCopyText;
-    readonly bodyFriends: NotificationCopyText;
+    readonly bodyBoth: string;
+    readonly bodyPremium: string;
+    readonly bodyFriends: string;
   },
   { premiumDays, friendSlots }: { readonly premiumDays: number; readonly friendSlots: number },
-): NotificationCopyText {
+): string {
   if (premiumDays > 0 && friendSlots > 0) {
     return variant.bodyBoth;
   }
@@ -571,10 +573,10 @@ function senderTodoCopy({
   context,
   values = {},
 }: {
-  readonly variant: OptionalTodoVariant;
+  readonly variant: NotificationCopy & { readonly bodyWithTodo: string };
   readonly facts: z.infer<typeof senderTodoFacts>;
   readonly context: NotificationCopyContext;
-  readonly values?: Readonly<Record<string, string | number>>;
+  readonly values?: MessageValues;
 }): NotificationCopy {
   const { senderName, todoTitle } = facts;
   const nameValues = context.names("sender", senderName);

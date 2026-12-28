@@ -1,4 +1,5 @@
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { NotificationRecipientLocaleReaderPort } from "../../../push-dispatches/notification-push-dispatches.public.js";
@@ -14,6 +15,7 @@ export interface SendFollowRequestNotificationInput {
 }
 
 interface SendFollowRequestNotificationDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly notificationPublisher: Pick<PublishDeduplicatedNotificationUseCase, "execute">;
   readonly recipientLocaleReader: Pick<NotificationRecipientLocaleReaderPort, "getLocale">;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
@@ -36,6 +38,7 @@ export class SendFollowRequestNotificationUseCase {
       occurrenceKey: `${input.followerId}:${input.followingId}`,
     };
     const message = createFollowRequestNotificationMessage({
+      translator: this.#dependencies.translator,
       senderName: input.followerName,
       locale,
       variantContext,

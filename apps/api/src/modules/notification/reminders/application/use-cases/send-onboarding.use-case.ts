@@ -2,6 +2,7 @@ import type { SupportedLocale } from "@aido/api/vocabulary";
 import { keyBy } from "es-toolkit";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -29,6 +30,7 @@ import type { OnboardingCandidateReadModel } from "../read-models/scheduler.read
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
 interface OnboardingStrategyDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly reader: Pick<
     ReEngagementReaderPort,
     "listAcceptedFollows" | "listOnboardingCandidates" | "listTodoProgress"
@@ -123,7 +125,13 @@ export class SendOnboardingUseCase implements TimezoneReminderStrategyPort {
       guided.map(({ userId }) => UserId.reconstitute(userId)),
     );
     const notifications = guided.map(({ userId, guide }) =>
-      toOnboardingNotification({ userId, guide, locale: localeOf(userId), today }),
+      toOnboardingNotification({
+        translator: this.#dependencies.translator,
+        userId,
+        guide,
+        locale: localeOf(userId),
+        today,
+      }),
     );
     await this.#dependencies.notificationPublisher.execute(notifications);
     return notifications.length;
@@ -149,6 +157,7 @@ export class SendOnboardingUseCase implements TimezoneReminderStrategyPort {
 }
 
 function toOnboardingNotification({
+  translator,
   userId,
   guide,
   locale,
@@ -156,10 +165,12 @@ function toOnboardingNotification({
 }: {
   readonly userId: string;
   readonly guide: OnboardingGuide;
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly locale: SupportedLocale;
   readonly today: Temporal.PlainDate;
 }): CreateNotificationData {
   const message = createOnboardingNotificationMessage({
+    translator,
     ...guide,
     locale,
     variantContext: {

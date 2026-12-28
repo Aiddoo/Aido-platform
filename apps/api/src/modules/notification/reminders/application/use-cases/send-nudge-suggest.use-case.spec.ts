@@ -5,6 +5,7 @@ import { RecordingNotificationPublisher } from "#test/doubles/notification/recor
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
 import { StubReEngagementReader } from "#test/doubles/notification/stub-re-engagement.reader";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createTimezoneContextFixture } from "#test/fixtures/notification/timezone-context.fixture";
 
 import { CachedNotificationHistoryAdapter } from "../../../notifications/infrastructure/adapters/cached-notification-history.adapter.js";
@@ -12,6 +13,8 @@ import { createNudgeSuggestionNotificationMessage } from "../../../shared/applic
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { NudgeSuggestFollowReadModel } from "../read-models/scheduler.read-model.js";
 import { SendNudgeSuggestUseCase } from "./send-nudge-suggest.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 describe("SendNudgeSuggestUseCase — 찔러보기 제안 전략", () => {
   let reader: StubReEngagementReader;
@@ -47,6 +50,7 @@ describe("SendNudgeSuggestUseCase — 찔러보기 제안 전략", () => {
     publisher = new RecordingNotificationPublisher();
     history = new StubNotificationHistoryReader();
     strategy = new SendNudgeSuggestUseCase({
+      translator,
       reader,
       preferenceReader: preferences,
       notificationPublisher: publisher.batch,
@@ -77,6 +81,7 @@ describe("SendNudgeSuggestUseCase — 찔러보기 제안 전략", () => {
       },
     });
     const expected = createNudgeSuggestionNotificationMessage({
+      translator,
       friendName: "친구1",
       locale: "ko",
       variantContext: {
@@ -164,6 +169,7 @@ describe("SendNudgeSuggestUseCase — 찔러보기 제안 전략", () => {
     );
     const startProcess = () =>
       new SendNudgeSuggestUseCase({
+        translator,
         reader,
         preferenceReader: preferences,
         notificationPublisher: {

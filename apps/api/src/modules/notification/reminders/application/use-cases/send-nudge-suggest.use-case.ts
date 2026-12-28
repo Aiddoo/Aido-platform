@@ -2,6 +2,7 @@ import type { SupportedLocale } from "@aido/api/vocabulary";
 import { maxBy } from "es-toolkit";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -29,6 +30,7 @@ import type {
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
 interface NudgeSuggestStrategyDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly reader: Pick<
     ReEngagementReaderPort,
     "listActiveUsersInTimezones" | "listNudgeSuggestFollows"
@@ -120,6 +122,7 @@ export class SendNudgeSuggestUseCase implements TimezoneReminderStrategyPort {
 
     for (const user of candidates) {
       const notification = toNudgeSuggestNotification({
+        translator: this.#dependencies.translator,
         user,
         friends: friendMap.get(user.id) ?? [],
         alreadySuggested: suggestedFriends.get(user.id),
@@ -177,6 +180,7 @@ function toInactiveFriendsByCandidate(
 }
 
 function toNudgeSuggestNotification({
+  translator,
   user,
   friends,
   alreadySuggested,
@@ -186,6 +190,7 @@ function toNudgeSuggestNotification({
   readonly user: ActiveUserReadModel;
   readonly friends: readonly InactiveFriend[];
   readonly alreadySuggested: ReadonlySet<string> | undefined;
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly locale: SupportedLocale;
   readonly today: Temporal.PlainDate;
 }): CreateNotificationData | null {
@@ -208,6 +213,7 @@ function toNudgeSuggestNotification({
   }
 
   const message = createNudgeSuggestionNotificationMessage({
+    translator,
     friendName: target.name ?? getNotificationFriendFallback(locale),
     locale,
     variantContext: {

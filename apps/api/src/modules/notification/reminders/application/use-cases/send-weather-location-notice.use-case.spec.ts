@@ -1,8 +1,11 @@
 import { RecordingNotificationPublisher } from "#test/doubles/notification/recording-notification-publisher";
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createReminderRecipientFixture } from "#test/fixtures/notification/reminder-recipient.fixture";
 
 import { SendWeatherLocationNoticeUseCase } from "./send-weather-location-notice.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 const TODAY = Temporal.PlainDate.from("2026-11-02");
 
@@ -23,6 +26,7 @@ describe("SendWeatherLocationNoticeUseCase — 날씨 위치 설정 안내", () 
     publisher = new RecordingNotificationPublisher();
     history = new StubNotificationHistoryReader();
     useCase = new SendWeatherLocationNoticeUseCase({
+      translator,
       notificationPublisher: publisher.batch,
       notificationHistoryReader: history,
     });

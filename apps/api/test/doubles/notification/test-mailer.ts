@@ -2,6 +2,8 @@ import { Mailer, MailModule, type MailTransport } from "@nestjs/mail";
 import { Test } from "@nestjs/testing";
 
 import { EmailTemplateMail } from "#api/modules/notification/email-messages/infrastructure/templates/email-template.mail";
+import { AppI18nModule } from "#api/platform/i18n/i18n.module";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 
 export interface TestMailer {
   readonly mailer: Mailer;
@@ -15,6 +17,7 @@ export async function createTestMailer(
 ): Promise<TestMailer> {
   const module = await Test.createTestingModule({
     imports: [
+      AppI18nModule,
       MailModule.forRoot({
         transport,
         from: { name: "Aido", address: "noreply@example.com" },
@@ -22,7 +25,12 @@ export async function createTestMailer(
       }),
     ],
     providers: [
-      { provide: EmailTemplateMail, useValue: new EmailTemplateMail("support@example.com") },
+      {
+        provide: EmailTemplateMail,
+        inject: [MessageTranslatorPort],
+        useFactory: (translator: MessageTranslatorPort) =>
+          new EmailTemplateMail("support@example.com", translator),
+      },
     ],
   }).compile();
   return { mailer: module.get(Mailer), close: () => module.close() };

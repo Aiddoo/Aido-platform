@@ -1,7 +1,11 @@
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
+
 import {
   createRetentionNotificationMessage,
   type RetentionNotificationInput,
 } from "./retention-notification.messages.js";
+
+const translator = await createTestMessageTranslator();
 
 const context = (user: number) => ({
   recipientId: `user-${user}`,
@@ -12,6 +16,7 @@ describe("createRetentionNotificationMessage", () => {
   it("같은 사용자·단계·날짜는 재시도에도 같은 copy를 반환한다", () => {
     // Given
     const input: RetentionNotificationInput = {
+      translator,
       stage: "D1",
       copyKey: "d1_no_todo",
       locale: "ko",
@@ -31,6 +36,7 @@ describe("createRetentionNotificationMessage", () => {
     // When
     const messages = Array.from({ length: 30 }, (_, user) =>
       createRetentionNotificationMessage({
+        translator,
         locale: "ko",
         stage: "D3",
         copyKey: "d3_restart",
@@ -45,6 +51,8 @@ describe("createRetentionNotificationMessage", () => {
   it("stage와 copyKey의 불가능한 조합은 컴파일되지 않는다", () => {
     // When
     type ImpossibleInput = {
+      translator: typeof translator;
+      locale: "ko";
       stage: "D0";
       copyKey: "d7_restart";
       selectionContext: { recipientId: string; occurrenceKey: string };

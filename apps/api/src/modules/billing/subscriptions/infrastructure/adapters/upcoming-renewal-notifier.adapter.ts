@@ -10,6 +10,7 @@ import {
   NotificationRecipientLocaleReaderPort,
   NotificationRecipientTimezoneReaderPort,
 } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { instantToDate } from "#api/shared/domain/time/instant";
 import { resolveDeliveryTimezone } from "#api/shared/domain/time/timezone-name";
 
@@ -21,6 +22,7 @@ export class UpcomingRenewalNotifierAdapter implements UpcomingRenewalNotifierPo
   readonly #notificationPublisher: PublishNotificationBatchUseCase;
   readonly #localeReader: NotificationRecipientLocaleReaderPort;
   readonly #timezoneReader: NotificationRecipientTimezoneReaderPort;
+  readonly #translator: MessageTranslatorPort;
 
   constructor(
     notificationPublisher: PublishNotificationBatchUseCase,
@@ -28,7 +30,9 @@ export class UpcomingRenewalNotifierAdapter implements UpcomingRenewalNotifierPo
     localeReader: NotificationRecipientLocaleReaderPort,
     @Inject(NotificationRecipientTimezoneReaderPort)
     timezoneReader: NotificationRecipientTimezoneReaderPort,
+    translator: MessageTranslatorPort,
   ) {
+    this.#translator = translator;
     this.#notificationPublisher = notificationPublisher;
     this.#localeReader = localeReader;
     this.#timezoneReader = timezoneReader;
@@ -46,6 +50,7 @@ export class UpcomingRenewalNotifierAdapter implements UpcomingRenewalNotifierPo
     await this.#notificationPublisher.execute(
       notices.map((notice) => {
         const message = createPremiumRenewalUpcomingNotificationMessage({
+          translator: this.#translator,
           locale: localeOf(notice.userId.value),
           timezone: resolveDeliveryTimezone(timezones.get(notice.userId.value)),
           renewsAt: instantToDate(notice.expiresAt),

@@ -3,6 +3,7 @@ import { RecordingNotificationPublisher } from "#test/doubles/notification/recor
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createRetentionStageCandidateFixture as candidate } from "#test/fixtures/notification/retention-stage-candidate.fixture";
 
 import type { RetentionStageCandidateReadModel } from "../read-models/retention-stage-candidate.read-model.js";
@@ -10,6 +11,8 @@ import {
   ProcessRetentionStagesUseCase,
   RETENTION_STAGE_SWEEP,
 } from "./process-retention-stages.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 const NOW = Temporal.Instant.from("2026-07-16T10:30:00Z");
 
@@ -19,6 +22,7 @@ function setup(stages: readonly RetentionStageCandidateReadModel[]) {
   const clock = new FixedClock(NOW);
   const logger = new SilentLogger();
   const useCase = new ProcessRetentionStagesUseCase({
+    translator,
     repository,
     notificationPublisher: publisher.single,
     config: { enabled: true },

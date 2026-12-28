@@ -2,6 +2,7 @@ import type { SupportedLocale } from "@aido/api/vocabulary";
 import { chunk, groupBy } from "es-toolkit";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { RECIPIENT_PAGE_SIZE, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -24,6 +25,7 @@ import type {
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
 interface SocialDigestStrategyDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly reader: Pick<
     ReEngagementReaderPort,
     "listAcceptedFollows" | "listFriendsWithTodayTodos" | "listSocialDigestCandidates"
@@ -120,6 +122,7 @@ export class SendSocialDigestUseCase implements TimezoneReminderStrategyPort {
 
       notifications.push(
         toSocialDigestNotification({
+          translator: this.#dependencies.translator,
           userId: user.id,
           completedFriends,
           locale: localeOf(user.id),
@@ -191,6 +194,7 @@ function toFriendIdsByUser(
 }
 
 function toSocialDigestNotification({
+  translator,
   userId,
   completedFriends,
   locale,
@@ -198,6 +202,7 @@ function toSocialDigestNotification({
 }: {
   readonly userId: string;
   readonly completedFriends: readonly { readonly name: string | null }[];
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly locale: SupportedLocale;
   readonly today: Temporal.PlainDate;
 }): CreateNotificationData {
@@ -210,12 +215,14 @@ function toSocialDigestNotification({
   const message =
     completedFriends.length === 1
       ? createSocialDigestNotificationMessage({
+          translator,
           kind: "single",
           friendName: completedFriends[0]?.name ?? fallbackName,
           locale,
           variantContext,
         })
       : createSocialDigestNotificationMessage({
+          translator,
           kind: "multiple",
           completedFriendCount: completedFriends.length,
           locale,

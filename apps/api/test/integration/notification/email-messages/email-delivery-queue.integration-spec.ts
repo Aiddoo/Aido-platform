@@ -11,6 +11,7 @@ import {
   SendUserReportEmailUseCase,
 } from "#api/modules/notification/email-messages/notification-email-messages.public";
 import { EncryptionService } from "#api/platform/encryption/encryption.service";
+import { AppI18nModule } from "#api/platform/i18n/i18n.module";
 import { JobQueueRegistry } from "#api/platform/jobs/job-queue.registry";
 import { PgBossJobQueueAdapter } from "#api/platform/jobs/pg-boss-job-queue.adapter";
 import { UsageMeterPort } from "#api/platform/metering/usage-meter.port";
@@ -126,7 +127,7 @@ describe("이메일 발송 큐 (실제 pg-boss + PostgreSQL)", () => {
 
     // 운영 배선 그대로 올려 processor가 onModuleInit에서 email-delivery.v1 worker를 등록한다
     module = await Test.createTestingModule({
-      imports: [PlatformStubModule, NotificationEmailMessagesModule],
+      imports: [PlatformStubModule, AppI18nModule, NotificationEmailMessagesModule],
     })
       .overrideProvider(notificationEmailMessagesConfig.KEY)
       .useValue(FIXTURE_EMAIL_CONFIG)

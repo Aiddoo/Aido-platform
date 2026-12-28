@@ -8,9 +8,12 @@ import {
 import { type NotificationRecipientLocaleReaderPort } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 
 import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
 import { TodoCommentNotificationAdapter } from "./todo-comment-notification.adapter.js";
+
+const translator = await createTestMessageTranslator();
 
 type PublishedNotification = Parameters<PublishNotificationUseCase["execute"]>[0];
 
@@ -52,6 +55,7 @@ describe("TodoCommentNotificationAdapter — 배포 앱 알림 이동 호환", (
     adapter = new TodoCommentNotificationAdapter(
       createRecordingPublisher(published),
       recipientLocaleReader,
+      translator,
     );
   });
 
@@ -75,6 +79,7 @@ describe("TodoCommentNotificationAdapter — 배포 앱 알림 이동 호환", (
       occurrenceKey: input.commentId.value,
     };
     const message = createTodoCommentNotificationMessage({
+      translator,
       activityKind: "COMMENT",
       commentCount: input.commentCount,
       senderName: input.senderName,

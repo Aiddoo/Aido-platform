@@ -11,6 +11,7 @@ import {
   SendInquiryEmailUseCase,
 } from "#api/modules/notification/email-messages/notification-email-messages.public";
 import { EncryptionService } from "#api/platform/encryption/encryption.service";
+import { AppI18nModule } from "#api/platform/i18n/i18n.module";
 import { UsageMeterPort } from "#api/platform/metering/usage-meter.port";
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -84,7 +85,7 @@ describe("이메일 발송 큐 통합 테스트 — 운영 NotificationEmailMess
     jobQueue.clear();
     alerts.alerts.length = 0;
     module = await Test.createTestingModule({
-      imports: [PlatformStubModule, NotificationEmailMessagesModule],
+      imports: [PlatformStubModule, AppI18nModule, NotificationEmailMessagesModule],
     })
       .overrideProvider(notificationEmailMessagesConfig.KEY)
       .useValue(FIXTURE_EMAIL_CONFIG)

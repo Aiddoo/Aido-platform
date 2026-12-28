@@ -12,12 +12,15 @@ import { RecordingNotificationPublisher } from "#test/doubles/notification/recor
 import { RecordingWeeklyAchievementWriter } from "#test/doubles/notification/recording-weekly-achievement-writer";
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createTimezoneContextFixture } from "#test/fixtures/notification/timezone-context.fixture";
 
 import { createWeeklyAchievementNotificationMessage } from "../../../shared/application/messages/scheduler-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { SendWeeklyAchievementUseCase } from "./send-weekly-achievement.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 describe("SendWeeklyAchievementUseCase — 주간 성취 전략", () => {
   let stats: InMemoryWeeklyAchievementStatsReader;
@@ -54,6 +57,7 @@ describe("SendWeeklyAchievementUseCase — 주간 성취 전략", () => {
     writer = new RecordingWeeklyAchievementWriter();
     newCatBadges = new StubNewCatBadgeReader();
     strategy = new SendWeeklyAchievementUseCase({
+      translator,
       reader: stats,
       preferenceReader: preferences,
       notificationPublisher: publisher.batch,
@@ -120,6 +124,7 @@ describe("SendWeeklyAchievementUseCase — 주간 성취 전략", () => {
     expect(result).toEqual({ sent: 2 });
     const expectedFor = (recipientId: string, completedCount: number, totalCount: number) =>
       createWeeklyAchievementNotificationMessage({
+        translator,
         completedCount,
         totalCount,
         hasNewCatBadge: false,
@@ -258,6 +263,7 @@ describe.each(SUPPORTED_LOCALES)("%s 주간 성취 문구의 기간", (locale) =
     const writtenRecords: WeeklyAchievementRecords[] = [];
     const publishedBatches: PublishedBatch[] = [];
     const dependencies: WeeklyAchievementStrategyDependencies = {
+      translator,
       reader: {
         groupTotalTodosByUser: async (query) => {
           totalQueries.push(query);

@@ -1,6 +1,7 @@
 import { NOTICE_DEEP_LINK_PATH } from "@aido/api/vocabulary";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { NotificationRecipientLocaleReaderPort } from "../../../push-dispatches/notification-push-dispatches.public.js";
@@ -13,6 +14,7 @@ export interface SendBillingIssueNotificationInput {
 }
 
 interface SendBillingIssueNotificationDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly notificationPublisher: Pick<PublishNotificationUseCase, "execute">;
   readonly recipientLocaleReader: Pick<NotificationRecipientLocaleReaderPort, "getLocale">;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
@@ -29,7 +31,10 @@ export class SendBillingIssueNotificationUseCase {
     const locale = await this.#dependencies.recipientLocaleReader.getLocale(
       UserId.reconstitute(input.userId),
     );
-    const message = createBillingIssueNotificationMessage({ locale });
+    const message = createBillingIssueNotificationMessage({
+      translator: this.#dependencies.translator,
+      locale,
+    });
     await this.#dependencies.notificationPublisher.execute({
       userId: input.userId,
       type: "SYSTEM_NOTICE",

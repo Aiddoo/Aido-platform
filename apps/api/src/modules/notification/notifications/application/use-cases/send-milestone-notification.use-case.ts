@@ -1,4 +1,5 @@
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -20,6 +21,7 @@ export interface SendMilestoneNotificationInput {
 }
 
 interface SendMilestoneNotificationDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly notificationPublisher: Pick<PublishNotificationUseCase, "execute">;
   readonly recipientLocaleReader: Pick<NotificationRecipientLocaleReaderPort, "getLocale">;
   readonly notificationHistoryReader: Pick<
@@ -62,6 +64,7 @@ export class SendMilestoneNotificationUseCase {
         UserId.reconstitute(input.userId),
       );
       const message = createMilestoneNotificationMessage({
+        translator: this.#dependencies.translator,
         milestone: input.milestone,
         locale,
       });

@@ -5,6 +5,7 @@ import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { UsageMeterPort } from "#api/platform/metering/usage-meter.port";
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 
 import { EmailBudgetPort } from "./application/ports/email-budget.port.js";
@@ -34,9 +35,9 @@ const NOTIFICATION_EMAIL_MESSAGES_QUEUE_PROVIDERS = [
 const NOTIFICATION_EMAIL_MESSAGES_EXTERNAL_PROVIDERS = [
   {
     provide: EmailTemplateMail,
-    inject: [notificationEmailMessagesConfig.KEY],
-    useFactory: (config: NotificationEmailMessagesConfig) =>
-      new EmailTemplateMail(config.supportEmail),
+    inject: [notificationEmailMessagesConfig.KEY, MessageTranslatorPort],
+    useFactory: (config: NotificationEmailMessagesConfig, translator: MessageTranslatorPort) =>
+      new EmailTemplateMail(config.supportEmail, translator),
   },
   {
     provide: NestMailEmailSenderAdapter,

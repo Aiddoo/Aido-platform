@@ -2,6 +2,7 @@ import { StubUserLocalePreferenceReader } from "#test/doubles/ai-assistance/stub
 import { RecordingNotificationPublisher } from "#test/doubles/notification/recording-notification-publisher";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { suppressLogger } from "#test/setup/suppress-logger";
 
 import type { AnalyzeAndCreateSuggestionsCommand } from "../../application/use-cases/analyze-and-create-suggestions.use-case.js";
@@ -11,6 +12,8 @@ import type {
 } from "../../domain/suggestion-analysis.constants.js";
 import { AiSuggestionJobName } from "./ai-suggestion.queue.js";
 import { SuggestionAnalysisProcessor } from "./suggestion-analysis.processor.js";
+
+const translator = await createTestMessageTranslator();
 
 // LA 2026-11-16 09:30(PST)
 const NOW = Temporal.Instant.from("2026-11-16T17:30:00Z");
@@ -45,6 +48,7 @@ function setup(outcome: SuggestionAnalysisOutcome = "SUGGESTIONS_CREATED") {
     },
     new InMemoryJobQueue(),
     new FixedClock(NOW),
+    translator,
   );
   return { processor, commands, publisher, dispatched: () => dispatched };
 }

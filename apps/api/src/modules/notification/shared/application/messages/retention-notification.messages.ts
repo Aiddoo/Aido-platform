@@ -1,28 +1,28 @@
-import { type SupportedLocale } from "@aido/api/vocabulary";
 import { match } from "ts-pattern";
 
 import { deterministicIndex } from "#api/shared/domain/services/deterministic-variant";
 
 import type {
   NotificationMessage,
+  NotificationRendering,
   RetentionNotificationCopySelection,
   RetentionTemplateKey,
 } from "./notification-copy-catalog.messages.js";
 import { RETENTION_COPY } from "./notification-copy-templates.messages.js";
 import { renderNotificationVariant } from "./notification-copy.messages.js";
 
-export type RetentionNotificationInput = RetentionNotificationCopySelection & {
-  readonly locale: SupportedLocale;
-  readonly selectionContext: {
-    readonly recipientId: string;
-    readonly occurrenceKey: string;
+export type RetentionNotificationInput = RetentionNotificationCopySelection &
+  NotificationRendering & {
+    readonly selectionContext: {
+      readonly recipientId: string;
+      readonly occurrenceKey: string;
+    };
   };
-};
 
 export function createRetentionNotificationMessage(
   input: RetentionNotificationInput,
 ): NotificationMessage {
-  const { locale } = input;
+  const { locale, translator } = input;
   const templateKey = retentionTemplateKey(input);
   const template = RETENTION_COPY[templateKey];
 
@@ -32,7 +32,7 @@ export function createRetentionNotificationMessage(
   );
 
   return {
-    ...renderNotificationVariant(template, { index, facts: {}, locale }),
+    ...renderNotificationVariant(template, { index, facts: {}, locale, translator }),
     variantId: `${input.copyKey}.v${index + 1}`,
   };
 }

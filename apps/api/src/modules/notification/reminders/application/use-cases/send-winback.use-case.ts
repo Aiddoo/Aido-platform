@@ -1,6 +1,5 @@
-import type { SupportedLocale } from "@aido/api/vocabulary";
-
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -8,6 +7,7 @@ import type {
   NotificationHistoryReaderPort,
   PublishNotificationBatchUseCase,
 } from "../../../notifications/notification-notifications.public.js";
+import type { NotificationRendering } from "../../../shared/application/messages/notification-copy-catalog.messages.js";
 import { createWinbackNotificationMessage } from "../../../shared/application/messages/system-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
@@ -28,6 +28,7 @@ import type { WinbackUserReadModel } from "../read-models/scheduler.read-model.j
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
 interface WinbackStrategyDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly reader: Pick<ReEngagementReaderPort, "listWinbackUsers">;
   readonly preferenceReader: Pick<SchedulerPreferenceReaderPort, "getUserLocales">;
   readonly notificationPublisher: Pick<PublishNotificationBatchUseCase, "execute">;
@@ -109,7 +110,10 @@ export class SendWinbackUseCase implements TimezoneReminderStrategyPort {
     );
 
     const notifications = activeChecks.map((check) =>
-      toWinbackNotification(check, localeOf(check.userId), today),
+      toWinbackNotification(check, today, {
+        translator: this.#dependencies.translator,
+        locale: localeOf(check.userId),
+      }),
     );
 
     if (notifications.length > 0) {
@@ -140,12 +144,12 @@ function toWinbackChecks(
 
 function toWinbackNotification(
   check: WinbackCheck,
-  locale: SupportedLocale,
   today: Temporal.PlainDate,
+  rendering: NotificationRendering,
 ): CreateNotificationData {
   const message = createWinbackNotificationMessage({
     stage: check.stage,
-    locale,
+    ...rendering,
     variantContext: {
       campaignKey: `${SCHEDULER_CAMPAIGN_KEY.WINBACK}.${check.stage}`,
       recipientId: check.userId,

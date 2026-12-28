@@ -13,6 +13,7 @@ import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.const
 import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 
 import { GetUnreadNotificationCountUseCase } from "../../../application/use-cases/get-unread-notification-count.use-case.js";
 import { ListNotificationsUseCase } from "../../../application/use-cases/list-notifications.use-case.js";
@@ -40,12 +41,15 @@ export class NotificationInboxController {
   readonly #listNotifications: ListNotificationsUseCase;
   readonly #getUnreadNotificationCount: GetUnreadNotificationCountUseCase;
   readonly #markAllNotificationsRead: MarkAllNotificationsReadUseCase;
+  readonly #translator: MessageTranslatorPort;
 
   constructor(
     listNotifications: ListNotificationsUseCase,
     getUnreadNotificationCount: GetUnreadNotificationCountUseCase,
     markAllNotificationsRead: MarkAllNotificationsReadUseCase,
+    translator: MessageTranslatorPort,
   ) {
+    this.#translator = translator;
     this.#listNotifications = listNotifications;
     this.#getUnreadNotificationCount = getUnreadNotificationCount;
     this.#markAllNotificationsRead = markAllNotificationsRead;
@@ -73,7 +77,11 @@ export class NotificationInboxController {
       }),
       this.#getUnreadNotificationCount.execute({ userId: user.userId, appVersion }),
     ]);
-    return toNotificationInboxResponse(page, unreadCount, client);
+    return toNotificationInboxResponse(page, unreadCount, {
+      locale: client.locale,
+      appVersion: client.appVersion,
+      translator: this.#translator,
+    });
   }
 
   @Get("unread-count")

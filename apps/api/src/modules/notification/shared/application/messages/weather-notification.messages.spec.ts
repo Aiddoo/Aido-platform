@@ -1,6 +1,7 @@
 import { pushNotificationDataSchema } from "@aido/api/contracts/notification/v1";
 
 import type { WeatherBriefingDay } from "#api/modules/weather/weather-reports/weather-weather-reports.public";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 
 import { formatWeatherNotificationTime } from "./notification-copy-format.messages.js";
 import { renderNotificationCopy } from "./notification-copy-render.messages.js";
@@ -9,6 +10,8 @@ import {
   createWeatherMorningNotificationMessage,
   createWeatherRescheduleAction,
 } from "./weather-notification.messages.js";
+
+const translator = await createTestMessageTranslator();
 
 /** 서울 15:00 */
 const AFTERNOON = Temporal.Instant.from("2026-07-16T06:00:00.000Z");
@@ -40,6 +43,7 @@ describe("날씨 알림 문구", () => {
     } as const;
     // When
     const message = createWeatherMorningNotificationMessage({
+      translator,
       briefing,
       locale: "ko",
       formatTime: seoulTime("ko"),
@@ -63,6 +67,7 @@ describe("날씨 알림 문구", () => {
     } as const;
     // When
     const message = createWeatherMorningNotificationMessage({
+      translator,
       briefing,
       locale: "en",
       formatTime: seoulTime("en"),
@@ -130,6 +135,7 @@ describe("날씨 알림 문구", () => {
     } as const;
     // When
     const message = createWeatherMorningNotificationMessage({
+      translator,
       briefing,
       locale: "en",
       timezone: "Asia/Seoul",
@@ -143,7 +149,9 @@ describe("날씨 알림 문구", () => {
     });
     // Then
     expect(message.title).toBe("Rain likely around “Walk” at 15:00");
-    expect(renderNotificationCopy(message, "en")?.title).toBe(message.title);
+    expect(renderNotificationCopy(message, { translator, locale: "en" })?.title).toBe(
+      message.title,
+    );
   });
 
   it("시각 표기가 없는 옛 사실은 12시간 표기로 다시 렌더링한다", () => {
@@ -157,7 +165,7 @@ describe("날씨 알림 문구", () => {
       },
     };
     // When
-    const copy = renderNotificationCopy(stored, "en");
+    const copy = renderNotificationCopy(stored, { translator, locale: "en" });
     // Then
     expect(copy?.title).toContain("3 PM");
   });
@@ -165,6 +173,7 @@ describe("날씨 알림 문구", () => {
   it("더위와 겹친 할 일은 반올림한 최고 체감 온도로 알린다", () => {
     // When
     const message = createWeatherMorningNotificationMessage({
+      translator,
       briefing: {
         kind: "todoHot",
         todo: { id: 1, title: "테니스", scheduledAt: AFTERNOON },
@@ -182,6 +191,7 @@ describe("날씨 알림 문구", () => {
   it("할 일이 없으면 오늘 상태·기온·강수 확률을 요약한다", () => {
     // When
     const message = createWeatherMorningNotificationMessage({
+      translator,
       briefing: { kind: "summary", day: DAY },
       locale: "ko",
       formatTime: seoulTime("ko"),
@@ -197,6 +207,7 @@ describe("날씨 알림 문구", () => {
   it("비일지 눈일지 모르는 날의 요약은 비라고 못 박지 않는다", () => {
     // When
     const message = createWeatherMorningNotificationMessage({
+      translator,
       briefing: { kind: "summary", day: { ...DAY, precipitationType: "MIXED" } },
       locale: "ko",
       formatTime: seoulTime("ko"),
@@ -212,6 +223,7 @@ describe("날씨 알림 문구", () => {
     const titles = (["dawn", "morning", "afternoon", "evening"] as const).map(
       (dayPart) =>
         createWeatherEveningNotificationMessage({
+          translator,
           briefing: { kind: "wetTomorrow", isSnow: false, dayPart, day: DAY, isChilly: false },
           locale: "en",
         }).title,
@@ -228,6 +240,7 @@ describe("날씨 알림 문구", () => {
   it("저녁에는 내일 비가 시작하는 때와 쌀쌀함을 함께 알린다", () => {
     // When
     const message = createWeatherEveningNotificationMessage({
+      translator,
       briefing: {
         kind: "wetTomorrow",
         isSnow: false,

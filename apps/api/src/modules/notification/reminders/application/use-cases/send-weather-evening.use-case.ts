@@ -1,6 +1,7 @@
 import { decideEveningWeatherBriefing } from "#api/modules/weather/weather-reports/weather-weather-reports.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { resolveDeliveryTimezone } from "#api/shared/domain/time/timezone-name";
@@ -29,6 +30,7 @@ import type { SendWeatherLocationNoticeUseCase } from "./send-weather-location-n
 const NOTIFICATION_TYPE = "WEATHER_EVENING";
 
 interface WeatherEveningStrategyDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly reader: Pick<
     WeatherReminderReaderPort,
     "listWeatherEveningFallbackUsers" | "listWeatherEveningUsersWithLocation"
@@ -144,7 +146,12 @@ export class SendWeatherEveningUseCase implements TimezoneReminderStrategyPort {
         buildWeatherNotification({
           userId: user.id,
           type: NOTIFICATION_TYPE,
-          message: createWeatherEveningNotificationMessage({ briefing, locale, variantContext }),
+          message: createWeatherEveningNotificationMessage({
+            translator: this.#dependencies.translator,
+            briefing,
+            locale,
+            variantContext,
+          }),
           action: null,
           today,
         }),

@@ -12,6 +12,7 @@ import { StubWeatherBriefingTodoReader } from "#test/doubles/notification/stub-w
 import { StubWeatherReminderReader } from "#test/doubles/notification/stub-weather-reminder.reader";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { StubTimezoneResolver } from "#test/doubles/weather/stub-timezone-resolver";
 import { StubWeatherProviderBudget } from "#test/doubles/weather/stub-weather-provider-budget";
 import { StubWeatherReportProvider } from "#test/doubles/weather/stub-weather-report-provider";
@@ -25,6 +26,8 @@ import {
 import type { ReminderWeatherReportReaderPort } from "../ports/reminder-weather-report.reader.port.js";
 import { SendWeatherLocationNoticeUseCase } from "./send-weather-location-notice.use-case.js";
 import { SendWeatherMorningUseCase } from "./send-weather-morning.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 const HOUR_MS = 60 * 60_000;
 /** 서울 2026-11-02 07:00 */
@@ -94,11 +97,13 @@ describe("SendWeatherMorningUseCase — 아침 날씨 알림", () => {
     weatherReports = new StubReminderWeatherReportReader();
     logger = new SilentLogger();
     strategy = new SendWeatherMorningUseCase({
+      translator,
       reader,
       todoReader,
       notificationPublisher: publisher.batch,
       notificationHistoryReader: history,
       locationNotice: new SendWeatherLocationNoticeUseCase({
+        translator,
         notificationPublisher: publisher.batch,
         notificationHistoryReader: history,
       }),
@@ -454,11 +459,13 @@ describe("SendWeatherMorningUseCase + weather v2 리포트 — 공급자 호출 
     todoReader = new StubWeatherBriefingTodoReader();
     publisher = new RecordingNotificationPublisher();
     strategy = new SendWeatherMorningUseCase({
+      translator,
       reader,
       todoReader,
       notificationPublisher: publisher.batch,
       notificationHistoryReader: new StubNotificationHistoryReader(),
       locationNotice: new SendWeatherLocationNoticeUseCase({
+        translator,
         notificationPublisher: publisher.batch,
         notificationHistoryReader: new StubNotificationHistoryReader(),
       }),

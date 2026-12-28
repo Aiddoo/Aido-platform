@@ -2,6 +2,7 @@ import { uniqBy } from "es-toolkit";
 
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
@@ -36,6 +37,7 @@ export const RETENTION_STAGE_SWEEP = {
 } as const;
 
 interface ProcessRetentionStagesDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly repository: Pick<
     RetentionAssignmentRepositoryPort,
     "listByIds" | "listDueStages" | "save"
@@ -220,6 +222,7 @@ export class ProcessRetentionStagesUseCase {
   ): Promise<void> {
     const { repository } = this.#dependencies;
     const message = createRetentionNotificationMessage({
+      translator: this.#dependencies.translator,
       ...resolveRetentionNotificationSelection(candidate.stage, decision.variantId),
       locale: candidate.locale,
       selectionContext: {

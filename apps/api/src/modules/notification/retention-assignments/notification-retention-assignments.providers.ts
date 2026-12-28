@@ -3,6 +3,7 @@ import type { ConfigType } from "@nestjs/config";
 
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
 import { PublishNotificationUseCase } from "../notifications/notification-notifications.public.js";
@@ -43,6 +44,7 @@ export const NOTIFICATION_RETENTION_ASSIGNMENTS_USE_CASE_PROVIDERS: Provider[] =
     clock: ClockPort,
   }),
   provideUseCase(ProcessRetentionStagesUseCase, {
+    translator: MessageTranslatorPort,
     repository: RetentionAssignmentRepositoryPort,
     notificationPublisher: PublishNotificationUseCase,
     config: RetentionConfigPort,

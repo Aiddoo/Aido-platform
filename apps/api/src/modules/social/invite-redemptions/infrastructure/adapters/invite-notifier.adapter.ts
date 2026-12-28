@@ -12,6 +12,7 @@ import {
   NotificationRecipientLocaleReaderPort,
   PushQuietHoursReaderPort,
 } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import {
@@ -27,6 +28,7 @@ export class InviteNotifierAdapter extends InviteNotifierPort {
   readonly #notificationPublisher: PublishNotificationUseCase;
   readonly #localeReader: NotificationRecipientLocaleReaderPort;
   readonly #quietHoursReader: PushQuietHoursReaderPort;
+  readonly #translator: MessageTranslatorPort;
 
   constructor(
     notificationPublisher: PublishNotificationUseCase,
@@ -34,8 +36,10 @@ export class InviteNotifierAdapter extends InviteNotifierPort {
     localeReader: NotificationRecipientLocaleReaderPort,
     @Inject(PushQuietHoursReaderPort)
     quietHoursReader: PushQuietHoursReaderPort,
+    translator: MessageTranslatorPort,
   ) {
     super();
+    this.#translator = translator;
     this.#notificationPublisher = notificationPublisher;
     this.#localeReader = localeReader;
     this.#quietHoursReader = quietHoursReader;
@@ -44,6 +48,7 @@ export class InviteNotifierAdapter extends InviteNotifierPort {
   async notifyInviteJoined(notification: InviteJoinedNotification): Promise<void> {
     const campaignKey = TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY.INVITE_JOINED;
     const message = createInviteJoinedNotificationMessage({
+      translator: this.#translator,
       inviteeName: notification.inviteeName,
       locale: await this.#localeReader.getLocale(notification.inviterId),
       variantContext: {
@@ -66,6 +71,7 @@ export class InviteNotifierAdapter extends InviteNotifierPort {
   async notifyInviteRewarded(notification: InviteRewardedNotification): Promise<void> {
     const campaignKey = TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY.INVITE_REWARDED;
     const message = createInviteRewardedNotificationMessage({
+      translator: this.#translator,
       premiumDays: notification.premiumDays,
       friendSlots: notification.friendSlots,
       locale: await this.#localeReader.getLocale(notification.recipientId),
@@ -89,6 +95,7 @@ export class InviteNotifierAdapter extends InviteNotifierPort {
   async notifyInviteProgress(notification: InviteProgressNotification): Promise<void> {
     const campaignKey = TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY.INVITE_PROGRESS;
     const message = createInviteProgressNotificationMessage({
+      translator: this.#translator,
       inviteeName: notification.inviteeName,
       locale: await this.#localeReader.getLocale(notification.inviterId),
       variantContext: {
@@ -111,6 +118,7 @@ export class InviteNotifierAdapter extends InviteNotifierPort {
   async notifyQualifyReminder(notification: InviteQualifyReminderNotification): Promise<void> {
     const campaignKey = TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY.INVITE_QUALIFY_REMINDER;
     const message = createInviteQualifyReminderNotificationMessage({
+      translator: this.#translator,
       inviterName: notification.inviterName,
       locale: await this.#localeReader.getLocale(notification.inviteeId),
       variantContext: {

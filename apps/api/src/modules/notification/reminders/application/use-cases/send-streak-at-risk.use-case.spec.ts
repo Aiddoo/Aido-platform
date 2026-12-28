@@ -4,12 +4,15 @@ import { RecordingNotificationPublisher } from "#test/doubles/notification/recor
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
 import { StubReEngagementReader } from "#test/doubles/notification/stub-re-engagement.reader";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createTimezoneContextFixture } from "#test/fixtures/notification/timezone-context.fixture";
 
 import { createStreakAtRiskNotificationMessage } from "../../../shared/application/messages/scheduler-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { UserWithTodosAndStreakReadModel } from "../read-models/scheduler.read-model.js";
 import { SendStreakAtRiskUseCase } from "./send-streak-at-risk.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 describe("SendStreakAtRiskUseCase — 연속 달성 위험 전략", () => {
   let reader: StubReEngagementReader;
@@ -30,6 +33,7 @@ describe("SendStreakAtRiskUseCase — 연속 달성 위험 전략", () => {
 
   const expectedMessage = (recipientId: string, streak: number, locale: SupportedLocale = "ko") =>
     createStreakAtRiskNotificationMessage({
+      translator,
       streak,
       locale,
       variantContext: {
@@ -44,6 +48,7 @@ describe("SendStreakAtRiskUseCase — 연속 달성 위험 전략", () => {
     publisher = new RecordingNotificationPublisher();
     history = new StubNotificationHistoryReader();
     strategy = new SendStreakAtRiskUseCase({
+      translator,
       reader,
       notificationPublisher: publisher.batch,
       notificationHistoryReader: history,

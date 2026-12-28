@@ -1,5 +1,7 @@
 import { SUPPORTED_LOCALES } from "@aido/api/vocabulary";
 
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
+
 import { createNotificationLabelPreview } from "./notification-copy.messages.js";
 import {
   createLunchNudgeNotificationMessage,
@@ -21,6 +23,8 @@ import {
   createBillingIssueNotificationMessage,
   createOnboardingNotificationMessage,
 } from "./system-notification.messages.js";
+
+const translator = await createTestMessageTranslator();
 
 const VARIANT_CONTEXT = {
   campaignKey: "copy_test_v1",
@@ -95,10 +99,12 @@ describe("알림 문구 생성", () => {
   it("같은 variant context는 재시도에도 같은 결과를 만든다", () => {
     // When
     const first = createLunchNudgeNotificationMessage({
+      translator,
       locale: "ko",
       variantContext: VARIANT_CONTEXT,
     });
     const retry = createLunchNudgeNotificationMessage({
+      translator,
       locale: "ko",
       variantContext: VARIANT_CONTEXT,
     });
@@ -115,7 +121,12 @@ describe("알림 문구 생성", () => {
     "%s 할 일 알림은 긴 이름을 제목 길이까지만 보인다",
     (locale, todoTitle, titleBudget) => {
       // When
-      const message = createTodoReminderNotificationMessage({ locale, todoTitle, stage: "60min" });
+      const message = createTodoReminderNotificationMessage({
+        translator,
+        locale,
+        todoTitle,
+        stage: "60min",
+      });
 
       // Then
       expect(graphemeCount(message.title)).toBe(titleBudget);
@@ -126,6 +137,7 @@ describe("알림 문구 생성", () => {
   it("이름이 공백뿐인 할 일도 제목이 빈 알림이 되지 않는다", () => {
     // When
     const message = createTodoReminderNotificationMessage({
+      translator,
       locale: "ko",
       todoTitle: "  ",
       stage: "60min",
@@ -141,6 +153,7 @@ describe("알림 문구 생성", () => {
 
     // When
     const message = createNudgeReceivedNotificationMessage({
+      translator,
       locale: "ko",
       senderName: "민재",
       todoTitle,
@@ -159,6 +172,7 @@ describe("알림 문구 생성", () => {
 
     // When
     const message = createNudgeReceivedNotificationMessage({
+      translator,
       locale: "ko",
       senderName: "민재",
       message: userMessage,
@@ -171,6 +185,7 @@ describe("알림 문구 생성", () => {
   it("공유 schema 최대 입력을 렌더링한다", () => {
     // When
     const message = createNudgeReceivedNotificationMessage({
+      translator,
       locale: "ko",
       senderName: "가".repeat(20),
       todoTitle: "나".repeat(200),
@@ -187,6 +202,7 @@ describe("알림 문구 생성", () => {
     // When
     const create = () =>
       createNudgeReceivedNotificationMessage({
+        translator,
         locale: "ko",
         senderName: "민재",
         message: "가".repeat(501),
@@ -201,6 +217,7 @@ describe("알림 문구 생성", () => {
     (_label, activity, text) => {
       // When
       const message = createTodoCommentNotificationMessage({
+        translator,
         locale: "ko",
         ...activity,
         senderName: "민재",
@@ -220,7 +237,12 @@ describe("알림 문구 생성", () => {
     "초대 수락 알림은 앱처럼 이름에 님을 붙여 해요체로 알린다 ($inviteeName)",
     ({ inviteeName, expected }) => {
       // Given
-      const input = { inviteeName, locale: "ko" as const, variantContext: VARIANT_CONTEXT };
+      const input = {
+        translator,
+        inviteeName,
+        locale: "ko" as const,
+        variantContext: VARIANT_CONTEXT,
+      };
 
       // When
       const message = createInviteJoinedNotificationMessage(input);
@@ -246,7 +268,7 @@ describe("알림 문구 생성", () => {
     "초대한 친구의 첫날 알림은 이름에 님과 조사를 붙이고 남은 하루를 알린다 ($inviteeName)",
     ({ inviteeName, ko, en }) => {
       // Given
-      const input = { inviteeName, variantContext: VARIANT_CONTEXT };
+      const input = { translator, inviteeName, variantContext: VARIANT_CONTEXT };
 
       // When
       const korean = createInviteProgressNotificationMessage({ ...input, locale: "ko" });
@@ -263,7 +285,7 @@ describe("알림 문구 생성", () => {
 
   it("사용 시작 알림은 발자국을 받는 쪽이 초대한 사람이라고 알린다", () => {
     // Given
-    const input = { inviterName: "매튜", variantContext: VARIANT_CONTEXT };
+    const input = { translator, inviterName: "매튜", variantContext: VARIANT_CONTEXT };
 
     // When
     const korean = createInviteQualifyReminderNotificationMessage({ ...input, locale: "ko" });
@@ -303,7 +325,7 @@ describe("알림 문구 생성", () => {
     },
   ])("발자국 알림은 받은 보상을 모두 적고 영어는 복수형을 맞춘다 ($ko)", ({ rewards, ko, en }) => {
     // Given
-    const input = { ...rewards, variantContext: VARIANT_CONTEXT };
+    const input = { translator, ...rewards, variantContext: VARIANT_CONTEXT };
 
     // When
     const korean = createInviteRewardedNotificationMessage({ ...input, locale: "ko" });
@@ -317,6 +339,7 @@ describe("알림 문구 생성", () => {
   it("댓글 좋아요는 개수를 받지 않고 actor를 먼저 알린다", () => {
     // When
     const message = createTodoCommentNotificationMessage({
+      translator,
       activityKind: "LIKE",
       senderName: "John 🐈",
       todoTitle: null,
@@ -332,6 +355,7 @@ describe("알림 문구 생성", () => {
     // When
     const create = () =>
       createTodoCommentNotificationMessage({
+        translator,
         locale: "ko",
         activityKind: "COMMENT",
         senderName: "민재",
@@ -362,7 +386,7 @@ describe("알림 문구 생성", () => {
     };
 
     // When
-    const message = createBillingIssueNotificationMessage({ locale: "ko" });
+    const message = createBillingIssueNotificationMessage({ translator, locale: "ko" });
 
     // Then
     expect(message).toEqual(expected);
@@ -371,6 +395,7 @@ describe("알림 문구 생성", () => {
   it.each(ONBOARDING_CASES)("%s 온보딩 알림을 지원한다", (templateKey, input) => {
     // When
     const message = createOnboardingNotificationMessage({
+      translator,
       locale: "ko",
       ...input,
       variantContext: VARIANT_CONTEXT,
@@ -383,12 +408,14 @@ describe("알림 문구 생성", () => {
   it("완료율에 맞는 주간 성취 copy를 선택한다", () => {
     // When
     const allCompleted = createWeeklyAchievementNotificationMessage({
+      translator,
       locale: "ko",
       completedCount: 10,
       totalCount: 10,
       hasNewCatBadge: false,
     });
     const mostCompleted = createWeeklyAchievementNotificationMessage({
+      translator,
       locale: "ko",
       completedCount: 9,
       totalCount: 10,
@@ -403,7 +430,12 @@ describe("알림 문구 생성", () => {
   describe.each(FOLLOW_FACTORIES)("%s 이름 없는 문구", (_label, create, templateKey) => {
     it.each(["", "   "])("빈 이름 %j는 이름 없는 문구를 따로 집계한다", (senderName) => {
       // When
-      const message = create({ senderName, locale: "ko", variantContext: VARIANT_CONTEXT });
+      const message = create({
+        translator,
+        senderName,
+        locale: "ko",
+        variantContext: VARIANT_CONTEXT,
+      });
 
       // Then
       expect(message.copyKey).toMatch(/_UNNAMED\.default$/);
@@ -415,7 +447,7 @@ describe("알림 문구 생성", () => {
       const senderName = getNotificationFriendFallback(locale);
 
       // When
-      const message = create({ senderName, locale, variantContext: VARIANT_CONTEXT });
+      const message = create({ translator, senderName, locale, variantContext: VARIANT_CONTEXT });
 
       // Then
       expect(message.copyKey).toMatch(/_UNNAMED\.default$/);
@@ -428,6 +460,7 @@ describe("알림 문구 생성", () => {
 
       // When
       const message = create({
+        translator,
         senderName: userTag,
         locale: "ko",
         variantContext: VARIANT_CONTEXT,

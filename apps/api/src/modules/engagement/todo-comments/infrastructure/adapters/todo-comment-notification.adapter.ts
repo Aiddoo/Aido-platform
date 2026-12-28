@@ -8,6 +8,7 @@ import {
   TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY,
 } from "#api/modules/notification/notifications/notification-notifications.public";
 import { NotificationRecipientLocaleReaderPort } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 
 import {
   type TodoCommentActivityNotificationInput,
@@ -19,7 +20,7 @@ type TodoCommentNotificationCopyInput = Parameters<typeof createTodoCommentNotif
 // 문구 입력에서 받는 사람·문맥 칸을 뺀 활동 부분. 종류 목록은 notification 문구가 소유한다
 type TodoCommentNotificationActivity = TodoCommentNotificationCopyInput extends infer Input
   ? Input extends unknown
-    ? Omit<Input, "senderName" | "todoTitle" | "locale" | "variantContext">
+    ? Omit<Input, "senderName" | "todoTitle" | "locale" | "translator" | "variantContext">
     : never
   : never;
 
@@ -27,12 +28,15 @@ type TodoCommentNotificationActivity = TodoCommentNotificationCopyInput extends 
 export class TodoCommentNotificationAdapter implements TodoCommentNotificationPort {
   readonly #notificationPublisher: PublishNotificationUseCase;
   readonly #recipientLocaleReader: NotificationRecipientLocaleReaderPort;
+  readonly #translator: MessageTranslatorPort;
 
   constructor(
     notificationPublisher: PublishNotificationUseCase,
     @Inject(NotificationRecipientLocaleReaderPort)
     recipientLocaleReader: NotificationRecipientLocaleReaderPort,
+    translator: MessageTranslatorPort,
   ) {
+    this.#translator = translator;
     this.#notificationPublisher = notificationPublisher;
     this.#recipientLocaleReader = recipientLocaleReader;
   }
@@ -70,6 +74,7 @@ export class TodoCommentNotificationAdapter implements TodoCommentNotificationPo
           : input.commentId.value,
     };
     const copy = createTodoCommentNotificationMessage({
+      translator: this.#translator,
       ...activity,
       senderName: input.senderName,
       todoTitle: input.todoTitle,

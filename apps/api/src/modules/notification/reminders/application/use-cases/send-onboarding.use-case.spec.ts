@@ -3,11 +3,14 @@ import { RecordingNotificationPublisher } from "#test/doubles/notification/recor
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
 import { StubReEngagementReader } from "#test/doubles/notification/stub-re-engagement.reader";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createTimezoneContextFixture } from "#test/fixtures/notification/timezone-context.fixture";
 
 import { createOnboardingNotificationMessage } from "../../../shared/application/messages/system-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import { SendOnboardingUseCase } from "./send-onboarding.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 describe("SendOnboardingUseCase — 온보딩 전략", () => {
   let reader: StubReEngagementReader;
@@ -31,6 +34,7 @@ describe("SendOnboardingUseCase — 온보딩 전략", () => {
     publisher = new RecordingNotificationPublisher();
     history = new StubNotificationHistoryReader();
     strategy = new SendOnboardingUseCase({
+      translator,
       reader,
       preferenceReader: preferences,
       notificationPublisher: publisher.batch,
@@ -56,6 +60,7 @@ describe("SendOnboardingUseCase — 온보딩 전략", () => {
     // 사용법 안내는 서비스 알림이라 광고성 동의가 없어도 받는다
     expect(result).toEqual({ sent: 1 });
     const expected = createOnboardingNotificationMessage({
+      translator,
       day: 0,
       locale: "ko",
       variantContext: variantContext(0),
@@ -133,6 +138,7 @@ describe("SendOnboardingUseCase — 온보딩 전략", () => {
     // Then
     expect(result).toEqual({ sent: 1 });
     const expected = createOnboardingNotificationMessage({
+      translator,
       day: 5,
       completedCount: 3,
       locale: "ko",
@@ -223,6 +229,7 @@ describe("SendOnboardingUseCase — 온보딩 전략", () => {
 
     // Then
     const expected = createOnboardingNotificationMessage({
+      translator,
       day: 0,
       locale: "en",
       variantContext: variantContext(0),

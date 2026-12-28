@@ -3,6 +3,7 @@ import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-n
 import { StubScheduledReminderReader } from "#test/doubles/notification/stub-scheduled-reminder.reader";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { TEST_CUID } from "#test/fixtures/identity/user-id.fixture";
 import {
   createEveningReminderUserFixture,
@@ -16,6 +17,8 @@ import {
   type EveningReminderRecipient,
   SendEveningReminderUseCase,
 } from "./send-evening-reminder.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
   let reader: StubScheduledReminderReader;
@@ -41,6 +44,7 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
     publisher = new RecordingNotificationPublisher();
     history = new StubNotificationHistoryReader();
     strategy = new SendEveningReminderUseCase({
+      translator,
       reader,
       notificationPublisher: publisher.batch,
       notificationHistoryReader: history,

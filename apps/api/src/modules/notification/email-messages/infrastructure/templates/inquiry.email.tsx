@@ -1,5 +1,3 @@
-import { SUPPORT_EMAIL_ADDRESS, type SupportedLocale } from "@aido/api/vocabulary";
-
 import type { InquiryTemplateData } from "../../application/ports/email-template-renderer.port.js";
 import {
   AdminEmailBlock,
@@ -7,52 +5,43 @@ import {
   AdminEmailFields,
   AdminEmailHeading,
 } from "./admin-email-sections.js";
-import { EMAIL_COPY, formatEmailText } from "./email-copy.messages.js";
-import { EmailLayout } from "./email-layout.js";
+import { EmailLayout, type EmailTemplateProps } from "./email-layout.js";
 
-interface InquiryEmailProps extends InquiryTemplateData {
-  readonly locale: SupportedLocale;
-  readonly supportEmail: string;
-}
+type InquiryEmailProps = InquiryTemplateData & EmailTemplateProps;
 
 export default function InquiryEmail({
   locale,
+  text,
   supportEmail,
   userEmail,
   categoryLabel,
   content,
   submittedAt,
 }: InquiryEmailProps) {
-  const copy = EMAIL_COPY[locale].inquiry;
   return (
     <EmailLayout
       locale={locale}
-      preview={formatEmailText(copy.preview, { categoryLabel, userEmail })}
+      text={text}
+      preview={text("inquiry.preview", { categoryLabel, userEmail })}
       supportEmail={supportEmail}
     >
-      <AdminEmailHeading eyebrow={copy.eyebrow} title={copy.title} />
+      <AdminEmailHeading eyebrow={text("inquiry.eyebrow")} title={text("inquiry.title")} />
       <AdminEmailFields
         fields={[
-          { label: copy.userEmail, value: userEmail },
-          { label: copy.category, value: categoryLabel },
-          { label: copy.submittedAt, value: submittedAt },
+          { label: text("inquiry.userEmail"), value: userEmail },
+          { label: text("inquiry.category"), value: categoryLabel },
+          { label: text("inquiry.submittedAt"), value: submittedAt },
         ]}
       />
-      <AdminEmailBlock title={copy.content} body={content} />
+      <AdminEmailBlock title={text("inquiry.content")} body={content} />
       <AdminEmailChecklist
-        title={copy.checklistTitle}
-        steps={[copy.checklist.classify, copy.checklist.reproduce, copy.checklist.reply]}
+        title={text("inquiry.checklistTitle")}
+        steps={[
+          text("inquiry.checklist.classify"),
+          text("inquiry.checklist.reproduce"),
+          text("inquiry.checklist.reply"),
+        ]}
       />
     </EmailLayout>
   );
 }
-
-InquiryEmail.PreviewProps = {
-  locale: "ko",
-  supportEmail: SUPPORT_EMAIL_ADDRESS,
-  userEmail: "user@example.com",
-  category: "BUG_REPORT",
-  categoryLabel: "버그 신고",
-  content: "할 일을 저장하면 앱이 멈춰요.\n어제부터 계속 그래요.",
-  submittedAt: "2026-11-17 14:30 (KST)",
-} satisfies InquiryEmailProps;

@@ -1,17 +1,13 @@
-import { SUPPORT_EMAIL_ADDRESS, type SupportedLocale } from "@aido/api/vocabulary";
 import type { CSSProperties } from "react";
 import { Heading, Hr, Section, Text } from "react-email";
 
 import type { VerificationCodeTemplateData } from "../../application/ports/email-template-renderer.port.js";
 import type { CodeEmailKind } from "../../domain/email-delivery.constants.js";
 import { EMAIL_CODE_FONT_FAMILY, EMAIL_COLORS } from "./email-brand.constants.js";
-import { EMAIL_COPY, formatEmailText, formatMinutes } from "./email-copy.messages.js";
-import { EmailLayout } from "./email-layout.js";
+import { EmailLayout, type EmailTemplateProps } from "./email-layout.js";
 
-interface VerificationCodeEmailProps extends VerificationCodeTemplateData {
-  readonly locale: SupportedLocale;
+interface VerificationCodeEmailProps extends VerificationCodeTemplateData, EmailTemplateProps {
   readonly kind: CodeEmailKind;
-  readonly supportEmail: string;
 }
 
 const CODE_LETTER_SPACING_PX = 8;
@@ -57,39 +53,35 @@ const styles = {
 // 인증·비밀번호 재설정·비밀번호 설정 코드 메일은 문구만 다르고 모양이 같다
 export default function VerificationCodeEmail({
   locale,
+  text,
   kind,
   code,
   expiryMinutes,
   supportEmail,
 }: VerificationCodeEmailProps) {
-  const copy = EMAIL_COPY[locale].code;
-  const kindCopy = copy[kind];
-  const duration = formatMinutes(expiryMinutes, locale);
+  const duration = new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: "minute",
+    unitDisplay: "long",
+  }).format(expiryMinutes);
   return (
     <EmailLayout
       locale={locale}
-      preview={formatEmailText(kindCopy.preview, { duration })}
+      text={text}
+      preview={text(`code.${kind}.preview`, { duration })}
       supportEmail={supportEmail}
     >
       <Heading as="h1" style={styles.title}>
-        {kindCopy.title}
+        {text(`code.${kind}.title`)}
       </Heading>
-      <Text style={styles.intro}>{kindCopy.intro}</Text>
+      <Text style={styles.intro}>{text(`code.${kind}.intro`)}</Text>
       <Section style={styles.codeBox}>
-        <Text style={styles.codeLabel}>{copy.label}</Text>
+        <Text style={styles.codeLabel}>{text("code.label")}</Text>
         <Text style={styles.code}>{code}</Text>
       </Section>
-      <Text style={styles.expiry}>{formatEmailText(copy.expiry, { duration })}</Text>
+      <Text style={styles.expiry}>{text("code.expiry", { duration })}</Text>
       <Hr style={styles.divider} />
-      <Text style={styles.ignore}>{kindCopy.ignore}</Text>
+      <Text style={styles.ignore}>{text(`code.${kind}.ignore`)}</Text>
     </EmailLayout>
   );
 }
-
-VerificationCodeEmail.PreviewProps = {
-  locale: "ko",
-  kind: "verification",
-  code: "482916",
-  expiryMinutes: 10,
-  supportEmail: SUPPORT_EMAIL_ADDRESS,
-} satisfies VerificationCodeEmailProps;

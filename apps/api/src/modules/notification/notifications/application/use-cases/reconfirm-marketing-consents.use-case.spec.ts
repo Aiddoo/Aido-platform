@@ -1,9 +1,12 @@
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
 import type { MarketingReconfirmRecipient } from "../ports/marketing-consent-reconfirm.port.js";
 import { ReconfirmMarketingConsentsUseCase } from "./reconfirm-marketing-consents.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 const NOW = Temporal.Instant.from("2026-12-01T02:00:00.000Z");
 
@@ -20,6 +23,7 @@ function createReconfirm(
   const cutoffs: Temporal.Instant[] = [];
   const sent: CreateNotificationData[] = [];
   const useCase = new ReconfirmMarketingConsentsUseCase({
+    translator,
     reconfirmAccess: {
       listMarketingReconfirmTargets: async (params) => {
         cutoffs.push(params.cutoff);

@@ -44,6 +44,7 @@ import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
 import { RecordingApplicationLogger } from "#test/doubles/platform/recording-application-logger";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
 import {
   createTodoCategoryRowFixture,
@@ -53,6 +54,8 @@ import { createSchedulerReaders } from "#test/integration/helpers/scheduler-read
 import { createDatabaseTransactionFixture } from "#test/setup/database-context";
 import { suppressLogger } from "#test/setup/suppress-logger";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
+
+const translator = await createTestMessageTranslator();
 
 const SEOUL = "Asia/Seoul";
 /** 서울 2026-11-10 07:56. 무료 아침 리마인더는 08:00에 울린다 */
@@ -172,6 +175,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
     const logger = new SilentLogger();
     const sweptMinutes: string[] = [];
     const morningReminder = new SendMorningReminderUseCase({
+      translator,
       reader: reader.scheduledReminder,
       notificationPublisher: {
         execute: async (items) => {
@@ -407,6 +411,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
             logger,
             alert: { raise: () => undefined },
           }),
+          translator,
         );
       }
 

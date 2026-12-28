@@ -36,6 +36,7 @@ import { StubNotificationRecipientLocaleReader } from "#test/doubles/notificatio
 import { StubTodoSeriesOwnerDormancy } from "#test/doubles/notification/stub-todo-series-owner-dormancy";
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
 import {
   createTodoCategoryRowFixture,
@@ -47,6 +48,8 @@ import { createDatabaseTransactionFixture } from "#test/setup/database-context";
 import { recordNestLogs } from "#test/setup/record-nest-logs";
 import { suppressLogger } from "#test/setup/suppress-logger";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
+
+const translator = await createTestMessageTranslator();
 
 const SCHEMA = "pgboss_todo_reminder_throughput";
 const REMINDER_COUNT = 200;
@@ -135,6 +138,7 @@ describe("할 일 리마인더 처리량 (실제 PostgreSQL + pg-boss)", () => {
         logger: new Logger(RecordReminderLateSkipUseCase.name),
         alert: { raise: () => undefined },
       }),
+      translator,
     );
 
     const user = createUserRowFixture({

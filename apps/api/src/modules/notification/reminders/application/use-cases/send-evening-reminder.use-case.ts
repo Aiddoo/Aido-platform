@@ -3,6 +3,7 @@ import { USER_PREFERENCE_DEFAULTS } from "@aido/api/vocabulary";
 import { computeEffectiveStreak } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -32,6 +33,7 @@ import type { EveningReminderUserReadModel } from "../read-models/scheduler.read
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
 interface EveningReminderStrategyDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly reader: Pick<
     ScheduledReminderReaderPort,
     "listFreeEveningReminderUsers" | "listPremiumEveningReminderUsers"
@@ -164,7 +166,12 @@ export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort 
     }
 
     await this.#dependencies.notificationPublisher.execute(
-      sending.map(({ user, briefing }) => toEveningReminderNotification(user, briefing, today)),
+      sending.map(({ user, briefing }) =>
+        toEveningReminderNotification(user, briefing, {
+          today,
+          translator: this.#dependencies.translator,
+        }),
+      ),
     );
     return sending.map(({ user }) => ({ userId: user.id, timezone: user.timezone }));
   }

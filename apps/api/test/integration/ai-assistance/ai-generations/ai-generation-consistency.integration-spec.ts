@@ -59,6 +59,7 @@ import { FakeAiGenerator } from "#test/doubles/ai-assistance/fake-ai.generator";
 import { StubUserLocalePreferenceReader } from "#test/doubles/ai-assistance/stub-ai-parsing-readers";
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createSuggestionPick } from "#test/fixtures/ai-assistance/ai-assistance-scenario.fixture";
 import { createReportAiResponse } from "#test/fixtures/ai-assistance/ai-response.fixture";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
@@ -68,6 +69,8 @@ import { createDatabaseTransactionFixture, createTestClient } from "#test/setup/
 import { suppressLogger } from "#test/setup/suppress-logger";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 import type { User } from "#test/types/database-rows";
+
+const translator = await createTestMessageTranslator();
 
 const CURRENT_TIME = new Date("2026-10-08T02:00:00Z");
 
@@ -247,6 +250,7 @@ describe("AI 유료 실행·저장·수락 정합성 (실제 PostgreSQL)", () =>
       { dispatchAnalysis: async () => undefined },
       new InMemoryJobQueue(),
       clock,
+      translator,
     );
     return { analyze, report, reportProcessor, suggestionProcessor, notifications };
   }

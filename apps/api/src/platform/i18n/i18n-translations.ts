@@ -1,3 +1,5 @@
+import type { I18nKey } from "@nestjs/i18n";
+
 import type koEmail from "../../i18n/ko/email.json";
 import type koErrors from "../../i18n/ko/errors.json";
 import type koNotification from "../../i18n/ko/notification.json";
@@ -8,6 +10,8 @@ interface Translations {
   readonly errors: typeof koErrors;
   readonly notification: typeof koNotification;
 }
+
+export type EmailMessageKey = I18nKey<Translations["email"]>;
 
 declare module "@nestjs/i18n" {
   interface I18nTypes {

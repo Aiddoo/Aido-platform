@@ -11,6 +11,7 @@ import type { SupportedLocale } from "@aido/api/vocabulary";
 import { resolveProfileImage } from "#api/platform/http/profile/profile-image.resolver";
 import type { RequestClient } from "#api/platform/http/request-client/request-client";
 import type { CursorPage } from "#api/shared/application/cursor-page";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { toIsoString } from "#api/shared/domain/time/instant";
 
 import {
@@ -31,6 +32,11 @@ export const NOTIFICATION_RESPONSE_MESSAGES = {
   READ_ALL: "모든 알림을 읽음 처리했습니다.",
 } as const;
 
+interface InboxRendering {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
+  readonly locale: SupportedLocale | null;
+}
+
 export interface InboxCopySource {
   readonly title: string;
   readonly body: string;
@@ -46,15 +52,17 @@ export interface InboxCopy {
 // Accept-Language가 없는 옛 앱은 받는 사람의 저장 언어로 만든 문구를 그대로 받는다
 export function renderInboxCopy(
   source: InboxCopySource,
-  locale: SupportedLocale | null,
+  { locale, translator }: InboxRendering,
 ): InboxCopy {
   const stored = { title: source.title, body: source.body };
   if (locale == null || source.copyKey == null) {
     return stored;
   }
   return (
-    renderNotificationCopy({ copyKey: source.copyKey, copyFacts: source.copyFacts }, locale) ??
-    stored
+    renderNotificationCopy(
+      { copyKey: source.copyKey, copyFacts: source.copyFacts },
+      { locale, translator },
+    ) ?? stored
   );
 }
 
@@ -84,7 +92,7 @@ function toNotificationMetadata(metadata: unknown): NotificationMetadata {
 
 export function toNotificationResponse(
   notification: InboxNotificationReadModel,
-  locale: SupportedLocale | null,
+  rendering: InboxRendering,
 ): Omit<NotificationInboxItem, "sender"> {
   const context = toNotificationContext(notification);
   const action = {
@@ -100,7 +108,7 @@ export function toNotificationResponse(
     cheerId: notification.cheerId,
     routing: toNotificationRouting(notification.metadata),
   });
-  const copy = renderInboxCopy(notification, locale);
+  const copy = renderInboxCopy(notification, rendering);
 
   return {
     id: notification.id,
@@ -136,11 +144,11 @@ function toNotificationSender(
 export function toNotificationInboxResponse(
   page: CursorPage<InboxNotificationItemReadModel, number>,
   unreadCount: number,
-  { locale, appVersion }: Pick<RequestClient, "locale" | "appVersion">,
+  { appVersion, ...rendering }: InboxRendering & Pick<RequestClient, "appVersion">,
 ): NotificationInboxResponse {
   return {
     notifications: page.items.map((notification) => ({
-      ...toNotificationResponse(notification, locale),
+      ...toNotificationResponse(notification, rendering),
       sender: toNotificationSender(notification.sender, appVersion),
     })),
     unreadCount,

@@ -10,6 +10,7 @@ import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { InMemoryExclusiveRunner } from "#test/doubles/platform/in-memory-exclusive-runner";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { TEST_CUID } from "#test/fixtures/identity/user-id.fixture";
 
 import {
@@ -27,6 +28,8 @@ import {
   SweepTimezoneRemindersUseCase,
   TIMEZONE_REMINDER_SWEEP_CURSOR_KEY,
 } from "./sweep-timezone-reminders.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 // 시간대 묶음마다 받은 컨텍스트를 남긴다. failures에 넣은 오류는 그 순서대로 한 번씩 던진다
 class RecordingDueReminders {
@@ -251,6 +254,7 @@ describe("타임존 리마인더 — 매분 sweep·시각 변경 따라잡기·�
       harness.preferenceReader.timezones = FIFTY_TIMEZONES_IN_FIVE_OFFSETS;
       const reader = new StubScheduledReminderReader();
       const morningReminder = new SendMorningReminderUseCase({
+        translator,
         reader,
         notificationPublisher: new RecordingNotificationPublisher().batch,
         notificationHistoryReader: new StubNotificationHistoryReader(),

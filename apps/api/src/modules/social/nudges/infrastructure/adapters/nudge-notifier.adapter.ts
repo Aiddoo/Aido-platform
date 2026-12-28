@@ -15,6 +15,7 @@ import {
   TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY,
 } from "#api/modules/notification/notifications/notification-notifications.public";
 import { NotificationRecipientLocaleReaderPort } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 
 import {
   type NudgeInteractionNotification,
@@ -28,6 +29,7 @@ export class NudgeNotifierAdapter extends NudgeNotifierPort {
   readonly #notificationPublisher: PublishNotificationUseCase;
   readonly #notificationBatchPublisher: PublishNotificationBatchUseCase;
   readonly #notificationRecipientLocaleReader: NotificationRecipientLocaleReaderPort;
+  readonly #translator: MessageTranslatorPort;
 
   constructor(
     notificationEventQueue: NotificationEventQueuePort,
@@ -35,8 +37,10 @@ export class NudgeNotifierAdapter extends NudgeNotifierPort {
     notificationBatchPublisher: PublishNotificationBatchUseCase,
     @Inject(NotificationRecipientLocaleReaderPort)
     notificationRecipientLocaleReader: NotificationRecipientLocaleReaderPort,
+    translator: MessageTranslatorPort,
   ) {
     super();
+    this.#translator = translator;
     this.#notificationEventQueue = notificationEventQueue;
     this.#notificationPublisher = notificationPublisher;
     this.#notificationBatchPublisher = notificationBatchPublisher;
@@ -83,6 +87,7 @@ export class NudgeNotifierAdapter extends NudgeNotifierPort {
     const type = payload.kind === "reply" ? "NUDGE_REPLIED" : "NUDGE_THANKED";
     const campaignKey = TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY[type];
     const copyInput = {
+      translator: this.#translator,
       senderName: payload.actorName,
       todoTitle: payload.todoTitle,
       locale,

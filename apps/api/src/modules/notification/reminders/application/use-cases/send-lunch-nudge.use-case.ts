@@ -1,4 +1,5 @@
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
+import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -21,6 +22,7 @@ import type { LunchNudgeUserReadModel } from "../read-models/scheduler.read-mode
 import { ReminderLogEvent } from "../reminders.log-events.js";
 
 interface LunchNudgeStrategyDependencies {
+  readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly reader: Pick<ScheduledReminderReaderPort, "listLunchNudgeUsers">;
   readonly preferenceReader: Pick<SchedulerPreferenceReaderPort, "getUserLocales">;
   readonly notificationPublisher: Pick<PublishNotificationBatchUseCase, "execute">;
@@ -100,6 +102,7 @@ export class SendLunchNudgeUseCase implements TimezoneReminderStrategyPort {
     );
     const notifications = filteredUsers.map((user) => {
       const message = createLunchNudgeNotificationMessage({
+        translator: this.#dependencies.translator,
         locale: localeOf(user.id),
         variantContext: {
           campaignKey: SCHEDULER_CAMPAIGN_KEY.LUNCH_NUDGE,

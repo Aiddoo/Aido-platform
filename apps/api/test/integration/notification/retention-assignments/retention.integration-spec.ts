@@ -22,6 +22,7 @@ import { describeRetentionAssignmentRepositoryContract } from "#test/contracts/n
 import { RecordingNotificationPublisher } from "#test/doubles/notification/recording-notification-publisher";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import {
   enrollRetentionAssignment,
   retentionAssignmentOf,
@@ -30,6 +31,8 @@ import { nowInstant } from "#test/fixtures/platform/clock.fixture";
 import { createDatabaseTransactionFixture } from "#test/setup/database-context";
 import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database";
 import { createUserDatabaseFixture } from "#test/setup/user-database-fixture";
+
+const translator = await createTestMessageTranslator();
 
 describe("신규 사용자 리텐션 V2 통합 테스트 (실제 DB)", () => {
   let testDb: TestDatabase;
@@ -431,6 +434,7 @@ describe("신규 사용자 리텐션 V2 통합 테스트 (실제 DB)", () => {
     const clock = new FixedClock(firstRun);
     const publisher = new RecordingNotificationPublisher();
     const sweep = new ProcessRetentionStagesUseCase({
+      translator,
       repository,
       notificationPublisher: publisher.single,
       config: { enabled: true },

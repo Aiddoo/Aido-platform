@@ -3,11 +3,14 @@ import { RecordingNotificationPublisher } from "#test/doubles/notification/recor
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
 import { StubScheduledReminderReader } from "#test/doubles/notification/stub-scheduled-reminder.reader";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createTimezoneContextFixture } from "#test/fixtures/notification/timezone-context.fixture";
 
 import { createMonthlyReportNotificationMessage } from "../../../shared/application/messages/system-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import { SendMonthlyReportUseCase } from "./send-monthly-report.use-case.js";
+
+const translator = await createTestMessageTranslator();
 
 describe("SendMonthlyReportUseCase — 월간 리포트 전략", () => {
   let reader: StubScheduledReminderReader;
@@ -26,6 +29,7 @@ describe("SendMonthlyReportUseCase — 월간 리포트 전략", () => {
     publisher = new RecordingNotificationPublisher();
     history = new StubNotificationHistoryReader();
     strategy = new SendMonthlyReportUseCase({
+      translator,
       reader,
       preferenceReader: preferences,
       notificationPublisher: publisher.batch,
@@ -56,6 +60,7 @@ describe("SendMonthlyReportUseCase — 월간 리포트 전략", () => {
       },
     ]);
     const expected = createMonthlyReportNotificationMessage({
+      translator,
       locale: "en",
       variantContext: {
         campaignKey: SCHEDULER_CAMPAIGN_KEY.MONTHLY_REPORT,

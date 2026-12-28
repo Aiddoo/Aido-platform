@@ -9,6 +9,7 @@ import {
   type JobEnvelope,
   JobQueuePort,
 } from "#api/shared/application/ports/job-queue.port";
+import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -79,6 +80,7 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
   readonly #jobQueue: Pick<JobQueuePort, "enqueue" | "workBatch">;
   readonly #clock: Pick<ClockPort, "now">;
   readonly #lateSkips: Pick<RecordReminderLateSkipUseCase, "execute">;
+  readonly #translator: MessageTranslatorPort;
 
   constructor(
     @Inject(TodoReminderReaderPort) reader: Pick<TodoReminderReaderPort, "listActiveTodos">,
@@ -94,7 +96,9 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
     @Inject(ClockPort) clock: Pick<ClockPort, "now">,
     @Inject(RecordReminderLateSkipUseCase)
     lateSkips: Pick<RecordReminderLateSkipUseCase, "execute">,
+    translator: MessageTranslatorPort,
   ) {
+    this.#translator = translator;
     this.#reader = reader;
     this.#seriesOwnerDormancy = seriesOwnerDormancy;
     this.#notificationPublisher = notificationPublisher;
@@ -236,6 +240,7 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
       userId,
       stage,
       notification: toTodoReminderNotification({
+        translator: this.#translator,
         todo,
         todoId,
         userId,
@@ -283,6 +288,7 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
       userId,
       stage,
       notification: toSnoozedTodoReminderNotification({
+        translator: this.#translator,
         todo,
         todoId,
         userId,
@@ -375,7 +381,12 @@ export class TodoReminderQueueProcessor implements OnModuleInit {
   ) {
     const { todoId, userId } = job;
     await this.#notificationPublisher.execute(
-      toTodoSeriesPausedNotification({ todoId, userId, locale: context.localeOf(userId) }),
+      toTodoSeriesPausedNotification({
+        translator: this.#translator,
+        todoId,
+        userId,
+        locale: context.localeOf(userId),
+      }),
     );
     this.#logger.log({
       event: ReminderJobLogEvent.TODO_SERIES_PAUSED_SENT,

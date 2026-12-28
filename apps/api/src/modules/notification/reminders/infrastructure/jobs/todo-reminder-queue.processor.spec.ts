@@ -16,6 +16,7 @@ import { StubTodoSeriesOwnerDormancy } from "#test/doubles/notification/stub-tod
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
+import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { recordNestLogs } from "#test/setup/record-nest-logs";
 
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
@@ -32,6 +33,8 @@ import {
   TODO_REMINDER_SNOOZE_JOB_NAME,
   TODO_SERIES_PAUSED_JOB_NAME,
 } from "./todo-reminder.queue.js";
+
+const translator = await createTestMessageTranslator();
 
 const USER_ID = "user-1";
 const TODO_TITLE = "Test Todo";
@@ -124,6 +127,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
       jobQueue,
       clock,
       new RecordReminderLateSkipUseCase({ logger: logs, alert }),
+      translator,
     );
     reader.todos.set(1, activeTodo());
   });
@@ -416,6 +420,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
         jobQueue,
         clock,
         new RecordReminderLateSkipUseCase({ logger: logs, alert }),
+        translator,
       ).process(makeJob());
       // Then
       expect(logs.messagesAt("log")).toEqual([
@@ -476,6 +481,7 @@ describe("TodoReminderQueueProcessor — 할 일 리마인더 프로세서", () 
         jobQueue,
         clock,
         new RecordReminderLateSkipUseCase({ logger: logs, alert }),
+        translator,
       );
       // When
       const failures = await batchProcessor.processBatch([

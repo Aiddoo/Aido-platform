@@ -1,6 +1,5 @@
-import type { SupportedLocale } from "@aido/api/vocabulary";
-
 import { NotificationId } from "../../notifications/domain/notification-id.vo.js";
+import type { NotificationRendering } from "../../shared/application/messages/notification-copy-catalog.messages.js";
 import {
   createTodoReminderNotificationMessage,
   createTodoReminderSnoozedNotificationMessage,
@@ -23,10 +22,9 @@ import {
 } from "../domain/reminder-snooze.domain-service.js";
 import type { ActiveTodoReadModel } from "./read-models/scheduler.read-model.js";
 
-interface TodoReminderRecipient {
+interface TodoReminderRecipient extends NotificationRendering {
   readonly todoId: number;
   readonly userId: string;
-  readonly locale: SupportedLocale;
 }
 
 export function toTodoReminderNotification(
@@ -39,6 +37,7 @@ export function toTodoReminderNotification(
   const message = createTodoReminderNotificationMessage({
     todoTitle: todo.title,
     stage: stageLabel,
+    translator: input.translator,
     locale: input.locale,
     variantContext: {
       campaignKey: `${SCHEDULER_CAMPAIGN_KEY.TODO_REMINDER}.${stageLabel}`,
@@ -74,6 +73,7 @@ export function toSnoozedTodoReminderNotification(
   const message = createTodoReminderSnoozedNotificationMessage({
     todoTitle: todo.title,
     timing: snoozedReminderTiming({ sentAt: input.now, scheduledAt: todo.scheduledAt }),
+    translator: input.translator,
     locale: input.locale,
     variantContext: {
       campaignKey: SCHEDULER_CAMPAIGN_KEY.TODO_REMINDER_SNOOZED,
@@ -101,10 +101,10 @@ export function toSnoozedTodoReminderNotification(
 export function toTodoSeriesPausedNotification({
   todoId,
   userId,
-  locale,
+  ...rendering
 }: TodoReminderRecipient): CreateNotificationData {
   const message = createTodoSeriesPausedNotificationMessage({
-    locale,
+    ...rendering,
     variantContext: {
       campaignKey: SCHEDULER_CAMPAIGN_KEY.TODO_SERIES_PAUSED,
       recipientId: userId,
