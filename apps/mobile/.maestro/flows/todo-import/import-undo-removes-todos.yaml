@@ -61,7 +61,10 @@ onFlowComplete:
       - runFlow: ../../subflows/auth/sign-in.yaml
 
       # When: 가져오기를 열어 기본 기간·기본 캘린더·기본 넣을 곳(첫 카테고리)·기본 옵션으로 가져온다
-      - openLink: ${output.config.appScheme}://todo-import
+      - runFlow:
+          file: ../../subflows/app/open-link.yaml
+          env:
+            APP_LINK: ${output.config.appScheme}://todo-import
       - extendedWaitUntil:
           visible:
             id: ${output.ids.todoImport.calendarsStep}

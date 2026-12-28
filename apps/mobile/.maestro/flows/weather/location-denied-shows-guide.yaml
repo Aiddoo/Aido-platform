@@ -16,7 +16,10 @@ onFlowStart:
 - runFlow: ../../subflows/auth/sign-in.yaml
 
 # When: 날씨 화면을 연다
-- openLink: ${output.config.appScheme}://weather
+- runFlow:
+    file: ../../subflows/app/open-link.yaml
+    env:
+      APP_LINK: ${output.config.appScheme}://weather
 
 # Then: 플랫폼마다 위치 안내가 보이고 앱 오류가 없다
 - runFlow:

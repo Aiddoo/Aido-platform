@@ -22,7 +22,10 @@ onFlowStart:
       - runFlow: ../../subflows/auth/sign-in.yaml
 
       # When: 가져오기를 연다
-      - openLink: ${output.config.appScheme}://todo-import
+      - runFlow:
+          file: ../../subflows/app/open-link.yaml
+          env:
+            APP_LINK: ${output.config.appScheme}://todo-import
 
       # Then: 권한 안내와 설정 열기가 보이고 계속 버튼은 없다
       - extendedWaitUntil:

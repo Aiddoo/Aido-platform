@@ -14,7 +14,10 @@ onFlowComplete:
 ---
 # Given: 그림을 고르지 않은 테스트 카테고리의 수정 시트를 연다
 - runFlow: ../../subflows/auth/sign-in.yaml
-- openLink: ${output.config.appScheme}://settings/category-settings
+- runFlow:
+    file: ../../subflows/app/open-link.yaml
+    env:
+      APP_LINK: ${output.config.appScheme}://settings/category-settings
 - scrollUntilVisible:
     element:
       id: ${output.ids.category.row(output.category.id)}

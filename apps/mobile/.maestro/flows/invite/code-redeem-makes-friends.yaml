@@ -25,7 +25,10 @@ onFlowComplete:
       ACCOUNT_ROLE: second
 
 # When: 주 계정의 초대 코드를 입력하고 초대 카드에서 수락한다
-- openLink: ${output.config.appScheme}://invite
+- runFlow:
+    file: ../../subflows/app/open-link.yaml
+    env:
+      APP_LINK: ${output.config.appScheme}://invite
 - tapOn:
     id: ${output.ids.invite.codeInput}
 - inputText: ${output.inviteCode}

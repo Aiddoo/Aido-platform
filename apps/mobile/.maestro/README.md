@@ -145,6 +145,7 @@ onFlowComplete:
 
 - 시작 상태는 `onFlowStart`의 `launchApp: clearState`(iOS는 `clearKeychain`)와 API 준비로 만든다. 다른 흐름이 남긴 상태에 기대지 않는다
   ([Hooks](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/hooks)).
+- 개발 앱 링크는 [공통 흐름](subflows/app/open-link.yaml)에 `APP_LINK`로 넘긴다. iOS의 [첫 앱 열기 확인](https://docs.maestro.dev/reference/commands-available/openlink)은 이 흐름에서만 처리한다.
 - 선택자는 `output.ids.<기능>.*`(testID)와 `output.labels.<묶음>.*`(글자)만 쓴다. 흐름에 id·글자를 직접 적지 않는다. 서버가 준 글자는 `output.containing(text)`로 찾는다.
 - [기본 7초](https://docs.maestro.dev/reference/commands-available/extendedwaituntil)는 `assertVisible`·`assertNotVisible`을 쓴다. 더 오래 걸리는 전환과 짧게 지나가는 안내에만 `extendedWaitUntil`을 쓴다. 고정 sleep·좌표 누르기를 쓰지 않는다. 서버 반영은 `api.js`의 `waitFor*`가 기다린다.
 - `retry`는 네트워크처럼 본래 흔들리는 단계에만 쓴다. 플랫폼 차이는 `runFlow: when: platform:`으로 나눈다.

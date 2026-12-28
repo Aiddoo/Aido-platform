@@ -19,7 +19,10 @@ onFlowComplete:
 - runFlow: ../../subflows/auth/sign-in.yaml
 
 # When: 리포트 화면을 연다
-- openLink: ${output.config.appScheme}://reports
+- runFlow:
+    file: ../../subflows/app/open-link.yaml
+    env:
+      APP_LINK: ${output.config.appScheme}://reports
 # Then: 이번 주 내 기록과 예시 리포트, 목록의 구독 버튼이 보인다
 # 첫 리포트 카드가 위에 있으면 작은 화면에서는 기록이 첫 화면 아래다
 - scrollUntilVisible:
