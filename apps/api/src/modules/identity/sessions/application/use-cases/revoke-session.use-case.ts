@@ -23,7 +23,7 @@ export interface RevokeSessionCommand {
 interface RevokeSessionDependencies {
   readonly sessionRepository: Pick<SessionRepositoryPort, "findById" | "save">;
   readonly securityLogRepository: Pick<SecurityLogRepositoryPort, "create">;
-  readonly cacheService: Pick<SessionCachePort, "invalidateSession">;
+  readonly cacheService: Pick<SessionCachePort, "invalidateSessions">;
   readonly pushDevices: Pick<SessionPushDeviceReleaserPort, "releaseSessions">;
   readonly clock: ClockPort;
   readonly logger: ApplicationLoggerPort;
@@ -49,7 +49,7 @@ export class RevokeSessionUseCase {
     if (!revoked || !(await this.#dependencies.sessionRepository.save(authSession))) {
       return { message: "세션이 종료되었습니다." };
     }
-    await this.#dependencies.cacheService.invalidateSession(sessionId);
+    await this.#dependencies.cacheService.invalidateSessions([sessionId]);
     await this.#dependencies.pushDevices.releaseSessions([sessionId]);
     await this.#dependencies.securityLogRepository.create({
       userId,

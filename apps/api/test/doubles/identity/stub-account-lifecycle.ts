@@ -23,7 +23,7 @@ export class StubAccountPasswordVerifier implements Pick<PasswordHasherPort, "ve
 
 export class StubAccountLifecycleCache
   extends StubSessionCache
-  implements Pick<SessionCachePort, "invalidateSession">, UserProfileInvalidatorPort
+  implements Pick<SessionCachePort, "invalidateSessions">, UserProfileInvalidatorPort
 {
   readonly userIds: Set<string>;
 

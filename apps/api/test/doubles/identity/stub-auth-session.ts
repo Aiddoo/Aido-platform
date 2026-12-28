@@ -11,7 +11,7 @@ import type { SessionPushDeviceReleaserPort } from "#api/modules/notification/pu
 
 export class StubSessionCache implements Pick<
   SessionCachePort,
-  "invalidateSession" | "evictSession"
+  "invalidateSessions" | "evictSession"
 > {
   readonly sessionIds: Set<string>;
 
@@ -20,11 +20,13 @@ export class StubSessionCache implements Pick<
   }
 
   async evictSession(sessionId: SessionId): Promise<void> {
-    await this.invalidateSession(sessionId);
+    this.sessionIds.delete(sessionId.value);
   }
 
-  async invalidateSession(sessionId: SessionId): Promise<void> {
-    this.sessionIds.delete(sessionId.value);
+  async invalidateSessions(sessionIds: readonly SessionId[]): Promise<void> {
+    for (const sessionId of sessionIds) {
+      this.sessionIds.delete(sessionId.value);
+    }
   }
 }
 

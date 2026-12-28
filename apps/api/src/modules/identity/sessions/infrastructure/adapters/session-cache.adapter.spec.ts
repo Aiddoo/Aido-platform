@@ -24,7 +24,7 @@ describe("SessionCacheAdapter — 폐기·회전과 늦은 저장", () => {
     // Given
     const { store, cache } = setUp();
     const readBeforeRevoke = async () => {
-      await cache.invalidateSession(SESSION_ID);
+      await cache.invalidateSessions([SESSION_ID]);
       return VALID_SESSION;
     };
 
@@ -37,21 +37,25 @@ describe("SessionCacheAdapter — 폐기·회전과 늦은 저장", () => {
     expect(storedAfterRevoke).toBe(false);
   });
 
-  it("폐기한 세션은 캐시에서 지워 다음 확인이 DB를 다시 읽는다", async () => {
+  it("폐기 목록에 든 세션만 지우고 빈 목록과 중복은 허용한다", async () => {
     // Given
     const { cache } = setUp();
-    await cache.wrapSession(SESSION_ID, async () => VALID_SESSION);
-    const reads: string[] = [];
+    const second = SessionId.reconstitute("session-2");
+    const retained = SessionId.reconstitute("session-3");
+    const sessions = [SESSION_ID, second, retained];
+    for (const session of sessions) {
+      await cache.wrapSession(session, async () => VALID_SESSION);
+    }
 
     // When
-    await cache.invalidateSession(SESSION_ID);
-    await cache.wrapSession(SESSION_ID, async () => {
-      reads.push("database");
-      return VALID_SESSION;
-    });
+    await cache.invalidateSessions([]);
+    await cache.invalidateSessions([SESSION_ID, second, second]);
+    const results = await Promise.all(
+      sessions.map((session) => cache.wrapSession(session, async () => ROTATED_SESSION)),
+    );
 
     // Then
-    expect(reads).toEqual(["database"]);
+    expect(results).toEqual([ROTATED_SESSION, ROTATED_SESSION, VALID_SESSION]);
   });
 
   it("회전으로 지운 세션은 세대를 바꾸지 않아 다음 확인이 새 만료 시각을 다시 캐시한다", async () => {

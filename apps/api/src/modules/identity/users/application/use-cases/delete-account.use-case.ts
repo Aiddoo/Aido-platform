@@ -44,7 +44,7 @@ interface DeleteAccountDependencies {
   readonly passwordService: Pick<PasswordHasherPort, "verify">;
   readonly securityLogRepository: Pick<SecurityLogRepositoryPort, "create">;
   readonly unitOfWork: UnitOfWorkPort;
-  readonly cacheService: Pick<SessionCachePort, "invalidateSession">;
+  readonly cacheService: Pick<SessionCachePort, "invalidateSessions">;
   readonly userProfileCache: Pick<UserProfileInvalidatorPort, "invalidateUserProfile">;
   readonly pushDevices: Pick<SessionPushDeviceReleaserPort, "releaseSessions">;
   readonly clock: ClockPort;
@@ -114,11 +114,7 @@ export class DeleteAccountUseCase {
       return revokedSessionIds;
     });
 
-    await Promise.all(
-      revokedSessionIds.map((sessionId) =>
-        this.#dependencies.cacheService.invalidateSession(sessionId),
-      ),
-    );
+    await this.#dependencies.cacheService.invalidateSessions(revokedSessionIds);
     await this.#dependencies.pushDevices.releaseSessions(revokedSessionIds);
     await this.#dependencies.userProfileCache.invalidateUserProfile(userId);
     this.#dependencies.logger.log({

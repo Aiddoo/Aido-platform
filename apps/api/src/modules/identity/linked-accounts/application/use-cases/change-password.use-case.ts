@@ -40,7 +40,7 @@ interface ChangePasswordDependencies {
   readonly accountRepository: Pick<LinkedAccountsRepositoryPort, "findByUserId" | "save">;
   readonly passwordService: Pick<PasswordHasherPort, "verify" | "hash">;
   readonly sessionRepository: Pick<SessionRepositoryPort, "revokeAllByUserId">;
-  readonly cacheService: Pick<SessionCachePort, "invalidateSession">;
+  readonly cacheService: Pick<SessionCachePort, "invalidateSessions">;
   readonly securityLogRepository: Pick<SecurityLogRepositoryPort, "create">;
   readonly unitOfWork: UnitOfWorkPort;
   readonly pushDevices: Pick<SessionPushDeviceReleaserPort, "releaseSessions">;
@@ -110,11 +110,7 @@ export class ChangePasswordUseCase {
       return revokedSessionIds;
     });
 
-    await Promise.all(
-      revokedSessionIds.map((sessionId) =>
-        this.#dependencies.cacheService.invalidateSession(sessionId),
-      ),
-    );
+    await this.#dependencies.cacheService.invalidateSessions(revokedSessionIds);
     await this.#dependencies.pushDevices.releaseSessions(revokedSessionIds);
     this.#dependencies.logger.log({
       event: LinkedAccountsLogEvent.PASSWORD_CHANGED,
