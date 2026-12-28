@@ -295,6 +295,36 @@ describe("ExpoPushChannelAdapter — 설치된 SDK와 차단된 외부 네트워
     });
   });
 
+  it("시간이 초과된 전송이 아직 끝나지 않으면 큐에 쌓지 않고 실제 종료 뒤 다시 받는다", async () => {
+    // Given
+    vi.useFakeTimers();
+    const slots = EXPO_PUSH_CHANNEL_CONFIG.maxConcurrentRequests;
+    const requests = Array.from({ length: slots }, () => Promise.withResolvers<Response>());
+    for (const request of requests) {
+      nativeFetch.mockImplementationOnce(() => request.promise);
+    }
+    const sending = Promise.allSettled(requests.map(() => provider.sendBatch([payload()])));
+    await vi.advanceTimersByTimeAsync(30_000);
+    await sending;
+
+    // When
+    const overflow = await provider.sendBatch([payload()]).catch((error: unknown) => error);
+    for (const request of requests) {
+      request.resolve(Response.json({ data: [{ status: "ok", id: "late" }] }));
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    reply(sendPath, 200, { data: [{ status: "ok", id: "next" }] });
+    const next = await provider.sendBatch([payload()]);
+
+    // Then
+    expect(overflow).toMatchObject({
+      cause: { reason: "bulkhead-full" },
+      metadata: { unattemptedPayloadCount: 1, unconfirmedPayloadCount: 0 },
+    });
+    expect(nativeFetch).toHaveBeenCalledTimes(slots + 1);
+    expect(next).toMatchObject([{ status: "accepted" }]);
+  });
+
   it("ticket 수가 맞지 않으면 SDK 오류를 재시도 가능한 transport 오류로 감싼다", async () => {
     // Given
     reply(sendPath, 200, { data: [{ status: "ok", id: "only-one-ticket" }] });

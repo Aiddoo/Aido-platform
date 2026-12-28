@@ -21,7 +21,7 @@
 
 `PushDeliveryAttempt.failureKind`가 판단 기준이고 `errorCode`·`errorMessage`는 공급자 원본 진단 기록이다. 코드의 `providerTicketId`는 DB 칼럼 `expoTicketId`에 저장한다(운영 데이터를 옮기지 않으려고 칼럼 이름은 바꾸지 않는다).
 
-[Expo 프로젝트 한도](https://docs.expo.dev/push-notifications/faq/)는 초당 600건이다. `EXPO_PUSH_CHANNEL_CONFIG`의 한 청크는 SDK 상한 100건이다. 채널 인스턴스의 `p-throttle`이 청크의 기기 수를 합산해 직전 1초에 최대 500건까지 SDK에 넘긴다. 기기별 한도 오류로 다시 보낼 때도 같은 제한을 거친다. SDK 내부의 HTTP 429 재시도는 별도다. 한 프로젝트를 쓰는 발송 프로세스가 늘어나면 각 프로세스의 합계가 500건 이하가 되도록 예산을 나누거나 공유 제한기를 둔다.
+[Expo 프로젝트 한도](https://docs.expo.dev/push-notifications/faq/)는 초당 600건이다. `EXPO_PUSH_CHANNEL_CONFIG`의 한 청크는 SDK 상한 100건이다. 채널 인스턴스의 `p-throttle`이 청크의 기기 수를 합산해 직전 1초에 최대 500건까지 SDK에 넘긴다. 기기별 한도 오류로 다시 보낼 때도 같은 제한을 거친다. SDK 내부의 HTTP 429 재시도는 별도다. 발송과 receipt 조회를 합쳐 실제 SDK 호출은 최대 6개다. 호출자가 30초 뒤 기다리기를 멈춰도 SDK가 끝나야 자리가 난다. 가득 차면 새 호출은 보내지 않고 재시도로 넘긴다. 한 프로젝트를 쓰는 발송 프로세스가 늘어나면 각 프로세스의 합계가 500건 이하가 되도록 예산을 나누거나 공유 제한기를 둔다.
 
 보관 시간·우선순위: 메시지마다 Expo `ttl`(초)과 `priority`를 싣는다. 기기가 꺼져 있으면 FCM·APNs가 `ttl`까지만 보관하고 버리므로 늦게 켠 태블릿에 지난 알림이 쌓이지 않는다. 메시지 단위 값이라 등록 토큰에는 영향이 없다. `ttl`은 발송 판단(단건 `EvaluatePushDeliveryEligibilityUseCase`·배치 `EvaluateBatchPushDeliverySettingsUseCase`가 함께 쓰는 `decidePushExpiry`)이 받는 사람 저장 시간대로 `resolvePushExpiry`(`push-delivery-options.domain-service.ts`) 하나에서 정한다. 아래 종류 기본값에서 시작해 더 이른 끝으로 줄인다.
 
