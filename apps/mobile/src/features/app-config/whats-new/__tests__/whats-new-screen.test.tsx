@@ -69,6 +69,8 @@ async function renderWhatsNew(
     withOverlay: true,
   });
 
+  await screen.findByText('다음');
+
   return {
     ...view,
     httpClient,
@@ -99,7 +101,7 @@ async function pressNextTimes(count: number) {
 
 async function goToFinish(stepCount: number) {
   await pressNextTimes(stepCount - 1);
-  await act(() => jest.runOnlyPendingTimersAsync());
+  await screen.findByTestId('whats-new-later');
 }
 
 describe('WhatsNewScreen', () => {
