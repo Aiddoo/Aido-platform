@@ -1,8 +1,9 @@
+import { normalizeIp } from "@nestjs/throttler";
+
 import {
   type VerificationEmailCapBucket,
   VerificationEmailCapPort,
 } from "#api/modules/identity/verifications/application/ports/verification-email-cap.port";
-import { requestSourceKey } from "#api/platform/throttle/request-source-key";
 
 function bucketKey(bucket: VerificationEmailCapBucket): string {
   if (bucket.scope === "user") {
@@ -11,7 +12,7 @@ function bucketKey(bucket: VerificationEmailCapBucket): string {
   const email = bucket.email.trim().toLowerCase();
   return JSON.stringify(
     bucket.scope === "email-source"
-      ? { ...bucket, email, sourceIp: requestSourceKey(bucket.sourceIp) }
+      ? { ...bucket, email, sourceIp: normalizeIp(bucket.sourceIp) }
       : { ...bucket, email },
   );
 }

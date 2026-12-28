@@ -1,10 +1,11 @@
+import { normalizeIp } from "@nestjs/throttler";
+
 import {
   LoginAttemptRepositoryPort,
   type NewLoginAttempt,
   type RecentLoginFailures,
   type RecentLoginFailuresQuery,
 } from "#api/modules/identity/sessions/application/ports/login-attempt.repository.port";
-import { requestSourceKey } from "#api/platform/throttle/request-source-key";
 
 export class InMemoryLoginAttemptRepository extends LoginAttemptRepositoryPort {
   readonly attempts: NewLoginAttempt[] = [];
@@ -20,10 +21,10 @@ export class InMemoryLoginAttemptRepository extends LoginAttemptRepositoryPort {
         !attempt.success &&
         Temporal.Instant.compare(attempt.attemptedAt, query.since) >= 0,
     );
-    const source = requestSourceKey(query.ipAddress);
+    const source = normalizeIp(query.ipAddress);
     return {
       byEmail: failures.length,
-      bySource: failures.filter((attempt) => requestSourceKey(attempt.ipAddress) === source).length,
+      bySource: failures.filter((attempt) => normalizeIp(attempt.ipAddress) === source).length,
     };
   }
 
