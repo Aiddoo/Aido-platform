@@ -2,7 +2,7 @@
 
 랜딩·스토어 이미지에도 쓰는 화면 모음을 기기 × 계정(일반/프리미엄) × 테마(라이트/다크) × 언어로 찍는다.
 로컬 Docker API와 로컬 빌드 앱에서만 실행한다. 데모 데이터 스크립트와 흐름의 API 호출은 localhost 계열이 아니면
-시작 전에 멈춘다(`scripts/lib.js`, `../scripts/accounts.ts`와 같은 규칙).
+시작 전에 멈춘다(`scripts/lib.js`, `../../scripts/maestro/accounts.ts`와 같은 규칙).
 
 화면 목록과 번호: [SCREENS.md](SCREENS.md).
 
@@ -94,8 +94,8 @@ pnpm --filter mobile store:screens:capture -- ... --out ~/Desktop/Aido-Screens-a
 ### 초기화
 
 - `reset [ko|en|all]`: `@demo.aido.kr` 데모 계정과 그 데이터 삭제.
-- `reset-newbie <ko|en>`: 85~86에서 소비한 새 계정의 수락·보상·친구 관계와 로컬 `RewardClaim` 전체를 지운다
-  (기기 해시에 사용자 연결이 없어서다. `pnpm e2e:accounts reset`과 같다). `capture.sh`가 프리미엄 실행마다 자동으로 부른다.
+- `reset-newbie <ko|en>`: 85~86에서 소비한 새 계정의 수락·보상·친구 관계를 지운다.
+  기기·신원 보상 기록(`RewardClaim`)은 보존한다. 처음 보상받는 장면은 격리한 로컬 DB와 새 기기에서 찍는다. `capture.sh`가 프리미엄 실행마다 자동으로 부른다.
 - `seed`는 시작할 때 같은 언어의 데모 계정을 먼저 지우므로 반복 실행해도 된다.
 
 ## 기기와 접힘

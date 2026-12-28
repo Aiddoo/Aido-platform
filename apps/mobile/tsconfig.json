@@ -16,7 +16,7 @@
     "**/*.d.ts",
     ".expo/types/**/*.ts",
     "expo-env.d.ts",
-    ".maestro/**/scripts/*.ts"
+    ".maestro/store-screenshots/scripts/*.ts"
   ],
   "exclude": ["node_modules"]
 }

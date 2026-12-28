@@ -4,10 +4,12 @@ tags:
   - regression
   - invite
   - needs-second-account
+  - needs-invitation
 onFlowStart:
   - runFlow: ../../subflows/app/load-helpers.yaml
   - evalScript: ${output.main = output.api.signIn('main')}
   - evalScript: ${output.second = output.api.signIn('second')}
+  - evalScript: ${output.api.prepareFixture('invitation')}
   - evalScript: ${output.second.removeFriendship(output.main.userId)}
   - evalScript: ${output.main.removeFriendship(output.second.userId)}
   - evalScript: ${output.inviteCode = output.main.findInviteCode()}
