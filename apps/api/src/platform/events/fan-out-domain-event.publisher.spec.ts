@@ -48,10 +48,10 @@ const ACTIVITY = defineEventSubscription({
   queue: ACTIVITY_QUEUE,
 });
 
-function memoPinned(payload: Record<string, unknown>): PublishedDomainEvent {
+function memoPinned(payload: Record<string, unknown>, eventId = "event-1"): PublishedDomainEvent {
   return {
     eventName: "notes.memo.pinned",
-    eventId: "event-1",
+    eventId,
     occurredAt: Temporal.Instant.from("2026-11-10T00:00:00Z"),
     toPayload: () => payload,
   };
@@ -68,12 +68,16 @@ function createPublisher(jobQueue: InMemoryJobQueue) {
 }
 
 describe("FanOutDomainEventPublisher — 구독별 전달", () => {
-  it("durable 구독은 이벤트 id와 구독 이름으로 만든 key로 그 큐에 넣는다", async () => {
+  it("같은 큐의 서로 다른 이벤트는 순서대로 남기고 중복 이벤트는 한 번만 넣는다", async () => {
     // Given
     const jobQueue = new InMemoryJobQueue();
 
     // When
-    await createPublisher(jobQueue).publish([memoPinned({ memoId: "memo-1" })]);
+    await createPublisher(jobQueue).publish([
+      memoPinned({ memoId: "memo-1" }),
+      memoPinned({ memoId: "memo-2" }, "event-2"),
+      memoPinned({ memoId: "memo-1" }),
+    ]);
 
     // Then
     expect(jobQueue.jobsIn(ACTIVITY_QUEUE)).toEqual([
@@ -82,19 +86,41 @@ describe("FanOutDomainEventPublisher — 구독별 전달", () => {
         payload: { memoId: "memo-1" },
         options: { idempotencyKey: "event-1:social.memo-activity" },
       },
+      {
+        queue: "activity.v1",
+        payload: { memoId: "memo-2" },
+        options: { idempotencyKey: "event-2:social.memo-activity" },
+      },
     ]);
   });
 
-  it("payload가 구독 schema와 맞지 않으면 작업을 넣지 않고 실패한다", async () => {
+  it("뒤의 이벤트가 잘못되면 앞선 작업과 커밋 후 전달도 등록하지 않는다", async () => {
     // Given
     const jobQueue = new InMemoryJobQueue();
+    const registry = new RecordingAfterCommitTasks();
+    const onPinned = defineEventSubscription({
+      name: "notes.invalidate",
+      eventName: "notes.memo.pinned",
+      delivery: "after-commit",
+      payloadSchema,
+    });
+    const publisher = new FanOutDomainEventPublisher(
+      new EventSubscriptionCatalog([ACTIVITY, onPinned]),
+      jobQueue,
+      registry,
+      new EventEmitter2(),
+    );
 
     // When
-    const publishing = createPublisher(jobQueue).publish([memoPinned({ memoId: 42 })]);
+    const publishing = publisher.publish([
+      memoPinned({ memoId: "memo-1" }),
+      memoPinned({ memoId: 42 }, "event-2"),
+    ]);
 
     // Then
     await expect(publishing).rejects.toThrow(z.ZodError);
     expect(jobQueue.jobs).toEqual([]);
+    expect(registry.tasks).toEqual([]);
   });
 });
 
