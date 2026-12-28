@@ -80,7 +80,11 @@ interface ApplyFollowingTodosUpdateDependencies {
   readonly remapOccurrences: Pick<RemapFollowingOccurrencesUseCase, "execute">;
   readonly seriesRepository: Pick<
     TodoSeriesRepositoryPort,
-    "lockForUpdate" | "lockFollowingSegments" | "insert" | "save" | "countActiveByUserId"
+    | "lockForUpdate"
+    | "lockFollowingSegments"
+    | "insert"
+    | "saveLockedSegments"
+    | "countActiveByUserId"
   >;
   readonly categoryOwnership: Pick<CategoryOwnershipPort, "validateOwnership">;
   readonly materializer: Pick<MaterializeTodoOccurrencesUseCase, "execute">;
@@ -204,17 +208,16 @@ export class ApplyFollowingTodosUpdateUseCase {
     const { input, edit, series, following, pivot, now } = segmentEdit;
     const { seriesRepository, materializer } = this.#dependencies;
     const drafts = edit.changedRule != null || split ? target.planFirstRun(now) : [];
-    await seriesRepository.save(series);
-    if (split) {
-      await seriesRepository.insert(target);
-    }
     for (const segment of following) {
       if (edit.changedRule != null) {
         segment.stopAfter(pivot.subtract({ days: 1 }));
       } else if (edit.checklistChanged) {
         segment.replaceChecklist(input.checklist ?? []);
       }
-      await seriesRepository.save(segment);
+    }
+    await seriesRepository.saveLockedSegments([series, ...following]);
+    if (split) {
+      await seriesRepository.insert(target);
     }
     await materializer.execute({ series: target, drafts });
   }

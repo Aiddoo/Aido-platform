@@ -28,7 +28,7 @@ interface StopTodoSeriesDependencies {
   readonly occurrenceWriter: Pick<TodoOccurrenceWriterPort, "deleteOccurrences">;
   readonly seriesRepository: Pick<
     TodoSeriesRepositoryPort,
-    "lockForUpdate" | "lockFollowingSegments" | "save"
+    "lockForUpdate" | "lockFollowingSegments" | "saveLockedSegments"
   >;
   readonly todoReminder: Pick<TodoReminderSchedulerPort, "cancelReminders">;
   readonly mutationLock: MutationLockPort;
@@ -70,9 +70,7 @@ export class StopTodoSeriesUseCase {
     if (stopped.length === 0) {
       throw todoSeriesEnded(seriesId.value);
     }
-    for (const segment of stopped) {
-      await seriesRepository.save(segment);
-    }
+    await seriesRepository.saveLockedSegments(stopped);
     const deletedTodoIds = await this.#dependencies.occurrenceWriter.deleteOccurrences({
       userId: ownerId,
       seriesIds: [series.id, ...following.map((segment) => segment.id)],

@@ -23,7 +23,7 @@ const SERIES_IDS = [
   "00000000-0000-4000-8000-000000000003",
 ] as const;
 
-// updatedAt은 저장소 칸의 $onUpdate가 쓰므로 비교에서 뺀다
+// 저장소가 갱신하는 시각은 상태 비교에서 뺀다
 function withoutUpdatedAt(
   series: TodoSeries | null,
 ): Omit<TodoSeriesPrimitives, "updatedAt"> | null {
@@ -95,6 +95,32 @@ export function describeTodoSeriesRepositoryContract(
 
       // Then
       expect(withoutUpdatedAt(locked)).toEqual(withoutUpdatedAt(series));
+    });
+
+    it("같은 원본의 구간을 묶어 저장해도 종료일과 체크리스트는 구간별로 보존한다", async () => {
+      // Given
+      const context = await createContext();
+      const { seriesRepository } = context;
+      const first = await insertSeries(context, { id: SERIES_IDS[0] });
+      const second = await insertSeries(context, {
+        id: SERIES_IDS[1],
+        originSeriesId: first.id.value,
+        startDate: Temporal.PlainDate.from("2026-11-22"),
+        nextOccurrenceDate: Temporal.PlainDate.from("2026-11-22"),
+      });
+      first.stopAfter(Temporal.PlainDate.from("2026-11-21"));
+      second.applyDetails({ title: "물 세 잔", visibility: "PRIVATE" });
+      second.replaceChecklist([{ title: "아침" }]);
+
+      // When
+      await seriesRepository.saveLockedSegments([]);
+      await seriesRepository.saveLockedSegments([first, second]);
+
+      // Then
+      for (const segment of [first, second]) {
+        const stored = await seriesRepository.findByIdAndUserId(segment.id, segment.userId);
+        expect(withoutUpdatedAt(stored)).toEqual(withoutUpdatedAt(segment));
+      }
     });
 
     it("진행 중 규칙만 세고 다음 회차가 through 이하인 규칙을 id 순으로 이어 준다", async () => {

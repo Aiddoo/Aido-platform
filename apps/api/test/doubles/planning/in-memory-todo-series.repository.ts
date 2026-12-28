@@ -41,6 +41,12 @@ export class InMemoryTodoSeriesRepository extends TodoSeriesRepositoryPort {
   async save(series: TodoSeries): Promise<void> {
     this.store.set(series.id.value, this.#copy(series));
   }
+  async saveLockedSegments(segments: readonly TodoSeries[]): Promise<void> {
+    for (const segment of segments) {
+      this.store.set(segment.id.value, this.#copy(segment));
+    }
+  }
+
   async lockFamilyIds(
     userId: UserId,
     originSeriesId: TodoSeriesId,
