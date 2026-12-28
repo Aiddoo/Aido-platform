@@ -71,7 +71,7 @@ export class GetCurrentUserUseCase {
           name: user.profile?.name ?? null,
           profileImage: user.profile?.profileImage ?? null,
           createdAt: toIsoString(user.createdAt),
-          providers: user.accounts.map((a) => a.provider),
+          providers: user.accounts.map((account) => account.provider),
           premiumSource: premiumAccess.source,
           premiumEndsAt: dateToIsoStringOrNull(premiumAccess.endsAt),
           premiumPeriodEndsAt: dateToIsoStringOrNull(premiumAccess.periodEndsAt),
@@ -91,33 +91,8 @@ export class GetCurrentUserUseCase {
     // 만료 경계를 넘긴 프로필 캐시를 쓰지 않도록 권한은 기한을 함께 담은 Access 판단으로 매번 계산한다
     const { isPremium, entitlements } = await this.#entitlements(userId, input.timezone);
 
-    return {
-      userId: cachedProfile.id.value,
-      email: cachedProfile.email,
-      sessionId,
-      role: cachedProfile.role,
-      userTag: cachedProfile.userTag,
-      status: cachedProfile.status,
-      emailVerifiedAt: cachedProfile.emailVerifiedAt,
-      subscriptionStatus: cachedProfile.subscriptionStatus,
-      subscriptionExpiresAt: cachedProfile.subscriptionExpiresAt,
-      name: cachedProfile.name,
-      profileImage: cachedProfile.profileImage,
-      createdAt: cachedProfile.createdAt,
-      providers: cachedProfile.providers,
-      premiumSource: cachedProfile.premiumSource,
-      premiumEndsAt: cachedProfile.premiumEndsAt,
-      premiumPeriodEndsAt: cachedProfile.premiumPeriodEndsAt,
-      willRenew: cachedProfile.willRenew,
-      bankedPremiumDays: cachedProfile.bankedPremiumDays,
-      premiumGrantEndedAt: cachedProfile.premiumGrantEndedAt,
-      premiumIsTrial: cachedProfile.premiumIsTrial,
-      // 배포 전 캐시(TTL 5분 이하)에는 이 두 칸이 없어 키 버전을 올리지 않고 모름(null)으로 읽는다
-      premiumPlanType: cachedProfile.premiumPlanType ?? null,
-      premiumBillingGraceEndsAt: cachedProfile.premiumBillingGraceEndsAt ?? null,
-      isPremium,
-      entitlements,
-    };
+    const { id, ...profile } = cachedProfile;
+    return { ...profile, userId: id.value, sessionId, isPremium, entitlements };
   }
 
   async #entitlements(

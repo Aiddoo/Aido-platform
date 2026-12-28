@@ -27,10 +27,8 @@ export type CurrentUserEntitlementsReadModel = Readonly<
 };
 
 /** 내 정보. 시각은 프로필 캐시에 담아 온 ISO 문자열이다 */
-export interface CurrentUserReadModel {
-  readonly userId: string;
+export interface CurrentUserProfileReadModel {
   readonly email: string;
-  readonly sessionId: string;
   readonly userTag: string;
   readonly role: UserRole;
   readonly status: UserStatus;
@@ -41,15 +39,20 @@ export interface CurrentUserReadModel {
   readonly profileImage: string | null;
   readonly createdAt: string;
   readonly providers: AccountProvider[];
-  readonly premiumSource?: PremiumSource | null;
-  readonly premiumEndsAt?: string | null;
-  readonly premiumPeriodEndsAt?: string | null;
-  readonly willRenew?: boolean;
-  readonly bankedPremiumDays?: number;
-  readonly premiumGrantEndedAt?: string | null;
-  readonly premiumIsTrial?: boolean;
-  readonly premiumPlanType?: SubscriptionPlanType | null;
-  readonly premiumBillingGraceEndsAt?: string | null;
-  readonly isPremium?: boolean;
-  readonly entitlements?: CurrentUserEntitlementsReadModel;
+  readonly premiumSource: PremiumSource | null;
+  readonly premiumEndsAt: string | null;
+  readonly premiumPeriodEndsAt: string | null;
+  readonly willRenew: boolean;
+  readonly bankedPremiumDays: number;
+  readonly premiumGrantEndedAt: string | null;
+  readonly premiumIsTrial: boolean;
+  readonly premiumPlanType: SubscriptionPlanType | null;
+  readonly premiumBillingGraceEndsAt: string | null;
+}
+
+export interface CurrentUserReadModel extends CurrentUserProfileReadModel {
+  readonly userId: string;
+  readonly sessionId: string;
+  readonly isPremium: boolean;
+  readonly entitlements: CurrentUserEntitlementsReadModel;
 }

@@ -129,120 +129,154 @@ describe("배포된 구 클라이언트 HTTP 호환성", () => {
     await testContext.reset();
   });
 
-  it.each(["1.7.x", "1.8.2", "1.9.0"])(
-    "%s의 인증·할 일·날짜·커서·알림·오류 payload를 그대로 수용한다",
-    async (clientVersion) => {
-      // Given
-      const email = `legacy-${clientVersion}@example.com`;
-      const password = "Test1234!";
-      const user = await testContext.helpers.createVerifiedUser(email, password);
-      const login = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/login")
-        .send({ email, password })
-        .expect(200);
-      const tokens = releasedSuccess(releasedTokensSchema).parse(login.body).data;
-      const refresh = await request(testContext.app.getHttpServer())
-        .post("/v1/auth/refresh")
-        .set("Authorization", `Bearer ${tokens.refreshToken}`)
-        .expect(200);
-      const refreshed = releasedSuccess(releasedTokensSchema).parse(refresh.body).data;
-      const authorization = `Bearer ${refreshed.accessToken}`;
-      const categoryId = await testContext.helpers.getDefaultCategoryId(refreshed.accessToken);
+  it("버전 헤더를 보내지 않는 1.7~1.9 앱의 인증·할 일·날짜·커서·알림·오류 요청을 그대로 수용한다", async () => {
+    // Given
+    const email = "unversioned@example.com";
+    const password = "Test1234!";
+    const user = await testContext.helpers.createVerifiedUser(email, password);
+    const login = await request(testContext.app.getHttpServer())
+      .post("/v1/auth/login")
+      .send({ email, password })
+      .expect(200);
+    const tokens = releasedSuccess(releasedTokensSchema).parse(login.body).data;
+    const refresh = await request(testContext.app.getHttpServer())
+      .post("/v1/auth/refresh")
+      .set("Authorization", `Bearer ${tokens.refreshToken}`)
+      .expect(200);
+    const refreshed = releasedSuccess(releasedTokensSchema).parse(refresh.body).data;
+    const authorization = `Bearer ${refreshed.accessToken}`;
+    const categoryId = await testContext.helpers.getDefaultCategoryId(refreshed.accessToken);
 
-      // When
-      const created = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", authorization)
-        .send({ title: "구 앱의 할 일", categoryId, startDate: "2024-02-29" })
-        .expect(201);
+    // When
+    const created = await request(testContext.app.getHttpServer())
+      .post("/v1/todos")
+      .set("Authorization", authorization)
+      .send({ title: "구 앱의 할 일", categoryId, startDate: "2024-02-29" })
+      .expect(201);
 
-      // Then
-      const todo = releasedSuccess(
-        z.object({ todo: releasedTodoSchema, message: z.string() }),
-      ).parse(created.body).data.todo;
-      expect(todo).toMatchObject({ startDate: "2024-02-29", scheduledTime: null, isAllDay: true });
-      expect(todo).not.toHaveProperty("commentCount");
+    // Then
+    const todo = releasedSuccess(z.object({ todo: releasedTodoSchema, message: z.string() })).parse(
+      created.body,
+    ).data.todo;
+    expect(todo).toMatchObject({ startDate: "2024-02-29", scheduledTime: null, isAllDay: true });
+    expect(todo).not.toHaveProperty("commentCount");
 
-      // When
-      const updated = await request(testContext.app.getHttpServer())
-        .patch(`/v1/todos/${todo.id}`)
-        .set("Authorization", authorization)
-        .send({ startDate: "2024-02-29", scheduledTime: "09:30", isAllDay: false })
-        .expect(200);
+    // When
+    const updated = await request(testContext.app.getHttpServer())
+      .patch(`/v1/todos/${todo.id}`)
+      .set("Authorization", authorization)
+      .send({ startDate: "2024-02-29", scheduledTime: "09:30", isAllDay: false })
+      .expect(200);
 
-      // Then
-      const scheduled = releasedSuccess(
-        z.object({ todo: releasedTodoSchema, message: z.string() }),
-      ).parse(updated.body).data.todo;
-      expect(scheduled.startDate).toBe("2024-02-29");
-      expect(scheduled.scheduledTime).toMatch(/Z$/);
+    // Then
+    const scheduled = releasedSuccess(
+      z.object({ todo: releasedTodoSchema, message: z.string() }),
+    ).parse(updated.body).data.todo;
+    expect(scheduled.startDate).toBe("2024-02-29");
+    expect(scheduled.scheduledTime).toMatch(/Z$/);
 
-      // When
-      const list = await request(testContext.app.getHttpServer())
-        .get("/v1/todos")
-        .set("Authorization", authorization)
-        .query({
-          size: "1",
-          completed: "false",
-          startDate: "2024-02-29",
-          endDate: "2024-02-29",
-        })
-        .expect(200);
+    // When
+    const list = await request(testContext.app.getHttpServer())
+      .get("/v1/todos")
+      .set("Authorization", authorization)
+      .query({
+        size: "1",
+        completed: "false",
+        startDate: "2024-02-29",
+        endDate: "2024-02-29",
+      })
+      .expect(200);
 
-      // Then
-      const page = releasedSuccess(
-        z.object({ items: z.array(releasedTodoSchema), pagination: releasedPaginationSchema }),
-      ).parse(list.body).data;
-      expect(page.items.map((item) => item.id)).toContain(todo.id);
-      expect(page.pagination.size).toBe(1);
+    // Then
+    const page = releasedSuccess(
+      z.object({ items: z.array(releasedTodoSchema), pagination: releasedPaginationSchema }),
+    ).parse(list.body).data;
+    expect(page.items.map((item) => item.id)).toContain(todo.id);
+    expect(page.pagination.size).toBe(1);
 
-      // Given
-      await testContext.testDatabase
-        .getClient()
-        .insert(notification)
-        .values(
-          ["첫 알림", "다음 알림"].map((title) => ({
-            userId: user.userId,
-            type: "SYSTEM_NOTICE" as const,
-            title,
-            body: title,
-          })),
-        );
+    // Given
+    await testContext.testDatabase
+      .getClient()
+      .insert(notification)
+      .values(
+        ["첫 알림", "다음 알림"].map((title) => ({
+          userId: user.userId,
+          type: "SYSTEM_NOTICE" as const,
+          title,
+          body: title,
+        })),
+      );
 
-      // When
-      const notifications = await request(testContext.app.getHttpServer())
-        .get("/v1/notifications")
-        .set("Authorization", authorization)
-        .query({ limit: "1" })
-        .expect(200);
+    // When
+    const notifications = await request(testContext.app.getHttpServer())
+      .get("/v1/notifications")
+      .set("Authorization", authorization)
+      .query({ limit: "1" })
+      .expect(200);
 
-      // Then
-      const firstPage = releasedSuccess(releasedNotificationsSchema).parse(notifications.body).data;
-      expect(firstPage.hasMore).toBe(true);
+    // Then
+    const firstPage = releasedSuccess(releasedNotificationsSchema).parse(notifications.body).data;
+    expect(firstPage.hasMore).toBe(true);
 
-      // When
-      const next = await request(testContext.app.getHttpServer())
-        .get("/v1/notifications")
-        .set("Authorization", authorization)
-        .query({ limit: "1", cursor: String(firstPage.nextCursor) })
-        .expect(200);
+    // When
+    const next = await request(testContext.app.getHttpServer())
+      .get("/v1/notifications")
+      .set("Authorization", authorization)
+      .query({ limit: "1", cursor: String(firstPage.nextCursor) })
+      .expect(200);
 
-      // Then
-      expect(
-        releasedSuccess(releasedNotificationsSchema).parse(next.body).data.notifications,
-      ).toHaveLength(1);
+    // Then
+    expect(
+      releasedSuccess(releasedNotificationsSchema).parse(next.body).data.notifications,
+    ).toHaveLength(1);
 
-      // When
-      const invalid = await request(testContext.app.getHttpServer())
-        .post("/v1/todos")
-        .set("Authorization", authorization)
-        .send({ title: "잘못된 날짜", categoryId, startDate: "invalid-date" })
-        .expect(400);
+    // When
+    const invalid = await request(testContext.app.getHttpServer())
+      .post("/v1/todos")
+      .set("Authorization", authorization)
+      .send({ title: "잘못된 날짜", categoryId, startDate: "invalid-date" })
+      .expect(400);
 
-      // Then
-      expect(releasedErrorSchema.parse(invalid.body).error.code).toBe(ErrorCode.SYS_0002);
-    },
-  );
+    // Then
+    expect(releasedErrorSchema.parse(invalid.body).error.code).toBe(ErrorCode.SYS_0002);
+  });
+
+  it("같은 프로필을 캐시해도 헤더 없는 앱과 1.19.0에 각각 지원하는 아이콘을 준다", async () => {
+    // Given
+    const user = await testContext.helpers.createVerifiedUser(
+      "profile-cache@example.com",
+      "Test1234!",
+    );
+    const server = testContext.app.getHttpServer();
+    const authorization = `Bearer ${user.accessToken}`;
+    await request(server)
+      .patch("/v1/auth/profile")
+      .set("Authorization", authorization)
+      .set("X-App-Version", "2.0.0")
+      .send({ profileImage: "russian_blue" })
+      .expect(200);
+
+    // When
+    const unversioned = await request(server)
+      .get("/v1/auth/me")
+      .set("Authorization", authorization)
+      .expect(200);
+    const released = await request(server)
+      .get("/v1/auth/me")
+      .set("Authorization", authorization)
+      .set("X-App-Version", "1.19.0")
+      .expect(200);
+
+    // Then
+    expect(unversioned.body.data.profileImage).toBe("scottish_fold");
+    expect(released.body.data).toMatchObject({
+      userId: user.userId,
+      profileImage: "russian_blue",
+      premiumIsTrial: false,
+      premiumPlanType: null,
+      premiumBillingGraceEndsAt: null,
+    });
+  });
 
   it("그림을 모르는 1.19.0 앱이 카테고리를 고쳐도 새 앱에서 고른 그림이 남는다", async () => {
     // Given
