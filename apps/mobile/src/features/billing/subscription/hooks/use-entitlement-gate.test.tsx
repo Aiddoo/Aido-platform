@@ -17,7 +17,7 @@ import {
   getTrackedEvents,
 } from '@src/testing/core';
 import { createPendingResponse } from '@src/testing/pending-response';
-import { renderScreen } from '@src/testing/render';
+import { renderScreen, renderScreenHook } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
 import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
@@ -113,6 +113,25 @@ async function renderGate(
 
 describe('useEntitlementGate', () => {
   setupFakeTimersPerTest({ now: ENTITLEMENT_NOW, advanceTimers: true });
+
+  it('버튼을 그린 뒤 마지막 횟수가 차감되면 이미 열린 화면에서도 안내한다', async () => {
+    // Given
+    const di = createTestDi();
+    const key = ENTITLEMENT_QUERY_KEYS.snapshot();
+    di.queryClient.setQueryData(key, createEntitlementSnapshot());
+    const { result } = await renderScreenHook(
+      () => useEntitlementGate('AI_PARSE', { surface: 'add_todo_sheet' }),
+      { di, withLocalDate: true, withOverlay: true },
+    );
+    const { isBlocked } = result.current;
+    expect(isBlocked()).toBe(false);
+
+    // When
+    di.queryClient.setQueryData(key, createEntitlementSnapshot(USED_UP));
+
+    // Then
+    expect(isBlocked()).toBe(true);
+  });
 
   it.each([
     ['FREE', true],

@@ -4,7 +4,7 @@ import { PERSISTED_QUERY_OPTIONS } from '@src/shared/constants/query-persistence
 import { DAY_MS, MINUTE_MS } from '@src/shared/constants/time-units';
 import { getNowInstant } from '@src/shared/date/clock';
 import { diffMs, type Instant } from '@src/shared/date/instant';
-import { queryOptions } from '@tanstack/react-query';
+import { type Query, queryOptions } from '@tanstack/react-query';
 import { clamp } from 'es-toolkit';
 
 import { EntitlementPolicy, type EntitlementSnapshot } from '../domains/entitlement.model';
@@ -18,6 +18,10 @@ const ENTITLEMENTS_REFETCH_INTERVAL_MS = { min: MINUTE_MS, max: DAY_MS } as cons
 
 export function selectFeatureQuota(feature: EntitlementFeature) {
   return (snapshot: EntitlementSnapshot) => EntitlementPolicy.findFeatureQuota(snapshot, feature);
+}
+
+export function selectFeatureAccess(feature: EntitlementFeature) {
+  return (snapshot: EntitlementSnapshot) => EntitlementPolicy.canUseFeature(snapshot, feature);
 }
 
 export function selectAccessTier(snapshot: EntitlementSnapshot) {
@@ -60,15 +64,18 @@ export function getEntitlementsRefetchIntervalMs(
   );
 }
 
+export function refetchOnQuotaReset({
+  state: { data: snapshot },
+}: Pick<Query<EntitlementSnapshot>, 'state'>) {
+  return snapshot == null ? false : getEntitlementsRefetchIntervalMs(snapshot, getNowInstant());
+}
+
 export function useGetEntitlementsQueryOptions() {
   const entitlementApi = useEntitlementApi();
   return queryOptions({
     queryKey: ENTITLEMENT_QUERY_KEYS.snapshot(),
     queryFn: async ({ signal }) => unwrap(await entitlementApi.getEntitlements(signal)),
     staleTime: ENTITLEMENTS_STALE_TIME_MS,
-    // 화면을 켜 둔 채 자정·월초를 넘겨도 "1번 남음"이 남지 않게 초기화 순간에 다시 받는다
-    refetchInterval: ({ state: { data: snapshot } }) =>
-      snapshot == null ? false : getEntitlementsRefetchIntervalMs(snapshot, getNowInstant()),
     // 오프라인으로 다시 열어도 구독 화면·프리미엄 판정이 마지막 서버 값을 유지한다
     ...PERSISTED_QUERY_OPTIONS,
     meta: { ...PERSISTED_QUERY_OPTIONS.meta, refreshOnPremiumChange: true },
