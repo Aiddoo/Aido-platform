@@ -1,12 +1,6 @@
-New
-- Every screen has a new design.
-- Finished to-dos wind into yarn on your calendar.
-- See your whole year on one screen.
-- Add Today, Calendar and This year widgets.
-- Tap the cat in To-dos and talk to add to-dos.
-- Move yesterday's to-dos to today in one tap.
-- Collect nine cat badges.
 Improvements
-- This update removes your old widgets. Please add them again.
-- Recordings are summarized even if you leave.
-- The Memos tab is gone. Your memos are safe. Export them as text from Me.
+- Calendar imports now check available space across categories in one go.
+
+Bug fixes
+- Fixed a bug that could show the wrong completion status after a failed save.
+- Recordings stay on your device if a draft fails to save.
