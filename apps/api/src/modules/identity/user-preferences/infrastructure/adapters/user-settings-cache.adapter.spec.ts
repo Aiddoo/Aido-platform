@@ -1,10 +1,8 @@
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import {
-  DEFAULT_PREFERENCE_SETTINGS,
-  type PreferenceSettingsReadModel,
-} from "../../application/read-models/preference.read-model.js";
+import type { PreferenceSettingsReadModel } from "../../application/read-models/preference.read-model.js";
+import { DEFAULT_USER_PREFERENCE_SETTINGS } from "../../domain/user-preference.aggregate.js";
 import { UserSettingsCacheAdapter } from "./user-settings-cache.adapter.js";
 
 const USER_ID = UserId.reconstitute("settings-cache-user");
@@ -19,11 +17,11 @@ describe("UserSettingsCacheAdapter — 설정 변경과 겹친 조회", () => {
     // Given
     const cache = setUp();
     const before: PreferenceSettingsReadModel = {
-      ...DEFAULT_PREFERENCE_SETTINGS,
+      ...DEFAULT_USER_PREFERENCE_SETTINGS,
       pushEnabled: true,
     };
     const after: PreferenceSettingsReadModel = {
-      ...DEFAULT_PREFERENCE_SETTINGS,
+      ...DEFAULT_USER_PREFERENCE_SETTINGS,
       pushEnabled: false,
     };
     const readBeforeCommit = async () => {
@@ -43,15 +41,15 @@ describe("UserSettingsCacheAdapter — 설정 변경과 겹친 조회", () => {
   it("무효화가 없으면 읽은 설정을 캐시해 다음 조회는 원본을 읽지 않는다", async () => {
     // Given
     const cache = setUp();
-    await cache.wrapUserPreference(USER_ID, async () => DEFAULT_PREFERENCE_SETTINGS);
+    await cache.wrapUserPreference(USER_ID, async () => DEFAULT_USER_PREFERENCE_SETTINGS);
 
     // When
     const cached = await cache.wrapUserPreference(USER_ID, async () => ({
-      ...DEFAULT_PREFERENCE_SETTINGS,
+      ...DEFAULT_USER_PREFERENCE_SETTINGS,
       timezone: "Asia/Seoul",
     }));
 
     // Then
-    expect(cached.timezone).toBe(DEFAULT_PREFERENCE_SETTINGS.timezone);
+    expect(cached.timezone).toBe(DEFAULT_USER_PREFERENCE_SETTINGS.timezone);
   });
 });

@@ -1,4 +1,6 @@
-import { assertEntitled } from "#api/modules/access/feature-grants/access-feature-grants.public";
+import { pick } from "es-toolkit";
+
+import { premiumFeatureDenied } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import type { ReminderTimezoneCachePort } from "#api/modules/notification/reminders/notification-reminders-queries.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -18,6 +20,8 @@ import type { TodoTimezoneRebaseEnqueuerPort } from "../ports/todo-timezone-reba
 import { type UserPreferenceRepositoryPort } from "../ports/user-preference.repository.port.js";
 import { type UserSettingsCachePort } from "../ports/user-settings-cache.port.js";
 import {
+  APP_PREFERENCE_FIELDS,
+  REMINDER_TIME_FIELDS,
   toUpdatedPreferenceReadModel,
   type PreferenceReadModel,
 } from "../read-models/preference.read-model.js";
@@ -32,7 +36,7 @@ export type UpdatePreferenceCommand = Readonly<Partial<PreferenceReadModel>> & {
 interface UpdatePreferenceDependencies {
   readonly preferenceRepository: Pick<UserPreferenceRepositoryPort, "getByUserId" | "save">;
   readonly mutationLock: Pick<MutationLockPort, "acquire">;
-  readonly entitlement: PreferenceEntitlementPort;
+  readonly entitlement: Pick<PreferenceEntitlementPort, "canInTransaction">;
   readonly cache: Pick<UserSettingsCachePort, "invalidateUserPreference">;
   readonly reminderTimezoneCache: ReminderTimezoneCachePort;
   readonly reminderEnqueuer: Pick<ReminderScheduleEnqueuerPort, "enqueueReminderHourChanged">;
@@ -65,55 +69,50 @@ export class UpdatePreferenceUseCase {
 
   async execute(input: UpdatePreferenceCommand): Promise<PreferenceReadModel> {
     const userId = UserId.reconstitute(input.userId);
-    const changesReminder =
-      input.morningReminderHour != null ||
-      input.morningReminderMinute != null ||
-      input.eveningReminderHour != null ||
-      input.eveningReminderMinute != null;
-
-    if (changesReminder) {
-      await assertEntitled(this.#dependencies.entitlement, userId, "CUSTOM_REMINDER_TIME");
-    }
-
-    ReminderTime.create(input);
-
-    const timezone = requestedTimezoneOf(input.timezone);
-
-    const { preferenceRepository, todoTimezoneRebase, clock } = this.#dependencies;
-    const updated = await this.#dependencies.unitOfWork.run(async () => {
-      await this.#dependencies.mutationLock.acquire([UserPreferenceLockKeys.preference(userId)]);
+    const requiresReminderAccess = REMINDER_TIME_FIELDS.some((field) => input[field] != null);
+    const {
+      preferenceRepository,
+      todoTimezoneRebase,
+      clock,
+      entitlement,
+      unitOfWork,
+      mutationLock,
+    } = this.#dependencies;
+    const { updated, previous, changed, created } = await unitOfWork.run(async () => {
+      await mutationLock.acquire([UserPreferenceLockKeys.preference(userId)]);
+      if (
+        requiresReminderAccess &&
+        !(await entitlement.canInTransaction(userId, "CUSTOM_REMINDER_TIME"))
+      ) {
+        throw premiumFeatureDenied("CUSTOM_REMINDER_TIME");
+      }
+      ReminderTime.create(input);
+      const timezone = requestedTimezoneOf(input.timezone);
       const preference = await preferenceRepository.getByUserId(userId);
-      const previousTimezone = preference.settings.timezone;
+      const created = preference.toPrimitives().settings == null;
+      const previous = preference.settings;
       const changed = preference.changeSettings({
-        pushEnabled: input.pushEnabled,
-        nightPushEnabled: input.nightPushEnabled,
+        ...pick(input, APP_PREFERENCE_FIELDS),
         timezone,
-        morningReminderHour: input.morningReminderHour,
-        morningReminderMinute: input.morningReminderMinute,
-        eveningReminderHour: input.eveningReminderHour,
-        eveningReminderMinute: input.eveningReminderMinute,
-        timeFormat: input.timeFormat,
-        weatherMorningEnabled: input.weatherMorningEnabled,
-        weatherMorningHour: input.weatherMorningHour,
-        weatherMorningMinute: input.weatherMorningMinute,
-        weatherEveningEnabled: input.weatherEveningEnabled,
-        weatherEveningHour: input.weatherEveningHour,
-        weatherEveningMinute: input.weatherEveningMinute,
-        aiPushEnabled: input.aiPushEnabled,
       });
       if (!changed) {
-        return preference.settings;
+        return { previous, updated: previous, changed, created };
       }
       await preferenceRepository.save(preference);
-      if (preference.settings.timezone !== previousTimezone) {
+      if (preference.settings.timezone !== previous.timezone) {
         await todoTimezoneRebase.enqueueRebase(userId, clock.now());
       }
-      return preference.settings;
+      return { previous, updated: preference.settings, changed, created };
     });
+    if (!changed) {
+      return toUpdatedPreferenceReadModel(updated);
+    }
     await this.#dependencies.cache.invalidateUserPreference(userId);
-
-    // 저장하지 않은 시간대(UTC 보고·고정 오프셋)는 활성 시간대 목록을 바꾸지 않는다
-    if (timezone != null || input.pushEnabled != null) {
+    if (
+      created ||
+      updated.timezone !== previous.timezone ||
+      updated.pushEnabled !== previous.pushEnabled
+    ) {
       await this.#dependencies.reminderTimezoneCache.invalidateActiveTimezones();
     }
 
@@ -126,9 +125,9 @@ export class UpdatePreferenceUseCase {
     });
 
     // 변경한 시각의 cron이 이미 지난 경우에도 리마인더를 즉시 반영한다.
-    if (changesReminder) {
+    if (REMINDER_TIME_FIELDS.some((field) => updated[field] !== previous[field])) {
       this.#dependencies.reminderEnqueuer.enqueueReminderHourChanged({
-        userId: UserId.reconstitute(input.userId),
+        userId,
         timezone: updated.timezone,
         morningReminderHour: input.morningReminderHour,
         morningReminderMinute: input.morningReminderMinute,

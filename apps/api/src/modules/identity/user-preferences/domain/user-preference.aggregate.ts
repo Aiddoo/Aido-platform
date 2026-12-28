@@ -1,8 +1,9 @@
 import { DEFAULT_LOCALE, USER_PREFERENCE_DEFAULTS } from "@aido/api/vocabulary";
-import { omit, pickBy } from "es-toolkit";
+import { isEqualWith, omit, pickBy } from "es-toolkit";
 
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { AggregateRoot } from "#api/shared/domain/model/aggregate-root";
+import { compareTemporal } from "#api/shared/domain/model/value-object";
 import { isSameTimezone } from "#api/shared/domain/time/timezone-name";
 
 import { Streak, type StreakState } from "./streak.vo.js";
@@ -55,8 +56,7 @@ export interface UserPreferenceChanges {
 
 interface UserPreferenceProps {
   readonly userId: UserId;
-  settings: UserPreferenceSettings;
-  isSettingsStored: boolean;
+  settings: UserPreferenceSettings | null;
   streak: Streak | null;
   readonly consent: UserConsent;
 }
@@ -94,7 +94,6 @@ export class UserPreference extends AggregateRoot<UserPreferenceId, UserPreferen
     return new UserPreference(UserPreferenceId.reconstitute(params.userId.value), {
       userId: params.userId,
       settings: DEFAULT_USER_PREFERENCE_SETTINGS,
-      isSettingsStored: true,
       streak: Streak.reconstitute({ currentStreak: 0, longestStreak: 0, lastCompletedDate: null }),
       consent: UserConsent.create(params.userId, params.consent),
     });
@@ -103,8 +102,7 @@ export class UserPreference extends AggregateRoot<UserPreferenceId, UserPreferen
   static reconstitute(primitives: UserPreferencePrimitives): UserPreference {
     const preference = new UserPreference(UserPreferenceId.reconstitute(primitives.userId), {
       userId: UserId.reconstitute(primitives.userId),
-      settings: primitives.settings ?? DEFAULT_USER_PREFERENCE_SETTINGS,
-      isSettingsStored: primitives.settings != null,
+      settings: primitives.settings,
       streak: primitives.streak == null ? null : Streak.reconstitute(primitives.streak),
       consent: UserConsent.reconstitute(primitives.consent),
     });
@@ -119,7 +117,7 @@ export class UserPreference extends AggregateRoot<UserPreferenceId, UserPreferen
   }
 
   get settings(): UserPreferenceSettings {
-    return this.props.settings;
+    return this.props.settings ?? DEFAULT_USER_PREFERENCE_SETTINGS;
   }
 
   get streakState(): StreakState | null {
@@ -150,7 +148,7 @@ export class UserPreference extends AggregateRoot<UserPreferenceId, UserPreferen
   // 준 칸만 바꾼다(PATCH). 모두 지금 값과 같으면 false다. 설정 행이 없으면 기본값 위에 만든다
   // 시간대는 이름만 다른 같은 시간대(Asia/Calcutta·Asia/Kolkata)면 바꾸지 않아 기기 사이를 오가며 다시 계산하지 않는다
   changeSettings(changes: PreferenceSettingChanges): boolean {
-    const settings = this.props.settings;
+    const settings = this.settings;
     const timezone = isSameTimezone(settings.timezone, changes.timezone)
       ? undefined
       : changes.timezone;
@@ -166,7 +164,7 @@ export class UserPreference extends AggregateRoot<UserPreferenceId, UserPreferen
   }
 
   changeLocale(locale: string): boolean {
-    const settings = this.props.settings;
+    const settings = this.settings;
     return this.#applySettings({ ...settings, locale }, settings.locale !== locale);
   }
 
@@ -211,15 +209,20 @@ export class UserPreference extends AggregateRoot<UserPreferenceId, UserPreferen
     const current = this.toPrimitives();
     if (loaded == null) {
       return {
-        settings: this.props.settings,
+        settings: this.settings,
         streak: null,
         consent: withoutUserId(current.consent),
       };
     }
     return {
-      settings: this.#settingChangesSince(loaded.settings),
+      settings:
+        loaded.settings == null
+          ? (current.settings ?? {})
+          : changedFields(loaded.settings, this.settings),
       streak:
-        loaded.streak == null || current.streak == null || sameStreak(loaded.streak, current.streak)
+        loaded.streak == null ||
+        current.streak == null ||
+        isEqualWith(loaded.streak, current.streak, compareTemporal)
           ? null
           : { loaded: loaded.streak, next: current.streak },
       consent: changedFields(withoutUserId(loaded.consent), withoutUserId(current.consent)),
@@ -229,26 +232,18 @@ export class UserPreference extends AggregateRoot<UserPreferenceId, UserPreferen
   toPrimitives(): UserPreferencePrimitives {
     return {
       userId: this.props.userId.value,
-      settings: this.props.isSettingsStored ? this.props.settings : null,
+      settings: this.props.settings,
       streak: this.streakState,
       consent: this.props.consent.toPrimitives(),
     };
   }
 
   #applySettings(next: UserPreferenceSettings, changed: boolean): boolean {
-    if (!changed && this.props.isSettingsStored) {
+    if (!changed && this.props.settings != null) {
       return false;
     }
     this.props.settings = next;
-    this.props.isSettingsStored = true;
     return true;
-  }
-
-  #settingChangesSince(loaded: UserPreferenceSettings | null): Partial<UserPreferenceSettings> {
-    if (loaded != null) {
-      return changedFields(loaded, this.props.settings);
-    }
-    return this.props.isSettingsStored ? this.props.settings : {};
   }
 }
 
@@ -256,26 +251,6 @@ function withoutUserId(consent: UserConsentPrimitives): Omit<UserConsentPrimitiv
   return omit(consent, ["userId"]);
 }
 
-function sameStreak(left: StreakState, right: StreakState): boolean {
-  const sameDate =
-    left.lastCompletedDate == null || right.lastCompletedDate == null
-      ? left.lastCompletedDate == null && right.lastCompletedDate == null
-      : left.lastCompletedDate.equals(right.lastCompletedDate);
-  return (
-    left.currentStreak === right.currentStreak &&
-    left.longestStreak === right.longestStreak &&
-    sameDate
-  );
-}
-
-// Temporal 값은 같은 시각의 다른 객체라 equals로 비교한다
 function changedFields<T extends Record<string, unknown>>(loaded: T, current: T): Partial<T> {
-  return pickBy(current, (value, key) => !sameValue(loaded[key], value));
-}
-
-function sameValue(left: unknown, right: unknown): boolean {
-  if (left instanceof Temporal.Instant && right instanceof Temporal.Instant) {
-    return left.equals(right);
-  }
-  return left === right;
+  return pickBy(current, (value, key) => !isEqualWith(loaded[key], value, compareTemporal));
 }

@@ -1,44 +1,30 @@
-import { DEFAULT_LOCALE, USER_PREFERENCE_DEFAULTS } from "@aido/api/vocabulary";
 import { pick } from "es-toolkit";
 
 import type { StreakState } from "../../domain/streak.vo.js";
-import type { UserPreferenceSettings } from "../../domain/user-preference.aggregate.js";
-import type { TimeFormatValue } from "../../domain/user-preference.constants.js";
+import {
+  DEFAULT_USER_PREFERENCE_SETTINGS,
+  type UserPreferenceSettings,
+} from "../../domain/user-preference.aggregate.js";
 
 /** 설정 행 한 줄. 다른 Context가 발송 판단에 읽는다 */
 export type UserPreferenceReadModel = UserPreferenceSettings &
   StreakState & { readonly userId: string };
 
-export interface PreferenceSettingsReadModel {
-  pushEnabled: boolean;
-  nightPushEnabled: boolean;
-  timezone: string;
-  locale?: string;
-  morningReminderHour: number;
-  morningReminderMinute: number;
-  eveningReminderHour: number;
-  eveningReminderMinute: number;
-  timeFormat: TimeFormatValue;
-  weatherMorningEnabled: boolean;
-  weatherMorningHour: number;
-  weatherMorningMinute: number;
-  weatherEveningEnabled: boolean;
-  weatherEveningHour: number;
-  weatherEveningMinute: number;
-  aiPushEnabled: boolean;
-}
+export type PreferenceReadModel = Omit<UserPreferenceSettings, "locale">;
+export type PreferenceSettingsReadModel = PreferenceReadModel & { locale?: string };
 
-/** 앱에 돌려주는 설정 값(locale 제외). 변경 요청은 이 필드 중 일부만 보낸다 */
-export type PreferenceReadModel = Omit<PreferenceSettingsReadModel, "locale">;
-
-const PREFERENCE_RESPONSE_FIELDS = [
-  "pushEnabled",
-  "nightPushEnabled",
-  "timezone",
+export const REMINDER_TIME_FIELDS = [
   "morningReminderHour",
   "morningReminderMinute",
   "eveningReminderHour",
   "eveningReminderMinute",
+] as const;
+
+export const APP_PREFERENCE_FIELDS = [
+  "pushEnabled",
+  "nightPushEnabled",
+  "timezone",
+  ...REMINDER_TIME_FIELDS,
   "timeFormat",
   "weatherMorningEnabled",
   "weatherMorningHour",
@@ -47,56 +33,29 @@ const PREFERENCE_RESPONSE_FIELDS = [
   "weatherEveningHour",
   "weatherEveningMinute",
   "aiPushEnabled",
-] satisfies (keyof PreferenceReadModel)[];
+] as const satisfies readonly (keyof PreferenceReadModel)[];
 
 export function toUpdatedPreferenceReadModel(
   record: PreferenceSettingsReadModel,
 ): PreferenceReadModel {
-  return pick(record, PREFERENCE_RESPONSE_FIELDS);
+  return pick(record, APP_PREFERENCE_FIELDS);
 }
-
-export const DEFAULT_PREFERENCE_SETTINGS: PreferenceSettingsReadModel = {
-  pushEnabled: USER_PREFERENCE_DEFAULTS.PUSH_ENABLED,
-  nightPushEnabled: USER_PREFERENCE_DEFAULTS.NIGHT_PUSH_ENABLED,
-  timezone: USER_PREFERENCE_DEFAULTS.TIMEZONE,
-  locale: DEFAULT_LOCALE,
-  morningReminderHour: USER_PREFERENCE_DEFAULTS.MORNING_REMINDER_HOUR,
-  morningReminderMinute: USER_PREFERENCE_DEFAULTS.MORNING_REMINDER_MINUTE,
-  eveningReminderHour: USER_PREFERENCE_DEFAULTS.EVENING_REMINDER_HOUR,
-  eveningReminderMinute: USER_PREFERENCE_DEFAULTS.EVENING_REMINDER_MINUTE,
-  timeFormat: USER_PREFERENCE_DEFAULTS.TIME_FORMAT,
-  weatherMorningEnabled: USER_PREFERENCE_DEFAULTS.WEATHER_MORNING_ENABLED,
-  weatherMorningHour: USER_PREFERENCE_DEFAULTS.WEATHER_MORNING_HOUR,
-  weatherMorningMinute: USER_PREFERENCE_DEFAULTS.WEATHER_MORNING_MINUTE,
-  weatherEveningEnabled: USER_PREFERENCE_DEFAULTS.WEATHER_EVENING_ENABLED,
-  weatherEveningHour: USER_PREFERENCE_DEFAULTS.WEATHER_EVENING_HOUR,
-  weatherEveningMinute: USER_PREFERENCE_DEFAULTS.WEATHER_EVENING_MINUTE,
-  aiPushEnabled: USER_PREFERENCE_DEFAULTS.AI_PUSH_ENABLED,
-};
 
 export function toPreferenceReadModel(
   snapshot: PreferenceSettingsReadModel,
-  hasPremium: boolean,
+  canCustomizeReminder: boolean,
 ): PreferenceReadModel {
-  return {
-    ...toUpdatedPreferenceReadModel(snapshot),
-    morningReminderHour: hasPremium
-      ? snapshot.morningReminderHour
-      : USER_PREFERENCE_DEFAULTS.MORNING_REMINDER_HOUR,
-    morningReminderMinute: hasPremium
-      ? snapshot.morningReminderMinute
-      : USER_PREFERENCE_DEFAULTS.MORNING_REMINDER_MINUTE,
-    eveningReminderHour: hasPremium
-      ? snapshot.eveningReminderHour
-      : USER_PREFERENCE_DEFAULTS.EVENING_REMINDER_HOUR,
-    eveningReminderMinute: hasPremium
-      ? snapshot.eveningReminderMinute
-      : USER_PREFERENCE_DEFAULTS.EVENING_REMINDER_MINUTE,
-  };
+  const settings = toUpdatedPreferenceReadModel(snapshot);
+  return canCustomizeReminder
+    ? settings
+    : { ...settings, ...pick(DEFAULT_USER_PREFERENCE_SETTINGS, REMINDER_TIME_FIELDS) };
 }
 
 export function toPreferenceSettingsReadModel(
-  record: UserPreferenceSettings,
+  record: UserPreferenceSettings | null,
 ): PreferenceSettingsReadModel {
-  return { ...pick(record, PREFERENCE_RESPONSE_FIELDS), locale: record.locale };
+  if (record == null) {
+    return { ...DEFAULT_USER_PREFERENCE_SETTINGS };
+  }
+  return { ...toUpdatedPreferenceReadModel(record), locale: record.locale };
 }

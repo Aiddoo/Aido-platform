@@ -8,6 +8,41 @@ import { GetPreferenceUseCase } from "./get-preference.use-case.js";
 import { UpdatePreferenceUseCase } from "./update-preference.use-case.js";
 
 describe("UpdatePreference — 부분 수정과 리마인더 즉시 반영", () => {
+  it("조회 캐시에 유료 권한이 남아도 변경할 때 만료된 설정은 저장하지 않는다", async () => {
+    // Given
+    const fixture = createUserSettingsFixture();
+    fixture.entitlement.can = async () => true;
+    const useCase = new UpdatePreferenceUseCase(fixture);
+
+    // When
+    const update = useCase.execute({ userId: fixture.userId, morningReminderHour: 7 });
+
+    // Then
+    await expect(update).rejects.toMatchObject({ errorCode: ErrorCode.PREFERENCE_1701 });
+    expect(fixture.preferenceRepository.stored(fixture.userId)).toEqual(fixture.preference);
+    expect(fixture.reminderEnqueuer.jobs).toEqual([]);
+  });
+
+  it("이미 적용한 설정을 다시 보내면 캐시와 리마인더 작업을 그대로 둔다", async () => {
+    // Given
+    const fixture = createUserSettingsFixture({ premium: true });
+    await fixture.preferenceReader.execute(UserId.reconstitute(fixture.userId));
+    const useCase = new UpdatePreferenceUseCase(fixture);
+
+    // When
+    const result = await useCase.execute({
+      userId: fixture.userId,
+      pushEnabled: fixture.preference.pushEnabled,
+      morningReminderHour: fixture.preference.morningReminderHour,
+    });
+
+    // Then
+    expect(result.pushEnabled).toBe(fixture.preference.pushEnabled);
+    expect(fixture.cache.snapshots.has(fixture.userId)).toBe(true);
+    expect(fixture.reminderTimezoneCache.activeTimezoneInvalidations).toBe(0);
+    expect(fixture.reminderEnqueuer.jobs).toEqual([]);
+  });
+
   it("false·0을 저장하고 미지정 필드·streak를 보존하며 캐시를 갱신한다", async () => {
     // Given
     const fixture = createUserSettingsFixture({
@@ -101,6 +136,7 @@ describe("UpdatePreference — 부분 수정과 리마인더 즉시 반영", () 
     // Then
     expect(result).toMatchObject(changes);
     expect(fixture.preferenceRepository.stored(fixture.userId)).toMatchObject(changes);
+    expect(fixture.reminderTimezoneCache.activeTimezoneInvalidations).toBe(1);
     expect(fixture.reminderEnqueuer.jobs).toEqual([]);
   });
   it.each([
@@ -108,6 +144,12 @@ describe("UpdatePreference — 부분 수정과 리마인더 즉시 반영", () 
       description: "무료 리마인더 변경",
       premium: false,
       changes: { morningReminderHour: 13 },
+      errorCode: ErrorCode.PREFERENCE_1701,
+    },
+    {
+      description: "무료 사용자가 저녁 리마인더의 분만 0으로 변경",
+      premium: false,
+      changes: { eveningReminderMinute: 0 },
       errorCode: ErrorCode.PREFERENCE_1701,
     },
     {
