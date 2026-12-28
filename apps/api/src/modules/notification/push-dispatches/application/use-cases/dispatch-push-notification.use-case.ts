@@ -31,6 +31,7 @@ import type { SendPushMessagesUseCase } from "./send-push-messages.use-case.js";
 export interface DispatchPushNotificationCommand {
   readonly data: CreateNotificationData;
   readonly payload: PushMessageContent;
+  readonly resolvedTokens?: ReadonlySet<string>;
 }
 
 export type SinglePushNotificationDeliveryResult =
@@ -74,11 +75,14 @@ export class DispatchPushNotificationUseCase {
     }
 
     const { userId } = command.data;
+    const tokens = tokenResolution.tokens.filter(
+      ({ token }) => !command.resolvedTokens?.has(token),
+    );
     const badgeCounts = await this.#dependencies.countPushBadges.execute(
-      tokenResolution.tokens.map(({ appVersion }) => ({ userId, appVersion })),
+      tokens.map(({ appVersion }) => ({ userId, appVersion })),
     );
     const results = await this.#dependencies.sendMessages.execute(
-      tokenResolution.tokens.map(({ channel, token, platform, appVersion }) => {
+      tokens.map(({ channel, token, platform, appVersion }) => {
         const badge = pushBadgeFor({ userId, appVersion }, badgeCounts);
         return { ...command.payload, channel, token, platform, ...(badge != null && { badge }) };
       }),

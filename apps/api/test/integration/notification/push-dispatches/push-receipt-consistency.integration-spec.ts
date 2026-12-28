@@ -8,6 +8,8 @@ import { DrizzlePushDeviceRepository } from "#api/modules/notification/push-devi
 import { DrizzlePushTokenRepository } from "#api/modules/notification/push-devices/infrastructure/persistence/drizzle-push-token.repository";
 import type { PushChannelRegistryPort } from "#api/modules/notification/push-dispatches/application/ports/push-channel-registry.port";
 import type { PushReceiptResult } from "#api/modules/notification/push-dispatches/application/ports/push-channel.port";
+import { RetryablePushProviderTransportError } from "#api/modules/notification/push-dispatches/application/push-dispatches.errors";
+import { FinalizePushDeliveryResultsUseCase } from "#api/modules/notification/push-dispatches/application/use-cases/finalize-push-delivery-results.use-case";
 import { ReconcilePushReceiptsUseCase } from "#api/modules/notification/push-dispatches/application/use-cases/reconcile-push-receipts.use-case";
 import { PushDeliveryJobId } from "#api/modules/notification/push-dispatches/domain/push-delivery-job-id.vo";
 import { PushDispatchId } from "#api/modules/notification/push-dispatches/domain/push-dispatch-id.vo";
@@ -468,9 +470,7 @@ describe("receipt 정합성 (실제 PostgreSQL)", () => {
     expect((await readAttempt(fresh.ticketId)).status).toBe("TICKET_ACCEPTED");
   });
 
-  it("실제 outbox claim·finalize는 토큰 원문 대신 발송 토큰의 SHA256을 저장한다", async () => {
-    // Given
-    const f = await fixture("finalize");
+  async function claimDelivery(f: Awaited<ReturnType<typeof fixture>>) {
     const [created] = await client
       .insert(notificationTable)
       .values({ userId: f.user.id, type: "SYSTEM_NOTICE", title: "새 알림", body: "새 본문" })
@@ -491,15 +491,20 @@ describe("receipt 정합성 (실제 PostgreSQL)", () => {
     const publications = await f.uow.run(() =>
       outbox.claimByDispatchIds([PushDispatchId.reconstitute(staged.dispatchId)], AT_INSTANT),
     );
-    const claimed = await f.uow.run(() =>
-      lifecycle.claim({
-        publications,
-        processingJobId: PushDeliveryJobId.reconstitute("receipt-finalize-job"),
-        processingJobAttempt: 1,
-        startedAt: AT_INSTANT,
-      }),
-    );
-    const claim = requireRecord(claimed[0]);
+    const claimInput = {
+      publications,
+      processingJobId: PushDeliveryJobId.reconstitute("receipt-finalize-job"),
+      processingJobAttempt: 1,
+      startedAt: AT_INSTANT,
+    };
+    const claimed = await f.uow.run(() => lifecycle.claim(claimInput));
+    return { lifecycle, claim: requireRecord(claimed[0]), claimInput };
+  }
+
+  it("실제 outbox claim·finalize는 토큰 원문 대신 발송 토큰의 SHA256을 저장한다", async () => {
+    // Given
+    const f = await fixture("finalize");
+    const { lifecycle, claim } = await claimDelivery(f);
 
     // When
     const count = await f.uow.run(() =>
@@ -526,6 +531,106 @@ describe("receipt 정합성 (실제 PostgreSQL)", () => {
       pushTokenId: f.token.id,
     });
   });
+
+  it.each(["수신 거부", "공급자 거절"])(
+    "부분 성공 뒤 나머지 기기가 %s로 끝나도 먼저 받은 receipt와 발송 성공을 유지한다",
+    async (outcome) => {
+      // Given
+      const f = await fixture("partial");
+      const other = await registerToken(f.transactionHost, {
+        userId: f.user.id,
+        token: "ExponentPushToken[partial-other]",
+        deviceId: "partial-other",
+        registeredAt: AT_INSTANT,
+      });
+      const { lifecycle, claim, claimInput } = await claimDelivery(f);
+      const { claim: completed } = await claimDelivery(f);
+      const finalize = new FinalizePushDeliveryResultsUseCase({
+        finalization: lifecycle,
+        unitOfWork: f.uow,
+      });
+      const context = { timezone: "UTC", localDate: Temporal.PlainDate.from("2026-10-08") };
+      const error = new RetryablePushProviderTransportError({
+        providerName: "expo",
+        resolvedPayloadCountBeforeFailure: 2,
+        acceptedTicketCountBeforeFailure: 2,
+        unconfirmedPayloadCount: 1,
+        unattemptedPayloadCount: 0,
+      });
+      const ticketId = PushTicketId.reconstitute("partial-accepted");
+      const completedTicket = PushTicketId.reconstitute("completed-ticket");
+      const fences = [completed.fence, claim.fence];
+      await f.uow.run(() => lifecycle.markRateLimitReserved(fences, AT_INSTANT));
+
+      // When
+      await expect(
+        finalize.execute([
+          {
+            fence: completed.fence,
+            context,
+            results: [{ token: f.token.token, status: "accepted", ticketId: completedTicket }],
+          },
+          {
+            fence: claim.fence,
+            context,
+            results: [
+              { token: f.token.token, status: "accepted", ticketId },
+              { token: other.token, status: "unconfirmed", error },
+            ],
+          },
+        ]),
+      ).rejects.toBe(error);
+      const released = await f.uow.run(() =>
+        lifecycle.release(
+          fences.map((fence) => ({
+            fence,
+            error: error.message,
+            reopenOutbox: false,
+            availableAt: AT_INSTANT,
+          })),
+        ),
+      );
+      await record(f, [delivered(ticketId.value)]);
+      const retried = await f.uow.run(() =>
+        lifecycle.claim({ ...claimInput, processingJobAttempt: 2 }),
+      );
+      const retry = requireRecord(retried[0]);
+      if (outcome === "수신 거부") {
+        await f.uow.run(() =>
+          lifecycle.finalizeSkipped([{ fence: retry.fence, context, reason: "PUSH_DISABLED" }]),
+        );
+      } else {
+        await finalize.execute([
+          {
+            fence: retry.fence,
+            context,
+            results: [
+              { token: other.token, status: "rejected", failure: { kind: "PROVIDER_REJECTED" } },
+            ],
+          },
+        ]);
+      }
+
+      // Then
+      expect(released).toBe(1);
+      expect(await readAttempt(completedTicket.value)).toMatchObject({
+        dispatchId: completed.fence.dispatchId,
+        status: "TICKET_ACCEPTED",
+      });
+      expect(retry.resolvedTokens).toEqual(new Set([f.token.token]));
+      expect(retry.rateLimitReservation).toEqual({ status: "reserved" });
+      expect(await readAttempt(ticketId.value)).toMatchObject({ status: "DELIVERED" });
+      expect(
+        await client.query.pushDispatch.findFirst({ where: { id: claim.fence.dispatchId } }),
+      ).toMatchObject({
+        status: "SENT",
+        skipReason: null,
+        lastError: null,
+        deliveryAttemptCount: 2,
+      });
+    },
+  );
+
   it("token 비활성화 DB 실패는 receipt도 rollback하고 다음 실행에서 다시 처리한다", async () => {
     // Given
     const f = await fixture("rollback");

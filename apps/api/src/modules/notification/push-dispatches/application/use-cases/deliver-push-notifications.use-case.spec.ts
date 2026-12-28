@@ -24,7 +24,7 @@ import type {
 import { PushDispatchId } from "../../domain/push-dispatch-id.vo.js";
 import { InMemoryPushRateLimiterAdapter } from "../../infrastructure/adapters/in-memory-push-rate-limiter.adapter.js";
 import { PushNotificationPayloadMapper } from "../../infrastructure/adapters/push-notification-payload.mapper.js";
-import type { PushMessageContent } from "../ports/push-channel.port.js";
+import type { PushMessageContent, PushSendResult } from "../ports/push-channel.port.js";
 import type { ClaimedPushDelivery } from "../ports/push-delivery-claim.repository.port.js";
 import type {
   BatchPushNotificationPayload,
@@ -44,6 +44,7 @@ import type {
   SinglePushNotificationDeliveryResult,
 } from "./dispatch-push-notification.use-case.js";
 import type { EvaluatePushDeliveryEligibilityCommand } from "./evaluate-push-delivery-eligibility.use-case.js";
+import { FinalizePushDeliveryResultsUseCase } from "./finalize-push-delivery-results.use-case.js";
 import { FinalizeSkippedPushDeliveriesUseCase } from "./finalize-skipped-push-deliveries.use-case.js";
 import type { SinglePushDeliveryRecipient } from "./load-push-delivery-recipient.use-case.js";
 import type { BatchPushDeliveryRecipient } from "./load-push-delivery-recipients.use-case.js";
@@ -269,6 +270,7 @@ class RecordingPayloadFactory implements Pick<
 class StubPushDelivery {
   readonly singleSkipReasons = new Map<string, PushDispatchSkipReason>();
   readonly batchNoTokenUserIds = new Set<string>();
+  readonly batchResults = new Map<number, PushSendResult[]>();
   sendError: unknown = null;
   readonly deliverSingleInputs: DeliverSingleInput[] = [];
   readonly preparedPayloads: BatchPushNotificationPayload[][] = [];
@@ -345,6 +347,12 @@ class StubPushDelivery {
     if (this.sendError != null) {
       throw this.sendError;
     }
+    if (this.batchResults.size > 0) {
+      return {
+        attemptedDispatchIds: prepared.attemptedDispatchIds,
+        resultsByDispatch: this.batchResults,
+      };
+    }
     return {
       attemptedDispatchIds: prepared.attemptedDispatchIds,
       resultsByDispatch: new Map(
@@ -385,6 +393,10 @@ function createDeliverPushNotificationsUseCase() {
     unitOfWork,
     clock,
   });
+  const finalizeResults = new FinalizePushDeliveryResultsUseCase({
+    finalization: lifecycle,
+    unitOfWork,
+  });
   const finalizeSkipped = new FinalizeSkippedPushDeliveriesUseCase({
     finalization: lifecycle,
     unitOfWork,
@@ -409,8 +421,7 @@ function createDeliverPushNotificationsUseCase() {
       payloadFactory,
       dispatchPush: { execute: (command) => delivery.deliverSingle(command) },
       finalizeSkipped,
-      finalization: lifecycle,
-      unitOfWork,
+      finalizeResults,
     }),
     deliverBatch: new DeliverPushBatchUseCase({
       loadRecipients: { execute: (userIds) => eligibility.loadBatchRecipients(userIds) },
@@ -425,8 +436,7 @@ function createDeliverPushNotificationsUseCase() {
       preparePushBatch: { execute: (payloads) => delivery.prepareBatchDelivery(payloads) },
       sendPushBatch: { execute: (prepared) => delivery.sendPreparedBatch(prepared) },
       finalizeSkipped,
-      finalization: lifecycle,
-      unitOfWork,
+      finalizeResults,
     }),
     clock,
     logger: new SilentLogger(),
@@ -763,6 +773,62 @@ describe("DeliverPushNotificationsUseCase — 저장된 Push 발송 처리", () 
       expect.objectContaining({ reason: "RATE_LIMITED" }),
     );
     expect(fixture.delivery.sentBatchCount).toBe(1);
+  });
+
+  it("배치 일부가 미확인이면 확정된 기기 결과만 저장한 뒤 재시도 오류를 전파한다", async () => {
+    // Given
+    const fixture = createDeliverPushNotificationsUseCase();
+    const batch = (dispatchId: number) =>
+      createClaimedDelivery({ dispatchId, deliveryMode: "BATCH", userId: `user-${dispatchId}` });
+    const complete = batch(281);
+    const partial = batch(282);
+    const waiting = batch(283);
+    const claims = [complete, partial, waiting];
+    fixture.lifecycle.claimed = claims;
+    const error = new RetryablePushProviderTransportError({
+      providerName: "expo",
+      resolvedPayloadCountBeforeFailure: 2,
+      acceptedTicketCountBeforeFailure: 1,
+      unconfirmedPayloadCount: 1,
+      unattemptedPayloadCount: 1,
+    });
+    const accepted = {
+      token: "phone",
+      status: "accepted",
+      ticketId: PushTicketId.reconstitute("accepted"),
+    } as const;
+    const rejected = {
+      token: "invalid",
+      status: "rejected",
+      failure: { kind: "DEVICE_UNREGISTERED" },
+    } as const;
+    fixture.delivery.batchResults.set(complete.fence.dispatchId, [accepted]);
+    fixture.delivery.batchResults.set(partial.fence.dispatchId, [
+      rejected,
+      { token: "other", status: "unconfirmed", error },
+    ]);
+    fixture.delivery.batchResults.set(waiting.fence.dispatchId, [
+      { token: "waiting", status: "unconfirmed", error },
+    ]);
+
+    // When
+    const result = fixture.useCase.execute(createExecutionInput(claims));
+
+    // Then
+    await expect(result).rejects.toBe(error);
+    expect(fixture.lifecycle.finalizedResults).toEqual([
+      [
+        { fence: complete.fence, context: LOCAL_DATE_CONTEXT, results: [accepted] },
+        {
+          fence: partial.fence,
+          context: LOCAL_DATE_CONTEXT,
+          results: [rejected],
+          incomplete: true,
+        },
+      ],
+    ]);
+    expect(fixture.lifecycle.operations.slice(-2)).toEqual(["finalizeResults", "release"]);
+    fixture.expectPersistenceInsideUnitOfWork();
   });
 
   it("마지막 runtime attempt의 provider 오류는 lease와 outbox를 reopen하고 다시 던진다", async () => {

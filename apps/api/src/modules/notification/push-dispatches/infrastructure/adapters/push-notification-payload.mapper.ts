@@ -23,18 +23,13 @@ import {
 } from "../../application/ports/push-notification-payload.port.js";
 import { FEATURE_DISCOVERY_CAMPAIGN_KEY } from "../../domain/feature-marketing-capability.domain-service.js";
 import { PushCategoryId } from "../../domain/push-category-id.vo.js";
+import { isMarketingDelivery } from "../../domain/push-delivery-decision.domain-service.js";
 import {
   PUSH_DELIVERY_PRIORITY,
   pushCollapseKey,
 } from "../../domain/push-delivery-options.domain-service.js";
-import { isMarketingNotification } from "../../domain/push-eligibility.domain-service.js";
 import { toNotificationNavigation } from "./notification-navigation.mapper.js";
 import { toNotificationRouting } from "./notification-routing.mapper.js";
-
-/** 광고성 동의가 필요한 푸시. 표기·카테고리·수신 거부 토큰이 모두 이 판단을 따른다. */
-function isMarketingPush(data: CreateNotificationData): boolean {
-  return data.purpose === "ENGAGEMENT" || isMarketingNotification(data.type);
-}
 
 /**
  * 버튼 카테고리. 앱이 같은 id로 버튼을 등록하고, 등록하지 않은 앱은 버튼 없이 보여 앱 버전으로 나누지 않는다.
@@ -67,7 +62,7 @@ export class PushNotificationPayloadMapper extends PushNotificationPayloadPort {
 
   createSingle(input: CreatePushNotificationPayloadInput): PushMessageContent {
     const { data, notificationId, dispatchId } = input;
-    const isMarketing = isMarketingPush(data);
+    const isMarketing = isMarketingDelivery(data);
     const categoryId = pushCategoryIdOf(data, isMarketing);
     // 광고성 표기는 푸시 문구에만 붙인다. 알림함 기록은 원래 문구 그대로다
     const content = isMarketing
@@ -136,7 +131,7 @@ export class PushNotificationPayloadMapper extends PushNotificationPayloadPort {
       ...(data.campaignKey && { campaignKey: data.campaignKey }),
       ...(data.variantId && { variantId: data.variantId }),
       ...(data.purpose && { purpose: data.purpose }),
-      ...(isMarketingPush(data) && {
+      ...(isMarketingDelivery(data) && {
         marketingOptOutToken: this.#dependencies.marketingOptOutTokens.issue(
           UserId.reconstitute(data.userId),
         ),

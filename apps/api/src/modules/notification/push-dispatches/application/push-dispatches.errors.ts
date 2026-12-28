@@ -1,9 +1,5 @@
 import type { PushChannel } from "../../shared/domain/push-channel.constants.js";
 
-/**
- * `acceptedTicketCountBeforeFailure`가 1 이상이면 앞선 청크가 이미 공급자에 수락됐다.
- * 호출자는 논리 배치 전체를 다시 시도하므로 그 알림은 at-least-once로 중복 전달될 수 있다.
- */
 export interface RetryablePushProviderTransportErrorMetadata {
   readonly providerName: string;
   readonly resolvedPayloadCountBeforeFailure: number;

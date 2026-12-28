@@ -488,6 +488,33 @@ describe("푸시 단건 발송·배치 준비·배치 전송 — 토큰 선택�
     ]);
   });
 
+  it("재시도 때 단건과 배치 모두 해당 발송에서 결과가 확정된 기기만 제외한다", async () => {
+    // Given
+    const { service, pushProvider } = createDispatchUseCase({
+      activeTokens: [["user-1", ["phone", "tablet"]]],
+    });
+    const resolvedTokens = new Set(["phone"]);
+
+    // When
+    await service.dispatchPush.execute({
+      data: createNotificationDraftFixture({ userId: "user-1" }),
+      payload: { title: "title", body: "body", ...DELIVERY_OPTIONS },
+      resolvedTokens,
+    });
+    const prepared = await service.preparePushBatch.execute([
+      { ...batchPayload({ userId: "user-1", dispatchId: 1 }), resolvedTokens },
+      batchPayload({ userId: "user-1", dispatchId: 2 }),
+    ]);
+
+    // Then
+    expect(pushProvider.getSentPayloads().map(({ token }) => token)).toEqual(["tablet"]);
+    expect(prepared).toMatchObject({
+      status: "ready",
+      dispatchIds: [1, 2, 2],
+      messages: [{ token: "tablet" }, { token: "phone" }, { token: "tablet" }],
+    });
+  });
+
   it("단건 provider가 invalid token을 반환하면 저장소 비활성화와 해당 사용자 캐시 무효화를 완료한다", async () => {
     // Given
     const { service, pushTokenRepository, pushProvider, pushTokenCache } = createDispatchUseCase({

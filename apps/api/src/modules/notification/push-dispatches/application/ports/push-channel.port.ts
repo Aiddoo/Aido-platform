@@ -6,6 +6,7 @@ import type { PushDeliveryPriority } from "../../domain/push-delivery-options.do
 import type { PushFailureKind } from "../../domain/push-failure-kind.constants.js";
 import type { PushReceiptTiming } from "../../domain/push-receipt.domain-service.js";
 import type { PushTicketId } from "../../domain/push-ticket-id.vo.js";
+import type { RetryablePushProviderTransportError } from "../push-dispatches.errors.js";
 
 // 받는 기기와 상관없는 알림 내용. 토큰마다 채널·토큰을 붙여 PushMessage가 된다
 export interface PushMessageContent {
@@ -36,9 +37,17 @@ export interface PushFailure {
   readonly message?: string;
 }
 
-export type PushSendResult =
+export type SettledPushSendResult =
   | { readonly token: string; readonly status: "accepted"; readonly ticketId: PushTicketId }
   | { readonly token: string; readonly status: "rejected"; readonly failure: PushFailure };
+
+export type PushSendResult =
+  | SettledPushSendResult
+  | {
+      readonly token: string;
+      readonly status: "unconfirmed";
+      readonly error: RetryablePushProviderTransportError;
+    };
 
 export type PushReceiptResult =
   | { readonly ticketId: PushTicketId; readonly status: "delivered" }
@@ -56,7 +65,7 @@ export interface PushChannelTiming {
 export abstract class PushChannelPort {
   abstract readonly channel: PushChannel;
   abstract readonly timing: PushChannelTiming;
-  // 결과는 입력 순서와 같고, 공급자 수락 여부를 확인하지 못한 transport 실패는 RetryablePushProviderTransportError로 던진다
+  // 일부만 확정됐으면 미확인 자리에 재시도 오류를 담는다. 확정된 결과가 하나도 없으면 오류를 던진다
   abstract sendBatch(messages: readonly PushMessage[]): Promise<PushSendResult[]>;
   // 아직 결과가 없는 ticket은 결과에서 빠진다. 늦은 receipt가 없는 채널은 전송 때 안 결과를 바로 돌려준다
   abstract readReceipts(ticketIds: readonly PushTicketId[]): Promise<PushReceiptResult[]>;

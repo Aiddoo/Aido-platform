@@ -1,7 +1,5 @@
 import type { PushDispatchSkipReason } from "@aido/api/vocabulary";
 
-import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
-
 import { NotificationId } from "../../../notifications/domain/notification-id.vo.js";
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
 import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
@@ -12,13 +10,11 @@ import type {
 import { PushDispatchId } from "../../domain/push-dispatch-id.vo.js";
 import type { PushSendResult } from "../ports/push-channel.port.js";
 import type { ClaimedPushDelivery } from "../ports/push-delivery-claim.repository.port.js";
-import type {
-  PushDeliveryContext,
-  PushDeliveryFinalizationRepositoryPort,
-} from "../ports/push-delivery-finalization.repository.port.js";
+import type { PushDeliveryContext } from "../ports/push-delivery-finalization.repository.port.js";
 import type { PushNotificationPayloadPort } from "../ports/push-notification-payload.port.js";
 import { pushDeliveryRecipientMissing } from "../push-dispatches.errors.js";
 import type { EvaluateBatchPushDeliverySettingsUseCase } from "./evaluate-batch-push-delivery-settings.use-case.js";
+import type { FinalizePushDeliveryResultsUseCase } from "./finalize-push-delivery-results.use-case.js";
 import type { FinalizeSkippedPushDeliveriesUseCase } from "./finalize-skipped-push-deliveries.use-case.js";
 import type {
   BatchPushDeliveryRecipient,
@@ -60,8 +56,7 @@ interface DeliverPushBatchDependencies {
   readonly preparePushBatch: Pick<PreparePushBatchUseCase, "execute">;
   readonly sendPushBatch: Pick<SendPushBatchUseCase, "execute">;
   readonly finalizeSkipped: Pick<FinalizeSkippedPushDeliveriesUseCase, "execute">;
-  readonly finalization: Pick<PushDeliveryFinalizationRepositoryPort, "finalizeResults">;
-  readonly unitOfWork: Pick<UnitOfWorkPort, "run">;
+  readonly finalizeResults: Pick<FinalizePushDeliveryResultsUseCase, "execute">;
 }
 
 // 담당한 배치 발송을 설정·빈도 제한으로 거르고 한 번에 보낸 뒤 담당 fence로 끝낸다
@@ -133,8 +128,8 @@ export class DeliverPushBatchUseCase {
     contexts: ReadonlyMap<number, PushDeliveryContext>,
   ): Promise<void> {
     const prepared = await this.#dependencies.preparePushBatch.execute(
-      eligible.map((candidate) =>
-        this.#dependencies.payloadFactory.createBatch({
+      eligible.map((candidate) => ({
+        ...this.#dependencies.payloadFactory.createBatch({
           data: candidate.data,
           notificationId: NotificationId.reconstitute(candidate.claimed.item.notificationId),
           dispatchId: PushDispatchId.reconstitute(candidate.dispatchId),
@@ -144,7 +139,8 @@ export class DeliverPushBatchUseCase {
           }),
           ttlSeconds: candidate.ttlSeconds,
         }),
-      ),
+        resolvedTokens: candidate.claimed.resolvedTokens,
+      })),
     );
     const candidateByDispatchId = new Map(
       eligible.map((candidate) => [candidate.dispatchId, candidate]),
@@ -177,9 +173,7 @@ export class DeliverPushBatchUseCase {
           ]
         : [];
     });
-    await this.#dependencies.unitOfWork.run(() =>
-      this.#dependencies.finalization.finalizeResults(finalizations),
-    );
+    await this.#dependencies.finalizeResults.execute(finalizations);
   }
 
   async #finalizeSkipped(

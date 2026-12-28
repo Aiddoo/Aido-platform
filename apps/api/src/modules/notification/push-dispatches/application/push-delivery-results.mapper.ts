@@ -10,7 +10,10 @@ export function tokensToRevoke(results: readonly PushSendResult[]): string[] {
 export function countOutcomes(results: readonly PushSendResult[]): {
   readonly successCount: number;
   readonly failureCount: number;
+  readonly unconfirmedCount: number;
 } {
   const successCount = results.filter((result) => result.status === "accepted").length;
-  return { successCount, failureCount: results.length - successCount };
+  const failureCount = results.filter((result) => result.status === "rejected").length;
+  const unconfirmedCount = results.length - successCount - failureCount;
+  return { successCount, failureCount, unconfirmedCount };
 }

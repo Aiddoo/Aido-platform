@@ -1,14 +1,16 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, asc, eq, exists, inArray, isNull, lt, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, exists, inArray, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import {
+  pushDeliveryAttempt,
   pushDispatch,
   pushDispatchOutbox,
   pushDispatchOutboxStatus,
   pushDispatchStatus,
+  pushToken,
 } from "#api/platform/database/schema/index";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 
@@ -50,6 +52,7 @@ export class DrizzlePushDeliveryClaimRepository implements PushDeliveryClaimRepo
       return [];
     }
     const dispatches = await this.#loadClaimedDispatches(input, claimedRows);
+    const resolvedTokens = await this.#loadResolvedTokens(claimedRows);
     const claimByDispatchId = new Map(claimedRows.map((row) => [row.dispatchId, row]));
     const claimedDeliveries = dispatches.flatMap((dispatch) => {
       const claim = claimByDispatchId.get(dispatch.id);
@@ -66,6 +69,7 @@ export class DrizzlePushDeliveryClaimRepository implements PushDeliveryClaimRepo
           outbox: dispatch.outbox,
           claim,
           processingJobId: input.processingJobId.value,
+          resolvedTokens: resolvedTokens.get(dispatch.id),
         }),
       ];
     });
@@ -241,6 +245,33 @@ export class DrizzlePushDeliveryClaimRepository implements PushDeliveryClaimRepo
       },
       orderBy: { id: "asc" },
     });
+  }
+
+  async #loadResolvedTokens(
+    claimedRows: readonly ClaimedRow[],
+  ): Promise<ReadonlyMap<number, ReadonlySet<string>>> {
+    const retries = claimedRows.filter((row) => row.deliveryAttemptCount > 1);
+    if (retries.length === 0) {
+      return new Map();
+    }
+    // 기기 토큰이 회전해도 같은 등록 행에 남은 기존 ticket을 덮어쓰지 않는다
+    const resolved = await this.#db
+      .select({ dispatchId: pushDeliveryAttempt.dispatchId, token: pushToken.token })
+      .from(pushDeliveryAttempt)
+      .innerJoin(pushToken, eq(pushToken.id, pushDeliveryAttempt.pushTokenId))
+      .where(
+        and(
+          inArray(
+            pushDeliveryAttempt.dispatchId,
+            retries.map((row) => row.dispatchId),
+          ),
+          ne(pushDeliveryAttempt.status, "PENDING"),
+        ),
+      );
+    const byDispatch = Map.groupBy(resolved, (row) => row.dispatchId);
+    return new Map(
+      [...byDispatch].map(([id, rows]) => [id, new Set(rows.map(({ token }) => token))]),
+    );
   }
 
   // 새 dispatch이거나 같은 runtime job의 더 높은 attempt가 이어 받는 lease다

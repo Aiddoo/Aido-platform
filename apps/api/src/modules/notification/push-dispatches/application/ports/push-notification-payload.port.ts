@@ -20,6 +20,7 @@ export interface CreatePushNotificationPayloadInput {
 export interface BatchPushNotificationPayload extends PushMessageContent {
   readonly userId: UserId;
   readonly dispatchId: PushDispatchId;
+  readonly resolvedTokens?: ReadonlySet<string>;
   readonly requiresFeatureCapability: boolean;
   /** 이 버전 미만 기기에는 보내지 않는다. 없으면 모든 활성 기기 대상이다. */
   readonly minAppVersion?: string;
