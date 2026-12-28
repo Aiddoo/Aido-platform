@@ -1,7 +1,9 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { PlopTypes } from '@turbo/gen';
+import { Project, SyntaxKind } from 'ts-morph';
 
 const KEBAB_CASE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const ID_TYPES = ['serial', 'cuid'] as const;
@@ -73,7 +75,7 @@ function addFiles(
   baseDirectory: string,
   files: ReadonlyArray<readonly [string, string]>,
   data: IdTemplateData,
-): PlopTypes.ActionType[] {
+): PlopTypes.AddActionConfig[] {
   return files.map(([path, templateFile]) => ({
     type: 'add',
     path: `${baseDirectory}/${path}`,
@@ -83,80 +85,63 @@ function addFiles(
   }));
 }
 
-const MODULE_ARRAYS = ['imports', 'exports'] as const;
-
-function toPascalCase(name: string): string {
-  return name
-    .split('-')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join('');
-}
-
-// Context Module이 이미 있으면 새 slice Module을 imports·exports에 더한다. 없으면 add 액션이 만든다.
-function appendSliceToContextModule(
-  contextModulePath: string,
-  context: string,
-  slice: string,
-): string {
-  const sliceModule = `${toPascalCase(context)}${toPascalCase(slice)}Module`;
-  const source = readFileSync(contextModulePath, 'utf8');
-  if (source.includes(sliceModule)) {
-    return `${contextModulePath}에 ${sliceModule}이 이미 있다`;
+function registerSlice(path: string, moduleName: string, moduleSpecifier: string): string {
+  const source = new Project({ skipLoadingLibFiles: true }).addSourceFileAtPath(path);
+  const decorator = source
+    .getClasses()
+    .flatMap((declaration) => declaration.getDecorators())
+    .find((item) => item.getName() === 'Module');
+  const metadata = decorator?.getArguments()[0]?.asKind(SyntaxKind.ObjectLiteralExpression);
+  if (metadata == null) {
+    throw new Error(`${path}에서 @Module 설정을 찾지 못했습니다.`);
   }
 
-  const importLine = `import { ${sliceModule} } from "./${slice}/${context}-${slice}.module.js";`;
-  const lastImport = [...source.matchAll(/^import .*;$/gm)].at(-1);
-  if (lastImport?.index == null) {
-    throw new Error(`${contextModulePath}에서 import 위치를 찾지 못했다`);
+  if (source.getImportDeclaration(moduleSpecifier) == null) {
+    source.addImportDeclaration({ namedImports: [moduleName], moduleSpecifier });
   }
-  const importEnd = lastImport.index + lastImport[0].length;
-  let next = `${source.slice(0, importEnd)}\n${importLine}${source.slice(importEnd)}`;
-
-  for (const key of MODULE_ARRAYS) {
-    const pattern = new RegExp(`(${key}: \\[)([^\\]]*)(\\])`);
-    if (!pattern.test(next)) {
-      throw new Error(`${contextModulePath}에서 ${key} 배열을 찾지 못했다`);
-    }
-    next = next.replace(pattern, (_match, open: string, items: string, close: string) => {
-      const kept = items.trim().replace(/,$/, '');
-      return `${open}${kept === '' ? '' : `${kept}, `}${sliceModule}${close}`;
-    });
-  }
-
-  writeFileSync(contextModulePath, next);
-  return `${contextModulePath}에 ${sliceModule}을 더했다`;
-}
-
-const IMPORT_BLOCK = /^import \{([^}]+)\} from "([^"]+)";$/gm;
-
-function importedNames(list: string): string[] {
-  return list
-    .split(',')
-    .map((name) => name.trim())
-    .filter((name) => name !== '');
-}
-
-// Context schema 파일이 이미 있으면 새 테이블을 끝에 더하고 빠진 named import를 합친다. 없으면 add 액션이 만든다.
-function appendTableToContextSchema(schemaPath: string, rendered: string): string {
-  let next = readFileSync(schemaPath, 'utf8');
-  for (const [, names, from] of rendered.matchAll(IMPORT_BLOCK)) {
-    const existing = [...next.matchAll(IMPORT_BLOCK)].find((match) => match[2] === from);
-    if (existing?.index == null) {
-      const lastImport = [...next.matchAll(IMPORT_BLOCK)].at(-1);
-      if (lastImport?.index == null) {
-        throw new Error(`${schemaPath}에서 import 위치를 찾지 못했다`);
-      }
-      const end = lastImport.index + lastImport[0].length;
-      next = `${next.slice(0, end)}\nimport { ${importedNames(names).join(', ')} } from "${from}";${next.slice(end)}`;
+  for (const name of ['imports', 'exports']) {
+    const property = metadata.getProperty(name);
+    if (property == null) {
+      metadata.addPropertyAssignment({ name, initializer: `[${moduleName}]` });
       continue;
     }
-    const merged = [...new Set([...importedNames(existing[1]), ...importedNames(names)])];
-    const replacement = `import { ${merged.join(', ')} } from "${from}";`;
-    next = `${next.slice(0, existing.index)}${replacement}${next.slice(existing.index + existing[0].length)}`;
+    const modules = property
+      .asKindOrThrow(SyntaxKind.PropertyAssignment)
+      .getInitializerIfKindOrThrow(SyntaxKind.ArrayLiteralExpression);
+    if (!modules.getElements().some((element) => element.getText() === moduleName)) {
+      modules.addElement(moduleName);
+    }
   }
-  const table = rendered.replaceAll(IMPORT_BLOCK, '').trim();
-  writeFileSync(schemaPath, `${next.trimEnd()}\n\n${table}\n`);
-  return `${schemaPath}에 테이블을 더했다`;
+  source.saveSync();
+  return `${path}에 ${moduleName}을 등록했습니다.`;
+}
+
+function registerTable(path: string, rendered: string): string {
+  const project = new Project({ skipLoadingLibFiles: true });
+  const schema = project.addSourceFileAtPath(path);
+  const template = project.createSourceFile('generated-table.ts', rendered);
+  for (const declaration of template.getImportDeclarations()) {
+    const specifier = declaration.getModuleSpecifierValue();
+    if (specifier === `./${schema.getBaseNameWithoutExtension()}.js`) {
+      continue;
+    }
+    const existing = schema.getImportDeclaration(specifier);
+    if (existing == null) {
+      schema.addImportDeclaration(declaration.getStructure());
+      continue;
+    }
+    const names = new Set(existing.getNamedImports().map((entry) => entry.getName()));
+    const missing = declaration
+      .getNamedImports()
+      .map((entry) => entry.getName())
+      .filter((name) => !names.has(name));
+    existing.addNamedImports(missing);
+  }
+  schema.addVariableStatements(
+    template.getVariableStatements().map((statement) => statement.getStructure()),
+  );
+  schema.saveSync();
+  return `${path}에 테이블을 등록했습니다.`;
 }
 
 export default function generator(plop: PlopTypes.NodePlopAPI): void {
@@ -198,10 +183,11 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
         plop.getDestBasePath(),
         `apps/api/src/platform/database/schema/${context}.schema.ts`,
       );
-      const schemaActions: PlopTypes.ActionType[] = existsSync(schemaPath)
+      const hasSchema = existsSync(schemaPath);
+      const schemaActions: PlopTypes.ActionType[] = hasSchema
         ? [
             () =>
-              appendTableToContextSchema(
+              registerTable(
                 schemaPath,
                 plop.renderString(
                   readFileSync(
@@ -231,7 +217,14 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
         `apps/api/src/modules/${context}/${context}.module.ts`,
       );
       const contextModuleActions: PlopTypes.ActionType[] = existsSync(contextModulePath)
-        ? [() => appendSliceToContextModule(contextModulePath, context, slice)]
+        ? [
+            () =>
+              registerSlice(
+                contextModulePath,
+                plop.renderString('{{pascalCase context}}{{pascalCase slice}}Module', answers),
+                `./${slice}/${context}-${slice}.module.js`,
+              ),
+          ]
         : [
             {
               type: 'add',
@@ -241,24 +234,44 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
             },
           ];
 
-      return [
+      const files = [
         ...addFiles('apps/api/src/modules/{{context}}/{{slice}}', SLICE_FILES, data),
-        ...contextModuleActions,
         ...addFiles('apps/api/test', TEST_FILES, data),
         ...addFiles('packages/api/src', CONTRACT_FILES, data),
+      ];
+      const vocabulary = 'packages/api/src/vocabulary/index.ts';
+      return [
+        ...files,
+        ...contextModuleActions,
         ...schemaActions,
         {
           type: 'append',
-          path: 'packages/api/src/vocabulary/index.ts',
+          path: vocabulary,
           template: 'export * from "./{{aggregate}}.constants.js";',
           unique: true,
+        },
+        () => {
+          const paths = [
+            ...files.map((file) => plop.renderString(file.path, answers)),
+            contextModulePath,
+            schemaPath,
+            vocabulary,
+          ];
+          if (!hasSchema) {
+            paths.push('apps/api/src/platform/database/schema/tables.schema.ts');
+          }
+          execFileSync('pnpm', ['exec', 'oxfmt', '--write', ...paths], {
+            cwd: plop.getDestBasePath(),
+            stdio: 'inherit',
+          });
+          return '생성한 파일과 등록한 모듈을 포맷했습니다.';
         },
         () =>
           [
             '다음을 직접 마무리한다:',
             '1. platform/database/schema/<context>.schema.ts에 테이블이 있는지 확인하고 pnpm db:generate',
             '2. app.module.ts에는 <Context>Module(modules/<context>/<context>.module.ts)만 import한다. slice Module을 직접 넣지 않는다',
-            '3. pnpm --filter @aido/api build && pnpm format && pnpm check',
+            '3. pnpm --filter @aido/api build && pnpm check',
           ].join('\n'),
       ];
     },

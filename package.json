@@ -45,6 +45,7 @@
     "oxlint": "catalog:",
     "remark-cli": "catalog:",
     "remark-validate-links": "catalog:",
+    "ts-morph": "29.1.1",
     "tsx": "4.23.16",
     "turbo": "2.11.17",
     "vite": "catalog:"

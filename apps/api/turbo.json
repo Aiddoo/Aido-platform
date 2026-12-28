@@ -17,6 +17,7 @@
     "typecheck": {
       "inputs": [
         "src/**",
+        "scripts/**/*.ts",
         "test/**",
         "drizzle/**",
         "package.json",

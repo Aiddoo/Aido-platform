@@ -22,9 +22,12 @@ pnpm gen:api-slice   # context · slice(복수) · aggregate(단수) · id 종�
 | `apps/api/src/platform/database/schema/<context>.schema.ts` | 테이블. 파일이 있으면 끝에 더하고 import를 합치며, 없으면 만들고 `tables.schema.ts`에 한 줄 더한다                                                                                                                      |
 | `<context>.module.ts`                                       | slice Module을 imports·exports에 더한다                                                                                                                                                                                 |
 
-생성기가 출력하는 마무리(`db:generate`, AppModule은 Context Module만, `@aido/api` build → `pnpm check`)를 따른다. 쓰지 않는 생성 파일은 지운다. 빈 폴더를 남기지 않는다.
+생성기는 TypeScript 구문 트리로 기존 모듈과 테이블에 새 항목을 추가하고 변경한 경로만 Oxfmt로 정리한다. 생성기가 출력하는 마무리(`db:generate`, AppModule은 Context Module만, `@aido/api` build → `pnpm check`)를 따른다. 쓰지 않는 생성 파일은 지운다. 빈 폴더를 남기지 않는다.
 
-생성 응답은 표준 모양(`{ <aggregate> }`, 목록은 `cursorPageSchema`, 문자열 ID는 `entityIdSchema`)이고 `message`를 넣지 않는다. 템플릿이나 템플릿이 import하는 공용 코드를 바꾸면 `pnpm test:generator`가 임시 worktree에 serial·cuid slice를 만들어 lint·이름·typecheck·경계·단위 테스트를 돈다(생성기를 바꾼 push는 pre-push가 돌린다).
+생성 응답은 표준 모양(`{ <aggregate> }`, 목록은 `cursorPageSchema`, 문자열 ID는 `entityIdSchema`)이고 `message`를 넣지 않는다. 템플릿이나 템플릿이 불러오는 공용 코드를 바꾸면 `pnpm test:generator`로 검사한다. 생성기 변경은 pre-push에서도 확인한다.
+
+- 임시 worktree에 serial·cuid slice를 만들어 포맷·lint·이름·타입·계층 경계를 검사한다.
+- 같은 worktree 안에서만 migration을 생성한다. 단위 테스트와 PostgreSQL 저장소 계약을 실행한 뒤 테스트 DB와 worktree를 정리한다. 로컬 Docker가 필요하다.
 
 ## 2. 도메인을 채운다
 

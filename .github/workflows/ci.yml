@@ -32,6 +32,7 @@ jobs:
       mobile: ${{ steps.scope.outputs.mobile }}
       shared: ${{ steps.scope.outputs.shared }}
       docs: ${{ steps.scope.outputs.docs }}
+      generator: ${{ steps.scope.outputs.generator }}
     steps:
       # 변경 파일 목록만 필요하므로 blob 없이 이력과 tree만 받는다.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -148,6 +149,10 @@ jobs:
         env:
           AIDO_TEST_WORKERS: 50%
         run: pnpm turbo run test test:node test:integration test:contract --affected --concurrency=1 ${{ needs.scope.outputs.mobile != 'true' && '--filter=@aido/server' || needs.scope.outputs.api != 'true' && '--filter=@aido/mobile' || '' }}
+
+      - name: Check generated API slices
+        if: needs.scope.outputs.generator == 'true'
+        run: pnpm test:generator
 
       - name: Build API and dependency closure
         if: needs.scope.outputs.api == 'true'
