@@ -52,9 +52,6 @@ const DOCUMENTED_EXCEPTIONS: readonly (SliceShapeViolation & { readonly reason: 
   },
 ];
 
-// 아직 고치지 않은 위반. 고치면 여기서 지운다. 새 위반은 목록에 더하지 않고 코드를 고친다
-const REMAINING_VIOLATIONS: readonly SliceShapeViolation[] = [];
-
 interface SourceFile {
   readonly path: string;
   readonly source: ts.SourceFile;
@@ -73,19 +70,12 @@ interface ContextFolder {
   readonly slices: readonly Slice[];
 }
 
-function listDirectory(directory: string) {
-  return readdirSync(directory, { withFileTypes: true });
-}
-
 function readSourceFiles(directory: string): SourceFile[] {
-  return listDirectory(directory).flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      return readSourceFiles(path);
-    }
-    if (!entry.name.endsWith(".ts") || SPEC_FILE.test(entry.name)) {
+  return readdirSync(directory, { recursive: true, withFileTypes: true }).flatMap((entry) => {
+    if (!entry.isFile() || !entry.name.endsWith(".ts") || SPEC_FILE.test(entry.name)) {
       return [];
     }
+    const path = join(entry.parentPath, entry.name);
     const text = readFileSync(path, "utf8");
     return [
       {
@@ -97,11 +87,11 @@ function readSourceFiles(directory: string): SourceFile[] {
 }
 
 function readContextFolders(): ContextFolder[] {
-  return listDirectory(modulesRoot)
+  return readdirSync(modulesRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((contextEntry) => {
       const directory = join(modulesRoot, contextEntry.name);
-      const entries = listDirectory(directory);
+      const entries = readdirSync(directory, { withFileTypes: true });
       const sliceNames = entries
         .filter((entry) => entry.isDirectory() && entry.name !== "shared")
         .map((entry) => entry.name);
@@ -542,9 +532,9 @@ function pathsOf(violations: readonly SliceShapeViolation[], rule: SliceShapeRul
 describe("slice 모양", () => {
   const violations = collectViolations(readContextFolders());
 
-  it.each(SLICE_SHAPE_RULES)("%s: 위반은 이유가 정해진 예외와 남은 위반 목록뿐이다", (rule) => {
+  it.each(SLICE_SHAPE_RULES)("%s: 명시한 예외만 허용한다", (rule) => {
     // Given
-    const expected = pathsOf([...DOCUMENTED_EXCEPTIONS, ...REMAINING_VIOLATIONS], rule);
+    const expected = pathsOf(DOCUMENTED_EXCEPTIONS, rule);
 
     // When
     const actual = pathsOf(violations, rule);
@@ -553,11 +543,9 @@ describe("slice 모양", () => {
     expect(actual).toEqual(expected);
   });
 
-  it("예외와 남은 위반 목록은 같은 위반을 두 번 적지 않는다", () => {
+  it("같은 예외를 두 번 등록할 수 없다", () => {
     // Given
-    const entries = [...DOCUMENTED_EXCEPTIONS, ...REMAINING_VIOLATIONS].map(
-      (violation) => `${violation.rule} ${violation.path}`,
-    );
+    const entries = DOCUMENTED_EXCEPTIONS.map((violation) => `${violation.rule} ${violation.path}`);
 
     // When
     const uniqueEntries = new Set(entries);

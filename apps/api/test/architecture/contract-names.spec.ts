@@ -229,14 +229,11 @@ function isRuledValueList({ field, values }: ValueList): boolean {
 }
 
 function readSourceFiles(directory: string): ts.SourceFile[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      return readSourceFiles(path);
-    }
-    if (!entry.name.endsWith(".ts") || entry.name.endsWith(".spec.ts")) {
+  return readdirSync(directory, { recursive: true, withFileTypes: true }).flatMap((entry) => {
+    if (!entry.isFile() || !entry.name.endsWith(".ts") || entry.name.endsWith(".spec.ts")) {
       return [];
     }
+    const path = join(entry.parentPath, entry.name);
     const text = readFileSync(path, "utf8");
     return text.includes("defineQueue(")
       ? [ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)]

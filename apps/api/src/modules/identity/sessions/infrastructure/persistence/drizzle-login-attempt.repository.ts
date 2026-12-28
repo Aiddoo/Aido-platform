@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { normalizeIp } from "@nestjs/throttler";
 import { and, eq, gte, inArray, lt } from "drizzle-orm";
 
 import {
@@ -9,7 +10,6 @@ import {
 } from "#api/modules/identity/sessions/application/ports/login-attempt.repository.port";
 import { type Database, DRIZZLE } from "#api/platform/database/database.client";
 import { loginAttempt } from "#api/platform/database/schema/index";
-import { requestSourceKey } from "#api/platform/throttle/request-source-key";
 
 @Injectable()
 export class DrizzleLoginAttemptRepository extends LoginAttemptRepositoryPort {
@@ -45,10 +45,10 @@ export class DrizzleLoginAttemptRepository extends LoginAttemptRepositoryPort {
           gte(loginAttempt.createdAt, query.since),
         ),
       );
-    const source = requestSourceKey(query.ipAddress);
+    const source = normalizeIp(query.ipAddress);
     return {
       byEmail: failures.length,
-      bySource: failures.filter(({ ipAddress }) => requestSourceKey(ipAddress) === source).length,
+      bySource: failures.filter(({ ipAddress }) => normalizeIp(ipAddress) === source).length,
     };
   }
 
