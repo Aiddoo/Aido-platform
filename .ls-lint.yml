@@ -119,6 +119,9 @@ ls:
     .guard.ts: kebab-case
     .guard.spec.ts: kebab-case
     .guard.integration-spec.ts: kebab-case
+    .pipe.ts: kebab-case
+    .pipe.spec.ts: kebab-case
+    .pipe.integration-spec.ts: kebab-case
     .interceptor.ts: kebab-case
     .interceptor.spec.ts: kebab-case
     .interceptor.integration-spec.ts: kebab-case

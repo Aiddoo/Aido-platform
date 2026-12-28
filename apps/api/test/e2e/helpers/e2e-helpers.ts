@@ -1,6 +1,9 @@
 import type { INestApplication } from "@nestjs/common";
+import { eq } from "drizzle-orm";
 import request from "supertest";
 
+import { DRIZZLE, type Database } from "#api/platform/database/database.client";
+import { user as userTable } from "#api/platform/database/schema/index";
 import type { FakeEmailSender } from "#test/doubles/notification/fake-email-sender";
 
 export interface VerifiedUser {
@@ -60,6 +63,14 @@ export class E2eHelpers {
       userId: response.body.data.userId,
       userTag: response.body.data.userTag,
     };
+  }
+
+  async createAdminUser(email: string, password: string): Promise<VerifiedUser> {
+    const user = await this.createVerifiedUser(email, password);
+    const database = this.#app.get<Database>(DRIZZLE);
+    await database.update(userTable).set({ role: "ADMIN" }).where(eq(userTable.id, user.userId));
+    const { accessToken } = await this.loginUser(email, password);
+    return { ...user, accessToken };
   }
 
   async loginUser(

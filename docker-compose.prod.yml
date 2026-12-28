@@ -3,11 +3,15 @@
 
 x-api: &api
   image: ghcr.io/aiddoo/aido-platform-api:${IMAGE_TAG:?IMAGE_TAG가 없다 — scripts/deploy.sh로 실행한다}
+  labels:
+    kr.aido.worker-contract: '${AIDO_WORKER_CONTRACT:?scripts/deploy.sh로 실행한다}'
   environment:
     # 컨테이너 안 포트는 8080으로 고정한다(Dockerfile HEALTHCHECK가 8080을 본다). env_file의 PORT가 덮지 못하게 한다
     PORT: '8080'
     # 두 슬롯이 같은 env 파일을 읽는다. 파일에서 꺼지면 worker를 돌리는 프로세스가 하나도 남지 않는다
     JOB_WORKER_ENABLED: 'true'
+    # 교체 슬롯에서는 API만 연다. 이전 워커를 내린 뒤 새 워커를 별도 슬롯에서 시작한다.
+    JOB_WORKER_HANDOFF: '${AIDO_DEPLOY_HANDOFF:-false}'
   env_file:
     - apps/api/.env
   restart: unless-stopped
