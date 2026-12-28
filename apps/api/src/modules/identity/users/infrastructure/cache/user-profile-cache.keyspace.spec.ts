@@ -5,6 +5,12 @@ import { USER_PROFILE_CACHE_TTL_MS, userProfileTtlMs } from "./user-profile-cach
 
 const AT = Temporal.Instant.from("2026-11-03T00:00:00.000Z");
 const SECOND_MS = 1000;
+const NO_PREMIUM_EXPIRATIONS = {
+  subscriptionExpiresAt: null,
+  premiumEndsAt: null,
+  premiumPeriodEndsAt: null,
+  premiumBillingGraceEndsAt: null,
+};
 
 function isoAfter(milliseconds: number): string {
   return toIsoString(AT.add({ milliseconds }));
@@ -15,8 +21,11 @@ describe("userProfileTtlMs — 프로필 캐시 TTL", () => {
     // When
     const results = [
       userProfileTtlMs(null, AT),
-      userProfileTtlMs({ subscriptionExpiresAt: null }, AT),
-      userProfileTtlMs({ subscriptionExpiresAt: isoAfter(24 * 60 * 60 * SECOND_MS) }, AT),
+      userProfileTtlMs(NO_PREMIUM_EXPIRATIONS, AT),
+      userProfileTtlMs(
+        { ...NO_PREMIUM_EXPIRATIONS, subscriptionExpiresAt: isoAfter(24 * 60 * 60 * SECOND_MS) },
+        AT,
+      ),
     ];
 
     // Then
@@ -26,7 +35,11 @@ describe("userProfileTtlMs — 프로필 캐시 TTL", () => {
   it("보상 기간이 1초 뒤 끝나면 1초 뒤 캐시가 만료된다", () => {
     // When
     const ttl = userProfileTtlMs(
-      { subscriptionExpiresAt: isoAfter(SECOND_MS), premiumPeriodEndsAt: isoAfter(SECOND_MS) },
+      {
+        ...NO_PREMIUM_EXPIRATIONS,
+        subscriptionExpiresAt: isoAfter(SECOND_MS),
+        premiumPeriodEndsAt: isoAfter(SECOND_MS),
+      },
       AT,
     );
 
@@ -37,7 +50,10 @@ describe("userProfileTtlMs — 프로필 캐시 TTL", () => {
   it("만료 시각이 지났어도 자동 갱신 유예가 1초 남았으면 유예 끝에 캐시가 만료된다", () => {
     // When
     const ttl = userProfileTtlMs(
-      { subscriptionExpiresAt: isoAfter(SECOND_MS - STORE_RENEWAL_GRACE_MS) },
+      {
+        ...NO_PREMIUM_EXPIRATIONS,
+        subscriptionExpiresAt: isoAfter(SECOND_MS - STORE_RENEWAL_GRACE_MS),
+      },
       AT,
     );
 
@@ -47,13 +63,12 @@ describe("userProfileTtlMs — 프로필 캐시 TTL", () => {
 
   it("결제 유예 중이면 유예 끝(premiumPeriodEndsAt)에 캐시가 만료된다", () => {
     // Given
-    // 만료 10일 뒤, 유예는 1초 남았다
-
     const graceEndsAt = isoAfter(SECOND_MS);
 
     // When
     const ttl = userProfileTtlMs(
       {
+        ...NO_PREMIUM_EXPIRATIONS,
         subscriptionExpiresAt: graceEndsAt,
         premiumEndsAt: graceEndsAt,
         premiumPeriodEndsAt: graceEndsAt,
@@ -72,6 +87,7 @@ describe("userProfileTtlMs — 프로필 캐시 TTL", () => {
     // When
     const ttl = userProfileTtlMs(
       {
+        ...NO_PREMIUM_EXPIRATIONS,
         subscriptionExpiresAt: grantEndsAt,
         premiumPeriodEndsAt: grantEndsAt,
         premiumBillingGraceEndsAt: isoAfter(SECOND_MS),
@@ -88,7 +104,10 @@ describe("userProfileTtlMs — 프로필 캐시 TTL", () => {
     const atWithNanoseconds = Temporal.Instant.from("2026-11-03T00:00:00.000123456Z");
 
     // When
-    const ttl = userProfileTtlMs({ subscriptionExpiresAt: isoAfter(SECOND_MS) }, atWithNanoseconds);
+    const ttl = userProfileTtlMs(
+      { ...NO_PREMIUM_EXPIRATIONS, subscriptionExpiresAt: isoAfter(SECOND_MS) },
+      atWithNanoseconds,
+    );
 
     // Then
     expect(ttl).toBe(SECOND_MS);

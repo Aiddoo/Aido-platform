@@ -142,7 +142,7 @@ describe("GetCurrentUser — 현재 사용자 조회", () => {
     });
   });
 
-  it("결제 유예 중이면 유예 끝을 함께 반환하고, 이 칸이 없는 배포 전 캐시는 null로 읽는다", async () => {
+  it("결제 유예 중이면 프로필에 유예 종료 시각을 함께 반환한다", async () => {
     // Given
     const graceEndsAt = new Date("2026-11-19T00:00:00.000Z");
     const fixture = given();
@@ -161,14 +161,9 @@ describe("GetCurrentUser — 현재 사용자 조회", () => {
 
     // When
     const inGrace = await fixture.useCase.execute(input);
-    for (const profile of fixture.cacheService.profiles.values()) {
-      delete profile.premiumBillingGraceEndsAt;
-    }
-    const fromOldCache = await fixture.useCase.execute(input);
 
     // Then
     expect(inGrace.premiumBillingGraceEndsAt).toBe("2026-11-19T00:00:00.000Z");
-    expect(fromOldCache.premiumBillingGraceEndsAt).toBeNull();
   });
 
   it("권한은 프로필 캐시와 별개로 매번 계산하고 횟수 기능에는 사용량과 초기화 시각을 붙인다", async () => {
@@ -191,20 +186,20 @@ describe("GetCurrentUser — 현재 사용자 조회", () => {
 
     // Then
     expect(result.isPremium).toBe(true);
-    expect(result.entitlements?.AI_PARSE).toEqual({
+    expect(result.entitlements.AI_PARSE).toEqual({
       allowed: true,
       limit: null,
       used: 2,
       resetsAt: "2026-11-30T15:00:00.000Z",
     });
-    expect(result.entitlements?.NUDGE).toEqual({
+    expect(result.entitlements.NUDGE).toEqual({
       allowed: true,
       limit: null,
       used: 3,
       resetsAt: "2026-11-03T15:00:00.000Z",
     });
-    expect(result.entitlements?.FRIEND).toEqual({ allowed: true, limit: null });
-    expect(result.entitlements?.AI_REPORT).toEqual({ allowed: true, limit: null });
+    expect(result.entitlements.FRIEND).toEqual({ allowed: true, limit: null });
+    expect(result.entitlements.AI_REPORT).toEqual({ allowed: true, limit: null });
     expect(fixture.cheerUsageReader.timezones).toEqual([
       "America/Los_Angeles",
       "America/Los_Angeles",
@@ -228,10 +223,10 @@ describe("GetCurrentUser — 현재 사용자 조회", () => {
     expect(adminResult.isPremium).toBe(false);
     expect(Object.keys(adminResult.entitlements ?? {})).toEqual([...PREMIUM_FEATURE_KEYS]);
     expect(adminResult.entitlements).toEqual(premiumResult.entitlements);
-    expect(adminResult.entitlements?.TODO_CATEGORY).toEqual({
+    expect(adminResult.entitlements.TODO_CATEGORY).toEqual({
       allowed: true,
       limit: PLAN_CATALOG.TODO_CATEGORY.premium,
     });
-    expect(adminResult.entitlements?.AI_PARSE).toMatchObject({ allowed: true, limit: null });
+    expect(adminResult.entitlements.AI_PARSE).toMatchObject({ allowed: true, limit: null });
   });
 });

@@ -1,11 +1,4 @@
-import {
-  accountProviderSchema,
-  premiumSourceSchema,
-  subscriptionPlanTypeSchema,
-  subscriptionStatusSchema,
-  userRoleSchema,
-  userStatusSchema,
-} from "@aido/api/contracts/auth/v1";
+import { currentUserSchema } from "@aido/api/contracts/auth/v1";
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 
@@ -28,29 +21,10 @@ import {
   userProfileTtlMs,
 } from "../cache/user-profile-cache.keyspace.js";
 
-const CACHED_USER_PROFILE_SCHEMA = z.looseObject({
-  id: z.string(),
-  email: z.string(),
-  userTag: z.string(),
-  role: userRoleSchema,
-  status: userStatusSchema,
-  emailVerifiedAt: z.string().nullable(),
-  subscriptionStatus: subscriptionStatusSchema,
-  subscriptionExpiresAt: z.string().nullable(),
-  name: z.string().nullable(),
-  profileImage: z.string().nullable(),
-  createdAt: z.string(),
-  providers: z.array(accountProviderSchema),
-  premiumSource: premiumSourceSchema.nullable().optional(),
-  premiumEndsAt: z.string().nullable().optional(),
-  premiumPeriodEndsAt: z.string().nullable().optional(),
-  willRenew: z.boolean().optional(),
-  bankedPremiumDays: z.number().optional(),
-  premiumGrantEndedAt: z.string().nullable().optional(),
-  premiumIsTrial: z.boolean().optional(),
-  premiumPlanType: subscriptionPlanTypeSchema.nullable().optional(),
-  premiumBillingGraceEndsAt: z.string().nullable().optional(),
-});
+const cachedUserProfileSchema = currentUserSchema
+  .omit({ userId: true, sessionId: true, isPremium: true, entitlements: true })
+  .required()
+  .extend({ id: z.string() });
 
 function userProfileKey(userId: UserId): GenerationGuardedCacheKey {
   return {
@@ -79,7 +53,7 @@ export class UserProfileCacheAdapter implements UserProfileCachePort, UserProfil
   ): Promise<CachedUserProfile | null> {
     const profile = await this.#userProfiles.wrap({
       key: userProfileKey(userId),
-      schema: CACHED_USER_PROFILE_SCHEMA.optional(),
+      schema: cachedUserProfileSchema.refine((cached) => cached.id === userId.value).optional(),
       factory: async () => {
         const loaded = await factory();
         return loaded == null ? undefined : { ...loaded, id: loaded.id.value };
