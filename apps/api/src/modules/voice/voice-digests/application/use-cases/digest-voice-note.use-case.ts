@@ -2,9 +2,8 @@ import { type SupportedLocale, VOICE_NOTE_DURATION_TOLERANCE_SECONDS } from "@ai
 import { omit } from "es-toolkit";
 
 import type {
-  AcceptedChargeQuery,
+  QuotaPerUsePolicy,
   MeteredFeatureQuotaReadModel,
-  QuotaLedgerPort,
 } from "#api/modules/access/quota-charges/access-quota-charges.public";
 import type {
   ActionPlanGeneratorPort,
@@ -27,7 +26,6 @@ import {
 } from "#api/modules/voice/plan-applications/voice-plan-applications.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
-import type { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
 import { ErrorCodedException } from "#api/shared/domain/exceptions/error-coded.exception";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -73,15 +71,33 @@ export interface DigestedVoiceNote extends VoiceDigestReadModel {
 
 interface DigestVoiceNoteDependencies {
   readonly runner: Pick<ChargedPlanRunnerPort, "run">;
-  readonly quota: Pick<QuotaLedgerPort, "read" | "hasAcceptedCharge">;
   readonly generator: Pick<ActionPlanGeneratorPort, "digestVoiceNote">;
   readonly contextReader: Pick<PlanningContextReaderPort, "read">;
   readonly requestLocaleResolver: Pick<ResolveRequestLocaleUseCase, "execute">;
   readonly replay: PlanResultReplay<VoiceDigestResult>;
   readonly notifier: VoiceDigestNotifierPort;
   readonly clock: ClockPort;
-  readonly alert: Pick<OperationalAlertPort, "raise">;
   readonly logger: Pick<ApplicationLoggerPort, "log" | "warn">;
+}
+
+function voiceNoteLengthPolicy(transcript: VoiceTranscript): QuotaPerUsePolicy {
+  return (limit) => {
+    const overDuration = transcript.exceedsDuration({
+      maxSeconds: limit.maxSeconds,
+      toleranceSeconds: VOICE_NOTE_DURATION_TOLERANCE_SECONDS,
+    });
+    return {
+      alert: overDuration
+        ? {
+            ...VoiceDigestAlerts.DURATION_OVER_LIMIT,
+            details: { durationSeconds: transcript.durationSeconds, maxSeconds: limit.maxSeconds },
+          }
+        : undefined,
+      reject: transcript.exceeds(limit)
+        ? (quota) => voiceNoteTooLong(quota, transcript.characterCount, limit.maxCharacters)
+        : undefined,
+    };
+  };
 }
 
 /** 요약·핵심 내용도 결과이므로 할 일이 0개여도 횟수를 쓴다. 돌려줄 내용이 전혀 없을 때만 환불한다. */
@@ -119,8 +135,6 @@ export class DigestVoiceNoteUseCase {
     // 다 되면 알려 달라고 했으면 화면을 닫거나 인터넷이 끊겨도 끝까지 정리한다
     const signal = input.notifyWhenDone == null ? input.signal : undefined;
     try {
-      await this.#assertWithinPerUseLimit(transcript, charge);
-
       const { timezone, locale } = await this.#dependencies.requestLocaleResolver.execute(
         owner,
         input,
@@ -128,6 +142,7 @@ export class DigestVoiceNoteUseCase {
       const { result, charged, featureQuota, isFirstCommit } =
         await this.#dependencies.runner.run<VoiceDigestResult>({
           ...charge,
+          assessPerUse: voiceNoteLengthPolicy(transcript),
           replay: this.#dependencies.replay,
           signal,
           generate: () =>
@@ -189,41 +204,6 @@ export class DigestVoiceNoteUseCase {
    * 등급별 상한은 access가 계산해 준 값만 쓴다. 차감 전에 막아 횟수를 쓰지 않는다.
    * 앞서 받아 준 요청은 그 사이 구독이 끝났어도 다시 막지 않아 이미 쓴 횟수의 결과를 받는다.
    */
-  async #assertWithinPerUseLimit(
-    transcript: VoiceTranscript,
-    charge: AcceptedChargeQuery,
-  ): Promise<void> {
-    const featureQuota = await this.#dependencies.quota.read(charge.userId, charge.feature);
-    const { perUse } = featureQuota;
-    if (perUse == null) {
-      return;
-    }
-    const isTooLong = transcript.exceeds(perUse);
-    const isOverDuration = transcript.exceedsDuration({
-      maxSeconds: perUse.maxSeconds,
-      toleranceSeconds: VOICE_NOTE_DURATION_TOLERANCE_SECONDS,
-    });
-    if (!isTooLong && !isOverDuration) {
-      return;
-    }
-    if (await this.#dependencies.quota.hasAcceptedCharge(charge)) {
-      return;
-    }
-    if (isOverDuration) {
-      // 1.15.1 이하 앱이 있어 거절하지 않고 경보만 올린다. 그 앱의 활성 비율이 기준 아래면 지운다(compatibility.md)
-      this.#dependencies.alert.raise({
-        ...VoiceDigestAlerts.DURATION_OVER_LIMIT,
-        details: {
-          durationSeconds: transcript.durationSeconds,
-          maxSeconds: perUse.maxSeconds,
-        },
-      });
-    }
-    if (isTooLong) {
-      throw voiceNoteTooLong(featureQuota, transcript.characterCount, perUse.maxCharacters);
-    }
-  }
-
   async #generate(
     transcript: VoiceTranscript,
     request: {

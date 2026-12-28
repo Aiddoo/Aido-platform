@@ -10,7 +10,6 @@ import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port"
 import { QuotaChargeRepositoryPort } from "./application/ports/quota-charge.repository.port.js";
 import { QuotaLedgerPort } from "./application/ports/quota-ledger.port.js";
 import { QuotaUsageRepositoryPort } from "./application/ports/quota-usage.repository.port.js";
-import { CheckAcceptedChargeUseCase } from "./application/use-cases/check-accepted-charge.use-case.js";
 import { CheckQuotaRemainingUseCase } from "./application/use-cases/check-quota-remaining.use-case.js";
 import { CommitQuotaReservationUseCase } from "./application/use-cases/commit-quota-reservation.use-case.js";
 import { GetMeteredFeatureQuotaUseCase } from "./application/use-cases/get-metered-feature-quota.use-case.js";
@@ -35,6 +34,7 @@ export const ACCESS_QUOTA_CHARGES_PROVIDERS = [
     quotaChargeRepository: QuotaChargeRepositoryPort,
     quotaUsageRepository: QuotaUsageRepositoryPort,
     clock: ClockPort,
+    alert: OperationalAlertPort,
     logger: loggerFor(ReserveQuotaUseCase),
   }),
   provideUseCase(ReopenQuotaReservationUseCase, {
@@ -67,9 +67,6 @@ export const ACCESS_QUOTA_CHARGES_PROVIDERS = [
     alert: OperationalAlertPort,
     clock: ClockPort,
     logger: loggerFor(RefundAbandonedQuotaReservationsUseCase),
-  }),
-  provideUseCase(CheckAcceptedChargeUseCase, {
-    quotaChargeRepository: QuotaChargeRepositoryPort,
   }),
   provideUseCase(GetMeteredFeatureQuotaUseCase, {
     accessStateReader: AccessStateReaderPort,

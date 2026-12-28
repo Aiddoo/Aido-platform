@@ -12,6 +12,8 @@ import {
   resolveAccessSubject,
   resolveFeatureQuota,
   resolveQuotaLimit,
+  resolvePerUseLimit,
+  type PerUseLimit,
   type AccessState,
   type FeatureQuotaState,
 } from "../../shared/domain/entitlement.domain-service.js";
@@ -62,6 +64,10 @@ export class QuotaAllowance extends ValueObject<QuotaAllowanceValue> {
   /** 집행 한도(공정 사용 상한 포함). null은 무제한이다. */
   get limit(): number | null {
     return resolveQuotaLimit(this.value).limit;
+  }
+
+  get perUse(): PerUseLimit | null {
+    return resolvePerUseLimit(this.value);
   }
 
   toFeatureQuota(used: number): MeteredQuotaState {

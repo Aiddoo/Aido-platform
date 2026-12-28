@@ -8,6 +8,7 @@ import {
 import type { UserMutationLockPort } from "#api/modules/identity/users/identity-users.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
+import type { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -16,7 +17,7 @@ import { QuotaChargeId } from "../../domain/quota-charge-id.vo.js";
 import { QuotaCharge } from "../../domain/quota-charge.aggregate.js";
 import { QUOTA_CHARGE_AMOUNT } from "../../domain/quota-charges.constants.js";
 import type { QuotaChargeRepositoryPort } from "../ports/quota-charge.repository.port.js";
-import type { QuotaReserveInput } from "../ports/quota-ledger.port.js";
+import type { QuotaReserveInput, QuotaPerUsePolicy } from "../ports/quota-ledger.port.js";
 import type { QuotaUsageRepositoryPort } from "../ports/quota-usage.repository.port.js";
 import {
   quotaExhausted,
@@ -24,6 +25,7 @@ import {
   quotaReservationInFlight,
 } from "../quota-charges.errors.js";
 import { QuotaChargeLogEvent } from "../quota-charges.log-events.js";
+import { toMeteredFeatureQuotaReadModel } from "../read-models/metered-feature-quota.read-model.js";
 import type { QuotaReservationReadModel } from "../read-models/quota-reservation.read-model.js";
 
 export type ReserveQuotaCommand = QuotaReserveInput;
@@ -38,6 +40,7 @@ export interface ReserveQuotaDependencies {
   >;
   readonly quotaUsageRepository: QuotaUsageRepositoryPort;
   readonly clock: ClockPort;
+  readonly alert: Pick<OperationalAlertPort, "raise">;
   readonly logger: Pick<ApplicationLoggerPort, "log" | "warn">;
 }
 
@@ -83,6 +86,11 @@ export class ReserveQuotaUseCase {
               meter: decision.allowance.meter,
               idempotencyKey: command.idempotencyKey,
             });
+      const request = { reason: command.reason, requestHash };
+      if (command.assessPerUse != null && !existing?.isAcceptedRequest(request)) {
+        await this.#checkPerUse(decision, command.assessPerUse);
+      }
+
       if (existing == null) {
         await this.#addUsage(decision);
         const charge = QuotaCharge.create({
@@ -98,7 +106,7 @@ export class ReserveQuotaUseCase {
         await quotaChargeRepository.save(charge);
         return this.#reserved(decision, charge, false);
       }
-      if (!existing.isSameRequest({ reason: command.reason, requestHash })) {
+      if (!existing.isSameRequest(request)) {
         this.#dependencies.logger.warn({
           event: QuotaChargeLogEvent.KEY_REUSED,
           chargeId: existing.id.value,
@@ -108,6 +116,20 @@ export class ReserveQuotaUseCase {
       }
       return this.#replay(decision, existing, command.reason);
     });
+  }
+
+  async #checkPerUse(decision: ReserveDecision, assess: QuotaPerUsePolicy): Promise<void> {
+    const { perUse } = decision.allowance;
+    if (perUse == null) {
+      return;
+    }
+    const { alert, reject } = assess(perUse);
+    if (alert != null) {
+      this.#dependencies.alert.raise(alert);
+    }
+    if (reject != null) {
+      throw reject(toMeteredFeatureQuotaReadModel(await this.#featureQuota(decision)));
+    }
   }
 
   async #replay(
