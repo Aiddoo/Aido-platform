@@ -1,7 +1,4 @@
-import {
-  useGetPreferenceQueryOptions,
-  useGetTimeFormatQueryOptions,
-} from '@src/features/identity/preference/queries/preference.queries';
+import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useTrack } from '@src/shared/analytics';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
@@ -19,12 +16,7 @@ import {
   SearchIllustration,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
-import {
-  useMutation,
-  usePrefetchQuery,
-  useSuspenseInfiniteQuery,
-  useSuspenseQuery,
-} from '@tanstack/react-query';
+import { useMutation, usePrefetchQuery, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { compact, range } from 'es-toolkit';
 import { Link, useRouter } from 'expo-router';
 import { useDeferredValue } from 'react';
@@ -38,6 +30,10 @@ import {
 import type { TodoSearch } from '../domains/todo-search.model';
 import type { Todo } from '../domains/todo.model';
 import { useIsTodoHighlighted } from '../hooks/use-is-todo-highlighted';
+import {
+  TodoListTimeFormatProvider,
+  useTodoListTimeFormat,
+} from '../hooks/use-todo-list-time-format';
 import { useTodoSearchHistory } from '../hooks/use-todo-search-history';
 import { useToggleTodoWithReviewMutationOptions } from '../hooks/use-toggle-todo-with-review-mutation-options';
 import { getOptimisticListDate } from '../queries/todo-cache';
@@ -73,24 +69,26 @@ export function TodoSearchList({ term, sort }: TodoSearchListProps) {
   });
 
   return (
-    <InfiniteList
-      // 다른 검색이면 새 목록이라 맨 위부터 보인다
-      key={`${loadedSort}:${loadedTerm}`}
-      {...TODO_SEARCH_SCROLL_PROPS}
-      contentContainerStyle={
-        search.data.length === 0 ? TODO_SEARCH_EMPTY_CONTENT_STYLE : TODO_SEARCH_CONTENT_STYLE
-      }
-      data={search.data}
-      keyExtractor={(todo) => String(todo.id)}
-      renderItem={({ item: todo }) => (
-        <TodoSearchList.Item todo={todo} term={loadedTerm} onOpenDetail={openDetail} />
-      )}
-      ListEmptyComponent={<TodoSearchList.Empty term={loadedTerm} />}
-      hasNextPage={search.hasNextPage}
-      isFetchingNextPage={search.isFetchingNextPage}
-      isFetchNextPageError={search.isFetchNextPageError}
-      fetchNextPage={search.fetchNextPage}
-    />
+    <TodoListTimeFormatProvider hasRows={search.data.length > 0}>
+      <InfiniteList
+        // 다른 검색이면 새 목록이라 맨 위부터 보인다
+        key={`${loadedSort}:${loadedTerm}`}
+        {...TODO_SEARCH_SCROLL_PROPS}
+        contentContainerStyle={
+          search.data.length === 0 ? TODO_SEARCH_EMPTY_CONTENT_STYLE : TODO_SEARCH_CONTENT_STYLE
+        }
+        data={search.data}
+        keyExtractor={(todo) => String(todo.id)}
+        renderItem={({ item: todo }) => (
+          <TodoSearchList.Item todo={todo} term={loadedTerm} onOpenDetail={openDetail} />
+        )}
+        ListEmptyComponent={<TodoSearchList.Empty term={loadedTerm} />}
+        hasNextPage={search.hasNextPage}
+        isFetchingNextPage={search.isFetchingNextPage}
+        isFetchNextPageError={search.isFetchNextPageError}
+        fetchNextPage={search.fetchNextPage}
+      />
+    </TodoListTimeFormatProvider>
   );
 }
 
@@ -106,7 +104,7 @@ interface TodoSearchListItemProps {
 function TodoSearchListItem({ todo, term, onOpenDetail }: TodoSearchListItemProps) {
   const { t, i18n } = useTranslation('todo');
   const todayKey = useTodayKey();
-  const { data: timeFormat } = useSuspenseQuery(useGetTimeFormatQueryOptions());
+  const timeFormat = useTodoListTimeFormat();
   const router = useRouter();
   const push = useNavigationTap(router.push);
   const fontScaledSize = useFontScaledSize();

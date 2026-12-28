@@ -1,7 +1,10 @@
+import { useTodoHighlightStore } from '@src/bootstrap/providers/di-context';
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import type { TodoCategoryWithCount } from '@src/features/planning/category/domains/todo-categories.model';
 import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
+import { ANIMATION } from '@src/shared/constants/animation';
 import type { DateKey } from '@src/shared/date/date-key';
+import { type EffectLevel, useEffectLevel } from '@src/shared/hooks/use-effect-level';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useIsScreenReaderEnabled } from '@src/shared/hooks/use-is-screen-reader-enabled';
 import { useMoveItemActions } from '@src/shared/hooks/use-move-item-actions';
@@ -13,30 +16,44 @@ import {
   useReorderableList,
 } from '@src/shared/hooks/use-reorderable-list';
 import { useTranslation } from '@src/shared/i18n';
-import { Box, HStack, IconButton, PlusIcon, Text, TextSkeleton, LiftedRow } from '@src/shared/ui';
+import {
+  Box,
+  HeightReveal,
+  HStack,
+  IconButton,
+  LiftedRow,
+  PlusIcon,
+  ScallopedShape,
+  Text,
+  TextSkeleton,
+} from '@src/shared/ui';
+import { cn } from '@src/shared/utils/cn';
 import { useMutation } from '@tanstack/react-query';
-import { range, take } from 'es-toolkit';
+import { partition, range, take } from 'es-toolkit';
 import { useRouter } from 'expo-router';
 import { PressableFeedback, Skeleton } from 'heroui-native';
-import { useDeferredValue, useEffect, useEffectEvent, useState } from 'react';
+import { useDeferredValue, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
+import Animated, { FadeIn, LayoutAnimationConfig } from 'react-native-reanimated';
 import { NestedReorderableList, useReorderableDrag } from 'react-native-reorderable-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { TODO_FIRST_LINE_HEIGHT_PT } from '../constants/todo-row.constants';
+import { TODO_FIRST_LINE_HEIGHT_PT, TODO_STAMP_SIZE_PT } from '../constants/todo-row.constants';
 import type { TodoCategoryGroup } from '../domains/todo-list.model';
 import { type Todo, TodoPolicy } from '../domains/todo.model';
-import { useVisibleTodos } from '../hooks/use-visible-todos';
 import { useReorderTodoMutationOptions } from '../queries/todo.mutations';
 import {
   getCompletedTodoIds,
+  getFoldedTodoIds,
+  getVisibleTodos,
   hasTodosToSettle,
   isTodoExpanded,
   splitFinishedTodos,
+  VISIBLE_ROWS_STEP,
 } from '../utils/todo-group.view-model';
-import { FinishedTodos } from './finished-todos';
 import { MyTodoRow, type MyTodoRowProps } from './my-todo-row';
 import { TodoFoldRow } from './todo-fold-row';
 import { TodoRow } from './todo-row';
+import { TodoStamp } from './todo-stamp';
 
 /** 끝낸 줄이 제자리에 머무는 시간. 잘못 눌렀으면 이 사이에 다시 누른다 */
 const SETTLE_DELAY_MS = 1_100;
@@ -297,4 +314,162 @@ function DraggableTodoRow({
       />
     </LiftedRow>
   );
+}
+
+/** 내려온 줄은 미끄러지지 않고 나타난다. 위 목록과 부모가 달라 이어서 움직일 수 없다 */
+const SETTLED_ENTERING = {
+  full: FadeIn.duration(ANIMATION.durationMs.normal),
+  light: FadeIn.duration(ANIMATION.durationMs.fast),
+  still: undefined,
+} as const satisfies Record<EffectLevel, FadeIn | undefined>;
+
+interface FinishedTodosProps extends Pick<MyTodoRowProps, 'date' | 'onExpandedChange'> {
+  /** 한 카테고리의 끝낸 할 일 */
+  todos: Todo[];
+  expandedById: Readonly<Record<number, boolean>>;
+}
+
+/** 카테고리 아래로 내려간 끝낸 할 일. 순서를 옮기지 않아 끌기 목록 밖의 평범한 줄이다 */
+function FinishedTodos({ todos, expandedById, ...rowProps }: FinishedTodosProps) {
+  const { t } = useTranslation('todo');
+  const effectLevel = useEffectLevel();
+  const [foldedIds] = useState(() => getFoldedTodoIds(todos));
+  const [foldedTodos, settledTodos] = partition(todos, (todo) => foldedIds.has(todo.id));
+  const { visibleTodos, hiddenTodoCount, firstShownTodoId, hasRevealedTodo, showMore } =
+    useVisibleTodos(foldedTodos);
+  const [firstFoldedTodo] = foldedTodos;
+  const [isOpen, setIsOpen] = useState(false);
+  const [wasRevealed, setWasRevealed] = useState(false);
+
+  // 접힌 할 일을 밝히면 그 줄로 스크롤할 수 있게 연다. 그 뒤에는 다시 접을 수 있다
+  if (hasRevealedTodo !== wasRevealed) {
+    setWasRevealed(hasRevealedTodo);
+    setIsOpen(isOpen || hasRevealedTodo);
+  }
+
+  return (
+    <LayoutAnimationConfig skipEntering>
+      {settledTodos.map((todo) => (
+        <Animated.View key={todo.id} entering={SETTLED_ENTERING[effectLevel]}>
+          <FinishedTodoRow
+            todo={todo}
+            isExpanded={isTodoExpanded(todo, expandedById)}
+            {...rowProps}
+          />
+        </Animated.View>
+      ))}
+
+      <HeightReveal isOpen={isOpen}>
+        {visibleTodos.map((todo) => (
+          <FinishedTodoRow
+            key={todo.id}
+            todo={todo}
+            isExpanded={isTodoExpanded(todo, expandedById)}
+            shouldTakeFocus={todo.id === firstShownTodoId}
+            {...rowProps}
+          />
+        ))}
+        {0 < hiddenTodoCount && (
+          <TodoFoldRow label={t('list.showMore', { count: hiddenTodoCount })} onPress={showMore} />
+        )}
+      </HeightReveal>
+      {firstFoldedTodo != null && (
+        <TodoFoldRow
+          left={isOpen ? undefined : <StampPile color={firstFoldedTodo.category.color} />}
+          label={isOpen ? t('list.fold') : t('list.finished', { count: foldedTodos.length })}
+          isExpanded={isOpen}
+          onPress={() => setIsOpen(!isOpen)}
+        />
+      )}
+    </LayoutAnimationConfig>
+  );
+}
+
+/** 받은 값을 하나씩 적어, 하나를 체크해도 바뀐 것이 없는 끝낸 줄은 다시 그리지 않는다 */
+function FinishedTodoRow({
+  todo,
+  date,
+  isExpanded,
+  onExpandedChange,
+  shouldTakeFocus,
+}: MyTodoRowProps) {
+  return (
+    <MyTodoRow
+      todo={todo}
+      date={date}
+      isExpanded={isExpanded}
+      onExpandedChange={onExpandedChange}
+      shouldTakeFocus={shouldTakeFocus}
+    />
+  );
+}
+
+const PILED_STAMP_COUNT = 3;
+/** 겹친 도장이 옆으로 드러나는 폭 */
+const PILED_STAMP_PEEK_PT = 6;
+
+/** 끝낸 도장 셋이 겹친 그림. 맨 위 하나만 체크를 보인다 */
+function StampPile({ color }: { color: string }) {
+  const sizePt = TODO_STAMP_SIZE_PT.md;
+
+  return (
+    <HStack>
+      {range(PILED_STAMP_COUNT).map((index) => {
+        const isTop = index === PILED_STAMP_COUNT - 1;
+        return (
+          <Box
+            key={index}
+            className={cn('rounded-full bg-background', !isTop && 'opacity-55')}
+            style={{ marginLeft: index === 0 ? 0 : PILED_STAMP_PEEK_PT - sizePt }}
+          >
+            {isTop ? (
+              <TodoStamp isDone color={color} />
+            ) : (
+              <ScallopedShape size={sizePt} color={color} />
+            )}
+          </Box>
+        );
+      })}
+    </HStack>
+  );
+}
+
+/** 많은 줄을 스무 줄씩 보인다. 접힌 곳의 할 일을 밝히면 거기까지 펴고, 빛이 꺼져도 다시 접지 않는다 */
+function useVisibleTodos(todos: Todo[]) {
+  const [rowLimit, setRowLimit] = useState(VISIBLE_ROWS_STEP);
+  const [revealedRowCount, setRevealedRowCount] = useState(0);
+  const [firstShownTodoId, setFirstShownTodoId] = useState<number | null>(null);
+  const highlightedRowCount = useHighlightedTodoIndex(todos) + 1;
+
+  if (revealedRowCount < highlightedRowCount) {
+    setRevealedRowCount(highlightedRowCount);
+  }
+
+  const visibleTodos = getVisibleTodos(todos, { rowLimit, revealedRowCount });
+
+  return {
+    visibleTodos,
+    hiddenTodoCount: todos.length - visibleTodos.length,
+    /** 이 줄들 가운데 밝힌 할 일이 있었는지 */
+    hasRevealedTodo: 0 < revealedRowCount,
+    /** "더 보기"로 새로 보인 첫 할 일. 스크린리더가 버튼 대신 이 줄부터 이어 읽는다 */
+    firstShownTodoId,
+    showMore: () => {
+      setFirstShownTodoId(todos[visibleTodos.length]?.id ?? null);
+      setRowLimit((current) => current + VISIBLE_ROWS_STEP);
+    },
+  };
+}
+
+/** 이 목록에서 밝힌 할 일의 자리. 없으면 -1이라 다른 목록의 줄이 밝아져도 다시 그리지 않는다 */
+function useHighlightedTodoIndex(todos: readonly Todo[]): number {
+  const todoHighlightStore = useTodoHighlightStore();
+
+  return useSyncExternalStore(todoHighlightStore.subscribe, () => {
+    const highlightedTodoId = todoHighlightStore.getSnapshot();
+    if (highlightedTodoId == null) {
+      return -1;
+    }
+    return todos.findIndex((todo) => todo.id === highlightedTodoId);
+  });
 }
