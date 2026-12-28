@@ -15,7 +15,7 @@ import { PlanReview } from './plan-review';
 
 interface QuickVoiceReviewProps extends Omit<
   ComponentProps<typeof PlanReview>,
-  'fallbackCategoryId'
+  'fallbackCategoryId' | 'categories'
 > {
   /** 저장하다 반복 한도에 걸려 돌아왔다. 어느 반복인지는 서버가 알려 주지 않아 고르게 한다 */
   hasRepeatLimit: boolean;
@@ -40,7 +40,11 @@ export function QuickVoiceReview({ hasRepeatLimit, ...planReviewProps }: QuickVo
           title={t('note.repeatLimit', { amount: TODO_SERIES_LIMITS.MAX_ACTIVE_PER_USER })}
         />
       )}
-      <PlanReview {...planReviewProps} fallbackCategoryId={fallbackCategoryId} />
+      <PlanReview
+        {...planReviewProps}
+        categories={categoriesResult.categories}
+        fallbackCategoryId={fallbackCategoryId}
+      />
     </VStack>
   );
 }

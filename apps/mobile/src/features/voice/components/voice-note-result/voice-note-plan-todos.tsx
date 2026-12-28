@@ -1,8 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useVoiceNoteDraftRepository } from '@src/bootstrap/providers/di-context';
-import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
-import { TodoCategoryPolicy } from '@src/features/planning/category/domains/todo-category.model';
+import {
+  type TodoCategory,
+  TodoCategoryPolicy,
+} from '@src/features/planning/category/domains/todo-category.model';
 import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { getNowInstant } from '@src/shared/date/clock';
 import { useFormDraftAutosave } from '@src/shared/draft/use-form-draft-autosave';
@@ -24,7 +26,7 @@ import {
   ErrorIllustration,
   TodoIllustration,
 } from '@src/shared/ui';
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { Controller, FormState, useForm } from 'react-hook-form';
 import { ScrollView } from 'react-native';
@@ -52,17 +54,9 @@ export function VoiceNotePlanTodos({ added, onAdd }: VoiceNotePlanTodosProps) {
   const note = useCurrentVoiceNote(accountId);
   const { timezone } = useDateFormatContext();
   const now = useMinuteNow();
-  // 설정 쿼리는 값을 쓰지 않는다. 아래 PlanReview.TodoItem이 같은 설정을 기다리다 카드 사이에서 멈추지 않게 미리 받는다
-  const [{ data: categoriesResult }] = useSuspenseQueries({
-    queries: [useGetTodoCategoriesQueryOptions(), useGetPreferenceQueryOptions()],
-  });
-  const fallbackCategoryId = TodoCategoryPolicy.findInitialCategoryId(
-    categoriesResult.categories,
-    null,
-  );
 
   return match(VoiceNotePolicy.getPlanStatus(note, timezone))
-    .with({ status: 'applied' }, () => <VoiceNotePlanTodos.Applied added={added} />)
+    .with({ status: 'applied' }, () => <VoiceNotePlanTodos.Applied added={added} note={note} />)
     .with({ status: 'no-todos' }, () => <VoiceNotePlanTodos.Empty />)
     .with({ status: 'lost' }, () => (
       <Result
@@ -75,19 +69,11 @@ export function VoiceNotePlanTodos({ added, onAdd }: VoiceNotePlanTodosProps) {
     ))
     .when(
       () => VoiceNotePolicy.getApplyRecovery(note, now).type === 'may-have-applied',
-      () => <VoiceNotePlanTodos.MayHaveApplied />,
+      () => <VoiceNotePlanTodos.MayHaveApplied note={note} accountId={accountId} />,
     )
-    .with({ status: 'reviewable' }, ({ planDraft }) =>
-      fallbackCategoryId == null ? (
-        <VoiceNotePlanTodos.Empty />
-      ) : (
-        <VoiceNotePlanTodos.Review
-          planDraft={planDraft}
-          fallbackCategoryId={fallbackCategoryId}
-          onAdd={onAdd}
-        />
-      ),
-    )
+    .with({ status: 'reviewable' }, ({ planDraft }) => (
+      <VoiceNotePlanTodos.Review planDraft={planDraft} accountId={accountId} onAdd={onAdd} />
+    ))
     .exhaustive();
 }
 
@@ -112,17 +98,43 @@ VoiceNotePlanTodos.Empty = VoiceNotePlanTodosEmpty;
 
 interface VoiceNotePlanTodosReviewProps extends Pick<VoiceNotePlanTodosProps, 'onAdd'> {
   planDraft: PlanReviewDraft;
+  accountId: string;
+}
+
+function VoiceNotePlanTodosReview(props: VoiceNotePlanTodosReviewProps) {
+  const { data: categoriesResult } = useSuspenseQuery(useGetTodoCategoriesQueryOptions());
+  const fallbackCategoryId = TodoCategoryPolicy.findInitialCategoryId(
+    categoriesResult.categories,
+    null,
+  );
+  if (fallbackCategoryId == null) {
+    return <VoiceNotePlanTodos.Empty />;
+  }
+
+  return (
+    <VoiceNotePlanTodos.Form
+      {...props}
+      categories={categoriesResult.categories}
+      fallbackCategoryId={fallbackCategoryId}
+    />
+  );
+}
+VoiceNotePlanTodos.Review = VoiceNotePlanTodosReview;
+
+interface VoiceNotePlanTodosFormProps extends VoiceNotePlanTodosReviewProps {
+  categories: readonly TodoCategory[];
   fallbackCategoryId: number;
 }
 
-/** 고르는 폼. 떠 있는 동안 고친 값을 초안에 남기고, 저장 요청의 키와 저장한 사실도 초안에 남긴다 */
-function VoiceNotePlanTodosReview({
+// 고른 값과 저장 요청의 키를 같은 초안에 남긴다. 다시 열 때 마지막 요청을 확인할 수 있어야 한다.
+function VoiceNotePlanTodosForm({
   planDraft,
+  accountId,
+  categories,
   fallbackCategoryId,
   onAdd,
-}: VoiceNotePlanTodosReviewProps) {
+}: VoiceNotePlanTodosFormProps) {
   const reportUnexpectedError = useReportUnexpectedError('voice');
-  const accountId = useSuspenseMyAccountId();
   const [draftId] = useVoiceNoteDraftId();
   const drafts = useVoiceNoteDraftRepository();
   const form = useForm({
@@ -202,6 +214,7 @@ function VoiceNotePlanTodosReview({
           <ScrollFade surface="screen" className="flex-1">
             <ScrollView contentContainerClassName="pb-6" showsVerticalScrollIndicator={false}>
               <PlanReview
+                categories={categories}
                 value={value}
                 onChange={onChange}
                 fallbackCategoryId={fallbackCategoryId}
@@ -225,13 +238,17 @@ function VoiceNotePlanTodosReview({
     />
   );
 }
-VoiceNotePlanTodos.Review = VoiceNotePlanTodosReview;
+VoiceNotePlanTodos.Form = VoiceNotePlanTodosForm;
 
 /** 저장했는지 모른 채 서버의 기록도 사라졌다. 같은 키로 보내도 할 일이 또 생길 수 있어 사람이 고른다 */
-function VoiceNotePlanTodosMayHaveApplied() {
+function VoiceNotePlanTodosMayHaveApplied({
+  note,
+  accountId,
+}: {
+  note: VoiceNote;
+  accountId: string;
+}) {
   const { t } = useTranslation('voiceNote');
-  const accountId = useSuspenseMyAccountId();
-  const note = useCurrentVoiceNote(accountId);
   const drafts = useVoiceNoteDraftRepository();
   const leave = useGoBack({ fallbackHref: '/feed' });
 
@@ -271,10 +288,11 @@ function VoiceNotePlanTodosLoading() {
 }
 VoiceNotePlanTodos.Loading = VoiceNotePlanTodosLoading;
 
-function VoiceNotePlanTodosApplied({ added }: Pick<VoiceNotePlanTodosProps, 'added'>) {
+function VoiceNotePlanTodosApplied({
+  added,
+  note,
+}: Pick<VoiceNotePlanTodosProps, 'added'> & { note: VoiceNote }) {
   const { t } = useTranslation(['voiceNote', 'voicePlan', 'common']);
-  const accountId = useSuspenseMyAccountId();
-  const note = useCurrentVoiceNote(accountId);
   const todoCount = VoiceNotePolicy.findTodoCount(note);
   const leave = useSingleTap(() => dismissToTab('/feed'));
   const { undo, isUndoing } = useUndoAddedPlan();
