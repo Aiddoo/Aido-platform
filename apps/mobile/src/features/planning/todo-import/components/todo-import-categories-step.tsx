@@ -5,26 +5,35 @@ import { useTranslation } from '@src/shared/i18n';
 import {
   ArrowRightIcon,
   Box,
-  ShapesIcon,
   InlineAlert,
   QueryErrorBoundary,
   SettingsListGroup,
+  ShapesIcon,
   Spacing,
+  HStack,
+  Text,
+  VStack,
 } from '@src/shared/ui';
+import { compact, take } from 'es-toolkit';
 import { Surface } from 'heroui-native';
 import { Suspense, useState } from 'react';
+import type { ComponentProps } from 'react';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
+import {
+  type TodoImportCollection,
+  TodoImportCollectionPolicy,
+} from '../domains/todo-import-collection.model';
 import {
   type TodoImportCategoryMode,
   type TodoImportPlan,
   TodoImportPlanPolicy,
 } from '../domains/todo-import-plan.model';
 import type { TodoImportTarget } from '../domains/todo-import-target.model';
+import { CalendarColorDot } from './calendar-color-dot';
 import { CategoryMappingList } from './category-mapping-list';
 import { ImportDestinationInput } from './import-destination-input';
-import { ImportSourceSummary } from './import-source-summary';
 
 const CATEGORY_MODE_ENTERING = FadeIn.duration(ANIMATION.durationMs.slow).reduceMotion(
   ReduceMotion.System,
@@ -71,7 +80,10 @@ export function TodoImportCategoriesStep({
         .with('single', () => (
           <Animated.View key="single" entering={modeEntering}>
             <Surface className="px-0 py-2">
-              <ImportSourceSummary collections={plan.collections} className="px-4 pt-2" />
+              <TodoImportCategoriesStep.SourceSummary
+                collections={plan.collections}
+                className="px-4 pt-2"
+              />
               <Box
                 className="rotate-90 self-center"
                 accessibilityElementsHidden
@@ -142,3 +154,60 @@ export function TodoImportCategoriesStep({
     </>
   );
 }
+
+interface TodoImportCategoriesStepSourceSummaryProps extends Pick<
+  ComponentProps<typeof VStack>,
+  'className'
+> {
+  collections: readonly TodoImportCollection[];
+}
+
+/** 이름을 다 적는 캘린더 수. 넘으면 나머지는 수로 줄여 20개를 골라도 넣을 곳이 화면 밖으로 밀리지 않는다 */
+const NAMED_CALENDAR_COUNT = 3;
+
+function TodoImportCategoriesStepSourceSummary({
+  collections,
+  className,
+}: TodoImportCategoriesStepSourceSummaryProps) {
+  const { t } = useTranslation('todoImport');
+
+  const namedCollections = take(collections, NAMED_CALENDAR_COUNT);
+  const restCount = collections.length - namedCollections.length;
+  const events = t('categories.eventCount', {
+    count: TodoImportCollectionPolicy.calculateItemCount(collections),
+  });
+  const rest = restCount === 0 ? null : t('categories.moreCalendars', { count: restCount });
+
+  return (
+    <VStack
+      gap={4}
+      accessible
+      accessibilityLabel={compact([
+        events,
+        ...namedCollections.map(({ title }) => title),
+        rest,
+      ]).join(', ')}
+      className={className}
+    >
+      <Text size="b1" weight="bold" className="tabular-nums">
+        {events}
+      </Text>
+      <HStack className="flex-wrap gap-x-3 gap-y-0.5">
+        {namedCollections.map(({ collectionKey, color, title }) => (
+          <HStack key={collectionKey} align="center" gap={6} className="max-w-full">
+            <CalendarColorDot color={color} />
+            <Text size="b4" color="muted" numberOfLines={1} className="shrink">
+              {title}
+            </Text>
+          </HStack>
+        ))}
+        {rest != null && (
+          <Text size="b4" color="muted">
+            {rest}
+          </Text>
+        )}
+      </HStack>
+    </VStack>
+  );
+}
+TodoImportCategoriesStep.SourceSummary = TodoImportCategoriesStepSourceSummary;

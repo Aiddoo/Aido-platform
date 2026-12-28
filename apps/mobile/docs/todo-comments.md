@@ -85,7 +85,9 @@ pane은 `/feed?todoId=42&comment=cm_1`이다. 바꿀 때는 search만 바꾸고,
           >
             <TodoCommentThreadList
               header={
-                <>{/* 할 일(TodoDetailSummary) → 구분선 → 댓글 수·정렬(TodoCommentToolbar) */}</>
+                <>
+                  {/* 할 일(TodoDetailSummary) → 구분선 → 댓글 수·정렬(TodoCommentPane.Toolbar) */}
+                </>
               }
             />
           </QueryErrorBoundary>

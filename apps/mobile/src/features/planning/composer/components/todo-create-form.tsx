@@ -1,9 +1,10 @@
 import { TODO_LIMITS } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTodoHighlightStore } from '@src/bootstrap/providers/di-context';
+import { CoachmarkPopover } from '@src/features/device/coachmark/components/coachmark-popover';
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
-import { SubTodoTitlesInput } from '@src/features/planning/todo/components/sub-todo-titles-input';
 import type { SubTodoTitlesInputHandle } from '@src/features/planning/todo/components/sub-todo-titles-input';
+import { SubTodoTitlesInput } from '@src/features/planning/todo/components/sub-todo-titles-input';
 import { TodoComposerBottomSheet } from '@src/features/planning/todo/components/todo-composer-bottom-sheet';
 import { TodoComposerSubmitButton } from '@src/features/planning/todo/components/todo-composer-submit-button';
 import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
@@ -27,13 +28,13 @@ import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
 import { dismissToTab } from '@src/shared/navigation/open-entry-href';
-import { Box, useAppToast, useSheetRoute } from '@src/shared/ui';
-import { usePrefetchQuery, useMutation } from '@tanstack/react-query';
+import { Box, useAppToast, useSheetRoute, CalendarIcon } from '@src/shared/ui';
+import { useMutation, usePrefetchQuery } from '@tanstack/react-query';
 import { isEqual, noop, pick } from 'es-toolkit';
 import { useRouter } from 'expo-router';
-import { useState, type RefObject, useRef } from 'react';
-import { Controller, FormState, useForm, Watch } from 'react-hook-form';
+import { type RefObject, useRef, useState, type ComponentProps } from 'react';
 import type { UseFormHandleSubmit } from 'react-hook-form';
+import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 
 import {
   type ChosenTodoFields,
@@ -50,7 +51,6 @@ import {
 } from '../schemas/todo-create-form.schema';
 import { formatTodoAddedMessage } from '../utils/todo-added-message.view-model';
 import { hasTodoCreateDraftText } from '../utils/todo-create-draft';
-import { TitleScheduleHint } from './title-schedule-hint';
 import { TodoComposerChips } from './todo-composer-chips';
 
 interface TodoCreateDraft {
@@ -203,7 +203,7 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
         <>
           {/* 안내가 앉는 자리는 본문 간격에 들지 않게 묶어 띄운다 */}
           <Box className="absolute inset-x-0 top-0">
-            <TitleScheduleHint
+            <TodoCreateForm.TitleScheduleHint
               isEnabled={isTitleScheduleHintShown && !isTitleFocused}
               isDismissed={isTitleScheduleHintShown && hasTouchedForm}
             />
@@ -483,3 +483,35 @@ function useSubTodoTitlesEntry(focusTitle: () => void): SubTodoTitlesEntry {
     },
   };
 }
+
+type TodoCreateFormTitleScheduleHintProps = Pick<
+  ComponentProps<typeof CoachmarkPopover>,
+  'isEnabled' | 'isDismissed'
+>;
+
+/** 제목에 쓴 날짜·시각·반복을 읽는다는 안내. 폼 맨 위에 높이 없이 놓여 말풍선이 시트 위 빈 자리에 뜨고 제목 칸과 칩을 가리지 않는다 */
+function TodoCreateFormTitleScheduleHint(props: TodoCreateFormTitleScheduleHintProps) {
+  const { t } = useTranslation('todo');
+
+  return (
+    <CoachmarkPopover
+      kind="todo-title-schedule"
+      title={t('coach.titleSchedule.title')}
+      description={t('coach.titleSchedule.description')}
+      Icon={CalendarIcon}
+      placement="top"
+      align="start"
+      isPassThrough
+      {...props}
+    >
+      {/* 자리를 차지하지 않아 폼 간격이 그대로다. Android가 빈 View를 합치면 말풍선이 자리를 잴 수 없다 */}
+      <Box
+        collapsable={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className="absolute inset-x-0 top-0"
+      />
+    </CoachmarkPopover>
+  );
+}
+TodoCreateForm.TitleScheduleHint = TodoCreateFormTitleScheduleHint;

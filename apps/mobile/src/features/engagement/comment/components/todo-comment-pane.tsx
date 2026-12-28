@@ -1,21 +1,31 @@
+import { TODO_COMMENT_SORT, type TodoCommentSort } from '@aido/api/vocabulary';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { isTodoUnavailableError } from '@src/features/planning/todo/domains/todo.error';
 import { useCloseDeletedTodoDetail } from '@src/features/planning/todo/hooks/use-close-deleted-todo-detail';
 import { useTodoId } from '@src/features/planning/todo/hooks/use-todo-params';
-import { selectCanComment } from '@src/features/planning/todo/queries/todo-details.queries';
+import {
+  selectCanComment,
+  selectCommentCount,
+} from '@src/features/planning/todo/queries/todo-details.queries';
 import { useGetTodoDetailsQueryOptions } from '@src/features/planning/todo/queries/todo.queries';
+import { useTrack } from '@src/shared/analytics';
 import { ANIMATION } from '@src/shared/constants/animation';
 import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useTranslation } from '@src/shared/i18n';
 import { useKeyboardBottomGap } from '@src/shared/providers/keyboard-bottom-gap-provider';
+import { useLanguage } from '@src/shared/providers/language-provider';
 import {
   Box,
   QueryErrorBoundary,
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Text,
+  HStack,
+  SortMenu,
+  TextSkeleton,
 } from '@src/shared/ui';
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { formatCompactCount } from '@src/shared/utils/number-format';
+import { useQuery, useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import { useFocusEffect, useIsFocused } from 'expo-router';
 import { Separator, Skeleton } from 'heroui-native';
 import {
@@ -47,8 +57,9 @@ import { TodoCommentDeleteProvider } from '../hooks/use-confirm-todo-comment-del
 import { TodoCommentExpansionProvider } from '../hooks/use-todo-comment-expansion';
 import { TodoCommentFormProvider } from '../hooks/use-todo-comment-form';
 import { TodoCommentHeartFlightProvider } from '../hooks/use-todo-comment-heart-flight';
-import { useTodoCommentParams } from '../hooks/use-todo-comment-params';
+import { useTodoCommentParams, useTodoCommentSort } from '../hooks/use-todo-comment-params';
 import { TodoCommentRevealProvider, useTodoCommentReveal } from '../hooks/use-todo-comment-reveal';
+import { usePrefetchTodoCommentThreadsMutationOptions } from '../queries/todo-comment.mutations';
 import {
   EMPTY_TODO_COMMENT_FORM_VALUES,
   todoCommentFormSchema,
@@ -57,7 +68,6 @@ import { TodoCommentForm } from './todo-comment-form';
 import { TodoCommentHeartFlight } from './todo-comment-heart-flight';
 import { TodoCommentScrollView } from './todo-comment-scroll-view';
 import { TodoCommentThreadList } from './todo-comment-thread-list';
-import { TodoCommentToolbar } from './todo-comment-toolbar';
 import { TodoDetailSummary } from './todo-detail-summary';
 
 const DEFAULT_BOTTOM_INSET = 16;
@@ -101,7 +111,7 @@ export function TodoCommentPane({ titleBar }: TodoCommentPaneProps) {
                           <TodoDetailSummary />
                         </Box>
                         <Separator />
-                        <TodoCommentToolbar />
+                        <TodoCommentPane.Toolbar />
                       </>
                     }
                   />
@@ -127,7 +137,7 @@ function TodoCommentPaneLoading() {
           <TodoDetailSummary.Loading />
         </Box>
         <Separator />
-        <TodoCommentToolbar />
+        <TodoCommentPane.Toolbar />
         <TodoCommentThreadList.Loading />
       </TodoCommentScrollView>
 
@@ -147,7 +157,7 @@ function TodoCommentPaneCommentsError({ reset }: QueryErrorFallbackProps) {
         <TodoDetailSummary />
       </Box>
       <Separator />
-      <TodoCommentToolbar />
+      <TodoCommentPane.Toolbar />
       <QueryErrorFallback placement="inline" title={t('list.loadFailed')} reset={reset} />
     </TodoCommentScrollView>
   );
@@ -320,4 +330,73 @@ TodoCommentComposerBar.Loading = TodoCommentComposerBarLoading;
 /** 홈 인디케이터가 없는 기기(아래 inset 0)도 작성 바가 화면 끝에 붙지 않게 기본 여백을 둔다 */
 function getClosedBottomPadding(bottomInset: number): number {
   return (bottomInset === 0 ? DEFAULT_BOTTOM_INSET : bottomInset) + CLOSED_EXTRA_PADDING;
+}
+
+/** 댓글 수와 정렬. 상세를 기다리지 않아 받는 동안에도 같은 자리에 그린다. 댓글이 없으면 정렬할 것이 없다 */
+function TodoCommentPaneToolbar() {
+  const { t } = useTranslation('todoComment');
+  const { resolvedLanguage } = useLanguage();
+  const [todoId] = useTodoId();
+  const { data: commentCount, isPending } = useQuery({
+    ...useGetTodoDetailsQueryOptions({ todoId }),
+    select: selectCommentCount,
+  });
+
+  return (
+    <HStack justify="between" align="center" gap={12} className="min-h-13 px-4 py-1">
+      <HStack gap={4} align="center" className="shrink">
+        <Text size="b1" weight="bold" accessibilityRole="header">
+          {t('list.heading')}
+        </Text>
+        {isPending && <TextSkeleton size="b1" className="w-4" />}
+        {commentCount != null && (
+          <Text
+            size="b1"
+            weight="bold"
+            color="muted"
+            className="tabular-nums"
+            testID="todo-comment-count"
+          >
+            {formatCompactCount(commentCount, resolvedLanguage)}
+          </Text>
+        )}
+      </HStack>
+      {commentCount !== 0 && <CommentSortMenu />}
+    </HStack>
+  );
+}
+TodoCommentPane.Toolbar = TodoCommentPaneToolbar;
+
+/** 새 정렬의 첫 페이지를 먼저 받아 두고 바꿔 앞 목록이 남아 있다가 한 번에 바뀐다 */
+function CommentSortMenu() {
+  const { t } = useTranslation('todoComment');
+  const { trackEvent } = useTrack();
+  const [todoId] = useTodoId();
+  const [sort, setSort] = useTodoCommentSort();
+  // useIsFetching은 지금 정렬 목록의 배경 재조회에도 켜져 정렬 버튼이 꺼진다. 고른 정렬을 받는 동안만 켠다
+  const { mutate: prefetchThreads, isPending } = useMutation(
+    usePrefetchTodoCommentThreadsMutationOptions({ todoId }),
+  );
+
+  const changeSort = (next: TodoCommentSort) =>
+    // mutate의 onSettled는 화면이 내려간 뒤에는 불리지 않는다
+    prefetchThreads(next, {
+      onSettled: () => {
+        setSort(next);
+        trackEvent('todo_comment_sorted', { todo_id: todoId, sort: next });
+      },
+    });
+
+  return (
+    <SortMenu
+      value={sort}
+      onChange={changeSort}
+      options={[
+        { value: TODO_COMMENT_SORT.LATEST, label: t('sort.latest') },
+        { value: TODO_COMMENT_SORT.POPULAR, label: t('sort.popular') },
+      ]}
+      getAccessibilityLabel={(label) => t('sort.label', { value: label })}
+      isPending={isPending}
+    />
+  );
 }

@@ -13,13 +13,16 @@ import { useWindowSizeClass } from '@src/shared/hooks/use-window-size-class';
 import { useTranslation } from '@src/shared/i18n';
 import { useLocalDate } from '@src/shared/providers/local-date-provider';
 import {
-  MedalIcon,
   BellIcon,
   ChecklistIcon,
+  CloudSunIcon,
   CrownIcon,
   FriendsIcon,
   HStack,
   InfiniteList,
+  MedalIcon,
+  MicIcon,
+  NotificationIllustration,
   PILL_TABS_HEIGHT,
   QueryErrorBoundary,
   QueryErrorFallback,
@@ -31,12 +34,15 @@ import {
   type StyledIcon,
   Text,
   TextSkeleton,
-  MicIcon,
-  CloudSunIcon,
-  NotificationIllustration,
+  TextButton,
 } from '@src/shared/ui';
 import { getAccessibilityActionProps } from '@src/shared/utils/accessibility-actions';
-import { useQueryClient, useSuspenseInfiniteQuery, useMutation } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { type Href, useRouter } from 'expo-router';
 import { type ReactNode, Suspense } from 'react';
@@ -44,8 +50,8 @@ import { ScrollView } from 'react-native';
 import { match } from 'ts-pattern';
 
 import { NOTIFICATION_LOG_EVENT } from '../constants/notification-log-events';
-import { NotificationPolicy } from '../domains/notification.model';
 import type { Notification, NotificationType } from '../domains/notification.model';
+import { NotificationPolicy } from '../domains/notification.model';
 import { useIsPushReminderOff } from '../hooks/use-is-push-reminder-off';
 import {
   useOpenNotificationDestination,
@@ -53,17 +59,20 @@ import {
 } from '../hooks/use-notification-destination';
 import { useNotificationCategory } from '../hooks/use-notification-params';
 import { refreshNotifications } from '../queries/notification-cache';
-import { useMarkAsReadMutationOptions } from '../queries/notification.mutations';
+import {
+  useMarkAllAsReadMutationOptions,
+  useMarkAsReadMutationOptions,
+} from '../queries/notification.mutations';
 import {
   type DateSectionKey,
   useGetNotificationsInfiniteQueryOptions,
+  useGetUnreadCountQueryOptions,
 } from '../queries/notification.queries';
 import {
   findRootStackDetailHref,
   type NotificationDestination,
 } from '../utils/notification-destination.view-model';
 import { getNotificationLabelKey } from '../utils/notification.view-model';
-import { MarkAllAsReadButton } from './mark-all-as-read-button';
 import { NotificationListRow } from './notification-list-row';
 
 const LOADING_ROW_COUNT = 5;
@@ -117,7 +126,7 @@ export function NotificationList() {
                 index === 0 && category === NOTIFICATION_CATEGORY.ALL ? (
                   <QueryErrorBoundary fallback={QueryErrorFallback.Hidden}>
                     <Suspense fallback={null}>
-                      <MarkAllAsReadButton />
+                      <NotificationList.MarkAllAsReadButton />
                     </Suspense>
                   </QueryErrorBoundary>
                 ) : null
@@ -398,3 +407,34 @@ function useReportCheer({ receivedCheer, body }: Notification) {
     });
   };
 }
+
+/** 안 읽은 수와 모두 읽음. 벨과 같은 수를 읽고, 0이면 없다 */
+function NotificationListMarkAllAsReadButton() {
+  const { t } = useTranslation('notification');
+  const { data: unreadCount } = useSuspenseQuery(useGetUnreadCountQueryOptions());
+  const markAllAsRead = useMutation(useMarkAllAsReadMutationOptions());
+
+  if (unreadCount <= 0) {
+    return null;
+  }
+
+  return (
+    <HStack align="center" gap={10}>
+      <Text
+        size="b4"
+        color="muted"
+        accessibilityLabel={t('list.unreadCountLabel', { count: unreadCount })}
+      >
+        {t('list.unreadCount', { count: unreadCount })}
+      </Text>
+      <TextButton
+        size="sm"
+        onPress={() => markAllAsRead.mutate()}
+        isDisabled={markAllAsRead.isPending}
+      >
+        {t('list.markAllRead')}
+      </TextButton>
+    </HStack>
+  );
+}
+NotificationList.MarkAllAsReadButton = NotificationListMarkAllAsReadButton;

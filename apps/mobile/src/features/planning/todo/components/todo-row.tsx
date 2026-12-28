@@ -1,5 +1,7 @@
 import type { TodoPriority } from '@aido/api/vocabulary';
+import { ANIMATION } from '@src/shared/constants/animation';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
+import { useResolvedColor } from '@src/shared/hooks/use-resolved-color';
 import { useTranslation } from '@src/shared/i18n';
 import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import {
@@ -7,6 +9,7 @@ import {
   Box,
   Checkbox,
   ChecklistIcon,
+  type DuotoneIcon,
   FlagFilledIcon,
   getFirstLineInset,
   getTextMetrics,
@@ -15,7 +18,6 @@ import {
   LockIcon,
   Meter,
   RepeatIcon,
-  type DuotoneIcon,
   Text,
   TextSkeleton,
   VStack,
@@ -23,6 +25,10 @@ import {
 import { cn } from '@src/shared/utils/cn';
 import { PressableFeedback, Skeleton } from 'heroui-native';
 import type { ComponentProps, ReactNode } from 'react';
+import { useId } from 'react';
+import { StyleSheet } from 'react-native';
+import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import {
   TODO_FIRST_LINE_HEIGHT_PT,
@@ -35,7 +41,6 @@ import { type Todo, TodoPolicy } from '../domains/todo.model';
 import { TODO_PRIORITY_STYLE } from '../utils/todo-priority.view-model';
 import { formatRepeatRuleLabel } from '../utils/todo-repeat-summary.view-model';
 import { getScheduleSpokenLabel } from '../utils/todo-row.view-model';
-import { TodoRowHighlight } from './todo-row-highlight';
 import { TodoStamp } from './todo-stamp';
 
 const META_ICON_SIZE = 14;
@@ -120,7 +125,7 @@ export function TodoRow({
       isDisabled={isDisabled || (onPress == null && onLongPress == null)}
       className={cn(isDisabled && 'opacity-50', className)}
     >
-      {isHighlighted && <TodoRowHighlight />}
+      {isHighlighted && <TodoRow.Highlight />}
       <HStack gap={TODO_STAMP_GAP_PT} align="start" style={{ minHeight: firstLineHeight }}>
         {left != null && (
           <Box className="justify-center" style={{ height: firstLineHeight }}>
@@ -391,3 +396,32 @@ function MetaMark({ Icon, label }: { Icon?: DuotoneIcon; label?: string }) {
     </HStack>
   );
 }
+
+/** 방금 생기거나 바뀐 할 일 줄에 스며드는 빛. 체크박스가 가장자리에 붙어 있어 양 끝을 옅게 풀어 상자로 보이지 않게 한다 */
+function TodoRowHighlight() {
+  const gradientId = useId();
+  const color = useResolvedColor('text-accent');
+
+  return (
+    <Animated.View
+      entering={FadeIn.duration(ANIMATION.durationMs.slow).easing(Easing.out(Easing.cubic))}
+      exiting={FadeOut.duration(ANIMATION.durationMs.emphasis).easing(Easing.inOut(Easing.quad))}
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+      testID="todo-row-highlight"
+    >
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
+            <Stop offset={0} stopColor={color} stopOpacity={0} />
+            <Stop offset={0.2} stopColor={color} stopOpacity={0.14} />
+            <Stop offset={0.5} stopColor={color} stopOpacity={0.1} />
+            <Stop offset={1} stopColor={color} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
+      </Svg>
+    </Animated.View>
+  );
+}
+TodoRow.Highlight = TodoRowHighlight;

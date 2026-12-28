@@ -2,14 +2,22 @@ import { USER_TAG_LENGTH } from '@aido/api/vocabulary';
 import { useCopyToClipboard } from '@src/shared/hooks/use-copy-to-clipboard';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
-import { CopyIcon, H4, HStack, SettingsListGroup, TextSkeleton, VStack } from '@src/shared/ui';
+import {
+  CopyIcon,
+  H4,
+  HStack,
+  SettingsListGroup,
+  TextSkeleton,
+  VStack,
+  Text,
+} from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { PressableFeedback, Skeleton } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
 import { USER_LOG_EVENT } from '../constants/user-log-events';
-import { useGetMeQueryOptions } from '../queries/user.queries';
-import { UserHashtag } from './user-hashtag';
+import { selectUserProfile, useGetMeQueryOptions } from '../queries/user.queries';
+import { formatUserHashtag } from '../utils/user-tag.view-model';
 import { UserMascot } from './user-mascot';
 
 type ProfileHeaderProps = Omit<ComponentProps<typeof VStack>, 'children'>;
@@ -17,7 +25,7 @@ type ProfileHeaderProps = Omit<ComponentProps<typeof VStack>, 'children'>;
 /** 프로필 화면 맨 위의 고양이, 이름, 해시태그. 마이 첫 화면에서 줄인 이름도 여기서는 끝까지 보인다 */
 export function ProfileHeader(props: ProfileHeaderProps) {
   const { t } = useTranslation('user');
-  const { data: user } = useSuspenseQuery(useGetMeQueryOptions());
+  const { data: user } = useSuspenseQuery({ ...useGetMeQueryOptions(), select: selectUserProfile });
 
   return (
     <VStack align="center" gap={8} {...props}>
@@ -27,17 +35,14 @@ export function ProfileHeader(props: ProfileHeaderProps) {
       />
       <VStack align="center">
         <H4 align="center">{user.name}</H4>
-        <CopyTagButton />
+        <CopyTagButton userTag={user.userTag} />
       </VStack>
     </VStack>
   );
 }
 
-function CopyTagButton() {
+function CopyTagButton({ userTag }: { userTag: string }) {
   const { t } = useTranslation('user');
-  const {
-    data: { userTag },
-  } = useSuspenseQuery(useGetMeQueryOptions());
   const fontScaledSize = useFontScaledSize();
   const copy = useCopyToClipboard();
 
@@ -57,7 +62,9 @@ function CopyTagButton() {
       className="min-h-11 justify-center rounded-field px-3 active:opacity-70"
     >
       <HStack align="center" gap={4}>
-        <UserHashtag userTag={userTag} size="b3" color="muted" />
+        <Text size="b3" color="muted">
+          {formatUserHashtag(userTag)}
+        </Text>
         <CopyIcon
           width={fontScaledSize(16)}
           height={fontScaledSize(16)}
