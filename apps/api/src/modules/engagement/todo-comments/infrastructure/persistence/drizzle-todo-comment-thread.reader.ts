@@ -1,7 +1,7 @@
 import { TODO_COMMENT_LIMITS, TODO_COMMENT_SORT, type TodoCommentSort } from "@aido/api/vocabulary";
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, min, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, min, ne, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { match } from "ts-pattern";
 
@@ -89,6 +89,8 @@ function selectedThreadsOf(
     eq(candidateComment.todoId, params.todoId.value),
     isNull(candidateComment.parentId),
     or(isNull(candidateComment.deletedAt), gt(candidateComment.replyCount, 0)),
+    // 인기 점수가 바뀌면 기준 행도 이전·다음 범위에 들 수 있다. 기준 행은 UNION ALL에서 한 번만 붙인다.
+    params.mode === "INITIAL" ? undefined : ne(candidateComment.id, anchor.id),
   );
   // 바뀌지 않는 createdAt·id는 기준 행에서 읽는다
   const boundary =

@@ -2,6 +2,7 @@ import type { TodoCommentSort } from "@aido/api/vocabulary";
 
 import type { TodoCommentLikeReaderPort } from "#api/modules/engagement/todo-comment-likes/engagement-todo-comment-likes.public";
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
+import type { UserBlockReaderPort } from "#api/modules/social/user-blocks/social-user-blocks.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
@@ -10,7 +11,6 @@ import type {
   TodoConversationScope,
 } from "../../domain/todo-comments.constants.js";
 import type { TodoCommentAccessReaderPort } from "../ports/todo-comment-access.reader.port.js";
-import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block.reader.port.js";
 import type {
   TodoCommentCursorCodecPort,
   TodoConversationCursor,
@@ -23,9 +23,8 @@ import {
   type TodoCommentReadModel,
   type TodoCommentRootPositionReadModel,
   type TodoConversationPageReadModel,
-  type TodoConversationWindowReadModel,
 } from "../read-models/todo-comment.read-model.js";
-import { commentNotFound, invalidCommentRequest, todoNotFound } from "../todo-comments.errors.js";
+import { invalidCommentRequest, todoNotFound } from "../todo-comments.errors.js";
 
 export interface GetTodoConversationQuery {
   readonly todoId: number;
@@ -50,17 +49,12 @@ interface GetTodoConversationDependencies {
   readonly reader: Pick<TodoCommentReaderPort, "listComments">;
   readonly conversationReader: Pick<TodoConversationReaderPort, "findConversationWindow">;
   readonly likeReader: Pick<TodoCommentLikeReaderPort, "listLikedCommentIds">;
-  readonly blockReader: Pick<TodoCommentBlockReaderPort, "listBlockedCounterpartIds">;
+  readonly blockReader: Pick<UserBlockReaderPort, "listBlockedCounterpartIds">;
   readonly cursorCodec: Pick<
     TodoCommentCursorCodecPort,
     "decodeConversation" | "encodeConversation"
   >;
 }
-
-const EMPTY_VIEWER_SETS = {
-  likedCommentIds: new Set<string>(),
-  blockedAuthorIds: new Set<string>(),
-};
 
 /** 1.14.0 이하 앱의 v1 대화. 묶음 순서를 지키고 묶음 안은 머리 다음 답글을 작성 순으로 세운다 */
 export class GetTodoConversationUseCase {
@@ -89,11 +83,14 @@ export class GetTodoConversationUseCase {
       anchorThreadId: anchor.threadId,
       anchorPosition: anchor.position,
     });
-    const focusedItem = window?.anchorIndex == null ? undefined : window.items[window.anchorIndex];
+    const focusItem =
+      anchor.mode === "FOCUS" && window?.anchorIndex != null
+        ? (window.items[window.anchorIndex] ?? null)
+        : null;
     // 없거나 대화에서 사라진 focus는 다른 묶음으로 바꾸지 않고 빈 대화로 연다
     if (
       anchor.mode === "FOCUS" &&
-      (window == null || focusedItem == null || focusedItem.id !== anchor.commentId?.value)
+      (focusItem == null || focusItem.id !== anchor.commentId?.value)
     ) {
       return this.#toEmptyPage(query);
     }
@@ -101,7 +98,6 @@ export class GetTodoConversationUseCase {
       throw invalidCommentRequest();
     }
 
-    const focusItem = this.#findFocusItem(window, anchor);
     const precedingThreadComments = await this.#listPrecedingThreadComment(
       todoId,
       focusItem,
@@ -177,26 +173,12 @@ export class GetTodoConversationUseCase {
     };
   }
 
-  #findFocusItem(
-    window: TodoConversationWindowReadModel,
-    anchor: ConversationAnchor,
-  ): TodoCommentReadModel | null {
-    if (anchor.mode !== "FOCUS" || anchor.commentId == null) {
-      return null;
-    }
-    const focusComment = window.anchorIndex == null ? undefined : window.items[window.anchorIndex];
-    if (focusComment == null || focusComment.id !== anchor.commentId.value) {
-      throw commentNotFound(anchor.commentId);
-    }
-    return focusComment;
-  }
-
   #toEmptyPage(query: GetTodoConversationQuery): TodoConversationPageReadModel {
     return {
       items: [],
       nextItem: null,
       focus: null,
-      viewer: { viewerId: query.viewerId, ...EMPTY_VIEWER_SETS },
+      viewer: { viewerId: query.viewerId, likedCommentIds: new Set(), blockedAuthorIds: new Set() },
       pagination: {
         previousCursor: null,
         nextCursor: null,

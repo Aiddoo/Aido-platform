@@ -3,12 +3,14 @@ import { createHash } from "node:crypto";
 import type { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
+import type { TodoCommentContent } from "./todo-comment-content.vo.js";
 import type { TodoCommentId } from "./todo-comment-id.vo.js";
+import type { TodoCommentRequestId } from "./todo-comment-request-id.vo.js";
 import type { TodoComment } from "./todo-comment.aggregate.js";
 
 interface TodoCommentChainItem {
-  readonly clientRequestId: string;
-  readonly content: string;
+  readonly clientRequestId: TodoCommentRequestId;
+  readonly content: TodoCommentContent;
 }
 
 /** 한 번에 이어 쓴 글 묶음 요청. parentId는 첫 글이 답할 대상이고 없으면 할 일에 단 댓글이다 */
@@ -32,28 +34,11 @@ export function fingerprintTodoCommentChain(request: TodoCommentChainRequest): s
     authorId: request.authorId.value,
     parentId: request.parentId?.value ?? null,
     items: request.items.map((item) => ({
-      clientRequestId: item.clientRequestId,
-      content: item.content,
+      clientRequestId: item.clientRequestId.value,
+      content: item.content.value,
     })),
   });
   return createHash("sha256").update(command).digest("hex");
-}
-
-function orderByRequest(
-  stored: readonly TodoComment[],
-  request: TodoCommentChainRequest,
-): TodoComment[] | null {
-  const storedByRequestId = new Map(stored.map((comment) => [comment.clientRequestId, comment]));
-  const ordered = request.items.flatMap((item) => {
-    const comment = storedByRequestId.get(item.clientRequestId);
-    return comment == null ? [] : [comment];
-  });
-  const requestIds = new Set(request.items.map((item) => item.clientRequestId));
-  const isExactSet =
-    ordered.length === request.items.length &&
-    stored.length === request.items.length &&
-    requestIds.size === request.items.length;
-  return isExactSet ? ordered : null;
 }
 
 export function matchTodoCommentChainReplay(params: {
@@ -61,15 +46,27 @@ export function matchTodoCommentChainReplay(params: {
   readonly stored: readonly TodoComment[];
 }): TodoCommentChainReplay {
   const { request, stored } = params;
+  const requestIds = new Set(request.items.map((item) => item.clientRequestId.canonicalValue));
+  if (requestIds.size !== request.items.length) {
+    return { ok: false };
+  }
   if (stored.length === 0) {
     return { ok: true, commentIds: null };
   }
-  const ordered = orderByRequest(stored, request);
-  if (ordered == null) {
+  if (stored.length !== requestIds.size) {
     return { ok: false };
   }
+  const byRequestId = new Map(
+    stored.map((comment) => [comment.clientRequestId.canonicalValue, comment]),
+  );
   const fingerprint = fingerprintTodoCommentChain(request);
-  return ordered.every((comment) => comment.requestFingerprint === fingerprint)
-    ? { ok: true, commentIds: ordered.map((comment) => comment.id) }
-    : { ok: false };
+  const commentIds: TodoCommentId[] = [];
+  for (const requestId of requestIds) {
+    const comment = byRequestId.get(requestId);
+    if (comment == null || comment.requestFingerprint !== fingerprint) {
+      return { ok: false };
+    }
+    commentIds.push(comment.id);
+  }
+  return { ok: true, commentIds };
 }

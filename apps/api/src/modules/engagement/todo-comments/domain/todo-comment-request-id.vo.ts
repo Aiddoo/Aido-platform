@@ -5,4 +5,9 @@ export class TodoCommentRequestId extends EntityId<string> {
   static reconstitute(value: string): TodoCommentRequestId {
     return new TodoCommentRequestId(value);
   }
+
+  // PostgreSQL은 UUID를 소문자로 돌려준다. 기존 잠금 키와 요청 지문에는 앱이 보낸 원문을 쓴다.
+  get canonicalValue(): string {
+    return this.value.toLowerCase();
+  }
 }

@@ -10,7 +10,6 @@ import { InMemoryTodoCommentPurgeRepository } from "#test/doubles/engagement/in-
 import { InMemoryTodoCommentRepository } from "#test/doubles/engagement/in-memory-todo-comment.repository";
 import { RecordingTodoCommentNotification } from "#test/doubles/engagement/recording-todo-comment-notification";
 import { RecordingTodoViewCacheInvalidator } from "#test/doubles/engagement/recording-todo-view-cache-invalidator";
-import { StubTodoCommentBlockReader } from "#test/doubles/engagement/stub-todo-comment-block-reader";
 import { StubTodoCommentCursorCodec } from "#test/doubles/engagement/stub-todo-comment-cursor-codec";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
@@ -18,6 +17,7 @@ import { RecordingMutationLock } from "#test/doubles/platform/recording-mutation
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
 import { InMemoryNudgeAvailabilityReader } from "#test/doubles/social/in-memory-nudge-availability.reader";
 import { StubMutualFriendReader } from "#test/doubles/social/stub-mutual-friend-reader";
+import { StubUserBlockReader } from "#test/doubles/social/stub-user-block-reader";
 
 import {
   createTodoCommentFixture,
@@ -74,7 +74,7 @@ export function createTodoCommentsFixture() {
     mutualFriendReader,
     nudgeAvailabilityReader: new InMemoryNudgeAvailabilityReader(),
     notification: new RecordingTodoCommentNotification(),
-    blockReader: new StubTodoCommentBlockReader(),
+    blockReader: new StubUserBlockReader(),
     cursorCodec: new StubTodoCommentCursorCodec(),
     todoViewCache: new RecordingTodoViewCacheInvalidator(),
     unitOfWork: new ImmediateUnitOfWork(),

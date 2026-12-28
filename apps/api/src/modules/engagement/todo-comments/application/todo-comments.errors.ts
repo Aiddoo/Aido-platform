@@ -31,18 +31,6 @@ export function commentStateConflict(commentId?: TodoCommentId): ApplicationExce
   );
 }
 
-/** 같은 멱등 키가 원래 요청과 다른 명령에 쓰였다. HTTP로 나가기 전에 SYS_0002로 바꾼다 */
-export class TodoCommentIdempotencyConflictError extends Error {
-  constructor() {
-    super("Todo comment idempotency key was reused for another request");
-    this.name = TodoCommentIdempotencyConflictError.name;
-  }
-}
-
-export function todoCommentIdempotencyConflict(): TodoCommentIdempotencyConflictError {
-  return new TodoCommentIdempotencyConflictError();
-}
-
 /** 다른 요청과 동시에 같은 멱등 키로 저장해 DB 유니크 제약에서 승패가 갈렸다. 진 쪽은 먼저 쓴 글을 다시 읽는다 */
 export class TodoCommentIdempotencyRaceError extends Error {
   constructor() {

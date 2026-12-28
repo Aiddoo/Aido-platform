@@ -3,6 +3,7 @@ import {
   type TodoCommentLikeRepositoryPort,
 } from "#api/modules/engagement/todo-comment-likes/engagement-todo-comment-likes.public";
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
+import type { UserBlockReaderPort } from "#api/modules/social/user-blocks/social-user-blocks.public";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -10,7 +11,6 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
 import type { TodoCommentAccessReaderPort } from "../ports/todo-comment-access.reader.port.js";
-import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block.reader.port.js";
 import type { TodoCommentNotificationPort } from "../ports/todo-comment-notification.port.js";
 import type { TodoCommentReaderPort } from "../ports/todo-comment.reader.port.js";
 import type { TodoCommentRepositoryPort } from "../ports/todo-comment.repository.port.js";
@@ -43,14 +43,13 @@ interface LikeTodoCommentDependencies {
   readonly repository: Pick<TodoCommentRepositoryPort, "findByIdAndTodoId" | "save">;
   readonly likeRepository: Pick<TodoCommentLikeRepositoryPort, "findByCommentIdAndUserId" | "save">;
   readonly notification: Pick<TodoCommentNotificationPort, "notifyCommentLiked">;
-  readonly blockReader: Pick<TodoCommentBlockReaderPort, "listBlockedCounterpartIds">;
+  readonly blockReader: Pick<UserBlockReaderPort, "listBlockedCounterpartIds">;
   readonly settleAfterCommit: Pick<SettleAfterCommitUseCase, "execute">;
 }
 
 interface LikeOutcome {
   readonly likeCount: number;
-  readonly hasBeenNotified: boolean;
-  readonly senderName: string | null;
+  readonly isNotificationPending: boolean;
 }
 
 /** 이미 누른 좋아요도 성공한다. 알림은 한 번만 보내고, 껐다 켜도 다시 알리지 않는다 */
@@ -64,7 +63,7 @@ export class LikeTodoCommentUseCase {
   async execute(command: LikeTodoCommentCommand): Promise<TodoCommentLikeStateReadModel> {
     const { unitOfWork, settleAfterCommit } = this.#dependencies;
     const outcome = await unitOfWork.run(() => this.#like(command));
-    if (!outcome.hasBeenNotified) {
+    if (outcome.isNotificationPending) {
       await settleAfterCommit.execute([
         {
           failureEvent: TodoCommentLogEvent.LIKE_NOTIFICATION_FAILED,
@@ -73,7 +72,7 @@ export class LikeTodoCommentUseCase {
             commentId: command.commentId,
             userId: command.userId,
           },
-          run: () => this.#notifyLiked(command, outcome.senderName),
+          run: () => this.#notifyLiked(command),
         },
       ]);
     }
@@ -81,7 +80,7 @@ export class LikeTodoCommentUseCase {
   }
 
   async #like(command: LikeTodoCommentCommand): Promise<LikeOutcome> {
-    const { mutationLock, clock, accessReader, reader, repository, likeRepository, blockReader } =
+    const { mutationLock, clock, accessReader, repository, likeRepository, blockReader } =
       this.#dependencies;
     const todoId = TodoId.reconstitute(command.todoId);
     const commentId = TodoCommentId.reconstitute(command.commentId);
@@ -99,30 +98,29 @@ export class LikeTodoCommentUseCase {
     if (blockedIds.has(comment.authorId.value)) {
       throw blockedCounterpart();
     }
-    const senderName = await reader.findUserDisplayName(userId);
     const existing = await likeRepository.findByCommentIdAndUserId(commentId, userId);
     const now = clock.now();
     const commentLike = existing ?? TodoCommentLike.create({ commentId, userId, now });
-    const isLiked = existing == null || existing.like(now);
-    if (isLiked) {
+    if (existing == null || existing.like(now)) {
       await likeRepository.save(commentLike);
       comment.addLike(now);
       await repository.save(comment);
     }
     return {
       likeCount: comment.likeCount,
-      hasBeenNotified: commentLike.hasBeenNotified(),
-      senderName,
+      isNotificationPending: !comment.isAuthoredBy(userId) && commentLike.isNotificationPending(),
     };
   }
 
   /** 알림과 발송 outbox를 저장하는 동안 취소·재설정이 끼어들지 않도록 같은 댓글 잠금 안에서 다시 확인한다 */
-  async #notifyLiked(command: LikeTodoCommentCommand, senderName: string | null): Promise<void> {
+  async #notifyLiked(command: LikeTodoCommentCommand): Promise<void> {
     const {
       unitOfWork,
       mutationLock,
       clock,
       accessReader,
+      blockReader,
+      reader,
       repository,
       likeRepository,
       notification,
@@ -133,8 +131,11 @@ export class LikeTodoCommentUseCase {
     await unitOfWork.run(async () => {
       await mutationLock.acquire([TodoCommentLockKeys.comment(commentId)]);
       const comment = await repository.findByIdAndTodoId(commentId, todoId);
+      if (comment == null || comment.isDeleted()) {
+        return;
+      }
       const like = await likeRepository.findByCommentIdAndUserId(commentId, userId);
-      if (comment == null || comment.isDeleted() || like?.isNotificationPending() !== true) {
+      if (like?.isNotificationPending() !== true) {
         return;
       }
       const todoTitle = await accessReader.findAccessibleTodoTitle(todoId, comment.authorId);
@@ -142,10 +143,14 @@ export class LikeTodoCommentUseCase {
       if (todoTitle == null) {
         return;
       }
+      const blocked = await blockReader.listBlockedCounterpartIds(userId, [comment.authorId]);
+      if (blocked.has(comment.authorId.value)) {
+        return;
+      }
       await notification.notifyCommentLiked({
         recipientId: comment.authorId,
         senderId: userId,
-        senderName,
+        senderName: await reader.findUserDisplayName(userId),
         todoId,
         todoTitle,
         commentId,

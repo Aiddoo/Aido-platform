@@ -1,5 +1,6 @@
 import type { TodoCommentLikeRepositoryPort } from "#api/modules/engagement/todo-comment-likes/engagement-todo-comment-likes.public";
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
+import type { UserBlockReaderPort } from "#api/modules/social/user-blocks/social-user-blocks.public";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -23,6 +24,7 @@ interface UnlikeTodoCommentDependencies {
   readonly mutationLock: MutationLockPort;
   readonly clock: ClockPort;
   readonly accessReader: Pick<TodoCommentAccessReaderPort, "findAccessibleTodoOwnerId">;
+  readonly blockReader: Pick<UserBlockReaderPort, "listBlockedCounterpartIds">;
   readonly repository: Pick<TodoCommentRepositoryPort, "findByIdAndTodoId" | "save">;
   readonly likeRepository: Pick<TodoCommentLikeRepositoryPort, "findByCommentIdAndUserId" | "save">;
 }
@@ -36,8 +38,15 @@ export class UnlikeTodoCommentUseCase {
   }
 
   execute(command: UnlikeTodoCommentCommand): Promise<TodoCommentLikeStateReadModel> {
-    const { unitOfWork, mutationLock, clock, accessReader, repository, likeRepository } =
-      this.#dependencies;
+    const {
+      unitOfWork,
+      mutationLock,
+      clock,
+      accessReader,
+      blockReader,
+      repository,
+      likeRepository,
+    } = this.#dependencies;
     const todoId = TodoId.reconstitute(command.todoId);
     const commentId = TodoCommentId.reconstitute(command.commentId);
     const userId = UserId.reconstitute(command.userId);
@@ -58,7 +67,16 @@ export class UnlikeTodoCommentUseCase {
         comment.removeLike(now);
         await repository.save(comment);
       }
-      return { commentId: command.commentId, isLiked: false, likeCount: comment.likeCount };
+      const hideLikeCount =
+        comment.likeCount > 0 &&
+        (await blockReader.listBlockedCounterpartIds(userId, [comment.authorId])).has(
+          comment.authorId.value,
+        );
+      return {
+        commentId: command.commentId,
+        isLiked: false,
+        likeCount: hideLikeCount ? 0 : comment.likeCount,
+      };
     });
   }
 }

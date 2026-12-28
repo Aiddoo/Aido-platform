@@ -610,6 +610,84 @@ describe("댓글 읽기 응답 특성 (실제 PostgreSQL)", () => {
     expect(result).toMatchSnapshot();
   });
 
+  it("인기순에서 경계 댓글의 점수가 오르면 이전 페이지에 그 댓글을 다시 싣지 않는다", async () => {
+    // Given
+    const query = { sort: "POPULAR", size: 1 } as const;
+    const first = await v2.getThreads(viewer(OWNER_ID), params, query);
+    const second = await v2.getThreads(viewer(OWNER_ID), params, {
+      ...query,
+      cursor: first.pagination.nextCursor ?? "missing",
+    });
+    await client.update(todoComment).set({ likeCount: 4 }).where(eq(todoComment.id, ROOT.r1));
+
+    // When
+    const previous = await v2.getThreads(viewer(OWNER_ID), params, {
+      ...query,
+      cursor: second.pagination.previousCursor ?? "missing",
+    });
+
+    // Then
+    expect(second.items.map((item) => item.comment.id)).toEqual([ROOT.r1]);
+    expect(previous.items.map((item) => item.comment.id)).toEqual([ROOT.r3]);
+    expect(previous.pagination).toMatchObject({ hasPrevious: false, previousCursor: null });
+  });
+
+  it("답글 작성 뒤 상대가 차단하면 수정과 재전송 응답에서 대상의 이름만 가린다", async () => {
+    // Given
+    const author = viewer(FRIEND_A_ID);
+    const body = {
+      parentId: ROOT.r2,
+      items: [{ clientRequestId: requestId(905), content: "처음 답글" }],
+    };
+    const [reply] = (await v1.writeComments(author, params, body)).comments;
+    if (reply == null) {
+      throw new Error("답글이 저장되지 않았습니다.");
+    }
+    const replyParams = { todoId: TODO_ID, commentId: reply.id };
+    await v1.likeComment(author, replyParams);
+    await client.insert(userBlock).values({
+      id: commentId("blockba"),
+      blockerId: FRIEND_B_ID,
+      blockedId: FRIEND_A_ID,
+      createdAt: instantAt(1),
+    });
+
+    // When
+    const edited = await v1.updateComment(author, replyParams, { content: "고친 답글" });
+    const replayed = await v1.writeComments(author, params, body);
+
+    // Then
+    expect(reply.replyTo).toEqual({ commentId: ROOT.r2, authorName: "CHARFRB1" });
+    const visible = {
+      id: reply.id,
+      content: "고친 답글",
+      replyTo: { commentId: ROOT.r2, authorName: null },
+      viewer: { isLiked: true },
+    };
+    expect(edited.comment).toMatchObject(visible);
+    expect(replayed.comments).toMatchObject([visible]);
+  });
+
+  it("대문자가 든 UUID로 쓴 댓글을 그대로 재전송하면 저장된 글을 순서대로 돌려준다", async () => {
+    // Given
+    const author = viewer(FRIEND_A_ID);
+    const body = {
+      parentId: null,
+      items: [
+        { clientRequestId: "ABCD1234-0000-4000-8000-000000000001", content: "처음" },
+        { clientRequestId: requestId(906), content: "다음" },
+      ],
+    };
+    const written = await v1.writeComments(author, params, body);
+
+    // When
+    const replayed = await v1.writeComments(author, params, body);
+
+    // Then
+    expect(written.comments.map((comment) => comment.content)).toEqual(["처음", "다음"]);
+    expect(replayed.comments).toEqual(written.comments);
+  });
+
   it("상세는 주인이 아닌 사람의 첫 조회만 조회 수에 더한다", async () => {
     // Given
     vi.useFakeTimers({ toFake: ["Date"] });

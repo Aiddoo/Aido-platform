@@ -1,4 +1,3 @@
-import type { TodoCommentKind } from "@aido/api/vocabulary";
 import { uniq } from "es-toolkit";
 
 import type { TodoCommentLikeReaderPort } from "#api/modules/engagement/todo-comment-likes/engagement-todo-comment-likes.public";
@@ -7,6 +6,7 @@ import type {
   TodoEngagementCounterPort,
   TodoViewCacheInvalidatorPort,
 } from "#api/modules/planning/todos/planning-todos.public";
+import type { UserBlockReaderPort } from "#api/modules/social/user-blocks/social-user-blocks.public";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
@@ -23,21 +23,21 @@ import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
 import { TodoCommentRequestId } from "../../domain/todo-comment-request-id.vo.js";
 import { TodoComment } from "../../domain/todo-comment.aggregate.js";
 import type { TodoCommentAccessReaderPort } from "../ports/todo-comment-access.reader.port.js";
-import type { TodoCommentBlockReaderPort } from "../ports/todo-comment-block.reader.port.js";
-import type { TodoCommentNotificationPort } from "../ports/todo-comment-notification.port.js";
+import type {
+  TodoCommentNotificationPort,
+  TodoCommentWrittenInput,
+} from "../ports/todo-comment-notification.port.js";
 import type { TodoCommentReaderPort } from "../ports/todo-comment.reader.port.js";
 import type { TodoCommentRepositoryPort } from "../ports/todo-comment.repository.port.js";
-import type {
-  TodoCommentReadModel,
-  TodoCommentsWithViewerReadModel,
+import {
+  listCommentAuthorIds,
+  type TodoCommentsWithViewerReadModel,
 } from "../read-models/todo-comment.read-model.js";
 import {
   blockedCounterpart,
   commentNotFound,
   commentStateConflict,
   invalidCommentRequest,
-  todoCommentIdempotencyConflict,
-  TodoCommentIdempotencyConflictError,
   TodoCommentIdempotencyRaceError,
   todoNotFound,
 } from "../todo-comments.errors.js";
@@ -53,12 +53,8 @@ export interface WriteTodoCommentChainCommand {
 }
 
 interface WriteOutcome {
-  readonly written: readonly TodoCommentReadModel[];
-  readonly likedCommentIds: ReadonlySet<string>;
-  readonly addedCount: number;
-  readonly recipientId: UserId;
-  readonly threadRootId: TodoCommentId;
-  readonly replyTarget: TodoCommentKind | null;
+  readonly result: TodoCommentsWithViewerReadModel;
+  readonly activity: Omit<TodoCommentWrittenInput, "todoTitle"> | null;
 }
 
 interface WriteTodoCommentChainDependencies {
@@ -77,7 +73,7 @@ interface WriteTodoCommentChainDependencies {
   >;
   readonly engagementCounter: Pick<TodoEngagementCounterPort, "increaseCommentCount">;
   readonly notification: Pick<TodoCommentNotificationPort, "notifyCommentsWritten">;
-  readonly blockReader: Pick<TodoCommentBlockReaderPort, "listBlockedCounterpartIds">;
+  readonly blockReader: Pick<UserBlockReaderPort, "listBlockedCounterpartIds">;
   readonly todoViewCache: Pick<TodoViewCacheInvalidatorPort, "invalidateForTodo">;
   readonly settleAfterCommit: Pick<SettleAfterCommitUseCase, "execute">;
 }
@@ -91,22 +87,10 @@ function toRequest(command: WriteTodoCommentChainCommand): TodoCommentChainReque
     authorId: UserId.reconstitute(command.authorId),
     parentId: command.parentId == null ? null : TodoCommentId.reconstitute(command.parentId),
     items: command.items.map((item) => ({
-      clientRequestId: item.clientRequestId,
-      content: TodoCommentContent.create(item.content).value,
+      clientRequestId: TodoCommentRequestId.reconstitute(item.clientRequestId),
+      content: TodoCommentContent.create(item.content),
     })),
   };
-}
-
-function requireFirst(comments: readonly TodoCommentReadModel[]): TodoCommentReadModel {
-  const first = comments[0];
-  if (first == null) {
-    throw commentStateConflict();
-  }
-  return first;
-}
-
-function toWriteError(error: unknown): unknown {
-  return error instanceof TodoCommentIdempotencyConflictError ? invalidCommentRequest() : error;
 }
 
 /** 이어 쓴 글은 모두 같은 묶음에 붙고 각자 바로 앞 글에 답한다. 같은 멱등 키로 다시 보내면 원래 글을 돌려준다 */
@@ -118,12 +102,12 @@ export class WriteTodoCommentChainUseCase {
   }
 
   async execute(command: WriteTodoCommentChainCommand): Promise<TodoCommentsWithViewerReadModel> {
-    const { accessReader, notification, todoViewCache, settleAfterCommit } = this.#dependencies;
+    const { accessReader, notification, blockReader, todoViewCache, settleAfterCommit } =
+      this.#dependencies;
     const request = toRequest(command);
-    const outcome = await this.#resolveWrite(request);
+    const { result, activity } = await this.#resolveWrite(request);
 
-    if (outcome.addedCount > 0) {
-      const first = requireFirst(outcome.written);
+    if (activity != null) {
       const context = { todoId: command.todoId, userId: command.authorId };
       await settleAfterCommit.execute([
         {
@@ -135,38 +119,24 @@ export class WriteTodoCommentChainUseCase {
           failureEvent: TodoCommentLogEvent.WRITE_NOTIFICATION_FAILED,
           context,
           run: async () => {
-            const todoTitle = await accessReader.findAccessibleTodoTitle(
-              request.todoId,
-              outcome.recipientId,
-            );
-            // 받는 사람이 할 일을 볼 수 없게 됐으면 눌러도 열 수 없어 알리지 않는다
+            const { todoId, senderId, recipientId } = activity;
+            if (senderId.equals(recipientId)) {
+              return;
+            }
+            const todoTitle = await accessReader.findAccessibleTodoTitle(todoId, recipientId);
             if (todoTitle == null) {
               return;
             }
-            await notification.notifyCommentsWritten({
-              recipientId: outcome.recipientId,
-              senderId: request.authorId,
-              senderName: first.authorName,
-              todoId: request.todoId,
-              todoTitle,
-              commentId: TodoCommentId.reconstitute(first.id),
-              threadRootId: outcome.threadRootId,
-              replyTarget: outcome.replyTarget,
-              commentCount: outcome.addedCount,
-            });
+            const blocked = await blockReader.listBlockedCounterpartIds(senderId, [recipientId]);
+            if (!blocked.has(recipientId.value)) {
+              await notification.notifyCommentsWritten({ ...activity, todoTitle });
+            }
           },
         },
       ]);
     }
 
-    return {
-      comments: outcome.written,
-      viewer: {
-        viewerId: command.authorId,
-        likedCommentIds: outcome.likedCommentIds,
-        blockedAuthorIds: new Set(),
-      },
-    };
+    return result;
   }
 
   async #resolveWrite(request: TodoCommentChainRequest): Promise<WriteOutcome> {
@@ -174,13 +144,9 @@ export class WriteTodoCommentChainUseCase {
       return await this.#write(request);
     } catch (error) {
       if (!(error instanceof TodoCommentIdempotencyRaceError)) {
-        throw toWriteError(error);
+        throw error;
       }
-    }
-    try {
-      return await this.#replayAfterRace(request);
-    } catch (error) {
-      throw toWriteError(error);
+      return this.#replayAfterRace(request);
     }
   }
 
@@ -193,16 +159,16 @@ export class WriteTodoCommentChainUseCase {
       );
       // 답글 수를 바꾸는 묶음 머리까지 삭제와 같은 순서로 한 번에 잠근다. 묶음 머리는 바뀌지 않는다
       const target = parentId == null ? null : await repository.findByIdAndTodoId(parentId, todoId);
-      if (parentId != null && target == null) {
-        throw commentNotFound(parentId);
-      }
       if (target != null) {
         lockKeys.push(
           ...uniq([target.id, target.threadCommentId].map(TodoCommentLockKeys.comment)),
         );
       }
       await mutationLock.acquire(lockKeys);
-      await this.#assertAccess(request);
+      const todoOwnerId = await this.#requireAccessibleOwnerId(request);
+      if (parentId != null && target == null) {
+        throw commentNotFound(parentId);
+      }
       const replayIds = await this.#findReplay(request);
       if (replayIds != null) {
         return this.#loadReplay(request, replayIds);
@@ -213,18 +179,15 @@ export class WriteTodoCommentChainUseCase {
       if (parentId != null && replyTarget == null) {
         throw commentNotFound(parentId);
       }
-      if (replyTarget != null) {
-        const blockedIds = await blockReader.listBlockedCounterpartIds(authorId, [
-          replyTarget.authorId,
-        ]);
-        if (blockedIds.has(replyTarget.authorId.value)) {
-          throw blockedCounterpart();
-        }
+      const blockedAuthorIds =
+        replyTarget == null
+          ? new Set<string>()
+          : await blockReader.listBlockedCounterpartIds(authorId, [replyTarget.authorId]);
+      if (replyTarget != null && blockedAuthorIds.has(replyTarget.authorId.value)) {
+        throw blockedCounterpart();
       }
       const thread = replyTarget == null ? null : await this.#findThread(replyTarget);
-      const placement =
-        replyTarget == null ? CommentPlacement.create(null) : replyTarget.placeReply();
-      const created = await this.#createChain(request, placement);
+      const created = await this.#createChain(request, replyTarget);
       await this.#dependencies.engagementCounter.increaseCommentCount(todoId, created.length);
       if (thread != null) {
         thread.addReplies(created.length, this.#dependencies.clock.now());
@@ -233,17 +196,26 @@ export class WriteTodoCommentChainUseCase {
 
       const commentIds = created.map((comment) => comment.id);
       const written = await this.#dependencies.reader.listComments(todoId, commentIds);
-      const first = requireFirst(written);
-      if (written.length !== commentIds.length) {
+      const first = written[0];
+      const firstId = commentIds[0];
+      if (first == null || firstId == null || written.length !== commentIds.length) {
         throw commentStateConflict();
       }
       return {
-        written,
-        likedCommentIds: new Set<string>(),
-        addedCount: created.length,
-        recipientId: replyTarget?.authorId ?? UserId.reconstitute(first.todoOwnerId),
-        threadRootId: replyTarget?.threadCommentId ?? TodoCommentId.reconstitute(first.id),
-        replyTarget: replyTarget?.placement.kind ?? null,
+        result: {
+          comments: written,
+          viewer: { viewerId: authorId.value, likedCommentIds: new Set(), blockedAuthorIds },
+        },
+        activity: {
+          recipientId: replyTarget?.authorId ?? todoOwnerId,
+          senderId: authorId,
+          senderName: first.authorName,
+          todoId,
+          commentId: firstId,
+          threadRootId: replyTarget?.threadCommentId ?? firstId,
+          replyTarget: replyTarget?.placement.kind ?? null,
+          commentCount: created.length,
+        },
       };
     });
   }
@@ -251,35 +223,35 @@ export class WriteTodoCommentChainUseCase {
   // 묶음 안 답글은 작성 시각 순서라 같은 시각에 1ms씩 더해 쓴 순서를 남긴다
   async #createChain(
     request: TodoCommentChainRequest,
-    firstPlacement: CommentPlacement,
+    replyTarget: TodoComment | null,
   ): Promise<TodoComment[]> {
     const { repository, clock } = this.#dependencies;
     const now = clock.now().round({ smallestUnit: "millisecond", roundingMode: "floor" });
     const requestFingerprint = fingerprintTodoCommentChain(request);
     const created: TodoComment[] = [];
-    let placement = firstPlacement;
+    let target = replyTarget;
     for (const [index, item] of request.items.entries()) {
       const comment = TodoComment.create({
         id: TodoCommentId.generate(),
         todoId: request.todoId,
         authorId: request.authorId,
-        placement,
-        content: TodoCommentContent.reconstitute(item.content),
+        placement: target == null ? CommentPlacement.create(null) : target.placeReply(),
+        content: item.content,
         clientRequestId: item.clientRequestId,
         requestFingerprint,
         createdAt: now.add({ milliseconds: index }),
       });
-      if (index === 0 && !placement.isReply() && request.items.length > 1) {
+      if (target == null && request.items.length > 1) {
         comment.addReplies(request.items.length - 1, now);
       }
       created.push(comment);
-      placement = CommentPlacement.create({ id: comment.id, placement });
+      target = comment;
     }
     await repository.saveAll(created);
     return created;
   }
 
-  async #assertAccess(request: TodoCommentChainRequest): Promise<void> {
+  async #requireAccessibleOwnerId(request: TodoCommentChainRequest): Promise<UserId> {
     const todoOwnerId = await this.#dependencies.accessReader.findAccessibleTodoOwnerId(
       request.todoId,
       request.authorId,
@@ -287,16 +259,17 @@ export class WriteTodoCommentChainUseCase {
     if (todoOwnerId == null) {
       throw todoNotFound(request.todoId);
     }
+    return todoOwnerId;
   }
 
   async #findReplay(request: TodoCommentChainRequest): Promise<readonly TodoCommentId[] | null> {
     const stored = await this.#dependencies.repository.listByAuthorIdAndClientRequestIds(
       request.authorId,
-      request.items.map((item) => TodoCommentRequestId.reconstitute(item.clientRequestId)),
+      request.items.map((item) => item.clientRequestId),
     );
     const replay = matchTodoCommentChainReplay({ request, stored });
     if (!replay.ok) {
-      throw todoCommentIdempotencyConflict();
+      throw invalidCommentRequest();
     }
     return replay.commentIds;
   }
@@ -318,7 +291,7 @@ export class WriteTodoCommentChainUseCase {
   /** 유니크 제약 위반으로 실패한 트랜잭션은 버리고 새 UoW에서 먼저 저장한 요청의 글을 읽는다 */
   #replayAfterRace(request: TodoCommentChainRequest): Promise<WriteOutcome> {
     return this.#dependencies.unitOfWork.run(async () => {
-      await this.#assertAccess(request);
+      await this.#requireAccessibleOwnerId(request);
       const replayIds = await this.#findReplay(request);
       if (replayIds == null) {
         throw commentStateConflict();
@@ -331,20 +304,25 @@ export class WriteTodoCommentChainUseCase {
     request: TodoCommentChainRequest,
     commentIds: readonly TodoCommentId[],
   ): Promise<WriteOutcome> {
-    const { reader, likeReader } = this.#dependencies;
+    const { reader, likeReader, blockReader } = this.#dependencies;
     const written = await reader.listComments(request.todoId, commentIds);
-    const first = requireFirst(written);
+    if (written.length === 0) {
+      throw commentStateConflict();
+    }
     if (written.length !== commentIds.length) {
-      throw todoCommentIdempotencyConflict();
+      throw invalidCommentRequest();
     }
     const likedCommentIds = await likeReader.listLikedCommentIds(commentIds, request.authorId);
+    const blockedAuthorIds = await blockReader.listBlockedCounterpartIds(
+      request.authorId,
+      listCommentAuthorIds(written),
+    );
     return {
-      written,
-      likedCommentIds,
-      addedCount: 0,
-      recipientId: UserId.reconstitute(first.replyToAuthorId ?? first.todoOwnerId),
-      threadRootId: TodoCommentId.reconstitute(first.threadCommentId ?? first.id),
-      replyTarget: null,
+      result: {
+        comments: written,
+        viewer: { viewerId: request.authorId.value, likedCommentIds, blockedAuthorIds },
+      },
+      activity: null,
     };
   }
 }

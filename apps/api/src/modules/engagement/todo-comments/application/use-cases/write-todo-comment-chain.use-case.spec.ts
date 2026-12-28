@@ -147,6 +147,33 @@ describe("WriteTodoCommentChainUseCase — 댓글 작성과 멱등성", () => {
     expect(fixture.logger.messages).toEqual([]);
   });
 
+  it("답글을 저장한 뒤 상대가 차단하면 답글은 남기고 알리지 않는다", async () => {
+    // Given
+    const comment = await fixture.addComment({ authorId: TODO_COMMENT_FIXTURE_FRIEND_ID });
+    const write = new WriteTodoCommentChainUseCase({
+      ...fixture,
+      settleAfterCommit: {
+        execute: async (tasks) => {
+          fixture.blockReader.block(TODO_COMMENT_FIXTURE_FRIEND_ID, TODO_COMMENT_FIXTURE_VIEWER_ID);
+          await fixture.settleAfterCommit.execute(tasks);
+        },
+      },
+    });
+
+    // When
+    const result = await write.execute({
+      todoId: TODO_ID,
+      authorId: TODO_COMMENT_FIXTURE_VIEWER_ID,
+      parentId: comment.id.value,
+      items: chainOf("답글"),
+    });
+
+    // Then
+    expect(result.comments).toHaveLength(1);
+    expect(fixture.engagementCounter.commentCounts.get(TODO_ID)).toBe(2);
+    expect(fixture.notification.written).toEqual([]);
+  });
+
   it("묘비가 된 댓글의 답글에는 답할 수 있지만 지운 글에는 답하지 못한다", async () => {
     // Given
     const tombstone = await fixture.addComment({
@@ -238,6 +265,44 @@ describe("WriteTodoCommentChainUseCase — 댓글 작성과 멱등성", () => {
     );
     expect(fixture.engagementCounter.commentCounts.get(TODO_ID)).toBe(1);
     expect(fixture.notification.written).toHaveLength(1);
+  });
+
+  it("한 요청에 대소문자만 다른 같은 UUID가 있으면 SYS_0002로 거부하고 아무 글도 쓰지 않는다", async () => {
+    // Given
+    const clientRequestId = "ABCD1234-0000-4000-8000-000000000001";
+
+    // When
+    const writing = createUseCase(fixture).execute({
+      todoId: TODO_ID,
+      authorId: TODO_COMMENT_FIXTURE_VIEWER_ID,
+      parentId: null,
+      items: [
+        { clientRequestId, content: "하나" },
+        { clientRequestId: clientRequestId.toLowerCase(), content: "둘" },
+      ],
+    });
+
+    // Then
+    await expect(writing).rejects.toMatchObject({ errorCode: ErrorCode.SYS_0002 });
+    expect(fixture.repository.list()).toEqual([]);
+    expect(fixture.notification.written).toEqual([]);
+  });
+
+  it("볼 수 없는 할 일은 답글 대상이 없어도 TODO_0801로 거부한다", async () => {
+    // Given
+    fixture.reader.revokeAccess(TODO_ID, TODO_COMMENT_FIXTURE_VIEWER_ID);
+
+    // When
+    const writing = createUseCase(fixture).execute({
+      todoId: TODO_ID,
+      authorId: TODO_COMMENT_FIXTURE_VIEWER_ID,
+      parentId: "cm1missingcomment00000001",
+      items: chainOf("답글"),
+    });
+
+    // Then
+    await expect(writing).rejects.toMatchObject({ errorCode: ErrorCode.TODO_0801 });
+    expect(fixture.repository.list()).toEqual([]);
   });
 
   it("같은 멱등 키를 다른 내용에 쓰면 SYS_0002로 거부하고 원래 글을 둔다", async () => {
