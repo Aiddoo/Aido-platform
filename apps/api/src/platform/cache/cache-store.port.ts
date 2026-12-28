@@ -18,6 +18,12 @@ export interface CacheWrapRequest<T> {
   readonly ttlMs?: CacheWrapTtlMs<T>;
 }
 
+export interface CacheInvalidation {
+  readonly valueKeysByGenerationKey: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly generation: string;
+  readonly ttlMs: number;
+}
+
 export interface CacheStats {
   readonly hits: number;
   readonly misses: number;
@@ -43,6 +49,8 @@ export abstract class CacheStorePort {
   abstract get<T>(key: string, schema: CacheValueSchema<T>): Promise<T | undefined>;
   abstract set<T>(key: string, value: T, ttlMs?: number): Promise<void>;
   abstract del(key: string): Promise<void>;
+  /** 같은 세대를 쓰는 값은 세대 교체와 함께 지운다. */
+  abstract invalidate(request: CacheInvalidation): Promise<void>;
   abstract mget<T>(
     keys: readonly string[],
     schema: CacheValueSchema<T>,

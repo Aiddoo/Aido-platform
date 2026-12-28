@@ -99,7 +99,7 @@ describe("할 일 리마인더 처리량 (실제 PostgreSQL + pg-boss)", () => {
         notificationRepository: new DrizzleNotificationRepository(transactionHost),
         pushDispatchRepository: new DrizzlePushDispatchRepository(transactionHost),
         clock: new DateClock(),
-        cache: { invalidateUnreadCount: async () => undefined },
+        cache: { invalidateUnreadCounts: async () => undefined },
         unitOfWork: uow,
         afterCommit: { register: () => undefined },
         afterCommitPublisher: { execute: () => undefined },

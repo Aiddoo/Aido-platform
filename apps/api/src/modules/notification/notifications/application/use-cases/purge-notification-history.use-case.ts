@@ -17,7 +17,7 @@ const PURGE_TIME_BUDGET_MS = 2 * MINUTE_MS;
 interface PurgeNotificationHistoryDependencies {
   readonly notificationRepository: Pick<NotificationRepositoryPort, "deleteCreatedBefore">;
   readonly purgePushDeliveryHistory: Pick<PurgePushDeliveryHistoryUseCase, "execute">;
-  readonly notificationCache: Pick<NotificationCachePort, "invalidateUnreadCount">;
+  readonly notificationCache: Pick<NotificationCachePort, "invalidateUnreadCounts">;
   readonly clock: ClockPort;
   readonly logger: Pick<ApplicationLoggerPort, "log" | "warn">;
 }
@@ -77,16 +77,15 @@ export class PurgeNotificationHistoryUseCase {
   }
 
   async #invalidateUnreadCounts(ownerIds: readonly UserId[]): Promise<void> {
-    const settlements = await Promise.allSettled(
-      ownerIds.map((ownerId) =>
-        this.#dependencies.notificationCache.invalidateUnreadCount(ownerId),
-      ),
-    );
-    const failedCount = settlements.filter(({ status }) => status === "rejected").length;
-    if (failedCount > 0) {
+    if (ownerIds.length === 0) {
+      return;
+    }
+    try {
+      await this.#dependencies.notificationCache.invalidateUnreadCounts(ownerIds);
+    } catch {
       this.#dependencies.logger.warn({
         event: NotificationLogEvent.NOTIFICATION_HISTORY_PURGE_UNREAD_CACHE_FAILED,
-        failedCount,
+        failedCount: ownerIds.length,
         errorType: "cache-invalidation",
       });
     }

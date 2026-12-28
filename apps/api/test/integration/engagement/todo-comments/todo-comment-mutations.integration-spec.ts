@@ -308,7 +308,7 @@ describe("Engagement 댓글 실제 PostgreSQL 회귀", () => {
       "execute",
     );
     const cache = context.module.get<NotificationCachePort>(NotificationCachePort);
-    const invalidation = vi.spyOn(cache, "invalidateUnreadCount");
+    const invalidation = vi.spyOn(cache, "invalidateUnreadCounts");
     let stagedCounts: number[] = [];
     let markerSqlState: string | undefined;
     const saveLike = likeRepository.save.bind(likeRepository);

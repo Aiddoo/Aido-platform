@@ -105,10 +105,9 @@ class EventRecordingNotificationCache extends PassThroughNotificationCache {
     this.#events = events;
   }
 
-  override async invalidateUnreadCount(user: UserId): Promise<void> {
-    const userId = user.value;
-    this.#events.push(`invalidate-cache:${userId}`);
-    await super.invalidateUnreadCount(user);
+  override async invalidateUnreadCounts(users: readonly UserId[]): Promise<void> {
+    this.#events.push(...users.map((user) => `invalidate-cache:${user.value}`));
+    await super.invalidateUnreadCounts(users);
   }
 }
 

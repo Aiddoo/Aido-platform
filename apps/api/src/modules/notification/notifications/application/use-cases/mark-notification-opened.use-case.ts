@@ -18,7 +18,7 @@ export interface MarkNotificationOpenedDependencies {
   readonly notificationRepository: Pick<NotificationRepositoryPort, "findByIdForUpdate" | "save">;
   readonly pushDispatchRepository: Pick<PushDispatchRepositoryPort, "markOpenedByNotificationId">;
   readonly unitOfWork: Pick<UnitOfWorkPort, "run">;
-  readonly cache: Pick<NotificationCachePort, "invalidateUnreadCount">;
+  readonly cache: Pick<NotificationCachePort, "invalidateUnreadCounts">;
   readonly clock: ClockPort;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
@@ -37,7 +37,7 @@ export class MarkNotificationOpenedUseCase {
     const notificationId = NotificationId.reconstitute(command.notificationId);
     const isOpened = await unitOfWork.run(() => this.#open(notificationId, userId));
     if (isOpened) {
-      await cache.invalidateUnreadCount(userId);
+      await cache.invalidateUnreadCounts([userId]);
       logger.log({
         event: NotificationLogEvent.PUSH_OPENED,
         userId: command.userId,

@@ -9,11 +9,11 @@ export interface InvalidateRecipientUnreadCountsCommand {
 }
 
 interface InvalidateRecipientUnreadCountsDependencies {
-  readonly cache: Pick<NotificationCachePort, "invalidateUnreadCount">;
+  readonly cache: Pick<NotificationCachePort, "invalidateUnreadCounts">;
   readonly logger: Pick<ApplicationLoggerPort, "warn">;
 }
 
-/** 끝난 계정 삭제를 캐시 장애 때문에 실패로 보고하지 않도록 받은 사람마다 best-effort로 정리한다 */
+/** 끝난 계정 삭제를 캐시 장애 때문에 실패로 보고하지 않도록 수신자 캐시만 따로 정리한다 */
 export class InvalidateRecipientUnreadCountsUseCase {
   readonly #dependencies: InvalidateRecipientUnreadCountsDependencies;
 
@@ -23,17 +23,17 @@ export class InvalidateRecipientUnreadCountsUseCase {
 
   async execute(command: InvalidateRecipientUnreadCountsCommand): Promise<void> {
     const { cache, logger } = this.#dependencies;
-    const settlements = await Promise.allSettled(
-      command.userIds.map((userId) => cache.invalidateUnreadCount(userId)),
-    );
-    for (const [index, settlement] of settlements.entries()) {
-      if (settlement.status === "rejected") {
-        logger.warn({
-          event: NotificationLogEvent.NOTIFICATION_ACCOUNT_CLEANUP_CACHE_SETTLE_FAILED,
-          userId: command.userIds[index]?.value,
-          errorType: "cache-invalidation",
-        });
-      }
+    if (command.userIds.length === 0) {
+      return;
+    }
+    try {
+      await cache.invalidateUnreadCounts(command.userIds);
+    } catch {
+      logger.warn({
+        event: NotificationLogEvent.NOTIFICATION_ACCOUNT_CLEANUP_CACHE_SETTLE_FAILED,
+        count: command.userIds.length,
+        errorType: "cache-invalidation",
+      });
     }
   }
 }
