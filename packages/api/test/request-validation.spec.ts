@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { growthSummaryQuerySchema } from "../src/contracts/admin/v1/index.js";
+import {
+  broadcastNotificationSchema,
+  growthSummaryQuerySchema,
+} from "../src/contracts/admin/v1/index.js";
 import { parseMemoRequestSchema, parseTodoRequestSchema } from "../src/contracts/ai/v1/index.js";
 import { updateProfileSchema } from "../src/contracts/auth/v1/index.js";
 import { getDailyCompletionsRangeSchema } from "../src/contracts/daily-completion/v1/index.js";
@@ -48,6 +51,22 @@ const expoToken = "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]";
 const pushDevice = { deviceId: "ios_phone", token: expoToken };
 
 describe("요청 계약", () => {
+  it("이전 관리자 공지는 거래성으로 받고 사용자 예약 전용 목적은 공지에 허용하지 않는다", () => {
+    // Given
+    const notice = { title: "서비스 점검", body: "내일 2시에 점검을 시작합니다." };
+
+    // When
+    const original = broadcastNotificationSchema.parse(notice);
+    const scheduled = broadcastNotificationSchema.safeParse({
+      ...notice,
+      purpose: "SCHEDULED_SERVICE",
+    });
+
+    // Then
+    expect(original.purpose).toBe("TRANSACTIONAL");
+    expect(scheduled.success).toBe(false);
+  });
+
   it.each([
     ["할 일 만들기", createTodoSchema, todo],
     ["하루짜리 할 일 만들기", createTodoSchema, { ...todo, endDate: todo.startDate }],

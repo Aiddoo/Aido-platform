@@ -127,6 +127,25 @@ function omitTodoFieldsUnknownToOldApps(value: unknown, parentKey?: string): unk
   );
 }
 
+const ADMIN_NOTICE_REQUESTS: readonly string[] = [
+  "BroadcastNotificationDto",
+  "TargetedNotificationDto",
+  "CreateBroadcastCampaignDto",
+];
+
+// 세 관리자 요청의 새 선택 필드만 뺀다. required 배열과 기존 필드의 제약은 출시 지문으로 검증한다.
+function schemasForReleasedClients(
+  document: Pick<OpenAPIObject, "components">,
+): Record<string, unknown> {
+  return mapValues(document.components?.schemas ?? {}, (schema, name) => {
+    if (!ADMIN_NOTICE_REQUESTS.includes(name) || !("properties" in schema) || !schema.properties) {
+      return schema;
+    }
+    const { purpose: _purpose, ...properties } = schema.properties;
+    return { ...schema, properties };
+  });
+}
+
 function contractFingerprint(value: unknown): string {
   return createHash("sha256")
     .update(JSON.stringify(stableContract(value)))
@@ -421,12 +440,31 @@ describe("OpenAPI 계약 (e2e)", () => {
     expect(strayResponses).toEqual([]);
   });
 
+  it.each(ADMIN_NOTICE_REQUESTS)(
+    "%s의 목적은 선택이고 생략하면 이전 발송 방식을 유지한다",
+    (name) => {
+      // Given
+      const schema = document.components?.schemas?.[name];
+
+      // When
+      const request = schema != null && "properties" in schema ? schema : undefined;
+
+      // Then
+      expect(request?.properties?.purpose).toMatchObject({
+        type: "string",
+        enum: ["TRANSACTIONAL", "ENGAGEMENT"],
+        default: "TRANSACTIONAL",
+      });
+      expect(request?.required ?? []).not.toContain("purpose");
+    },
+  );
+
   it.each(RELEASED_OPENAPI_CONTRACTS)(
     "스토어 배포된 $releasedClientVersion 클라이언트의 요청·응답·상태 코드 계약을 보존한다",
     (releasedContract) => {
       // Given
       // 운영과 같은 /v1 prefix가 적용된 현재 OpenAPI 계약
-      const currentSchemas: Record<string, unknown> = document.components?.schemas ?? {};
+      const currentSchemas = schemasForReleasedClients(document);
       const currentPaths = Object.fromEntries(
         Object.entries(document.paths).map(([route, contract]) => [
           route === "/health" ? route : route.replace(/^\/v1/, ""),
@@ -466,7 +504,7 @@ describe("OpenAPI 계약 (e2e)", () => {
   it("스토어 배포된 1.19.0 클라이언트의 계약을 schema와 operation마다 보존한다", () => {
     // Given
     const { schemaFingerprints, operationFingerprints } = RELEASED_V1_19_0_OPENAPI_CONTRACT;
-    const currentSchemas: Record<string, unknown> = document.components?.schemas ?? {};
+    const currentSchemas = schemasForReleasedClients(document);
     const currentOperations = Object.fromEntries(
       operations.map(({ route, operation }) => [route, operation]),
     );

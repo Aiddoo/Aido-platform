@@ -100,6 +100,7 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
           .send({
             title: "타겟 알림 테스트",
             body: "지정 사용자 알림입니다",
+            purpose: "ENGAGEMENT",
             userIds: [regularUser.userId],
           })
           .expect(201);
@@ -108,6 +109,14 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
         expect(response.body.success).toBe(true);
         expect(response.body.data.totalTargets).toBe(1);
         expect(response.body.data.successCount).toBe(1);
+        const client = testContext.testDatabase.getClient();
+        const notifications = await client.query.notification.findMany({
+          where: { userId: regularUser.userId, type: "ADMIN_TARGETED" },
+          with: { pushDispatch: true },
+        });
+        expect(notifications).toMatchObject([
+          { purpose: "ENGAGEMENT", pushDispatch: { purpose: "ENGAGEMENT" } },
+        ]);
       });
     });
   });
@@ -179,6 +188,39 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
         dispatches: { sent: 2, pending: 0, failed: 0 },
         deliveries: { accepted: 2, delivered: 0 },
       });
+    });
+
+    it("참여 유도 캠페인은 강제 발송을 요청해도 분배 뒤 푸시를 끈 사용자에게 보내지 않는다", async () => {
+      // Given
+      const admin = await createAdminUser("admin-engagement@example.com", "Test1234!");
+      const recipient = await registerRecipient("engagement@example.com", "ios_device-engagement");
+      const client = testContext.testDatabase.getClient();
+      jobQueue().clear();
+      await request(testContext.app.getHttpServer())
+        .post("/v2/admin/notifications/broadcasts")
+        .set("Authorization", `Bearer ${admin.accessToken}`)
+        .send({ ...campaignBody, purpose: "ENGAGEMENT" })
+        .expect(202);
+      await runQueued(BROADCAST_FAN_OUT_QUEUE);
+
+      // When
+      await client
+        .update(userPreference)
+        .set({ pushEnabled: false })
+        .where(eq(userPreference.userId, recipient.userId));
+      await runQueued(PUSH_DELIVERY_QUEUE);
+
+      // Then
+      const notifications = await client.query.notification.findMany({
+        where: { userId: recipient.userId, type: "ADMIN_BROADCAST" },
+        with: { pushDispatch: true },
+      });
+      expect(notifications).toMatchObject([
+        {
+          purpose: "ENGAGEMENT",
+          pushDispatch: { purpose: "ENGAGEMENT", status: "SKIPPED", skipReason: "PUSH_DISABLED" },
+        },
+      ]);
     });
 
     it("같은 요청 ID로 다시 보내면 같은 캠페인을 돌려주고 분배 작업을 하나만 남긴다", async () => {
@@ -253,6 +295,7 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
         .set("Authorization", `Bearer ${admin.accessToken}`)
         .send({
           ...campaignBody,
+          purpose: "ENGAGEMENT",
           delivery: { mode: "RECIPIENT_LOCAL_TIME", localTime: "10:00", date: "2099-01-01" },
         })
         .expect(202);
@@ -279,6 +322,7 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
       expect(notifications.map(({ userId }) => userId).toSorted()).toEqual(
         [seoul.userId, losAngeles.userId].toSorted(),
       );
+      expect(notifications.map(({ purpose }) => purpose)).toEqual(["ENGAGEMENT", "ENGAGEMENT"]);
       const detail = await request(testContext.app.getHttpServer())
         .get(`/v2/admin/notifications/broadcasts/${accepted.body.data.campaignId}`)
         .set("Authorization", `Bearer ${admin.accessToken}`)
