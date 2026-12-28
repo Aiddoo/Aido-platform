@@ -75,13 +75,17 @@ function MicBlockedNoteActions({
     .exhaustive();
 
   if (recovery == null) {
-    return <Button onPress={onTypeInstead}>{t('actions.typeInstead')}</Button>;
+    return (
+      <Button onPress={onTypeInstead} testID="quick-voice-type-instead">
+        {t('actions.typeInstead')}
+      </Button>
+    );
   }
   return (
     <ButtonGroup
       primary={recovery}
       secondary={
-        <Button variant="tertiary" onPress={onTypeInstead}>
+        <Button variant="tertiary" onPress={onTypeInstead} testID="quick-voice-type-instead">
           {t('actions.typeInstead')}
         </Button>
       }

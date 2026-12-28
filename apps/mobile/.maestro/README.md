@@ -9,7 +9,7 @@
 | --------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `config.yaml`                     | 작업 공간. `flows/**`만 테스트로 찾는다. 각 흐름이 자기 데이터를 준비한다                      |
 | `flows/<기능>/<동작>-<결과>.yaml` | 흐름 하나 = 지키는 것 하나                                                                     |
-| `subflows/<기능>/<동작>.yaml`     | 두 흐름 이상이 되풀이하는 화면 동작. 한 흐름만 쓰면 그 흐름 안에 둔다                          |
+| `subflows/<기능>/<동작>.yaml`     | 두 흐름 이상이 되풀이하는 동작. 한 흐름만 쓰면 그 흐름 안에 둔다                               |
 | `scripts/*.js`                    | 흐름 안에서 Maestro가 돌리는 JS(GraalJS, `runScript`): `config.js` → `selectors.js` → `api.js` |
 | `../scripts/maestro/*.ts`         | Node로 돌리는 도구(`package.json`의 `e2e*`): `run-e2e.ts`, `accounts.ts`                       |
 | `push/<이름>.json`                | 시뮬레이터 푸시 payload 템플릿(서버 푸시 data 모양)                                            |
@@ -116,7 +116,7 @@ MAESTRO_APP_ID=com.aido.mobile.dev maestro check-syntax apps/mobile/.maestro/flo
 iOS 시뮬레이터는 영어 키보드를 첫 번째로 둔다(`xcrun simctl spawn <udid> defaults write -g AppleKeyboards -array "en_US@sw=QWERTY;hw=Automatic" "ko_KR@sw=Korean;hw=Automatic"` 뒤 재부팅). 병음·한글 입력기가 앞에 있으면 넣은 영문이 조합 중으로 남는다. 알림 권한은 iOS 시뮬레이터에서 `launchApp`으로 미리 줄 수 없어 새 계정은 알림
 안내가, 가입한 다음 날부터는 새로운 기능 소개도 한 번씩 피드를 덮는다. 로그인 하위 흐름이 부르는 `subflows/app/dismiss-hints.yaml`이 둘 다 닫는다. 할 일을 만들고 피드를 이어 쓰는 흐름은 저장 뒤에 `subflows/notification/dismiss-push-onboarding.yaml`을 한 번 더 부른다. 화면이 없으면 그냥 지나간다. 푸시를 받아야 하는 흐름은 `subflows/notification/allow-push.yaml`이 알림 설정에서 시스템 창을 허용한다.
 
-앱 탓이 아닌 실패: `iOS driver not ready in time`은 `MAESTRO_DRIVER_STARTUP_TIMEOUT=300000`으로 다시 돌린다(MCP와 CLI를 한 기기에 함께 쓰지 않는다). 준비 단계의 카테고리 `403`은 계정에 손으로 만든 카테고리가 남아 무료 한도(3개)를 넘은 것이라 `e2e:accounts delete` 뒤 `create`로 새로 만든다. 체크박스 연타 흐름은 iOS에서 Maestro가 체크 상태를 읽지 못해 실패하고, 오프라인 되돌림 흐름은 `adb reverse`로 로컬 API에 닿는 에뮬레이터에서 볼 수 없다.
+앱 탓이 아닌 실패: `iOS driver not ready in time`은 `MAESTRO_DRIVER_STARTUP_TIMEOUT=300000`으로 다시 돌린다(MCP와 CLI를 한 기기에 함께 쓰지 않는다). 준비 단계의 카테고리 `403`은 계정에 손으로 만든 카테고리가 남아 무료 한도(3개)를 넘은 것이라 `e2e:accounts delete` 뒤 `create`로 새로 만든다. 오프라인 되돌림 흐름은 `adb reverse`로 로컬 API에 닿는 에뮬레이터에서 볼 수 없다.
 
 ### 시뮬레이터 푸시
 
@@ -133,23 +133,27 @@ name: 할 일을 추가하고 완료한 뒤 지우면 단계마다 서버에 반
 tags: [smoke, todo]
 onFlowStart:
   - runFlow: ../../subflows/app/load-helpers.yaml # config → selectors → api
-  - evalScript: ${output.main = output.api.signIn('main')} # 데이터 준비는 API 한 줄씩
+  - evalScript: ${output.main = output.api.signIn('main')} # API 준비나 검증이 필요할 때만
   - runFlow: ../../subflows/app/launch-fresh.yaml # clearState + 개발 클라이언트 연결, 알림만 허용
 onFlowComplete:
   - evalScript: ${output.main && output.main.removeE2eCategories()} # 실패해도 정리
 ---
-# 지키는 것: 한 줄과 그 근거인 앱 파일
-# Given / When / Then 한국어 주석 아래에 하위 흐름과 확인만 둔다
+# Given: 주 계정으로 로그인한다
+- runFlow: ../../subflows/auth/sign-in.yaml
+# When과 Then에는 이 흐름만의 동작과 결과를 둔다
 ```
 
 - 시작 상태는 `onFlowStart`의 `launchApp: clearState`(iOS는 `clearKeychain`)와 API 준비로 만든다. 다른 흐름이 남긴 상태에 기대지 않는다
   ([Hooks](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/hooks)).
 - 선택자는 `output.ids.<기능>.*`(testID)와 `output.labels.<묶음>.*`(글자)만 쓴다. 흐름에 id·글자를 직접 적지 않는다. 서버가 준 글자는 `output.containing(text)`로 찾는다.
-- 기다림은 `extendedWaitUntil`·`assertVisible`과 명시 timeout이다. 고정 sleep·좌표 누르기를 쓰지 않는다. 서버 반영은 `api.js`의 `waitFor*`가 기다린다.
+- [기본 7초](https://docs.maestro.dev/reference/commands-available/extendedwaituntil)는 `assertVisible`·`assertNotVisible`을 쓴다. 더 오래 걸리는 전환과 짧게 지나가는 안내에만 `extendedWaitUntil`을 쓴다. 고정 sleep·좌표 누르기를 쓰지 않는다. 서버 반영은 `api.js`의 `waitFor*`가 기다린다.
 - `retry`는 네트워크처럼 본래 흔들리는 단계에만 쓴다. 플랫폼 차이는 `runFlow: when: platform:`으로 나눈다.
 - 권한은 `launchApp`의 `permissions`로 미리 정하고, 흐름 도중 허용은 `setPermissions`로 한다(iOS에서 거두면 앱이 끝난다).
 - 화면 결과는 UI로, 저장 결과는 `assertTrue`+API로 확인한다([assertTrue](https://docs.maestro.dev/reference/commands-available/asserttrue)).
 - `${…}` 안에는 `$`를 쓸 수 없고, YAML 평문이라 `: `가 들어간 객체 리터럴을 쓰지 않는다. 그런 계산은 `api.js`·`selectors.js`에 둔다.
+
+로그인에 쓰는 계정은 [하위 흐름의 기본값](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/parameters-and-constants)으로 정한다. 두 번째 계정만 `env: { ACCOUNT_ROLE: second }`를 준다.
+두 사람이 필요하면 `subflows/friend/prepare-unconnected-accounts.yaml`을 먼저 실행한다. 알림은 `subflows/notification/send-friend-request.yaml`에서 해당 발신자의 항목을 찾는다.
 
 ## 흐름 추가하기
 
@@ -171,13 +175,6 @@ onFlowComplete:
 | 서버 경로·응답 모양              | `scripts/api.js`                           |
 | 서버 푸시 data 모양              | `push/<이름>.json`                         |
 | 기대 결과(제품 정책)             | 그 흐름의 Then과 `name`                    |
-
-## 앱에 더할 testID
-
-| 화면                          | 파일·컴포넌트                                        | 제안 이름                                                          |
-| ----------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------ |
-| 할 일 체크박스 완료 상태(iOS) | `src/features/planning/todo/components/todo-row.tsx` | iOS에서 `checked`가 안 읽히면 `accessibilityState.selected`도 싣기 |
-| 날씨 요약                     | `src/features/weather/components/weather-hero.tsx`   | `weather-hero`                                                     |
 
 ## 자동화하지 않는 것 (수동 확인)
 

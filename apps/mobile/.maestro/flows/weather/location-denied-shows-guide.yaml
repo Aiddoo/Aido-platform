@@ -13,11 +13,7 @@ onFlowStart:
 # Android는 pm revoke 뒤에도 다시 물을 수 있어 계속(needsPermission)이다
 
 # Given: 위치 권한이 없는 계정으로 로그인했다
-- runFlow:
-    file: ../../subflows/auth/sign-in.yaml
-    env:
-      EMAIL: ${output.config.accounts.main.email}
-      PASSWORD: ${output.config.accounts.main.password}
+- runFlow: ../../subflows/auth/sign-in.yaml
 
 # When: 날씨 화면을 연다
 - openLink: ${output.config.appScheme}://weather

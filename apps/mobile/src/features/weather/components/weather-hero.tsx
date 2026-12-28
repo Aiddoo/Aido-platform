@@ -108,6 +108,7 @@ export function WeatherHero() {
           align="center"
           className="w-full"
           accessible
+          testID="weather-hero"
           accessibilityRole="summary"
           accessibilityLabel={t('hero.summary', {
             place: place == null ? title : compact([place.city, place.district]).join(' '),

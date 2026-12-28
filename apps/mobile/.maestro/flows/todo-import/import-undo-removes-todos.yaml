@@ -58,11 +58,7 @@ onFlowComplete:
       platform: iOS
     commands:
       # Given: 캘린더 권한을 준 계정으로 로그인했다
-      - runFlow:
-          file: ../../subflows/auth/sign-in.yaml
-          env:
-            EMAIL: ${output.main.email}
-            PASSWORD: ${output.main.password}
+      - runFlow: ../../subflows/auth/sign-in.yaml
 
       # When: 가져오기를 열어 기본 기간·기본 캘린더·기본 넣을 곳(첫 카테고리)·기본 옵션으로 가져온다
       - openLink: ${output.config.appScheme}://todo-import

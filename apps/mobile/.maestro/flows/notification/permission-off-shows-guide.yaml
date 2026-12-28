@@ -14,11 +14,7 @@ onFlowStart:
 # Android는 pm revoke로 거절해도 다시 물을 수 있어 "알림 켜기"까지 본다
 
 # Given: 로그인했다
-- runFlow:
-    file: ../../subflows/auth/sign-in.yaml
-    env:
-      EMAIL: ${output.config.accounts.main.email}
-      PASSWORD: ${output.config.accounts.main.password}
+- runFlow: ../../subflows/auth/sign-in.yaml
 - runFlow:
     label: Android는 알림 권한을 거두고 다시 연다(거두면 프로세스가 끝나 데이터를 지우지 않고 다시 연다)
     when:

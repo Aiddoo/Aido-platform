@@ -7,11 +7,8 @@ tags:
   - needs-invitation
 onFlowStart:
   - runFlow: ../../subflows/app/load-helpers.yaml
-  - evalScript: ${output.main = output.api.signIn('main')}
-  - evalScript: ${output.second = output.api.signIn('second')}
+  - runFlow: ../../subflows/friend/prepare-unconnected-accounts.yaml
   - evalScript: ${output.api.prepareFixture('invitation')}
-  - evalScript: ${output.second.removeFriendship(output.main.userId)}
-  - evalScript: ${output.main.removeFriendship(output.second.userId)}
   - evalScript: ${output.second.sendFriendRequest(output.main.userTag)}
   - evalScript: ${output.main.acceptFriendRequest(output.second.userId)}
   - evalScript: ${output.inviteCode = output.main.findInviteCode()}
@@ -27,8 +24,7 @@ onFlowComplete:
 - runFlow:
     file: ../../subflows/auth/sign-in.yaml
     env:
-      EMAIL: ${output.second.email}
-      PASSWORD: ${output.second.password}
+      ACCOUNT_ROLE: second
 
 # When: 주 계정의 초대 링크를 열어 수락한다
 - openLink: ${output.config.appScheme}://invite/${output.inviteCode}
