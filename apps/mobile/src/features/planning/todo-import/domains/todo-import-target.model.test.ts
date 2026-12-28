@@ -145,7 +145,10 @@ describe('TodoImportTargetPolicy', () => {
       ],
     ] as const)('%s', (_case, target, expected) => {
       // When
-      const isMissing = TodoImportTargetPolicy.isMissingCategory(target, [DEFAULT, WORK]);
+      const isMissing = TodoImportTargetPolicy.isMissingCategory(
+        target,
+        new Set([DEFAULT.id, WORK.id]),
+      );
 
       // Then
       expect(isMissing).toBe(expected);

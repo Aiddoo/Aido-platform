@@ -128,14 +128,15 @@ export function createDefaultTarget(
 }
 
 export const TodoImportTargetPolicy = {
+  // 새 카테고리 이름이 기존 id와 같아도 별개다. 서버에 보내는 순번과 무관한 앱 내부 키다.
+  getIdentity(target: TodoImportTarget): string {
+    return target.kind === 'EXISTING_CATEGORY'
+      ? `id:${target.categoryId}`
+      : `name:${toComparableName(target.name)}`;
+  },
+
   isSameTarget(target: TodoImportTarget, other: TodoImportTarget): boolean {
-    if (target.kind === 'NEW_CATEGORY' && other.kind === 'NEW_CATEGORY') {
-      return toComparableName(target.name) === toComparableName(other.name);
-    }
-    if (target.kind === 'EXISTING_CATEGORY' && other.kind === 'EXISTING_CATEGORY') {
-      return target.categoryId === other.categoryId;
-    }
-    return false;
+    return this.getIdentity(target) === this.getIdentity(other);
   },
 
   // 이름이 같은 카테고리(공백·대소문자 무시)가 있으면 새로 만들지 않고 그 카테고리에 넣는다
@@ -157,11 +158,8 @@ export const TodoImportTargetPolicy = {
   },
 
   // 고른 카테고리가 목록에서 사라졌다(가져오기 전에 삭제했다). 새 카테고리는 아직 없어 사라질 수 없다
-  isMissingCategory(target: TodoImportTarget, categories: readonly TodoCategory[]): boolean {
-    return (
-      target.kind === 'EXISTING_CATEGORY' &&
-      TodoCategoryPolicy.findCategory(categories, target.categoryId) == null
-    );
+  isMissingCategory(target: TodoImportTarget, categoryIds: ReadonlySet<number>): boolean {
+    return target.kind === 'EXISTING_CATEGORY' && !categoryIds.has(target.categoryId);
   },
 
   // 서버에 한도를 물을 카테고리. 새 카테고리는 아직 없어 null이고 서버가 빈 카테고리로 센다

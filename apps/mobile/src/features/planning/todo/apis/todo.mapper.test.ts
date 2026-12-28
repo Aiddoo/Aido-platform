@@ -258,7 +258,7 @@ describe('toTodoResourceLimits', () => {
     const limits = toTodoResourceLimits(dto);
 
     // Then
-    expect(limits).toEqual({ maxPerCategory: 12, categories: [{ id: 4, roomLeft: 2 }] });
+    expect(limits).toEqual({ maxPerCategory: 12, roomLeftByCategoryId: { 4: 2 } });
   });
 });
 

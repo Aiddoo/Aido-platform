@@ -56,23 +56,27 @@ function toTargetKey(target: TodoImportTarget, index: number): string {
 // 넣을 곳은 카테고리 단계를 넘길 때 singleTarget에 고정돼 기본 넣을 곳 없이(null) 읽는다
 export function toTodoImportSelection(values: TodoImportFormValues): TodoImportSelection {
   const assignments = TodoImportPlanPolicy.getAssignments(values, null);
-  const uniqueTargets = TodoImportPlanPolicy.getUniqueTargets(values, null);
-  const getTargetKey = (target: TodoImportTarget) =>
-    toTargetKey(
-      target,
-      uniqueTargets.findIndex((unique) => TodoImportTargetPolicy.isSameTarget(unique, target)),
-    );
+  const targets = new Map<string, TodoImportSelection['targets'][number]>();
+  const collections = assignments.map(({ collection, target }) => {
+    const identity = TodoImportTargetPolicy.getIdentity(target);
+    let destination = targets.get(identity);
+    if (destination == null) {
+      destination = { ...target, targetKey: toTargetKey(target, targets.size) };
+      targets.set(identity, destination);
+    }
+    return {
+      collectionKey: collection.collectionKey,
+      targetKey: destination.targetKey,
+      expectedItemCount: collection.itemCount,
+    };
+  });
 
   return {
     startDate: values.range.startDate,
     endDate: values.range.endDate,
     timeMode: values.timeMode,
     visibility: values.visibility,
-    targets: uniqueTargets.map((target) => ({ ...target, targetKey: getTargetKey(target) })),
-    collections: assignments.map(({ collection, target }) => ({
-      collectionKey: collection.collectionKey,
-      targetKey: getTargetKey(target),
-      expectedItemCount: collection.itemCount,
-    })),
+    targets: [...targets.values()],
+    collections,
   };
 }

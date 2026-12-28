@@ -8,7 +8,7 @@ const todoResourceLimitSchema = z.object({
 });
 
 const todoResourceLimitsSchema = todoResourceLimitSchema.pick({ maxPerCategory: true }).extend({
-  categories: z.array(z.object({ id: z.int().positive(), roomLeft: countSchema })),
+  roomLeftByCategoryId: z.record(z.string(), countSchema),
 });
 
 export type TodoResourceLimits = z.infer<typeof todoResourceLimitsSchema>;
@@ -19,12 +19,12 @@ export const TodoResourceLimitsPolicy = {
     limits: TodoResourceLimits,
     categoryId: number | null,
   ): TodoResourceLimit | null {
-    const { maxPerCategory, categories } = limits;
+    const { maxPerCategory, roomLeftByCategoryId } = limits;
     if (categoryId == null) {
       return { maxPerCategory, roomLeft: maxPerCategory };
     }
 
-    const category = categories.find(({ id }) => id === categoryId);
-    return category == null ? null : { maxPerCategory, roomLeft: category.roomLeft };
+    const roomLeft = roomLeftByCategoryId[categoryId];
+    return roomLeft == null ? null : { maxPerCategory, roomLeft };
   },
 };

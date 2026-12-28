@@ -3,7 +3,7 @@ import {
   type TodoResourceLimits,
   TodoResourceLimitsPolicy,
 } from '@src/features/planning/todo/domains/todo-resource-limits.model';
-import { sumBy, uniq, uniqWith } from 'es-toolkit';
+import { groupBy, sumBy, uniq } from 'es-toolkit';
 import { z } from 'zod';
 
 import {
@@ -73,25 +73,16 @@ export const TodoImportPlanPolicy = {
     });
   },
 
-  // 여러 캘린더가 같은 곳을 골라도 한 곳이다. 이름의 공백·대소문자만 다른 새 카테고리도 한 곳이다
-  getUniqueTargets(
+  getTargetsByCollection(
     plan: TodoImportPlan,
-    defaultTarget: TodoImportTarget | null,
-  ): TodoImportTarget[] {
-    return uniqWith(
-      this.getAssignments(plan, defaultTarget).map(({ target }) => target),
-      (target, other) => TodoImportTargetPolicy.isSameTarget(target, other),
+    defaultTarget: TodoImportTarget,
+  ): ReadonlyMap<string, TodoImportTarget> {
+    return new Map(
+      this.getAssignments(plan, defaultTarget).map(({ collection, target }) => [
+        collection.collectionKey,
+        target,
+      ]),
     );
-  },
-
-  findTarget(
-    plan: TodoImportPlan,
-    { defaultTarget, collectionKey }: TodoImportDefaults & { collectionKey: string },
-  ): TodoImportTarget | null {
-    const assignment = this.getAssignments(plan, defaultTarget).find(
-      ({ collection }) => collection.collectionKey === collectionKey,
-    );
-    return assignment?.target ?? null;
   },
 
   // 캘린더 하나의 넣을 곳만 바꾼다. 다른 캘린더에 고른 곳은 그대로다
@@ -117,8 +108,9 @@ export const TodoImportPlanPolicy = {
     plan: TodoImportPlan,
     { defaultTarget, categories }: TodoImportDefaults & { categories: readonly TodoCategory[] },
   ): boolean {
+    const categoryIds = new Set(categories.map(({ id }) => id));
     return this.getAssignments(plan, defaultTarget).some(({ target }) =>
-      TodoImportTargetPolicy.isMissingCategory(target, categories),
+      TodoImportTargetPolicy.isMissingCategory(target, categoryIds),
     );
   },
 
@@ -137,16 +129,20 @@ export const TodoImportPlanPolicy = {
   ): TodoImportPlacement[] {
     const assignments = this.getAssignments(plan, defaultTarget);
 
-    return this.getUniqueTargets(plan, defaultTarget).flatMap((target) => {
+    const groups = groupBy(assignments, ({ target }) => TodoImportTargetPolicy.getIdentity(target));
+
+    return Object.values(groups).flatMap((group) => {
+      const [first] = group;
+      if (first == null) {
+        return [];
+      }
+      const { target } = first;
       const categoryId = TodoImportTargetPolicy.findLimitCategoryId(target);
       const categoryLimit = TodoResourceLimitsPolicy.findCategoryLimit(categoryLimits, categoryId);
       if (categoryLimit == null) {
         return [];
       }
-      const importCount = sumBy(
-        assignments.filter((entry) => TodoImportTargetPolicy.isSameTarget(entry.target, target)),
-        ({ collection }) => collection.itemCount,
-      );
+      const importCount = sumBy(group, ({ collection }) => collection.itemCount);
       return [createTodoImportPlacement(target, importCount, categoryLimit)];
     });
   },

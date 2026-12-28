@@ -1,4 +1,3 @@
-import { useGetTodoCategoriesQueryOptions } from '@src/features/planning/category/queries/todo-category.queries';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
@@ -10,7 +9,6 @@ import {
   type QueryErrorFallbackProps,
   SettingsListGroup,
 } from '@src/shared/ui';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { Skeleton } from 'heroui-native';
 import type { ComponentProps } from 'react';
 
@@ -52,11 +50,10 @@ export function ImportReviewSummary({
   const dateFormatContext = useDateFormatContext();
   const formatTargetName = useFormatImportTargetName();
 
-  const { data: categoriesResult } = useSuspenseQuery({
-    ...useGetTodoCategoriesQueryOptions(),
+  const { placements, categoriesById } = useSuspenseTodoImportPlacements({
+    plan,
     refetchOnMount: false,
   });
-  const placements = useSuspenseTodoImportPlacements({ plan, refetchOnMount: false });
 
   const { start, end } = getImportRangeLabels(range, todayKey, dateFormatContext);
   const summary = TodoImportPlacementPolicy.getSummary(placements);
@@ -69,7 +66,7 @@ export function ImportReviewSummary({
   const singleTarget = TodoImportPlacementPolicy.findSingleTarget(placements);
   // 한 곳이면 이름을 부른다. 고른 카테고리가 그사이 지워져 이름을 모르면 곳 수로 센다
   const appearance =
-    singleTarget == null ? null : findTargetAppearance(singleTarget, categoriesResult.categories);
+    singleTarget == null ? null : findTargetAppearance(singleTarget, categoriesById);
   const destination =
     appearance == null
       ? t('options.destinationCount', { count: summary.destinationCount })
