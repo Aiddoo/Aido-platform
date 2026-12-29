@@ -1,5 +1,6 @@
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
+import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import type { DomainEvent } from "#api/shared/domain/model/domain-event";
 import { localDateIn } from "#api/shared/domain/time/timezone-name";
@@ -14,9 +15,11 @@ import type { FriendPort } from "../ports/friend.port.js";
 import type { StreakPort, TodayCompletionStats } from "../ports/streak.port.js";
 import type { TodoNotificationPort } from "../ports/todo-notification.port.js";
 import type { TodoReadRepositoryPort } from "../ports/todo-read.repository.port.js";
+import { TodoLockKeys } from "../todos.lock-keys.js";
 import { TodoLogEvent } from "../todos.log-events.js";
 
 export interface ApplyTodoCompletionEffectsDependencies {
+  readonly mutationLock: Pick<MutationLockPort, "acquire">;
   readonly todoReadRepository: Pick<
     TodoReadRepositoryPort,
     "getTodayTodoStats" | "countCompletedByUser"
@@ -41,10 +44,17 @@ export class ApplyTodoCompletionEffectsUseCase {
   }
 
   async execute(events: readonly DomainEvent[]): Promise<void> {
-    for (const event of events) {
-      if (event instanceof TodoToggledEvent) {
-        await this.#apply(event);
-      }
+    const toggles = events.filter((event) => event instanceof TodoToggledEvent);
+    if (toggles.length === 0) {
+      return;
+    }
+
+    // 다른 트랜잭션이 끝내지 않은 할 일 변경은 보이지 않아 같은 사용자의 집계는 앞선 토글의 커밋을 기다린다.
+    await this.#dependencies.mutationLock.acquire(
+      toggles.map(({ userId }) => TodoLockKeys.completionStats(userId)),
+    );
+    for (const toggle of toggles) {
+      await this.#apply(toggle);
     }
   }
 

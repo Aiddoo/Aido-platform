@@ -219,6 +219,7 @@ export const PLANNING_TODOS_PROVIDERS = [
     completionEffects: ApplyTodoCompletionEffectsUseCase,
   }),
   provideUseCase(ApplyTodoCompletionEffectsUseCase, {
+    mutationLock: MutationLockPort,
     todoReadRepository: TodoReadRepositoryPort,
     friendPort: FriendPort,
     todoNotification: TodoNotificationPort,

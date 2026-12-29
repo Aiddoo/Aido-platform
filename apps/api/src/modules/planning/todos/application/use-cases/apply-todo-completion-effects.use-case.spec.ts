@@ -1,5 +1,6 @@
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
+import { RecordingMutationLock } from "#test/doubles/platform/recording-mutation-lock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
 
 import { TodoToggledEvent } from "../../domain/todo-toggled.event.js";
@@ -68,6 +69,7 @@ function setUp(options: {
     getStreakContext: async () => ({ currentStreak: 0, lastCompletedDate: null }),
   };
   const useCase = new ApplyTodoCompletionEffectsUseCase({
+    mutationLock: new RecordingMutationLock(),
     todoReadRepository: readRepository,
     friendPort,
     todoNotification: notification,

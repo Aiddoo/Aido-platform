@@ -4,4 +4,5 @@ import { MUTATION_KEY_PREFIX } from "#api/shared/application/ports/mutation-lock
 export const TodoLockKeys = {
   todo: (todoId: number): string => `${MUTATION_KEY_PREFIX}:todo:${todoId}`,
   sortOrder: (userId: string): string => `${MUTATION_KEY_PREFIX}:todo-sort-order:${userId}`,
+  completionStats: (userId: string): string => `${MUTATION_KEY_PREFIX}:todo-completion:${userId}`,
 } as const;
