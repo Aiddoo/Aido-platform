@@ -18,13 +18,12 @@ import { DrizzleUserPreferenceRepository } from "#api/modules/identity/user-pref
 import { MarketingConsentReconfirmPort } from "#api/modules/notification/notifications/application/ports/marketing-consent-reconfirm.port";
 import { UnreadNotificationCountReaderPort } from "#api/modules/notification/notifications/application/ports/unread-notification-count.reader.port";
 import { SendBillingIssueNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-billing-issue-notification.use-case";
-import { SendCheerNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-cheer-notification.use-case";
 import { SendFollowAcceptedNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-follow-accepted-notification.use-case";
 import { SendFollowRequestNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-follow-request-notification.use-case";
 import { SendMilestoneNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-milestone-notification.use-case";
-import { SendNotificationWithDeduplicationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-notification-with-deduplication.use-case";
-import { SendNudgeNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-nudge-notification.use-case";
+import { NotificationQueueAdapter } from "#api/modules/notification/notifications/infrastructure/jobs/notification-queue.adapter";
 import { NotificationQueueProcessor } from "#api/modules/notification/notifications/infrastructure/jobs/notification-queue.processor";
+import { NOTIFICATION_QUEUE } from "#api/modules/notification/notifications/infrastructure/jobs/notification.queue";
 import { DrizzleNotificationReader } from "#api/modules/notification/notifications/infrastructure/persistence/drizzle-notification.reader";
 import { NOTIFICATION_NOTIFICATIONS_PROVIDERS } from "#api/modules/notification/notifications/notification-notifications.providers";
 import { ReportPushDeviceUseCase } from "#api/modules/notification/push-devices/application/use-cases/report-push-device.use-case";
@@ -80,6 +79,7 @@ import {
   DRIZZLE,
   type DrizzleTransactionalAdapter,
 } from "#api/platform/database/database.client";
+import { PostgresMutationLockAdapter } from "#api/platform/database/postgres-mutation-lock.adapter";
 import { userConsent, userPreference } from "#api/platform/database/schema/index";
 import { InMemoryDedupAdapter } from "#api/platform/dedup/adapters/in-memory-dedup.adapter";
 import { DedupProviderPort } from "#api/platform/dedup/dedup-provider.port";
@@ -91,6 +91,7 @@ import { SystemClock } from "#api/platform/time/system-clock";
 import { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
+import { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -183,6 +184,7 @@ export async function createCriticalQueueProcessorHarness(): Promise<CriticalQue
       { provide: UnitOfWorkPort, useExisting: ClsUnitOfWork },
       { provide: AfterCommitTaskRegistryPort, useExisting: ClsUnitOfWork },
       { provide: ClockPort, useClass: SystemClock },
+      { provide: MutationLockPort, useClass: PostgresMutationLockAdapter },
       JobQueueRegistry,
       {
         provide: JobQueuePort,
@@ -216,6 +218,7 @@ export async function createCriticalQueueProcessorHarness(): Promise<CriticalQue
     daytimeTimezone,
     cleanup: async () => {
       await testDatabase.cleanup();
+      await boss.deleteAllJobs(NOTIFICATION_QUEUE.name);
       // DB 정리가 dispatch id를 처음부터 다시 쓰므로 같은 publication key로 남은 지난 발송 작업을 지운다
       await boss.deleteAllJobs(PUSH_DELIVERY_QUEUE.name);
       pushProvider.clear();
@@ -243,20 +246,18 @@ function notificationProviders(
       provide: UnreadNotificationCountReaderPort,
       useClass: DrizzleNotificationReader,
     },
+    NotificationQueueAdapter,
     NotificationQueueProcessor,
     PushDeliveryQueueProcessor,
     // 큐 처리기가 부르지 않을 UseCase는 실수로 불리면 바로 드러나게 바꿔 둔다
     { provide: SendFollowRequestNotificationUseCase, useValue: unexpectedUseCase },
     { provide: SendFollowAcceptedNotificationUseCase, useValue: unexpectedUseCase },
-    { provide: SendNudgeNotificationUseCase, useValue: unexpectedUseCase },
-    { provide: SendCheerNotificationUseCase, useValue: unexpectedUseCase },
     { provide: SendBillingIssueNotificationUseCase, useValue: unexpectedUseCase },
     { provide: SendMilestoneNotificationUseCase, useValue: unexpectedUseCase },
     { provide: ReconcilePushReceiptsUseCase, useValue: unexpectedUseCase },
     { provide: ReportPushDeviceUseCase, useValue: unexpectedUseCase },
     { provide: UnregisterPushDeviceUseCase, useValue: unexpectedUseCase },
     { provide: OptOutMarketingPushUseCase, useValue: unexpectedUseCase },
-    { provide: SendNotificationWithDeduplicationUseCase, useValue: unexpectedUseCase },
     { provide: PushChannelRegistryPort, useValue: pushChannelRegistryOf(pushProvider) },
     { provide: PushRateLimiterPort, useClass: InMemoryPushRateLimiterAdapter },
     {

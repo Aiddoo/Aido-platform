@@ -8,6 +8,8 @@ import type {
   NotificationSenderReadModel,
 } from "#api/modules/notification/notifications/application/read-models/inbox-notification.read-model";
 import { NotificationId } from "#api/modules/notification/notifications/domain/notification-id.vo";
+import { SentCheerId } from "#api/modules/notification/notifications/domain/sent-cheer-id.vo";
+import { SentNudgeId } from "#api/modules/notification/notifications/domain/sent-nudge-id.vo";
 import type { CreateNotificationData } from "#api/modules/notification/shared/domain/notification-draft.constants";
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -47,6 +49,38 @@ export function describeNotificationRepositoryContract(
   createSubject: () => Promise<NotificationStoreSubject>,
 ): void {
   describe("알림 저장소 계약", () => {
+    it("같은 번호라도 콕의 출처·답장·응원과 수신자를 구분해 수신 이력을 찾는다", async () => {
+      // Given
+      const { repository } = await createSubject();
+      await create(repository, { type: "NUDGE_RECEIVED", nudgeId: 7, todoId: 42 });
+      await create(repository, { type: "NUDGE_REPLIED", nudgeId: 7 });
+      await create(repository, { type: "CHEER_RECEIVED", cheerId: 7, userId: OTHER_USER_ID });
+      const recipient = UserId.reconstitute(USER_ID);
+      const other = UserId.reconstitute(OTHER_USER_ID);
+      const nudgeId = SentNudgeId.reconstitute(7);
+      const todo = { source: "todo-nudge", id: nudgeId } as const;
+      const reminder = { source: "reminder-nudge", id: nudgeId } as const;
+      const cheer = { source: "cheer", id: SentCheerId.reconstitute(7) } as const;
+
+      // When
+      const received = {
+        todo: await repository.existsForSocialEvent(recipient, todo),
+        reminder: await repository.existsForSocialEvent(recipient, reminder),
+        cheer: await repository.existsForSocialEvent(recipient, cheer),
+        otherTodo: await repository.existsForSocialEvent(other, todo),
+        otherCheer: await repository.existsForSocialEvent(other, cheer),
+      };
+
+      // Then
+      expect(received).toEqual({
+        todo: true,
+        reminder: false,
+        cheer: false,
+        otherTodo: false,
+        otherCheer: true,
+      });
+    });
+
     describe("생성", () => {
       it("하나를 만들면 기본값(읽지 않음·DEEP_LINK·TRANSACTIONAL)과 카피 키·재료를 그대로 저장한다", async () => {
         // Given

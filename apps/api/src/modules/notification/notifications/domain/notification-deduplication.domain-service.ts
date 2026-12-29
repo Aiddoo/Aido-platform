@@ -1,76 +1,39 @@
-import { match } from "ts-pattern";
+import { DAY_MS } from "#api/shared/domain/time/time-units";
 
-import type { NotificationType } from "../../shared/domain/notification-type.constants.js";
+import type { CreateNotificationData } from "../../shared/domain/notification-draft.constants.js";
+import { SentCheerId } from "./sent-cheer-id.vo.js";
+import { SentNudgeId } from "./sent-nudge-id.vo.js";
 
-/** dedup 전략: 윈도우(ms) + 비교에 사용할 컨텍스트 키 */
-export interface DeduplicationStrategy {
-  windowMs: number;
-  keys: Array<"friendId" | "todoId">;
+// 구 작업과 알림 행 모두 할 일 콕에만 todoId가 있다. 두 콕의 번호는 서로 다른 시퀀스에서 나온다.
+export function nudgeSource(todoId: number | null | undefined): "todo-nudge" | "reminder-nudge" {
+  return todoId == null ? "reminder-nudge" : "todo-nudge";
 }
 
-/** dedup 판정에 필요한 알림 컨텍스트 */
-export interface DeduplicationContext {
-  userId: string;
-  type: NotificationType;
-  friendId?: string | null;
-  todoId?: number | null;
-}
+export type SocialNotificationEvent =
+  | { readonly source: ReturnType<typeof nudgeSource>; readonly id: SentNudgeId }
+  | { readonly source: "cheer"; readonly id: SentCheerId };
 
-/** 컨텍스트 키별로 추출된 값 (existsRecentNotification 조회 파라미터) */
-export interface DeduplicationContextFields {
-  friendId?: string;
-  todoId?: number;
-}
+type DeduplicationStrategy =
+  | { readonly kind: "event"; readonly event: SocialNotificationEvent }
+  | { readonly kind: "recent"; readonly windowMs: number; readonly friendId?: string | null };
 
-const DEDUPLICATION_WINDOW = {
-  FOLLOW: 24 * 60 * 60_000, // 24시간
-} as const;
-
-// 하루 완료처럼 DB unique index가 막는 종류와 콕·응원처럼 쿨다운이 막는 종류는 여기 두지 않는다
-const DEDUPLICATION_STRATEGIES: Partial<Record<NotificationType, DeduplicationStrategy>> = {
-  FOLLOW_NEW: { windowMs: DEDUPLICATION_WINDOW.FOLLOW, keys: ["friendId"] },
-  FOLLOW_ACCEPTED: { windowMs: DEDUPLICATION_WINDOW.FOLLOW, keys: ["friendId"] },
-};
-
-/** 타입별 dedup 전략 조회 (없으면 서비스 레이어 dedup 미적용) */
 export function resolveDeduplicationStrategy(
-  type: NotificationType,
-): DeduplicationStrategy | undefined {
-  return DEDUPLICATION_STRATEGIES[type];
-}
-
-export function buildDeduplicationKey(
-  data: DeduplicationContext,
-  strategy: DeduplicationStrategy,
-): string {
-  const parts = ["dedup", data.userId, data.type];
-  for (const key of strategy.keys) {
-    const value = data[key];
-    if (value != null) {
-      parts.push(`${key}:${String(value)}`);
-    }
+  data: CreateNotificationData,
+): DeduplicationStrategy | null {
+  if (data.type === "NUDGE_RECEIVED" && data.nudgeId != null) {
+    return {
+      kind: "event",
+      event: { source: nudgeSource(data.todoId), id: SentNudgeId.reconstitute(data.nudgeId) },
+    };
   }
-  return parts.join(":");
-}
-
-export function buildDeduplicationContextFields(
-  data: DeduplicationContext,
-  strategy: DeduplicationStrategy,
-): DeduplicationContextFields {
-  const fields: DeduplicationContextFields = {};
-  for (const key of strategy.keys) {
-    match(key)
-      .with("friendId", () => {
-        if (data.friendId != null) {
-          fields.friendId = data.friendId;
-        }
-      })
-      .with("todoId", () => {
-        if (data.todoId != null) {
-          fields.todoId = data.todoId;
-        }
-      })
-      .exhaustive();
+  if (data.type === "CHEER_RECEIVED" && data.cheerId != null) {
+    return {
+      kind: "event",
+      event: { source: "cheer", id: SentCheerId.reconstitute(data.cheerId) },
+    };
   }
-  return fields;
+  if (data.type === "FOLLOW_NEW" || data.type === "FOLLOW_ACCEPTED") {
+    return { kind: "recent", windowMs: DAY_MS, friendId: data.friendId };
+  }
+  return null;
 }

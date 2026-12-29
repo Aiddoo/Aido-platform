@@ -116,6 +116,10 @@ receipt 갱신은 `TICKET_ACCEPTED`에만 원자적으로 적용한다. 이미 D
 
 key builder는 slice마다 `*-job-keys.constants.ts`(`notification-job-keys`·`push-delivery-job-keys`·`reminder-job-keys`)와 각 큐 모듈의 순수 함수다. 다른 Context는 상태를 바꾼 트랜잭션 안에서 `NotificationEventQueuePort`(`notification-notifications-queries.public.ts`)로 이벤트를 넘기고 기다린다. 작업 행이 그 변경과 함께 커밋되므로(트랜잭셔널 아웃박스) 커밋 직후 프로세스가 멈춰도 알림을 잃지 않고, 저장 실패는 호출자의 트랜잭션을 되돌린다. 사례: 팔로우·친구 성립·응원·넛지·첫 친구 마일스톤.
 
+할 일 콕과 독촉 콕은 각각 번호를 매긴다. `nudge-<id>`가 이미 있으면 `NotificationQueueAdapter`가 저장된 작업의 출처(`todoId`가 있으면 할 일 콕), 번호, 수신자를 비교한다. 같은 사건이면 기존 작업을 유지한다. 같은 사건임을 확인할 수 없으면 새 작업에만 `todo-nudge-<id>-<수신자>` 또는 `reminder-nudge-<id>-<수신자>`를 쓴다. 두 키 모두 기존 `nudge-sent` payload를 쓴다.
+
+콕·응원 재처리 시 `SendNotificationWithDeduplicationUseCase`는 수신자·출처·사건 번호별로 잠근 뒤 `Notification` 행이 있으면 발송을 건너뛴다. 알림·발송·아웃박스는 같은 트랜잭션에서 저장한다. 배포할 때 이 잠금을 쓰는 worker를 먼저 교체하고 발행자를 바꾼다. 구 worker는 재처리할 때 중복을 막지 못하고, 구 발행자는 키 충돌을 구별하지 못한다.
+
 다시 알림(`send-snoozed-reminder`)은 같은 `todo-reminder.v1`에 key `reminder-snooze_<todoId>_<누른 알림 id>`, `startAfter` 10분 뒤로 넣어 같은 알림을 두 번 눌러도 작업이 하나다. 알림 행은 단계 `snooze`(`SNOOZED_TODO_REMINDER_STAGE`)·울릴 시각(`metadata.remindAt`)과 회차 칸(`reminderOccurrenceKey`)의 누른 알림 id로 유니크 인덱스(할 일 + 종류 + 단계 + 회차)가 한 번만 받는다. 회차 단계(60·10분)와 겹치지 않고, 다시 온 알림에서 또 누르면 새 알림 id라 다시 울린다. 같은 알림을 다시 누르면 새로 넣지 않고 그 작업 payload의 `remindAt`을 돌려준다(`JobQueuePort.findPayload`, pg-boss `findJobs`의 id 조회). 문구는 보낼 때 시작까지 10분이 넘게 남았으면 리마인더와 같은 남은 분, 10분 안이면 곧 시작(`TODO_REMINDER_SNOOZED_BEFORE_START`), 시각이 없거나 지났거나 120분보다 멀면 다시 알림(`TODO_REMINDER_SNOOZED`)이다(`snoozedReminderTiming`).
 
 DB 연결: 앱 풀(`DATABASE_POOL_MAX` 기본 10)과 pg-boss 풀(`max: 3`)은 따로다. 각 작업은 짧은 transaction(claim·finalize·outbox 쓰기) 동안만 연결을 잡고 Expo 호출과 commit 뒤 enqueue 중에는 잡지 않는다. fan-out 한 페이지는 알림·dispatch·outbox 500건씩을 한 transaction에 쓴다. worker 동시성을 늘릴 때는 풀 크기를 함께 본다.

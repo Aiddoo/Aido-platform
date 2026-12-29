@@ -69,6 +69,31 @@ describe("NotificationQueueAdapter — 알림 이벤트 등록", () => {
     });
   });
 
+  it("같은 번호의 콕을 함께 등록할 때 출처·수신자가 같으면 문구가 바뀌어도 처음 작업을 남긴다", async () => {
+    // Given
+    const jobQueue = new InMemoryJobQueue();
+    const service = new NotificationQueueAdapter(jobQueue, clock);
+    const todoNudge = { ...nudge, todoId: 11, todoTitle: "산책" };
+    const otherRecipient = { ...nudge, receiverId: "other" };
+
+    // When
+    await Promise.all([service.enqueueNudgeSent(nudge), service.enqueueNudgeSent(todoNudge)]);
+    await service.enqueueNudgeSent({ ...nudge, senderName: "바뀐 이름" });
+    await service.enqueueNudgeSent({ ...todoNudge, todoTitle: "수정한 제목" });
+    await service.enqueueNudgeSent(otherRecipient);
+
+    // Then
+    const jobs = jobQueue.jobsIn(NOTIFICATION_QUEUE);
+    expect(jobs).toHaveLength(3);
+    expect(jobs.map(({ payload }) => payload)).toEqual(
+      expect.arrayContaining([
+        { name: "nudge-sent", data: nudge },
+        { name: "nudge-sent", data: todoNudge },
+        { name: "nudge-sent", data: otherRecipient },
+      ]),
+    );
+  });
+
   it("날짜가 들어간 key는 시계의 발생 시각으로 만든다", async () => {
     // Given
     const jobQueue = new InMemoryJobQueue();

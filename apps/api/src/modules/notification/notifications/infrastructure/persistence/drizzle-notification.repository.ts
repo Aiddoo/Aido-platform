@@ -1,7 +1,8 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
-import { and, asc, eq, gte, inArray, isNull, lt, not, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, not, or, sql } from "drizzle-orm";
 import { uniq } from "es-toolkit";
+import { match } from "ts-pattern";
 
 import {
   isUniqueConstraintViolation,
@@ -19,6 +20,7 @@ import type {
   NotificationRepositoryPort,
 } from "../../application/ports/notification.repository.port.js";
 import type { InboxNotificationReadModel } from "../../application/read-models/inbox-notification.read-model.js";
+import type { SocialNotificationEvent } from "../../domain/notification-deduplication.domain-service.js";
 import type { NotificationId } from "../../domain/notification-id.vo.js";
 import type { Notification } from "../../domain/notification.aggregate.js";
 import { milestoneNotificationCondition } from "./milestone-notification.query-fragment.js";
@@ -72,6 +74,27 @@ export class DrizzleNotificationRepository implements NotificationRepositoryPort
       .limit(1)
       .for("no key update");
     return row == null ? null : toNotification(row);
+  }
+
+  async existsForSocialEvent(userId: UserId, event: SocialNotificationEvent): Promise<boolean> {
+    const eventFilter = match(event.source)
+      .with("cheer", () =>
+        and(eq(notification.type, "CHEER_RECEIVED"), eq(notification.cheerId, event.id.value)),
+      )
+      .with("todo-nudge", "reminder-nudge", (source) =>
+        and(
+          eq(notification.type, "NUDGE_RECEIVED"),
+          eq(notification.nudgeId, event.id.value),
+          source === "todo-nudge" ? isNotNull(notification.todoId) : isNull(notification.todoId),
+        ),
+      )
+      .exhaustive();
+    const [row] = await this.#db
+      .select({ id: notification.id })
+      .from(notification)
+      .where(and(eq(notification.userId, userId.value), eventFilter))
+      .limit(1);
+    return row != null;
   }
 
   async createNotification(data: CreateNotificationData): Promise<InboxNotificationReadModel> {

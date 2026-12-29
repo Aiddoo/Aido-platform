@@ -1,4 +1,5 @@
 import { isPlainObject, uniq } from "es-toolkit";
+import { match } from "ts-pattern";
 
 import { duplicateNotification } from "#api/modules/notification/notifications/application/notifications.errors";
 import type {
@@ -23,6 +24,10 @@ import type {
   InboxNotificationReadModel,
   NotificationSenderReadModel,
 } from "#api/modules/notification/notifications/application/read-models/inbox-notification.read-model";
+import {
+  nudgeSource,
+  type SocialNotificationEvent,
+} from "#api/modules/notification/notifications/domain/notification-deduplication.domain-service";
 import type { NotificationId } from "#api/modules/notification/notifications/domain/notification-id.vo";
 import { FRIEND_SENT_NOTIFICATION_TYPES } from "#api/modules/notification/notifications/domain/notification-sender.constants";
 import { Notification } from "#api/modules/notification/notifications/domain/notification.aggregate";
@@ -130,6 +135,24 @@ export class InMemoryNotificationRepository
 
   async findByIdForUpdate(notificationId: NotificationId): Promise<Notification | null> {
     return this.findById(notificationId);
+  }
+
+  async existsForSocialEvent(userId: UserId, event: SocialNotificationEvent): Promise<boolean> {
+    return [...this.#rows.values()].some(
+      (row) =>
+        row.userId === userId.value &&
+        match(event.source)
+          .with("cheer", () => row.type === "CHEER_RECEIVED" && row.cheerId === event.id.value)
+          .with(
+            "todo-nudge",
+            "reminder-nudge",
+            (source) =>
+              row.type === "NUDGE_RECEIVED" &&
+              row.nudgeId === event.id.value &&
+              nudgeSource(row.todoId) === source,
+          )
+          .exhaustive(),
+    );
   }
 
   async findInboxNotification(

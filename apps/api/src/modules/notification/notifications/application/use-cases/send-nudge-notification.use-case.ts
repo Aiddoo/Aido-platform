@@ -44,24 +44,25 @@ export class SendNudgeNotificationUseCase {
       recipientId: input.receiverId,
       occurrenceKey: String(input.nudgeId),
     };
-    const message = input.todoId
-      ? createNudgeReceivedNotificationMessage({
-          translator: this.#dependencies.translator,
-          senderName: input.senderName,
-          todoTitle: input.todoTitle,
-          message: input.message,
-          locale,
-          variantContext,
-        })
-      : createTodoCreationNudgeNotificationMessage({
-          translator: this.#dependencies.translator,
-          senderName: input.senderName,
-          message: input.message,
-          locale,
-          variantContext,
-        });
+    const message =
+      input.todoId != null
+        ? createNudgeReceivedNotificationMessage({
+            translator: this.#dependencies.translator,
+            senderName: input.senderName,
+            todoTitle: input.todoTitle,
+            message: input.message,
+            locale,
+            variantContext,
+          })
+        : createTodoCreationNudgeNotificationMessage({
+            translator: this.#dependencies.translator,
+            senderName: input.senderName,
+            message: input.message,
+            locale,
+            variantContext,
+          });
 
-    await this.#dependencies.notificationPublisher.execute({
+    const notification = await this.#dependencies.notificationPublisher.execute({
       userId: input.receiverId,
       type: "NUDGE_RECEIVED",
       title: message.title,
@@ -75,6 +76,9 @@ export class SendNudgeNotificationUseCase {
       campaignKey: variantContext.campaignKey,
       variantId: message.variantId,
     });
+    if (notification == null) {
+      return;
+    }
     this.#dependencies.logger.log({
       event: NotificationLogEvent.SEND_NUDGE_NOTIFICATION_SENT,
       userId: input.receiverId,

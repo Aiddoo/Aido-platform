@@ -5,7 +5,10 @@ import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
 import { instantToDate } from "#api/shared/domain/time/instant";
 
 import { NotificationJobLogEvent } from "../../../shared/application/notification-job.log-events.js";
-import { notificationEventJobKey } from "./notification-job-keys.constants.js";
+import {
+  notificationEventJobKey,
+  nudgeJobKeyOnConflict,
+} from "./notification-job-keys.constants.js";
 import {
   type BillingIssueJobData,
   type CheerSentJobData,
@@ -76,9 +79,15 @@ export class NotificationQueueAdapter {
   }
 
   async #enqueue(job: NotificationEventJob, occurredAt: Date): Promise<void> {
-    await this.#jobQueue.enqueue(NOTIFICATION_QUEUE, job, {
-      idempotencyKey: notificationEventJobKey(job, occurredAt),
-    });
+    const idempotencyKey = notificationEventJobKey(job, occurredAt);
+    const jobId = await this.#jobQueue.enqueue(NOTIFICATION_QUEUE, job, { idempotencyKey });
+    if (jobId == null && job.name === NotificationJobName.NUDGE_SENT) {
+      const stored = await this.#jobQueue.findPayload(NOTIFICATION_QUEUE, idempotencyKey);
+      const alternateKey = nudgeJobKeyOnConflict(job.data, stored);
+      if (alternateKey != null) {
+        await this.#jobQueue.enqueue(NOTIFICATION_QUEUE, job, { idempotencyKey: alternateKey });
+      }
+    }
     this.#logger.debug({ event: NotificationJobLogEvent.JOB_ENQUEUED, jobName: job.name });
   }
 }
