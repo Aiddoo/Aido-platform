@@ -7,8 +7,10 @@ import type {
 export class StubSuggestionActivityReader extends SuggestionActivityReaderPort {
   todos: TodoSummaryForAnalysis[] = [];
   history: SuggestionHistoryItem[] = [];
+  beforeReturn: (() => Promise<void>) | null = null;
 
   async listRecentTodos(): Promise<TodoSummaryForAnalysis[]> {
+    await this.beforeReturn?.();
     return structuredClone(this.todos);
   }
 

@@ -18,6 +18,7 @@ import { createSuggestionAnalysisRunFixture } from "#test/fixtures/ai-assistance
 
 import { Suggestion } from "../../domain/suggestion.aggregate.js";
 import { SuggestionLockKeys } from "../suggestions.lock-keys.js";
+import { SuggestionLogEvent } from "../suggestions.log-events.js";
 import type { AnalyzeAndCreateSuggestionsCommand } from "./analyze-and-create-suggestions.use-case.js";
 
 type Fixture = ReturnType<typeof createAiAssistanceFixture>;
@@ -640,6 +641,150 @@ describe("AnalyzeAndCreateSuggestionsUseCase", () => {
     await analyzeQueuedSuggestions(f, { trigger });
     // Then
     expect(f.generator.getLastRequest()).toMatchObject({ task: "suggestion", taskClass });
+  });
+
+  it("같은 날 RUNNING 재시도는 첫 시작 시각을 유지하고 제안을 한 번 만든다", async () => {
+    // Given
+    const f = createAiAssistanceFixture();
+    const startedAt = f.clock.now();
+    f.generator.setInvalidResponse(createAiGenerationError("TIMEOUT"));
+    await expect(analyzeQueuedSuggestions(f)).rejects.toMatchObject({ kind: "TIMEOUT" });
+    f.clock.advanceBy({ minutes: 1 });
+    f.generator.clear();
+    usePickResponse(f);
+
+    // When
+    const result = await analyzeQueuedSuggestions(f, { isFinalAttempt: true });
+
+    // Then
+    expect(result?.outcome).toBe("SUGGESTIONS_CREATED");
+    expect(f.repository.created).toHaveLength(1);
+    const run = await findRun(f);
+    expect(run?.status).toBe("FINISHED");
+    expect(run?.startedAt?.equals(startedAt)).toBe(true);
+  });
+
+  it("활동 조회 중 다음 날 요청이 오면 전날 기록을 AI로 보내지 않는다", async () => {
+    // Given
+    const f = usePickResponse(createAiAssistanceFixture());
+    f.activityReader.beforeReturn = async () => {
+      f.clock.advanceBy({ hours: 24 });
+      await f.request.execute({ userId: f.userId });
+    };
+
+    // When
+    const result = await analyzeQueuedSuggestions(f);
+
+    // Then
+    expect(result).toBeNull();
+    expect(f.generator.getCallCount()).toBe(0);
+    expect(f.repository.writes).toEqual([]);
+    expect(await findRun(f)).toMatchObject({ status: "QUEUED", trigger: "ON_DEMAND" });
+  });
+
+  it.each([
+    { name: "제안 있음", picks: [createSuggestionPick()] },
+    { name: "제안 없음", picks: [] },
+  ])("[$name] 전날 응답과 재전달은 다음 날 분석 요청과 기존 제안을 보존한다", async ({ picks }) => {
+    // Given
+    const f = usePickResponse(createAiAssistanceFixture(), picks);
+    const command = createAnalyzeCommand(f);
+    f.generator.beforeResult = async () => {
+      f.clock.advanceBy({ hours: 12 });
+      await f.dispatch.execute({
+        targets: [{ userId: UserId.reconstitute(f.userId), timezone: command.timezone }],
+      });
+      seedPendingSuggestion(f);
+    };
+
+    // When
+    const late = await analyzeQueuedSuggestions(f);
+    f.generator.beforeResult = undefined;
+    usePickResponse(f, picks);
+    const replay = await f.analyze.execute(command);
+
+    // Then
+    expect(late).toBeNull();
+    expect(replay).toBeNull();
+    expect(f.generator.getCallCount()).toBe(1);
+    expect(f.repository.writes).toEqual([]);
+    expect(f.repository.primitivesOf(1)?.status).toBe("PENDING");
+    const run = await findRun(f);
+    expect(run).toMatchObject({ status: "QUEUED", trigger: "SCHEDULED", outcome: null });
+    expect(run?.localDate.equals(AI_ASSISTANCE_TODAY.add({ days: 1 }))).toBe(true);
+    expect(f.logger.messagesAt("log")).not.toContainEqual(
+      expect.objectContaining({ event: SuggestionLogEvent.ANALYSIS_FINISHED }),
+    );
+  });
+
+  it("전날 마지막 시도가 실패해도 다음 날 요청을 실패로 기록하지 않는다", async () => {
+    // Given
+    const f = usePickResponse(createAiAssistanceFixture());
+    f.generator.beforeResult = async () => {
+      f.clock.advanceBy({ hours: 24 });
+      await f.request.execute({ userId: f.userId });
+      throw createAiGenerationError("TIMEOUT");
+    };
+
+    // When
+    const result = analyzeQueuedSuggestions(f, { isFinalAttempt: true });
+
+    // Then
+    await expect(result).rejects.toMatchObject({ kind: "TIMEOUT" });
+    expect(await findRun(f)).toMatchObject({
+      status: "QUEUED",
+      trigger: "ON_DEMAND",
+      outcome: null,
+    });
+    expect(f.logger.messagesAt("warn")).not.toContainEqual(
+      expect.objectContaining({ event: SuggestionLogEvent.ANALYSIS_FINISHED }),
+    );
+  });
+
+  it.each(["FINISHED", "RUNNING"] as const)(
+    "같은 날짜라도 먼저 끝났거나 다시 요청한 %s 기록은 늦은 응답으로 덮지 않는다",
+    async (status) => {
+      // Given
+      const f = usePickResponse(createAiAssistanceFixture());
+      const now = f.clock.now();
+      const replacement = createSuggestionAnalysisRunFixture({
+        userId: f.userId,
+        localDate: AI_ASSISTANCE_TODAY,
+        status,
+        queuedAt: status === "RUNNING" ? now.add({ minutes: 1 }) : now,
+        startedAt: now.add({ minutes: 1 }),
+        finishedAt: status === "FINISHED" ? now.add({ minutes: 2 }) : null,
+        outcome: status === "FINISHED" ? "NO_PATTERN_FOUND" : null,
+      });
+      f.generator.beforeResult = async () => {
+        await f.runs.save(replacement);
+        seedPendingSuggestion(f);
+      };
+
+      // When
+      const result = await analyzeQueuedSuggestions(f);
+
+      // Then
+      expect(result).toBeNull();
+      expect(await findRun(f)).toEqual(replacement.toPrimitives());
+      expect(f.repository.writes).toEqual([]);
+      expect(f.repository.primitivesOf(1)?.status).toBe("PENDING");
+    },
+  );
+
+  it("같은 날 지금 받기 요청에 아침 배치가 재전달되면 AI를 부르지 않는다", async () => {
+    // Given
+    const f = usePickResponse(createAiAssistanceFixture());
+    await f.request.execute({ userId: f.userId });
+    const before = await findRun(f);
+
+    // When
+    const result = await f.analyze.execute(createAnalyzeCommand(f));
+
+    // Then
+    expect(result).toBeNull();
+    expect(f.generator.getCallCount()).toBe(0);
+    expect(await findRun(f)).toEqual(before);
   });
 
   it("이미 끝난 날의 같은 job이 다시 오면 AI·제안 교체 없이 끝내고 실행 기록을 바꾸지 않는다", async () => {
