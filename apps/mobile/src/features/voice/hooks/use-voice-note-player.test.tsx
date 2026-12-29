@@ -1,9 +1,9 @@
 import { Text } from '@src/shared/ui';
 import { createAppLoggerStub, createTestDi } from '@src/testing/core';
-import { getLastAudioPlaylist } from '@src/testing/mocks/expo-audio';
+import { getLastAudioPlaylist, setAudioModeAsync } from '@src/testing/mocks/expo-audio';
 import { renderScreen } from '@src/testing/render';
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { useVoiceNotePlayback } from './use-voice-note-playback';
@@ -59,6 +59,49 @@ const renderPlayer = async () => {
 const flush = () => act(async () => undefined);
 
 describe('useVoiceNotePlayer', () => {
+  it('같은 녹음의 위치가 바뀌어도 재생 모드를 다시 설정하지 않고 화면을 닫으면 구독을 푼다', async () => {
+    // Given
+    const playlist = await renderPlayer();
+
+    // When
+    await act(async () => playlist.emitStatus({ currentTime: 1, playing: true }));
+    await act(async () => playlist.emitStatus({ currentTime: 2 }));
+
+    // Then
+    expect(screen.getByTestId('position')).toHaveTextContent('2000');
+    expect(setAudioModeAsync).toHaveBeenCalledTimes(1);
+    expect(playlist.listeners.size).toBe(1);
+
+    // When
+    await screen.unmount();
+
+    // Then
+    expect(playlist.listeners.size).toBe(0);
+  });
+
+  it('화면을 숨기면 구독을 풀고 다시 보이면 하나의 구독으로 이어 듣는다', async () => {
+    // Given
+    const probe = <PlayerProbe />;
+    const { rerender } = await renderScreen(<Activity mode="visible">{probe}</Activity>, {
+      di: createTestDi({ ports: { logger } }),
+    });
+    const playlist = getLastAudioPlaylist();
+
+    // When
+    await rerender(<Activity mode="hidden">{probe}</Activity>);
+
+    // Then
+    expect(playlist.listeners.size).toBe(0);
+
+    // When
+    await rerender(<Activity mode="visible">{probe}</Activity>);
+    await act(async () => playlist.emitStatus({ currentIndex: 1, currentTime: 1 }));
+
+    // Then
+    expect(playlist.listeners.size).toBe(1);
+    expect(screen.getByTestId('position')).toHaveTextContent('61000');
+  });
+
   it('조각을 순서대로 플레이리스트에 넣고 위치는 노트 시계로 알린다', async () => {
     // Given
     const playlist = await renderPlayer();

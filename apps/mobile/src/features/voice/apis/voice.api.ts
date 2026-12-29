@@ -1,9 +1,8 @@
 import { IDEMPOTENCY_KEY_HEADER } from '@aido/api/vocabulary';
 import type { ApiError } from '@src/core/errors/api-error';
-import { ok, type Result } from '@src/core/errors/result';
+import type { Result } from '@src/core/errors/result';
 import type { HttpClient } from '@src/core/ports/http-client';
 import { MINUTE_MS, SECOND_MS } from '@src/shared/constants/time-units';
-import { ParseError } from '@src/shared/errors/infra-error';
 import { parseApiResponse } from '@src/shared/errors/parse-api-response';
 
 import type { PlannedTodo } from '../domains/planned-action.model';
@@ -50,53 +49,33 @@ export class VoiceApi {
     input: CreateQuickPlanInput,
     idempotencyKey: string,
     { signal, timeoutMs = QUICK_PLAN_TIMEOUT_MS }: QuickPlanRequestOptions = {},
-  ): Promise<Result<QuickPlanResult, ApiError>> => {
-    const result = await this.#httpClient.post('v1/quick-plans', toQuickPlanRequest(input), {
-      headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
-      timeout: timeoutMs,
-      signal,
-    });
-    if (!result.ok) {
-      return result;
-    }
-
-    return ok(
-      this.#map('createQuickPlan', () =>
-        toQuickPlanResult(lenientQuickPlanResponseSchema.parse(result.value), {
-          planId: idempotencyKey,
-          source: input.source,
-        }),
-      ),
+  ): Promise<Result<QuickPlanResult, ApiError>> =>
+    parseApiResponse(
+      await this.#httpClient.post('v1/quick-plans', toQuickPlanRequest(input), {
+        headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
+        timeout: timeoutMs,
+        ...(signal == null ? {} : { signal }),
+      }),
+      lenientQuickPlanResponseSchema,
+      (dto) => toQuickPlanResult(dto, { planId: idempotencyKey, source: input.source }),
+      '[VoiceApi] Invalid createQuickPlan response',
     );
-  };
 
   createVoiceNoteDigest = async (
     input: VoiceNoteDigestInput,
     idempotencyKey: string,
     signal?: AbortSignal,
-  ): Promise<Result<VoiceNoteDigestResult, ApiError>> => {
-    const result = await this.#httpClient.post(
-      'v1/voice-notes/digest',
-      toVoiceNoteDigestRequest(input),
-      {
+  ): Promise<Result<VoiceNoteDigestResult, ApiError>> =>
+    parseApiResponse(
+      await this.#httpClient.post('v1/voice-notes/digest', toVoiceNoteDigestRequest(input), {
         headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
         timeout: DIGEST_TIMEOUT_MS,
-        signal,
-      },
+        ...(signal == null ? {} : { signal }),
+      }),
+      lenientVoiceNoteDigestResponseSchema,
+      (dto) => toVoiceNoteDigestResult(dto, idempotencyKey),
+      '[VoiceApi] Invalid createVoiceNoteDigest response',
     );
-    if (!result.ok) {
-      return result;
-    }
-
-    return ok(
-      this.#map('createVoiceNoteDigest', () =>
-        toVoiceNoteDigestResult(
-          lenientVoiceNoteDigestResponseSchema.parse(result.value),
-          idempotencyKey,
-        ),
-      ),
-    );
-  };
 
   /** 사용자가 확인한 행동만 저장한다. 차감 없음. 반복은 첫 회차만 돌려받고 목록을 다시 읽어 본다 */
   applyActionPlan = async (
@@ -121,14 +100,4 @@ export class VoiceApi {
       toAppliedPlanResult,
       '[VoiceApi] Invalid applyActionPlan response',
     );
-
-  /** 너그러운 스키마 뒤 mapper 실패도 응답 계약 위반이라 보고·재시도·문구가 ParseError 하나로 간다 */
-  #map = <T>(method: string, map: () => T): T => {
-    try {
-      return map();
-    } catch (error) {
-      const zodError = error instanceof Error ? error.message : undefined;
-      throw new ParseError(`[VoiceApi] Invalid ${method} response: ${zodError}`);
-    }
-  };
 }

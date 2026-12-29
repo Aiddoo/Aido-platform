@@ -8,6 +8,7 @@ import {
   setAudioModeAsync,
   useAudioPlaylist,
 } from 'expo-audio';
+import { useMemo } from 'react';
 
 function toAudioPartPlaylistStatus(status: AudioPlaylistStatus): AudioPartPlaylistStatus {
   return {
@@ -60,5 +61,6 @@ export function useAudioPartPlaylist({
     updateInterval: updateIntervalMs,
   });
 
-  return toAudioPartPlaylist(playlist);
+  // 재생 준비 effect가 같은 네이티브 큐의 오디오 모드를 렌더마다 다시 설정하지 않게 한다
+  return useMemo(() => toAudioPartPlaylist(playlist), [playlist]);
 }
