@@ -651,6 +651,37 @@ describe("QuotaLedger 원장·카운터·멱등 (실제 PostgreSQL)", () => {
       expect((await ledger.read(UserId.reconstitute(userId), "VOICE_NOTE")).used).toBe(1);
     });
 
+    it("지난달 차감을 다시 확정한 뒤 늦은 재열기는 두 달의 카운터와 확정 행을 바꾸지 않는다", async () => {
+      // Given
+      vi.setSystemTime(oldMonthAt);
+      const key = input({ feature: "VOICE_NOTE", idempotencyKey: "reopen-previous-month" });
+      const first = await ledger.reserve(key);
+      await ledger.commit(first);
+      vi.setSystemTime(newMonthAt.getTime() + QUOTA_RESERVATION_TAKEOVER_AFTER_MS);
+      const replay = await ledger.reserve(key);
+      const staleReplay = await ledger.reserve(key);
+      await ledger.commit(await ledger.reopen(replay));
+
+      // When
+      const execution = ledger.reopen(staleReplay);
+
+      // Then
+      await expect(execution).rejects.toMatchObject({
+        errorCode: ErrorCode.AI_1314,
+        details: { charged: false, featureQuota: { feature: "VOICE_NOTE", used: 0 } },
+      });
+      expect(await storedCharges()).toMatchObject([
+        {
+          id: first.chargeId.value,
+          status: "COMMITTED",
+          attempt: 2,
+          periodKey: periodKeyOf(oldMonthAt),
+        },
+      ]);
+      expect(await storedVoiceUsage(periodKeyOf(oldMonthAt))).toBe(1);
+      expect(await storedVoiceUsage()).toBe(0);
+    });
+
     it("다시 연 예약을 환불하면 앞선 차감까지 돌아간다", async () => {
       // Given
       const key = input({ feature: "VOICE_NOTE", idempotencyKey: "reopen-refund" });
