@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 
-import { sessionListResponseSchema } from "@aido/api/contracts/auth/v1";
+import {
+  authTokensSchema,
+  registerResponseSchema,
+  sessionListResponseSchema,
+} from "@aido/api/contracts/auth/v1";
 import { ErrorCode } from "@aido/api/errors";
 import { REFRESH_TOKEN_REUSE_GRACE_MS } from "@aido/api/vocabulary";
 import { eq } from "drizzle-orm";
@@ -25,6 +29,10 @@ import {
   type E2eTestContext,
 } from "#test/e2e/helpers/e2e-app-factory";
 
+// 출시 앱은 공유 계약에서 선택인 두 필드를 필수로 읽는다.
+const registrationPayload = registerResponseSchema.required({ emailSent: true });
+const loginPayload = authTokensSchema.required({ accountRestored: true });
+
 describe("인증 E2E", () => {
   let testContext: E2eTestContext;
   let cacheService: InspectableCacheStore;
@@ -47,23 +55,27 @@ describe("인증 E2E", () => {
     const testEmail = "test@example.com";
     const testPassword = "Test1234!";
 
-    it("POST /auth/register - 새 사용자 등록", async () => {
+    it("이름과 선택 동의를 생략해도 가입하고 앱이 읽을 발송 결과를 반환한다", async () => {
+      // Given
+      const registration = {
+        email: testEmail,
+        password: testPassword,
+        passwordConfirm: testPassword,
+        termsAgreed: true,
+        privacyAgreed: true,
+      };
+
       // When
       const response = await request(testContext.app.getHttpServer())
         .post("/v1/auth/register")
-        .send({
-          email: testEmail,
-          password: testPassword,
-          passwordConfirm: testPassword,
-          termsAgreed: true,
-          privacyAgreed: true,
-          marketingAgreed: false,
-        })
+        .send(registration)
         .expect(201);
 
       // Then
       expect(response.body.success).toBe(true);
-      expect(response.body.data).toEqual({
+      const payload = registrationPayload.parse(response.body.data);
+      expect(response.body.data).toEqual(payload);
+      expect(payload).toEqual({
         message: expect.stringContaining("인증 코드"),
         email: testEmail,
         emailSent: true,
@@ -215,9 +227,13 @@ describe("인증 E2E", () => {
 
       // Then
       expect(response.body.success).toBe(true);
-      expect(response.body.data.email).toBe(emailFailureEmail);
-      expect(response.body.data.emailSent).toBe(false);
-      expect(response.body.data.message).toContain("재발송");
+      const payload = registrationPayload.parse(response.body.data);
+      expect(response.body.data).toEqual(payload);
+      expect(payload).toEqual({
+        email: emailFailureEmail,
+        emailSent: false,
+        message: expect.stringContaining("재발송"),
+      });
 
       testContext.fakeEmailService.simulateFailures(0);
     });
@@ -244,9 +260,12 @@ describe("인증 E2E", () => {
 
       // Then
       expect(response.body.success).toBe(true);
-      expect(response.body.data).toHaveProperty("accessToken");
-      expect(response.body.data).toHaveProperty("refreshToken");
-      expect(response.body.data).toMatchObject({ name: "테스트 사용자", profileImage: null });
+      const payload = loginPayload.parse(response.body.data);
+      expect(payload).toMatchObject({
+        name: "테스트 사용자",
+        profileImage: null,
+        accountRestored: false,
+      });
     });
 
     it("POST /auth/login - 잘못된 비밀번호 거부", async () => {
@@ -1993,14 +2012,14 @@ describe("인증 E2E", () => {
         .post("/v1/auth/login")
         .send({ email, password })
         .expect(200);
-      const restoredAccessToken: string = restoration.body.data.accessToken;
+      const restored = loginPayload.parse(restoration.body.data);
 
       // Then
-      expect(restoration.body.data.accountRestored).toBe(true);
+      expect(restored.accountRestored).toBe(true);
       expect(restoration.body.data).not.toHaveProperty("isNewUser");
       const restoredProfile = await request(testContext.app.getHttpServer())
         .get("/v1/auth/me")
-        .set("Authorization", `Bearer ${restoredAccessToken}`)
+        .set("Authorization", `Bearer ${restored.accessToken}`)
         .expect(200);
       expect(restoredProfile.body.data).toMatchObject({
         userId: user.userId,
@@ -2010,7 +2029,7 @@ describe("인증 E2E", () => {
       expect(sessionIds).not.toContain(restoredProfile.body.data.sessionId);
       const restoredTodo = await request(testContext.app.getHttpServer())
         .get(`/v1/todos/${createdTodo.body.data.todo.id}`)
-        .set("Authorization", `Bearer ${restoredAccessToken}`)
+        .set("Authorization", `Bearer ${restored.accessToken}`)
         .expect(200);
       expect(restoredTodo.body.data).toMatchObject({
         id: createdTodo.body.data.todo.id,
@@ -2019,7 +2038,7 @@ describe("인증 E2E", () => {
       });
       const sessions = await request(testContext.app.getHttpServer())
         .get("/v1/auth/sessions")
-        .set("Authorization", `Bearer ${restoredAccessToken}`)
+        .set("Authorization", `Bearer ${restored.accessToken}`)
         .expect(200);
       expect(sessions.body.data.sessions).toEqual([
         expect.objectContaining({ id: restoredProfile.body.data.sessionId, isCurrent: true }),
