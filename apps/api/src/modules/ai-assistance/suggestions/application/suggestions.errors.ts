@@ -4,10 +4,6 @@ import { ApplicationException } from "#api/shared/application/application.except
 
 import type { SuggestionId } from "../domain/suggestion-id.vo.js";
 
-export function suggestionPremiumRequired(): ApplicationException {
-  return new ApplicationException(ErrorCode.AI_1309);
-}
-
 export function suggestionCategoryRequired(): ApplicationException {
   return new ApplicationException(ErrorCode.SYS_0002, {
     field: "categoryId",

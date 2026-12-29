@@ -51,7 +51,13 @@ export interface QuotaLimit {
 }
 
 /** 서버가 판단하는 flag. 앱만 막는 기능(clientOnly)은 뺀다. */
-export type ServerFlagFeature = Exclude<PlanFlagFeatureKey, "APP_ICON">;
+export type ServerFlagFeature = {
+  [Feature in PlanFlagFeatureKey]: (typeof PLAN_CATALOG)[Feature] extends {
+    readonly clientOnly: true;
+  }
+    ? never
+    : Feature;
+}[PlanFlagFeatureKey];
 
 export interface PerUseLimit {
   readonly maxSeconds: number;

@@ -31,7 +31,6 @@ import {
   invalidSuggestionDaysOfWeek,
   suggestionCategoryRequired,
   suggestionNotFound,
-  suggestionPremiumRequired,
 } from "../suggestions.errors.js";
 import { SuggestionLogEvent } from "../suggestions.log-events.js";
 
@@ -84,12 +83,10 @@ export class HandleSuggestionActionUseCase {
     const timezone =
       command.timezone ?? (await this.#dependencies.localePreferenceReader.read(owner)).timezone;
     const result = await this.#dependencies.unitOfWork.run(async () => {
-      if (
-        !(await this.#dependencies.userMutationLock.lockById(UserId.reconstitute(command.userId)))
-      ) {
-        throw suggestionPremiumRequired();
+      if (!(await this.#dependencies.userMutationLock.lockById(owner))) {
+        throw premiumFeatureDenied("AI_SUGGESTION");
       }
-      await this.#enforcePremium(command.userId);
+      await this.#enforcePremium(owner);
       const suggestionId = SuggestionId.reconstitute(command.suggestionId);
       const suggestion = await this.#dependencies.repository.findByIdAndUserId(suggestionId, owner);
       if (suggestion == null) {
@@ -157,14 +154,12 @@ export class HandleSuggestionActionUseCase {
     return { suggestion, createdTodosCount: staged.todos.length };
   }
 
-  async #enforcePremium(userId: string): Promise<void> {
-    if (
-      !(await this.#dependencies.entitlementReader.canInTransaction(
-        UserId.reconstitute(userId),
-        "AI_SUGGESTION",
-      ))
-    ) {
-      this.#dependencies.logger.warn({ event: SuggestionLogEvent.PREMIUM_DENIED, userId });
+  async #enforcePremium(userId: UserId): Promise<void> {
+    if (!(await this.#dependencies.entitlementReader.canInTransaction(userId, "AI_SUGGESTION"))) {
+      this.#dependencies.logger.warn({
+        event: SuggestionLogEvent.PREMIUM_DENIED,
+        userId: userId.value,
+      });
       throw premiumFeatureDenied("AI_SUGGESTION");
     }
   }

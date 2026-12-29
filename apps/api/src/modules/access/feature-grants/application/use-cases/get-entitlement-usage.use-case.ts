@@ -1,4 +1,4 @@
-import { PLAN_CATALOG, type PlanFeature } from "@aido/api/vocabulary";
+import { PLAN_CATALOG, type MeteredFeatureKey, type PlanFeature } from "@aido/api/vocabulary";
 import { mapValues } from "es-toolkit";
 
 import type { QuotaUsageRepositoryPort } from "#api/modules/access/quota-charges/access-quota-charges.public";
@@ -11,6 +11,7 @@ import {
   resolvePlanComparisons,
   resolveResourceUsage,
   type FeatureUsageReading,
+  type QuotaUsageReading,
 } from "../../../shared/domain/entitlement.domain-service.js";
 import { QuotaWindow } from "../../../shared/domain/quota-window.vo.js";
 import { accessUserNotFound } from "../feature-grants.errors.js";
@@ -58,17 +59,20 @@ export class GetEntitlementUsageUseCase {
     const { plan } = subject;
     const window = QuotaWindow.create(now);
     const [aiPlanUsed, voiceNoteUsed] = await Promise.all([
-      quotaUsageRepository.countUsage({ userId, meter: "AI_PLAN", window }),
-      quotaUsageRepository.countUsage({ userId, meter: "VOICE_NOTE", window }),
+      quotaUsageRepository.countUsage({ userId, meter: PLAN_CATALOG.AI_PARSE.meter, window }),
+      quotaUsageRepository.countUsage({ userId, meter: PLAN_CATALOG.VOICE_NOTE.meter, window }),
     ]);
     const resourceUsage = mapValues(ownedUsage.resourceCounts, (count, feature) =>
       resolveResourceUsage({ plan, feature, grants, count }),
     );
+    const meteredUsage = {
+      AI_PARSE: { used: aiPlanUsed, resetsAt: window.resetsAt },
+      VOICE_NOTE: { used: voiceNoteUsed, resetsAt: window.resetsAt },
+    } satisfies Record<MeteredFeatureKey, QuotaUsageReading>;
     const usage: Readonly<Partial<Record<PlanFeature, FeatureUsageReading | null>>> = {
       ...ownedUsage.daily,
       ...resourceUsage,
-      AI_PARSE: { used: aiPlanUsed, resetsAt: window.resetsAt },
-      VOICE_NOTE: { used: voiceNoteUsed, resetsAt: window.resetsAt },
+      ...meteredUsage,
     };
 
     return {
