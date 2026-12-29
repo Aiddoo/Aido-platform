@@ -11,11 +11,10 @@ import type { MessageTranslatorPort } from "#api/shared/application/ports/messag
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { instantToDate } from "#api/shared/domain/time/instant";
-import { resolveDeliveryTimezone } from "#api/shared/domain/time/timezone-name";
 
 import type {
-  NotificationRecipientLocaleReaderPort,
-  NotificationRecipientTimezoneReaderPort,
+  NotificationRecipientReaderPort,
+  NotificationRecipientReadModel,
   PushQuietHoursReaderPort,
 } from "../../../push-dispatches/notification-push-dispatches.public.js";
 import { createMarketingConsentReconfirmNotificationMessage } from "../../../shared/application/messages/system-notification.messages.js";
@@ -48,8 +47,7 @@ export interface ReconfirmMarketingConsentsResult {
 interface ReconfirmMarketingConsentsDependencies {
   readonly translator: Pick<MessageTranslatorPort, "translate">;
   readonly reconfirmAccess: MarketingConsentReconfirmPort;
-  readonly localeReader: Pick<NotificationRecipientLocaleReaderPort, "getLocales">;
-  readonly timezoneReader: NotificationRecipientTimezoneReaderPort;
+  readonly recipientReader: Pick<NotificationRecipientReaderPort, "getRecipientLookup">;
   readonly quietHoursReader: Pick<PushQuietHoursReaderPort, "listUsersInQuietHours">;
   readonly notificationPublisher: Pick<PublishNotificationBatchUseCase, "execute">;
   readonly unitOfWork: UnitOfWorkPort;
@@ -112,20 +110,14 @@ export class ReconfirmMarketingConsentsUseCase {
     cutoff: Temporal.Instant,
     now: Temporal.Instant,
   ): Promise<number> {
-    const [localeOf, timezones] = await Promise.all([
-      this.#dependencies.localeReader.getLocales(userIds),
-      this.#dependencies.timezoneReader.getTimezones(userIds),
-    ]);
+    const recipientOf = await this.#dependencies.recipientReader.getRecipientLookup(userIds);
     return this.#dependencies.unitOfWork.run(async () => {
       const claimed = await this.#dependencies.reconfirmAccess.claimMarketingReconfirm(userIds, {
         cutoff,
         at: now,
       });
       const notices = claimed.flatMap((recipient) =>
-        this.#notice(recipient, {
-          locale: localeOf(recipient.userId.value),
-          timezone: resolveDeliveryTimezone(timezones.get(recipient.userId.value)),
-        }),
+        this.#notice(recipient, recipientOf(recipient.userId)),
       );
       if (notices.length > 0) {
         await this.#dependencies.notificationPublisher.execute(notices);
@@ -136,10 +128,7 @@ export class ReconfirmMarketingConsentsUseCase {
 
   #notice(
     recipient: MarketingReconfirmRecipient,
-    context: Pick<
-      Parameters<typeof createMarketingConsentReconfirmNotificationMessage>[0],
-      "locale" | "timezone"
-    >,
+    context: NotificationRecipientReadModel,
   ): CreateNotificationData[] {
     const agreedAt = marketingAgreedSince(recipient);
     if (agreedAt == null) {
@@ -147,7 +136,8 @@ export class ReconfirmMarketingConsentsUseCase {
     }
     const message = createMarketingConsentReconfirmNotificationMessage({
       translator: this.#dependencies.translator,
-      ...context,
+      locale: context.locale,
+      timezone: context.timezone.value,
       agreedAt: instantToDate(agreedAt),
     });
     return [

@@ -1,10 +1,11 @@
 import type { SupportedLocale } from "@aido/api/vocabulary";
 import { Inject, Injectable } from "@nestjs/common";
-import { uniq } from "es-toolkit";
+import { uniqBy } from "es-toolkit";
 
 import { UserPreferenceReaderPort } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { resolveDeliveryTimezone } from "#api/shared/domain/time/timezone-name";
+import { Timezone } from "#api/shared/domain/time/timezone.vo";
 
 import {
   type NotificationDeliveryPreference,
@@ -17,20 +18,27 @@ import {
 } from "../../../shared/domain/recipient-locale.domain-service.js";
 import type { NotificationRecipientLocaleReaderPort } from "../../application/ports/notification-recipient-locale.reader.port.js";
 import type { NotificationRecipientPreferenceReaderPort } from "../../application/ports/notification-recipient-preference.reader.port.js";
-import type { NotificationRecipientTimezoneReaderPort } from "../../application/ports/notification-recipient-timezone.reader.port.js";
+import type {
+  NotificationRecipientOf,
+  NotificationRecipientReaderPort,
+  NotificationRecipientReadModel,
+} from "../../application/ports/notification-recipient.reader.port.js";
+
+type BatchPreferences = Pick<UserNotificationSettingsPort, "listPreferenceReadModelsByUserIds">;
 
 @Injectable()
 export class CachedNotificationRecipientPreferenceAdapter
   implements
     NotificationRecipientPreferenceReaderPort,
     NotificationRecipientLocaleReaderPort,
-    NotificationRecipientTimezoneReaderPort
+    NotificationRecipientReaderPort
 {
-  readonly #userSettings: UserNotificationSettingsPort;
+  readonly #userSettings: BatchPreferences;
   readonly #preferenceReader: UserPreferenceReaderPort;
 
   constructor(
-    userSettings: UserNotificationSettingsPort,
+    @Inject(UserNotificationSettingsPort)
+    userSettings: BatchPreferences,
     @Inject(UserPreferenceReaderPort)
     preferenceReader: UserPreferenceReaderPort,
   ) {
@@ -59,31 +67,39 @@ export class CachedNotificationRecipientPreferenceAdapter
   }
 
   async getLocales(userIds: readonly UserId[]): Promise<RecipientLocaleOf> {
-    const uniqueUserIds = uniq(userIds.map((userId) => userId.value));
-    if (uniqueUserIds.length === 0) {
-      return recipientLocaleOf(new Map());
-    }
-    const preferences = await this.#userSettings.listPreferenceReadModelsByUserIds(
-      uniqueUserIds.map((userId) => UserId.reconstitute(userId)),
-    );
+    const preferences = await this.#listPreferences(userIds);
     return recipientLocaleOf(
       new Map(preferences.map((preference) => [preference.userId.value, preference.locale])),
     );
   }
 
-  async getTimezones(userIds: readonly UserId[]): Promise<ReadonlyMap<string, string>> {
-    const uniqueUserIds = uniq(userIds.map((userId) => userId.value));
-    if (uniqueUserIds.length === 0) {
-      return new Map();
+  async getRecipientLookup(userIds: readonly UserId[]): Promise<NotificationRecipientOf> {
+    const preferences = await this.#listPreferences(userIds);
+    const recipients = new Map(
+      preferences.map((preference) => [preference.userId.value, toRecipient(preference)]),
+    );
+    const fallback = toRecipient(null);
+    return (userId) => recipients.get(userId.value) ?? fallback;
+  }
+
+  async #listPreferences(userIds: readonly UserId[]) {
+    if (userIds.length === 0) {
+      return [];
     }
-    const preferences = await this.#userSettings.listPreferenceReadModelsByUserIds(
-      uniqueUserIds.map((userId) => UserId.reconstitute(userId)),
-    );
-    const timezones = new Map(
-      preferences.map((preference) => [preference.userId.value, preference.timezone]),
-    );
-    return new Map(
-      uniqueUserIds.map((userId) => [userId, resolveDeliveryTimezone(timezones.get(userId))]),
+    return this.#userSettings.listPreferenceReadModelsByUserIds(
+      uniqBy(userIds, (userId) => userId.value),
     );
   }
+}
+
+function toRecipient(
+  preference: NotificationDeliveryPreference | null,
+): NotificationRecipientReadModel {
+  return {
+    locale: resolveRecipientLocale({
+      storedLocale: preference?.locale ?? null,
+      lastRequestLocale: null,
+    }),
+    timezone: Timezone.reconstitute(resolveDeliveryTimezone(preference?.timezone)),
+  };
 }

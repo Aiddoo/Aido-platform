@@ -6,7 +6,7 @@ import { IdentityUserPreferencesModule } from "#api/modules/identity/user-prefer
 import { NotificationNotificationsQueriesModule } from "../notifications/notification-notifications-queries.module.js";
 import { NotificationPushDevicesModule } from "../push-devices/notification-push-devices.module.js";
 import { NotificationRecipientLocaleReaderPort } from "./application/ports/notification-recipient-locale.reader.port.js";
-import { NotificationRecipientTimezoneReaderPort } from "./application/ports/notification-recipient-timezone.reader.port.js";
+import { NotificationRecipientReaderPort } from "./application/ports/notification-recipient.reader.port.js";
 import { PushCampaignOutcomeReaderPort } from "./application/ports/push-campaign-outcome.reader.port.js";
 import { PushDispatchRepositoryPort } from "./application/ports/push-dispatch.repository.port.js";
 import { PushQuietHoursReaderPort } from "./application/ports/push-quiet-hours.reader.port.js";
@@ -34,7 +34,7 @@ import { MarketingPushOptOutController } from "./presentation/http/v1/marketing-
     PurgePushDeliveryHistoryUseCase,
     ReconcilePushReceiptsUseCase,
     NotificationRecipientLocaleReaderPort,
-    NotificationRecipientTimezoneReaderPort,
+    NotificationRecipientReaderPort,
     PushQuietHoursReaderPort,
     PushCampaignOutcomeReaderPort,
   ],

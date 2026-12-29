@@ -1,8 +1,8 @@
+import { StubNotificationRecipientReader } from "#test/doubles/notification/stub-notification-recipient.reader";
 import { InMemoryAdminUserDirectoryReader } from "#test/doubles/operations/in-memory-admin-user-directory.reader";
 import { InMemoryBroadcastCampaignRepository } from "#test/doubles/operations/in-memory-broadcast-campaign.repository";
 import { RecordingAdminBroadcastNotifier } from "#test/doubles/operations/recording-admin-broadcast-notifier";
 import { RecordingBroadcastJobEnqueuer } from "#test/doubles/operations/recording-broadcast-job-enqueuer";
-import { StubBroadcastRecipientReader } from "#test/doubles/operations/stub-broadcast-recipient.reader";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
@@ -64,7 +64,7 @@ function setup(options: {
   readonly audience: readonly string[];
   readonly campaign?: BroadcastCampaign;
   readonly campaignRepository?: InMemoryBroadcastCampaignRepository;
-  readonly recipients?: StubBroadcastRecipientReader;
+  readonly recipients?: StubNotificationRecipientReader;
   readonly notifier?: (clock: FixedClock) => RecordingAdminBroadcastNotifier;
 }) {
   const clock = new FixedClock(BROADCAST_FIXTURE_NOW);
@@ -77,7 +77,7 @@ function setup(options: {
     unitOfWork: new ImmediateUnitOfWork(),
     campaignRepository,
     userDirectory: new InMemoryAdminUserDirectoryReader(options.audience),
-    recipientReader: options.recipients ?? new StubBroadcastRecipientReader(),
+    recipientReader: options.recipients ?? new StubNotificationRecipientReader(),
     notifier,
     jobEnqueuer,
     clock,
@@ -195,7 +195,7 @@ describe("FanOutBroadcastCampaignUseCase — 수신자 언어별 문구", () => 
     const { useCase, campaignId, notifier } = setup({
       audience: ["user-en", "user-ja", "user-ko"],
       campaign,
-      recipients: new StubBroadcastRecipientReader({
+      recipients: new StubNotificationRecipientReader({
         "user-en": { locale: "en" },
         "user-ja": { locale: "ko" },
       }),
@@ -225,7 +225,7 @@ describe("FanOutBroadcastCampaignUseCase — 수신자 현지 시각 발송", ()
     const { useCase, campaignId, notifier, jobEnqueuer, stored } = setup({
       audience: ["user-la", "user-seoul-1", "user-seoul-2"],
       campaign: localTimeCampaign(),
-      recipients: new StubBroadcastRecipientReader({
+      recipients: new StubNotificationRecipientReader({
         "user-la": { timezone: "America/Los_Angeles" },
       }),
     });

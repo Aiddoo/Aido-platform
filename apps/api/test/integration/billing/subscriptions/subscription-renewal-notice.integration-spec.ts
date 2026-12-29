@@ -179,6 +179,27 @@ describe("연간 구독 갱신 7일 전 안내와 상품 변경 예약 (실제 P
     ]);
   });
 
+  it("같은 시각에 갱신돼도 수신자의 언어와 현지 날짜로 남은 일수를 알린다", async () => {
+    // Given
+    const london = await givenUser("RENEW008");
+    const halifax = await givenUser("RENEW009");
+    await client
+      .update(userPreference)
+      .set({ locale: "en", timezone: "America/Halifax" })
+      .where(eq(userPreference.userId, halifax));
+    const expiresAt = new Date("2027-01-10T00:00:00.000Z");
+    await givenPurchase(london, YEARLY, { expiresAt });
+    await givenPurchase(halifax, YEARLY, { expiresAt });
+
+    // When
+    const result = await notifyUpcomingRenewals.execute({ now: instantFromDate(at) });
+
+    // Then
+    expect(result.notifiedCount).toBe(2);
+    expect(await renewalNotices(london)).toEqual([{ title: "6일 뒤 연간 구독이 갱신돼요" }]);
+    expect(await renewalNotices(halifax)).toEqual([{ title: "Your annual plan renews in 5 days" }]);
+  });
+
   it.each([
     { productId: "com.aido.pro.yearly:yearly-base", expected: 1 },
     { productId: MONTHLY, expected: 0 },

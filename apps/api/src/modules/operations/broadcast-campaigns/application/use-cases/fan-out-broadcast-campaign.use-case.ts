@@ -1,5 +1,6 @@
 import { groupBy } from "es-toolkit";
 
+import type { NotificationRecipientReaderPort } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
 import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -19,7 +20,6 @@ import type { AdminBroadcastNotifierPort } from "../ports/admin-broadcast-notifi
 import type { AdminUserDirectoryReaderPort } from "../ports/admin-user-directory.reader.port.js";
 import type { BroadcastCampaignRepositoryPort } from "../ports/broadcast-campaign.repository.port.js";
 import type { BroadcastJobEnqueuerPort } from "../ports/broadcast-job-enqueuer.port.js";
-import type { BroadcastRecipientReaderPort } from "../ports/broadcast-recipient.reader.port.js";
 
 type PageOutcome =
   | { readonly status: "done" }
@@ -33,7 +33,7 @@ export interface FanOutBroadcastCampaignDependencies {
   readonly unitOfWork: Pick<UnitOfWorkPort, "run">;
   readonly campaignRepository: Pick<BroadcastCampaignRepositoryPort, "findByIdForUpdate" | "save">;
   readonly userDirectory: Pick<AdminUserDirectoryReaderPort, "listTargetUserIdsAfter">;
-  readonly recipientReader: Pick<BroadcastRecipientReaderPort, "listRecipients">;
+  readonly recipientReader: Pick<NotificationRecipientReaderPort, "getRecipientLookup">;
   readonly notifier: Pick<AdminBroadcastNotifierPort, "sendBatch">;
   readonly jobEnqueuer: Pick<BroadcastJobEnqueuerPort, "enqueueFanOut" | "enqueueDeliveries">;
   readonly clock: ClockPort;
@@ -120,26 +120,22 @@ export class FanOutBroadcastCampaignUseCase {
     now: Temporal.Instant,
   ): Promise<number> {
     const { recipientReader, notifier } = this.#dependencies;
-    const recipients = await recipientReader.listRecipients(userIds);
+    const recipientOf = await recipientReader.getRecipientLookup(userIds);
 
     currentJobSignal()?.throwIfAborted();
     if (campaign.delivery.value.mode === "NOW") {
       const { count } = await notifier.sendBatch(
-        buildCampaignMessages({ campaign, userIds, recipients }),
+        buildCampaignMessages({ campaign, userIds, recipientOf }),
       );
       return count;
     }
 
     const groups = groupBy(userIds, (userId) => {
-      const recipient = recipients.get(userId.value);
-      const startAfter =
-        recipient == null
-          ? null
-          : resolveRecipientStartAfter({
-              delivery: campaign.delivery,
-              timezone: recipient.timezone,
-              now,
-            });
+      const startAfter = resolveRecipientStartAfter({
+        delivery: campaign.delivery,
+        timezone: recipientOf(userId).timezone,
+        now,
+      });
       return startAfter == null ? now.toString() : startAfter.toString();
     });
     const schedules = Object.entries(groups)

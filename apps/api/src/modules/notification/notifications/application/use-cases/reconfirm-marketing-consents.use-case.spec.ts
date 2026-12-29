@@ -1,4 +1,5 @@
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { StubNotificationRecipientReader } from "#test/doubles/notification/stub-notification-recipient.reader";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
 import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 
@@ -43,13 +44,9 @@ function createReconfirm(
         return claimed;
       },
     },
-    localeReader: {
-      getLocales: async () => (userId) => (userId.endsWith("en") ? "en" : "ko"),
-    },
-    timezoneReader: {
-      getTimezones: async (userIds) =>
-        new Map(userIds.map((userId) => [userId.value, "Asia/Seoul"])),
-    },
+    recipientReader: new StubNotificationRecipientReader({
+      "user-en": { locale: "en", timezone: "America/Los_Angeles" },
+    }),
     quietHoursReader: {
       listUsersInQuietHours: async (users) =>
         new Set(users.map((user) => user.value).filter((userId) => quietUserIds.has(userId))),
@@ -111,7 +108,7 @@ describe("ReconfirmMarketingConsentsUseCase — 광고성 수신 동의 2년 재
       {
         userId: "user-en",
         title: "You’re opted in to marketing alerts",
-        body: "Agreed Nov 9, 2024 · Change in Settings",
+        body: "Agreed Nov 8, 2024 · Change in Settings",
         type: "SYSTEM_NOTICE",
         purpose: "TRANSACTIONAL",
         action: { type: "DEEP_LINK", url: "/settings/notifications" },

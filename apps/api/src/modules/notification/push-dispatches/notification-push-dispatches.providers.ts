@@ -20,7 +20,7 @@ import { UserNotificationSettingsPort } from "../shared/application/ports/user-n
 import { MarketingPushOptOutTokenPort } from "./application/ports/marketing-push-opt-out-token.port.js";
 import { NotificationRecipientLocaleReaderPort } from "./application/ports/notification-recipient-locale.reader.port.js";
 import { NotificationRecipientPreferenceReaderPort } from "./application/ports/notification-recipient-preference.reader.port.js";
-import { NotificationRecipientTimezoneReaderPort } from "./application/ports/notification-recipient-timezone.reader.port.js";
+import { NotificationRecipientReaderPort } from "./application/ports/notification-recipient.reader.port.js";
 import { PushCampaignOutcomeReaderPort } from "./application/ports/push-campaign-outcome.reader.port.js";
 import { PushChannelRegistryPort } from "./application/ports/push-channel-registry.port.js";
 import { PushDeliveryClaimRepositoryPort } from "./application/ports/push-delivery-claim.repository.port.js";
@@ -106,7 +106,6 @@ export const NOTIFICATION_PUSH_DISPATCHES_PERSISTENCE_PROVIDERS = [
   { provide: PushCampaignOutcomeReaderPort, useClass: DrizzlePushCampaignOutcomeReader },
   { provide: PushDeliveryHistoryRepositoryPort, useClass: DrizzlePushDeliveryHistoryRepository },
   { provide: PushDeliveryJobEnqueuerPort, useClass: PushDeliveryQueueAdapter },
-  // 캐시한 수신자 설정 하나가 설정·언어·시간대 조회 포트를 함께 맡는다
   CachedNotificationRecipientPreferenceAdapter,
   {
     provide: NotificationRecipientPreferenceReaderPort,
@@ -117,7 +116,7 @@ export const NOTIFICATION_PUSH_DISPATCHES_PERSISTENCE_PROVIDERS = [
     useExisting: CachedNotificationRecipientPreferenceAdapter,
   },
   {
-    provide: NotificationRecipientTimezoneReaderPort,
+    provide: NotificationRecipientReaderPort,
     useExisting: CachedNotificationRecipientPreferenceAdapter,
   },
 ] satisfies Provider[];
