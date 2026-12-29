@@ -1,6 +1,6 @@
 import type { PremiumFeature } from "@aido/api/vocabulary";
 
-import type { PreferenceEntitlementPort } from "#api/modules/identity/user-preferences/application/ports/preference-entitlement.port";
+import type { EntitlementReaderPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import type {
   ReminderHourChangedPayload,
   ReminderScheduleEnqueuerPort,
@@ -45,7 +45,10 @@ export class StubReminderTimezoneCache implements ReminderTimezoneCachePort {
   }
 }
 
-export class StubPreferenceEntitlement implements PreferenceEntitlementPort {
+export class StubPreferenceEntitlement implements Pick<
+  EntitlementReaderPort,
+  "can" | "canInTransaction"
+> {
   readonly premiumUserIds = new Set<string>();
   async canInTransaction(userId: UserId, _feature: PremiumFeature): Promise<boolean> {
     return this.premiumUserIds.has(userId.value);

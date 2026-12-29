@@ -1,32 +1,27 @@
 import { z } from "zod";
 
-import { type AiSuggestionConfig, aiSuggestionSchema } from "./ai-suggestion.schema.js";
-import { type AiConfig, aiSchema } from "./ai.schema.js";
-import { type AppConfig, appSchema } from "./app.schema.js";
-import { type CacheEnvConfig, cacheSchema, validateCacheConfig } from "./cache.schema.js";
-import { type DatabaseConfig, databaseSchema } from "./database.schema.js";
-import { type EmailConfig, emailSchema } from "./email.schema.js";
+import { aiSuggestionSchema } from "./ai-suggestion.schema.js";
+import { aiSchema } from "./ai.schema.js";
+import { appSchema } from "./app.schema.js";
+import { cacheSchema, validateCacheConfig } from "./cache.schema.js";
+import { databaseSchema } from "./database.schema.js";
+import { emailSchema } from "./email.schema.js";
+import { externalSchema, validateWeatherKitConfig } from "./external.schema.js";
 import {
-  type ExternalConfig,
-  externalSchema,
-  validateWeatherKitConfig,
-} from "./external.schema.js";
-import {
-  type FeatureDiscoveryConfig,
   featureDiscoverySchema,
   validateFeatureDiscoveryConfig,
 } from "./feature-discovery.schema.js";
-import { type InviteConfig, inviteSchema, validateInviteConfig } from "./invite.schema.js";
-import { type JobConfig, jobSchema } from "./job.schema.js";
-import { type JwtConfig, jwtSchema, validateJwtLifetimes } from "./jwt.schema.js";
-import { type NudgeConfig, nudgeSchema } from "./nudge.schema.js";
-import { type OAuthConfig, oauthSchema } from "./oauth.schema.js";
+import { inviteSchema, validateInviteConfig } from "./invite.schema.js";
+import { jobSchema } from "./job.schema.js";
+import { jwtSchema, validateJwtLifetimes } from "./jwt.schema.js";
+import { nudgeSchema } from "./nudge.schema.js";
+import { oauthSchema } from "./oauth.schema.js";
 import { validateProductionReadiness } from "./production-readiness.js";
-import { type PushConfig, pushSchema } from "./push.schema.js";
-import { type RetentionConfig, retentionSchema } from "./retention.schema.js";
-import { type SecurityConfig, securitySchema } from "./security.schema.js";
-import { type StoreReviewConfig, storeReviewSchema } from "./store-review.schema.js";
-import { type WebhookConfig, webhookSchema } from "./webhook.schema.js";
+import { pushSchema } from "./push.schema.js";
+import { retentionSchema } from "./retention.schema.js";
+import { securitySchema } from "./security.schema.js";
+import { storeReviewSchema } from "./store-review.schema.js";
+import { webhookSchema } from "./webhook.schema.js";
 
 export const envSchema = z
   .object({
@@ -55,24 +50,7 @@ export const envSchema = z
   .check(validateCacheConfig)
   .check(validateJwtLifetimes);
 
-export type EnvConfig = AppConfig &
-  CacheEnvConfig &
-  DatabaseConfig &
-  EmailConfig &
-  JwtConfig &
-  JobConfig &
-  NudgeConfig &
-  OAuthConfig &
-  SecurityConfig &
-  PushConfig &
-  RetentionConfig &
-  ExternalConfig &
-  AiConfig &
-  AiSuggestionConfig &
-  WebhookConfig &
-  FeatureDiscoveryConfig &
-  InviteConfig &
-  StoreReviewConfig;
+export type EnvConfig = z.output<typeof envSchema>;
 
 /** 시작 검증. 스키마 위에 운영에서 위험한 조합을 거부하는 규칙을 더한다. */
 const startupEnvSchema = envSchema.check(validateProductionReadiness);

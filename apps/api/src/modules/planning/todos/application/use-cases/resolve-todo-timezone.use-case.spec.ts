@@ -1,9 +1,9 @@
-import { StubTodoOwnerTimezone } from "#test/doubles/planning/stub-todo-owner-timezone";
+import { StubUserTimezoneReader } from "#test/doubles/identity/stub-user-timezone.reader";
 
 import { ResolveTodoTimezoneUseCase } from "./resolve-todo-timezone.use-case.js";
 
 function resolverWith(stored: string | null) {
-  const ownerTimezone = new StubTodoOwnerTimezone(
+  const ownerTimezone = new StubUserTimezoneReader(
     new Map(stored == null ? [] : [["user", stored]]),
   );
   return { resolver: new ResolveTodoTimezoneUseCase({ ownerTimezone }), ownerTimezone };

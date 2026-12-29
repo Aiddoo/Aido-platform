@@ -173,4 +173,4 @@ Aggregate 안 이벤트는 `<aggregate>.<과거형>`이다. 같은 트랜잭션�
 | `TodoCategoryCountReaderPort`                                                        | 지금 가진 카테고리 수                                                      | access                    |
 | `isSeriesOwnerDormant`                                                               | 반복 회차 알림을 보낼지 정하는 휴면 판정                                   | notification              |
 
-planning이 부르는 쪽은 `StreakPort`·`TodoOwnerTimezonePort`(identity), `FriendPort`(social), `TodoNotificationPort`·`TodoReminderSchedulerPort`(notification), `TodoCategoryLimitReaderPort`(access), `TodoSeriesOwnerPort`(identity·access)다.
+planning이 부르는 쪽은 `StreakPort`·`UserTimezoneReaderPort`(identity), `FriendPort`(social), `TodoNotificationPort`·`TodoReminderSchedulerPort`(notification), `TodoCategoryLimitReaderPort`(access), `TodoSeriesOwnerPort`(identity·access)다.

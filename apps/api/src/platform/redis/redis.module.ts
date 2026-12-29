@@ -1,13 +1,4 @@
-import {
-  type DynamicModule,
-  Global,
-  Inject,
-  Logger,
-  Module,
-  type OnApplicationShutdown,
-  Optional,
-  type Provider,
-} from "@nestjs/common";
+import { Global, Inject, Logger, Module, type OnApplicationShutdown } from "@nestjs/common";
 import type { ConfigType } from "@nestjs/config";
 import { withTimeout } from "es-toolkit";
 import { Redis } from "ioredis";
@@ -64,37 +55,25 @@ export interface RedisLifecycleClient {
   disconnect(reconnect?: boolean): void;
 }
 
-/**
- * Redis 모듈
- *
- * 캐시/락/스로틀/dedup용 ioredis 인스턴스(`REDIS_COMMAND_CLIENT`)를 제공하는 글로벌 모듈.
- * fail-fast 설정이라 Redis 단절 시 명령이 즉시 reject되어 어댑터의 fail-open이 작동한다.
- */
 @Global()
-@Module({})
-export class RedisModule implements OnApplicationShutdown {
-  static forRoot(): DynamicModule {
-    const commandProvider: Provider = {
+@Module({
+  providers: [
+    {
       provide: REDIS_COMMAND_CLIENT,
       useFactory: (
         cache: ConfigType<typeof cacheConfig>,
         redis: ConfigType<typeof redisConfig>,
       ): Redis | null => (cache.type === "redis" ? createCommandClient(redis) : null),
       inject: [cacheConfig.KEY, redisConfig.KEY],
-    };
-
-    return {
-      module: RedisModule,
-      providers: [commandProvider],
-      exports: [REDIS_COMMAND_CLIENT],
-    };
-  }
-
+    },
+  ],
+  exports: [REDIS_COMMAND_CLIENT],
+})
+export class RedisModule implements OnApplicationShutdown {
   #shutdownPromise: Promise<void> | null = null;
   readonly #commandClient: RedisLifecycleClient | null;
 
   constructor(
-    @Optional()
     @Inject(REDIS_COMMAND_CLIENT)
     commandClient: RedisLifecycleClient | null,
   ) {

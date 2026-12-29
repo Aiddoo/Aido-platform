@@ -32,7 +32,7 @@ describe("CacheModule", () => {
             ),
           ],
         }),
-        CacheModule.forRoot(),
+        CacheModule,
       ],
     }).compile();
     const cache = module.get(CacheStorePort);

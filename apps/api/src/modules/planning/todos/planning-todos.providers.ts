@@ -1,5 +1,6 @@
 import type { Provider } from "@nestjs/common";
 
+import { UserTimezoneReaderPort } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import { ApplyFollowingTodosUpdateUseCase } from "#api/modules/planning/todo-series/application/use-cases/apply-following-todos-update.use-case";
 import { CatchUpTodoSeriesUseCase } from "#api/modules/planning/todo-series/application/use-cases/catch-up-todo-series.use-case";
 import { CheckTodoSeriesStartUseCase } from "#api/modules/planning/todo-series/application/use-cases/check-todo-series-start.use-case";
@@ -31,7 +32,6 @@ import { TodoCachePort } from "./application/ports/todo-cache.port.js";
 import { TodoEngagementCounterPort } from "./application/ports/todo-engagement-counter.port.js";
 import { TodoNotificationPort } from "./application/ports/todo-notification.port.js";
 import { TodoOccurrenceWriterPort } from "./application/ports/todo-occurrence-writer.port.js";
-import { TodoOwnerTimezonePort } from "./application/ports/todo-owner-timezone.port.js";
 import { TodoReadRepositoryPort } from "./application/ports/todo-read.repository.port.js";
 import { TodoReminderSchedulerPort } from "./application/ports/todo-reminder-scheduler.port.js";
 import { TodoSearchReaderPort } from "./application/ports/todo-search.reader.port.js";
@@ -296,7 +296,7 @@ export const PLANNING_TODOS_PROVIDERS = [
     clock: ClockPort,
     todoRepository: TodoRepositoryPort,
     seriesRepository: TodoSeriesRepositoryPort,
-    ownerTimezone: TodoOwnerTimezonePort,
+    ownerTimezone: UserTimezoneReaderPort,
     todoReminder: TodoReminderSchedulerPort,
     todoCache: TodoCachePort,
     ...MUTATION,

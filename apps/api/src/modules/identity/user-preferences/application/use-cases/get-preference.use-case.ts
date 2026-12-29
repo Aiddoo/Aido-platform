@@ -1,6 +1,6 @@
+import type { EntitlementReaderPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import type { PreferenceEntitlementPort } from "../ports/preference-entitlement.port.js";
 import {
   toPreferenceReadModel,
   type PreferenceReadModel,
@@ -13,7 +13,7 @@ export interface GetPreferenceQuery {
 
 interface GetPreferenceDependencies {
   readonly preferenceReader: Pick<ReadUserPreferencesUseCase, "execute">;
-  readonly entitlement: Pick<PreferenceEntitlementPort, "can">;
+  readonly entitlement: Pick<EntitlementReaderPort, "can">;
 }
 
 export class GetPreferenceUseCase {

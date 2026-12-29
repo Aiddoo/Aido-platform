@@ -3,9 +3,9 @@ import { PLAN_CATALOG } from "@aido/api/vocabulary";
 
 import { ResolveTodoTimezoneUseCase } from "#api/modules/planning/todos/planning-todos.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { StubUserTimezoneReader } from "#test/doubles/identity/stub-user-timezone.reader";
 import { FakeTodoImportCategories } from "#test/doubles/planning/fake-todo-import-categories";
 import { InMemoryTodoImportRepository } from "#test/doubles/planning/in-memory-todo-import.repository";
-import { StubTodoOwnerTimezone } from "#test/doubles/planning/stub-todo-owner-timezone";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
 import { RecordingMutationLock } from "#test/doubles/platform/recording-mutation-lock";
@@ -54,7 +54,7 @@ function setUp(
     mutationLock,
     todoImportRepository,
     timezoneResolver: new ResolveTodoTimezoneUseCase({
-      ownerTimezone: new StubTodoOwnerTimezone(storedTimezones),
+      ownerTimezone: new StubUserTimezoneReader(storedTimezones),
     }),
     entitlementReader: entitlements.reader,
     assertTargets: new AssertTodoImportTargetsUseCase({

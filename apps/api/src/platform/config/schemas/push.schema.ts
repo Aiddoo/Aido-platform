@@ -9,5 +9,3 @@ export const pushSchema = z.object({
   EXPO_ACCESS_TOKEN: z.string().optional(),
   PUSH_RATE_LIMIT_BACKEND: z.enum(PUSH_RATE_LIMIT_BACKENDS).default("postgres"),
 });
-
-export type PushConfig = z.infer<typeof pushSchema>;

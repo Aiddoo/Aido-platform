@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 
 import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.module";
+import { UserTimezoneReaderPort } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import { NotificationRemindersModule } from "#api/modules/notification/reminders/notification-reminders.module";
 import { PlanningTodoCategoriesQueriesModule } from "#api/modules/planning/todo-categories/planning-todo-categories-queries.module";
 import { provideUseCase } from "#api/platform/di/provide-use-case";
@@ -10,7 +11,6 @@ import { DomainEventPublisherPort } from "#api/shared/application/ports/domain-e
 import { CategoryOwnershipPort } from "./application/ports/category-ownership.port.js";
 import { TodoCachePort } from "./application/ports/todo-cache.port.js";
 import { TodoOccurrenceWriterPort } from "./application/ports/todo-occurrence-writer.port.js";
-import { TodoOwnerTimezonePort } from "./application/ports/todo-owner-timezone.port.js";
 import { TodoReadRepositoryPort } from "./application/ports/todo-read.repository.port.js";
 import { TodoReminderSchedulerPort } from "./application/ports/todo-reminder-scheduler.port.js";
 import { TodoRepositoryPort } from "./application/ports/todo.repository.port.js";
@@ -18,7 +18,6 @@ import { ApplyTodoEventsUseCase } from "./application/use-cases/apply-todo-event
 import { ResolveTodoTimezoneUseCase } from "./application/use-cases/resolve-todo-timezone.use-case.js";
 import { CategoryOwnershipAdapter } from "./infrastructure/adapters/category-ownership.adapter.js";
 import { TodoCacheAdapter } from "./infrastructure/adapters/todo-cache.adapter.js";
-import { TodoOwnerTimezoneAdapter } from "./infrastructure/adapters/todo-owner-timezone.adapter.js";
 import { ReminderSchedulerAdapter } from "./infrastructure/adapters/todo-reminder-scheduler.adapter.js";
 import { DrizzleTodoOccurrenceWriterAdapter } from "./infrastructure/persistence/drizzle-todo-occurrence-writer.adapter.js";
 import { DrizzleTodoReadRepository } from "./infrastructure/persistence/drizzle-todo-read.repository.js";
@@ -39,8 +38,7 @@ import { DrizzleTodoRepository } from "./infrastructure/persistence/drizzle-todo
     { provide: TodoCachePort, useClass: TodoCacheAdapter },
     { provide: TodoReminderSchedulerPort, useClass: ReminderSchedulerAdapter },
     { provide: CategoryOwnershipPort, useClass: CategoryOwnershipAdapter },
-    { provide: TodoOwnerTimezonePort, useClass: TodoOwnerTimezoneAdapter },
-    provideUseCase(ResolveTodoTimezoneUseCase, { ownerTimezone: TodoOwnerTimezonePort }),
+    provideUseCase(ResolveTodoTimezoneUseCase, { ownerTimezone: UserTimezoneReaderPort }),
     provideUseCase(ApplyTodoEventsUseCase, {
       reminderScheduler: TodoReminderSchedulerPort,
       eventPublisher: DomainEventPublisherPort,
@@ -54,7 +52,6 @@ import { DrizzleTodoRepository } from "./infrastructure/persistence/drizzle-todo
     TodoCachePort,
     TodoReminderSchedulerPort,
     CategoryOwnershipPort,
-    TodoOwnerTimezonePort,
     ResolveTodoTimezoneUseCase,
     ApplyTodoEventsUseCase,
   ],
