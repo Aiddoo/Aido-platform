@@ -23,11 +23,17 @@ export function useShareCertificateMutationOptions() {
       if (!(await systemShare.isFileShareAvailable())) {
         return 'unsupported';
       }
-      const uri = await viewCapture.capture(certificate);
-      if (uri == null) {
+      const fileUri = await viewCapture.capture(certificate);
+      if (fileUri == null) {
         return 'capture-failed';
       }
-      await systemShare.shareImage(uri);
+      try {
+        await systemShare.shareImage(fileUri);
+      } catch (error) {
+        // Android에서는 공유 창이 닫힌 뒤에도 수신 앱이 원본 파일을 읽을 수 있다.
+        viewCapture.release(fileUri);
+        throw error;
+      }
       return 'shared';
     },
     onSuccess: (outcome) =>

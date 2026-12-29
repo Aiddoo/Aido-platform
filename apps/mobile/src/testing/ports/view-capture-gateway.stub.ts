@@ -6,5 +6,6 @@ import { mockMethod } from '../mock-method';
 export function createViewCaptureGatewayStub(): jest.Mocked<ViewCaptureGateway> {
   return {
     capture: mockMethod<ViewCaptureGateway['capture']>(async () => 'file:///view-capture.png'),
+    release: mockMethod<ViewCaptureGateway['release']>(),
   };
 }
