@@ -8,7 +8,7 @@ type AnalyticsEntry =
 
 type UserAction = 'clearUser' | 'resetData';
 
-interface AnalyticsStub extends AppAnalytics {
+export interface AnalyticsStub extends AppAnalytics {
   readonly entries: readonly AnalyticsEntry[];
   readonly userActions: readonly UserAction[];
   readonly events: readonly TrackArguments[];

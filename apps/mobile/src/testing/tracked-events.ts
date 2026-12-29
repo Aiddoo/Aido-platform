@@ -1,12 +1,11 @@
 import type {
   AppEventName,
   AppEventParams,
-  TrackArguments,
 } from '@src/shared/analytics/schemas/analytics-event.schema';
 
-interface AnalyticsRecord {
-  readonly events: readonly TrackArguments[];
-}
+import type { AnalyticsStub } from './ports/analytics.stub';
+
+type AnalyticsRecord = Pick<AnalyticsStub, 'events'>;
 
 export function getTrackedEvents<Name extends AppEventName>(
   analytics: AnalyticsRecord,
