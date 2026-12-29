@@ -196,4 +196,4 @@ push data의 `navigation`은 알림을 눌렀을 때 열 화면을 `kind`로 판
 
 새 알림 타입의 최소 앱 버전은 `shared/domain/notification-client-capability.domain-service.ts`의 `NOTIFICATION_MIN_APP_VERSION` 한 곳에서 정한다(`NUDGE_REPLIED`·`NUDGE_THANKED` 1.11.0, `INVITE_JOINED`·`INVITE_REWARDED`·`INVITE_PROGRESS`·`INVITE_QUALIFY_REMINDER`·`PREMIUM_GRANT_ENDING` 1.13.0, `VOICE_NOTE_DIGEST_READY` 2.0.0). 알림함 조회·미읽음 수·전체 읽음과 푸시 토큰 필터가 같은 함수를 쓰므로 그보다 낮은 `X-App-Version`(또는 헤더 없음)에는 해당 알림이 보이지 않고 그 버전 미만 기기로 푸시하지 않는다. 미읽음 수 캐시는 지원 단계(`legacy`·`since-1.11.0`·`all`·`since-2.0.0`)마다 나눈다. `all`은 1.13.0 단계의 이름이고 새 단계를 더해도 옮기지 않는다([호환](../../../docs/conventions/compatibility.md)).
 
-소셜 다이제스트 지연 잡은 직전 저녁 리마인더의 알림 생성 대상 사용자 CUID 목록을 함께 저장한다. 대상 목록이 없는 지연 잡은 타임존 전체로 넓혀 보내지 않고 건너뛴다(`SendSocialDigestUseCase`).
+정기 발송은 수신자 묶음마다 저녁 리마인더와 90분 뒤의 소셜 다이제스트 작업을 같은 트랜잭션에 저장한다. 예약에 실패하면 해당 묶음만 되돌리고 재시도 때 이미 알림을 받은 사람은 건너뛴다. 작업 키는 알림의 현지 날짜, 시간대, 정렬한 수신자 CUID 목록으로 정한다. 작업에는 시간대와 수신자 CUID 목록만 담는다. 목록이 없으면 시간대 전체로 넓혀 보내지 않는다(`SendSocialDigestUseCase`).

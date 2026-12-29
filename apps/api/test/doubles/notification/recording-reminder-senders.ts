@@ -24,11 +24,11 @@ export class RecordingEveningReminderSender {
 
   async execute(
     context: TimezoneContext,
-    onPageSent?: (recipients: readonly EveningReminderRecipient[]) => void,
+    enqueueDigests?: (recipients: readonly EveningReminderRecipient[]) => Promise<void>,
   ): Promise<{ sent: number }> {
     this.contexts.push(context);
     for (const page of this.pages) {
-      onPageSent?.(page);
+      await enqueueDigests?.(page);
     }
     if (this.failWith != null) {
       throw this.failWith;

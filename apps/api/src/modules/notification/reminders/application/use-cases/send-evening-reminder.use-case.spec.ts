@@ -2,6 +2,7 @@ import { RecordingNotificationPublisher } from "#test/doubles/notification/recor
 import { StubNotificationHistoryReader } from "#test/doubles/notification/stub-notification-history.reader";
 import { StubScheduledReminderReader } from "#test/doubles/notification/stub-scheduled-reminder.reader";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
+import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
 import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { TEST_CUID } from "#test/fixtures/identity/user-id.fixture";
@@ -32,7 +33,7 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
 
   const doneDay = (totalCount: number) => createTodoDayAgendaFixture({ totalCount });
 
-  const onPageSent = (recipients: readonly EveningReminderRecipient[]) => {
+  const onPageSent = async (recipients: readonly EveningReminderRecipient[]) => {
     sentPages.push(recipients);
   };
 
@@ -48,6 +49,7 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
       reader,
       notificationPublisher: publisher.batch,
       notificationHistoryReader: history,
+      unitOfWork: new ImmediateUnitOfWork(),
       // 서울 2024-01-16 18:00
       clock: new FixedClock(Temporal.Instant.from("2024-01-16T09:00:00Z")),
       logger: new SilentLogger(),
@@ -256,7 +258,7 @@ describe("SendEveningReminderUseCase — 저녁 리마인더 전략", () => {
     const failure = new Error("발행 실패");
 
     // When
-    const result = strategy.execute(timezoneContext, (recipients) => {
+    const result = strategy.execute(timezoneContext, async (recipients) => {
       sentPages.push(recipients);
       publisher.failWith = failure;
     });

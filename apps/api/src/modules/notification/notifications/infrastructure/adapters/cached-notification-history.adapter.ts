@@ -35,6 +35,11 @@ export class CachedNotificationHistoryAdapter implements NotificationHistoryRead
   }
 
   async listAlreadyNotifiedUserIds(params: ListAlreadyNotifiedUserIdsQuery): Promise<Set<string>> {
+    // 종류와 날짜만 담은 캐시로는 어느 친구가 완료했는지 구별할 수 없다.
+    if (params.friendId != null) {
+      return this.#dependencies.databaseReader.listAlreadyNotifiedUserIds(params);
+    }
+
     const knownRecipients = await this.#dependencies.notificationDeduplication.readKnownRecipients(
       params.type,
       params.notificationDate,

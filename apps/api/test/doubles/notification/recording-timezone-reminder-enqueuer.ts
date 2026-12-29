@@ -11,7 +11,7 @@ export class RecordingTimezoneReminderEnqueuer extends TimezoneReminderEnqueuerP
 
   enqueueReminderHourChanged(): void {}
 
-  enqueueSocialDigest(request: SocialDigestEnqueueRequest): void {
+  async enqueueSocialDigest(request: SocialDigestEnqueueRequest): Promise<void> {
     this.socialDigests.push({
       timezone: request.timezone,
       recipientUserIds: request.recipientUserIds.map((userId) => userId.value),

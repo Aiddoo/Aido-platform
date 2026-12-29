@@ -17,22 +17,31 @@ import { ReminderLogEvent } from "#api/modules/notification/reminders/applicatio
 import { DispatchDueRemindersUseCase } from "#api/modules/notification/reminders/application/use-cases/dispatch-due-reminders.use-case";
 import { RecordReminderLateSkipUseCase } from "#api/modules/notification/reminders/application/use-cases/record-reminder-late-skip.use-case";
 import { RetryTimezoneReminderGroupUseCase } from "#api/modules/notification/reminders/application/use-cases/retry-timezone-reminder-group.use-case";
+import { SendEveningReminderUseCase } from "#api/modules/notification/reminders/application/use-cases/send-evening-reminder.use-case";
 import { SendMorningReminderUseCase } from "#api/modules/notification/reminders/application/use-cases/send-morning-reminder.use-case";
 import {
   SweepTimezoneRemindersUseCase,
   TIMEZONE_REMINDER_SWEEP_CURSOR_KEY,
 } from "#api/modules/notification/reminders/application/use-cases/sweep-timezone-reminders.use-case";
 import type { TimezoneContext } from "#api/modules/notification/reminders/domain/local-clock.domain-service";
-import { timezoneReminderRetryJobKey } from "#api/modules/notification/reminders/infrastructure/jobs/reminder-job-keys.constants";
+import {
+  socialDigestJobKey,
+  timezoneReminderRetryJobKey,
+} from "#api/modules/notification/reminders/infrastructure/jobs/reminder-job-keys.constants";
 import { TimezoneReminderQueueAdapter } from "#api/modules/notification/reminders/infrastructure/jobs/timezone-reminder-queue.adapter";
 import { TimezoneReminderQueueProcessor } from "#api/modules/notification/reminders/infrastructure/jobs/timezone-reminder-queue.processor";
-import { TIMEZONE_REMINDER_RETRY_QUEUE } from "#api/modules/notification/reminders/infrastructure/jobs/timezone-reminder.queue";
+import {
+  TIMEZONE_REMINDER_QUEUE,
+  TIMEZONE_REMINDER_RETRY_QUEUE,
+  TimezoneReminderJobName,
+} from "#api/modules/notification/reminders/infrastructure/jobs/timezone-reminder.queue";
 import { TodoReminderQueueProcessor } from "#api/modules/notification/reminders/infrastructure/jobs/todo-reminder-queue.processor";
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { ClsExclusiveRunner } from "#api/platform/database/cls-exclusive-runner";
 import { PostgresMutationLockAdapter } from "#api/platform/database/postgres-mutation-lock.adapter";
 import {
   notification,
+  pushDispatch,
   todo,
   todoCategory,
   user as userTable,
@@ -41,14 +50,20 @@ import {
 import { DrizzleSweepCursorAdapter } from "#api/platform/jobs/drizzle-sweep-cursor.adapter";
 import { JobQueueRegistry } from "#api/platform/jobs/job-queue.registry";
 import { PgBossJobQueueAdapter } from "#api/platform/jobs/pg-boss-job-queue.adapter";
-import type { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
+import type {
+  EnqueueOptions,
+  JobQueuePort,
+  QueueDefinition,
+} from "#api/shared/application/ports/job-queue.port";
 import { SweepCursorPort } from "#api/shared/application/ports/sweep-cursor.port";
 import { RECIPIENT_PAGE_SIZE } from "#api/shared/application/recipient-page";
+import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
 import { InMemoryNotificationDeduplication } from "#test/doubles/notification/in-memory-notification-deduplication";
 import { processTodoReminder } from "#test/doubles/notification/process-todo-reminder";
 import { RecordingEveningReminderSender } from "#test/doubles/notification/recording-reminder-senders";
 import { StubNotificationRecipientLocaleReader } from "#test/doubles/notification/stub-notification-recipient-locale.reader";
+import { StubScheduledReminderReader } from "#test/doubles/notification/stub-scheduled-reminder.reader";
 import { StubTodoSeriesOwnerDormancy } from "#test/doubles/notification/stub-todo-series-owner-dormancy";
 import { DateClock } from "#test/doubles/platform/date-clock";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
@@ -57,6 +72,8 @@ import { RecordingApplicationLogger } from "#test/doubles/platform/recording-app
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
 import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
+import { createEveningReminderUserFixture } from "#test/fixtures/notification/reminder-recipient.fixture";
+import { createSocialDigestEnqueueRequestFixture } from "#test/fixtures/notification/social-digest.fixture";
 import {
   createTodoCategoryRowFixture,
   createTodoRowFixture,
@@ -101,7 +118,23 @@ class InterruptibleSweepCursor extends SweepCursorPort {
   }
 }
 
-// 나머지 전략은 이 시나리오의 대상이 아니라 호출만 받는다
+class InterruptibleJobQueue extends PgBossJobQueueAdapter {
+  failNextEnqueue = false;
+
+  override async enqueue<TPayload extends object>(
+    queue: QueueDefinition<TPayload>,
+    payload: TPayload,
+    options?: EnqueueOptions,
+  ): Promise<string | null> {
+    const id = await super.enqueue(queue, payload, options);
+    if (this.failNextEnqueue) {
+      this.failNextEnqueue = false;
+      throw new Error("작업 등록 직후 중단");
+    }
+    return id;
+  }
+}
+
 const idleStrategy = { execute: async () => ({ sent: 0 }) };
 
 describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
@@ -175,11 +208,37 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
     await database.stop();
   });
 
-  // beforeMorning은 아침 전략에 들어간 뒤 기다릴 곳이다. 두 sweep이 겹치는 순서를 barrier로 정한다
+  function createJobQueue() {
+    const boss = new PgBoss({
+      connectionString: database.getConnectionUri(),
+      schema: "pgboss",
+      migrate: true,
+      createSchema: true,
+      // 고정한 발송 시각이 DB 시계보다 과거여도 지연 작업을 보관 기한으로 지우지 않는다.
+      supervise: false,
+      schedule: false,
+      max: 2,
+    });
+    const jobQueue = new InterruptibleJobQueue(
+      boss,
+      transaction.transactionHost,
+      new JobQueueRegistry(),
+      createJobQueueConfig(),
+    );
+    return { boss, jobQueue };
+  }
+
   function createWorker(
     now: Temporal.Instant,
-    beforeMorning: () => Promise<void> = async () => undefined,
-    jobQueue: JobQueuePort = new InMemoryJobQueue(),
+    {
+      beforeMorning,
+      jobQueue = new InMemoryJobQueue(),
+      eveningReminder = idleStrategy,
+    }: {
+      readonly beforeMorning?: () => Promise<void>;
+      readonly jobQueue?: JobQueuePort;
+      readonly eveningReminder?: Pick<SendEveningReminderUseCase, "execute">;
+    } = {},
   ) {
     const clock = new FixedClock(now);
     const cursor = new InterruptibleSweepCursor(
@@ -205,13 +264,13 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
       clock,
       logger: new SilentLogger(),
     });
-    const eveningReminder = new RecordingEveningReminderSender();
+    const enqueuer = new TimezoneReminderQueueAdapter(jobQueue, clock);
     const dueReminders = new DispatchDueRemindersUseCase({
-      enqueuer: { enqueueSocialDigest: () => undefined },
+      enqueuer,
       morningReminder: {
         execute: async (context: TimezoneContext) => {
           sweptMinutes.push(`${context.localHour}:${String(context.localMinute).padStart(2, "0")}`);
-          await beforeMorning();
+          await beforeMorning?.();
           return morningReminder.execute(context);
         },
       },
@@ -240,7 +299,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
     const sweep = new SweepTimezoneRemindersUseCase({
       preferenceReader: reader.schedulerPreference,
       dueReminders,
-      enqueuer: new TimezoneReminderQueueAdapter(jobQueue, clock),
+      enqueuer,
       unitOfWork: transaction.uow,
       sweepCursor: cursor,
       exclusiveRunner,
@@ -248,7 +307,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
       logger,
       alert: { raise: () => undefined },
     });
-    return { clock, cursor, logger, sweptMinutes, sweep, retry, eveningReminder };
+    return { clock, cursor, logger, sweptMinutes, sweep, retry };
   }
 
   async function morningReminders() {
@@ -322,7 +381,7 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
       const unavailable = async () => {
         throw new Error("대상 조회 실패");
       };
-      const worker = createWorker(minute, unavailable, jobQueue);
+      const worker = createWorker(minute, { beforeMorning: unavailable, jobQueue });
       await worker.sweep.execute();
       const beforeRetry = await morningReminders();
       const restarted = createWorker(minute.add({ minutes: 2 }));
@@ -353,26 +412,15 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
 
     it("재시도와 커서는 함께 커밋되고, 일부만 보낸 묶음을 재시도해도 아침 알림은 하나다", async () => {
       // Given
-      const boss = new PgBoss({
-        connectionString: database.getConnectionUri(),
-        schema: "pgboss",
-        migrate: true,
-        createSchema: true,
-        max: 2,
-      });
-      const jobQueue = new PgBossJobQueueAdapter(
-        boss,
-        transaction.transactionHost,
-        new JobQueueRegistry(),
-        createJobQueueConfig(),
-      );
+      const { boss, jobQueue } = createJobQueue();
       const minute = BEFORE_MORNING.add({ minutes: 4 });
       const queue = TIMEZONE_REMINDER_RETRY_QUEUE;
       const key = timezoneReminderRetryJobKey({ minute, timezones: [SEOUL] });
       await jobQueue.start();
       try {
-        const worker = createWorker(minute, undefined, jobQueue);
-        worker.eveningReminder.failWith = new Error("아침 알림 저장 뒤 다음 전략 실패");
+        const eveningReminder = new RecordingEveningReminderSender();
+        eveningReminder.failWith = new Error("아침 알림 저장 뒤 다음 전략 실패");
+        const worker = createWorker(minute, { jobQueue, eveningReminder });
         worker.cursor.failNextMark = true;
 
         // When
@@ -413,6 +461,80 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
       }
     });
 
+    it("요약 예약 실패로 저녁 알림까지 롤백한 뒤 같은 분을 재시도하면 각각 한 건 남긴다", async () => {
+      // Given
+      const minute = Temporal.Instant.from("2026-11-10T10:00:00Z");
+      const { boss, jobQueue } = createJobQueue();
+      const retryKey = timezoneReminderRetryJobKey({ minute, timezones: [SEOUL] });
+      const digestKey = socialDigestJobKey(
+        createSocialDigestEnqueueRequestFixture({
+          recipientUserIds: [UserId.reconstitute(userId)],
+        }),
+      );
+      const recipients = new StubScheduledReminderReader();
+      recipients.freeEveningUsers = [
+        createEveningReminderUserFixture({ id: userId, ...USED_YESTERDAY }),
+      ];
+      const eveningReminder = new SendEveningReminderUseCase({
+        translator,
+        reader: recipients,
+        notificationHistoryReader: new DrizzleNotificationReader(transaction.transactionHost),
+        notificationPublisher: batchPublisher,
+        unitOfWork: transaction.uow,
+        clock: new FixedClock(minute),
+        logger: new SilentLogger(),
+      });
+      const worker = createWorker(minute, { jobQueue, eveningReminder });
+      const readState = async () => ({
+        notifications: await client
+          .select({ id: notification.id, userId: notification.userId, type: notification.type })
+          .from(notification),
+        dispatches: await client.$count(pushDispatch),
+        digests: (
+          await boss.findJobs(TIMEZONE_REMINDER_QUEUE.name, { key: digestKey, queued: true })
+        ).map(({ data }) => data),
+      });
+      await jobQueue.start();
+      try {
+        jobQueue.failNextEnqueue = true;
+
+        // When
+        await worker.sweep.execute();
+        const rolledBack = await readState();
+        const pending = await boss.findJobs(TIMEZONE_REMINDER_RETRY_QUEUE.name, {
+          key: retryKey,
+          queued: true,
+        });
+        const retry = TIMEZONE_REMINDER_RETRY_QUEUE.payloadSchema.parse(pending[0]?.data);
+        const group = { minute: Temporal.Instant.from(retry.minute), timezones: retry.timezones };
+        await worker.retry.execute(group);
+        const recovered = await readState();
+        await worker.retry.execute(group);
+
+        // Then
+        expect(rolledBack).toEqual({ notifications: [], dispatches: 0, digests: [] });
+        expect(pending).toHaveLength(1);
+        expect(recovered).toEqual({
+          notifications: [{ id: expect.any(Number), userId, type: "EVENING_REMINDER" }],
+          dispatches: 1,
+          digests: [
+            {
+              name: TimezoneReminderJobName.SOCIAL_DIGEST,
+              data: { timezone: SEOUL, recipientUserIds: [userId] },
+            },
+          ],
+        });
+        expect(await readState()).toEqual(recovered);
+      } finally {
+        try {
+          await jobQueue.cancel(TIMEZONE_REMINDER_QUEUE, [digestKey]);
+          await jobQueue.cancel(TIMEZONE_REMINDER_RETRY_QUEUE, [retryKey]);
+        } finally {
+          await jobQueue.stop();
+        }
+      }
+    });
+
     it("15분 넘게 멈추면 마지막 15분만 처리하고 버린 분 수를 사유와 함께 남긴다", async () => {
       // Given
       // 07:40에 돌고 40분 동안 멈춘다. 08:00은 버리는 구간에 있다
@@ -441,9 +563,11 @@ describe("리마인더 sweep 따라잡기 (실제 PostgreSQL)", () => {
       // 블루가 08:00 아침 리마인더를 처리하는 중에 그린이 같은 분을 돈다
       const entered = Promise.withResolvers<void>();
       const release = Promise.withResolvers<void>();
-      const blue = createWorker(BEFORE_MORNING.add({ minutes: 4 }), async () => {
-        entered.resolve();
-        await release.promise;
+      const blue = createWorker(BEFORE_MORNING.add({ minutes: 4 }), {
+        beforeMorning: async () => {
+          entered.resolve();
+          await release.promise;
+        },
       });
       const green = createWorker(BEFORE_MORNING.add({ minutes: 4 }));
       const blueSweep = blue.sweep.execute();

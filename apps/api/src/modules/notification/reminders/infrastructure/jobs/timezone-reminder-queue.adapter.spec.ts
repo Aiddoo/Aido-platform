@@ -4,6 +4,7 @@ import { InMemoryExclusiveRunner } from "#test/doubles/platform/in-memory-exclus
 import { InMemoryJobQueue } from "#test/doubles/platform/in-memory-job-queue";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
 import { TEST_CUID } from "#test/fixtures/identity/user-id.fixture";
+import { createSocialDigestEnqueueRequestFixture } from "#test/fixtures/notification/social-digest.fixture";
 
 import { RetryTimezoneReminderGroupUseCase } from "../../application/use-cases/retry-timezone-reminder-group.use-case.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
@@ -52,20 +53,57 @@ describe("TimezoneReminderQueueAdapter — 리마인더 큐 등록", () => {
     });
   });
 
-  it("social digest를 90분 뒤 시작하도록 등록한다", async () => {
+  it("친구 활동 요약은 기존 작업 형식을 유지하고 90분 뒤 시작한다", async () => {
+    // Given
+    const request = createSocialDigestEnqueueRequestFixture();
+
     // When
-    service.enqueueSocialDigest({
-      timezone: "Asia/Seoul",
-      recipientUserIds: [UserId.reconstitute(TEST_CUID.USER_1)],
+    await service.enqueueSocialDigest(request);
+
+    // Then
+    const [job] = jobQueue.jobsIn(TIMEZONE_REMINDER_QUEUE);
+    expect(job?.payload).toEqual({
+      name: TimezoneReminderJobName.SOCIAL_DIGEST,
+      data: { timezone: "Asia/Seoul", recipientUserIds: [TEST_CUID.USER_1] },
+    });
+    expect(job?.options.startAfter).toEqual(NOW.add({ minutes: 90 }));
+  });
+
+  it("같은 현지 날짜와 시간대의 수신자 묶음은 순서가 달라도 요약을 한 번만 예약한다", async () => {
+    // Given
+    const request = createSocialDigestEnqueueRequestFixture({
+      recipientUserIds: [
+        UserId.reconstitute(TEST_CUID.USER_1),
+        UserId.reconstitute(TEST_CUID.USER_2),
+      ],
+    });
+
+    // When
+    await service.enqueueSocialDigest(request);
+    await service.enqueueSocialDigest({
+      ...request,
+      recipientUserIds: request.recipientUserIds.toReversed(),
+    });
+    await service.enqueueSocialDigest({ ...request, timezone: "Asia/Tokyo" });
+    await service.enqueueSocialDigest({
+      ...request,
+      recipientUserIds: [UserId.reconstitute(TEST_CUID.USER_3)],
+    });
+    await service.enqueueSocialDigest({
+      ...request,
+      notificationDate: request.notificationDate.add({ days: 1 }),
     });
 
     // Then
-    await vi.waitFor(() => {
-      expect(jobQueue.jobsIn(TIMEZONE_REMINDER_QUEUE)).toHaveLength(1);
-    });
-    const [job] = jobQueue.jobsIn(TIMEZONE_REMINDER_QUEUE);
-    expect(job?.payload).toMatchObject({ name: TimezoneReminderJobName.SOCIAL_DIGEST });
-    expect(job?.options.startAfter).toEqual(NOW.add({ minutes: 90 }));
+    const data = jobQueue
+      .jobsIn(TIMEZONE_REMINDER_QUEUE)
+      .map(({ payload }) => TIMEZONE_REMINDER_QUEUE.payloadSchema.parse(payload).data);
+    expect(data).toEqual([
+      { timezone: "Asia/Seoul", recipientUserIds: [TEST_CUID.USER_1, TEST_CUID.USER_2] },
+      { timezone: "Asia/Tokyo", recipientUserIds: [TEST_CUID.USER_1, TEST_CUID.USER_2] },
+      { timezone: "Asia/Seoul", recipientUserIds: [TEST_CUID.USER_3] },
+      { timezone: "Asia/Seoul", recipientUserIds: [TEST_CUID.USER_1, TEST_CUID.USER_2] },
+    ]);
   });
 
   it("매분 sweep 스케줄을 서울 시간 기준·놓친 실행 하나로 등록한다", async () => {
