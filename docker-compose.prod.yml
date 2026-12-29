@@ -1,8 +1,9 @@
-# 운영 서버에서 scripts/deploy.sh만 실행한다. 이미지는 GHCR의 SHA 태그를 pull해 쓰고 서버에서 빌드하지 않는다.
+# 운영 서버에서 scripts/deploy.sh가 출처를 확인한 두 digest를 지정한다.
 # API는 blue(8080)·green(8081) 두 슬롯이고, 평소에는 Nginx가 가리키는 한 슬롯만 떠 있다.
 
 x-api: &api
-  image: ghcr.io/aiddoo/aido-platform-api:${IMAGE_TAG:?IMAGE_TAG가 없다 — scripts/deploy.sh로 실행한다}
+  image: ghcr.io/aiddoo/aido-platform-api@${API_DIGEST:?scripts/deploy.sh로 실행한다}
+  platform: linux/arm64
   labels:
     kr.aido.worker-contract: '${AIDO_WORKER_CONTRACT:?scripts/deploy.sh로 실행한다}'
   environment:
@@ -42,12 +43,15 @@ x-api: &api
 
 services:
   migrate:
-    image: ghcr.io/aiddoo/aido-platform-migrate:${IMAGE_TAG:?IMAGE_TAG가 없다 — scripts/deploy.sh로 실행한다}
-    env_file:
-      - apps/api/.env
-      # 소유자 계정의 DATABASE_URL 한 줄이다. 뒤 파일이 이겨서 migration만 소유자로 돌고, API 컨테이너는 이 파일을 받지 않는다
-      - apps/api/.env.migrate
+    image: ghcr.io/aiddoo/aido-platform-migrate@${MIGRATE_DIGEST:?scripts/deploy.sh로 실행한다}
+    platform: linux/arm64
     environment:
+      # migrate 생성에만 .env.migrate를 마지막 --env-file로 넘긴다. API의 다른 설정은 전달하지 않는다.
+      DATABASE_URL: '${DATABASE_URL:?migration 소유자 DATABASE_URL이 필요하다}'
+      PGBOSS_DATABASE_URL: '${PGBOSS_DATABASE_URL:-${DATABASE_URL:?migration 소유자 DATABASE_URL이 필요하다}}'
+      JOB_SCHEMA: '${JOB_SCHEMA:-pgboss}'
+      PGOPTIONS: '${PGOPTIONS:-}'
+      NODE_EXTRA_CA_CERTS: '${NODE_EXTRA_CA_CERTS:-/app/certs/rds-ca.pem}'
       # 문지기(apps/api/scripts/guard-database-url.mjs)는 원격 DB를 기본으로 거절한다. 운영 migration은 이 서비스 하나뿐이다
       AIDO_ALLOW_REMOTE_DB: '1'
     restart: 'no'

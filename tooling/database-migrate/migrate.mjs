@@ -5,29 +5,15 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 
-import { assertDatabaseUrlIsSafe } from '../../apps/api/scripts/guard-database-url.mjs';
+import { lockTimeout, migrationEnvironment } from './environment.mjs';
 
 const apiDirectory = resolve(import.meta.dirname, '../../apps/api');
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  throw new Error('DATABASE_URL is required');
-}
-const jobDatabaseUrl = process.env.PGBOSS_DATABASE_URL ?? databaseUrl;
-assertDatabaseUrlIsSafe(databaseUrl);
-assertDatabaseUrlIsSafe(jobDatabaseUrl);
-
-const lockTimeout = '-c lock_timeout=5000';
-const pgOptions = process.env.PGOPTIONS ? `${process.env.PGOPTIONS} ${lockTimeout}` : lockTimeout;
+const { databaseUrl, jobEnvironment } = migrationEnvironment(process.env);
 
 execFileSync('pnpm', ['exec', 'pg-boss', 'migrate'], {
   stdio: 'inherit',
-  env: {
-    ...process.env,
-    PGOPTIONS: pgOptions,
-    PGBOSS_DATABASE_URL: jobDatabaseUrl,
-    PGBOSS_SCHEMA: process.env.JOB_SCHEMA ?? 'pgboss',
-  },
+  env: jobEnvironment,
 });
 
 const pool = new pg.Pool({
