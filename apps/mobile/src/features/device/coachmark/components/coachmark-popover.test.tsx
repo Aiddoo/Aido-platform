@@ -50,7 +50,7 @@ const KEYBOARD_DID_SHOW: KeyboardEvent = {
 };
 
 /** 말풍선은 포커스 뒤 450ms를 기다렸다가 연다 */
-const POPOVER_WAIT = { timeout: 2_000 };
+const POPOVER_WAIT = { timeout: 2000 };
 
 async function renderCoachmarkOnHiddenTab() {
   jest.mocked(useIsFocused).mockReturnValue(false);
@@ -530,7 +530,7 @@ describe('CoachmarkPopover', () => {
         stubWindowDimensions(820, 1180);
         const { isSeen, analytics, moveTarget } = await renderOpenCoachmark();
         await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
-        await act(() => jest.advanceTimersByTimeAsync(2_000));
+        await act(() => jest.advanceTimersByTimeAsync(2000));
 
         // When
         stubWindowDimensions(1180, 820);
@@ -547,7 +547,7 @@ describe('CoachmarkPopover', () => {
         // Given
         const { isSeen, moveTarget } = await renderOpenCoachmark();
         await screen.findByTestId('hint-popover', {}, POPOVER_WAIT);
-        await act(() => jest.advanceTimersByTimeAsync(2_000));
+        await act(() => jest.advanceTimersByTimeAsync(2000));
 
         // When
         await moveTarget('second');

@@ -568,11 +568,11 @@ describe('TodoImportSetupScreen', () => {
       await fireEvent.press(importButton);
       await waitFor(() => expect(router.replace).toHaveBeenCalledTimes(1));
       // 연타 가드(600ms)가 지난 뒤다. 화면은 바꾸는 전환이 끝나야 내려가 버튼이 아직 보인다
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
 
       // When
       await fireEvent.press(importButton);
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
 
       // Then
       expect(findStartRequests(httpClient)).toHaveLength(1);
@@ -599,7 +599,7 @@ describe('TodoImportSetupScreen', () => {
       await pressImport();
       isFocused = false;
       await act(async () => pending.settle());
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
       expect(router.replace).not.toHaveBeenCalled();
       isFocused = true;
 

@@ -3,7 +3,7 @@ import { noop } from 'es-toolkit';
 
 import { readWithoutBlocking } from './read-without-blocking';
 
-const READ_TIMEOUT_MS = 3_000;
+const READ_TIMEOUT_MS = 3000;
 
 describe('readWithoutBlocking', () => {
   setupFakeTimersPerTest();

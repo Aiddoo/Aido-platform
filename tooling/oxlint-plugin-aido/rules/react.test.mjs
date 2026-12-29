@@ -77,7 +77,7 @@ tester.run('no-route-id-props', rules['no-route-id-props'], {
     'export function useThread({ todoId }: { todoId: string }) { return todoId; }',
     'export function CommentRow({ todoId }: { todoId: number }) { return null; }',
     'export function FriendItem(props: FriendItemProps) { return null; }\ninterface FriendItemProps { friendId: string }',
-    'TodoDetail.Contents = function Contents({ todoId }: { todoId: number }) { return null; };',
+    'TodoPreview.Title = function Title({ todoId }: { todoId: number }) { return null; };',
     'function RemoveRecordingButton({ draftId }: { draftId?: string }) { return null; }',
     'interface UndoableProps { importId: string }\nexport function LastImport() { return null; }',
   ],

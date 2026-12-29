@@ -143,12 +143,12 @@ describe('toVoiceNoteDigestInput', () => {
     const note = createSpokenVoiceNote({
       durationMs: 178_400,
       sentences: [
-        createVoiceNoteSentence({ text: '첫 문장.', startMs: 0, endMs: 2_000 }),
-        createVoiceNoteSentence({ text: '   ', startMs: 2_000, endMs: 3_000 }),
+        createVoiceNoteSentence({ text: '첫 문장.', startMs: 0, endMs: 2000 }),
+        createVoiceNoteSentence({ text: '   ', startMs: 2000, endMs: 3000 }),
         createVoiceNoteSentence({
           text: '둘째 문장.',
-          startMs: 3_000,
-          endMs: 5_000,
+          startMs: 3000,
+          endMs: 5000,
           isBookmarked: true,
         }),
       ],
@@ -165,18 +165,18 @@ describe('toVoiceNoteDigestInput', () => {
       notifyWhenDone: { noteId: 'draft-1' },
       segments: [
         { startMs: 0, text: '첫 문장.', isBookmarked: false },
-        { startMs: 3_000, text: '둘째 문장.', isBookmarked: true },
+        { startMs: 3000, text: '둘째 문장.', isBookmarked: true },
       ],
     });
   });
 
   it('문장이 서버 상한을 넘으면 이웃끼리 묶어 상한 안에 넣고 깃발은 남긴다', () => {
     // Given
-    const sentences = range(1_000).map((index) =>
+    const sentences = range(1000).map((index) =>
       createVoiceNoteSentence({
         text: `문장 ${index}`,
-        startMs: index * 1_000,
-        endMs: index * 1_000 + 1_000,
+        startMs: index * 1000,
+        endMs: index * 1000 + 1000,
         isBookmarked: index === 1,
       }),
     );

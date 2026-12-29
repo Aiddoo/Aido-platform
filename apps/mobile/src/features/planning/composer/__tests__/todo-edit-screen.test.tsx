@@ -113,7 +113,7 @@ describe('TodoEditSheetRoute', () => {
       await fireEvent.press(submit);
       await fireEvent.press(submit);
     });
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(httpClient.patch).toHaveBeenCalledTimes(1);
@@ -138,7 +138,7 @@ describe('TodoEditSheetRoute', () => {
     const scopeTitles = await screen.findAllByText('반복 할 일 수정');
     await userEvent.press(screen.getByTestId('todo-scope-this-and-following'));
     await userEvent.press(screen.getByTestId('todo-scope-submit'));
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(scopeTitles).toHaveLength(1);
@@ -153,7 +153,7 @@ describe('TodoEditSheetRoute', () => {
 
     // When
     await save();
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(httpClient.patch).not.toHaveBeenCalled();
@@ -195,7 +195,7 @@ describe('TodoEditSheetRoute', () => {
 
     // Then
     await waitFor(() => expect(getTrackedEvents(analytics, 'todo_series_edited')).toHaveLength(1));
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
     expect(httpClient.patch).toHaveBeenCalledTimes(1);
     expect(httpClient.patch).toHaveBeenCalledWith('v1/todos/5', {
       title: '물 두 잔 마시기',
@@ -221,7 +221,7 @@ describe('TodoEditSheetRoute', () => {
 
     // When
     await userEvent.press(await screen.findByRole('button', { name: '이전' }));
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(httpClient.patch).not.toHaveBeenCalled();
@@ -250,7 +250,7 @@ describe('TodoEditSheetRoute', () => {
 
     // When
     await userEvent.press(answerButton);
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(focus.mock.contexts.at(-1)?.props.placeholder).toBe(expected);
@@ -266,7 +266,7 @@ describe('TodoEditSheetRoute', () => {
     // When
     await editTitle(tooLong);
     await fireEvent(screen.getByPlaceholderText(PLACEHOLDER), 'submitEditing');
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue(tooLong);
@@ -295,7 +295,7 @@ describe('TodoEditSheetRoute', () => {
 
     // Then
     await waitFor(() => expect(getTrackedEvents(analytics, 'todo_series_edited')).toHaveLength(1));
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
     expect(httpClient.patch).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('반복 할 일 수정')).toBeNull();
     expect(httpClient.patch.mock.calls[0]?.[1]).toMatchObject({
@@ -321,7 +321,7 @@ describe('TodoEditSheetRoute', () => {
     await userEvent.press(await screen.findByRole('button', { name: '매일' }));
     await userEvent.press(await screen.findByRole('radio', { name: '매일' }));
     await save();
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(httpClient.patch).not.toHaveBeenCalled();

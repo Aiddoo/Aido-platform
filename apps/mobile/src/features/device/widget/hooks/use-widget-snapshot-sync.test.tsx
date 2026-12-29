@@ -25,7 +25,7 @@ import { useWidgetSnapshotSync, type WidgetSyncAuthState } from './use-widget-sn
 const ACCOUNT_ID = 'account-a';
 const SERVER_LAGGING_DAYS = -1;
 // 서버 날짜를 따라잡는 첫 간격 재조회(todo-cache의 5s)
-const DATE_CATCH_UP_FIRST_DELAY_MS = 5_000;
+const DATE_CATCH_UP_FIRST_DELAY_MS = 5000;
 
 function createSummaryDto(date: unknown) {
   return {

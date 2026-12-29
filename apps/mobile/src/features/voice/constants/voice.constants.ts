@@ -6,9 +6,9 @@ export const QUICK_CAPTURE_MAX_SECONDS = 90;
 export const VOICE_PREPARING_TIMEOUT_MS = 10 * SECOND_MS;
 
 /** 인식기가 stop 뒤에 end를 주지 않는 기기를 위한 안전 시간. 끝내기·이어 듣기·멈춤 복구가 함께 쓴다 */
-export const RECOGNIZER_END_TIMEOUT_MS = 1_500;
+export const RECOGNIZER_END_TIMEOUT_MS = 1500;
 
-export const AUTO_FINISH_SILENCE_MS = 2_500;
+export const AUTO_FINISH_SILENCE_MS = 2500;
 
 /** "장보기 하고…"처럼 이어질 말로 끝났으면 다음 말을 생각할 시간을 더 준다 */
 export const UNFINISHED_SENTENCE_SILENCE_MS = 4 * SECOND_MS;

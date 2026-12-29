@@ -11,7 +11,7 @@ import { toOsPermission } from '../permission/to-os-permission';
 import { toPlaceName } from './place-name';
 
 const LAST_KNOWN_LOCATION_MAX_AGE_MS = 30 * MINUTE_MS;
-const LAST_KNOWN_LOCATION_ACCURACY_METERS = 5_000;
+const LAST_KNOWN_LOCATION_ACCURACY_METERS = 5000;
 const FRESH_LOCATION_TIMEOUT_MS = 10 * SECOND_MS;
 const LAST_KNOWN_LOCATION_READ_TIMEOUT_MS = 2 * SECOND_MS;
 const REVERSE_GEOCODE_TIMEOUT_MS = 5 * SECOND_MS;

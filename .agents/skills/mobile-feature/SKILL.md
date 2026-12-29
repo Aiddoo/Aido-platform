@@ -13,7 +13,7 @@ description: 모바일 앱(apps/mobile)에 새 기능·화면·엔티티를 추�
 
 ## 2. 있는 것부터 찾는다
 
-컴포넌트·훅을 만들기 전에 [UI 카탈로그](../../../apps/mobile/docs/architecture/ui-catalog.md)와 [훅](../../../apps/mobile/docs/architecture/hooks.md)에 같은 일을 하는 공용 부품·훅이 있는지 본다. 있으면 그것을 쓴다.
+컴포넌트·훅을 만들기 전에 [UI 카탈로그](../../../apps/mobile/docs/architecture/ui-catalog.md)와 [훅](../../../apps/mobile/docs/architecture/hooks.md)에 같은 일을 하는 공용 부품·훅이 있는지 본다. 있으면 그것을 쓴다. [함수 형태](../../../docs/conventions/functions.md)와 [상수와 숫자](../../../docs/conventions/naming.md#상수와-숫자)를 확인한다.
 
 ## 3. 순서
 

@@ -78,7 +78,7 @@ describe('TodoCategoryEditSheetRoute', () => {
 
     // Then
     await waitFor(() => expect(httpClient.patch).toHaveBeenCalledTimes(1));
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
     expect(httpClient.patch).toHaveBeenCalledWith(`v1/todo-categories/${String(CATEGORY_ID)}`, {
       name: '헬스',
       color: CATEGORY_COLOR_OPTIONS[4],
@@ -95,7 +95,7 @@ describe('TodoCategoryEditSheetRoute', () => {
 
     // When
     await user.press(screen.getByRole('button', { name: '저장' }));
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(httpClient.patch).not.toHaveBeenCalled();
@@ -122,7 +122,7 @@ describe('TodoCategoryEditSheetRoute', () => {
     // Then
     expect(await screen.findByText(DUPLICATE_NAME_MESSAGE)).toBeOnTheScreen();
     // 실패한 값을 캐시에서 되돌리며 폼을 다시 맞춘 뒤에도 칸 오류가 남는다
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
     expect(screen.getByText(DUPLICATE_NAME_MESSAGE)).toBeOnTheScreen();
     expect(screen.queryByText(SERVER_MESSAGE)).toBeNull();
     expect(screen.getByDisplayValue('운동 기록')).toBeOnTheScreen();
@@ -164,7 +164,7 @@ describe('TodoCategoryEditSheetRoute', () => {
 
     // When
     await user.press(screen.getByTestId('category-edit-delete'));
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(httpClient.get).toHaveBeenCalledWith('v1/todo-categories/3/deletion-preview', {

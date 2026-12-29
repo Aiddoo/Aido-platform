@@ -35,7 +35,7 @@ import {
 const NOW = new Date('2026-11-24T01:00:00.000Z');
 const DETAIL_PATH = `v1/todo-imports/${IMPORT_ID}`;
 /** 처리 중인 가져오기를 다시 묻는 가장 긴 간격(업로드·대기 3초)을 넘긴다 */
-const NEXT_POLL_MS = 3_000;
+const NEXT_POLL_MS = 3000;
 
 const RUNNING = createTodoImportDto({
   status: 'RUNNING',

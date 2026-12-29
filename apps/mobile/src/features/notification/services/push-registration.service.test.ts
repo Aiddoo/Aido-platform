@@ -450,12 +450,12 @@ describe('PushRegistrationService.unregister', () => {
     await service.report();
 
     // When
-    const result = await service.unregister({ timeout: 3_000 });
+    const result = await service.unregister({ timeout: 3000 });
     await service.report();
 
     // Then
     expect(httpClient.delete).toHaveBeenCalledWith('v1/notifications/token', {
-      timeout: 3_000,
+      timeout: 3000,
       params: { deviceId: DEVICE_ID },
     });
     expect(result).toEqual({ ok: true, value: undefined });

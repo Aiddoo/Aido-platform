@@ -118,7 +118,7 @@ describe('VoiceRecognizerSession', () => {
   });
 
   describe('답을 기다리며 닫기', () => {
-    const RELEASE_AFTER_MS = 3_000;
+    const RELEASE_AFTER_MS = 3000;
 
     it('end가 오면 끝난 것으로 보는 알림도 abort도 부르지 않는다', () => {
       // Given
@@ -197,12 +197,12 @@ describe('VoiceRecognizerSession', () => {
     it('닫는 중이어도 타이머 없이 바로 abort를 한 번만 보낸다', () => {
       // Given
       const { speechRecognizer, session } = createRunningSession();
-      session.close({ releaseAfterMs: 3_000 });
+      session.close({ releaseAfterMs: 3000 });
 
       // When
       session.releaseNow();
       session.releaseNow();
-      jest.advanceTimersByTime(3_000);
+      jest.advanceTimersByTime(3000);
 
       // Then
       expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);
@@ -258,11 +258,11 @@ describe('VoiceRecognizerSession', () => {
       // Given
       const { speechRecognizer, session } = createRunningSession();
       const onUnanswered = jest.fn();
-      session.close({ releaseAfterMs: 3_000, onUnanswered });
+      session.close({ releaseAfterMs: 3000, onUnanswered });
 
       // When
       session.dispose();
-      jest.advanceTimersByTime(3_000);
+      jest.advanceTimersByTime(3000);
 
       // Then
       expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);

@@ -67,7 +67,7 @@ import { TodoRow } from './todo-row';
 import { TodoStamp } from './todo-stamp';
 
 /** 끝낸 줄이 제자리에 머무는 시간. 잘못 눌렀으면 이 사이에 다시 누른다 */
-const SETTLE_DELAY_MS = 1_100;
+const SETTLE_DELAY_MS = 1100;
 const PLUS_ICON_SIZE = 24;
 /** 집은 줄의 면과 그림자가 목록 밖으로 나간다 */
 const LIST_STYLE = { overflow: 'visible' } as const;

@@ -358,12 +358,12 @@ describe('ChangePasswordScreen', () => {
       const submit = screen.getByRole('button', { name: SUBMIT });
       await fireEvent.press(submit);
       // 연타 가드(600ms)가 지난 뒤다. 화면은 뒤로 가는 전환이 끝나야 내려가 버튼이 아직 보인다
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
       expect(router.back).toHaveBeenCalledTimes(1);
 
       // When
       await fireEvent.press(submit);
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
 
       // Then
       expect(httpClient.patch).toHaveBeenCalledTimes(1);

@@ -33,7 +33,7 @@ export const REVIEW_TODAY = createDateKey('2026-11-02');
 /** 오늘이 더해지면 서로 다른 날이 3일이 돼 리뷰를 물을 수 있다 */
 const PAST_ACTIVE_DAYS: DateKey[] = [createDateKey('2026-10-30'), createDateKey('2026-10-31')];
 /** 축하 화면이 가라앉기를 기다리는 시간(1.2초)보다 길게 */
-const REVIEW_SETTLE_MS = 2_000;
+const REVIEW_SETTLE_MS = 2000;
 
 /** 오늘 남은 마지막 할 일. 끝내면 오늘 할 일을 모두 끝낸다 */
 export const LAST_OPEN_TODO = createTodoDto({

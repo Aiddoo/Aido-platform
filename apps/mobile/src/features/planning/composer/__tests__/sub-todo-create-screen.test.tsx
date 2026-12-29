@@ -98,7 +98,7 @@ describe('SubTodoCreateSheetRoute', () => {
       await fireEvent.press(screen.getByTestId('sub-todo-submit'));
       await fireEvent(screen.getByTestId('sub-todo-input'), 'submitEditing');
     });
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(httpClient.post).toHaveBeenCalledTimes(1);
@@ -118,7 +118,7 @@ describe('SubTodoCreateSheetRoute', () => {
     expect(router.back).not.toHaveBeenCalled();
 
     // When
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
     await writeAndSubmit('계란');
 
     // Then
@@ -142,7 +142,7 @@ describe('SubTodoCreateSheetRoute', () => {
     const { httpClient, settle } = await renderCreateRoute();
     await writeAndSubmit('우유');
     await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // When
     await writeAndSubmit('우유계란');
@@ -160,7 +160,7 @@ describe('SubTodoCreateSheetRoute', () => {
 
     // When
     await writeAndSubmit('우유');
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(httpClient.post).toHaveBeenCalledTimes(1);
@@ -200,7 +200,7 @@ describe('SubTodoCreateSheetRoute', () => {
 
     // When
     await userEvent.press(screen.getByTestId('sub-todo-submit'));
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(screen.getByTestId('sub-todo-submit')).toBeDisabled();

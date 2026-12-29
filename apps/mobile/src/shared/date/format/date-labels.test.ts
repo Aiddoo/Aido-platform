@@ -187,7 +187,7 @@ describe('로케일 인지 포맷 (i18n)', () => {
     // Given
     const now = toInstant('2026-10-25T03:00:00Z');
     const oneMinuteAgo = fromEpochMs(toEpochMs(now) - 61_000);
-    const twoHoursAgo = fromEpochMs(toEpochMs(now) - 2 * 3600_000);
+    const twoHoursAgo = fromEpochMs(toEpochMs(now) - 2 * 3_600_000);
     const oneDayAgo = fromEpochMs(toEpochMs(now) - 86_400_000);
     const twoDaysAgo = fromEpochMs(toEpochMs(now) - 2 * 86_400_000);
 

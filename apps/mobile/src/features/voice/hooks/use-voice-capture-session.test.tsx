@@ -257,16 +257,16 @@ describe('useVoiceCaptureSession', () => {
       await hearText(speechRecognizer, '내일 장보기');
 
       // When
-      await hearVolume(speechRecognizer, 4_200);
+      await hearVolume(speechRecognizer, 4200);
 
       // Then
       expect(speechRecognizer.stop).toHaveBeenCalledTimes(1);
     });
 
     it.each([
-      { transcript: '내일 장보기', silentMs: 2_800, expected: 1 },
-      { transcript: '내일 장보기 하고', silentMs: 2_800, expected: 0 },
-      { transcript: '내일 장보기 하고', silentMs: 4_300, expected: 1 },
+      { transcript: '내일 장보기', silentMs: 2800, expected: 1 },
+      { transcript: '내일 장보기 하고', silentMs: 2800, expected: 0 },
+      { transcript: '내일 장보기 하고', silentMs: 4300, expected: 1 },
     ])(
       '"$transcript"에서 $silentMs ms 조용하면 끝낸 횟수는 $expected다',
       async ({ transcript, silentMs, expected }) => {
@@ -299,7 +299,7 @@ describe('useVoiceCaptureSession', () => {
         '내일 장보기 하고 운동',
       ]) {
         await hearText(speechRecognizer, transcript);
-        await hearVolume(speechRecognizer, 1_200);
+        await hearVolume(speechRecognizer, 1200);
       }
 
       // Then
@@ -314,7 +314,7 @@ describe('useVoiceCaptureSession', () => {
 
       // When
       await act(async () => {
-        jest.advanceTimersByTime(3_000);
+        jest.advanceTimersByTime(3000);
       });
 
       // Then
@@ -532,13 +532,13 @@ describe('useVoiceCaptureSession', () => {
       ) => emit(speechRecognizer, { type: 'result', transcript, isFinal, segments: [] });
 
       it.each([
-        { why: '말소리가 6초 넘게 이어지면', steps: [[VOICE, 6_100]], stopCount: 1 },
-        { why: '말소리가 6초에 못 미치면', steps: [[VOICE, 5_500]], stopCount: 0 },
+        { why: '말소리가 6초 넘게 이어지면', steps: [[VOICE, 6100]], stopCount: 1 },
+        { why: '말소리가 6초에 못 미치면', steps: [[VOICE, 5500]], stopCount: 0 },
         { why: '조용한 침묵은 아무리 길어도', steps: [[QUIET, 60_000]], stopCount: 0 },
         {
           why: '말소리가 3초에 못 미친 뒤 조용해지면',
           steps: [
-            [VOICE, 2_500],
+            [VOICE, 2500],
             [QUIET, 30_000],
           ],
           stopCount: 0,
@@ -546,7 +546,7 @@ describe('useVoiceCaptureSession', () => {
         {
           why: '말소리를 3초 넘게 들었어도 지금 조용하면',
           steps: [
-            [VOICE, 3_500],
+            [VOICE, 3500],
             [QUIET, 30_000],
           ],
           stopCount: 0,
@@ -555,7 +555,7 @@ describe('useVoiceCaptureSession', () => {
           why: '조용히 오래 있다가 말소리가 3초 넘게 이어지면',
           steps: [
             [QUIET, 30_000],
-            [VOICE, 3_100],
+            [VOICE, 3100],
           ],
           stopCount: 1,
         },
@@ -576,7 +576,7 @@ describe('useVoiceCaptureSession', () => {
         // Given
         const { speechRecognizer, analytics } = await beginNote();
         const firstOptions = speechRecognizer.start.mock.calls[0]?.[0];
-        await hearVolume(speechRecognizer, VOICE, 6_100);
+        await hearVolume(speechRecognizer, VOICE, 6100);
 
         // When
         await emit(speechRecognizer, { type: 'error', code: 'client' });
@@ -597,7 +597,7 @@ describe('useVoiceCaptureSession', () => {
         const user = userEvent.setup();
         const { speechRecognizer, onCaptured } = await beginNote();
         await hearText(speechRecognizer, '듣던 말');
-        await hearVolume(speechRecognizer, VOICE, 6_100);
+        await hearVolume(speechRecognizer, VOICE, 6100);
         await emit(speechRecognizer, { type: 'end' });
         await emit(speechRecognizer, { type: 'start' });
 
@@ -613,10 +613,10 @@ describe('useVoiceCaptureSession', () => {
       it('stop에 답이 없으면 abort로 닫고 그 end 뒤에 새로 연다', async () => {
         // Given
         const { speechRecognizer } = await beginNote();
-        await hearVolume(speechRecognizer, VOICE, 6_100);
+        await hearVolume(speechRecognizer, VOICE, 6100);
 
         // When
-        await act(async () => jest.advanceTimersByTimeAsync(1_600));
+        await act(async () => jest.advanceTimersByTimeAsync(1600));
         const startCountBeforeEnd = speechRecognizer.start.mock.calls.length;
         await emit(speechRecognizer, { type: 'end' });
 
@@ -632,11 +632,11 @@ describe('useVoiceCaptureSession', () => {
         const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
         const { speechRecognizer } = await beginNote();
         await hearText(speechRecognizer, '남길 말');
-        await hearVolume(speechRecognizer, VOICE, 6_100);
+        await hearVolume(speechRecognizer, VOICE, 6100);
 
         // When
         await user.press(screen.getByRole('button', { name: 'finish' }));
-        await act(async () => jest.advanceTimersByTimeAsync(2_900));
+        await act(async () => jest.advanceTimersByTimeAsync(2900));
 
         // Then
         expect(speechRecognizer.abort).not.toHaveBeenCalled();
@@ -654,7 +654,7 @@ describe('useVoiceCaptureSession', () => {
 
         // When
         for (const transcript of ['하나', '둘', '셋', '넷']) {
-          await hearVolume(speechRecognizer, VOICE, 4_000);
+          await hearVolume(speechRecognizer, VOICE, 4000);
           await hearText(speechRecognizer, transcript);
         }
 
@@ -665,7 +665,7 @@ describe('useVoiceCaptureSession', () => {
       it('시끄러운 곳에서 글자가 계속 없어도 30초 안에는 한 번만 다시 연다', async () => {
         // Given
         const { speechRecognizer } = await beginNote();
-        await hearVolume(speechRecognizer, VOICE, 6_100);
+        await hearVolume(speechRecognizer, VOICE, 6100);
         await emit(speechRecognizer, { type: 'end' });
         await emit(speechRecognizer, { type: 'start' });
 
@@ -679,13 +679,13 @@ describe('useVoiceCaptureSession', () => {
       it('다시 연 뒤 글자가 오면 인식기가 살아난 것이라 다음 멈춤은 간격 없이 다시 연다', async () => {
         // Given
         const { speechRecognizer } = await beginNote();
-        await hearVolume(speechRecognizer, VOICE, 6_100);
+        await hearVolume(speechRecognizer, VOICE, 6100);
         await emit(speechRecognizer, { type: 'end' });
         await emit(speechRecognizer, { type: 'start' });
         await hearText(speechRecognizer, '살아났어요', true);
 
         // When
-        await hearVolume(speechRecognizer, VOICE, 6_100);
+        await hearVolume(speechRecognizer, VOICE, 6100);
 
         // Then
         expect(speechRecognizer.stop).toHaveBeenCalledTimes(2);
@@ -724,7 +724,7 @@ describe('useVoiceCaptureSession', () => {
       const { speechRecognizer } = await renderSession({ maxSeconds: 10, onLimitReached });
       await user.press(screen.getByRole('button', { name: 'begin' }));
       await act(async () => speechRecognizer.emit({ type: 'start' }));
-      await act(async () => jest.advanceTimersByTimeAsync(4_000));
+      await act(async () => jest.advanceTimersByTimeAsync(4000));
       await user.press(screen.getByRole('button', { name: 'pause' }));
       await act(async () => speechRecognizer.emit({ type: 'end' }));
       await act(async () => jest.advanceTimersByTimeAsync(30_000));
@@ -732,7 +732,7 @@ describe('useVoiceCaptureSession', () => {
       // When
       await user.press(screen.getByRole('button', { name: 'resume' }));
       await act(async () => speechRecognizer.emit({ type: 'start' }));
-      await act(async () => jest.advanceTimersByTimeAsync(5_500));
+      await act(async () => jest.advanceTimersByTimeAsync(5500));
 
       // Then
       expect(onLimitReached).not.toHaveBeenCalled();
@@ -756,7 +756,7 @@ describe('useVoiceCaptureSession', () => {
       );
 
       // When
-      await act(async () => jest.advanceTimersByTimeAsync(3_100));
+      await act(async () => jest.advanceTimersByTimeAsync(3100));
       await act(async () => speechRecognizer.emit({ type: 'end' }));
 
       // Then
@@ -1260,7 +1260,7 @@ describe('useVoiceCaptureSession', () => {
     setupFakeTimersPerTest();
 
     /** 녹음이 답을 기다리는 가장 긴 시간(3초)보다 길다 */
-    const LONGEST_WAIT_MS = 3_100;
+    const LONGEST_WAIT_MS = 3100;
     const LIMIT_SECONDS = 20;
 
     type Session = Awaited<ReturnType<typeof renderSession>>;
@@ -1325,7 +1325,7 @@ describe('useVoiceCaptureSession', () => {
       },
       {
         way: '시간 한도가 된다',
-        leave: () => act(() => jest.advanceTimersByTimeAsync(LIMIT_SECONDS * 1_000)),
+        leave: () => act(() => jest.advanceTimersByTimeAsync(LIMIT_SECONDS * 1000)),
       },
     ];
 
@@ -1442,7 +1442,7 @@ describe('useVoiceCaptureSession', () => {
         await user.press(screen.getByRole('button', { name: 'finish' }));
 
         // When
-        await act(async () => jest.advanceTimersByTimeAsync(1_400));
+        await act(async () => jest.advanceTimersByTimeAsync(1400));
 
         // Then
         expect(onCaptured).not.toHaveBeenCalled();
@@ -1467,11 +1467,11 @@ describe('useVoiceCaptureSession', () => {
         const { speechRecognizer, onCaptured, user } = await beginListening();
         await say(speechRecognizer);
         await act(async () => speechRecognizer.emit({ type: 'volume', level: QUIET }));
-        await act(async () => jest.advanceTimersByTimeAsync(1_000));
+        await act(async () => jest.advanceTimersByTimeAsync(1000));
 
         // When
         await user.press(screen.getByRole('button', { name: 'pause' }));
-        await act(async () => jest.advanceTimersByTimeAsync(5_000));
+        await act(async () => jest.advanceTimersByTimeAsync(5000));
 
         // Then
         expect(screen.getByTestId('status')).toHaveTextContent('paused');
@@ -1537,7 +1537,7 @@ describe('useVoiceCaptureSession', () => {
 
         // When
         await user.press(screen.getByRole('button', { name: 'cancel' }));
-        await act(async () => jest.advanceTimersByTimeAsync(2_000));
+        await act(async () => jest.advanceTimersByTimeAsync(2000));
 
         // Then
         expect(onCaptured).not.toHaveBeenCalled();
@@ -1566,7 +1566,7 @@ describe('useVoiceCaptureSession', () => {
       // When
       await user.press(screen.getByRole('button', { name: 'begin-without-waiting' }));
       await user.press(screen.getByRole('button', { name: 'begin-without-waiting' }));
-      await act(async () => jest.advanceTimersByTimeAsync(2_000));
+      await act(async () => jest.advanceTimersByTimeAsync(2000));
 
       // Then
       expect(speechRecognizer.start).toHaveBeenCalledTimes(1);
@@ -1582,7 +1582,7 @@ describe('useVoiceCaptureSession', () => {
 
         // When
         await act(async () => unmount());
-        await act(async () => jest.advanceTimersByTimeAsync(2_000));
+        await act(async () => jest.advanceTimersByTimeAsync(2000));
 
         // Then
         expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);
@@ -1598,7 +1598,7 @@ describe('useVoiceCaptureSession', () => {
 
         // When
         await act(async () => unmount());
-        await act(async () => jest.advanceTimersByTimeAsync(2_000));
+        await act(async () => jest.advanceTimersByTimeAsync(2000));
 
         // Then
         expect(speechRecognizer.start).toHaveBeenCalledTimes(1);

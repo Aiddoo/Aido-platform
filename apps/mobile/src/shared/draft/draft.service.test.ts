@@ -52,7 +52,7 @@ describe('DraftService', () => {
     let now = NOW;
     const { service } = createDraftService(() => now);
     const save = (ownerId: string, scope: string, target: number, content: string) => {
-      now += 1_000;
+      now += 1000;
       service.save(createDraftKey({ ownerId, scope, target: [target], schema: contentSchema }), {
         content,
       });

@@ -35,7 +35,7 @@ describe('OfflineBanner', () => {
 
     // When
     await act(async () => onlineManager.setOnline(false));
-    await wait(2_000);
+    await wait(2000);
 
     // Then
     expect(screen.getByTestId('offline-banner')).toBeOnTheScreen();
@@ -56,14 +56,14 @@ describe('OfflineBanner', () => {
 
     // When
     await act(async () => appLifecycle.emit('active'));
-    await wait(1_000);
+    await wait(1000);
 
     // Then
     expect(screen.queryByTestId('offline-banner')).not.toBeOnTheScreen();
 
     // When
     await act(async () => onlineManager.setOnline(true));
-    await wait(5_000);
+    await wait(5000);
 
     // Then
     expect(screen.queryByTestId('offline-banner')).not.toBeOnTheScreen();
@@ -74,7 +74,7 @@ describe('OfflineBanner', () => {
     // Given
     const { appLifecycle, analytics } = await renderBanner();
     await act(async () => onlineManager.setOnline(false));
-    await wait(2_000);
+    await wait(2000);
 
     // When
     await act(async () => appLifecycle.emit('background'));
@@ -84,7 +84,7 @@ describe('OfflineBanner', () => {
     expect(screen.getByTestId('offline-banner')).toBeOnTheScreen();
 
     // When
-    await wait(5_000);
+    await wait(5000);
 
     // Then
     expect(getTrackedEvents(analytics, 'offline_banner_shown')).toHaveLength(1);

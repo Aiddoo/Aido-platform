@@ -652,7 +652,7 @@ describe('SignUpScreen', () => {
 
         // When
         await fireEvent.press(screen.getByRole('button', { name: START }));
-        await act(() => jest.advanceTimersByTimeAsync(1_000));
+        await act(() => jest.advanceTimersByTimeAsync(1000));
 
         // Then
         expect(screen.getByText(CODE_SENT_TO)).toBeTruthy();

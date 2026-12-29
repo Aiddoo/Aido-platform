@@ -153,7 +153,7 @@ describe('MemoExportService', () => {
     // Given
     const { httpClient, findExportedText, exportMemos } = setup();
     const contents = Array.from({ length: 20 }, (_, index) =>
-      `${index}`.padEnd(5_000, '가나다라 😺\n'),
+      `${index}`.padEnd(5000, '가나다라 😺\n'),
     );
     httpClient.get.mockResolvedValue(
       ok(
@@ -200,8 +200,8 @@ describe('MemoExportService', () => {
     // Given
     const { httpClient, draftStorage, findExportedText, exportMemos } = setup();
     const now = Date.now();
-    seedReleasedDraft(draftStorage, `${ACCOUNT_ID}:memo:create`, '새로 쓰던 글', now - 2_000);
-    seedReleasedDraft(draftStorage, `${ACCOUNT_ID}:memo:edit:7`, '고치던 글', now - 1_000);
+    seedReleasedDraft(draftStorage, `${ACCOUNT_ID}:memo:create`, '새로 쓰던 글', now - 2000);
+    seedReleasedDraft(draftStorage, `${ACCOUNT_ID}:memo:edit:7`, '고치던 글', now - 1000);
     seedReleasedDraft(draftStorage, `${ACCOUNT_ID}:memo:edit:1`, '장보기');
     seedReleasedDraft(draftStorage, `${ACCOUNT_ID}:memo-create-request:create`, '보내던 글');
     seedReleasedDraft(draftStorage, `${OTHER_ACCOUNT_ID}:memo:create`, '남의 글');

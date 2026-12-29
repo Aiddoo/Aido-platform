@@ -105,12 +105,12 @@ describe('AuthApi', () => {
     authHttpClient.post.mockResolvedValue(ok({ message: '로그아웃되었습니다.' }));
 
     // When
-    const result = await api.logout({ timeout: 3_000 });
+    const result = await api.logout({ timeout: 3000 });
 
     // Then
     expect(result).toEqual(ok(undefined));
     expect(authHttpClient.post).toHaveBeenCalledWith('v1/auth/logout', undefined, {
-      timeout: 3_000,
+      timeout: 3000,
     });
   });
 
@@ -120,11 +120,11 @@ describe('AuthApi', () => {
     publicHttpClient.post.mockResolvedValue(ok({ message: '로그아웃되었습니다.' }));
 
     // When
-    await api.revokeSession('access-old', { timeout: 5_000 });
+    await api.revokeSession('access-old', { timeout: 5000 });
 
     // Then
     expect(publicHttpClient.post).toHaveBeenCalledWith('v1/auth/logout', undefined, {
-      timeout: 5_000,
+      timeout: 5000,
       headers: { Authorization: 'Bearer access-old' },
     });
     expect(authHttpClient.post).not.toHaveBeenCalled();

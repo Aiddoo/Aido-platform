@@ -426,12 +426,12 @@ describe('InviteCodeEntryScreen', () => {
       await waitFor(() => expect(screen.getByTestId('invite-code-submit')).toBeEnabled());
       await fireEvent.press(screen.getByTestId('invite-code-submit'));
       // 연타 가드(600ms)가 지난 뒤다. 화면은 바꾸는 전환이 끝나야 내려가 버튼이 아직 보인다
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
       expect(router.replace).toHaveBeenCalledTimes(1);
 
       // When
       await fireEvent.press(screen.getByTestId('invite-code-submit'));
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
 
       // Then
       expect(httpClient.get).toHaveBeenCalledTimes(1);
@@ -459,12 +459,12 @@ describe('InviteCodeEntryScreen', () => {
       await act(async () => {
         pending.settle();
       });
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
       isFocused = true;
 
       // When
       await fireEvent.press(screen.getByTestId('invite-code-submit'));
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
 
       // Then
       expect(screen.getByLabelText('초대 코드')).toHaveDisplayValue(CODE);
@@ -481,12 +481,12 @@ describe('InviteCodeEntryScreen', () => {
       await fireEvent.changeText(screen.getByLabelText('초대 코드'), CODE);
       await waitFor(() => expect(screen.getByTestId('invite-code-submit')).toBeEnabled());
       await fireEvent.press(screen.getByTestId('invite-code-submit'));
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
       onlineManager.setOnline(true);
 
       // When
       await fireEvent.press(screen.getByTestId('invite-code-submit'));
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
 
       // Then
       expect(httpClient.get).toHaveBeenCalledTimes(1);

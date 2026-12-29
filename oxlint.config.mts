@@ -3,7 +3,10 @@ import { join } from 'node:path';
 import { defineConfig } from 'oxlint';
 
 import { RAW_SQL_FILES, SERVER_TEST_FILES } from './tooling/oxlint-plugin-aido/config/globs.mjs';
-import { MODERN_SYNTAX } from './tooling/oxlint-plugin-aido/config/modern-syntax.mjs';
+import {
+  MODERN_SYNTAX,
+  NUMERIC_SEPARATORS,
+} from './tooling/oxlint-plugin-aido/config/modern-syntax.mjs';
 import {
   RESTRICTED_SERVER_GLOBALS,
   restrictedImports,
@@ -504,24 +507,7 @@ export default defineConfig({
             multipleFileExtensions: false,
           },
         ],
-        'unicorn/numeric-separators-style': [
-          'error',
-          {
-            number: {
-              minimumDigits: 5,
-              groupLength: 3,
-            },
-            hexadecimal: {
-              onlyIfContainsSeparator: true,
-            },
-            binary: {
-              onlyIfContainsSeparator: true,
-            },
-            octal: {
-              onlyIfContainsSeparator: true,
-            },
-          },
-        ],
+        ...NUMERIC_SEPARATORS,
       },
     },
     {

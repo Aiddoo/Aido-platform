@@ -16,7 +16,7 @@ export function createMonthlyPlan(overrides?: Partial<SubscriptionPlan>): Subscr
     identifier: 'monthly',
     planType: 'monthly',
     priceString: '₩8,900',
-    price: 8_900,
+    price: 8900,
     freeTrial: null,
     ...overrides,
   });

@@ -27,7 +27,7 @@ import { match } from 'ts-pattern';
 import { QUICK_VOICE_BUTTON_HEIGHT } from '../constants/voice.constants';
 import type { QuickVoiceAction } from '../domains/quick-voice.model';
 
-const BREATH = { count: 3, halfMs: 1_100, scale: 1.04 } as const;
+const BREATH = { count: 3, halfMs: 1100, scale: 1.04 } as const;
 const BADGE_ICON_SIZE = 16;
 
 interface QuickVoiceButtonProps extends Omit<

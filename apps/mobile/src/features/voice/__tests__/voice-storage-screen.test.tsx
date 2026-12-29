@@ -39,7 +39,7 @@ async function renderVoiceStorage({
     );
   }
   if (hasOrphanFile) {
-    files.addFile(OWNER_DIRECTORY, 'failed-0.wav', { sizeBytes: 4_096 });
+    files.addFile(OWNER_DIRECTORY, 'failed-0.wav', { sizeBytes: 4096 });
   }
 
   await renderScreen(<VoiceStorageScreen />, { di, withLocalDate: true, withOverlay: true });

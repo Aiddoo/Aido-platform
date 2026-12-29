@@ -1267,7 +1267,7 @@ describe('토큰 만료', () => {
     const http = new KyHttpClient(session.client);
     const { result } = await session.renderSession(useStatusProbe, 'authenticated');
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(5_000);
+      await jest.advanceTimersByTimeAsync(5000);
     });
     requestRefresh.mockClear();
 
@@ -1278,7 +1278,7 @@ describe('토큰 만료', () => {
       http.get('v1/memos'),
     ]);
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(5_000);
+      await jest.advanceTimersByTimeAsync(5000);
     });
     const results = await requests;
 
@@ -1347,7 +1347,7 @@ describe('토큰 만료', () => {
     // When
     await act(async () => {
       result.current.logout.mutate();
-      await jest.advanceTimersByTimeAsync(5_000);
+      await jest.advanceTimersByTimeAsync(5000);
     });
 
     // Then

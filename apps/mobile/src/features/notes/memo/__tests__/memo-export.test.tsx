@@ -136,7 +136,7 @@ describe('MemoExportRow', () => {
 
     // When
     // 연타를 막는 시간이 지난 뒤 다시 누른다
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
     httpClient.get.mockResolvedValue(MEMOS);
     await fireEvent.press(row);
 

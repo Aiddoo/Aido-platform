@@ -189,9 +189,9 @@ describe('VoiceNoteStorageService', () => {
 
     const setUp = () => {
       const { files, service, drafts } = createService();
-      files.addFile(OWNER_DIRECTORY, 'a-0.wav', { sizeBytes: 1_000 });
+      files.addFile(OWNER_DIRECTORY, 'a-0.wav', { sizeBytes: 1000 });
       files.addFile(OWNER_DIRECTORY, 'a-1.wav', { sizeBytes: 500 });
-      files.addFile(OWNER_DIRECTORY, 'b-0.wav', { sizeBytes: 2_000 });
+      files.addFile(OWNER_DIRECTORY, 'b-0.wav', { sizeBytes: 2000 });
       files.addFile(OWNER_DIRECTORY, 'orphan.wav', { sizeBytes: 300 });
       drafts.save('user-1', createNoteWithRecording('a', '2026-11-01T00:00:00.000Z'));
       drafts.save('user-1', createNoteWithRecording('b', '2026-11-02T00:00:00.000Z'));
@@ -206,7 +206,7 @@ describe('VoiceNoteStorageService', () => {
       const usage = service.getRecordingUsage('user-1', drafts.findAll('user-1'));
 
       // Then
-      expect(usage).toEqual({ totalBytes: 3_500, bytesByDraftId: { a: 1_500, b: 2_000 } });
+      expect(usage).toEqual({ totalBytes: 3500, bytesByDraftId: { a: 1500, b: 2000 } });
     });
 
     it('한 메모의 녹음을 지워도 글자와 요약은 남고 다시 듣기만 없어진다', () => {

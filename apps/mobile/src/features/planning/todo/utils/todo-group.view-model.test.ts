@@ -47,7 +47,7 @@ describe('getVisibleTodos', () => {
     },
     {
       name: '한 번 더 보면 20줄이 더 나온다',
-      count: 1_204,
+      count: 1204,
       rowLimit: 40,
       revealedRowCount: 0,
       expected: 40,
@@ -72,7 +72,7 @@ describe('getInitialRowCounts', () => {
     },
     {
       name: '한 카테고리가 아주 많아도 접힐 줄은 세지 않아 다음 카테고리를 함께 그린다',
-      rowCounts: [1_204, 10],
+      rowCounts: [1204, 10],
       expected: [25, 7],
     },
   ])('$name', ({ rowCounts, expected }) => {

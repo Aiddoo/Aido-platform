@@ -203,7 +203,7 @@ describe('useVoiceNoteRecording', () => {
 
     // When
     await say(speechRecognizer, '첫 문장.');
-    await act(async () => jest.advanceTimersByTimeAsync(2_000));
+    await act(async () => jest.advanceTimersByTimeAsync(2000));
 
     // Then
     const draftId = screen.getByTestId('draft-id').props.children;
@@ -370,7 +370,7 @@ describe('useVoiceNoteRecording', () => {
     await user.press(screen.getByRole('button', { name: 'finish' }));
 
     // When
-    await act(async () => jest.advanceTimersByTimeAsync(3_100));
+    await act(async () => jest.advanceTimersByTimeAsync(3100));
 
     // Then
     await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1));
@@ -383,7 +383,7 @@ describe('useVoiceNoteRecording', () => {
     await say(speechRecognizer, '첫 문장.');
 
     // When
-    await act(async () => jest.advanceTimersByTimeAsync(3_100));
+    await act(async () => jest.advanceTimersByTimeAsync(3100));
 
     // Then
     expect(onLimitReached).toHaveBeenCalledTimes(1);
@@ -435,7 +435,7 @@ describe('useVoiceNoteRecording', () => {
     // When
     await start(speechRecognizer);
     await say(speechRecognizer, '이어서 한 말.');
-    await act(async () => jest.advanceTimersByTimeAsync(2_000));
+    await act(async () => jest.advanceTimersByTimeAsync(2000));
 
     // Then
     expect(analytics.trackEvent).toHaveBeenCalledWith(
@@ -648,7 +648,7 @@ describe('useVoiceNoteRecording', () => {
     // When
     await user.press(screen.getByRole('button', { name: 'discard' }));
     await act(async () => speechRecognizer.emit({ type: 'recording-saved', uri }));
-    await act(async () => jest.advanceTimersByTimeAsync(2_000));
+    await act(async () => jest.advanceTimersByTimeAsync(2000));
 
     // Then
     expect(di.voiceNoteDraftRepository.findAll(ACCOUNT_ID)).toEqual([]);
@@ -685,7 +685,7 @@ describe('useVoiceNoteRecording', () => {
     await user.press(screen.getByRole('button', { name: 'resume' }));
 
     // When
-    await act(async () => jest.advanceTimersByTimeAsync(2_000));
+    await act(async () => jest.advanceTimersByTimeAsync(2000));
 
     // Then
     expect(speechRecognizer.start).toHaveBeenCalledTimes(2);
@@ -702,7 +702,7 @@ describe('useVoiceNoteRecording', () => {
     await act(async () => speechRecognizer.emit({ type: 'recording-started', uri: first }));
     await act(async () => speechRecognizer.emit({ type: 'start' }));
     await say(speechRecognizer, '첫 문장.');
-    await act(async () => jest.advanceTimersByTimeAsync(5_000));
+    await act(async () => jest.advanceTimersByTimeAsync(5000));
     await user.press(screen.getByRole('button', { name: 'pause' }));
     await act(async () => speechRecognizer.emit({ type: 'end' }));
     await user.press(screen.getByRole('button', { name: 'resume' }));
@@ -724,7 +724,7 @@ describe('useVoiceNoteRecording', () => {
       `${draftId}-0.wav`,
     ]);
     expect(recordings[0]?.startMs).toBe(0);
-    expect(recordings[1]?.startMs).toBeGreaterThanOrEqual(5_000);
+    expect(recordings[1]?.startMs).toBeGreaterThanOrEqual(5000);
   });
 
   it('기다리는 시간을 넘긴 녹음 파일도 화면이 내려간 뒤 초안에 더한다', async () => {
@@ -752,7 +752,7 @@ describe('useVoiceNoteRecording', () => {
     await say(speechRecognizer, '첫 문장.');
     await user.press(screen.getByRole('button', { name: 'finish' }));
     await act(async () => speechRecognizer.emit({ type: 'end' }));
-    await act(async () => jest.advanceTimersByTimeAsync(3_100));
+    await act(async () => jest.advanceTimersByTimeAsync(3100));
     await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1));
     const draftId = onFinished.mock.calls[0]?.[0];
 
@@ -885,7 +885,7 @@ describe('useVoiceNoteRecording', () => {
 
     // When
     await act(async () => unmount());
-    await act(async () => jest.advanceTimersByTimeAsync(3_100));
+    await act(async () => jest.advanceTimersByTimeAsync(3100));
 
     // Then
     expect(onFinished).not.toHaveBeenCalled();
@@ -919,7 +919,7 @@ describe('useVoiceNoteRecording', () => {
     await say(speechRecognizer, '첫 문장.');
     await user.press(screen.getByRole('button', { name: 'finish' }));
     await act(async () => speechRecognizer.emit({ type: 'end' }));
-    await act(async () => jest.advanceTimersByTimeAsync(3_100));
+    await act(async () => jest.advanceTimersByTimeAsync(3100));
     await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1));
     const draftId = onFinished.mock.calls[0]?.[0];
     await act(async () => unmount());
@@ -1004,7 +1004,7 @@ describe('useVoiceNoteRecording', () => {
 
       // When
       await act(async () => speechRecognizer.emit({ type: 'recording-saved', uri }));
-      await act(async () => jest.advanceTimersByTimeAsync(2_000));
+      await act(async () => jest.advanceTimersByTimeAsync(2000));
 
       // Then
       expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, draftId)?.recordings).toHaveLength(1);
@@ -1064,7 +1064,7 @@ describe('useVoiceNoteRecording', () => {
 
     // When
     await act(async () => unmount());
-    await act(async () => jest.advanceTimersByTimeAsync(2_000));
+    await act(async () => jest.advanceTimersByTimeAsync(2000));
 
     // Then
     expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, draftId)?.sentences).toHaveLength(1);
@@ -1106,7 +1106,7 @@ describe('useVoiceNoteRecording', () => {
     // When
     await start(speechRecognizer);
     await say(speechRecognizer, '이어 한 말.');
-    await act(async () => jest.advanceTimersByTimeAsync(2_000));
+    await act(async () => jest.advanceTimersByTimeAsync(2000));
 
     // Then
     const saved = di.voiceNoteDraftRepository.find(ACCOUNT_ID, 'restored-1');
@@ -1157,7 +1157,7 @@ describe('useVoiceNoteRecording', () => {
 
     // When
     await say(speechRecognizer, '꼭 남아야 하는 말');
-    await act(async () => jest.advanceTimersByTimeAsync(1_000));
+    await act(async () => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(speechRecognizer.stop).toHaveBeenCalledTimes(1);
@@ -1166,7 +1166,7 @@ describe('useVoiceNoteRecording', () => {
     // When
     await act(async () => speechRecognizer.emit({ type: 'recording-saved', uri }));
     await act(async () => speechRecognizer.emit({ type: 'end' }));
-    await act(async () => jest.advanceTimersByTimeAsync(5_000));
+    await act(async () => jest.advanceTimersByTimeAsync(5000));
 
     // Then
     const [note] = di.voiceNoteDraftRepository.findAll(ACCOUNT_ID);
@@ -1255,7 +1255,7 @@ describe('useVoiceNoteRecording', () => {
 
       // When
       await act(async () => speechRecognizer.emit({ type: 'recording-saved', uri }));
-      await act(async () => jest.advanceTimersByTimeAsync(5_000));
+      await act(async () => jest.advanceTimersByTimeAsync(5000));
 
       // Then
       expect(files.hasFile(RECORDING_DIRECTORY, `${firstDraftId}-0.wav`)).toBe(true);
@@ -1336,7 +1336,7 @@ describe('useVoiceNoteRecording', () => {
     await user.press(screen.getByRole('button', { name: 'pause' }));
     await act(async () => speechRecognizer.emit({ type: 'recording-saved', uri: firstUri }));
     await act(async () => speechRecognizer.emit({ type: 'end' }));
-    await act(async () => jest.advanceTimersByTimeAsync(2_000));
+    await act(async () => jest.advanceTimersByTimeAsync(2000));
 
     // Then
     expect(screen.getByTestId('status')).toHaveTextContent('paused');
@@ -1355,7 +1355,7 @@ describe('useVoiceNoteRecording', () => {
     await act(async () => speechRecognizer.emit({ type: 'recording-started', uri: secondUri }));
     await act(async () => unmount());
     await act(async () => speechRecognizer.emit({ type: 'recording-saved', uri: secondUri }));
-    await act(async () => jest.advanceTimersByTimeAsync(2_000));
+    await act(async () => jest.advanceTimersByTimeAsync(2000));
 
     // Then
     expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, draftId)?.recordings).toHaveLength(2);

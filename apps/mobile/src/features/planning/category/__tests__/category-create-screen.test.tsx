@@ -73,7 +73,7 @@ describe('TodoCategoryCreateSheetScreen', () => {
 
     // Then
     await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
     expect(httpClient.post).toHaveBeenCalledWith('v1/todo-categories', {
       name: '운동',
       color: CATEGORY_COLOR_OPTIONS[2],
@@ -90,7 +90,7 @@ describe('TodoCategoryCreateSheetScreen', () => {
 
     // When
     await user.type(input, ' ', { submitEditing: true });
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(screen.getByRole('button', { name: '추가하기' })).toBeDisabled();
@@ -154,7 +154,7 @@ describe('TodoCategoryCreateSheetScreen', () => {
     expect(input).toHaveDisplayValue('여행');
 
     // When
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
     await user.type(input, '2');
 
     // Then

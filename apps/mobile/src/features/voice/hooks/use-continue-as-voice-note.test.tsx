@@ -129,7 +129,7 @@ describe('useContinueAsVoiceNote', () => {
     await user.press(screen.getByRole('button', { name: '이어서' }));
     await waitFor(() => expect(speechRecognizer.requestPermission).toHaveBeenCalledTimes(1));
     speechRecognizer.getPermission.mockResolvedValue({ status: 'granted', canAskAgain: true });
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // When
     await user.press(screen.getByRole('button', { name: '이어서' }));

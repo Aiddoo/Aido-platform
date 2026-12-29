@@ -23,7 +23,7 @@ import { toPurchaseFailedReason } from '../utils/subscription-analytics';
 import { SUBSCRIPTION_MUTATION_KEYS } from './subscription-mutation-keys';
 
 /** 결제 뒤 서버가 스토어 웹훅을 반영할 때까지 내 정보를 다시 받는 간격. 모두 합쳐 10초 남짓에서 멈춘다 */
-const STORE_PREMIUM_SYNC_DELAYS_MS = [500, 1_000, 1_500, 2_500, 4_000] as const;
+const STORE_PREMIUM_SYNC_DELAYS_MS = [500, 1000, 1500, 2500, 4000] as const;
 
 interface SyncStorePremiumOptions {
   delaysMs: readonly number[];

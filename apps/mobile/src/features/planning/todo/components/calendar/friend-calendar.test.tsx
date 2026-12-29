@@ -30,7 +30,7 @@ describe('FriendCalendar', () => {
       withLocalDate: true,
     });
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(1_000);
+      await jest.advanceTimersByTimeAsync(1000);
     });
 
     // Then

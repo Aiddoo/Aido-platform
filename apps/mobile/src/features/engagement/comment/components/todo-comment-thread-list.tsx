@@ -82,7 +82,7 @@ import { TodoCommentScrollView } from './todo-comment-scroll-view';
 const LOADING_ROW_COUNT = 3;
 const ANCHOR_VIEW_POSITION = 0.2;
 const HINT_HEART_SIZE = 20;
-const HINT_PULSE = { delayMs: 1_200, peakScale: 1.28 } as const;
+const HINT_PULSE = { delayMs: 1200, peakScale: 1.28 } as const;
 
 const HIGHLIGHT_FADE_IN_MS = 120;
 const HIGHLIGHT_FADE_OUT_MS = ANIMATION.durationMs.emphasis;

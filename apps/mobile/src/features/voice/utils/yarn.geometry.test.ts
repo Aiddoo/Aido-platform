@@ -38,10 +38,10 @@ describe('getVoiceYarnPoints', () => {
 
   it('아무리 오래 녹음해도 왼쪽 끝을 조금 넘는 만큼만 그린다', () => {
     // Given
-    const levels = Array.from({ length: 1_000 }, () => 1);
+    const levels = Array.from({ length: 1000 }, () => 1);
 
     // When
-    const points = getVoiceYarnPoints(levels, { ...SIZE, barCount: 1_000 });
+    const points = getVoiceYarnPoints(levels, { ...SIZE, barCount: 1000 });
 
     // Then
     expect(points.length).toBeLessThan(400 / VOICE_YARN.step);

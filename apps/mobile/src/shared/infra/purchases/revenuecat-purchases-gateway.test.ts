@@ -315,7 +315,7 @@ describe('createRevenueCatPurchasesGateway', () => {
       // Given
       givenOffering(
         createStoreProduct({
-          introPrice: { ...APP_STORE_FREE_TWO_WEEKS, price: 9_900, priceString: '₩9,900' },
+          introPrice: { ...APP_STORE_FREE_TWO_WEEKS, price: 9900, priceString: '₩9,900' },
         }),
       );
 

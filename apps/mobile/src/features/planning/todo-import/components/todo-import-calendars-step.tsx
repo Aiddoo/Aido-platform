@@ -332,7 +332,7 @@ function LastTodoImportRow(props: LastTodoImportRowProps) {
     <QueryErrorBoundary fallback={QueryErrorFallback.Hidden} resetKeys={[lastImportId]}>
       {/* 기한이 지난 가져오기는 줄이 그려지지 않아, 스켈레톤을 보였다 걷으면 아래 글이 들썩인다 */}
       <Suspense fallback={null}>
-        <LastTodoImportRow.Contents
+        <UndoableImportRow
           key={lastImportId}
           importId={lastImportId}
           onExpired={() => setLastImportIds(lastImportIds.filter((id) => id !== lastImportId))}
@@ -343,13 +343,13 @@ function LastTodoImportRow(props: LastTodoImportRowProps) {
   );
 }
 
-interface LastTodoImportContentsProps extends LastTodoImportRowProps {
+interface UndoableImportRowProps extends LastTodoImportRowProps {
   importId: string;
   // 끝났는데 되돌릴 수 없으면 부른다. 다음에 열 때 조회하지 않게 기억을 지운다
   onExpired: () => void;
 }
 
-function LastTodoImportRowContents({ importId, onExpired, ...props }: LastTodoImportContentsProps) {
+function UndoableImportRow({ importId, onExpired, ...props }: UndoableImportRowProps) {
   const { t } = useTranslation('todoImport');
   const now = useMinuteNow();
   const todayKey = useTodayKey();
@@ -389,7 +389,6 @@ function LastTodoImportRowContents({ importId, onExpired, ...props }: LastTodoIm
     </SettingsListGroup>
   );
 }
-LastTodoImportRow.Contents = LastTodoImportRowContents;
 
 interface ImportFreePlanNoticeProps extends Omit<
   ComponentProps<typeof WordWrapText>,

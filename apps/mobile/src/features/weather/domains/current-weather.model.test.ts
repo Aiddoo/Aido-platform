@@ -69,10 +69,10 @@ describe('CurrentWeatherPolicy', () => {
     it.each([
       [16_000, 'clear'],
       [10_000, 'clear'],
-      [9_999, 'moderate'],
-      [5_000, 'moderate'],
-      [4_999, 'poor'],
-      [1_240, 'poor'],
+      [9999, 'moderate'],
+      [5000, 'moderate'],
+      [4999, 'poor'],
+      [1240, 'poor'],
     ] as const)('가시거리 %dm는 %s다', (meters, expected) => {
       // When
       const level = CurrentWeatherPolicy.getVisibilityLevel(

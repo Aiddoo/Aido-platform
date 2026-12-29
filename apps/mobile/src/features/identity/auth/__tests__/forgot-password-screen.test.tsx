@@ -331,7 +331,7 @@ describe('ForgotPasswordScreen', () => {
         await typeVerificationCode('654321');
         await pressNext();
         // 연타 가드(600ms)가 지난 뒤의 두 번째 재설정이다
-        await act(() => jest.advanceTimersByTimeAsync(1_000));
+        await act(() => jest.advanceTimersByTimeAsync(1000));
         await fireEvent.press(await screen.findByRole('button', { name: SUBMIT }));
 
         // Then
@@ -503,12 +503,12 @@ describe('ForgotPasswordScreen', () => {
       const submit = screen.getByRole('button', { name: SUBMIT });
       await fireEvent.press(submit);
       // 연타 가드(600ms)가 지난 뒤다. 화면은 바꾸는 전환이 끝나야 내려가 버튼이 아직 보인다
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
       expect(router.replace).toHaveBeenCalledTimes(1);
 
       // When
       await fireEvent.press(submit);
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
 
       // Then
       expect(httpClient.post.mock.calls.filter(([path]) => path === RESET_PATH)).toHaveLength(1);
@@ -538,7 +538,7 @@ describe('ForgotPasswordScreen', () => {
       await act(async () => {
         pending.settle();
       });
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
       isFocused = true;
 
       // Then

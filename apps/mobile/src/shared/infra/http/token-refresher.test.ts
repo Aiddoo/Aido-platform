@@ -25,7 +25,7 @@ const createFakeResponse = (params: { ok: boolean; status: number; body?: unknow
 const TOKENS_BODY = {
   success: true,
   data: { accessToken: 'new-access', refreshToken: 'new-refresh' },
-  timestamp: 1234567890,
+  timestamp: 1_234_567_890,
 };
 
 const respondWith = (response: Response): jest.MockedFunction<RefreshTokensRequest> =>

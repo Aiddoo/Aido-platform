@@ -373,7 +373,7 @@ describe('영속 캐시 복원 검증', () => {
     // Given
     const cache = replaceData(createValidCache(), ME_KEY, {
       ...toUser(createCurrentUserDto()),
-      email: 12345,
+      email: 12_345,
     });
 
     // When

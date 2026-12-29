@@ -26,22 +26,22 @@ describe('VoiceCaptureProgressPolicy', () => {
       // Given
       const state = createCaptureState({
         status: 'listening',
-        elapsedMs: 3_000,
-        listeningSince: NOW - 2_500,
+        elapsedMs: 3000,
+        listeningSince: NOW - 2500,
       });
 
       // When
       const elapsedMs = VoiceCaptureProgressPolicy.getElapsedMs(state, NOW);
 
       // Then
-      expect(elapsedMs).toBe(5_500);
+      expect(elapsedMs).toBe(5500);
     });
 
     it('듣기 시작한 순간이면 앞서 들은 시간만이다', () => {
       // Given
       const state = createCaptureState({
         status: 'listening',
-        elapsedMs: 3_000,
+        elapsedMs: 3000,
         listeningSince: NOW,
       });
 
@@ -49,33 +49,33 @@ describe('VoiceCaptureProgressPolicy', () => {
       const elapsedMs = VoiceCaptureProgressPolicy.getElapsedMs(state, NOW);
 
       // Then
-      expect(elapsedMs).toBe(3_000);
+      expect(elapsedMs).toBe(3000);
     });
 
     it('기기 시계가 시작보다 앞서도 시간을 빼지 않는다', () => {
       // Given
       const state = createCaptureState({
         status: 'listening',
-        elapsedMs: 3_000,
-        listeningSince: NOW + 1_000,
+        elapsedMs: 3000,
+        listeningSince: NOW + 1000,
       });
 
       // When
       const elapsedMs = VoiceCaptureProgressPolicy.getElapsedMs(state, NOW);
 
       // Then
-      expect(elapsedMs).toBe(3_000);
+      expect(elapsedMs).toBe(3000);
     });
 
     it('멈춘 상태는 시간이 흘러도 저장한 시간 그대로다', () => {
       // Given
-      const state = createCaptureState({ status: 'paused', cause: 'user', elapsedMs: 7_000 });
+      const state = createCaptureState({ status: 'paused', cause: 'user', elapsedMs: 7000 });
 
       // When
       const elapsedMs = VoiceCaptureProgressPolicy.getElapsedMs(state, NOW + 60_000);
 
       // Then
-      expect(elapsedMs).toBe(7_000);
+      expect(elapsedMs).toBe(7000);
     });
   });
 

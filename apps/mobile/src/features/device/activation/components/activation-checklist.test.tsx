@@ -101,7 +101,7 @@ describe('ActivationChecklist', () => {
 
     // When
     await waitFor(() => expect(countRequests(httpClient, 'v1/todos/overview')).toBe(1));
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(screen.queryByText(TITLE)).toBeNull();
@@ -137,7 +137,7 @@ describe('ActivationChecklist', () => {
 
     // When
     await waitFor(() => expect(countRequests(httpClient, 'v1/auth/me')).toBe(1));
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(screen.queryByText(TITLE)).toBeNull();
@@ -150,7 +150,7 @@ describe('ActivationChecklist', () => {
 
     // When
     await waitFor(() => expect(countRequests(httpClient, 'v1/auth/me')).toBe(1));
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(screen.queryByText(TITLE)).toBeNull();

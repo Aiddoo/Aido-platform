@@ -43,12 +43,12 @@ export function SuggestionEntry() {
   // 제안만 늦게 오면 "불러오는 중" 대신 제안을 기다린다는 문구를 보인다
   return (
     <Suspense fallback={<EntryRow label={t('feed.suggestionsLoading')} />}>
-      <SuggestionEntry.Contents />
+      <SuggestionStatusRow />
     </Suspense>
   );
 }
 
-function SuggestionEntryContents() {
+function SuggestionStatusRow() {
   const { t } = useTranslation(['todo', 'ai']);
   const router = useRouter();
   const push = useNavigationTap(router.push);
@@ -77,7 +77,6 @@ function SuggestionEntryContents() {
     <EntryRow label={label} hasSuggestions={0 < entry.count} onPress={() => push('/suggestions')} />
   );
 }
-SuggestionEntry.Contents = SuggestionEntryContents;
 
 function SuggestionEntryLoading() {
   const { t } = useTranslation('todo');

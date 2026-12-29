@@ -77,7 +77,7 @@ describe('expoLocalFileSystem', () => {
     // Given
     mockList.mockReturnValue([
       new Directory('sub'),
-      createFile({ name: 'a.wav', size: 1_900, lastModified: Date.UTC(2026, 10, 1) }),
+      createFile({ name: 'a.wav', size: 1900, lastModified: Date.UTC(2026, 10, 1) }),
       createFile({ name: 'b.wav', size: 0, lastModified: null }),
     ]);
 
@@ -89,7 +89,7 @@ describe('expoLocalFileSystem', () => {
       {
         name: 'a.wav',
         uri: 'file:///documents/a.wav',
-        sizeBytes: 1_900,
+        sizeBytes: 1900,
         modifiedAtMs: Date.parse('2026-11-01T00:00:00.000Z'),
       },
       { name: 'b.wav', uri: 'file:///documents/b.wav', sizeBytes: 0, modifiedAtMs: null },

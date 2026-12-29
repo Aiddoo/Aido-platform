@@ -33,7 +33,7 @@ const ACCOUNT_ID = 'account-1';
 /** 리뷰 요청은 이 두 날에 오늘이 더해져 3일을 채워야 열린다 */
 const PAST_ACTIVE_DAYS = [createDateKey('2026-10-24'), createDateKey('2026-10-25')];
 /** 축하 화면이 가라앉기를 기다리는 시간(1.2초)보다 길게 */
-const REVIEW_SETTLE_MS = 2_000;
+const REVIEW_SETTLE_MS = 2000;
 
 setupFakeTimersPerTest({ now: new Date('2026-10-27T03:00:00.000Z'), doNotFake: ['nextTick'] });
 

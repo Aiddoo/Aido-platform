@@ -82,7 +82,7 @@ describe('RepeatHorizonHint', () => {
     const { analytics } = await renderHint({});
 
     // Then
-    expect(await screen.findByText(INFO_TITLE, {}, { timeout: 2_000 })).toBeTruthy();
+    expect(await screen.findByText(INFO_TITLE, {}, { timeout: 2000 })).toBeTruthy();
     expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_shown', {
       kind: 'repeat-horizon',
     });
@@ -91,7 +91,7 @@ describe('RepeatHorizonHint', () => {
   it('진행 중 반복은 90일 치 목록을 받지 않고 서버 개요 한 번으로 묻는다', async () => {
     // When
     const { httpClient } = await renderHint({});
-    await screen.findByText(INFO_TITLE, {}, { timeout: 2_000 });
+    await screen.findByText(INFO_TITLE, {}, { timeout: 2000 });
 
     // Then
     const todoRequests = httpClient.get.mock.calls
@@ -103,7 +103,7 @@ describe('RepeatHorizonHint', () => {
   it('달을 빠르게 넘겨도 멈춘 달에서 다시 연다', async () => {
     // Given
     const { moveTo } = await renderHint({});
-    await screen.findByText(INFO_TITLE, {}, { timeout: 2_000 });
+    await screen.findByText(INFO_TITLE, {}, { timeout: 2000 });
 
     // When
     await moveTo('2027-04-01');
@@ -111,7 +111,7 @@ describe('RepeatHorizonHint', () => {
 
     // Then
     await waitFor(() => expect(screen.queryByText(INFO_TITLE)).toBeNull());
-    expect(await screen.findByText(INFO_TITLE, {}, { timeout: 2_000 })).toBeTruthy();
+    expect(await screen.findByText(INFO_TITLE, {}, { timeout: 2000 })).toBeTruthy();
   });
 
   describe('반복 할 일이 없을 때', () => {
@@ -135,7 +135,7 @@ describe('RepeatHorizonHint', () => {
   it('X로 닫으면 안내가 끝나고 줄을 눌러 다시 본다', async () => {
     // Given
     const { isCoachmarkPending } = await renderHint({});
-    await screen.findByTestId('hint-popover', {}, { timeout: 2_000 });
+    await screen.findByTestId('hint-popover', {}, { timeout: 2000 });
     await layoutHint();
     await fireEvent.press(screen.getByLabelText('닫기'));
     await waitFor(() => expect(screen.queryByText(INFO_TITLE)).toBeNull());
@@ -157,7 +157,7 @@ describe('RepeatHorizonHint', () => {
     await fireEvent.press(await screen.findByTestId('repeat-horizon-hint'));
 
     // Then
-    expect(await screen.findByText(INFO_TITLE, {}, { timeout: 2_000 })).toBeTruthy();
+    expect(await screen.findByText(INFO_TITLE, {}, { timeout: 2000 })).toBeTruthy();
     expect(
       screen.getByText('반복이 끝난 건 아니에요. 날짜가 가까워지면 자동으로 생겨요.'),
     ).toBeTruthy();

@@ -21,8 +21,8 @@ export type StoreReviewOutcome =
 
 /** 축하 화면의 애니메이션이 끝난 뒤 시스템 창이 뜨도록 순간마다 기다릴 시간 */
 const SETTLE_DELAY_MS = {
-  all_todos_done: 1_200,
-  paw_print_celebration: 1_500,
+  all_todos_done: 1200,
+  paw_print_celebration: 1500,
 } as const satisfies Record<StoreReviewMoment, number>;
 
 /** 축하 화면이 가라앉을 때까지 기다린다. 그사이 화면을 떠나거나 앱이 백그라운드로 가면 false */

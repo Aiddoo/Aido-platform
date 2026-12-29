@@ -55,7 +55,7 @@ describe('useVoiceCaptureState', () => {
     expect(onStatusRender).not.toHaveBeenCalled();
 
     // When
-    await act(async () => store.dispatch({ type: 'pause', cause: 'user', at: 1_000 }));
+    await act(async () => store.dispatch({ type: 'pause', cause: 'user', at: 1000 }));
 
     // Then
     expect(screen.getByTestId('status')).toHaveTextContent('paused');
