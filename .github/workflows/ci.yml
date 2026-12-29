@@ -26,53 +26,59 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: read # 마지막으로 이미지를 발행한 CI run 조회
+      actions: read
     outputs:
-      api: ${{ steps.scope.outputs.api }}
+      # docker는 마지막 발행 이후의 API 변경만 보고, verify는 두 구간의 합집합을 본다.
+      publish: ${{ steps.scope.outputs.publish }}
+      verify: ${{ steps.scope.outputs.verify }}
+      verify_api: ${{ steps.scope.outputs.api }}
       mobile: ${{ steps.scope.outputs.mobile }}
-      shared: ${{ steps.scope.outputs.shared }}
       docs: ${{ steps.scope.outputs.docs }}
+      alerts: ${{ steps.scope.outputs.alerts }}
       generator: ${{ steps.scope.outputs.generator }}
+      contracts_only: ${{ steps.scope.outputs.contractsOnly }}
     steps:
       # 변경 파일 목록만 필요하므로 blob 없이 이력과 tree만 받는다.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           filter: blob:none
+          persist-credentials: false
 
-      # main push는 직전 push(event.before)가 아니라 마지막으로 이미지를 발행한 CI 커밋부터 비교한다.
-      # 앞선 run이 대기 중 밀려 취소되거나 실패해 이미지를 못 만들었으면 그 API 변경을 이번 run이 다시 담는다.
-      - name: Resolve last image commit
+      - name: Resolve verified push and published image commits
         id: base
         if: github.event_name == 'push'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const { owner, repo } = context.repo;
-            const { data } = await github.rest.actions.listWorkflowRuns({
-              owner, repo, workflow_id: 'ci.yml', branch: 'main', status: 'success', per_page: 100,
-            });
-            for (const run of data.workflow_runs) {
-              const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
-                owner, repo, run_id: run.id, per_page: 100,
-              });
-              if (jobs.some((job) => job.name === 'Build & Push Image' && job.conclusion === 'success')) {
-                core.setOutput('sha', run.head_sha);
-                return;
-              }
+            const { resolvePushBases } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/ci/push-bases.mjs`);
+            try {
+              const bases = await resolvePushBases({ github, context });
+              core.setOutput('verified', bases.verified);
+              core.setOutput('published', bases.published);
+            } catch {
+              core.warning('이전 CI 실행을 조회하지 못해 전체 범위로 검증한다');
             }
-            core.warning('최근 main CI 100회에 이미지 발행이 없어 전체 범위로 검증한다');
 
       - name: Resolve changed scope
         id: scope
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || steps.base.outputs.sha }}
-        run: node scripts/ci/dependency-scope.mjs "$BASE_SHA" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
+          BASE_SHA: ${{ github.event.pull_request.base.sha || steps.base.outputs.verified }}
+          PUBLISHED_SHA: ${{ steps.base.outputs.published }}
+        shell: bash
+        run: |
+          scope=$(node scripts/ci/dependency-scope.mjs)
+          test -n "$scope"
+          printf '%s\n' "$scope" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Test CI scope
+        if: steps.scope.outputs.ci == 'true'
+        run: node --test scripts/ci/*.test.mjs
 
   dependency-review:
     name: Dependency Review
     needs: scope
-    if: github.event_name == 'pull_request' && (needs.scope.outputs.api == 'true' || needs.scope.outputs.mobile == 'true' || needs.scope.outputs.shared == 'true')
+    if: github.event_name == 'pull_request' && needs.scope.outputs.verify == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -80,36 +86,33 @@ jobs:
         with:
           fail-on-severity: high
 
-  # 로컬 pre-push가 같은 팀 Turbo 원격 캐시에 올린 단위·통합 테스트 결과를 재사용하고, 놓친 작업만 러너에서 실제로 돈다.
   # 통합 테스트(Testcontainers)는 GitHub 러너의 Docker로 돈다. 전체 E2E는 로컬에서만 돌리고 PR 본문에 기록한다(docs/conventions/git.md#커밋).
   # 정적 검사·테스트·API 빌드를 한 job에 두어 checkout·의존성 설치를 한 번만 한다.
   verify:
     name: Lint, Test & Build
     needs: scope
-    if: needs.scope.outputs.api == 'true' || needs.scope.outputs.mobile == 'true' || needs.scope.outputs.shared == 'true'
+    if: needs.scope.outputs.verify == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-      TURBO_TEAM: ${{ vars.TURBO_TEAM }}
-      # --affected의 비교 기준은 PR base다. main push는 얕은 checkout이라 전체를 변경으로 보고 캐시가 걸러 준다.
-      TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha || '' }}
+      WORKSPACE_FILTER: >-
+        ${{ needs.scope.outputs.contracts_only == 'true' && '--filter=...@aido/api' ||
+            needs.scope.outputs.mobile != 'true' && '--filter=@aido/server' ||
+            needs.scope.outputs.verify_api != 'true' && '--filter=@aido/mobile' || '' }}
+
       # 서버 process(Docker ENV TZ=UTC)와 같은 시간대다. 러너 기본값에 기대지 않는다(서버 vitest.config도 같은 값을 둔다)
       TZ: UTC
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # turbo --affected가 PR base부터의 변경 패키지를 계산한다. 이력은 PR에서만 받고 blob은 필요할 때만 받는다.
-          # 표현식에서 숫자 0은 거짓이라 `&& 0 || 1`은 항상 1이 된다. 문자열로 비교한다.
-          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
-          filter: ${{ github.event_name == 'pull_request' && 'blob:none' || '' }}
+          persist-credentials: false
 
       - uses: ./.github/actions/setup
         with:
           install-scope: ${{ needs.scope.outputs.mobile == 'true' && 'all' || 'api' }}
 
       - name: Deployment handoff
-        if: needs.scope.outputs.api == 'true'
+        if: needs.scope.outputs.verify_api == 'true'
         run: node --test scripts/ops/*.test.mjs
 
       - name: Oxlint
@@ -122,61 +125,76 @@ jobs:
       - name: Docs check
         run: pnpm docs:check
 
+      - &alert-catalog
+        name: Alert catalog
+        if: needs.scope.outputs.alerts == 'true'
+        run: pnpm --filter @aido/server exec vitest run --project unit src/shared/application/alerts/alert-catalog.spec.ts
+
       # 위험을 수용한 advisory는 pnpm-workspace.yaml audit.ignore에서 관리한다.
       - name: Dependency audit
         run: pnpm audit --prod --audit-level high
 
-      # 코드 관례는 Oxlint 단계(aido JS 플러그인)가 본다. 여기서는 파일 이름(ls-lint)과 import 경계(dependency-cruiser)를 본다.
-      # 모바일 의존성이 없는 API 범위에서는 서버만 돈다.
-      - name: Names & Dependencies
-        if: needs.scope.outputs.api == 'true' || needs.scope.outputs.mobile == 'true'
-        run: pnpm lint:names && pnpm turbo run lint:deps --affected ${{ needs.scope.outputs.mobile != 'true' && '--filter=@aido/server' || needs.scope.outputs.api != 'true' && '--filter=@aido/mobile' || '' }}
+      - name: File names
+        run: pnpm lint:names
+
+      - name: Dependencies
+        env: &turbo-cache
+          TURBO_TOKEN: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && secrets.TURBO_TOKEN || '' }}
+          TURBO_TEAM: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.TURBO_TEAM || '' }}
+        run: pnpm turbo run lint:deps ${{ env.WORKSPACE_FILTER }}
 
       # API 범위 설치에는 모바일 의존성이 없어 knip이 모바일 설정을 읽지 못한다. packages/api가 바뀌면 모바일 범위도 켜진다.
-      - name: Unused files, exports & dependencies
-        run: ${{ needs.scope.outputs.mobile == 'true' && 'pnpm turbo run check:unused' || 'pnpm knip --workspace . --workspace apps/api --workspace "tooling/*"' }}
+      - name: Unused API files, exports & dependencies
+        if: needs.scope.outputs.mobile != 'true'
+        run: pnpm knip --workspace . --workspace apps/api --workspace "tooling/*"
+
+      - name: Unused workspace files, exports & dependencies
+        if: needs.scope.outputs.mobile == 'true'
+        env: *turbo-cache
+        run: pnpm turbo run check:unused
 
       # 서로 다른 브랜치에서 만든 마이그레이션이 같은 스냅샷에서 갈라졌는지 본다. DB에 접속하지 않는다.
       - name: Migration consistency
-        if: needs.scope.outputs.api == 'true'
+        if: needs.scope.outputs.verify_api == 'true'
         run: pnpm db:check
 
       - name: Type Check
-        if: needs.scope.outputs.api == 'true' || needs.scope.outputs.mobile == 'true'
-        run: pnpm turbo run typecheck --affected ${{ needs.scope.outputs.mobile != 'true' && '--filter=@aido/server' || needs.scope.outputs.api != 'true' && '--filter=@aido/mobile' || '' }}
+        env: *turbo-cache
+        run: pnpm turbo run typecheck ${{ env.WORKSPACE_FILTER }}
 
       # 테스트 러너마다 코어 비율로 worker를 잡아 겹치면 4 vCPU 러너를 과포화시키므로 테스트 작업은 한 번에 하나씩, 코어 절반으로 돈다.
-      # 계약 테스트(출시 앱 OpenAPI 지문)는 배포 전 하위 호환 확인이라 main에서도 돈다. pre-push가 올린 캐시가 있으면 재사용한다.
       - name: Test
-        if: needs.scope.outputs.api == 'true' || needs.scope.outputs.mobile == 'true'
-        env:
-          AIDO_TEST_WORKERS: 50%
-        run: pnpm turbo run test test:node test:integration test:contract --affected --concurrency=1 ${{ needs.scope.outputs.mobile != 'true' && '--filter=@aido/server' || needs.scope.outputs.api != 'true' && '--filter=@aido/mobile' || '' }}
+        env: *turbo-cache
+        run: AIDO_TEST_WORKERS=50% pnpm turbo run test test:node test:integration test:contract --concurrency=1 ${{ env.WORKSPACE_FILTER }}
 
       - name: Check generated API slices
         if: needs.scope.outputs.generator == 'true'
         run: pnpm test:generator
 
       - name: Build API and dependency closure
-        if: needs.scope.outputs.api == 'true'
-        run: pnpm turbo run build --affected --filter='!@aido/mobile'
+        if: needs.scope.outputs.verify_api == 'true'
+        env: *turbo-cache
+        run: pnpm turbo run build --filter=@aido/server... --filter=@aido/database-migrate...
 
-  # 문서만 바뀐 diff는 verify 범위가 비어 건너뛰므로 루트 도구(remark)만 설치해 문서 검사만 돈다.
   docs:
     name: Docs Check
     needs: scope
-    if: needs.scope.outputs.docs == 'true' && needs.scope.outputs.api != 'true' && needs.scope.outputs.mobile != 'true' && needs.scope.outputs.shared != 'true'
+    if: needs.scope.outputs.docs == 'true' && needs.scope.outputs.verify != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: ./.github/actions/setup
         with:
-          install-scope: root
+          install-scope: ${{ needs.scope.outputs.alerts == 'true' && 'api' || 'root' }}
 
       - name: Docs check
         run: pnpm docs:check
+
+      - *alert-catalog
 
   # main 전용: 프로덕션 이미지를 arm64 러너에서 빌드해 GHCR로 push.
   # 같은 run의 검증이 성공한 뒤에만 이미지를 발행한다. API 영향이 없는 main 변경은 건너뛴다. 서버는 pull만 한다 (scripts/deploy.sh).
@@ -184,7 +202,7 @@ jobs:
   docker:
     name: Build & Push Image
     needs: [scope, verify]
-    if: needs.scope.outputs.api == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: needs.scope.outputs.publish == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-26.04-arm # arm64에는 latest label이 없어 ubuntu-latest와 같은 26.04를 적는다
     timeout-minutes: 25
     permissions:

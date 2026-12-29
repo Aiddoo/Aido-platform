@@ -1,17 +1,16 @@
-// CI 범위: 변경 파일로 서버·모바일·공유 계약·문서 중 무엇을 검증할지 정한다. 배포 범위에는 turbo가 모르는
-// 패키지 밖 파일(prod compose·deploy 스크립트·.dockerignore)이 들어간다.
-// 사용: node scripts/ci/dependency-scope.mjs <base> <head> >> "$GITHUB_OUTPUT"
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 
-const isDocumentation = (path) =>
-  /\.(md|mdx)$/.test(path) ||
-  path.startsWith('docs/') ||
-  path.startsWith('.github/ISSUE_TEMPLATE/');
+function isDocumentation(path) {
+  return (
+    /\.(md|mdx)$/.test(path) ||
+    path.startsWith('docs/') ||
+    path.startsWith('.github/ISSUE_TEMPLATE/')
+  );
+}
 
-/** Unknown/root inputs deliberately invalidate every scope; a failed diff passes null. */
 export function dependencyScope(paths) {
   const scope = { api: false, mobile: false, shared: false };
-  if (paths === null) {
+  if (paths == null) {
     return { api: true, mobile: true, shared: true };
   }
   for (const path of paths) {
@@ -41,25 +40,64 @@ export function dependencyScope(paths) {
   return scope;
 }
 
-/** Docs are outside every dependency scope, so a docs-only diff needs its own light check. */
 export function touchesDocumentation(paths) {
-  return paths !== null && paths.some(isDocumentation);
+  return paths != null && paths.some(isDocumentation);
 }
 
 export function touchesGenerator(paths) {
   return (
-    paths === null ||
+    paths == null ||
     paths.some((path) => path.startsWith('turbo/generators/') && !isDocumentation(path))
   );
 }
 
-// 비교 기준이 없거나(수동 실행·새 브랜치 push) diff가 실패하면 null을 돌려 전체 범위로 검증한다.
-function changedPaths(base, head) {
-  if (base == null || base === '' || /^0+$/.test(base)) {
+function touchesCi(paths) {
+  return (
+    paths == null ||
+    paths.some(
+      (path) =>
+        path.startsWith('scripts/ci/') ||
+        path === '.github/workflows/ci.yml' ||
+        path === '.github/actions/setup/action.yml',
+    )
+  );
+}
+
+export function verificationScope(changes, unpublished) {
+  const general = dependencyScope(changes);
+  const pending = dependencyScope(unpublished);
+  const api = general.api || pending.api;
+  // 이미지에 포함되지 않는 모바일 단독 변경은 직전 성공한 push에서 이미 검증했다.
+  const mobile = general.mobile || pending.shared;
+  return {
+    api,
+    mobile,
+    shared: general.shared || pending.shared,
+    verify: api || mobile,
+    publish: pending.api,
+    docs: touchesDocumentation(changes),
+    alerts: !api && changes?.includes('apps/api/docs/alerts.md') === true,
+    generator: touchesGenerator(changes) || touchesGenerator(unpublished),
+    ci: touchesCi(changes) || touchesCi(unpublished),
+  };
+}
+
+export function isStrictAncestor(base, head, cwd) {
+  const commit = /^[0-9a-f]{40}$/;
+  if (!commit.test(base) || !commit.test(head) || base === head || /^0+$/.test(base)) {
+    return false;
+  }
+  return spawnSync('git', ['merge-base', '--is-ancestor', base, head], { cwd }).status === 0;
+}
+
+function changedPaths(base, head, cwd) {
+  if (!isStrictAncestor(base, head, cwd)) {
+    process.stderr.write('::warning::비교할 조상 커밋이 없어 전체 범위로 검증한다\n');
     return null;
   }
   try {
-    return execFileSync('git', ['diff', '--name-only', '-z', base, head], { encoding: 'utf8' })
+    const parameters = ['diff', '--no-renames', '--name-only', '-z', base, head, '--'];
+    return execFileSync('git', parameters, { cwd, encoding: 'utf8' })
       .split('\0')
       .filter((path) => path !== '');
   } catch {
@@ -68,13 +106,26 @@ function changedPaths(base, head) {
   }
 }
 
+export function resolveScope({ event, base, published, head }, cwd) {
+  const changes = changedPaths(base, head, cwd);
+  if (event === 'pull_request') {
+    const contractsOnly =
+      changes != null &&
+      changes.length > 0 &&
+      changes.every((path) => path.startsWith('packages/api/'));
+    return { ...verificationScope(changes, []), contractsOnly };
+  }
+  const unpublished = published === base ? changes : changedPaths(published, head, cwd);
+  return { ...verificationScope(changes, unpublished), contractsOnly: false };
+}
+
 if (import.meta.main) {
-  const paths = changedPaths(process.argv[2], process.argv[3]);
-  const scope = {
-    ...dependencyScope(paths),
-    docs: touchesDocumentation(paths),
-    generator: touchesGenerator(paths),
-  };
+  const scope = resolveScope({
+    event: process.env.GITHUB_EVENT_NAME,
+    base: process.env.BASE_SHA,
+    published: process.env.PUBLISHED_SHA,
+    head: process.env.GITHUB_SHA,
+  });
   process.stdout.write(
     `${Object.entries(scope)
       .map(([key, value]) => `${key}=${value}`)
