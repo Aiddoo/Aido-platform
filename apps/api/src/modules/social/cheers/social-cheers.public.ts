@@ -4,4 +4,3 @@ export {
   type DailySendUsage,
   DailySendUsageReaderPort,
 } from "../shared/application/ports/daily-send-usage.reader.port.js";
-export { SocialCheersModule } from "./social-cheers.module.js";

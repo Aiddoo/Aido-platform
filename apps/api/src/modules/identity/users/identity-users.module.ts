@@ -1,16 +1,16 @@
 import { Module } from "@nestjs/common";
 
-import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants.public";
-import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/access-quota-charges.public";
-import { BillingPremiumGrantsModule } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
-import { EngagementTodoCommentsModule } from "#api/modules/engagement/todo-comments/engagement-todo-comments.public";
-import { NotificationNotificationsModule } from "#api/modules/notification/notifications/notification-notifications.public";
-import { NotificationPushDevicesQueriesModule } from "#api/modules/notification/push-devices/notification-push-devices-queries.public";
-import { NotificationRetentionAssignmentsModule } from "#api/modules/notification/retention-assignments/notification-retention-assignments.public";
-import { OperationsAdminNoticesModule } from "#api/modules/operations/admin-notices/operations-admin-notices.public";
-import { PlanningTodoCategoriesQueriesModule } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
-import { SocialCheersModule } from "#api/modules/social/cheers/social-cheers.public";
-import { SocialNudgesModule } from "#api/modules/social/nudges/social-nudges.public";
+import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants-queries.module";
+import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/access-quota-charges.module";
+import { BillingPremiumGrantsModule } from "#api/modules/billing/premium-grants/billing-premium-grants.module";
+import { EngagementTodoCommentsModule } from "#api/modules/engagement/todo-comments/engagement-todo-comments.module";
+import { NotificationNotificationsModule } from "#api/modules/notification/notifications/notification-notifications.module";
+import { NotificationPushDevicesQueriesModule } from "#api/modules/notification/push-devices/notification-push-devices-queries.module";
+import { NotificationRetentionAssignmentsModule } from "#api/modules/notification/retention-assignments/notification-retention-assignments.module";
+import { OperationsAdminNoticesModule } from "#api/modules/operations/admin-notices/operations-admin-notices.module";
+import { PlanningTodoCategoriesQueriesModule } from "#api/modules/planning/todo-categories/planning-todo-categories-queries.module";
+import { SocialCheersModule } from "#api/modules/social/cheers/social-cheers.module";
+import { SocialNudgesModule } from "#api/modules/social/nudges/social-nudges.module";
 
 import { IdentityLinkedAccountsModule } from "../linked-accounts/identity-linked-accounts.module.js";
 import { IdentityOAuthStatesQueriesModule } from "../oauth-states/identity-oauth-states-queries.module.js";

@@ -1,8 +1,8 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 
-import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
-import { SocialInviteRedemptionsQueriesModule } from "#api/modules/social/invite-redemptions/social-invite-redemptions.public";
+import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users-queries.module";
+import { SocialInviteRedemptionsQueriesModule } from "#api/modules/social/invite-redemptions/social-invite-redemptions-queries.module";
 
 import { InviteConfigPort } from "./application/ports/invite-config.port.js";
 import { InviteReaderPort } from "./application/ports/invite.reader.port.js";

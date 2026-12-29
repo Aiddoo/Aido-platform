@@ -34,7 +34,6 @@ import { SendFriendRequestUseCase } from "./application/use-cases/send-friend-re
 import { SeverFriendshipUseCase } from "./application/use-cases/sever-friendship.use-case.js";
 import { FriendLimitReaderAdapter } from "./infrastructure/adapters/friend-limit-reader.adapter.js";
 import { FriendProfileReaderAdapter } from "./infrastructure/adapters/friend-profile-reader.adapter.js";
-import { FriendSearchReaderAdapter } from "./infrastructure/adapters/friend-search-reader.adapter.js";
 import { FriendshipCacheAdapter } from "./infrastructure/adapters/friendship-cache.adapter.js";
 import { FriendshipEstablisherAdapter } from "./infrastructure/adapters/friendship-establisher.adapter.js";
 import { FriendshipNotifierAdapter } from "./infrastructure/adapters/friendship-notifier.adapter.js";
@@ -42,6 +41,7 @@ import { FriendshipSeveranceAdapter } from "./infrastructure/adapters/friendship
 import { MutualFriendReaderAdapter } from "./infrastructure/adapters/mutual-friend-reader.adapter.js";
 import { DrizzleFriendReader } from "./infrastructure/persistence/drizzle-friend.reader.js";
 import { DrizzleFriendshipRepository } from "./infrastructure/persistence/drizzle-friendship.repository.js";
+import { FriendSearchReaderAdapter } from "./infrastructure/persistence/friend-search-reader.adapter.js";
 
 export const SOCIAL_FRIENDSHIPS_PROVIDERS = [
   { provide: FriendshipRepositoryPort, useClass: DrizzleFriendshipRepository },

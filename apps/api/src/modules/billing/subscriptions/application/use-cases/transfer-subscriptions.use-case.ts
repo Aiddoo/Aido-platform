@@ -1,6 +1,6 @@
 import { uniq } from "es-toolkit";
 
-import type { ProjectPremiumAccessUseCase } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
+import type { ProjectPremiumAccessUseCase } from "#api/modules/billing/premium-grants/application/use-cases/project-premium-access.use-case";
 import type { UserMutationLockPort } from "#api/modules/identity/users/identity-users.public";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";

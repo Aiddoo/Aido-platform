@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { HttpClientModule } from "@nestjs/http-client";
 
-import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
+import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users-queries.module";
 
 import { AdminEventNotifierPort } from "./application/ports/admin-event-notifier.port.js";
 import { DISCORD_HTTP_CLIENT_NAME } from "./infrastructure/adapters/discord-admin-notifier.adapter.js";

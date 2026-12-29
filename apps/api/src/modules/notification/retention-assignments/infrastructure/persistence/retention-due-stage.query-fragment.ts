@@ -4,9 +4,9 @@ import { z } from "zod";
 import {
   userDeliveryPreference,
   userMarketingPushConsent,
-} from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { userLastActivity } from "#api/modules/identity/users/identity-users.public";
-import { todoActivityRowsOf } from "#api/modules/planning/todos/planning-todos-queries.public";
+} from "#api/modules/identity/user-preferences/identity-user-preferences-persistence.public";
+import { userLastActivity } from "#api/modules/identity/users/identity-users-persistence.public";
+import { todoActivityRowsOf } from "#api/modules/planning/todos/planning-todos-persistence.public";
 import {
   nullableRawTimestamptzSchema,
   rawTimestamptzSchema,

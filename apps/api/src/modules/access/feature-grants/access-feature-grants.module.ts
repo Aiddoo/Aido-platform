@@ -1,10 +1,10 @@
 import { Module } from "@nestjs/common";
 
-import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/access-quota-charges.public";
-import { PlanningTodoCategoriesQueriesModule } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
-import { SocialCheersModule } from "#api/modules/social/cheers/social-cheers.public";
-import { SocialFriendshipsModule } from "#api/modules/social/friendships/social-friendships.public";
-import { SocialNudgesModule } from "#api/modules/social/nudges/social-nudges.public";
+import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/access-quota-charges.module";
+import { PlanningTodoCategoriesQueriesModule } from "#api/modules/planning/todo-categories/planning-todo-categories-queries.module";
+import { SocialCheersModule } from "#api/modules/social/cheers/social-cheers.module";
+import { SocialFriendshipsModule } from "#api/modules/social/friendships/social-friendships.module";
+import { SocialNudgesModule } from "#api/modules/social/nudges/social-nudges.module";
 
 import { AccessFeatureGrantsQueriesModule } from "./access-feature-grants-queries.module.js";
 import { ACCESS_FEATURE_GRANTS_PROVIDERS } from "./access-feature-grants.providers.js";

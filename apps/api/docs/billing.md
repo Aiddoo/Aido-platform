@@ -24,7 +24,7 @@ RevenueCat 웹훅(`POST /v1/webhooks/revenuecat`)·스토어 상태 대조·보�
 
 `/me`의 `premiumBillingGraceEndsAt`(`storeBillingGraceEndsAt`)은 지금 체인이 유예 중일 때만 값이 있고, 앱은 이 값으로 "자동 갱신 꺼짐" 대신 결제 확인 안내를 보여 준다. 유예를 쓰지 않는 스토어 설정이면 결제 실패를 `/me`로 알 수 없다.
 
-TS 판단(Billing `isStoreEntitlementValid`, Access `resolvePaidAccessDeadline`)과 SQL(billing `validStoreEntitlementCondition`·`storeEntitlementExistsCondition`)은 같은 규칙(`storeEntitlementEndsAt`)을 쓴다. Access의 여러 사용자 조건(`activeSubscriptionCondition`)과 권한 상태 조회는 구독 테이블을 직접 읽지 않고 `billing-subscriptions.public`의 SQL 조건·관계 조건(`storeEntitlementWindows`)을 붙여 한 문장으로 읽는다.
+TS 판단(Billing `isStoreEntitlementValid`, Access `resolvePaidAccessDeadline`)과 SQL(billing `validStoreEntitlementCondition`·`storeEntitlementExistsCondition`)은 같은 규칙(`storeEntitlementEndsAt`)을 쓴다. Access의 여러 사용자 조건(`activeSubscriptionCondition`)과 권한 상태 조회는 구독 테이블을 직접 읽지 않고 `billing-subscriptions-persistence.public`의 SQL 조건·관계 조건(`storeEntitlementWindows`)을 붙여 한 문장으로 읽는다.
 
 ## 끊은 보상 기간
 
@@ -103,6 +103,6 @@ RevenueCat이 보내는 모양은 `subscriptions/infrastructure/adapters/revenue
 billing은 slice 둘이다. `premium-grants`는 보상 기간 Aggregate와 프리미엄 판단·projection(`ProjectPremiumAccessUseCase`, User 칸은 identity `UserSubscriptionProjectionPort`로 쓴다)을 소유하고, `subscriptions`는 스토어 구독 체인·웹훅·RevenueCat ACL·상태 대조·체험/갱신 안내를 소유한다. 두 slice가 함께 쓰는 순수 판단(프리미엄 규칙, 요금제, 안내 기간, 스토어 갱신 유예, 기간 유형 읽기)은 `billing/shared/domain`, 결제 안내 공통 포트(`BillingNotice`)는 `billing/shared/application/ports`에 있다. 묶음 발송(`SweepBillingNoticesUseCase`)은 `premium-grants`의 UseCase이고 subscriptions가 체험·갱신 안내에 함께 쓴다. Nest 모듈은 `subscriptions → premium-grants` 한 방향이다. 형제 slice를 읽는 규칙은 [의존 규칙](architecture/structure.md#의존-규칙과-강제)이다.
 
 - 모든 시각은 `Temporal.Instant`이고 UseCase는 `ClockPort`로 지금을 읽는다. 처리기·스케줄이 시각을 따로 넘기는 UseCase(`Sweep*`·`Reconcile*`·`Revoke*`·안내)는 `now` 명령 필드를 받는다.
-- 다른 Context에 여는 문: `billing-premium-grants.public`(`BillingPremiumGrantsModule`·`PremiumAccessReaderPort`·`PremiumGranterPort`. `PremiumAccessReadModel`의 시각은 Date), `billing-subscriptions.public`(스토어 엔타이틀먼트 끝 판단, `STORE_RENEWAL_GRACE_MS`, 엔타이틀먼트 SQL 조건). 소비자는 클래스 토큰으로 주입받는다.
+- `billing-premium-grants.public`은 `PremiumAccessReaderPort`·`PremiumGranterPort`를 연다. `billing-subscriptions.public`의 기간 판단과 `billing-subscriptions-persistence.public`의 조회 조건은 같은 유예 기간을 사용한다.
 - 웹훅 반영은 UseCase 넷이다. `ApplyStoreSubscriptionEventUseCase`가 실패를 나누고 커밋 뒤 캐시 정리·운영 알림·로그를 맡고, 이전은 `TransferSubscriptionsUseCase`, 그 밖의 체인 이벤트는 `ApplySubscriptionChainEventUseCase`(웹훅 잠금 → 사용자 잠금 → 처리 원장 → 대조 예약)가 한 트랜잭션에서 반영한다. 체인 행 변경과 프리미엄 계산은 `ChangeSubscriptionChainUseCase`, 이벤트 종류별 전이는 도메인 서비스 `applySubscriptionChange`다. 스토어 고객 ID(`StoreCustomerId`)는 `SubscriptionUserReaderPort.findFirstByStoreCustomerIds`·`listByStoreCustomerIds`가 한 문장으로 읽는다(앞선 ID 우선).
 - 큐 `premium-grant-sweep.v1`(10분, `missed: skip`)과 `store-subscription-reconcile.v1`은 `defineQueue`로 정의한다. 대조 큐는 스케줄이 없고 웹훅이 넣는다. payload는 배포 순간 쌓인 작업과 같은 `{ name, data }` 모양이다. 형식이 틀린 작업은 큐 어댑터가 그 작업만 실패시킨다.

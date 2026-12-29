@@ -1,9 +1,9 @@
 import { Module } from "@nestjs/common";
 
-import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/access-quota-charges.public";
-import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { PlanningTodoCategoriesQueriesModule } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
-import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.public";
+import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/access-quota-charges.module";
+import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.module";
+import { PlanningTodoCategoriesQueriesModule } from "#api/modules/planning/todo-categories/planning-todo-categories-queries.module";
+import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.module";
 
 import { AiAssistanceAiGenerationsModule } from "../ai-generations/ai-assistance-ai-generations.module.js";
 import { AI_ASSISTANCE_PARSED_DRAFTS_PROVIDERS } from "./ai-assistance-parsed-drafts.providers.js";

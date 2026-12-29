@@ -6,7 +6,7 @@ import { UnreadNotificationCountReaderPort } from "#api/modules/notification/not
 import { NotificationCacheKey } from "#api/modules/notification/notifications/infrastructure/cache/notification-cache.keyspace";
 import { DrizzleNotificationReader } from "#api/modules/notification/notifications/infrastructure/persistence/drizzle-notification.reader";
 import { DrizzleNotificationRepository } from "#api/modules/notification/notifications/infrastructure/persistence/drizzle-notification.repository";
-import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.public";
+import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.module";
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
 import { user, userProfile } from "#api/platform/database/schema/index";

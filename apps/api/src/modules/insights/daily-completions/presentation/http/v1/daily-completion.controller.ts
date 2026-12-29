@@ -6,7 +6,7 @@ import { ApiBearerAuth, ApiQuery, ApiTags } from "@nestjs/swagger";
 import {
   CurrentUser,
   type CurrentUserPayload,
-} from "#api/modules/identity/sessions/identity-sessions.public";
+} from "#api/modules/identity/sessions/identity-sessions-http.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { UserIdParamDto } from "#api/platform/http/dtos/user-id-param.dto";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";

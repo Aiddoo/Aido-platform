@@ -1,17 +1,15 @@
 import type { TodoUpdateScope } from "@aido/api/vocabulary";
 
 import { TodoCategoryLockKeys } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
-import type {
-  ApplyFollowingTodosUpdateUseCase,
-  CheckTodoSeriesStartUseCase,
-  PublishFollowingTodosUpdateUseCase,
-  PublishTodoSeriesStartedUseCase,
-  PublishTodoSeriesStoppedUseCase,
-  RepeatSpec,
-  StartSeriesFromTodoUseCase,
-  StopTodoSeriesUseCase,
-  UpdateFollowingTodosUseCase,
-} from "#api/modules/planning/todo-series/planning-todo-series.public";
+import type { ApplyFollowingTodosUpdateUseCase } from "#api/modules/planning/todo-series/application/use-cases/apply-following-todos-update.use-case";
+import type { CheckTodoSeriesStartUseCase } from "#api/modules/planning/todo-series/application/use-cases/check-todo-series-start.use-case";
+import type { PublishFollowingTodosUpdateUseCase } from "#api/modules/planning/todo-series/application/use-cases/publish-following-todos-update.use-case";
+import type { PublishTodoSeriesStartedUseCase } from "#api/modules/planning/todo-series/application/use-cases/publish-todo-series-started.use-case";
+import type { PublishTodoSeriesStoppedUseCase } from "#api/modules/planning/todo-series/application/use-cases/publish-todo-series-stopped.use-case";
+import type { StartSeriesFromTodoUseCase } from "#api/modules/planning/todo-series/application/use-cases/start-series-from-todo.use-case";
+import type { StopTodoSeriesUseCase } from "#api/modules/planning/todo-series/application/use-cases/stop-todo-series.use-case";
+import type { UpdateFollowingTodosUseCase } from "#api/modules/planning/todo-series/application/use-cases/update-following-todos.use-case";
+import type { RepeatSpec } from "#api/modules/planning/todo-series/planning-todo-series.public";
 import { invalidRepeatRule } from "#api/modules/planning/todo-series/planning-todo-series.public";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";

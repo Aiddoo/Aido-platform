@@ -1,18 +1,16 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 
-import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants.public";
-import { BillingPremiumGrantsModule } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
-import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
-import { NotificationNotificationsModule } from "#api/modules/notification/notifications/notification-notifications.public";
-import { NotificationPushDispatchesModule } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
-import { SocialFriendshipsModule } from "#api/modules/social/friendships/social-friendships.public";
-import {
-  SocialInvitesModule,
-  socialInvitesConfig,
-} from "#api/modules/social/invites/social-invites.public";
-import { SocialReminderNudgesQueriesModule } from "#api/modules/social/reminder-nudges/social-reminder-nudges-queries.public";
-import { SocialUserBlocksQueriesModule } from "#api/modules/social/user-blocks/social-user-blocks.public";
+import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants-queries.module";
+import { BillingPremiumGrantsModule } from "#api/modules/billing/premium-grants/billing-premium-grants.module";
+import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users-queries.module";
+import { NotificationNotificationsModule } from "#api/modules/notification/notifications/notification-notifications.module";
+import { NotificationPushDispatchesModule } from "#api/modules/notification/push-dispatches/notification-push-dispatches.module";
+import { SocialFriendshipsModule } from "#api/modules/social/friendships/social-friendships.module";
+import { socialInvitesConfig } from "#api/modules/social/invites/social-invites.config";
+import { SocialInvitesModule } from "#api/modules/social/invites/social-invites.module";
+import { SocialReminderNudgesQueriesModule } from "#api/modules/social/reminder-nudges/social-reminder-nudges-queries.module";
+import { SocialUserBlocksQueriesModule } from "#api/modules/social/user-blocks/social-user-blocks-queries.module";
 import { provideEventSubscriptions } from "#api/platform/events/event-subscription.catalog";
 
 import {

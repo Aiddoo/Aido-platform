@@ -1,4 +1,3 @@
-export { NotificationPushDevicesModule } from "./notification-push-devices.module.js";
 export { toActivePushTokens } from "./application/active-push-token.mapper.js";
 export { ActivePushTokenReaderPort } from "./application/ports/active-push-token.reader.port.js";
 export { ClientAppVersionReaderPort } from "./application/ports/client-app-version.reader.port.js";

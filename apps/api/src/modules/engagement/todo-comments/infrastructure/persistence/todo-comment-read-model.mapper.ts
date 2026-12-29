@@ -1,8 +1,8 @@
 import type { TransactionHost } from "@nestjs-cls/transactional";
 import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
 
-import { userDisplayProfiles } from "#api/modules/identity/users/identity-users-queries.public";
-import { todoOwners } from "#api/modules/planning/todos/planning-todos-queries.public";
+import { userDisplayProfiles } from "#api/modules/identity/users/identity-users-persistence.public";
+import { todoOwners } from "#api/modules/planning/todos/planning-todos-persistence.public";
 import { requireRecord } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { todoComment } from "#api/platform/database/schema/index";

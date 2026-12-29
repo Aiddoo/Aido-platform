@@ -1,4 +1,4 @@
-import type { ProjectPremiumAccessUseCase } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
+import type { ProjectPremiumAccessUseCase } from "#api/modules/billing/premium-grants/application/use-cases/project-premium-access.use-case";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";

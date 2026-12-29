@@ -14,6 +14,8 @@ import {
 } from "../../../shared/domain/notification-client-capability.domain-service.js";
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
 import { isActionableTodoReminderStage } from "../../../shared/domain/todo-reminder-stage.constants.js";
+import { toNotificationNavigation } from "../../../shared/presentation/notification-navigation.mapper.js";
+import { toNotificationRouting } from "../../../shared/presentation/notification-routing.mapper.js";
 import { type MarketingPushOptOutTokenPort } from "../../application/ports/marketing-push-opt-out-token.port.js";
 import type { PushMessageContent } from "../../application/ports/push-channel.port.js";
 import {
@@ -28,8 +30,6 @@ import {
   PUSH_DELIVERY_PRIORITY,
   pushCollapseKey,
 } from "../../domain/push-delivery-options.domain-service.js";
-import { toNotificationNavigation } from "./notification-navigation.mapper.js";
-import { toNotificationRouting } from "./notification-routing.mapper.js";
 
 /**
  * 버튼 카테고리. 앱이 같은 id로 버튼을 등록하고, 등록하지 않은 앱은 버튼 없이 보여 앱 버전으로 나누지 않는다.

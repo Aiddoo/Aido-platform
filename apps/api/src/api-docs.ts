@@ -4,11 +4,10 @@ import { ModulesContainer } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { difference } from "es-toolkit";
 
-import { AppConfigAppReleasesAdminModule } from "#api/modules/app-config/app-releases/app-config-app-releases.public";
-// identity-users.public이 이 Module을 열면 사용자 providers가 social·operations public을 거쳐 그 public으로 돌아와 파일 순환이다
+import { AppConfigAppReleasesAdminModule } from "#api/modules/app-config/app-releases/app-config-app-releases-admin.module";
 import { IdentityUsersAdminModule } from "#api/modules/identity/users/identity-users-admin.module";
-import { OperationsBroadcastCampaignsModule } from "#api/modules/operations/broadcast-campaigns/operations-broadcast-campaigns.public";
-import { SocialUserReportsAdminModule } from "#api/modules/social/user-reports/social-user-reports.public";
+import { OperationsBroadcastCampaignsModule } from "#api/modules/operations/broadcast-campaigns/operations-broadcast-campaigns.module";
+import { SocialUserReportsAdminModule } from "#api/modules/social/user-reports/social-user-reports-admin.module";
 import { appConfig, type AppSettings } from "#api/platform/config/app.config";
 import {
   SWAGGER_TAG_DESCRIPTIONS,

@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## 순서
 
-[새 기능 추가](../../../apps/api/docs/new-feature.md)를 그대로 따른다. 뼈대는 `pnpm gen:api-slice`로 만들고, 기준 구현은 notes/memos다.
+[새 기능 추가](../../../apps/api/docs/new-feature.md)를 그대로 따른다. 뼈대는 `pnpm gen:api-slice`로 만들고, 기준 구현은 notes/memos다. 다른 기능이 쓰는 계약만 역할별로 공개하고, Module은 조립 위치에서 직접 가져온다.
 
 ## 필요할 때 읽을 문서
 

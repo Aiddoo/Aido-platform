@@ -1,13 +1,13 @@
 import { Injectable } from "@nestjs/common";
 import { keyBy } from "es-toolkit";
 
+import type { UserExclusionCondition } from "#api/modules/identity/users/identity-users-persistence.public";
 import {
-  type UserExclusionCondition,
   type UserSearchCriteria,
   type UserSearchMatchReadModel,
   UserSearchReaderPort,
 } from "#api/modules/identity/users/identity-users.public";
-import { hasNoBlockWith } from "#api/modules/social/user-blocks/social-user-blocks.public";
+import { hasNoBlockWith } from "#api/modules/social/user-blocks/social-user-blocks-persistence.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { FriendSearchReaderPort } from "../../application/ports/friend-search.reader.port.js";

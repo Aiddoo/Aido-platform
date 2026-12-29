@@ -3,7 +3,7 @@ import { omit } from "es-toolkit";
 import { PgBoss } from "pg-boss";
 
 import { TodoReminderSchedulerAdapter } from "#api/modules/notification/reminders/infrastructure/jobs/todo-reminder-scheduler.adapter";
-import { TODO_REMINDER_QUEUE } from "#api/modules/notification/reminders/notification-reminders.public";
+import { TODO_REMINDER_QUEUE } from "#api/modules/notification/reminders/infrastructure/jobs/todo-reminder.queue";
 import { ApplyOwnedTodoChangeUseCase } from "#api/modules/planning/todos/application/use-cases/apply-owned-todo-change.use-case";
 import { ApplyTodoEventsUseCase } from "#api/modules/planning/todos/application/use-cases/apply-todo-events.use-case";
 import { ResolveTodoTimezoneUseCase } from "#api/modules/planning/todos/application/use-cases/resolve-todo-timezone.use-case";
@@ -148,7 +148,7 @@ describe("할 일 리마인더를 같은 트랜잭션에서 예약·취소한다
   beforeEach(async () => {
     await database.cleanup();
     await client.execute(
-      sql.raw(`DELETE FROM ${SCHEMA}.job WHERE name = '${TODO_REMINDER_QUEUE}'`),
+      sql.raw(`DELETE FROM ${SCHEMA}.job WHERE name = '${TODO_REMINDER_QUEUE.name}'`),
     );
     publisher.failsOnPublish = false;
     publisher.published.length = 0;
@@ -190,7 +190,7 @@ describe("할 일 리마인더를 같은 트랜잭션에서 예약·취소한다
     const keys: string[] = [];
     for (const label of ["10min", "60min"]) {
       const key = `reminder_${todoId}_${label}`;
-      const jobs = await boss.findJobs(TODO_REMINDER_QUEUE, { key, queued: true });
+      const jobs = await boss.findJobs(TODO_REMINDER_QUEUE.name, { key, queued: true });
       keys.push(...jobs.map(() => key));
     }
     return keys;
@@ -349,7 +349,7 @@ describe("할 일 리마인더를 같은 트랜잭션에서 예약·취소한다
     async function reminderStarts(todoId: number): Promise<number[]> {
       const starts: number[] = [];
       for (const key of await queuedReminderKeys(todoId)) {
-        const jobs = await boss.findJobs(TODO_REMINDER_QUEUE, { key, queued: true });
+        const jobs = await boss.findJobs(TODO_REMINDER_QUEUE.name, { key, queued: true });
         starts.push(...jobs.map((job) => job.startAfter.getTime()));
       }
       return starts.toSorted((left, right) => left - right);

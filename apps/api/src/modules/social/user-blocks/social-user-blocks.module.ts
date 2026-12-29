@@ -1,9 +1,9 @@
 import { Module } from "@nestjs/common";
 
-import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
-import { SocialCheersModule } from "#api/modules/social/cheers/social-cheers.public";
-import { SocialFriendshipsModule } from "#api/modules/social/friendships/social-friendships.public";
-import { SocialNudgesModule } from "#api/modules/social/nudges/social-nudges.public";
+import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users-queries.module";
+import { SocialCheersModule } from "#api/modules/social/cheers/social-cheers.module";
+import { SocialFriendshipsModule } from "#api/modules/social/friendships/social-friendships.module";
+import { SocialNudgesModule } from "#api/modules/social/nudges/social-nudges.module";
 
 import { UserBlockController } from "./presentation/http/v1/user-block.controller.js";
 import { SOCIAL_USER_BLOCKS_PROVIDERS } from "./social-user-blocks.providers.js";

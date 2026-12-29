@@ -2,9 +2,9 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, asc, eq, gt } from "drizzle-orm";
 
-import { premiumAccessCondition } from "#api/modules/access/feature-grants/access-feature-grants.public";
-import { userDeliveryPreference } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { userAccessSubjects } from "#api/modules/identity/users/identity-users-queries.public";
+import { premiumAccessCondition } from "#api/modules/access/feature-grants/access-feature-grants-persistence.public";
+import { userDeliveryPreference } from "#api/modules/identity/user-preferences/identity-user-preferences-persistence.public";
+import { userAccessSubjects } from "#api/modules/identity/users/identity-users-persistence.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { instantToDate } from "#api/shared/domain/time/instant";

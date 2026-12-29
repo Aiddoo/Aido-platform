@@ -3,10 +3,10 @@ import { Injectable } from "@nestjs/common";
 import { and, eq, inArray, or, type SQL } from "drizzle-orm";
 import { keyBy } from "es-toolkit";
 
+import { userTagContainsCondition } from "#api/modules/identity/users/identity-users-persistence.public";
 import {
   UserBriefReaderPort,
   type UserBriefReadModel,
-  userTagContainsCondition,
 } from "#api/modules/identity/users/identity-users.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { tupleGreaterThan, tupleLessThan } from "#api/platform/database/keyset";

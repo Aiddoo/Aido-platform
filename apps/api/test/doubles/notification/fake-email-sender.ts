@@ -1,9 +1,9 @@
 import type { SupportedLocale } from "@aido/api/vocabulary";
 
 import type { VerificationCodeEmailSenderPort } from "#api/modules/identity/verifications/application/ports/verification-code-email-sender.port";
+import type { EmailDispatch } from "#api/modules/notification/email-messages/application/use-cases/queue-email-message.use-case";
 import type { EmailKind } from "#api/modules/notification/email-messages/domain/email-delivery.constants";
 import type {
-  EmailDispatch,
   EmailSendResult,
   InquiryTemplateData,
   SendInquiryEmailUseCase,

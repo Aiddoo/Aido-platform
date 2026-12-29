@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 
-import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants.public";
-import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
+import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants-queries.module";
+import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users-queries.module";
 
 import { PlanningTodoPortsModule } from "../todos/planning-todo-ports.module.js";
 import { TodoSeriesRepositoryPort } from "./application/ports/todo-series.repository.port.js";

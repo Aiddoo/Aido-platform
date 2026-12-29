@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 
-import { NotificationNotificationsModule } from "../notifications/notification-notifications.public.js";
+import { NotificationNotificationsModule } from "../notifications/notification-notifications.module.js";
 import { RetentionEnrollmentPort } from "./application/ports/retention-enrollment.port.js";
 import { RetentionQueueProcessor } from "./infrastructure/jobs/retention-queue.processor.js";
 import { RetentionStageSweepScheduler } from "./infrastructure/jobs/retention-stage-sweep.scheduler.js";

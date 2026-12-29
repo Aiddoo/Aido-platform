@@ -9,10 +9,8 @@ import type {
 } from "@aido/api/contracts/memo/v1";
 import { pick } from "es-toolkit";
 
-import {
-  type TodoReadModel,
-  toTodoResponse,
-} from "#api/modules/planning/todos/planning-todos.public";
+import { toTodoResponse } from "#api/modules/planning/todos/planning-todos-http.public";
+import type { TodoReadModel } from "#api/modules/planning/todos/planning-todos.public";
 import type { CursorPage } from "#api/shared/application/cursor-page";
 import { toIsoString } from "#api/shared/domain/time/instant";
 

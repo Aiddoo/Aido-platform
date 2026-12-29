@@ -2,8 +2,8 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { count, type SQL, sql } from "drizzle-orm";
 
-import { todoCategoriesOf } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
-import { todosStartingBetween } from "#api/modules/planning/todos/planning-todos-queries.public";
+import { todoCategoriesOf } from "#api/modules/planning/todo-categories/planning-todo-categories-persistence.public";
+import { todosStartingBetween } from "#api/modules/planning/todos/planning-todos-persistence.public";
 import type { Database, DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import {
   PostgresTimezoneReader,

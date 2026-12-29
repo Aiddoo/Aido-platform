@@ -2,7 +2,7 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, eq, inArray, max } from "drizzle-orm";
 
-import { todoCountsOnDayByUser } from "#api/modules/planning/todos/planning-todos-queries.public";
+import { todoCountsOnDayByUser } from "#api/modules/planning/todos/planning-todos-persistence.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { reminderNudge as reminderNudgeTable } from "#api/platform/database/schema/index";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";

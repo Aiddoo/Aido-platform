@@ -4,7 +4,7 @@ import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { DAY_MS, MINUTE_MS } from "#api/shared/domain/time/time-units";
 
-import type { PurgePushDeliveryHistoryUseCase } from "../../../push-dispatches/notification-push-dispatches.public.js";
+import type { PurgePushDeliveryHistoryUseCase } from "../../../push-dispatches/application/use-cases/purge-push-delivery-history.use-case.js";
 import { NOTIFICATION_RETENTION_DAYS } from "../../domain/notification-retention.constants.js";
 import { NotificationLogEvent } from "../notifications.log-events.js";
 import type { NotificationCachePort } from "../ports/notification-cache.port.js";

@@ -1,7 +1,7 @@
 import { TODAY_SUMMARY_TOP_TODOS_MAX, type TodoSummarySort } from "@aido/api/vocabulary";
 
 import { computeEffectiveStreak } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import type { CatchUpTodoSeriesUseCase } from "#api/modules/planning/todo-series/planning-todo-series.public";
+import type { CatchUpTodoSeriesUseCase } from "#api/modules/planning/todo-series/application/use-cases/catch-up-todo-series.use-case";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { summarizeCompletion } from "../../domain/todo-completion.domain-service.js";

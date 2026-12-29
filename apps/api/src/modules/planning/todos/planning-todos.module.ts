@@ -1,10 +1,10 @@
 import { Module } from "@nestjs/common";
 
-import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants.public";
-import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.public";
-import { SocialFriendshipsModule } from "#api/modules/social/friendships/social-friendships.public";
-import { SocialNudgesQueriesModule } from "#api/modules/social/nudges/social-nudges-queries.public";
+import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants-queries.module";
+import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.module";
+import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.module";
+import { SocialFriendshipsModule } from "#api/modules/social/friendships/social-friendships.module";
+import { SocialNudgesQueriesModule } from "#api/modules/social/nudges/social-nudges-queries.module";
 
 import { PlanningTodoSeriesModule } from "../todo-series/planning-todo-series.module.js";
 import { StagedTodoBatchCreatorPort } from "./application/ports/staged-todo-batch-creator.port.js";

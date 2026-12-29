@@ -2,12 +2,12 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, asc, eq, inArray, not, or, type SQL } from "drizzle-orm";
 
-import { userWeatherPreference } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { userRecipients } from "#api/modules/identity/users/identity-users.public";
+import { userWeatherPreference } from "#api/modules/identity/user-preferences/identity-user-preferences-persistence.public";
+import { userRecipients } from "#api/modules/identity/users/identity-users-persistence.public";
 import {
   hasUserLocation,
   userCoordinates,
-} from "#api/modules/weather/user-locations/weather-user-locations.public";
+} from "#api/modules/weather/user-locations/weather-user-locations-persistence.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import type { RecipientPage } from "#api/shared/application/recipient-page";
 

@@ -1,9 +1,7 @@
 import type { Provider } from "@nestjs/common";
 
-import {
-  PremiumAccessCachePort,
-  ProjectPremiumAccessUseCase,
-} from "#api/modules/billing/premium-grants/billing-premium-grants.public";
+import { ProjectPremiumAccessUseCase } from "#api/modules/billing/premium-grants/application/use-cases/project-premium-access.use-case";
+import { PremiumAccessCachePort } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
 import { UserMutationLockPort } from "#api/modules/identity/users/identity-users.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";

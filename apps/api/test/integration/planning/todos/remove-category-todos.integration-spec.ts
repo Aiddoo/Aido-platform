@@ -3,7 +3,7 @@ import { omit } from "es-toolkit";
 import { PgBoss } from "pg-boss";
 
 import { TodoReminderSchedulerAdapter } from "#api/modules/notification/reminders/infrastructure/jobs/todo-reminder-scheduler.adapter";
-import { TODO_REMINDER_QUEUE } from "#api/modules/notification/reminders/notification-reminders.public";
+import { TODO_REMINDER_QUEUE } from "#api/modules/notification/reminders/infrastructure/jobs/todo-reminder.queue";
 import { TodoTitle } from "#api/modules/planning/shared/domain/todo-title.vo";
 import { TodoCategoryId } from "#api/modules/planning/todo-categories/domain/todo-category-id.vo";
 import { RemoveCategoryTodosUseCase } from "#api/modules/planning/todos/application/use-cases/remove-category-todos.use-case";
@@ -101,7 +101,7 @@ describe("카테고리의 할 일을 한꺼번에 지운다 (실제 PostgreSQL·
   beforeEach(async () => {
     await database.cleanup();
     await client.execute(
-      sql.raw(`DELETE FROM ${SCHEMA}.job WHERE name = '${TODO_REMINDER_QUEUE}'`),
+      sql.raw(`DELETE FROM ${SCHEMA}.job WHERE name = '${TODO_REMINDER_QUEUE.name}'`),
     );
     const owner = createUserRowFixture({
       id: createEntityId(),
@@ -157,7 +157,7 @@ describe("카테고리의 할 일을 한꺼번에 지운다 (실제 PostgreSQL·
     const scheduled = [...removed.scheduledTodos, ...kept.scheduledTodos];
     const queued: number[] = [];
     for (const { todoId } of scheduled) {
-      const jobs = await boss.findJobs(TODO_REMINDER_QUEUE, {
+      const jobs = await boss.findJobs(TODO_REMINDER_QUEUE.name, {
         key: `reminder_${todoId}_60min`,
         queued: true,
       });

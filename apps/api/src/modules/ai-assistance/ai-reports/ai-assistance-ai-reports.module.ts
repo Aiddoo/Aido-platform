@@ -1,11 +1,11 @@
 import { Module } from "@nestjs/common";
 
-import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/access-quota-charges.public";
-import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
+import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/access-quota-charges.module";
+import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.module";
+import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users-queries.module";
 
 import { AiAssistanceAiGenerationsModule } from "../ai-generations/ai-assistance-ai-generations.module.js";
-import { AiAssistanceParsedDraftsModule } from "../parsed-drafts/ai-assistance-parsed-drafts.public.js";
+import { AiAssistanceParsedDraftsModule } from "../parsed-drafts/ai-assistance-parsed-drafts.module.js";
 import { AI_ASSISTANCE_AI_REPORTS_PROVIDERS } from "./ai-assistance-ai-reports.providers.js";
 import { AiReportController } from "./presentation/http/v1/ai-report.controller.js";
 

@@ -15,7 +15,7 @@ import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
   CurrentUser,
   type CurrentUserPayload,
-} from "#api/modules/identity/sessions/identity-sessions.public";
+} from "#api/modules/identity/sessions/identity-sessions-http.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Locale } from "#api/platform/http/decorators/locale.decorator";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
@@ -30,7 +30,7 @@ import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.deco
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
 
-import { AiDataSharingConsentGuard } from "../../../../parsed-drafts/ai-assistance-parsed-drafts.public.js";
+import { AiDataSharingConsentGuard } from "../../../../parsed-drafts/ai-assistance-parsed-drafts-http.public.js";
 import { CreateFirstReportUseCase } from "../../../application/use-cases/create-first-report.use-case.js";
 import { GetReportByIdUseCase } from "../../../application/use-cases/get-report-by-id.use-case.js";
 import { GetReportStatusUseCase } from "../../../application/use-cases/get-report-status.use-case.js";

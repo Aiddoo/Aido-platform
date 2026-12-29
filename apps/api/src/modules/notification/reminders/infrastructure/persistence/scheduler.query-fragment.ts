@@ -2,13 +2,13 @@ import type { ConfigType } from "@nestjs/config";
 import { and, eq, exists, gt, gte, inArray, isNull, lt, not, or, sql, type SQL } from "drizzle-orm";
 import { QueryBuilder, type AnyPgColumn } from "drizzle-orm/pg-core";
 
-import { userDeliveryPreference } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import type { userRecipients } from "#api/modules/identity/users/identity-users.public";
+import { userDeliveryPreference } from "#api/modules/identity/user-preferences/identity-user-preferences-persistence.public";
+import type { userRecipients } from "#api/modules/identity/users/identity-users-persistence.public";
 import { retentionExperimentAssignment } from "#api/platform/database/schema/index";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { RecipientPage } from "#api/shared/application/recipient-page";
 
-import type { notificationRetentionAssignmentsConfig } from "../../../retention-assignments/notification-retention-assignments.public.js";
+import type { notificationRetentionAssignmentsConfig } from "../../../retention-assignments/notification-retention-assignments.config.js";
 import type { LastUseRange } from "../../domain/recipient-activity.domain-service.js";
 
 // 리마인더 조회 reader들이 함께 쓰는 SQL 조각이다

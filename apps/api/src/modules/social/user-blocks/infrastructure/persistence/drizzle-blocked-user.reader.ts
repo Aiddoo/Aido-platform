@@ -3,10 +3,8 @@ import { Injectable } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 import { keyBy } from "es-toolkit";
 
-import {
-  undeletedUserCondition,
-  UserBriefReaderPort,
-} from "#api/modules/identity/users/identity-users.public";
+import { undeletedUserCondition } from "#api/modules/identity/users/identity-users-persistence.public";
+import { UserBriefReaderPort } from "#api/modules/identity/users/identity-users.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { tupleLessThan } from "#api/platform/database/keyset";
 import { userBlock } from "#api/platform/database/schema/index";

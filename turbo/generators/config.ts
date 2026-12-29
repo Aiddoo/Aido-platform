@@ -46,7 +46,6 @@ const SLICE_FILES: ReadonlyArray<readonly [string, string]> = [
   ['presentation/http/v1/{{aggregate}}-response.mapper.ts', 'presentation/response.mapper.ts.hbs'],
   ['{{context}}-{{slice}}.module.ts', 'module.ts.hbs'],
   ['{{context}}-{{slice}}.providers.ts', 'providers.ts.hbs'],
-  ['{{context}}-{{slice}}.public.ts', 'public.ts.hbs'],
 ];
 
 const TEST_FILES: ReadonlyArray<readonly [string, string]> = [

@@ -2,12 +2,12 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { HttpClientModule } from "@nestjs/http-client";
 
-import { BillingPremiumGrantsModule } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
-import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
-import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.public";
-import { NotificationNotificationsModule } from "#api/modules/notification/notifications/notification-notifications.public";
-import { NotificationPushDispatchesModule } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
-import { OperationsAdminNoticesModule } from "#api/modules/operations/admin-notices/operations-admin-notices.public";
+import { BillingPremiumGrantsModule } from "#api/modules/billing/premium-grants/billing-premium-grants.module";
+import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users-queries.module";
+import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.module";
+import { NotificationNotificationsModule } from "#api/modules/notification/notifications/notification-notifications.module";
+import { NotificationPushDispatchesModule } from "#api/modules/notification/push-dispatches/notification-push-dispatches.module";
+import { OperationsAdminNoticesModule } from "#api/modules/operations/admin-notices/operations-admin-notices.module";
 
 import { billingSubscriptionsConfig } from "./billing-subscriptions.config.js";
 import { BILLING_SUBSCRIPTIONS_PROVIDERS } from "./billing-subscriptions.providers.js";

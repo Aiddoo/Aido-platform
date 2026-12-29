@@ -4,7 +4,7 @@ import { and, eq, inArray, isNotNull, isNull, type SQL } from "drizzle-orm";
 import { match } from "ts-pattern";
 import { z } from "zod";
 
-import { userDeliveryPreference } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
+import { userDeliveryPreference } from "#api/modules/identity/user-preferences/identity-user-preferences-persistence.public";
 import { requireRecord } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import {

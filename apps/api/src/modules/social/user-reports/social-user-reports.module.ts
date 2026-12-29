@@ -1,8 +1,8 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 
-import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
-import { NotificationEmailMessagesModule } from "#api/modules/notification/email-messages/notification-email-messages.public";
+import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users-queries.module";
+import { NotificationEmailMessagesModule } from "#api/modules/notification/email-messages/notification-email-messages.module";
 
 import { UserReportController } from "./presentation/http/v1/user-report.controller.js";
 import { socialUserReportsConfig } from "./social-user-reports.config.js";

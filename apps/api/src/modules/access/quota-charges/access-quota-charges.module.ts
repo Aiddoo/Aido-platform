@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 
-import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants.public";
-import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
+import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants-queries.module";
+import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users-queries.module";
 
 import { ACCESS_QUOTA_CHARGES_PROVIDERS } from "./access-quota-charges.providers.js";
 import { QuotaLedgerPort } from "./application/ports/quota-ledger.port.js";

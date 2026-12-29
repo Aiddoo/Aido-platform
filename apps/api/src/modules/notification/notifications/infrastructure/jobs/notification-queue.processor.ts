@@ -3,7 +3,7 @@ import { match } from "ts-pattern";
 
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
 
-import { ReconcilePushReceiptsUseCase } from "../../../push-dispatches/notification-push-dispatches.public.js";
+import { ReconcilePushReceiptsUseCase } from "../../../push-dispatches/application/use-cases/reconcile-push-receipts.use-case.js";
 import { NotificationJobLogEvent } from "../../../shared/application/notification-job.log-events.js";
 import { SendBillingIssueNotificationUseCase } from "../../application/use-cases/send-billing-issue-notification.use-case.js";
 import { SendCheerNotificationUseCase } from "../../application/use-cases/send-cheer-notification.use-case.js";

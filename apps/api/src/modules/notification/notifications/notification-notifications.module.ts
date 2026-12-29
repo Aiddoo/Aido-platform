@@ -1,9 +1,9 @@
 import { Module } from "@nestjs/common";
 
-import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
+import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.module";
 
-import { NotificationPushDevicesModule } from "../push-devices/notification-push-devices.public.js";
-import { NotificationPushDispatchesModule } from "../push-dispatches/notification-push-dispatches.public.js";
+import { NotificationPushDevicesModule } from "../push-devices/notification-push-devices.module.js";
+import { NotificationPushDispatchesModule } from "../push-dispatches/notification-push-dispatches.module.js";
 import { NotificationHistoryReaderPort } from "./application/ports/notification-history.reader.port.js";
 import { NotificationInboxReaderPort } from "./application/ports/notification-inbox.reader.port.js";
 import { NotificationRepositoryPort } from "./application/ports/notification.repository.port.js";

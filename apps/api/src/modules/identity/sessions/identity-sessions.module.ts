@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 import type { ConfigType } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
 
-import { NotificationPushDevicesQueriesModule } from "#api/modules/notification/push-devices/notification-push-devices-queries.public";
+import { NotificationPushDevicesQueriesModule } from "#api/modules/notification/push-devices/notification-push-devices-queries.module";
 import { jwtConfig } from "#api/platform/config/jwt.config";
 
 import { IdentityLinkedAccountsModule } from "../linked-accounts/identity-linked-accounts.module.js";

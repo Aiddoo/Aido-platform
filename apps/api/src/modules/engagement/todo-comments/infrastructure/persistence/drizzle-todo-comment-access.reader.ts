@@ -2,13 +2,13 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, eq, or } from "drizzle-orm";
 
-import { userDisplayProfiles } from "#api/modules/identity/users/identity-users-queries.public";
+import { userDisplayProfiles } from "#api/modules/identity/users/identity-users-persistence.public";
 import {
   type TodoAccessReadModel,
   type TodoId,
   TodoDetailsReaderPort,
 } from "#api/modules/planning/todos/planning-todos-queries.public";
-import { acceptedFriendshipsOf } from "#api/modules/social/friendships/social-friendships-queries.public";
+import { acceptedFriendshipsOf } from "#api/modules/social/friendships/social-friendships-persistence.public";
 import { requireRecord } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";

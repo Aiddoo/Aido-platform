@@ -16,11 +16,11 @@ import { SendFriendRequestUseCase } from "#api/modules/social/friendships/applic
 import { SeverFriendshipUseCase } from "#api/modules/social/friendships/application/use-cases/sever-friendship.use-case";
 import { UserSearchTerm } from "#api/modules/social/friendships/domain/user-search-term.vo";
 import { FriendProfileReaderAdapter } from "#api/modules/social/friendships/infrastructure/adapters/friend-profile-reader.adapter";
-import { FriendSearchReaderAdapter } from "#api/modules/social/friendships/infrastructure/adapters/friend-search-reader.adapter";
 import { FriendshipSeveranceAdapter } from "#api/modules/social/friendships/infrastructure/adapters/friendship-severance.adapter";
 import { MutualFriendReaderAdapter } from "#api/modules/social/friendships/infrastructure/adapters/mutual-friend-reader.adapter";
 import { DrizzleFriendReader } from "#api/modules/social/friendships/infrastructure/persistence/drizzle-friend.reader";
 import { DrizzleFriendshipRepository } from "#api/modules/social/friendships/infrastructure/persistence/drizzle-friendship.repository";
+import { FriendSearchReaderAdapter } from "#api/modules/social/friendships/infrastructure/persistence/friend-search-reader.adapter";
 import { NudgeId } from "#api/modules/social/nudges/domain/nudge-id.vo";
 import { DrizzleNudgeReader } from "#api/modules/social/nudges/infrastructure/persistence/drizzle-nudge.reader";
 import { BlockUserUseCase } from "#api/modules/social/user-blocks/application/use-cases/block-user.use-case";

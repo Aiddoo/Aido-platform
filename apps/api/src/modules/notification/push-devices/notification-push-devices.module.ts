@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 
-import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
+import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.module";
 
 import { UserNotificationSettingsPort } from "../shared/application/ports/user-notification-settings.port.js";
 import { ActivePushTokenReaderPort } from "./application/ports/active-push-token.reader.port.js";

@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 
-import { NotificationEmailMessagesModule } from "#api/modules/notification/email-messages/notification-email-messages.public";
+import { NotificationEmailMessagesModule } from "#api/modules/notification/email-messages/notification-email-messages.module";
 
 import { InquiryController } from "./presentation/http/v1/inquiry.controller.js";
 import { supportInquiriesConfig } from "./support-inquiries.config.js";

@@ -1,4 +1,3 @@
-export { AiAssistanceActionPlanDraftsModule } from "./ai-assistance-action-plan-drafts.module.js";
 export {
   ActionPlanGeneratorPort,
   type VoiceNoteDigestGeneration,

@@ -1,9 +1,9 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 
-import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
-import { NotificationPushDevicesModule } from "#api/modules/notification/push-devices/notification-push-devices.public";
+import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.module";
+import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users-queries.module";
+import { NotificationPushDevicesModule } from "#api/modules/notification/push-devices/notification-push-devices.module";
 
 import { aiAssistanceAiGenerationsConfig } from "./ai-assistance-ai-generations.config.js";
 import { AI_ASSISTANCE_AI_GENERATIONS_PROVIDERS } from "./ai-assistance-ai-generations.providers.js";

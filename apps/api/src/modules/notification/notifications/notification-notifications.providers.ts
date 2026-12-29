@@ -7,11 +7,11 @@ import { MessageTranslatorPort } from "#api/shared/application/ports/message-tra
 import { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
+import { PublishPushDeliveryAfterCommitUseCase } from "../push-dispatches/application/use-cases/publish-push-delivery-after-commit.use-case.js";
+import { PurgePushDeliveryHistoryUseCase } from "../push-dispatches/application/use-cases/purge-push-delivery-history.use-case.js";
 import {
   NotificationRecipientLocaleReaderPort,
   NotificationRecipientTimezoneReaderPort,
-  PublishPushDeliveryAfterCommitUseCase,
-  PurgePushDeliveryHistoryUseCase,
   PushDispatchRepositoryPort,
   PushQuietHoursReaderPort,
 } from "../push-dispatches/notification-push-dispatches.public.js";

@@ -1,7 +1,7 @@
 import type { TodoEditScope } from "@aido/api/vocabulary";
 
 import { TodoCategoryLockKeys } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
-import type { DeleteTodoOccurrencesUseCase } from "#api/modules/planning/todo-series/planning-todo-series.public";
+import type { DeleteTodoOccurrencesUseCase } from "#api/modules/planning/todo-series/application/use-cases/delete-todo-occurrences.use-case";
 import { todoNotRepeating } from "#api/modules/planning/todo-series/planning-todo-series.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";

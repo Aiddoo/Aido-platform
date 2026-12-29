@@ -17,9 +17,9 @@ import { match, P } from "ts-pattern";
 import {
   CurrentUser,
   type CurrentUserPayload,
-} from "#api/modules/identity/sessions/identity-sessions.public";
+} from "#api/modules/identity/sessions/identity-sessions-http.public";
 import { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
-import { toTodoSeriesResponse } from "#api/modules/planning/todo-series/planning-todo-series.public";
+import { toTodoSeriesResponse } from "#api/modules/planning/todo-series/planning-todo-series-http.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";

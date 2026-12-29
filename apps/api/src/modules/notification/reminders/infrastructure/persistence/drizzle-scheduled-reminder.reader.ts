@@ -5,24 +5,24 @@ import { and, asc, eq, gt, inArray, not, or, sql, type SQL } from "drizzle-orm";
 import {
   freeAccessCondition,
   premiumAccessCondition,
-} from "#api/modules/access/feature-grants/access-feature-grants.public";
+} from "#api/modules/access/feature-grants/access-feature-grants-persistence.public";
 import {
   userDeliveryPreference,
   userReminderPreference,
-} from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { userRecipients } from "#api/modules/identity/users/identity-users.public";
+} from "#api/modules/identity/user-preferences/identity-user-preferences-persistence.public";
+import { userRecipients } from "#api/modules/identity/users/identity-users-persistence.public";
 import {
   hasCompletedTodoBetween,
   hasTodoBetween,
   openTodoCountEndingOn,
   todoDayAgendaOf,
-} from "#api/modules/planning/todos/planning-todos-queries.public";
+} from "#api/modules/planning/todos/planning-todos-persistence.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { RecipientPage } from "#api/shared/application/recipient-page";
 import { instantToDate } from "#api/shared/domain/time/instant";
 
-import { notificationRetentionAssignmentsConfig } from "../../../retention-assignments/notification-retention-assignments.public.js";
+import { notificationRetentionAssignmentsConfig } from "../../../retention-assignments/notification-retention-assignments.config.js";
 import type {
   CustomTimeReminderParams,
   DailyReminderParams,

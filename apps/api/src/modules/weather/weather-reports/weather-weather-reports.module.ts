@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { HttpClientModule } from "@nestjs/http-client";
 
-import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.public";
+import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.module";
 
 import { WeatherUserLocationsModule } from "../user-locations/weather-user-locations.module.js";
 import { WeatherReportReaderPort } from "./application/ports/weather-report.reader.port.js";

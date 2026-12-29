@@ -14,12 +14,10 @@ import type { CursorPage } from "#api/shared/application/cursor-page";
 import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { toIsoString } from "#api/shared/domain/time/instant";
 
-import {
-  toNotificationNavigation,
-  toNotificationRouting,
-} from "../../../../push-dispatches/notification-push-dispatches.public.js";
 import { renderNotificationCopy } from "../../../../shared/application/messages/notification-copy-render.messages.js";
 import { toWireNotificationType } from "../../../../shared/domain/notification-client-capability.domain-service.js";
+import { toNotificationNavigation } from "../../../../shared/presentation/notification-navigation.mapper.js";
+import { toNotificationRouting } from "../../../../shared/presentation/notification-routing.mapper.js";
 import type {
   InboxNotificationItemReadModel,
   InboxNotificationReadModel,

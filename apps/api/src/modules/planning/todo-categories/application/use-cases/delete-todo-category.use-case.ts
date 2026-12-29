@@ -1,10 +1,8 @@
 import type { CategoryTodoHandling } from "@aido/api/vocabulary";
 import { match } from "ts-pattern";
 
-import type {
-  TodoCachePort,
-  RemoveCategoryTodosUseCase,
-} from "#api/modules/planning/todos/planning-todos.public";
+import type { RemoveCategoryTodosUseCase } from "#api/modules/planning/todos/application/use-cases/remove-category-todos.use-case";
+import type { TodoCachePort } from "#api/modules/planning/todos/planning-todos.public";
 import { TodoLockKeys } from "#api/modules/planning/todos/planning-todos.public";
 import type { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";

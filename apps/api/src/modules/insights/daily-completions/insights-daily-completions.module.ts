@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 
-import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.public";
-import { SocialFriendshipsModule } from "#api/modules/social/friendships/social-friendships.public";
+import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.module";
+import { SocialFriendshipsModule } from "#api/modules/social/friendships/social-friendships.module";
 import { provideEventSubscriptions } from "#api/platform/events/event-subscription.catalog";
 
 import { DAILY_COMPLETION_CACHE_SUBSCRIPTIONS } from "./infrastructure/event-handlers/daily-completion-cache.event-handler.js";

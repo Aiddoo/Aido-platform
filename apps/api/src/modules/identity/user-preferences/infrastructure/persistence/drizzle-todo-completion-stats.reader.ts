@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { count } from "drizzle-orm";
 import { sumBy } from "es-toolkit";
 
-import { todosOnDay } from "#api/modules/planning/todos/planning-todos-queries.public";
+import { todosOnDay } from "#api/modules/planning/todos/planning-todos-persistence.public";
 import { type Database, DRIZZLE } from "#api/platform/database/database.client";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 

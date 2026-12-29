@@ -2,9 +2,9 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, asc, inArray } from "drizzle-orm";
 
-import { freeAccessCondition } from "#api/modules/access/feature-grants/access-feature-grants.public";
-import { userRecipients } from "#api/modules/identity/users/identity-users.public";
-import { todoDaysInPeriodByUser } from "#api/modules/planning/todos/planning-todos-queries.public";
+import { freeAccessCondition } from "#api/modules/access/feature-grants/access-feature-grants-persistence.public";
+import { userRecipients } from "#api/modules/identity/users/identity-users-persistence.public";
+import { todoDaysInPeriodByUser } from "#api/modules/planning/todos/planning-todos-persistence.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { RecipientPage } from "#api/shared/application/recipient-page";

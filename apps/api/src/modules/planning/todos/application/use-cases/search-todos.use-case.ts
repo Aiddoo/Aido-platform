@@ -1,6 +1,6 @@
 import type { TodoSearchSort } from "@aido/api/vocabulary";
 
-import type { CatchUpTodoSeriesUseCase } from "#api/modules/planning/todo-series/planning-todo-series.public";
+import type { CatchUpTodoSeriesUseCase } from "#api/modules/planning/todo-series/application/use-cases/catch-up-todo-series.use-case";
 import {
   clampPageSize,
   type CursorPage,
