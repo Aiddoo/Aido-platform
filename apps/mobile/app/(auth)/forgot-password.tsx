@@ -172,6 +172,15 @@ function EmailStep({ form, isRequesting, onRequestCode, onNext }: EmailStepProps
       .catch(noop);
   });
 
+  const handleEmailSubmit = async () => {
+    if (isRequesting) {
+      return;
+    }
+    if (await form.trigger('email', { shouldTouch: true })) {
+      handleNextPress();
+    }
+  };
+
   return (
     <Box className="flex-1">
       <FormStepLayout
@@ -215,11 +224,7 @@ function EmailStep({ form, isRequesting, onRequestCode, onNext }: EmailStepProps
                         default: 'email.invalid',
                         byType: { too_big: 'email.tooLong' },
                       })}
-                      onSubmitEditing={() => {
-                        if (isEmailReady && !isRequesting) {
-                          handleNextPress();
-                        }
-                      }}
+                      onSubmitEditing={handleEmailSubmit}
                     />
                     <SuggestedEmailDomainList value={value} onChange={onChange} />
                   </VStack>

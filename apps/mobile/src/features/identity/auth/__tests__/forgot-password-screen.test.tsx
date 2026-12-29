@@ -113,24 +113,47 @@ describe('ForgotPasswordScreen', () => {
     ]);
   });
 
-  it('이메일 형식이 맞을 때만 다음으로 갈 수 있고 코드를 요청하지 않는다', async () => {
+  it.each(['', 'user@example'])(
+    '잘못된 이메일 "%s"에서 완료를 누르면 오류를 보이고 수정하면 지운다',
+    async (email) => {
+      // Given
+      await renderForgotPassword(httpClient);
+      const emailInput = await screen.findByPlaceholderText(EMAIL_PLACEHOLDER);
+      const invalidEmailMessage = '올바른 이메일 형식이 아니에요';
+      await fireEvent.changeText(emailInput, email);
+      expect(screen.queryByText(invalidEmailMessage)).toBeNull();
+
+      // When
+      await fireEvent(emailInput, 'submitEditing');
+
+      // Then
+      expect(await screen.findByText(invalidEmailMessage)).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
+      expect(httpClient.post).not.toHaveBeenCalled();
+
+      // When
+      await fireEvent.changeText(emailInput, EMAIL);
+
+      // Then
+      expect(screen.queryByText(invalidEmailMessage)).toBeNull();
+      expect(screen.getByRole('button', { name: '다음' })).toBeEnabled();
+    },
+  );
+
+  it('올바른 이메일에서 완료를 누르면 해당 주소로 인증 코드를 한 번 요청한다', async () => {
     // Given
+    httpClient.post.mockResolvedValue(ok(createForgotPasswordDto()));
     await renderForgotPassword(httpClient);
     const emailInput = await screen.findByPlaceholderText(EMAIL_PLACEHOLDER);
+    await fireEvent.changeText(emailInput, EMAIL);
 
     // When
-    await fireEvent.changeText(emailInput, 'user@example');
     await fireEvent(emailInput, 'submitEditing');
 
     // Then
-    expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
-    expect(httpClient.post).not.toHaveBeenCalled();
-
-    // When
-    await fireEvent.changeText(emailInput, EMAIL);
-
-    // Then
-    expect(screen.getByRole('button', { name: '다음' })).toBeEnabled();
+    expect(await screen.findByText(CODE_STEP_TITLE)).toBeOnTheScreen();
+    expect(httpClient.post).toHaveBeenCalledTimes(1);
+    expect(httpClient.post).toHaveBeenCalledWith(FORGOT_PATH, { email: EMAIL });
   });
 
   it('이메일로 코드를 요청하면 적은 주소로 한 번 보내고 그 주소를 가려 코드 단계에 보인다', async () => {
