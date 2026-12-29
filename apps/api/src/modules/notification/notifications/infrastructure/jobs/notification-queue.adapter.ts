@@ -27,10 +27,7 @@ type NotificationEventJob = Exclude<
   { name: typeof NotificationJobName.PUSH_RECEIPTS }
 >;
 
-/**
- * 다른 Context가 알림 이벤트를 넘기는 입구다. 활성 트랜잭션이 있으면 호출자의 변경과 함께 커밋되고(같은 DB의
- * 작업 표가 아웃박스다), 실패는 호출자에게 던진다. 같은 이벤트는 key로 한 번만 저장한다.
- */
+/** 같은 키의 작업은 한 번만 저장한다. 활성 트랜잭션에 함께 커밋하며 등록 실패는 호출자에게 전파한다. */
 @Injectable()
 export class NotificationQueueAdapter {
   readonly #logger = new Logger(NotificationQueueAdapter.name);

@@ -19,7 +19,6 @@ interface StoredValue {
   readonly value: unknown;
 }
 
-/** 프로세스 안 캐시. 크기 상한(`max`)과 TTL은 lru-cache가 지키고, 만료 항목은 읽을 때 지운다. */
 export class InMemoryCacheStore extends CacheStorePort {
   readonly #logger = new Logger(InMemoryCacheStore.name);
   readonly #entries: LRUCache<string, StoredValue>;

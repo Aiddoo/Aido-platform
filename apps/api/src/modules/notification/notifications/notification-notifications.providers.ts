@@ -65,10 +65,8 @@ import { DrizzleNotificationRepository } from "./infrastructure/persistence/driz
 // 테스트 하네스가 발송·설정 어댑터만 바꿔 끼우도록 저장소·조회 어댑터를 따로 묶는다
 const NOTIFICATION_NOTIFICATIONS_PERSISTENCE_PROVIDERS = [
   { provide: NotificationRepositoryPort, useClass: DrizzleNotificationRepository },
-  // 조회기 하나가 알림함 목록과 중복 발송 이력을 함께 맡는다
   DrizzleNotificationReader,
   { provide: NotificationInboxReaderPort, useExisting: DrizzleNotificationReader },
-  // 중복 발송 이력은 중복 방지 캐시를 먼저 보고 비었을 때만 조회기로 읽는다
   provideUseCase(CachedNotificationHistoryAdapter, {
     notificationDeduplication: NotificationDeduplicationPort,
     databaseReader: DrizzleNotificationReader,

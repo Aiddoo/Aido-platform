@@ -1,4 +1,4 @@
-import type { SupportedLocale } from "@aido/api/vocabulary";
+import { resolveSupportedLocale, type SupportedLocale } from "@aido/api/vocabulary";
 import { Inject, Injectable } from "@nestjs/common";
 import { uniqBy } from "es-toolkit";
 
@@ -14,7 +14,6 @@ import {
 import {
   type RecipientLocaleOf,
   recipientLocaleOf,
-  resolveRecipientLocale,
 } from "../../../shared/domain/recipient-locale.domain-service.js";
 import type { NotificationRecipientLocaleReaderPort } from "../../application/ports/notification-recipient-locale.reader.port.js";
 import type { NotificationRecipientPreferenceReaderPort } from "../../application/ports/notification-recipient-preference.reader.port.js";
@@ -50,20 +49,13 @@ export class CachedNotificationRecipientPreferenceAdapter
     const preference = await this.#preferenceReader.read(userId);
     return {
       ...preference,
-      locale: resolveRecipientLocale({
-        storedLocale: preference.locale ?? null,
-        lastRequestLocale: null,
-      }),
+      locale: resolveSupportedLocale(preference.locale),
     };
   }
 
   async getLocale(userId: UserId): Promise<SupportedLocale> {
     const preference = await this.#preferenceReader.read(userId);
-    // 마지막 요청 언어는 아직 어디에도 저장하지 않는다
-    return resolveRecipientLocale({
-      storedLocale: preference.locale ?? null,
-      lastRequestLocale: null,
-    });
+    return resolveSupportedLocale(preference.locale);
   }
 
   async getLocales(userIds: readonly UserId[]): Promise<RecipientLocaleOf> {
@@ -96,10 +88,7 @@ function toRecipient(
   preference: NotificationDeliveryPreference | null,
 ): NotificationRecipientReadModel {
   return {
-    locale: resolveRecipientLocale({
-      storedLocale: preference?.locale ?? null,
-      lastRequestLocale: null,
-    }),
+    locale: resolveSupportedLocale(preference?.locale),
     timezone: Timezone.reconstitute(resolveDeliveryTimezone(preference?.timezone)),
   };
 }

@@ -38,11 +38,6 @@ const BREACH_ALERTS = {
   "heap-usage": RuntimeAlerts.HEAP_USAGE_HIGH,
 } satisfies Record<RuntimeBreachKind, AlertDefinition>;
 
-/**
- * 60초마다 이벤트 루프 지연 p99·힙·RSS·DB 풀·캐시 적중 상태를 재서 `/health` 상세에 싣고 기준을 넘으면 경보한다.
- * 기준을 넘은 상태가 이어지는 동안은 처음 넘은 표본에서만 경보해 같은 상황이 분마다 쌓이지 않는다.
- * 타이머와 지연 측정기는 모듈 시작·종료에서 만들고 해제한다.
- */
 @Injectable()
 export class RuntimeStatsSampler implements OnModuleInit, OnModuleDestroy {
   readonly #logger = new Logger(RuntimeStatsSampler.name);
@@ -62,7 +57,6 @@ export class RuntimeStatsSampler implements OnModuleInit, OnModuleDestroy {
     cache: CacheStorePort,
     jobs: JobQueuePort,
   ) {
-    // 테스트가 DRIZZLE을 다른 client로 바꾸면 풀 수치는 비운다
     this.#pool = database.$client instanceof Pool ? database.$client : null;
     this.#jobs = jobs instanceof PgBossJobQueueAdapter ? jobs : null;
     this.#alerts = alerts;

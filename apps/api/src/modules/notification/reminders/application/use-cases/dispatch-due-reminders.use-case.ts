@@ -42,7 +42,6 @@ interface DispatchDueRemindersDependencies {
   readonly weatherEvening: Pick<SendWeatherEveningUseCase, "execute">;
 }
 
-/** 현지 시각이 같은 시간대 묶음 하나에 그 시:분에 맞는 알림을 차례로 보낸다. 하나가 실패하면 뒤 알림은 보내지 않는다 */
 export class DispatchDueRemindersUseCase {
   readonly #dependencies: DispatchDueRemindersDependencies;
 
@@ -51,7 +50,6 @@ export class DispatchDueRemindersUseCase {
   }
 
   async execute(timezoneContext: TimezoneContext): Promise<void> {
-    // 아침·저녁·날씨는 사용자가 고른 시:분을 각 UseCase가 맞춘다
     await this.#dependencies.morningReminder.execute(timezoneContext);
     if (isWithinScheduleWindow(NOTIFICATION_SCHEDULE.ONBOARDING, timezoneContext)) {
       await this.#dependencies.onboarding.execute(timezoneContext);
@@ -101,7 +99,6 @@ export class DispatchDueRemindersUseCase {
     }
   }
 
-  // 저녁 리마인더를 받은 사용자에게 90분 뒤 소셜 다이제스트를 보낸다. 큐 payload는 시간대 하나씩이다
   async #enqueueSocialDigests(
     eveningRecipients: readonly EveningReminderRecipient[],
     notificationDate: Temporal.PlainDate,

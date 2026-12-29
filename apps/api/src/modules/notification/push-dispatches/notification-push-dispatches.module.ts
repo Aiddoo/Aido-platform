@@ -19,7 +19,6 @@ import { NOTIFICATION_PUSH_DISPATCHES_PROVIDERS } from "./notification-push-disp
 import { MarketingPushOptOutController } from "./presentation/http/v1/marketing-push-opt-out.controller.js";
 
 @Module({
-  // 수신자 설정 캐시가 identity 설정 조회 포트를, 푸시 배지가 알림함의 안 읽은 수 조회를 쓴다
   imports: [
     IdentityUserPreferencesModule,
     NotificationNotificationsQueriesModule,

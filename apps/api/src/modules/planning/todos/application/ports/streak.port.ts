@@ -14,15 +14,11 @@ export interface TodoToggle {
   readonly todayStats: TodayCompletionStats | null;
 }
 
-/** 실패는 호출한 쪽(이벤트 핸들러)이 기록한다 */
 export abstract class StreakPort {
-  /** 완료/미완료 전이를 스트릭에 기록합니다. todayStats가 없으면 스트릭 쪽이 그날 현황을 직접 센다 */
+  /** 오늘 현황이 없거나 현지 날짜가 바뀌었으면 다시 센다. */
   abstract recordTodoToggle(toggle: TodoToggle): Promise<void>;
 
-  /**
-   * 스트릭 판정 컨텍스트를 조회합니다 (기록 없으면 0/null).
-   * effective streak 계산(도메인 정책)은 호출자가 오늘 통계와 함께 수행한다.
-   */
+  /** 기록이 없으면 연속 일수는 0, 마지막 완료일은 null이다. 실제 연속 일수는 호출자가 오늘 현황과 함께 계산한다. */
   abstract getStreakContext(userId: UserId): Promise<{
     currentStreak: number;
     lastCompletedDate: Temporal.PlainDate | null;

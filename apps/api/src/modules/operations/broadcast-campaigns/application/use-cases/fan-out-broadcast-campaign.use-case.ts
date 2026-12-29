@@ -40,12 +40,6 @@ export interface FanOutBroadcastCampaignDependencies {
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
 
-/**
- * 대상 사용자를 cursor 순서로 나눠 알림과 발송 outbox를 만든다. 페이지 저장과 cursor 전진이 한
- * transaction이라 작업이 중간에 죽어도 다음 실행이 마지막으로 커밋된 cursor부터 이어 간다.
- * 공급자 발송은 push-delivery 작업이 commit 뒤 따로 처리하므로 이 transaction은 DB 쓰기만 한다.
- * 수신자 현지 시각 발송은 알림을 바로 만들지 않고 시각별 발송 작업을 같은 transaction에 등록한다.
- */
 export class FanOutBroadcastCampaignUseCase {
   readonly #dependencies: FanOutBroadcastCampaignDependencies;
 
@@ -113,7 +107,6 @@ export class FanOutBroadcastCampaignUseCase {
     return { status: "more", cursorUserId: lastUserId };
   }
 
-  // 지금 보내면 알림을 만들고, 수신자 현지 시각이면 시각별 발송 작업을 등록한다. 반환은 올린 수신자 수다
   async #queuePage(
     campaign: BroadcastCampaign,
     userIds: readonly UserId[],

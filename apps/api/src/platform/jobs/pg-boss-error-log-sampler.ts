@@ -14,8 +14,7 @@ function matchesTimeout(message: unknown, expected: string): boolean {
   );
 }
 
-// DB가 끊기면 큐 워커마다 폴링 주기로 같은 연결 오류를 낸다(2026-11-16 RDS 점검 2분에 약 700줄).
-// 창마다 한 번만 남기고 나머지는 다음 로그의 `suppressed`로 센다.
+// DB 연결이 끊기면 pg-boss 워커마다 폴링할 때 같은 오류를 낸다.
 export class PgBossErrorLogSampler {
   readonly #logger: Pick<Logger, "error">;
   readonly #intervalMs: number;

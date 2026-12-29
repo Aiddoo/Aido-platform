@@ -105,7 +105,6 @@ export class AnalyzeAndCreateSuggestionsUseCase {
       return null;
     }
     const result = await this.#analyze(analysis).catch(async (error: unknown) => {
-      // 일시 오류는 job이 다시 시도하므로 마지막 시도만 실패로 남긴다
       if (command.isFinalAttempt) {
         const failure = await this.#skip(analysis, "FAILED", null);
         if (failure != null) {
@@ -125,7 +124,6 @@ export class AnalyzeAndCreateSuggestionsUseCase {
     const owner = UserId.reconstitute(command.userId);
     return this.#dependencies.unitOfWork.run(async () => {
       await this.#dependencies.mutationLock.acquire([SuggestionLockKeys.analysisRun(owner)]);
-      // 요청 UseCase가 enqueue와 같은 트랜잭션에서 실행 기록을 만든다. 없으면 탈퇴 등으로 지워진 것이다
       const run = await this.#dependencies.runs.findByUserId(owner);
       if (run == null || !run.canAnalyze(command)) {
         return null;
@@ -331,7 +329,6 @@ export class AnalyzeAndCreateSuggestionsUseCase {
     return result;
   }
 
-  // 처리 시간은 processor의 ai.job.completed가 남기고 여기서는 실행 기록에 남는 결과만 남긴다
   #logFinished(command: StartedAnalysis, result: SuggestionAnalysisResult): void {
     const entry = {
       event: SuggestionLogEvent.ANALYSIS_FINISHED,

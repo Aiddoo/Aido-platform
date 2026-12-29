@@ -46,11 +46,7 @@ export interface TransferSubscriptionsDependencies {
   readonly clock: ClockPort;
 }
 
-/**
- * 이전: 넘겨받은 사용자에게 넘겨준 사용자의 체인 행을 옮기고 둘 다 다시 계산한다. 이전 이벤트에는 체인 ID가
- * 없어 넘겨준 사용자의 행 전체를 옮기고, 같은 체인의 이벤트가 다시 그 사용자로 오면 transferTo가 되돌린다.
- * 행이 없으면(탈퇴로 지워짐) 다음 갱신이 체인을 이어 받는다.
- */
+// 이전 이벤트에는 체인 ID가 없어 이전 소유자의 구독을 모두 옮긴다.
 export class TransferSubscriptionsUseCase {
   readonly #dependencies: TransferSubscriptionsDependencies;
 

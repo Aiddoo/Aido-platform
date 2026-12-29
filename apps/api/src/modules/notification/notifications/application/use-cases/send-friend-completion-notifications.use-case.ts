@@ -1,3 +1,5 @@
+import { resolveSupportedLocale } from "@aido/api/vocabulary";
+
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
@@ -9,7 +11,6 @@ import type { PersistedBatchNotificationResultReadModel } from "../../../push-di
 import { createFriendCompletedNotificationMessage } from "../../../shared/application/messages/social-notification.messages.js";
 import type { UserNotificationSettingsPort } from "../../../shared/application/ports/user-notification-settings.port.js";
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
-import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
 import { TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY } from "../../../shared/domain/transactional-notification-campaign.constants.js";
 import { DuplicateNotificationError } from "../notifications.errors.js";
 import { NotificationLogEvent } from "../notifications.log-events.js";
@@ -121,10 +122,7 @@ export class SendFriendCompletionNotificationsUseCase {
       const message = createFriendCompletedNotificationMessage({
         translator: this.#dependencies.translator,
         friendName: input.friendName,
-        locale: resolveRecipientLocale({
-          storedLocale: storedLocaleByUserId.get(userId) ?? null,
-          lastRequestLocale: null,
-        }),
+        locale: resolveSupportedLocale(storedLocaleByUserId.get(userId)),
         variantContext,
       });
       return {

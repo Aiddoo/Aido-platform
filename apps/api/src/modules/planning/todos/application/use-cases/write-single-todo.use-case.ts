@@ -9,14 +9,14 @@ import { TodoCategoryCapacity } from "../../../shared/domain/todo-category-capac
 import { sortOrderAfterLast } from "../../../shared/domain/todo-sort-order.domain-service.js";
 import { TodoTitle } from "../../../shared/domain/todo-title.vo.js";
 import { TodoSchedule } from "../../domain/todo-schedule.vo.js";
-import { Todo, type TodoEvent } from "../../domain/todo.aggregate.js";
+import { Todo } from "../../domain/todo.aggregate.js";
 import type { CategoryOwnershipPort } from "../ports/category-ownership.port.js";
 import type { ResolvedCreateTodoData } from "../ports/staged-todo-creator.port.js";
 import type { TodoRepositoryPort } from "../ports/todo.repository.port.js";
 import { categoryTodoLimitReached } from "../todos.errors.js";
 import type { ApplyTodoEventsUseCase } from "./apply-todo-events.use-case.js";
 
-/** 잠금 전에 검증을 마친 단일 할 일 입력. 제목·일정 오류가 소유·한도 오류보다 먼저다. */
+/** 제목·일정 오류가 카테고리 소유권·한도 오류보다 먼저다. */
 export interface SingleTodoSpec {
   readonly userId: UserId;
   readonly categoryId: TodoCategoryId;
@@ -45,12 +45,6 @@ export function toSingleTodoSpec(input: ResolvedCreateTodoData): SingleTodoSpec 
   };
 }
 
-export interface CreatedTodo {
-  readonly todo: Todo;
-  /** 트랜잭션 안에서 반영한 사실. 옛 todo.* 이벤트로 커밋 뒤 다시 낸다. */
-  readonly events: readonly TodoEvent[];
-}
-
 export interface WriteSingleTodoInput {
   readonly spec: SingleTodoSpec;
   readonly items?: readonly { title: string }[];
@@ -74,7 +68,7 @@ export class WriteSingleTodoUseCase {
     this.#dependencies = dependencies;
   }
 
-  async execute(input: WriteSingleTodoInput): Promise<CreatedTodo> {
+  async execute(input: WriteSingleTodoInput): Promise<Todo> {
     const { spec } = input;
     const items = ChecklistTemplate.create(input.items ?? []).value;
     const { todoRepository } = this.#dependencies;
@@ -100,9 +94,8 @@ export class WriteSingleTodoUseCase {
     if (items.length > 0) {
       await todoRepository.createInlineItems(todo.id, items);
     }
-    // 리마인더 예약과 planning.todo.created는 행과 함께 커밋한다. 옛 todo.created는 커밋 뒤 따로 나간다
     const events = todo.pullDomainEvents();
     await this.#dependencies.applyTodoEvents.execute(events);
-    return { todo, events };
+    return todo;
   }
 }

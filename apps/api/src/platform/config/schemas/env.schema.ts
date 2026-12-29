@@ -52,7 +52,6 @@ export const envSchema = z
 
 export type EnvConfig = z.output<typeof envSchema>;
 
-/** 시작 검증. 스키마 위에 운영에서 위험한 조합을 거부하는 규칙을 더한다. */
 const startupEnvSchema = envSchema.check(validateProductionReadiness);
 
 // 오류는 키 이름과 규칙만 모아 한 번에 알리고 값은 싣지 않는다

@@ -11,10 +11,7 @@ interface TodoTimezoneResolverDependencies {
   readonly ownerTimezone: Pick<UserTimezoneReaderPort, "findStoredTimezone">;
 }
 
-/**
- * 할 일 쓰기가 벽시계를 해석할 시간대를 정한다. 요청 → 저장값 → 기본값 순서이고 규칙은 여기 하나다.
- * 앱은 늘 헤더를 보내므로 DB를 읽는 일은 헤더가 없거나 잘못됐거나 UTC(기기 시간대를 못 읽은 출시 앱)인 요청뿐이다.
- */
+// 출시 앱은 기기 시간대를 읽지 못하면 UTC를 보내므로 요청의 UTC는 무시하되 저장된 UTC는 그대로 쓴다.
 export class ResolveTodoTimezoneUseCase implements TodoTimezoneResolverPort {
   readonly #dependencies: TodoTimezoneResolverDependencies;
 

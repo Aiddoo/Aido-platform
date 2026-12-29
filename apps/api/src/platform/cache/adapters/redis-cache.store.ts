@@ -40,10 +40,6 @@ const KEY_PREFIX = "cache:";
 // 캠페인 수신자 한 페이지씩 보낸다. 더 큰 정리 작업이 다른 Redis 명령을 오래 막지 않게 한다.
 const GENERATIONS_PER_TRANSACTION = 500;
 
-/**
- * Redis·Valkey 캐시. 값은 JSON 문자열로 `cache:` 아래에 둔다.
- * 장애는 fail-open이고 오류 로그는 RedisErrorLogSampler로 시간 창마다 한 번만 남긴다.
- */
 export class RedisCacheStore extends CacheStorePort {
   readonly #logger = new Logger(RedisCacheStore.name);
   readonly #redis: Redis;

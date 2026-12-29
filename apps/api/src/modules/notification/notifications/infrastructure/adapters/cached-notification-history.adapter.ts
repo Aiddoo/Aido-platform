@@ -22,7 +22,6 @@ interface CachedNotificationHistoryAdapterDependencies {
   readonly logger: Pick<ApplicationLoggerPort, "warn">;
 }
 
-// 캐시에 있는 사람은 이미 받은 사람이다. 없는 사람은 커밋 뒤 기록이 빠졌거나 캐시가 비었을 수 있어 DB로 확인하고 캐시를 채운다
 export class CachedNotificationHistoryAdapter implements NotificationHistoryReaderPort {
   readonly #dependencies: CachedNotificationHistoryAdapterDependencies;
 
