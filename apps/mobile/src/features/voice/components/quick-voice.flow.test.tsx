@@ -47,6 +47,7 @@ import {
   createSpokenDraft,
   createTodoPlan,
 } from '../__tests__/voice.fixtures';
+import { PLAN_IN_PROGRESS_RETRY } from '../constants/voice.constants';
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
 import type { QuickVoiceDraft } from '../domains/quick-voice-draft.model';
 import type { VoiceNote } from '../domains/voice-note.model';
@@ -423,6 +424,25 @@ describe('QuickVoice', () => {
         { text: SEVERAL_TODOS, source: 'VOICE', spokenAt: expect.any(String) },
       ]);
       expect(findAddRequests(httpClient)).toHaveLength(0);
+    });
+
+    it('서버가 아직 처리 중이면 같은 키와 내용으로 다시 물어 고르는 자리를 연다', async () => {
+      // Given
+      const { httpClient, speechRecognizer } = await renderQuickVoice();
+      httpClient.post.mockResolvedValueOnce(fail(createApiError(ErrorCode.AI_1314)));
+      httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([LAUNDRY, CLEANING])));
+
+      // When
+      await speak(speechRecognizer, SEVERAL_TODOS);
+      await act(() => jest.advanceTimersByTimeAsync(PLAN_IN_PROGRESS_RETRY.delayMs));
+
+      // Then
+      expect(await screen.findByTestId('quick-voice-review')).toBeOnTheScreen();
+      const requests = findSplitRequests(httpClient);
+      expect(requests).toHaveLength(2);
+      const [first, second] = requests;
+      expect(first?.key).toEqual(expect.any(String));
+      expect(second).toEqual(first);
     });
   });
 

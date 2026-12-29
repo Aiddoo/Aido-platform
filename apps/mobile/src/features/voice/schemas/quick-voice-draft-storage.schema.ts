@@ -5,7 +5,7 @@ import {
 } from '@src/shared/storage/define-stored-value';
 
 import { quickVoiceDraftSchema } from '../domains/quick-voice-draft.model';
-import { storedPlanReviewDraftSchema } from './plan-review-form.schema';
+import { storedPlanReviewDraftSchema } from './plan-review-draft.schema';
 
 export const quickVoiceDraftStoredValue = defineStoredValue({
   ...accountStorageScope('aido_quick_voice_draft_v1'),

@@ -21,16 +21,14 @@ export const planReviewDraftSchema = z.object({
 });
 export type PlanReviewDraft = z.infer<typeof planReviewDraftSchema>;
 
-/** 기기에 남은 초안. 1.19.0까지의 초안에는 메모 카드가 섞여 있다 */
+// 1.19.0까지의 녹음 초안에는 메모 카드가 섞여 있다
+export const savedPlanActionSchema = z.discriminatedUnion('type', [
+  selectablePlannedTodoSchema,
+  plannedMemoSchema.extend(selectedField),
+]);
+
 export const savedPlanReviewDraftSchema = planReviewDraftSchema.extend({
-  form: z.object({
-    actions: z.array(
-      z.discriminatedUnion('type', [
-        selectablePlannedTodoSchema,
-        plannedMemoSchema.extend(selectedField),
-      ]),
-    ),
-  }),
+  form: z.object({ actions: z.array(savedPlanActionSchema) }),
 });
 export type SavedPlanReviewDraft = z.infer<typeof savedPlanReviewDraftSchema>;
 
