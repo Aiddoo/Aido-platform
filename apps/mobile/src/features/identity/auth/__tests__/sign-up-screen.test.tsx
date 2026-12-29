@@ -316,6 +316,34 @@ describe('SignUpScreen', () => {
       expect(httpClient.post).not.toHaveBeenCalled();
     });
 
+    it('필수 약관만 동의하면 선택 동의 두 항목을 모두 꺼서 가입한다', async () => {
+      // Given
+      httpClient.post.mockResolvedValue(ok(createRegisterDto()));
+      await renderSignUp(httpClient);
+      await openTermsSheet();
+      await fireEvent.press(screen.getByText('[필수] 이용약관'));
+      expect(screen.getByRole('button', { name: START })).toBeDisabled();
+
+      // When
+      await fireEvent.press(screen.getByText('[필수] 개인정보 수집·이용'));
+      await waitFor(() => expect(screen.getByRole('button', { name: START })).toBeEnabled());
+      await fireEvent.press(screen.getByRole('button', { name: START }));
+
+      // Then
+      expect(await screen.findByText(CODE_SENT_TO)).toBeTruthy();
+      expect(httpClient.post).toHaveBeenCalledTimes(1);
+      expect(httpClient.post).toHaveBeenCalledWith(REGISTER_PATH, {
+        email: EMAIL,
+        password: PASSWORD,
+        passwordConfirm: PASSWORD,
+        name: NAME,
+        termsAgreed: true,
+        privacyAgreed: true,
+        marketingAgreed: false,
+        marketingPushAgreed: false,
+      });
+    });
+
     it('동의하고 시작하면 적은 값과 동의를 한 번 보내고 인증 단계에서 가린 주소를 보인다', async () => {
       // Given
       const pending = createPendingResponse(ok(createRegisterDto()));

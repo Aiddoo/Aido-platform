@@ -18,6 +18,7 @@ import {
 } from '@src/features/identity/auth/queries/auth.mutations';
 import {
   signUpFormSchema,
+  type SignUpFormOutput,
   type SignUpFormValues,
 } from '@src/features/identity/auth/schemas/sign-up-form.schema';
 import { useTrack } from '@src/shared/analytics';
@@ -63,7 +64,7 @@ type SignUpStepContexts = {
 type SignUpStep = keyof SignUpStepContexts;
 type UserInfoStepName = 'name' | 'email';
 type PasswordStepName = 'password' | 'passwordConfirm';
-type SignUpForm = UseFormReturn<SignUpFormValues>;
+type SignUpForm = UseFormReturn<SignUpFormValues, unknown, SignUpFormOutput>;
 
 /** iOS는 글자 버튼, Android 툴바는 글자를 그리지 않아 아이콘을 쓴다 */
 const INVITE_CODE_ICON = process.env.EXPO_OS === 'ios' ? undefined : TicketIcon;
@@ -116,12 +117,8 @@ export default function SignUpScreen() {
 
   const isUserInfoStep = stepper.step === 'name' || stepper.step === 'email';
 
-  const submitSignUp = form.handleSubmit(async ({ termsAgreed, privacyAgreed, ...values }) => {
-    // 스키마가 이미 막았다. 요청 타입이 true만 받아 여기서 좁힌다
-    if (!termsAgreed || !privacyAgreed) {
-      return;
-    }
-    await signUp.mutateAsync(toRegisterRequest({ ...values, termsAgreed, privacyAgreed }));
+  const submitSignUp = form.handleSubmit(async (values) => {
+    await signUp.mutateAsync(toRegisterRequest(values));
     terms.closeThen(() => stepper.history.replace('verification', { email: values.email }));
   });
 
@@ -267,7 +264,10 @@ function UserInfoStep({ form, step, onNext }: UserInfoStepProps) {
               control={control}
               name="email"
               render={({ field: { ref, onChange, onBlur, value }, fieldState }) => {
-                const error = fieldState.isTouched ? fieldState.error : undefined;
+                const errorMessage = resolveValidationMessage(
+                  fieldState.isTouched ? fieldState.error : undefined,
+                  { default: 'email.invalid', byType: { too_big: 'email.tooLong' } },
+                );
                 return (
                   <VStack gap={8}>
                     <Input
@@ -284,11 +284,7 @@ function UserInfoStep({ form, step, onNext }: UserInfoStepProps) {
                       autoCorrect={false}
                       submitBehavior="submit"
                       returnKeyType="next"
-                      isInvalid={error != null}
-                      errorMessage={resolveValidationMessage(error, {
-                        default: 'email.invalid',
-                        byType: { too_big: 'email.tooLong' },
-                      })}
+                      {...(errorMessage != null && { isInvalid: true, errorMessage })}
                       onSubmitEditing={openNextStep}
                     />
                     <SuggestedEmailDomainList value={value} onChange={onChange} />
@@ -305,7 +301,10 @@ function UserInfoStep({ form, step, onNext }: UserInfoStepProps) {
             control={control}
             name="name"
             render={({ field: { ref, onChange, onBlur, value }, fieldState }) => {
-              const error = fieldState.isTouched ? fieldState.error : undefined;
+              const errorMessage = resolveValidationMessage(
+                fieldState.isTouched ? fieldState.error : undefined,
+                { default: 'name.required', byType: { too_big: 'name.tooLong' } },
+              );
               return (
                 <Input
                   ref={ref}
@@ -318,11 +317,7 @@ function UserInfoStep({ form, step, onNext }: UserInfoStepProps) {
                   submitBehavior="submit"
                   autoFocus={step === 'name'}
                   returnKeyType="next"
-                  isInvalid={error != null}
-                  errorMessage={resolveValidationMessage(error, {
-                    default: 'name.required',
-                    byType: { too_big: 'name.tooLong' },
-                  })}
+                  {...(errorMessage != null && { isInvalid: true, errorMessage })}
                   onSubmitEditing={openNextStep}
                 />
               );
@@ -425,7 +420,10 @@ function PasswordStep({ form, step, isTermsOpen, onNext }: PasswordStepProps) {
               name="passwordConfirm"
               render={({ field: { ref, onChange, onBlur, value }, fieldState }) => {
                 // 다음 버튼이 꺼진 이유를 칸을 벗어나기 전에 알린다(비밀번호 바꾸기·재설정 확인 칸과 같은 시점)
-                const error = fieldState.isDirty ? fieldState.error : undefined;
+                const errorMessage = resolveValidationMessage(
+                  fieldState.isDirty ? fieldState.error : undefined,
+                  { default: 'password.mismatch' },
+                );
                 return (
                   <PasswordInput
                     ref={ref}
@@ -437,10 +435,7 @@ function PasswordStep({ form, step, isTermsOpen, onNext }: PasswordStepProps) {
                     textContentType="newPassword"
                     autoComplete="new-password"
                     returnKeyType="done"
-                    isInvalid={error != null}
-                    errorMessage={resolveValidationMessage(error, {
-                      default: 'password.mismatch',
-                    })}
+                    {...(errorMessage != null && { isInvalid: true, errorMessage })}
                     onSubmitEditing={openNextStep}
                   />
                 );

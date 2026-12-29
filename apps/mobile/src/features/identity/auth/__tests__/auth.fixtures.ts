@@ -12,6 +12,22 @@ import { createApiError } from '@src/testing/api-error';
 import { defineFixture } from '@src/testing/fixture';
 
 import { authTokensEnvelopeSchema, registerEnvelopeSchema } from '../schemas/auth-response.schema';
+import type { SignUpFormValues } from '../schemas/sign-up-form.schema';
+
+export function createSignUpFormValues(
+  overrides: Partial<SignUpFormValues> = {},
+): SignUpFormValues {
+  return {
+    email: 'User@Example.com',
+    password: 'Password123',
+    passwordConfirm: 'Password123',
+    name: '아이두',
+    termsAgreed: true,
+    privacyAgreed: true,
+    isMarketingAgreed: false,
+    ...overrides,
+  };
+}
 
 export const createAuthTokensDto = defineFixture(authTokensEnvelopeSchema, {
   userId: 'clz7x5p8k0001qz0z8z8z8z8z',

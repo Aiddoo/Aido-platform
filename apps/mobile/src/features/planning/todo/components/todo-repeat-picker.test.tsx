@@ -125,6 +125,32 @@ describe('TodoRepeatPicker', () => {
     });
   });
 
+  it('매월을 거쳐 격주로 바꿔도 앞서 고른 요일을 기억하고 월요일부터 정렬해 보낸다', async () => {
+    // Given
+    const { onChange } = await renderSheet();
+    await openCustom();
+    await pressElement(weekday('월요일'));
+    await press('매월');
+
+    // When
+    await press('2주마다');
+    await confirm();
+
+    // Then
+    expect(weekday('월요일')).toBeChecked();
+    expect(weekday('목요일')).toBeChecked();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith({
+      startDate: START_DATE,
+      repeat: {
+        frequency: 'WEEKLY',
+        interval: 2,
+        weekdays: ['MON', 'THU'],
+        end: { type: 'NEVER' },
+      },
+    });
+  });
+
   it('말로 만든 횟수 반복을 열면 횟수를 보이고 그대로 저장하며 계속 반복으로 바꿀 수 있다', async () => {
     // Given
     const counted: TodoRepeat = {

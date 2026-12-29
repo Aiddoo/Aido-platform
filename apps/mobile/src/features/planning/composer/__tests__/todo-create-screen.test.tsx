@@ -38,6 +38,11 @@ import { TextInput } from 'react-native';
 
 import TodoCreateSheetScreen from '../../../../../app/(app)/todo/new';
 
+// 시트 전환과 같은 동작의 연타 방지가 모두 끝난 뒤 다음 입력을 보낸다.
+function advancePastSheetTransition() {
+  return act(() => jest.advanceTimersByTimeAsync(1000));
+}
+
 const PLACEHOLDER = '무엇을 하고 싶나요?';
 const TODAY = '2026-10-27';
 const MORE_OPTIONS = '더 보기';
@@ -121,14 +126,14 @@ async function openMoreOption(optionLabel: string) {
 describe('TodoCreateSheetScreen', () => {
   setupFakeTimersPerTest({ now: new Date(2026, 9, 27, 9), advanceTimers: true });
 
-  it('제목만 적고 저장하면 고른 날짜의 공개 종일 할 일을 첫 카테고리로 한 번 만들고 한 번 남긴다', async () => {
+  it('제목만 적으면 앞뒤 공백을 빼고 고른 날짜의 공개 종일 할 일을 첫 카테고리에 한 번 만든다', async () => {
     // Given
     const { httpClient, analytics } = await renderCreateRoute();
-    await typeTitle('우유 사기');
+    await typeTitle('  우유 사기  ');
 
     // When
     await save();
-    await act(() => jest.advanceTimersByTimeAsync(1000));
+    await advancePastSheetTransition();
 
     // Then
     await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
@@ -339,7 +344,7 @@ describe('TodoCreateSheetScreen', () => {
 
     // When
     await userEvent.press(await screen.findByRole('button', { name: /10월 30일/ }));
-    await act(() => jest.advanceTimersByTimeAsync(1000));
+    await advancePastSheetTransition();
 
     // Then
     expect(httpClient.post).not.toHaveBeenCalled();
@@ -386,7 +391,7 @@ describe('TodoCreateSheetScreen', () => {
 
       // When
       await leave();
-      await act(() => jest.advanceTimersByTimeAsync(1000));
+      await advancePastSheetTransition();
 
       // Then
       expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('병원 가기');
@@ -421,7 +426,7 @@ describe('TodoCreateSheetScreen', () => {
       // When
       await save();
       await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
-      await act(() => jest.advanceTimersByTimeAsync(1000));
+      await advancePastSheetTransition();
 
       // Then
       expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('병원 가기');
@@ -448,17 +453,17 @@ describe('TodoCreateSheetScreen', () => {
       // When
       await save();
       await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
-      await act(() => jest.advanceTimersByTimeAsync(1000));
+      await advancePastSheetTransition();
 
       // Then
       expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('물 마시기');
       expect(screen.getByRole('button', { name: /매일/ })).toBeOnTheScreen();
     });
 
-    it('서버가 고른 반복을 받지 않으면 고른 값 그대로 반복 고르기를 다시 연다', async () => {
+    it('서버가 반복을 거절하면 고른 값으로 다시 열고 반복을 끈 뒤 같은 제목으로 저장할 수 있다', async () => {
       // Given
       const { httpClient } = await renderCreateRoute();
-      httpClient.post.mockResolvedValue(
+      httpClient.post.mockResolvedValueOnce(
         fail(createTodoApiError({ code: ErrorCode.TODO_0843, status: 400 })),
       );
       await typeTitle('물 마시기');
@@ -472,6 +477,19 @@ describe('TodoCreateSheetScreen', () => {
       // Then
       expect(await screen.findByRole('radio', { name: '매일' })).toBeChecked();
       expect(screen.getByPlaceholderText(PLACEHOLDER)).toHaveDisplayValue('물 마시기');
+
+      // When
+      await press('반복 안 함');
+      await advancePastSheetTransition();
+      await save();
+
+      // Then
+      await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(2));
+      expect(httpClient.post).toHaveBeenLastCalledWith(
+        'v1/todos',
+        expect.objectContaining({ title: '물 마시기', startDate: TODAY }),
+      );
+      expect(httpClient.post.mock.calls[1]?.[1]).not.toHaveProperty('repeat');
     });
   });
 
@@ -480,13 +498,13 @@ describe('TodoCreateSheetScreen', () => {
       // Given
       await renderCreateRoute();
       // 창을 열 때 제목 칸에 두는 첫 커서는 세지 않는다
-      await act(() => jest.advanceTimersByTimeAsync(1000));
+      await advancePastSheetTransition();
       const focus = jest.spyOn(TextInput.prototype, 'focus');
       focus.mockClear();
 
       // When
       await openMoreOption('하위 할 일');
-      await act(() => jest.advanceTimersByTimeAsync(1000));
+      await advancePastSheetTransition();
 
       // Then
       const focusedTestIds = focus.mock.contexts.map((input) => input.props.testID);
@@ -569,7 +587,7 @@ describe('TodoCreateSheetScreen', () => {
       // When
       // 시트가 내려가는 동안 저장을 눌러도 이어 붙인 제목으로 하나 더 만들지 않는다
       await save();
-      await act(() => jest.advanceTimersByTimeAsync(1000));
+      await advancePastSheetTransition();
 
       // Then
       expect(httpClient.post).toHaveBeenCalledTimes(1);
@@ -600,12 +618,12 @@ describe('TodoCreateSheetScreen', () => {
       await typeTitle(LIST);
       await press('2개 만들기');
       await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
-      await act(() => jest.advanceTimersByTimeAsync(1000));
+      await advancePastSheetTransition();
 
       // When
       await press('2개 만들기');
       await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(2));
-      await act(() => jest.advanceTimersByTimeAsync(1000));
+      await advancePastSheetTransition();
       await press('하나로 넣기');
       expect(screen.getByPlaceholderText(PLACEHOLDER).props.value).toBe(
         '- 우유 사기 - 내일 3시 치과',
@@ -629,7 +647,7 @@ describe('TodoCreateSheetScreen', () => {
 
       // When
       await typeTitle('장보기\n주말');
-      await act(() => jest.advanceTimersByTimeAsync(1000));
+      await advancePastSheetTransition();
 
       // Then
       expect(screen.queryByText('할 일 2개로 만들까요?')).toBeNull();
@@ -748,7 +766,7 @@ describe('TodoCreateSheetScreen', () => {
 
       // When
       await act(async () => dismissTopSheetByUser());
-      await act(() => jest.advanceTimersByTimeAsync(1000));
+      await advancePastSheetTransition();
 
       // Then
       expect(screen.queryByText('쓰던 할 일을 닫았어요')).toBeNull();
@@ -765,7 +783,7 @@ describe('TodoCreateSheetScreen', () => {
       // When
       await save();
       await waitFor(() => expect(httpClient.post).toHaveBeenCalledTimes(1));
-      await act(() => jest.advanceTimersByTimeAsync(1000));
+      await advancePastSheetTransition();
       await screen.unmount();
       await openCreateRoute(di);
 
@@ -800,7 +818,7 @@ describe('TodoCreateSheetScreen', () => {
     const { httpClient } = await renderCreateRoute();
 
     // When
-    await act(() => jest.advanceTimersByTimeAsync(1000));
+    await advancePastSheetTransition();
 
     // Then
     expect(countGetRequests(httpClient)).toEqual({
