@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import {
   authTokensSchema,
+  currentUserSchema,
   registerResponseSchema,
   sessionListResponseSchema,
 } from "@aido/api/contracts/auth/v1";
@@ -31,7 +32,9 @@ import {
 
 // 출시 앱은 공유 계약에서 선택인 두 필드를 필수로 읽는다.
 const registrationPayload = registerResponseSchema.required({ emailSent: true });
-const loginPayload = authTokensSchema.required({ accountRestored: true });
+const loginPayload = authTokensSchema
+  .required({ accountRestored: true })
+  .extend({ userTag: currentUserSchema.shape.userTag });
 
 describe("인증 E2E", () => {
   let testContext: E2eTestContext;

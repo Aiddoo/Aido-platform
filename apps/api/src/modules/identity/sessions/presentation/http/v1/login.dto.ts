@@ -1,6 +1,7 @@
 import {
   appleMobileCallbackSchema,
   authTokensSchema,
+  type currentUserSchema,
   googleMobileCallbackSchema,
   kakaoMobileCallbackSchema,
   loginSchema,
@@ -21,6 +22,9 @@ export const RefreshTokensDto = refreshTokensSchema.meta({ id: "RefreshTokensDto
 export type RefreshTokensDto = z.infer<typeof RefreshTokensDto>;
 export const AuthTokensDto = authTokensSchema.meta({ id: "AuthTokensDto" });
 export type AuthTokensDto = z.infer<typeof AuthTokensDto>;
+export type LoginResponseDto = AuthTokensDto &
+  Pick<z.output<typeof currentUserSchema>, "userTag"> &
+  Required<Pick<AuthTokensDto, "accountRestored">>;
 export const MessageResponseDto = logoutResponseSchema.meta({ id: "MessageResponseDto" });
 export type MessageResponseDto = z.infer<typeof MessageResponseDto>;
 export const AppleMobileCallbackDto = appleMobileCallbackSchema.meta({

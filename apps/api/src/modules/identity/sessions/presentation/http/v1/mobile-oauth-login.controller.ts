@@ -22,6 +22,7 @@ import { SessionRateLimits } from "../sessions.rate-limits.js";
 import {
   AppleMobileCallbackDto,
   AuthTokensDto,
+  type LoginResponseDto,
   GoogleMobileCallbackDto,
   KakaoMobileCallbackDto,
   NaverMobileCallbackDto,
@@ -87,7 +88,7 @@ export class MobileOAuthLoginController {
     @Body({ schema: AppleMobileCallbackDto }) dto: AppleMobileCallbackDto,
     @CurrentRequestSource() source: RequestSource,
     @AppVersion() appVersion?: string,
-  ) {
+  ): Promise<LoginResponseDto> {
     const result = await this.#loginWithMobileOAuthTokenUseCase.execute({
       provider: "APPLE",
       token: dto.idToken,
@@ -144,7 +145,7 @@ export class MobileOAuthLoginController {
     @Body({ schema: GoogleMobileCallbackDto }) dto: GoogleMobileCallbackDto,
     @CurrentRequestSource() source: RequestSource,
     @AppVersion() appVersion?: string,
-  ) {
+  ): Promise<LoginResponseDto> {
     const result = await this.#loginWithMobileOAuthTokenUseCase.execute({
       provider: "GOOGLE",
       token: dto.idToken,
@@ -211,7 +212,7 @@ IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
     @Body({ schema: KakaoMobileCallbackDto }) dto: KakaoMobileCallbackDto,
     @CurrentRequestSource() source: RequestSource,
     @AppVersion() appVersion?: string,
-  ) {
+  ): Promise<LoginResponseDto> {
     const result = await this.#loginWithMobileOAuthTokenUseCase.execute({
       provider: "KAKAO",
       token: dto.accessToken,
@@ -272,7 +273,7 @@ IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
     @Body({ schema: NaverMobileCallbackDto }) dto: NaverMobileCallbackDto,
     @CurrentRequestSource() source: RequestSource,
     @AppVersion() appVersion?: string,
-  ) {
+  ): Promise<LoginResponseDto> {
     const result = await this.#loginWithMobileOAuthTokenUseCase.execute({
       provider: "NAVER",
       token: dto.accessToken,

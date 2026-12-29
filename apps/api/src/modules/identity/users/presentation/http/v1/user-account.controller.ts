@@ -82,7 +82,7 @@ export class UserAccountController {
     @CurrentUser() user: CurrentUserPayload,
     @Timezone() timezone: string,
     @AppVersion() appVersion?: string,
-  ) {
+  ): Promise<CurrentUserDto> {
     const result = await this.#getCurrentUserQuery.execute({
       userId: user.userId,
       sessionId: user.sessionId,
@@ -117,7 +117,7 @@ export class UserAccountController {
     @Body({ schema: UpdateProfileDto }) dto: UpdateProfileDto,
 
     @AppVersion() appVersion?: string,
-  ) {
+  ): Promise<UpdateProfileResponseDto> {
     const result = await this.#updateProfileUseCase.execute({ ...dto, userId: user.userId });
     return toUpdateProfileResponse(result, appVersion);
   }
@@ -164,7 +164,7 @@ export class UserAccountController {
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: DeleteAccountDto }) dto: DeleteAccountDto,
     @CurrentRequestSource() source: RequestSource,
-  ) {
+  ): Promise<DeleteAccountResponseDto> {
     const metadata = toRequestMetadata(source);
     return this.#deleteAccountUseCase.execute({
       userId: user.userId,

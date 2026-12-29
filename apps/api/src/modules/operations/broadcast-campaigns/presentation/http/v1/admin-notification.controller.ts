@@ -4,11 +4,7 @@ import { ErrorCode } from "@aido/api/errors";
 import { Body, Controller, Post } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 
-import {
-  Admin,
-  CurrentUser,
-  type CurrentUserPayload,
-} from "#api/modules/identity/sessions/identity-sessions-http.public";
+import { Admin } from "#api/modules/identity/sessions/identity-sessions-http.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
@@ -67,7 +63,6 @@ v2와 같은 캠페인으로 접수하고 바로 응답합니다. 응답 수는 
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1402 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1406 })
   async broadcastNotification(
-    @CurrentUser() _user: CurrentUserPayload,
     @Body({ schema: BroadcastNotificationDto, pipes: [BroadcastPurposePipe] })
     dto: BroadcastNotificationDto,
   ): Promise<BroadcastResultDto> {
@@ -97,7 +92,6 @@ v2와 같은 캠페인으로 접수하고 바로 응답합니다. 응답 수는 
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1402 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1406 })
   async sendTargetedNotification(
-    @CurrentUser() _user: CurrentUserPayload,
     @Body({ schema: TargetedNotificationDto, pipes: [BroadcastPurposePipe] })
     dto: TargetedNotificationDto,
   ): Promise<BroadcastResultDto> {

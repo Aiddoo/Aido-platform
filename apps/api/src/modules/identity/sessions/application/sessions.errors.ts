@@ -19,7 +19,9 @@ export function oauthAccountNotLinked(
   return new ApplicationException(ErrorCode.SOCIAL_0206, { provider, providerAccountId, email });
 }
 
-export function invalidAccessToken(reason: string): ApplicationException {
+export function invalidAccessToken(
+  reason = "Access token is missing or invalid",
+): ApplicationException {
   return new ApplicationException(ErrorCode.AUTH_0101, { reason });
 }
 

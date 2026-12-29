@@ -64,7 +64,7 @@ endpoint는 던질 수 있는 코드마다 `@ApiErrorResponse({ errorCode })`를
 
 - `@ApiSuccessResponse`·`@ApiCreatedSuccessResponse`가 Swagger에 등록한 바로 그 Zod schema로, 실제 상태 코드의 body를 JSON으로 바꾼 뒤(`@RawResponse`가 아니면 envelope 포함) `safeParse`한다. 응답 값은 바꾸지 않는다.
 - 다르거나 선언한 성공 상태와 다른 상태로 응답하면 `http.response-contract.violated` 로그(handler·path·Zod issues)를 남기고 500(`SYS_0001`)으로 실패한다. 그래서 E2E가 선언과 다른 응답을 바로 잡는다.
-- class DTO·OpenAPI 객체처럼 Zod가 아닌 응답과 `@Res()`로 직접 보낸 응답은 검사하지 않는다.
+- 일반 성공 응답은 Zod로 선언한다. 배열도 `z.array(항목)`을 넘긴다. 별도 OpenAPI 객체로 선언하는 상태 확인·앱 설정과 직접 전송한 응답은 E2E에서 본문을 확인한다.
 - 실패는 서버 응답을 출시 계약에 맞추거나, 선언이 틀렸으면 선언을 고쳐서 없앤다. 출시 계약과 released fixture는 바꾸지 않는다.
 
 ## 페이지네이션
