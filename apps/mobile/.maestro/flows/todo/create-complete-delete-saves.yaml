@@ -8,7 +8,7 @@ onFlowStart:
   - evalScript: ${output.main = output.api.signIn('main')}
   - evalScript: ${output.main.removeE2eCategories()}
   - evalScript: ${output.category = output.main.createCategory('category ' + output.config.runId)}
-  - evalScript: ${output.todoTitle = 'E2E todo ' + output.config.runId}
+  - evalScript: ${output.todoTitle = 'E2E ' + output.config.runId}
   - runFlow: ../../subflows/app/launch-fresh.yaml
 onFlowComplete:
   - evalScript: ${output.main && output.main.removeE2eCategories()}
