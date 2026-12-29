@@ -5,16 +5,9 @@ import { Test, type TestingModule } from "@nestjs/testing";
 import { ClsModule } from "nestjs-cls";
 import { PgBoss } from "pg-boss";
 
-import { ReadUserPreferencesUseCase } from "#api/modules/identity/user-preferences/application/use-cases/read-user-preferences.use-case";
-import {
-  type UserConsentReadModel,
-  UserPreferenceReaderPort,
-  type UserPreferenceReadModel,
-  UserSettingsCachePort,
-} from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { UserPreferenceReaderAdapter } from "#api/modules/identity/user-preferences/infrastructure/adapters/user-preference-reader.adapter";
-import { UserSettingsCacheAdapter } from "#api/modules/identity/user-preferences/infrastructure/adapters/user-settings-cache.adapter";
-import { DrizzleUserPreferenceRepository } from "#api/modules/identity/user-preferences/infrastructure/persistence/drizzle-user-preference.repository";
+import { OnTodoToggledUseCase } from "#api/modules/identity/user-preferences/application/use-cases/on-todo-toggled.use-case";
+import { UpsertPushTimezoneUseCase } from "#api/modules/identity/user-preferences/application/use-cases/upsert-push-timezone.use-case";
+import { IDENTITY_USER_PREFERENCES_ACCESS_PROVIDERS } from "#api/modules/identity/user-preferences/identity-user-preferences.providers";
 import { MarketingConsentReconfirmPort } from "#api/modules/notification/notifications/application/ports/marketing-consent-reconfirm.port";
 import { UnreadNotificationCountReaderPort } from "#api/modules/notification/notifications/application/ports/unread-notification-count.reader.port";
 import { SendBillingIssueNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-billing-issue-notification.use-case";
@@ -28,12 +21,8 @@ import { DrizzleNotificationReader } from "#api/modules/notification/notificatio
 import { NOTIFICATION_NOTIFICATIONS_PROVIDERS } from "#api/modules/notification/notifications/notification-notifications.providers";
 import { ReportPushDeviceUseCase } from "#api/modules/notification/push-devices/application/use-cases/report-push-device.use-case";
 import { UnregisterPushDeviceUseCase } from "#api/modules/notification/push-devices/application/use-cases/unregister-push-device.use-case";
-import {
-  NOTIFICATION_PUSH_DEVICES_PERSISTENCE_PROVIDERS,
-  NOTIFICATION_PUSH_DEVICES_USE_CASE_PROVIDERS,
-} from "#api/modules/notification/push-devices/notification-push-devices.providers";
+import { NOTIFICATION_PUSH_DEVICES_PROVIDERS } from "#api/modules/notification/push-devices/notification-push-devices.providers";
 import { MarketingPushOptOutTokenPort } from "#api/modules/notification/push-dispatches/application/ports/marketing-push-opt-out-token.port";
-import { NotificationRecipientReaderPort } from "#api/modules/notification/push-dispatches/application/ports/notification-recipient.reader.port";
 import { PushChannelRegistryPort } from "#api/modules/notification/push-dispatches/application/ports/push-channel-registry.port";
 import { PushRateLimiterPort } from "#api/modules/notification/push-dispatches/application/ports/push-rate-limiter.port";
 import { OptOutMarketingPushUseCase } from "#api/modules/notification/push-dispatches/application/use-cases/opt-out-marketing-push.use-case";
@@ -54,36 +43,13 @@ import {
   NOTIFICATION_RETENTION_ASSIGNMENTS_PERSISTENCE_PROVIDERS,
   NOTIFICATION_RETENTION_ASSIGNMENTS_USE_CASE_PROVIDERS,
 } from "#api/modules/notification/retention-assignments/notification-retention-assignments.providers";
-import { UserNotificationSettingsPort } from "#api/modules/notification/shared/application/ports/user-notification-settings.port";
-import { AdminBroadcastNotifierPort } from "#api/modules/operations/broadcast-campaigns/application/ports/admin-broadcast-notifier.port";
-import { AdminUserDirectoryReaderPort } from "#api/modules/operations/broadcast-campaigns/application/ports/admin-user-directory.reader.port";
-import { BroadcastCampaignRepositoryPort } from "#api/modules/operations/broadcast-campaigns/application/ports/broadcast-campaign.repository.port";
-import { BroadcastDeliveryReceiptRepositoryPort } from "#api/modules/operations/broadcast-campaigns/application/ports/broadcast-delivery-receipt.repository.port";
-import { BroadcastJobEnqueuerPort } from "#api/modules/operations/broadcast-campaigns/application/ports/broadcast-job-enqueuer.port";
-import { CreateBroadcastCampaignUseCase } from "#api/modules/operations/broadcast-campaigns/application/use-cases/create-broadcast-campaign.use-case";
-import { DeliverBroadcastGroupUseCase } from "#api/modules/operations/broadcast-campaigns/application/use-cases/deliver-broadcast-group.use-case";
-import { FailBroadcastCampaignUseCase } from "#api/modules/operations/broadcast-campaigns/application/use-cases/fail-broadcast-campaign.use-case";
-import { FanOutBroadcastCampaignUseCase } from "#api/modules/operations/broadcast-campaigns/application/use-cases/fan-out-broadcast-campaign.use-case";
-import { ReportBroadcastDeliveryExhaustedUseCase } from "#api/modules/operations/broadcast-campaigns/application/use-cases/report-broadcast-delivery-exhausted.use-case";
-import { BroadcastJobEnqueuerAdapter } from "#api/modules/operations/broadcast-campaigns/infrastructure/adapters/broadcast-job-enqueuer.adapter";
-import { NotificationAdminBroadcastNotifierAdapter } from "#api/modules/operations/broadcast-campaigns/infrastructure/adapters/notification-admin-broadcast-notifier.adapter";
-import { BroadcastDeliveryProcessor } from "#api/modules/operations/broadcast-campaigns/infrastructure/jobs/broadcast-delivery.processor";
-import { BroadcastFanOutProcessor } from "#api/modules/operations/broadcast-campaigns/infrastructure/jobs/broadcast-fan-out.processor";
-import { DrizzleAdminUserDirectoryReader } from "#api/modules/operations/broadcast-campaigns/infrastructure/persistence/drizzle-admin-user-directory.reader";
-import { DrizzleBroadcastCampaignRepository } from "#api/modules/operations/broadcast-campaigns/infrastructure/persistence/drizzle-broadcast-campaign.repository";
-import { DrizzleBroadcastDeliveryReceiptRepository } from "#api/modules/operations/broadcast-campaigns/infrastructure/persistence/drizzle-broadcast-delivery-receipt.repository";
+import { OPERATIONS_BROADCAST_CAMPAIGNS_PROVIDERS } from "#api/modules/operations/broadcast-campaigns/operations-broadcast-campaigns.providers";
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
 import { ClsUnitOfWork } from "#api/platform/database/cls-unit-of-work";
-import {
-  type Database,
-  DRIZZLE,
-  type DrizzleTransactionalAdapter,
-} from "#api/platform/database/database.client";
+import { DRIZZLE, type DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { PostgresMutationLockAdapter } from "#api/platform/database/postgres-mutation-lock.adapter";
-import { userConsent, userPreference } from "#api/platform/database/schema/index";
 import { InMemoryDedupAdapter } from "#api/platform/dedup/adapters/in-memory-dedup.adapter";
 import { DedupProviderPort } from "#api/platform/dedup/dedup-provider.port";
-import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { AppI18nModule } from "#api/platform/i18n/i18n.module";
 import { JobQueueRegistry } from "#api/platform/jobs/job-queue.registry";
 import { PgBossJobQueueAdapter } from "#api/platform/jobs/pg-boss-job-queue.adapter";
@@ -139,8 +105,10 @@ export interface CriticalQueueProcessorHarness {
 }
 
 export async function createCriticalQueueProcessorHarness(): Promise<CriticalQueueProcessorHarness> {
+  await using resources = new AsyncDisposableStack();
   const testDatabase = new TestDatabase();
   const client = await testDatabase.start();
+  resources.defer(() => testDatabase.stop());
   const connectionString = testDatabase.getConnectionUri();
   const daytimeTimezone = findDaytimeTimezone(new Date());
 
@@ -151,8 +119,11 @@ export async function createCriticalQueueProcessorHarness(): Promise<CriticalQue
     createSchema: true,
     useListenNotify: false,
   });
-  await migrator.start();
-  await migrator.stop({ graceful: true, timeout: 10_000, close: true });
+  try {
+    await migrator.start();
+  } finally {
+    await migrator.stop({ graceful: true, timeout: 10_000, close: true });
+  }
 
   const boss = new PgBoss({
     connectionString,
@@ -165,7 +136,7 @@ export async function createCriticalQueueProcessorHarness(): Promise<CriticalQue
   const pushProvider = new FakePushChannel();
   const cacheStore = new InspectableCacheStore({ defaultTtlMs: 60_000, maxItems: 100 });
   const databaseModule = CriticalQueueDatabaseModule.register(client);
-  const module = await Test.createTestingModule({
+  const builder = Test.createTestingModule({
     imports: [
       AppI18nModule,
       databaseModule,
@@ -199,22 +170,44 @@ export async function createCriticalQueueProcessorHarness(): Promise<CriticalQue
       },
       ...notificationProviders(pushProvider, cacheStore),
       ...retentionProviders(),
-      ...broadcastProviders(),
+      ...IDENTITY_USER_PREFERENCES_ACCESS_PROVIDERS,
+      ...OPERATIONS_BROADCAST_CAMPAIGNS_PROVIDERS,
+      { provide: OperationalAlertPort, useValue: new RecordingOperationalAlert() },
     ],
-  }).compile();
+  });
+  for (const useCase of [
+    OnTodoToggledUseCase,
+    UpsertPushTimezoneUseCase,
+    SendFollowRequestNotificationUseCase,
+    SendFollowAcceptedNotificationUseCase,
+    SendBillingIssueNotificationUseCase,
+    SendMilestoneNotificationUseCase,
+    ReconcilePushReceiptsUseCase,
+    ReportPushDeviceUseCase,
+    UnregisterPushDeviceUseCase,
+    OptOutMarketingPushUseCase,
+  ]) {
+    builder.overrideProvider(useCase).useValue(unexpectedUseCase);
+  }
+
+  const module = await builder.compile();
+  resources.defer(() => module.close());
   suppressLogger();
 
   const jobQueue = module.get(JobQueuePort);
+  resources.defer(() => jobQueue.stop());
   await jobQueue.start();
   await module.init();
 
+  const retentionRepository = module.get(DrizzleRetentionAssignmentRepository);
+  const lifetime = resources.move();
   return {
     client,
     boss,
     jobQueue,
     pushProvider,
     module,
-    retentionRepository: module.get(DrizzleRetentionAssignmentRepository),
+    retentionRepository,
     daytimeTimezone,
     cleanup: async () => {
       await testDatabase.cleanup();
@@ -224,11 +217,7 @@ export async function createCriticalQueueProcessorHarness(): Promise<CriticalQue
       pushProvider.clear();
       await cacheStore.reset();
     },
-    close: async () => {
-      await jobQueue.stop();
-      await module.close();
-      await testDatabase.stop();
-    },
+    close: () => lifetime.disposeAsync(),
   };
 }
 
@@ -238,8 +227,7 @@ function notificationProviders(
 ): Provider[] {
   return [
     ...NOTIFICATION_NOTIFICATIONS_PROVIDERS,
-    ...NOTIFICATION_PUSH_DEVICES_PERSISTENCE_PROVIDERS,
-    ...NOTIFICATION_PUSH_DEVICES_USE_CASE_PROVIDERS,
+    ...NOTIFICATION_PUSH_DEVICES_PROVIDERS,
     ...NOTIFICATION_PUSH_DISPATCHES_PERSISTENCE_PROVIDERS,
     ...NOTIFICATION_PUSH_DISPATCHES_USE_CASE_PROVIDERS,
     {
@@ -249,15 +237,6 @@ function notificationProviders(
     NotificationQueueAdapter,
     NotificationQueueProcessor,
     PushDeliveryQueueProcessor,
-    // 큐 처리기가 부르지 않을 UseCase는 실수로 불리면 바로 드러나게 바꿔 둔다
-    { provide: SendFollowRequestNotificationUseCase, useValue: unexpectedUseCase },
-    { provide: SendFollowAcceptedNotificationUseCase, useValue: unexpectedUseCase },
-    { provide: SendBillingIssueNotificationUseCase, useValue: unexpectedUseCase },
-    { provide: SendMilestoneNotificationUseCase, useValue: unexpectedUseCase },
-    { provide: ReconcilePushReceiptsUseCase, useValue: unexpectedUseCase },
-    { provide: ReportPushDeviceUseCase, useValue: unexpectedUseCase },
-    { provide: UnregisterPushDeviceUseCase, useValue: unexpectedUseCase },
-    { provide: OptOutMarketingPushUseCase, useValue: unexpectedUseCase },
     { provide: PushChannelRegistryPort, useValue: pushChannelRegistryOf(pushProvider) },
     { provide: PushRateLimiterPort, useClass: InMemoryPushRateLimiterAdapter },
     {
@@ -281,28 +260,8 @@ function notificationProviders(
       provide: CacheStorePort,
       useValue: cacheStore,
     },
-    UserSettingsCacheAdapter,
-    { provide: UserSettingsCachePort, useExisting: UserSettingsCacheAdapter },
     InMemoryDedupAdapter,
     { provide: DedupProviderPort, useExisting: InMemoryDedupAdapter },
-    {
-      provide: UserNotificationSettingsPort,
-      inject: [DRIZZLE],
-      useFactory: (database: Database): UserNotificationSettingsPort =>
-        createDatabaseBackedSettingsPort(database),
-    },
-    DrizzleUserPreferenceRepository,
-    {
-      provide: UserPreferenceReaderPort,
-      useFactory: (preferenceRepository: DrizzleUserPreferenceRepository, cache: CacheStorePort) =>
-        new UserPreferenceReaderAdapter(
-          new ReadUserPreferencesUseCase({
-            preferenceRepository,
-            cache: new UserSettingsCacheAdapter(cache),
-          }),
-        ),
-      inject: [DrizzleUserPreferenceRepository, CacheStorePort],
-    },
   ];
 }
 
@@ -318,113 +277,6 @@ function retentionProviders(): Provider[] {
     { provide: RetentionConfigPort, useValue: config },
     { provide: ExperimentAssignerPort, useClass: DeterministicHashExperimentAssignerAdapter },
   ];
-}
-
-function broadcastProviders(): Provider[] {
-  return [
-    { provide: OperationalAlertPort, useValue: new RecordingOperationalAlert() },
-    { provide: BroadcastCampaignRepositoryPort, useClass: DrizzleBroadcastCampaignRepository },
-    {
-      provide: BroadcastDeliveryReceiptRepositoryPort,
-      useClass: DrizzleBroadcastDeliveryReceiptRepository,
-    },
-    { provide: BroadcastJobEnqueuerPort, useClass: BroadcastJobEnqueuerAdapter },
-    { provide: AdminUserDirectoryReaderPort, useClass: DrizzleAdminUserDirectoryReader },
-    { provide: AdminBroadcastNotifierPort, useClass: NotificationAdminBroadcastNotifierAdapter },
-    provideUseCase(CreateBroadcastCampaignUseCase, {
-      unitOfWork: UnitOfWorkPort,
-      campaignRepository: BroadcastCampaignRepositoryPort,
-      userDirectory: AdminUserDirectoryReaderPort,
-      jobEnqueuer: BroadcastJobEnqueuerPort,
-      clock: ClockPort,
-      logger: loggerFor(CreateBroadcastCampaignUseCase),
-    }),
-    provideUseCase(FanOutBroadcastCampaignUseCase, {
-      unitOfWork: UnitOfWorkPort,
-      campaignRepository: BroadcastCampaignRepositoryPort,
-      userDirectory: AdminUserDirectoryReaderPort,
-      recipientReader: NotificationRecipientReaderPort,
-      notifier: AdminBroadcastNotifierPort,
-      jobEnqueuer: BroadcastJobEnqueuerPort,
-      clock: ClockPort,
-      logger: loggerFor(FanOutBroadcastCampaignUseCase),
-    }),
-    provideUseCase(DeliverBroadcastGroupUseCase, {
-      unitOfWork: UnitOfWorkPort,
-      campaignRepository: BroadcastCampaignRepositoryPort,
-      recipientReader: NotificationRecipientReaderPort,
-      deliveryReceiptRepository: BroadcastDeliveryReceiptRepositoryPort,
-      notifier: AdminBroadcastNotifierPort,
-      clock: ClockPort,
-      logger: loggerFor(DeliverBroadcastGroupUseCase),
-    }),
-    provideUseCase(FailBroadcastCampaignUseCase, {
-      unitOfWork: UnitOfWorkPort,
-      campaignRepository: BroadcastCampaignRepositoryPort,
-      clock: ClockPort,
-      logger: loggerFor(FailBroadcastCampaignUseCase),
-    }),
-    provideUseCase(ReportBroadcastDeliveryExhaustedUseCase, { alert: OperationalAlertPort }),
-    BroadcastFanOutProcessor,
-    BroadcastDeliveryProcessor,
-  ];
-}
-
-function createDatabaseBackedSettingsPort(database: Database): UserNotificationSettingsPort {
-  const upsertPreference = async (
-    userId: string,
-    values: Partial<Pick<typeof userPreference.$inferInsert, "timezone" | "locale">>,
-  ): Promise<void> => {
-    await database
-      .insert(userPreference)
-      .values({ userId, ...values })
-      .onConflictDoUpdate({ target: userPreference.userId, set: { userId, ...values } });
-  };
-  return {
-    upsertPushTimezone: (userId, timezone) => upsertPreference(userId.value, { timezone }),
-    upsertPushLocale: (userId, locale) => upsertPreference(userId.value, { locale }),
-    findPreferenceReadModel: async (userId): Promise<UserPreferenceReadModel | null> =>
-      (await database.query.userPreference.findFirst({ where: { userId: userId.value } })) ?? null,
-    listPreferenceReadModelsByUserIds: async (userIds) => {
-      if (userIds.length === 0) {
-        return [];
-      }
-      const preferences = await database.query.userPreference.findMany({
-        where: { userId: { in: userIds.map((userId) => userId.value) } },
-      });
-      return preferences.map((preference) => ({
-        ...preference,
-        userId: UserId.reconstitute(preference.userId),
-      }));
-    },
-    findConsentReadModel: async (userId): Promise<UserConsentReadModel | null> =>
-      (await database.query.userConsent.findFirst({ where: { userId: userId.value } })) ?? null,
-    listConsentReadModelsByUserIds: async (userIds) => {
-      if (userIds.length === 0) {
-        return [];
-      }
-      const consents = await database.query.userConsent.findMany({
-        where: { userId: { in: userIds.map((userId) => userId.value) } },
-      });
-      return consents.map((consent) => ({
-        ...consent,
-        userId: UserId.reconstitute(consent.userId),
-      }));
-    },
-    updateMarketingPushConsent: async (user, agreed) => {
-      const userId = user.value;
-      const marketingPushAgreedAt = agreed
-        ? Temporal.Instant.fromEpochMilliseconds(Date.now())
-        : null;
-      await database
-        .insert(userConsent)
-        .values({ userId, marketingPushAgreedAt })
-        .onConflictDoUpdate({
-          target: userConsent.userId,
-          set: { marketingPushAgreedAt },
-        });
-    },
-  };
 }
 
 function findDaytimeTimezone(now: Date): string {
