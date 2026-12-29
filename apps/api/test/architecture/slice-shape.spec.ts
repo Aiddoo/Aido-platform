@@ -200,6 +200,7 @@ function checkEntryFiles(slice: Slice): string[] {
       ".providers.ts",
       ".public.ts",
       "-queries.public.ts",
+      "-persistence.public.ts",
     ].map((suffix) => `${prefix}${suffix}`),
   );
   const paths = new Set(slice.files.map((file) => file.path));

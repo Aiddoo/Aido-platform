@@ -93,6 +93,13 @@ module.exports = {
       },
     },
     {
+      name: "persistence-public-only-in-persistence",
+      comment: "다른 기능의 SQL 조각은 일괄 조회를 조립하는 영속 어댑터에서만 쓴다.",
+      severity: "error",
+      from: { path: "^src/", pathNot: "/infrastructure/persistence/" },
+      to: { path: "-persistence\\.public\\.ts$" },
+    },
+    {
       name: "same-context-slice-not-to-infrastructure",
       comment:
         "같은 Context라도 다른 slice의 infrastructure는 import하지 않는다. 함께 쓰는 규칙은 소유 slice의 domain이나 <context>/shared에 둔다.",

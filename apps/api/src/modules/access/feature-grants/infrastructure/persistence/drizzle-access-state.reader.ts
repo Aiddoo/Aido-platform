@@ -2,7 +2,7 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, eq, gt, inArray, sum } from "drizzle-orm";
 
-import { storeEntitlementWindows } from "#api/modules/billing/subscriptions/billing-subscriptions.public";
+import { storeEntitlementWindows } from "#api/modules/billing/subscriptions/billing-subscriptions-persistence.public";
 import { userAccessSubjects } from "#api/modules/identity/users/identity-users-queries.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { featureGrant } from "#api/platform/database/schema/index";
