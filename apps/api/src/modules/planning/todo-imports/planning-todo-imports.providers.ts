@@ -47,10 +47,7 @@ import { DrizzleTodoImportItemRepository } from "./infrastructure/persistence/dr
 import { DrizzleTodoImportLinkRepository } from "./infrastructure/persistence/drizzle-todo-import-link.repository.js";
 import { DrizzleTodoImportRepository } from "./infrastructure/persistence/drizzle-todo-import.repository.js";
 
-const MUTATION = {
-  unitOfWork: UnitOfWorkPort,
-  mutationLock: MutationLockPort,
-} as const;
+const MUTATION = { unitOfWork: UnitOfWorkPort, mutationLock: MutationLockPort } as const;
 
 export const PLANNING_TODO_IMPORTS_PROVIDERS = [
   { provide: TodoImportRepositoryPort, useClass: DrizzleTodoImportRepository },

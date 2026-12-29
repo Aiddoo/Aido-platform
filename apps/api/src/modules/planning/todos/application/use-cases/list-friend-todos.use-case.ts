@@ -7,8 +7,8 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
 import { TodoId } from "../../domain/todo-id.vo.js";
-import { type FriendPort } from "../ports/friend.port.js";
-import { type TodoCachePort } from "../ports/todo-cache.port.js";
+import type { FriendPort } from "../ports/friend.port.js";
+import type { TodoCachePort } from "../ports/todo-cache.port.js";
 import type {
   ListFriendTodosParams,
   TodoReadRepositoryPort,

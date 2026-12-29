@@ -1,4 +1,4 @@
-import { type UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
+import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { TodoReadRepositoryPort } from "../../../todos/application/ports/todo-read.repository.port.js";

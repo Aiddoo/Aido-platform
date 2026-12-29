@@ -1,5 +1,5 @@
 import { ErrorCode } from "@aido/api/errors";
-import { type SupportedLocale } from "@aido/api/vocabulary";
+import type { SupportedLocale } from "@aido/api/vocabulary";
 
 import type { RequestMetadata } from "#api/modules/identity/shared/domain/request-metadata.constants";
 import { REQUEST_ORIGIN_DEFAULTS } from "#api/modules/identity/shared/domain/request-metadata.constants";

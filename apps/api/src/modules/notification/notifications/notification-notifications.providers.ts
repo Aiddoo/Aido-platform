@@ -104,9 +104,7 @@ export const NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS = [
     clock: ClockPort,
     logger: loggerFor(MarkAllNotificationsReadUseCase),
   }),
-  provideUseCase(DeleteActorNotificationsUseCase, {
-    repository: NotificationRepositoryPort,
-  }),
+  provideUseCase(DeleteActorNotificationsUseCase, { repository: NotificationRepositoryPort }),
   provideUseCase(InvalidateRecipientUnreadCountsUseCase, {
     cache: NotificationCachePort,
     logger: loggerFor(InvalidateRecipientUnreadCountsUseCase),
@@ -154,9 +152,7 @@ export const NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS = [
     unitOfWork: UnitOfWorkPort,
     afterCommitTasks: AfterCommitTaskRegistryPort,
   }),
-  provideUseCase(AttachTodoTargetsUseCase, {
-    todoTargetReader: NotificationTodoTargetReaderPort,
-  }),
+  provideUseCase(AttachTodoTargetsUseCase, { todoTargetReader: NotificationTodoTargetReaderPort }),
   provideUseCase(PublishNotificationUseCase, {
     sendNotification: SendNotificationUseCase,
     attachTodoTargets: AttachTodoTargetsUseCase,

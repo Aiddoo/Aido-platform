@@ -11,8 +11,8 @@ import {
 } from "../../domain/push-delivery-lane.domain-service.js";
 import { pushDeliveryOutboxRetryDelayMs } from "../../domain/push-delivery-outbox-retry.domain-service.js";
 import { PushDispatchId } from "../../domain/push-dispatch-id.vo.js";
-import { type PushDeliveryJobEnqueuerPort } from "../ports/push-delivery-job-enqueuer.port.js";
-import { type PushDeliveryOutboxRepositoryPort } from "../ports/push-delivery-outbox.repository.port.js";
+import type { PushDeliveryJobEnqueuerPort } from "../ports/push-delivery-job-enqueuer.port.js";
+import type { PushDeliveryOutboxRepositoryPort } from "../ports/push-delivery-outbox.repository.port.js";
 import { PushDispatchLogEvent } from "../push-dispatches.log-events.js";
 import {
   type ClaimedPushDeliveryPublicationReadModel,

@@ -57,10 +57,7 @@ export const SOCIAL_INVITE_REDEMPTIONS_PROVIDERS = [
   { provide: InviteNotifierPort, useClass: InviteNotifierAdapter },
   { provide: RewardApplierPort, useClass: RewardApplierAdapter },
   { provide: InviteRewardSchedulerPort, useClass: InviteRewardSchedulerAdapter },
-  {
-    provide: InviteQualifyReminderSchedulerPort,
-    useClass: InviteQualifyReminderSchedulerAdapter,
-  },
+  { provide: InviteQualifyReminderSchedulerPort, useClass: InviteQualifyReminderSchedulerAdapter },
   provideUseCase(GetInvitedFriendsUseCase, {
     inviteRedemptionReader: InviteRedemptionReaderPort,
     invitedFriendReader: InvitedFriendReaderPort,

@@ -15,10 +15,10 @@ import {
 
 import { ReminderTime } from "../../domain/reminder-time.vo.js";
 import type { PreferenceEntitlementPort } from "../ports/preference-entitlement.port.js";
-import { type ReminderScheduleEnqueuerPort } from "../ports/reminder-schedule-enqueuer.port.js";
+import type { ReminderScheduleEnqueuerPort } from "../ports/reminder-schedule-enqueuer.port.js";
 import type { TodoTimezoneRebaseEnqueuerPort } from "../ports/todo-timezone-rebase-enqueuer.port.js";
-import { type UserPreferenceRepositoryPort } from "../ports/user-preference.repository.port.js";
-import { type UserSettingsCachePort } from "../ports/user-settings-cache.port.js";
+import type { UserPreferenceRepositoryPort } from "../ports/user-preference.repository.port.js";
+import type { UserSettingsCachePort } from "../ports/user-settings-cache.port.js";
 import {
   APP_PREFERENCE_FIELDS,
   REMINDER_TIME_FIELDS,

@@ -1,13 +1,13 @@
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
-import { type MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
-import { type UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
+import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
+import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { CategoryColor } from "../../domain/category-color.vo.js";
 import { CategoryIcon } from "../../domain/category-icon.vo.js";
 import { CategoryName } from "../../domain/category-name.vo.js";
 import type { TodoCategory } from "../../domain/todo-category.aggregate.js";
-import { type TodoCategoryCachePort } from "../ports/todo-category-cache.port.js";
+import type { TodoCategoryCachePort } from "../ports/todo-category-cache.port.js";
 import { TodoCategoryLockKeys } from "../todo-categories.lock-keys.js";
 import { TodoCategoryLogEvent } from "../todo-categories.log-events.js";
 import type { WriteTodoCategoryUseCase } from "./write-todo-category.use-case.js";

@@ -4,13 +4,13 @@ import { TodoCategoryLockKeys } from "#api/modules/planning/todo-categories/plan
 import type { DeleteTodoOccurrencesUseCase } from "#api/modules/planning/todo-series/planning-todo-series.public";
 import { todoNotRepeating } from "#api/modules/planning/todo-series/planning-todo-series.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
-import { type MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
-import { type UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
+import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
+import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { TodoId } from "../../domain/todo-id.vo.js";
-import { type TodoCachePort } from "../ports/todo-cache.port.js";
-import { type TodoRepositoryPort } from "../ports/todo.repository.port.js";
+import type { TodoCachePort } from "../ports/todo-cache.port.js";
+import type { TodoRepositoryPort } from "../ports/todo.repository.port.js";
 import { todoNotFound } from "../todos.errors.js";
 import { TodoLockKeys } from "../todos.lock-keys.js";
 import { TodoLogEvent } from "../todos.log-events.js";

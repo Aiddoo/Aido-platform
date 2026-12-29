@@ -10,8 +10,8 @@ import type {
 import { createWeeklyReportNotificationMessage } from "../../../shared/application/messages/system-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
-import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder.reader.port.js";
-import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
+import type { ScheduledReminderReaderPort } from "../ports/scheduled-reminder.reader.port.js";
+import type { SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { UserIdReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";

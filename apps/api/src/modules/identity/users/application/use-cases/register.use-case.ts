@@ -16,12 +16,12 @@ import type { PasswordHasherPort } from "../../../linked-accounts/application/po
 import type { IssueVerificationCodeUseCase } from "../../../verifications/application/use-cases/issue-verification-code.use-case.js";
 import type { SendVerificationCodeUseCase } from "../../../verifications/application/use-cases/send-verification-code.use-case.js";
 import { VerificationLogEvent } from "../../../verifications/application/verifications.log-events.js";
-import { type SecurityLogRepositoryPort } from "../ports/security-log.repository.port.js";
+import type { SecurityLogRepositoryPort } from "../ports/security-log.repository.port.js";
 import type {
   UserRegistrationNotifierPort,
   UserRegisteredNotification,
 } from "../ports/user-registration-notifier.port.js";
-import { type UserRepositoryPort } from "../ports/user.repository.port.js";
+import type { UserRepositoryPort } from "../ports/user.repository.port.js";
 import { emailAlreadyRegistered } from "../users.errors.js";
 import { UserLogEvent } from "../users.log-events.js";
 import type { ProvisionUserUseCase } from "./provision-user.use-case.js";

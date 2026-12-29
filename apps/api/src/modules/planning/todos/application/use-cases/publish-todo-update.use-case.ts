@@ -1,7 +1,7 @@
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import { type TodoCachePort } from "../ports/todo-cache.port.js";
+import type { TodoCachePort } from "../ports/todo-cache.port.js";
 import { TodoLogEvent } from "../todos.log-events.js";
 import type { AppliedTodoUpdate } from "./apply-todo-update.use-case.js";
 

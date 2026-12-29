@@ -37,7 +37,7 @@ import {
   type ReportFallbackInput,
 } from "../messages/report-fallback.messages.js";
 import { reportPrompt } from "../messages/report-prompt.messages.js";
-import { type AiReportRepositoryPort } from "../ports/ai-report.repository.port.js";
+import type { AiReportRepositoryPort } from "../ports/ai-report.repository.port.js";
 import type { ReportDraftReadModel } from "../read-models/report-draft.read-model.js";
 import { toAiReport } from "../report-draft.mapper.js";
 import type { DraftReportUseCase } from "./draft-report.use-case.js";

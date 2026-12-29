@@ -12,7 +12,7 @@ import {
 } from "../../../shared/domain/notification-milestone.constants.js";
 import { NotificationLockKeys } from "../notifications.lock-keys.js";
 import { NotificationLogEvent } from "../notifications.log-events.js";
-import { type NotificationHistoryReaderPort } from "../ports/notification-history.reader.port.js";
+import type { NotificationHistoryReaderPort } from "../ports/notification-history.reader.port.js";
 import type { PublishNotificationUseCase } from "./publish-notification.use-case.js";
 
 export interface SendMilestoneNotificationInput {

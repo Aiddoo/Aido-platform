@@ -15,8 +15,8 @@ import {
   lastUseRangeWithin,
   recipientActivityStatusOf,
 } from "../../domain/recipient-activity.domain-service.js";
-import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder.reader.port.js";
-import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
+import type { ScheduledReminderReaderPort } from "../ports/scheduled-reminder.reader.port.js";
+import type { SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { LunchNudgeUserReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";

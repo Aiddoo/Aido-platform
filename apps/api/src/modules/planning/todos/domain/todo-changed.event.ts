@@ -1,9 +1,6 @@
 import { toIsoString } from "#api/shared/domain/time/instant";
 
-import {
-  type TodoChangeEventName,
-  type TodoChangedPayload,
-} from "./todo-published-events.constants.js";
+import type { TodoChangeEventName, TodoChangedPayload } from "./todo-published-events.constants.js";
 
 export class TodoChangedEvent {
   readonly eventName: TodoChangeEventName;

@@ -5,9 +5,9 @@ import { SECURITY_EVENT } from "#api/modules/identity/users/domain/users.constan
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import { type SecurityLogRepositoryPort } from "../../../users/application/ports/security-log.repository.port.js";
-import { type UserRepositoryPort } from "../../../users/application/ports/user.repository.port.js";
-import { type LoginAttemptRepositoryPort } from "../ports/login-attempt.repository.port.js";
+import type { SecurityLogRepositoryPort } from "../../../users/application/ports/security-log.repository.port.js";
+import type { UserRepositoryPort } from "../../../users/application/ports/user.repository.port.js";
+import type { LoginAttemptRepositoryPort } from "../ports/login-attempt.repository.port.js";
 import type { TokenPair } from "../ports/token-issuer.port.js";
 import type { CreateSessionUseCase } from "./create-session.use-case.js";
 

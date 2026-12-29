@@ -1,6 +1,6 @@
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import { type UserConsentRepositoryPort } from "../ports/user-consent.repository.port.js";
+import type { UserConsentRepositoryPort } from "../ports/user-consent.repository.port.js";
 import {
   toConsentSummaryReadModel,
   type ConsentSummaryReadModel,

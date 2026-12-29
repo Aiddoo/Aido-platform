@@ -21,8 +21,8 @@ import {
   resolveWinbackStage,
   type WinbackStageName,
 } from "../../domain/winback-stage.domain-service.js";
-import { type ReEngagementReaderPort } from "../ports/re-engagement.reader.port.js";
-import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
+import type { ReEngagementReaderPort } from "../ports/re-engagement.reader.port.js";
+import type { SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { WinbackUserReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";

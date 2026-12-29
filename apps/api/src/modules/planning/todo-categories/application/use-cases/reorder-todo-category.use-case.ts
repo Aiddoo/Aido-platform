@@ -4,8 +4,8 @@ import type { TodoCachePort } from "#api/modules/planning/todos/planning-todos.p
 import type { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
-import { type MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
-import { type UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
+import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
+import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import {
   planMoveRelativeTo,
@@ -15,8 +15,8 @@ import {
 
 import { TodoCategoryId } from "../../domain/todo-category-id.vo.js";
 import type { TodoCategory } from "../../domain/todo-category.aggregate.js";
-import { type TodoCategoryCachePort } from "../ports/todo-category-cache.port.js";
-import { type TodoCategoryRepositoryPort } from "../ports/todo-category.repository.port.js";
+import type { TodoCategoryCachePort } from "../ports/todo-category-cache.port.js";
+import type { TodoCategoryRepositoryPort } from "../ports/todo-category.repository.port.js";
 import { todoCategoryNotFound } from "../todo-categories.errors.js";
 import { TodoCategoryLockKeys } from "../todo-categories.lock-keys.js";
 import { TodoCategoryLogEvent } from "../todo-categories.log-events.js";
@@ -86,7 +86,7 @@ export class ReorderTodoCategoryUseCase {
     this.#dependencies.logger.debug({
       event: TodoCategoryLogEvent.REORDERED,
       userId: input.userId,
-      categoryId: categoryId,
+      categoryId,
     });
     return result;
   }

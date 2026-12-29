@@ -91,10 +91,7 @@ import { DrizzleTodoBulkRemoverAdapter } from "./infrastructure/persistence/driz
 import { DrizzleTodoEngagementCounterAdapter } from "./infrastructure/persistence/drizzle-todo-engagement-counter.adapter.js";
 import { DrizzleTodoSearchReader } from "./infrastructure/persistence/drizzle-todo-search.reader.js";
 
-const MUTATION = {
-  unitOfWork: UnitOfWorkPort,
-  mutationLock: MutationLockPort,
-} as const;
+const MUTATION = { unitOfWork: UnitOfWorkPort, mutationLock: MutationLockPort } as const;
 
 export const PLANNING_TODOS_PROVIDERS = [
   { provide: FriendPort, useClass: FriendAdapter },

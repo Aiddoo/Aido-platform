@@ -5,7 +5,7 @@ import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.
 import { PUSH_CHANNELS } from "../../../shared/domain/push-channel.constants.js";
 import type { PushChannelRegistryPort } from "../ports/push-channel-registry.port.js";
 import type { PushDeliveryLeaseRepositoryPort } from "../ports/push-delivery-lease.repository.port.js";
-import { type PushDeliveryOutboxRepositoryPort } from "../ports/push-delivery-outbox.repository.port.js";
+import type { PushDeliveryOutboxRepositoryPort } from "../ports/push-delivery-outbox.repository.port.js";
 import { PUSH_DELIVERY_JOB_EXPIRE_SECONDS } from "../read-models/push-delivery.read-model.js";
 import type { PublishPushDeliveryOutboxUseCase } from "./publish-push-delivery-outbox.use-case.js";
 

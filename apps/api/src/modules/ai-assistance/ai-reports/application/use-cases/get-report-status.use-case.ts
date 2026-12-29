@@ -17,7 +17,7 @@ import {
   usedFirstReport,
 } from "../../domain/first-report.domain-service.js";
 import { resolveLastReportWindow } from "../../domain/report-period.domain-service.js";
-import { type AiReportRepositoryPort } from "../ports/ai-report.repository.port.js";
+import type { AiReportRepositoryPort } from "../ports/ai-report.repository.port.js";
 import type { TodoStatsReaderPort } from "../ports/todo-stats.reader.port.js";
 import type { ReportStatusReadModel } from "../read-models/report-status.read-model.js";
 

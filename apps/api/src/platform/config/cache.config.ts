@@ -24,7 +24,6 @@ export const cacheConfig = defineConfig(
   }),
 );
 
-/** CACHE_TYPE=redis이고 연결이 있으면 그 Redis를, 아니면 null(프로세스 안 저장소)을 준다. 캐시·잠금·중복 방지·스로틀이 같은 판단을 쓴다. */
 export function selectSharedRedis(
   cache: Pick<ConfigType<typeof cacheConfig>, "type">,
   redis: Redis | null | undefined,

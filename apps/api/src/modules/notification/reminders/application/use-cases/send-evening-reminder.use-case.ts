@@ -27,7 +27,7 @@ import {
   recipientActivityStatusOf,
 } from "../../domain/recipient-activity.domain-service.js";
 import { toEveningReminderNotification } from "../daily-reminder-notification.mapper.js";
-import { type ScheduledReminderReaderPort } from "../ports/scheduled-reminder.reader.port.js";
+import type { ScheduledReminderReaderPort } from "../ports/scheduled-reminder.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { EveningReminderUserReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";

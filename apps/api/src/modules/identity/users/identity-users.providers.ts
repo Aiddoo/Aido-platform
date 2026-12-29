@@ -232,10 +232,7 @@ export const IDENTITY_USERS_PROVIDERS = [
 
 export const IDENTITY_USERS_ADMIN_PROVIDERS = [
   { provide: GrowthMetricsReaderPort, useClass: DrizzleGrowthMetricsReader },
-  {
-    provide: GrowthMetricsSnapshotPort,
-    useClass: RepeatableReadGrowthMetricsSnapshotAdapter,
-  },
+  { provide: GrowthMetricsSnapshotPort, useClass: RepeatableReadGrowthMetricsSnapshotAdapter },
   provideUseCase(GetGrowthSummaryUseCase, {
     growthMetricsReader: GrowthMetricsReaderPort,
     todoActivationReader: TodoActivationReaderPort,

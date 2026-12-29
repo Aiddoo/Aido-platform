@@ -36,9 +36,7 @@ export const PLANNING_TODO_CATEGORIES_PROVIDERS = [
     cache: TodoCategoryCachePort,
   }),
   provideUseCase(GetTodoCategoryUseCase, { repository: TodoCategoryRepositoryPort }),
-  provideUseCase(GetTodoCategoryDeletionPreviewUseCase, {
-    repository: TodoCategoryRepositoryPort,
-  }),
+  provideUseCase(GetTodoCategoryDeletionPreviewUseCase, { repository: TodoCategoryRepositoryPort }),
   provideUseCase(GetTodoCategoryResourceLimitUseCase, {
     repository: TodoCategoryRepositoryPort,
     limitReader: TodoCategoryLimitReaderPort,

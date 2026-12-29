@@ -1,8 +1,8 @@
 import { currentJobSignal } from "#api/shared/application/job-cancellation";
-import { type AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
+import type { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
-import { type UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
+import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import {
@@ -15,8 +15,8 @@ import { NotificationId } from "../../domain/notification-id.vo.js";
 import { withNotificationCopyRevision } from "../messages/notification-copy-revision.messages.js";
 import { DuplicateNotificationError, pushDispatchIdMissing } from "../notifications.errors.js";
 import { NotificationLogEvent } from "../notifications.log-events.js";
-import { type NotificationCachePort } from "../ports/notification-cache.port.js";
-import { type NotificationRepositoryPort } from "../ports/notification.repository.port.js";
+import type { NotificationCachePort } from "../ports/notification-cache.port.js";
+import type { NotificationRepositoryPort } from "../ports/notification.repository.port.js";
 import type { InboxNotificationReadModel } from "../read-models/inbox-notification.read-model.js";
 
 interface SendNotificationDependencies {

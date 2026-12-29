@@ -4,16 +4,16 @@ import {
 } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
-import { type MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
-import { type UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
+import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
+import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { TodoCategoryCapacity } from "../../../shared/domain/todo-category-capacity.vo.js";
 import { TodoId } from "../../domain/todo-id.vo.js";
-import { type CategoryOwnershipPort } from "../ports/category-ownership.port.js";
-import { type TodoCachePort } from "../ports/todo-cache.port.js";
-import { type TodoReadRepositoryPort } from "../ports/todo-read.repository.port.js";
-import { type TodoRepositoryPort } from "../ports/todo.repository.port.js";
+import type { CategoryOwnershipPort } from "../ports/category-ownership.port.js";
+import type { TodoCachePort } from "../ports/todo-cache.port.js";
+import type { TodoReadRepositoryPort } from "../ports/todo-read.repository.port.js";
+import type { TodoRepositoryPort } from "../ports/todo.repository.port.js";
 import type { TodoReadModel } from "../read-models/todo.read-model.js";
 import { categoryTodoLimitReached, todoNotFound } from "../todos.errors.js";
 import { TodoLockKeys } from "../todos.lock-keys.js";
