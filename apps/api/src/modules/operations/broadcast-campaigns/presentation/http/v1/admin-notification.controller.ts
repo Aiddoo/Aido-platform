@@ -16,7 +16,7 @@ import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.deco
 import { ApiCreatedSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import { BroadcastNotificationUseCase } from "../../../application/use-cases/broadcast-notification.use-case.js";
+import { CreateBroadcastCampaignUseCase } from "../../../application/use-cases/create-broadcast-campaign.use-case.js";
 import { SendTargetedNotificationUseCase } from "../../../application/use-cases/send-targeted-notification.use-case.js";
 import { BroadcastPurposePipe } from "../broadcast-purpose.pipe.js";
 import {
@@ -33,14 +33,14 @@ import {
 @ApiBearerAuth()
 @Controller({ path: "admin/notifications", version: API_VERSION.V1 })
 export class AdminNotificationController {
-  readonly #broadcastNotification: Pick<BroadcastNotificationUseCase, "execute">;
+  readonly #createBroadcastCampaign: Pick<CreateBroadcastCampaignUseCase, "execute">;
   readonly #sendTargetedNotification: Pick<SendTargetedNotificationUseCase, "execute">;
 
   constructor(
-    broadcastNotification: BroadcastNotificationUseCase,
+    createBroadcastCampaign: CreateBroadcastCampaignUseCase,
     sendTargetedNotification: SendTargetedNotificationUseCase,
   ) {
-    this.#broadcastNotification = broadcastNotification;
+    this.#createBroadcastCampaign = createBroadcastCampaign;
     this.#sendTargetedNotification = sendTargetedNotification;
   }
 
@@ -71,7 +71,7 @@ v2와 같은 캠페인으로 접수하고 바로 응답합니다. 응답 수는 
     @Body({ schema: BroadcastNotificationDto, pipes: [BroadcastPurposePipe] })
     dto: BroadcastNotificationDto,
   ): Promise<BroadcastResultDto> {
-    const result = await this.#broadcastNotification.execute({
+    const { targetCount } = await this.#createBroadcastCampaign.execute({
       requestId: randomUUID(),
       title: dto.title,
       body: dto.body,
@@ -80,7 +80,7 @@ v2와 같은 캠페인으로 접수하고 바로 응답합니다. 응답 수는 
       ...(dto.action != null && { action: dto.action }),
       force: dto.force,
     });
-    return toBroadcastResultResponse(result);
+    return toBroadcastResultResponse(targetCount);
   }
 
   @Post("targeted")
