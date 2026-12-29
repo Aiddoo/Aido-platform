@@ -11,14 +11,18 @@ on:
         description: '배포할 커밋 SHA (비우면 이미지가 발행된 main의 최신 CI 성공 커밋)'
         required: false
         default: ''
+      deployment_id:
+        description: '같은 SHA의 특정 정상 배포를 복구할 때 GitHub deployment ID (SHA 필수)'
+        required: false
+        type: string
       force:
-        description: '이전 커밋으로의 배포 허용 (수동 롤백용)'
+        description: '입력한 SHA로 롤백 허용 (SHA 필수)'
         type: boolean
         default: false
 
 concurrency:
   group: deploy-production
-  cancel-in-progress: false
+  queue: max
 
 permissions: {}
 
@@ -27,98 +31,171 @@ jobs:
     name: Deploy
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # workflow_run의 branches 필터는 head 브랜치 이름만 본다. 같은 저장소 main push/dispatch로 끝난 CI만 배포한다.
+    environment:
+      name: Production
+      deployment: false
+    outputs:
+      sha: ${{ steps.build.outputs.sha }}
+      run_id: ${{ steps.build.outputs.run_id }}
+      attempt: ${{ steps.build.outputs.attempt }}
+      api_digest: ${{ steps.images.outputs.api_digest }}
+      migrate_digest: ${{ steps.images.outputs.migrate_digest }}
+    # workflow_run의 branches 필터는 fork의 같은 이름 브랜치도 통과시킨다.
     if: >-
-      ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && contains(fromJSON('["push","workflow_dispatch"]'), github.event.workflow_run.event) && github.event.workflow_run.head_repository.full_name == github.repository) }}
+      ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+          (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+          contains(fromJSON('["push","workflow_dispatch"]'), github.event.workflow_run.event) &&
+          github.event.workflow_run.head_repository.full_name == github.repository)) }}
     permissions:
       actions: read # CI run·job 조회
+      deployments: read
       packages: read # GHCR 이미지 pull (서버로 임시 GITHUB_TOKEN 전달 — 런 종료 시 자동 만료)
       attestations: read # 이미지 출처 증명 조회
 
     steps:
-      # 공식 Octokit pagination으로 이미지가 실제 발행된 CI run만 선택한다.
-      - name: Resolve deploy SHA
-        id: sha
+      - name: Resolve successful CI image build
+        id: build
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
+          DEPLOYMENT_ID: ${{ inputs.deployment_id }}
           INPUT_SHA: ${{ inputs.sha }}
         with:
           script: |
             const { owner, repo } = context.repo;
-            const hasImages = async (runId) => {
-              const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
-                owner, repo, run_id: runId, per_page: 100,
+            const requested = process.env.INPUT_SHA;
+            const deploymentId = process.env.DEPLOYMENT_ID;
+            if (deploymentId && (!requested || !/^[1-9][0-9]*$/.test(deploymentId) ||
+                !Number.isSafeInteger(Number(deploymentId)))) {
+              throw new Error('특정 배포를 선택하려면 SHA와 숫자 deployment ID가 필요하다.');
+            }
+            if (context.eventName === 'workflow_dispatch' && context.payload.inputs?.force === 'true' && !requested) {
+              throw new Error('강제 롤백에는 대상 커밋 SHA가 필요하다.');
+            }
+            if (requested && !/^[0-9a-f]{40}$/.test(requested)) {
+              throw new Error('배포할 커밋의 40자리 SHA가 필요하다.');
+            }
+            const selectBuild = async (run) => {
+              if (run.path !== '.github/workflows/ci.yml' || run.conclusion !== 'success' ||
+                  !['push', 'workflow_dispatch'].includes(run.event) || run.head_branch !== 'main' ||
+                  run.head_repository?.full_name !== process.env.GITHUB_REPOSITORY ||
+                  !/^[0-9a-f]{40}$/.test(run.head_sha) || (requested && requested !== run.head_sha) ||
+                  !Number.isSafeInteger(run.id) || !Number.isSafeInteger(run.run_attempt)) {
+                return false;
+              }
+              const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt, {
+                owner, repo, run_id: run.id, attempt_number: run.run_attempt, per_page: 100,
               });
-              return jobs.some((job) => job.name === 'Build & Push Image' && job.conclusion === 'success');
+              if (!jobs.some((job) => job.name === 'Build & Push Image' && job.conclusion === 'success')) {
+                return false;
+              }
+              core.setOutput('sha', run.head_sha);
+              core.setOutput('run_id', String(run.id));
+              core.setOutput('attempt', String(run.run_attempt));
+              const url = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${run.id}`;
+              core.setOutput('invocation', `${url}/attempts/${run.run_attempt}`);
+              return true;
             };
-            let sha;
             if (context.eventName === 'workflow_run') {
-              const run = context.payload.workflow_run;
-              if (!(await hasImages(run.id))) {
+              if (!(await selectBuild(context.payload.workflow_run))) {
                 await core.summary.addRaw('API image job was skipped; no production deployment.').write();
+              }
+              return;
+            }
+            if (requested) {
+              const release = deploymentId
+                ? (await github.rest.repos.getDeployment({
+                    owner, repo, deployment_id: Number(deploymentId),
+                  })).data
+                : (await github.rest.repos.listDeployments({
+                    owner, repo, task: 'deploy:api', environment: 'Production', sha: requested, per_page: 1,
+                  })).data[0];
+              if (release) {
+                const { run_id, attempt, api, migrate } = release.payload;
+                const digest = /^sha256:[0-9a-f]{64}$/;
+                if (release.creator?.login !== 'github-actions[bot]' || release.sha !== requested ||
+                    release.task !== 'deploy:api' || release.environment !== 'Production' ||
+                    !Number.isSafeInteger(run_id) || !Number.isSafeInteger(attempt) ||
+                    !digest.test(api) || !digest.test(migrate)) {
+                  throw new Error('배포 기록의 출처나 이미지 쌍이 올바르지 않다.');
+                }
+                const { data: run } = await github.rest.actions.getWorkflowRunAttempt({
+                  owner, repo, run_id, attempt_number: attempt,
+                });
+                if (run.id !== run_id || run.run_attempt !== attempt || !(await selectBuild(run))) {
+                  throw new Error('배포 당시 성공한 CI 실행을 확인할 수 없다.');
+                }
+                core.setOutput('api_digest', api);
+                core.setOutput('migrate_digest', migrate);
                 return;
               }
-              sha = run.head_sha;
-            } else if (process.env.INPUT_SHA !== '') {
-              sha = process.env.INPUT_SHA;
-            } else {
-              for await (const response of github.paginate.iterator(github.rest.actions.listWorkflowRuns, {
-                owner, repo, workflow_id: 'ci.yml', branch: 'main', status: 'success', per_page: 100,
-              })) {
-                for (const run of response.data.workflow_runs) {
-                  if (await hasImages(run.id)) {
-                    sha = run.head_sha;
-                    break;
-                  }
-                }
-                if (sha !== undefined) break;
+            }
+            for await (const { data } of github.paginate.iterator(github.rest.actions.listWorkflowRuns, {
+              owner, repo, workflow_id: 'ci.yml', branch: 'main', status: 'success', per_page: 100,
+              head_sha: requested || undefined,
+            })) {
+              for (const run of data) {
+                if (await selectBuild(run)) return;
               }
             }
-            if (sha === undefined || !/^[0-9a-f]{40}$/.test(sha)) {
-              throw new Error('A full commit SHA with a successful image build is required.');
-            }
-            core.setOutput('sha', sha);
-            core.info(`배포 대상 SHA: ${sha}`);
+            throw new Error('두 이미지를 발행한 main CI 성공 기록이 없다.');
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        if: steps.sha.outputs.sha != ''
+        if: steps.build.outputs.sha != ''
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # manifest만 읽는다. 이미지를 내려받거나 SSH에 연결하기 전에 두 태그를 확인한다.
-      - name: Verify both image SHA tags
-        if: steps.sha.outputs.sha != ''
-        env:
-          DEPLOY_SHA: ${{ steps.sha.outputs.sha }}
-        run: |
-          docker buildx imagetools inspect "ghcr.io/aiddoo/aido-platform-api:$DEPLOY_SHA" >/dev/null
-          docker buildx imagetools inspect "ghcr.io/aiddoo/aido-platform-migrate:$DEPLOY_SHA" >/dev/null
-
-      # 태그는 다시 쓸 수 있어 SHA 태그만으로는 누가 만든 이미지인지 모른다. main의 ci.yml이 이 커밋으로 빌드한 이미지만 통과시킨다.
       - name: Verify image provenance
-        if: steps.sha.outputs.sha != ''
+        id: images
+        if: steps.build.outputs.sha != ''
+        shell: bash
         env:
-          DEPLOY_SHA: ${{ steps.sha.outputs.sha }}
+          DEPLOY_SHA: ${{ steps.build.outputs.sha }}
+          RUN_TAG: ci-${{ steps.build.outputs.run_id }}-${{ steps.build.outputs.attempt }}
+          CI_INVOCATION: ${{ steps.build.outputs.invocation }}
+          SAVED_API: ${{ steps.build.outputs.api_digest }}
+          SAVED_MIGRATE: ${{ steps.build.outputs.migrate_digest }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          digests=()
           for image in api migrate; do
-            gh attestation verify "oci://ghcr.io/aiddoo/aido-platform-$image:$DEPLOY_SHA" \
+            repository="ghcr.io/aiddoo/aido-platform-$image"
+            digest="$SAVED_API"
+            if [[ "$image" == migrate ]]; then digest="$SAVED_MIGRATE"; fi
+            if [[ -z "$digest" ]]; then
+              # 실행별 태그를 발행하기 전 이미지는 SHA 태그로 찾고 같은 출처 검사를 통과해야 한다.
+              digest="$(docker buildx imagetools inspect "$repository:$RUN_TAG" --format '{{.Manifest.Digest}}' 2>/dev/null)" \
+                || digest="$(docker buildx imagetools inspect "$repository:$DEPLOY_SHA" --format '{{.Manifest.Digest}}')"
+            fi
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+            # 같은 커밋을 재빌드할 수 있다. 두 서명 인증서가 가리키는 CI 실행과 시도 번호까지 일치해야 한다.
+            gh attestation verify "oci://$repository@$digest" \
               --repo "$GITHUB_REPOSITORY" \
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" \
               --source-ref refs/heads/main \
-              --source-digest "$DEPLOY_SHA"
+              --source-digest "$DEPLOY_SHA" --limit 1000 --format json \
+              | jq -e --arg run "$CI_INVOCATION" --arg repo "$repository" --arg digest "${digest#sha256:}" '
+                  any(.[].verificationResult;
+                    .signature.certificate.runInvocationURI == $run and
+                    any(.statement.subject[]; .name == $repo and .digest.sha256 == $digest))
+                ' >/dev/null || { echo "::error::$image 출처가 선택한 CI 빌드와 다르다"; exit 1; }
+            digests+=("${image}_digest=$digest")
           done
+          printf '%s\n' "${digests[@]}" >> "$GITHUB_OUTPUT"
 
       # 러너에 기본으로 있는 OpenSSH로 접속한다. host key는 서버 공개 키(EC2_SSH_HOST_KEYS)로 고정해 가짜 서버를 막고,
       # 토큰은 ssh 명령 인자가 아니라 stdin 스크립트로만 넘겨 서버 프로세스 목록에 보이지 않게 한다.
       - name: Deploy via SSH
-        if: steps.sha.outputs.sha != ''
+        if: steps.build.outputs.sha != ''
         timeout-minutes: 20
         shell: bash
         env:
-          DEPLOY_SHA: ${{ steps.sha.outputs.sha }}
+          DEPLOY_SHA: ${{ steps.build.outputs.sha }}
+          DEPLOY_TOOLS_SHA: ${{ github.sha }}
+          API_DIGEST: ${{ steps.images.outputs.api_digest }}
+          MIGRATE_DIGEST: ${{ steps.images.outputs.migrate_digest }}
           FORCE_DEPLOY: ${{ (github.event_name == 'workflow_dispatch' && inputs.force) && '1' || '0' }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EC2_HOST: ${{ secrets.EC2_HOST }}
@@ -133,36 +210,28 @@ jobs:
           (umask 077 && printf '%s\n' "$EC2_SSH_PRIVATE_KEY" > "$ssh_dir/key")
           printf '%s\n' "$EC2_SSH_HOST_KEYS" | sed "s|^|$EC2_HOST |" > "$ssh_dir/known_hosts"
           {
-            printf 'DEPLOY_SHA=%q FORCE_DEPLOY=%q GHCR_TOKEN=%q\n' "$DEPLOY_SHA" "$FORCE_DEPLOY" "$GHCR_TOKEN"
+            printf 'DEPLOY_SHA=%q DEPLOY_TOOLS_SHA=%q FORCE_DEPLOY=%q\n' "$DEPLOY_SHA" "$DEPLOY_TOOLS_SHA" "$FORCE_DEPLOY"
+            printf 'API_DIGEST=%q MIGRATE_DIGEST=%q GHCR_TOKEN=%q\n' "$API_DIGEST" "$MIGRATE_DIGEST" "$GHCR_TOKEN"
             cat <<'REMOTE'
           deploy() {
             set -euo pipefail
-            export DEPLOY_SHA FORCE_DEPLOY GHCR_TOKEN
+            export DEPLOY_SHA DEPLOY_TOOLS_SHA FORCE_DEPLOY API_DIGEST MIGRATE_DIGEST
+            [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ && "$DEPLOY_TOOLS_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
             mkdir -p "$HOME/apps/deploy-state"
             exec 9>"$HOME/apps/deploy-state/deploy.lock"
             flock -n 9 || { echo "다른 배포가 진행 중 — 중단"; exit 1; }
             export DEPLOY_LOCK_HELD=1
             cd "$HOME/apps/Aido-platform"
             git fetch origin main
-            git rev-parse --verify "${DEPLOY_SHA}^{commit}" >/dev/null
-            git merge-base --is-ancestor "$DEPLOY_SHA" origin/main \
-              || { echo "::error::DEPLOY_SHA가 origin/main 이력에 없습니다"; exit 1; }
-            # Blue-Green 이전 커밋의 스크립트는 슬롯과 Nginx upstream을 모른다. 성공으로 보이지만 Nginx는 넘어가지 않는다
+            git merge-base --is-ancestor "$DEPLOY_TOOLS_SHA" origin/main
+            git merge-base --is-ancestor "$DEPLOY_SHA" "$DEPLOY_TOOLS_SHA"
             git cat-file -e "$DEPLOY_SHA:scripts/ops/nginx/api.aido.kr.conf" 2>/dev/null \
               || { echo "::error::Blue-Green 이전 커밋은 배포하지 않는다(apps/api/docs/deployment.md)"; exit 1; }
-            # force도 저장된 작업의 의미를 모르는 워커로 되돌릴 수 없다.
-            git show "$DEPLOY_SHA:scripts/ops/worker-contract.sh" | bash \
+            # 롤백 대상에서는 작업 계약 번호만 읽고 실행 코드는 이 workflow와 같은 main 커밋으로 고정한다.
+            git show "$DEPLOY_TOOLS_SHA:scripts/ops/worker-contract.sh" | bash \
               || { echo "::error::워커 계약을 확인할 수 없거나 호환되지 않는다"; exit 1; }
-            git reset --hard "$DEPLOY_SHA"
-            bash scripts/deploy.sh
-            # health 응답에는 버전이 없어 Nginx가 가리키는 슬롯의 컨테이너 이미지 태그로 지금 응답하는 SHA를 확인한다
-            live_port="$(grep -oE '127\.0\.0\.1:[0-9]+' /etc/nginx/aido-api-upstream.inc | cut -d: -f2)"
-            live_container="$(docker ps --format '{{.ID}} {{.Ports}}' \
-              | awk -v bind="127.0.0.1:$live_port->" 'index($0, bind) { print $1 }')"
-            live_image="$(docker inspect -f '{{.Config.Image}}' "$live_container")"
-            [[ "$live_image" == "ghcr.io/aiddoo/aido-platform-api:$DEPLOY_SHA" ]] \
-              || { echo "::error::응답하는 슬롯($live_port)의 이미지가 $live_image 이다. 기대한 SHA는 $DEPLOY_SHA"; exit 1; }
-            echo "응답하는 슬롯 $live_port: $live_image"
+            git reset --hard "$DEPLOY_TOOLS_SHA"
+            GHCR_TOKEN="$GHCR_TOKEN" bash scripts/deploy.sh
           }
           # 함수를 다 읽은 뒤 stdin을 끊고 실행한다. 배포 중 명령이 남은 스크립트를 읽어 가지 않게 한다
           deploy </dev/null
@@ -173,8 +242,47 @@ jobs:
                 "$EC2_USER@$EC2_HOST" 'bash -s'
 
       - name: Verify public health endpoint
-        if: steps.sha.outputs.sha != ''
+        if: steps.build.outputs.sha != ''
         run: |
+          set -euo pipefail
           sleep 5
           curl -fsS --retry 6 --retry-delay 10 --retry-all-errors --max-time 10 \
-            https://api.aido.kr/health
+            https://api.aido.kr/health | jq -e '.success == true and .data.status == "ok"' >/dev/null
+
+  # SSH에 넘기는 읽기 토큰과 배포 기록 쓰기 권한을 분리한다.
+  record:
+    needs: deploy
+    if: needs.deploy.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      deployments: write
+    steps:
+      - name: Record healthy API and migration images
+        id: release
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          DEPLOY_SHA: ${{ needs.deploy.outputs.sha }}
+          RUN_ID: ${{ needs.deploy.outputs.run_id }}
+          ATTEMPT: ${{ needs.deploy.outputs.attempt }}
+          API_DIGEST: ${{ needs.deploy.outputs.api_digest }}
+          MIGRATE_DIGEST: ${{ needs.deploy.outputs.migrate_digest }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { DEPLOY_SHA, RUN_ID, ATTEMPT, API_DIGEST, MIGRATE_DIGEST } = process.env;
+            // 성공한 CI와 호스트 전환, 공개 health 확인을 모두 마친 배포의 영수증이다.
+            const { data } = await github.rest.repos.createDeployment({
+              owner, repo, ref: DEPLOY_SHA, task: 'deploy:api', environment: 'Production',
+              auto_merge: false, required_contexts: [], production_environment: true,
+              payload: {
+                run_id: Number(RUN_ID), attempt: Number(ATTEMPT),
+                api: API_DIGEST, migrate: MIGRATE_DIGEST,
+              },
+            });
+            core.info('GitHub deployment ID: ' + data.id);
+            await github.rest.repos.createDeploymentStatus({
+              owner, repo, deployment_id: data.id, state: 'success', auto_inactive: false,
+              log_url: process.env.GITHUB_SERVER_URL + '/' + process.env.GITHUB_REPOSITORY +
+                '/actions/runs/' + context.runId,
+            });

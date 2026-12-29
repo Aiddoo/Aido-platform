@@ -16,7 +16,13 @@ docker compose --profile api logs -f api
 
 ## 배포 흐름 (Blue-Green)
 
-main의 API 영향 변경에서 CI 검증이 성공하면 ARM64 API와 migrate 이미지를 같은 40자리 SHA 태그로 GHCR에 발행한다. deploy workflow는 이미지 발행 job 성공 여부와 두 태그, 출처 증명([CI](ci.md#의존성이미지-보안-검사))을 확인한 뒤 해당 SHA를 배포하고, 끝나면 Nginx가 가리키는 슬롯의 이미지 태그가 그 SHA인지 본다. 배포 시점의 main HEAD를 임의로 대신 쓰지 않는다. API 영향이 없어 image job을 건너뛴 run은 자동 배포하지 않는다.
+main의 API 변경을 검증한 CI가 ARM64 API와 migrate 이미지를 같은 커밋 SHA 태그로 발행한다. 이미지 job을 건너뛴 run은 자동 배포하지 않는다.
+
+1. deploy workflow는 같은 저장소 main의 성공한 push·수동 CI 중 `Build & Push Image`가 성공한 실행을 고른다. 신규 배포는 CI 실행과 시도별 태그 두 개를 조회하고 `저장소@sha256:…`로 [출처 증명](ci.md#의존성이미지-보안-검사)을 검증한다. 각 서명의 저장소·`ci.yml`·main·소스 SHA와 인증서의 실행 ID·시도 번호가 모두 일치해야 한다.
+2. 호스트는 잠금 안에서 대상 커밋의 작업 계약을 확인한다. 배포 스크립트와 Compose 파일은 deploy workflow가 시작된 main 커밋을 쓴다. 롤백해도 이전 배포 스크립트는 실행하지 않는다.
+3. 호스트에 검증한 digest의 Linux ARM64 이미지가 없으면 해당 digest만 받는다. 두 이미지의 저장소·digest와 로컬 이미지 ID를 확인한다. migration 컨테이너는 먼저 생성하고 실제 이미지 ID를 대조한 뒤 시작한다.
+4. API를 시작하기 전, 트래픽 전환 전후와 최종 upstream에서 컨테이너의 이미지 ID와 워커 역할을 확인한다. 이미 실행 중인 SHA 태그 형식의 슬롯도 읽을 수 있다. 새 배포의 워커로 재사용하려면 검증한 로컬 이미지 ID까지 같아야 한다.
+5. 외부 health 확인이 성공하면 별도 job이 GitHub Deployments의 `deploy:api`에 실제 커밋과 CI 실행·시도 번호, API·migrate digest를 기록한다. SSH에 전달하는 토큰에는 이 기록의 쓰기 권한이 없다. 기록 단계만 실패하면 실패한 job만 다시 실행한다.
 
 API 컨테이너 자리는 둘이다: blue(`127.0.0.1:8080`)와 green(`127.0.0.1:8081`). 평소에는 Nginx가 가리키는 한 슬롯만 떠 있고, 지금 어느 슬롯이 살아 있는지는 `/etc/nginx/aido-api-upstream.inc` 한 줄이 정한다.
 
@@ -38,9 +44,11 @@ migration 뒤 빈 슬롯에 API를 띄운다. Docker와 `/health`가 정상이�
 
 3단계에서 기동에 실패하면 HTTP는 임시 API가 받지만 워커가 없다. 즉시 같은 SHA를 다시 배포한다. 정상 워커가 이미 떴으면 다시 쓰고, 같은 계약의 다른 SHA가 전환 중이면 그 배포부터 마친다. 알림은 최대 15분까지 따라잡는다. 운영자가 최소 계약 파일을 지우거나 옛 워커를 직접 켜면 재발송 위험이 있다.
 
-deploy workflow는 같은 저장소의 main push/dispatch로 끝난 CI run만 배포한다. 접속은 러너의 OpenSSH이고 host key는 `EC2_SSH_HOST_KEYS` secret(서버 `/etc/ssh/ssh_host_*_key.pub`의 `종류 키` 줄)으로 고정한다. 없으면 배포가 시작되지 않는다. 서버를 새로 만들어 host key가 바뀌면 `ssh <서버> 'for f in /etc/ssh/ssh_host_*_key.pub; do cut -d" " -f1,2 "$f"; done' | gh secret set EC2_SSH_HOST_KEYS`로 다시 넣는다. 토큰은 stdin 스크립트로만 넘긴다.
+### 배포 권한과 호스트 준비
 
-서버 repository는 `~/apps/Aido-platform`, 배포 상태는 `~/apps/deploy-state`다. workflow와 서버 `flock`이 동시 배포를 막는다. script는 작업 tree SHA·기존 배포 ancestry·운영 env(`apps/api/.env`, 600)를 확인한다. 이미지는 GHCR의 SHA 태그를 pull만 하고(`--pull never`로 준비된 이미지만 기동) 서버에서 빌드하지 않는다. 성공 뒤 현재와 직전 배포 이미지만 남긴다.
+- 저장소의 main 보호 규칙과 GitHub `Production` environment의 허용 브랜치가 main으로 제한됐는지 확인한다. `EC2_HOST`·`EC2_USER`·`EC2_SSH_PRIVATE_KEY`·`EC2_SSH_HOST_KEYS`는 이 environment에만 둔다. 저장소나 조직에 같은 비밀이 남으면 다른 workflow도 읽을 수 있다. 요금제에서 보호 규칙을 지원하는지 먼저 확인한다. workflow의 `if`만으로는 다른 브랜치가 바꾼 workflow를 통제할 수 없다.
+- 러너의 OpenSSH는 `EC2_SSH_HOST_KEYS`에 등록한 서버 공개 키만 허용한다. 서버 교체 시 신뢰할 수 있는 접속 경로에서 `/etc/ssh/ssh_host_*_key.pub`의 키 종류와 공개 키를 확인해 갱신한다. GHCR에는 해당 실행의 임시 토큰만 stdin으로 전달한다.
+- 서버 checkout은 `~/apps/Aido-platform`, 상태는 `~/apps/deploy-state`다. workflow의 동시 실행 제한과 서버 `flock`이 배포 충돌을 막는다. 성공 시 `last_deployed_sha`에는 앱 이미지의 커밋 SHA를, `history.log`에는 슬롯과 두 digest를 기록한다. 이전 배포의 이미지는 다음 교체까지 남겨 둔다.
 
 API container는 내부 포트 8080, memory 512M/CPU 1, Node heap 384MiB이고 읽기 전용 루트(`/tmp`만 tmpfs)·capability 전부 제거·`no-new-privileges`로 돈다. 공개 경로는 host Nginx→loopback API 한 홉이다. 컨테이너에는 docker bridge 게이트웨이(사설 주소)로 닿아 HTTP 어댑터가 loopback·사설 대역 peer의 `X-Forwarded-For`만 믿고 Nginx가 붙인 클라이언트 IP를 `request.ip`로 쓴다(전제는 [보안](security.md#서버와-네트워크)). 인증 전 요청 한도가 이 값으로 센다. HTTP 어댑터·proxy를 바꾼 배포 뒤에는 다음을 본다.
 
@@ -49,51 +57,23 @@ API container는 내부 포트 8080, memory 512M/CPU 1, Node heap 384MiB이고 �
 
 ## 수동 배포
 
-CI가 이미지를 만들지 않은 커밋(API 범위 밖 변경)을 배포하려면 `gh workflow run ci.yml --ref main`으로 CI를 다시 돌린다. 이미지가 발행되면 deploy workflow가 이어서 배포한다.
-
-Actions를 쓸 수 없을 때만 Mac에서 빌드한다. 서버(메모리 2GB)에서 빌드하면 swap을 쓰고 BuildKit cache가 쌓여 dockerd 메모리가 커진다. 빌드 정의는 CI와 같은 [docker-bake.hcl](../../../docker-bake.hcl) 하나다.
-
-1. Mac: `origin/main`에 있는 커밋을 변경 없는 tree로 checkout하고 `docker login ghcr.io`(write:packages)를 해 둔다. CI와 같은 기준의 trivy 검사를 통과한 이미지만 올린다.
-
-   ```sh
-   git switch main && git pull --ff-only && git status --short   # 출력이 없어야 한다
-   export TAG=$(git rev-parse HEAD)
-   docker buildx bake -f docker-bake.hcl
-   for image in api migrate; do
-     trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "ghcr.io/aiddoo/aido-platform-$image:$TAG" \
-       && docker push "ghcr.io/aiddoo/aido-platform-$image:$TAG" || break
-   done
-   ```
-
-2. 서버: 같은 SHA로 배포한다.
-
-   ```sh
-   export DEPLOY_SHA=배포할_40자리_SHA
-   cd ~/apps/Aido-platform
-   (
-     set -euo pipefail
-     flock -n 9
-     [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]
-     git fetch origin main
-     git merge-base --is-ancestor "$DEPLOY_SHA" origin/main
-     git show "$DEPLOY_SHA:scripts/ops/worker-contract.sh" | bash
-     git reset --hard "$DEPLOY_SHA"
-     DEPLOY_LOCK_HELD=1 bash scripts/deploy.sh
-   ) 9>~/apps/deploy-state/deploy.lock
-   ```
-
-수동 이미지에는 CI attestation이 없어 deploy workflow로는 배포할 수 없고(위 2번처럼 서버에서 배포한다), GHCR 보존 개수 정리는 다음 CI image job이 한다.
-
-**서버 GHCR 읽기 토큰 (1회)**: `read:packages`만 가진 classic PAT를 만료일을 정해 만들고 서버에 소유자 전용 파일로 둔다. 토큰을 명령 인자·shell history에 남기지 않는다. 로그인에 실패하면 `GHCR_USER=<GitHub 로그인>`을 앞에 붙인다. 이미지가 이미 서버에 있으면(직전 버전 롤백) 토큰 없이 배포된다.
+`Deploy to EC2`는 main에서 실행한다. `sha`를 비우면 이미지 발행에 성공한 최신 main CI를 고른다. 이전 빌드는 40자리 커밋 SHA를 입력한다. 마지막 배포보다 오래된 커밋에는 [롤백 조건](#롤백의-범위)이 적용된다.
 
 ```sh
-install -m 600 /dev/null ~/apps/deploy-state/ghcr-read-token
-read -rs t && printf '%s\n' "$t" > ~/apps/deploy-state/ghcr-read-token; unset t
+gh workflow run deploy.yml --ref main -f sha="$DEPLOY_SHA"
 ```
+
+SHA를 명시하면 그 버전의 최근 정상 배포 기록부터 찾는다. 같은 SHA의 다른 빌드는 배포 로그의 GitHub deployment ID를 `deployment_id`로 함께 지정한다. 전환 중단으로 기록이 없으면 원래 배포 실행을 재시도해 그 빌드의 실행별 태그를 사용한다. 같은 SHA의 태그가 바뀌어도 기록한 두 digest를 사용하고 원래 CI 실행과 서명을 다시 확인한다. 기록이 없는 이전 버전은 기존 CI 이력·SHA 태그·두 서명이 모두 필요하다. 호스트의 축약 SHA는 출처 증명으로 쓰지 않는다.
+
+발행된 쌍이나 서명을 확인할 수 없으면 현재 슬롯을 유지한다. 최신 main을 새로 빌드하려면 `gh workflow run ci.yml --ref main`을 실행한다. 로컬 `docker buildx bake` 결과는 배포 대상으로 쓰지 않는다. Actions를 사용할 수 없을 때는 복구 후 이 절차를 다시 실행한다.
 
 ## DB 전환: API보다 먼저 적용
 
 migrate 이미지(`tooling/database-migrate`)는 Drizzle 마이그레이션 폴더와 DB guard만 가진다. 규칙은 [영속성](architecture/persistence.md#마이그레이션)을 따른다.
+
+운영에서는 `apps/api/.env.migrate`에 소유자 `DATABASE_URL`을 넣는다. 배포 스크립트는 이 파일만으로 주소를 확인한 뒤 migration 생성에만 `apps/api/.env`와 합친다. 같은 키는 전용 파일이 우선한다. `PGBOSS_DATABASE_URL`이 없으면 소유자 주소로, `JOB_SCHEMA`가 없으면 `pgboss`로 실행한다. 큐 DB를 따로 쓰거나 스키마가 다르면 배포 전에 두 값을 확인한다.
+
+Compose는 위 세 키와 `PGOPTIONS`·`NODE_EXTRA_CA_CERTS`·`AIDO_ALLOW_REMOTE_DB`만 전달한다. pg-boss 자식 프로세스는 큐 주소와 스키마, PG·CA·원격 허용 설정과 실행에 필요한 환경만 받는다. `docker compose config`에는 자격 증명이 나오므로 운영에서 확인할 때는 `--quiet`를 붙인다.
 
 `migrate.mjs`는 API·pg-boss URL을 먼저 검증한 뒤 pg-boss migration, Drizzle migration 순서로 실행한다. 원격 DB는 의도한 배포의 `AIDO_ALLOW_REMOTE_DB=1`일 때만 허용하며, DDL lock_timeout은 5초다. Drizzle은 미적용 마이그레이션을 한 트랜잭션에서 돌려 하나라도 실패하면 모두 되돌아가고 이전 API가 그대로 돈다. migrate 동안에도 이전 API가 트래픽을 받는다.
 
@@ -115,7 +95,11 @@ delivery fence·receipt·남는 전달 한계는 [푸시 발송](push-delivery.m
 
 ## 롤백의 범위
 
-이전 이미지가 현재 작업 계약과 DB 스키마를 모두 지원할 때만 되돌린다. workflow에서 SHA와 force를 지정한다. 서버에서 복구할 때는 `export FORCE_DEPLOY=1`을 설정한 뒤 [수동 배포](#수동-배포) 2번을 따른다. force는 커밋 순서 검사만 해제한다. 작업 계약 검사는 checkout 전에 잠금 안에서 실행한다.
+정상 배포가 두 쌍 쌓일 때까지는 이전 운영 이미지를 보호하기 위해 삭제를 보류한다. 이후 GHCR은 이미지별 10개 한도 안에서 최근 정상 배포한 서로 다른 두 이미지 쌍과 이번 빌드를 우선 보존한다. 이전 이미지가 현재 작업 계약과 DB 스키마를 모두 지원할 때만 되돌린다. `force`에는 대상 SHA가 필요하고 마지막 배포와의 커밋 순서 검사만 해제한다. main 이력, CI 실행·시도, 두 서명과 digest, 워커 계약은 그대로 검사한다.
+
+```sh
+gh workflow run deploy.yml --ref main -f sha="$DEPLOY_SHA" -f force=true
+```
 
 - 작업 계약이 없거나 최소 번호보다 낮은 SHA는 배포할 수 없다. 새 작업을 읽을 수 있는 커밋에 수정 사항을 적용해 배포한다.
 - 이미지 교체는 이미 적용한 업무 데이터나 pg-boss 스키마를 되돌리지 않는다. 현재 스키마에서 시작하지 못하는 이미지도 배포 대상에서 제외한다.
@@ -144,7 +128,7 @@ delivery fence·receipt·남는 전달 한계는 [푸시 발송](push-delivery.m
 - 재부팅 뒤 확인: `docker ps`(healthy), 살아 있는 슬롯의 `/health`, 5분 안에 큐 작업이 completed로 쌓이는지, `free -m`(스왑).
 - DB 백업은 서버 cron(03:00 UTC)이 [backup-database.sh](../../../scripts/ops/backup-database.sh)를 저장소 경로에서 바로 실행한다(`0 3 * * * bash ~/apps/Aido-platform/scripts/ops/backup-database.sh >> ~/backups/backup.log 2>&1`). 접속 주소·S3 경로는 `~/apps/backup.env`(권한 600), 비밀번호는 `~/.pgpass`에 둔다. RDS 자동 백업(7일)과 따로 도는 두 번째 사본이다.
 - 백업 버킷은 버전 관리를 켜 두고 [수명주기](../../../scripts/ops/s3/backup-lifecycle.json)가 지운다: `daily/`는 30일 뒤 만료하고, 만료되거나 지운 파일의 옛 버전은 버킷 전체에서 7일 뒤 완전히 지운다(`aws s3api put-bucket-lifecycle-configuration --bucket <버킷> --lifecycle-configuration file://scripts/ops/s3/backup-lifecycle.json`). 옛 버전 규칙이 없으면 만료된 덤프가 숨겨진 채 계속 남는다. 서버 역할은 올리기·읽기·목록만 갖고 지우지 못한다.
-- DB 접속 계정은 둘이다. API와 pg-boss는 최소 권한 역할 `aido_app`(`apps/api/.env`의 `DATABASE_URL`)으로 붙어 행을 읽고 쓰기만 한다. migration은 소유자 계정으로 돌고 그 주소는 `apps/api/.env.migrate`(`DATABASE_URL` 한 줄, 권한 600)에만 둔다. API 컨테이너는 이 파일을 받지 않는다. 역할의 정본은 [app-role.sql](../../../scripts/ops/db/app-role.sql)이고 소유자 계정으로 실행한다. 소유자가 migration으로 만드는 새 테이블에는 기본 권한이 자동으로 붙고, `public`·`pgboss` 밖에 schema를 새로 만들면 그 파일에 더한다.
+- DB 접속 계정은 둘이다. API와 pg-boss는 최소 권한 역할 `aido_app`(`apps/api/.env`의 `DATABASE_URL`)으로 붙어 행을 읽고 쓰기만 한다. migration은 소유자 계정으로 돌고 그 주소는 `apps/api/.env.migrate`(권한 600)의 `DATABASE_URL`에만 둔다. API 컨테이너는 이 파일을 받지 않는다. 역할의 정본은 [app-role.sql](../../../scripts/ops/db/app-role.sql)이고 소유자 계정으로 실행한다. 소유자가 migration으로 만드는 새 테이블에는 기본 권한이 자동으로 붙고, `public`·`pgboss` 밖에 schema를 새로 만들면 그 파일에 더한다.
 - AWS 경보는 CloudWatch 여섯 개이고 SNS 토픽 `aido-alerts`(이메일)로 간다. RDS 이벤트 구독 `aido-db-events`도 같은 토픽으로 받되 손댈 일이 있는 분류(`failure`·`failover`·`low storage`·`recovery`·`notification`)만 받는다. `maintenance`·`availability`는 유지보수 창마다 단계별로 여러 통 오므로 받지 않는다. 예정에 없던 DB 중단은 Sentry Uptime(`/health`가 DB 끊김에 503)이 잡는다.
 
   | 경보                           | 울리는 조건                   | 뜻                                             |
@@ -185,15 +169,8 @@ curl -fsS -X PUT "https://api.aido.kr/v1/admin/app-config/app-releases/<플랫�
 curl -fsS https://api.aido.kr/v1/app-config/app-version
 ```
 
-운영 env는 서버의 `~/apps/Aido-platform/apps/api/.env`(권한 600, git이 무시함) 하나다. 값은 화면에 찍지 않는다: 바꿀 때는 편집기로 고치고, 비교는 키 이름과 해시로 한다.
+API 설정은 서버 `~/apps/Aido-platform/apps/api/.env`(권한 600), migration 설정은 [전용 파일](#db-전환-api보다-먼저-적용)에 둔다. 값은 화면에 찍지 않는다. 편집기로 고치고 키 이름과 해시로 비교한다.
 
-env를 반영할 때는 값을 고친 뒤 같은 SHA를 다시 배포한다. 새 슬롯이 새 env로 뜨고 healthy가 된 뒤에 전환하므로 끊기지 않고, env가 잘못돼 기동하지 못하면 살아 있는 API가 그대로 남는다. `docker restart`는 env_file 변경을 반영하지 않는다.
-
-```sh
-cd ~/apps/Aido-platform
-DEPLOY_SHA=$(cat ~/apps/deploy-state/last_deployed_sha) bash scripts/deploy.sh
-```
-
-`docker compose config`로 확인할 때는 값이 찍히지 않게 `--quiet`를 붙인다.
+설정을 바꾼 뒤 `~/apps/deploy-state/last_deployed_sha`에 기록된 SHA로 [수동 배포](#수동-배포)한다. 새 슬롯이 정상이어야 전환한다. `docker restart`는 `env_file` 변경을 반영하지 않는다.
 
 PR·stack 규칙은 [Git](../../../docs/conventions/git.md)에 있다. 검증 완료·merge 완료·이미지 발행·배포 health·실제 DB verify는 각각의 결과로 기록하며, 이 문서는 아직 수행하지 않은 작업을 완료로 표시하지 않는다.

@@ -192,14 +192,18 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      deployments: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # api·migrate를 한 번에 빌드한다(base·pruner stage 공유). 빌드 정의는 docker-bake.hcl 하나이고 로컬 수동 빌드와 같다.
       # 검사를 통과한 이미지만 GHCR에 올린다. deploy는 두 이미지가 모두 있는 SHA만 배포한다.
       - name: Build images
+        id: bake
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         env:
           TAG: ${{ github.sha }}
@@ -207,6 +211,9 @@ jobs:
         with:
           source: .
           files: docker-bake.hcl
+          # 동일한 migration도 빌드 실행별로 구분해 과거 서명 조회 개수에 의존하지 않는다.
+          set: |
+            *.labels.org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
 
       # Trivy 버전은 action 기본값(v0.70.0)보다 새 릴리스를 쓴다. action 기본값이 따라오면 version을 지운다.
       - name: Scan api image
@@ -238,15 +245,31 @@ jobs:
         id: push
         env:
           IMAGE_TAG: ${{ github.sha }}
+          API_CONFIG: ${{ fromJSON(steps.bake.outputs.metadata).api['containerimage.config.digest'] }}
+          MIGRATE_CONFIG: ${{ fromJSON(steps.bake.outputs.metadata).migrate['containerimage.config.digest'] }}
         run: |
+          set -euo pipefail
           for image in api migrate; do
-            ref="ghcr.io/aiddoo/aido-platform-$image:$IMAGE_TAG"
-            docker push "$ref"
-            echo "${image}_digest=$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')" >> "$GITHUB_OUTPUT"
+            repository="ghcr.io/aiddoo/aido-platform-$image"
+            ref="$repository:$IMAGE_TAG"
+            run_ref="$repository:ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            config="$API_CONFIG"
+            if [[ "$image" == migrate ]]; then config="$MIGRATE_CONFIG"; fi
+            [[ "$config" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+            docker image tag "$ref" "$run_ref"
+            docker push --platform linux/arm64 "$run_ref"
+            digest="$(docker buildx imagetools inspect "$run_ref" --format '{{.Manifest.Digest}}')"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+            # Docker 저장 방식에 따라 로컬 ID가 달라질 수 있어 Bake가 만든 config와 비교한다.
+            docker buildx imagetools inspect "$repository@$digest" --raw \
+              | jq -e --arg config "$config" '.config.digest == $config' >/dev/null
+            printf '%s_digest=%s\n' "$image" "$digest" >> "$GITHUB_OUTPUT"
+          done
+          for image in api migrate; do
+            docker push --platform linux/arm64 "ghcr.io/aiddoo/aido-platform-$image:$IMAGE_TAG"
           done
 
       # 출처 증명은 GitHub attestations API에만 저장한다. registry에 올리면 GHCR 버전이 늘어 아래 보존 개수를 잠식한다.
-      # 검증: gh attestation verify oci://ghcr.io/aiddoo/aido-platform-api:<sha> --repo Aiddoo/Aido-platform
       - name: Attest api image provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -261,20 +284,46 @@ jobs:
 
       # 정리에 실패해도 이미지는 이미 올라갔으므로 배포를 막지 않는다.
       - name: Prune old image versions
+        id: prune
+        env:
+          API_DIGEST: ${{ steps.push.outputs.api_digest }}
+          MIGRATE_DIGEST: ${{ steps.push.outputs.migrate_digest }}
         continue-on-error: true
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const keptVersionCount = 10;
-            for (const packageName of ['aido-platform-api', 'aido-platform-migrate']) {
+            const pairs = new Map();
+            for await (const { data } of github.paginate.iterator(github.rest.repos.listDeployments, {
+              ...context.repo, environment: 'Production', task: 'deploy:api', per_page: 100,
+            })) {
+              for (const release of data) {
+                if (release.creator?.login !== 'github-actions[bot]') continue;
+                const { api, migrate } = release.payload;
+                pairs.set(api + '/' + migrate, { api, migrate });
+                if (pairs.size === 2) break;
+              }
+              if (pairs.size === 2) break;
+            }
+            // 전환기에는 이전 작업 방식으로 배포한 운영 이미지를 식별할 기록이 없다.
+            if (pairs.size < 2) return;
+            for (const image of ['api', 'migrate']) {
+              const packageName = 'aido-platform-' + image;
               const target = { org: context.repo.owner, package_type: 'container', package_name: packageName };
               const versions = await github.paginate(
                 github.rest.packages.getAllPackageVersionsForPackageOwnedByOrg,
                 { ...target, per_page: 100 },
               );
+              const keep = new Set([...pairs.values()].map((pair) => pair[image]));
+              keep.add(image === 'api' ? process.env.API_DIGEST : process.env.MIGRATE_DIGEST);
+              if ([...keep].some((digest) => !/^sha256:[0-9a-f]{64}$/.test(digest))) {
+                throw new Error('정상 배포 기록을 확인할 수 없어 이미지 정리를 중단한다.');
+              }
+              const current = versions.filter(({ name }) => keep.has(name));
               const oldVersions = versions
                 .toSorted((a, b) => b.updated_at.localeCompare(a.updated_at))
-                .slice(keptVersionCount);
+                .filter(({ name }) => !keep.has(name))
+                .slice(keptVersionCount - current.length);
               for (const { id } of oldVersions) {
                 await github.rest.packages.deletePackageVersionForOrg({ ...target, package_version_id: id });
               }
