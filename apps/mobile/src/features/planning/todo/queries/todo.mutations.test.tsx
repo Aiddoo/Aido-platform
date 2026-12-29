@@ -7,7 +7,6 @@ import { fail, ok } from '@src/core/errors/result';
 import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
 import '@src/shared/i18n/init';
-import type { AppQueryMeta } from '@src/shared/constants/query-meta';
 import type { DateKey } from '@src/shared/date/date-key';
 import {
   createHttpClientStub,
@@ -62,8 +61,8 @@ async function renderToggle() {
   const givenList = (date: DateKey, todos: Todo[]) =>
     queryClient.setQueryData(TODO_QUERY_KEYS.listByDate({ date }), createTodoListResult({ todos }));
   // 관찰자가 없는 조회라 무효화돼도 다시 받지 않고 무효 표시만 남는다
-  const givenCached = (queryKey: readonly unknown[], meta?: AppQueryMeta) =>
-    queryClient.getQueryCache().build(queryClient, { queryKey, meta });
+  const givenCached = (queryKey: readonly unknown[]) =>
+    queryClient.getQueryCache().build(queryClient, { queryKey });
   const isInvalidated = (queryKey: readonly unknown[]) =>
     queryClient.getQueryState(queryKey)?.isInvalidated === true;
 

@@ -223,7 +223,7 @@ export function useVoiceNoteRecording({
 interface UseVoiceNoteBaseOptions {
   accountId: string;
   locale: SpeechLocale;
-  seedDraftId?: string;
+  seedDraftId: UseVoiceNoteRecordingOptions['seedDraftId'];
 }
 
 /** 이어 듣는 초안(새 녹음이면 null)과 이번 녹음이 쓰는 초안의 바탕. 화면에 들어온 순간의 값으로 고정해 녹음 중에 저장된 초안으로 바뀌지 않는다 */
@@ -642,7 +642,7 @@ function useStartRecording({
       locale: startLocale,
       hintWords,
       recordingDirectory: recordingRepository.prepareDirectory(accountId),
-      seed: seedNote == null ? undefined : VoiceNotePolicy.toCaptureSeed(seedNote),
+      ...(seedNote != null && { seed: VoiceNotePolicy.toCaptureSeed(seedNote) }),
       canOpen: () => !isAbandoned(),
     });
   };

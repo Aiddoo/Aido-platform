@@ -157,12 +157,12 @@ describe('todo-cache', () => {
     });
 
     it.each([
-      ['완료 체크', 1, false],
-      ['만들기', undefined, true],
-    ])('다른 쓰기와 겹치지 않은 %s의 검색 결과 낡음 표시', async (_name, todoId, expected) => {
+      ['완료 체크', { todoId: 1 }, false],
+      ['만들기', {}, true],
+    ])('다른 쓰기와 겹치지 않은 %s의 검색 결과 낡음 표시', async (_name, target, expected) => {
       // Given
       const queryClient = createSearchedClient();
-      const write = { date: DAY, todoId, isCompletionAffected: true };
+      const write = { date: DAY, ...target, isCompletionAffected: true };
 
       // When
       await queryClient

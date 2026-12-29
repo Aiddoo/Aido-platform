@@ -11,7 +11,10 @@ import { CategoryPicker } from './category-picker';
 
 type CategoryPickerProps = ComponentProps<typeof CategoryPicker>;
 
-function PickerWithState({ onChange, filters }: Pick<CategoryPickerProps, 'onChange' | 'filters'>) {
+function PickerWithState({
+  onChange,
+  ...options
+}: Pick<CategoryPickerProps, 'onChange' | 'filters'>) {
   const [categoryId, setCategoryId] = useState(1);
 
   return (
@@ -21,14 +24,14 @@ function PickerWithState({ onChange, filters }: Pick<CategoryPickerProps, 'onCha
         setCategoryId(next);
         onChange(next);
       }}
-      filters={filters}
+      {...options}
     />
   );
 }
 
 async function renderPicker(
   onChange: CategoryPickerProps['onChange'],
-  { filters }: Pick<CategoryPickerProps, 'filters'> = {},
+  options: Pick<CategoryPickerProps, 'filters'> = {},
 ) {
   const queryClient = createTestQueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
@@ -42,7 +45,7 @@ async function renderPicker(
   });
   await renderScreen(
     <Suspense fallback={null}>
-      <PickerWithState onChange={onChange} filters={filters} />
+      <PickerWithState onChange={onChange} {...options} />
     </Suspense>,
     { di: createTestDi({ ports: { queryClient } }) },
   );

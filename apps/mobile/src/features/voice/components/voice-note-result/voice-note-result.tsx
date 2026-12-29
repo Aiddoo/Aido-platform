@@ -1,7 +1,7 @@
 import { useMyPendingCoachmark } from '@src/features/device/coachmark/hooks/use-my-pending-coachmark';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
 import { useTrack } from '@src/shared/analytics';
-import { useView } from '@src/shared/hooks/use-view';
+import { useView } from '@src/shared/hooks/use-route-params';
 import { useWindowSizeClass } from '@src/shared/hooks/use-window-size-class';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -240,9 +240,11 @@ function VoiceNoteResultTranscript({ player, canPlay }: VoiceNoteResultPlaybackP
   return (
     <SentenceCaptionList
       sentences={note.sentences}
-      activeSentenceIndex={activeSentenceIndex}
+      {...(activeSentenceIndex != null && { activeSentenceIndex })}
       // 위치 이동 실패는 플레이어가 로그로 남긴다
-      onSentencePress={canPlay ? ({ startMs }) => player.playFrom(startMs).catch(noop) : undefined}
+      {...(canPlay && {
+        onSentencePress: ({ startMs }) => player.playFrom(startMs).catch(noop),
+      })}
       className="min-h-24 flex-1"
     />
   );

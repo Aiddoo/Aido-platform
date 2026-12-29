@@ -62,7 +62,7 @@ export function FriendSearchList({ query, settledQuery }: FriendSearchListProps)
   const options = useGetUserSearchInfiniteQueryOptions({ query: normalizedQuery });
   const search = useInfiniteQuery({
     ...options,
-    enabled: options.enabled && isSettled,
+    ...(!isSettled && { enabled: false }),
     throwOnError: (_error, query) => query.state.data == null,
   });
   useFriendSearchTracking(debouncedQuery);

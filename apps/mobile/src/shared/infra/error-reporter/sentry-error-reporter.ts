@@ -52,7 +52,7 @@ export function createSentryErrorReporter(): ErrorReporter {
         category: breadcrumb.category,
         message: breadcrumb.message,
         level: severityToSentryLevel[breadcrumb.level ?? 'info'],
-        data: breadcrumb.data,
+        ...(breadcrumb.data != null && { data: breadcrumb.data }),
       };
       Sentry.addBreadcrumb(crumb);
     },

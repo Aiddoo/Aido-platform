@@ -14,7 +14,7 @@ export function useGetTodoCategoriesQueryOptions({
   return queryOptions({
     queryKey: TODO_CATEGORY_QUERY_KEYS.list(),
     queryFn: async ({ signal }) => unwrap(await todoCategoryApi.getCategories(signal)),
-    select: filters == null ? undefined : selectFilteredCategories(filters),
+    ...(filters != null && { select: selectFilteredCategories(filters) }),
     ...PERSISTED_QUERY_OPTIONS,
   });
 }

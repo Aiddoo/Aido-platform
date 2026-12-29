@@ -298,7 +298,10 @@ interface FriendStripEmptyProps {
 }
 
 /** 초대를 쓸 수 있으면 초대로, 없으면 친구 찾기로 보낸다. 말풍선은 첫 탭이 칸에 닿도록 통과시키고, 닫으면 계정마다 저장돼 다시 보이지 않는다 */
-function FriendStripEmpty({ isHintDismissed, shouldShowHint = true }: FriendStripEmptyProps) {
+function FriendStripEmpty({
+  isHintDismissed = false,
+  shouldShowHint = true,
+}: FriendStripEmptyProps) {
   const { t } = useTranslation('friend');
   const { trackEvent } = useTrack();
   const router = useRouter();

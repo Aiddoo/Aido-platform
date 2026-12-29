@@ -109,9 +109,10 @@ export function createTokenRefresher({
     if (response.status === HttpStatus.UNAUTHORIZED) {
       // 서버가 리프레시 토큰 자체를 거부했다. 어떤 코드인지가 진단의 전부다 —
       // SESSION_0704(토큰 재사용 → 패밀리 폐기)와 SESSION_0702(단순 만료)는 전혀 다른 사건이다.
+      const serverErrorCode = toServerErrorCode(body);
       return concludeInvalid({
         reason: 'refresh-rejected',
-        serverErrorCode: toServerErrorCode(body),
+        ...(serverErrorCode != null && { serverErrorCode }),
       });
     }
 

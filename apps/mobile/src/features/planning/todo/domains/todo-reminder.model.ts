@@ -122,17 +122,15 @@ export function sortReminderMinutes(minutes: readonly number[]): number[] {
   return [...minutes].sort((a, b) => b - a);
 }
 
+type ReminderMinutes = readonly number[] | null | undefined;
+
 /** 실제로 울릴 알림. 고르지 않았으면 기본 알림이다 */
-export function getEffectiveReminderMinutes(
-  reminderMinutes: readonly number[] | null | undefined,
-): readonly number[] {
+export function getEffectiveReminderMinutes(reminderMinutes: ReminderMinutes): readonly number[] {
   return reminderMinutes ?? DEFAULT_TODO_REMINDER_MINUTES;
 }
 
 /** 알림을 껐는지. null·생략은 기본 알림이라 끈 것이 아니다 */
-export function isReminderTurnedOff(
-  reminderMinutes: readonly number[] | null | undefined,
-): boolean {
+export function isReminderTurnedOff(reminderMinutes: ReminderMinutes): boolean {
   return reminderMinutes?.length === 0;
 }
 
@@ -144,7 +142,7 @@ export function hasTimedReminder({
 }: {
   isAllDay: boolean;
   scheduledTime: string | null;
-  reminderMinutes?: readonly number[] | null;
+  reminderMinutes?: ReminderMinutes;
 }): boolean {
   return !isAllDay && scheduledTime != null && !isReminderTurnedOff(reminderMinutes);
 }

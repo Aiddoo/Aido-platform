@@ -1,9 +1,12 @@
-import { renderHook } from '@testing-library/react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { renderRouteHook } from '@src/testing/render-route-hook';
+import { act } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { z } from 'zod';
 
 import { routeIdSchema } from '../schemas/route-params.schema';
-import { useRouteParams } from './use-route-params';
+import { useRouteParams, useView } from './use-route-params';
+
+jest.unmock('expo-router');
 
 const schema = z.object({
   id: routeIdSchema.optional().catch(undefined),
@@ -18,23 +21,16 @@ const schema = z.object({
   isEditing: z.stringbool().catch(false),
 });
 
-const mockedUseLocalSearchParams = jest.mocked(useLocalSearchParams);
-
 describe('useRouteParams', () => {
-  it('URL 값을 스키마로 읽는다', async () => {
+  it('URL을 읽을 때 숫자, 목록, 정렬, 편집 상태를 복원한다', async () => {
     // Given
-    mockedUseLocalSearchParams.mockReturnValue({
-      id: '12',
-      ids: '12,15',
-      sort: 'POPULAR',
-      isEditing: 'true',
-    });
+    const url = '/friends?id=12&ids=12,15&sort=POPULAR&isEditing=true';
 
     // When
-    const { result } = await renderHook(() => useRouteParams(schema));
+    const route = await renderRouteHook(() => useRouteParams(schema), { url });
 
     // Then
-    expect(result.current[0]).toEqual({
+    expect(route.hook()[0]).toEqual({
       id: 12,
       ids: [12, 15],
       sort: 'POPULAR',
@@ -43,97 +39,117 @@ describe('useRouteParams', () => {
   });
 
   it.each([
-    ['글자', { id: 'abc', sort: 'OLDEST', isEditing: 'maybe' }],
-    ['빈 값', { id: '', sort: '', isEditing: '' }],
-    ['0으로 시작', { id: '012', sort: 'latest', isEditing: 'x' }],
-    ['반복 키', { id: ['1', '2'], sort: ['LATEST'], isEditing: ['true'] }],
-  ])('잘못된 값(%s)은 .catch의 기본값으로 읽는다', async (_name, params) => {
+    'id=abc&sort=OLDEST&isEditing=maybe',
+    'id=&sort=&isEditing=',
+    'id=012&sort=latest&isEditing=x',
+    'id=1&id=2&sort=POPULAR&sort=LATEST&isEditing=true&isEditing=false',
+  ])('잘못된 URL 값은 각각 기본값으로 읽고 주소는 그대로 둔다 (%s)', async (query) => {
     // Given
-    mockedUseLocalSearchParams.mockReturnValue(params);
+    const url = `/friends?${query}`;
 
     // When
-    const { result } = await renderHook(() => useRouteParams(schema));
+    const route = await renderRouteHook(() => useRouteParams(schema), { url });
 
     // Then
-    expect(result.current[0]).toEqual({
+    expect(route.hook()[0]).toEqual({
       id: undefined,
       ids: undefined,
       sort: 'LATEST',
       isEditing: false,
     });
+    expect(route.url()).toBe(url);
   });
 
-  it('숫자는 코덱을 지나 문자열로 쓴다', async () => {
+  it('선택한 번호와 목록을 한 번에 바꿔도 다른 URL 값은 유지한다', async () => {
     // Given
-    const { result } = await renderHook(() => useRouteParams(schema));
-
-    // When
-    result.current[1]({ id: 12 });
-
-    // Then
-    expect(router.setParams).toHaveBeenCalledWith({ id: '12' });
-  });
-
-  it('배열은 쉼표 문자열 하나로 쓴다', async () => {
-    // Given
-    const { result } = await renderHook(() => useRouteParams(schema));
-
-    // When
-    result.current[1]({ ids: [12, 15] });
-
-    // Then
-    expect(router.setParams).toHaveBeenCalledWith({ ids: '12,15' });
-  });
-
-  it('값을 지우면 얕은 병합이 지울 수 있게 키를 undefined로 남긴다', async () => {
-    // Given
-    mockedUseLocalSearchParams.mockReturnValue({ id: '12', sort: 'POPULAR' });
-    const { result } = await renderHook(() => useRouteParams(schema));
-
-    // When
-    result.current[1]({ id: undefined });
-
-    // Then
-    expect(router.setParams).toHaveBeenCalledTimes(1);
-    expect(jest.mocked(router.setParams).mock.calls[0]?.[0]).toStrictEqual({ id: undefined });
-  });
-
-  it('넘긴 필드만 쓰고 나머지 URL 값은 건드리지 않는다', async () => {
-    // Given
-    mockedUseLocalSearchParams.mockReturnValue({ id: '12', sort: 'POPULAR', other: 'keep' });
-    const { result } = await renderHook(() => useRouteParams(schema));
-
-    // When
-    result.current[1]({ sort: 'LATEST' });
-
-    // Then
-    expect(jest.mocked(router.setParams).mock.calls[0]?.[0]).toStrictEqual({ sort: 'LATEST' });
-  });
-
-  it('boolean은 끄면 지우는 값으로 넘겨 ?isEditing=false를 남기지 않는다', async () => {
-    // Given
-    const { result } = await renderHook(() => useRouteParams(schema));
-
-    // When
-    result.current[1]({ isEditing: true });
-    result.current[1]({ isEditing: undefined });
-
-    // Then
-    expect(router.setParams).toHaveBeenNthCalledWith(1, { isEditing: 'true' });
-    expect(jest.mocked(router.setParams).mock.calls[1]?.[0]).toStrictEqual({
-      isEditing: undefined,
+    const route = await renderRouteHook(() => useRouteParams(schema), {
+      url: '/friends?other=keep',
     });
-  });
-
-  it('스키마가 같으면 렌더가 바뀌어도 세터 참조가 같다', async () => {
-    // Given
-    const { result, rerender } = await renderHook(() => useRouteParams(schema));
-    const [, setParams] = result.current;
 
     // When
-    await rerender({});
+    await route.run(([, setParams]) => setParams({ id: 12, ids: [12, 15] }));
 
     // Then
-    expect(result.current[1]).toBe(setParams);
+    expect(route.url()).toBe('/friends?other=keep&id=12&ids=12%2C15');
+    expect(route.hook()[0]).toMatchObject({ id: 12, ids: [12, 15] });
+  });
+
+  it('선택과 편집 상태를 지우면 해당 키만 사라지고 새 정렬이 적용된다', async () => {
+    // Given
+    const route = await renderRouteHook(() => useRouteParams(schema), {
+      url: '/friends?id=12&isEditing=true&other=keep',
+    });
+
+    // When
+    await route.run(([, setParams]) =>
+      setParams({ id: undefined, isEditing: undefined, sort: 'POPULAR' }),
+    );
+
+    // Then
+    expect(route.url()).toBe('/friends?other=keep&sort=POPULAR');
+    expect(route.hook()[0]).toMatchObject({ id: undefined, isEditing: false, sort: 'POPULAR' });
+  });
+});
+
+const viewSchema = z.enum(['friends', 'receiver']).catch('friends');
+
+describe('useView', () => {
+  it('URL 값을 읽는다', async () => {
+    // Given
+    const url = '/friends?view=receiver';
+
+    // When
+    const route = await renderRouteHook(() => useView('view', viewSchema), { url });
+
+    // Then
+    expect(route.hook()[0]).toBe('receiver');
+  });
+
+  it.each(['/friends', '/friends?view=unknown', '/friends?view=receiver&view=friends'])(
+    '없거나 잘못된 값은 .catch의 기본값으로 읽는다: %s',
+    async (url) => {
+      // When
+      const route = await renderRouteHook(() => useView('view', viewSchema), { url });
+
+      // Then
+      expect(route.hook()[0]).toBe('friends');
+    },
+  );
+
+  it('setView는 그 키만 바꾸고 다른 URL 값을 남긴다', async () => {
+    // Given
+    const route = await renderRouteHook(() => useView('view', viewSchema), {
+      url: '/friends?isEditing=true',
+    });
+
+    // When
+    await route.run(([_view, setView]) => setView('receiver'));
+
+    // Then
+    expect(route.url()).toBe('/friends?isEditing=true&view=receiver');
+    expect(route.hook()[0]).toBe('receiver');
+  });
+
+  it('다른 화면이 위에 열린 뒤 부른 setView는 그 화면이 아니라 훅을 부른 화면에 쓴다', async () => {
+    // Given
+    const route = await renderRouteHook(() => useView('view', viewSchema), {
+      url: '/friends',
+      routes: ['notifications'],
+    });
+    const [, setView] = route.hook();
+    await act(async () => router.push('/notifications'));
+
+    // When
+    await act(async () => setView('receiver'));
+
+    // Then
+    expect(route.url()).toBe('/notifications');
+
+    // When
+    await act(async () => router.back());
+
+    // Then
+    expect(route.url()).toBe('/friends?view=receiver');
+    expect(route.hook()[0]).toBe('receiver');
   });
 });

@@ -15,11 +15,15 @@ const CLOSE_HIT_SLOP = getTouchTargetInset(CLOSE_BUTTON_SIZE);
 // 매개변수 기본값에 JSX를 바로 쓰면 React Compiler가 이 컴포넌트를 건너뛴다
 const DEFAULT_IMAGE = <Alert.Indicator />;
 
-interface InlineAlertBaseProps extends Omit<ComponentProps<typeof Alert>, 'children' | 'status'> {
-  status?: Exclude<ComponentProps<typeof Alert>['status'], 'success' | 'warning'>;
+interface InlineAlertBaseProps extends Omit<
+  ComponentProps<typeof Alert>,
+  'children' | 'status' | 'className'
+> {
+  className?: string | undefined;
+  status?: Exclude<ComponentProps<typeof Alert>['status'], 'success' | 'warning' | undefined>;
   /** 강조 단어가 있으면 글자 조각을 넘긴다. 한 문장 안내는 비우고 description만 쓴다 */
   title?: ReactNode;
-  description?: string;
+  description?: string | undefined;
   /** 제목 앞 그림. 넘기지 않으면 상태에 맞는 기본 표시, null이면 표시 없음 */
   image?: ReactNode;
   /** 설명 아래 행동. 버튼 같은 눌리는 요소 */

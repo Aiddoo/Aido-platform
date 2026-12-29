@@ -7,20 +7,20 @@ import { SHARED_SHEET_STYLES } from './bottom-sheet.constants';
 import { SheetScreenPositionProvider } from './sheet-screen-position';
 import { useIpadShortcutBarInset } from './use-ipad-shortcut-bar-inset';
 import { useSheetOpenStart } from './use-sheet-open-start';
-import { useSheetPresentation } from './use-sheet-presentation';
+import { type SheetPresentationOptions, useSheetPresentation } from './use-sheet-presentation';
 import { useSheetRailInset } from './use-sheet-rail-inset';
 import { useSheetSurface } from './use-sheet-surface';
 
-interface KeyboardBottomSheetProps {
-  isOpen: boolean;
+interface KeyboardBottomSheetProps extends Pick<
+  SheetPresentationOptions,
+  'isOpen' | 'onCloseStart'
+> {
   onOpenChange: (isOpen: boolean) => void;
   /**
    * 시트가 올라오기 시작할 때. 열리면서 키보드를 올릴 입력은 `autoFocus` 대신 여기서 포커스한다.
    * 키보드가 먼저 올라오면 footer가 홈 바만큼 떠서 내용을 덮을 수 있다(`useSheetOpenStart`)
    */
   onOpenStart?: () => void;
-  /** 시트 닫기 애니메이션 시작 시 호출 (바깥 탭, 끌어내림 등) */
-  onCloseStart?: () => void;
   children: ReactNode;
   /** 키보드에 가려도 보여야 하는 주 동작 버튼. 할 일 작성 창은 칩 줄도 버튼과 한 줄이라 함께 둔다 */
   footer?: ReactNode;

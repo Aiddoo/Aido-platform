@@ -308,7 +308,7 @@ const CHANGING = {
     entering: FadeIn.duration(ANIMATION.durationMs.fast).reduceMotion(ReduceMotion.System),
     exiting: FadeOut.duration(ANIMATION.durationMs.fast).reduceMotion(ReduceMotion.System),
   },
-  still: { entering: undefined, exiting: undefined },
+  still: {},
 } as const satisfies Record<EffectLevel, object>;
 
 interface AnimatedCountProps {

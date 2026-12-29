@@ -131,7 +131,7 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
   const [recording, recorder] = useVoiceNoteRecording({
     accountId,
     locale,
-    seedDraftId,
+    ...(seedDraftId != null && { seedDraftId }),
     entry,
     maxSeconds,
     onLimitReached: trackLimitReached,
@@ -295,7 +295,7 @@ function VoiceNoteRecorderAttempt({ onRetry }: { onRetry: () => void }) {
               ) : (
                 <RecordSlip
                   title={t('limit.title', { minutes: toMinutes(maxSeconds) })}
-                  description={hasHeard ? t('limit.description') : undefined}
+                  {...(hasHeard && { description: t('limit.description') })}
                 >
                   <ButtonGroup
                     secondary={<EndButton variant="tertiary" hasHeard={hasHeard} {...endActions} />}
@@ -379,7 +379,7 @@ function RecordHero({ children }: PropsWithChildren) {
         edges={isCompact ? ['left', 'right'] : ['left', 'bottom']}
         className={cn('bg-accent-hero', !isCompact && 'flex-1')}
       >
-        <VStack flex={isCompact ? undefined : 1} gap={12} justify="center" className="pt-2 pb-3">
+        <VStack {...(!isCompact && { flex: 1 })} gap={12} justify="center" className="pt-2 pb-3">
           {children}
         </VStack>
       </StyledSafeAreaView>

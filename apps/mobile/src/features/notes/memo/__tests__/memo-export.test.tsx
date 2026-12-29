@@ -18,6 +18,7 @@ import {
   getTrackedEvents,
   respondByPath,
 } from '@src/testing/core';
+import type { TestPortOverrides } from '@src/testing/di';
 import { pressTwiceInSameFrame } from '@src/testing/press';
 import { renderScreen } from '@src/testing/render';
 import { setupFakeTimersPerTest } from '@src/testing/timers';
@@ -42,10 +43,7 @@ function countMemoRequests(httpClient: ReturnType<typeof createHttpClientStub>) 
   return httpClient.get.mock.calls.filter(([path]) => path === 'v1/memos').length;
 }
 
-function render(
-  ui: Parameters<typeof renderScreen>[0],
-  ports: NonNullable<Parameters<typeof createTestDi>[0]>['ports'],
-) {
+function render(ui: Parameters<typeof renderScreen>[0], ports: TestPortOverrides) {
   return renderScreen(ui, {
     di: createTestDi({ ports }),
     withLocalDate: true,

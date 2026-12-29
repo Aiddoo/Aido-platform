@@ -76,10 +76,10 @@ function tapEntering() {
 }
 
 const TAP_ENTERING = {
-  full: tapEntering,
-  light: undefined,
-  still: undefined,
-} as const satisfies Record<EffectLevel, typeof tapEntering | undefined>;
+  full: { entering: tapEntering },
+  light: {},
+  still: {},
+} satisfies Record<EffectLevel, Pick<ComponentProps<typeof Animated.View>, 'entering'>>;
 
 interface FriendTodoNudgeActionPawButtonProps extends Omit<
   ComponentProps<typeof IconButton>,
@@ -103,7 +103,7 @@ function FriendTodoNudgeActionPawButton({
         <LayoutAnimationConfig skipEntering>
           <Animated.View
             key={isSent ? 'sent' : 'ready'}
-            entering={isSent ? TAP_ENTERING[effectLevel] : undefined}
+            {...(isSent && TAP_ENTERING[effectLevel])}
             className={cn(
               'size-7 items-center justify-center rounded-full bg-accent-soft',
               isSent && 'bg-default',

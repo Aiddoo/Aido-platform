@@ -31,7 +31,7 @@ async function renderReorderableList({
       useReorderableList({
         ...props,
         getItemId: (item: Item) => item.id,
-        isOptimistic,
+        ...(isOptimistic != null && { isOptimistic }),
         onReorder,
         onHeldChange,
       }),

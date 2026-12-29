@@ -171,19 +171,18 @@ export function useRunTodoReminderAction(): (request: TodoReminderActionRequest)
 function useCompleteRemindedTodoMutationOptions() {
   const toggleTodoOptions = useToggleTodoWithReviewMutationOptions();
   const errorFeedback = toggleTodoOptions.meta?.errorFeedback;
+  if (errorFeedback == null || errorFeedback === false) {
+    return toggleTodoOptions;
+  }
 
   return mutationOptions({
     ...toggleTodoOptions,
     meta: {
-      errorFeedback:
-        errorFeedback == null || errorFeedback === false
-          ? errorFeedback
-          : {
-              ...errorFeedback,
-              isHandledByFeature: (error) =>
-                isTodoUnavailableError(error) ||
-                (errorFeedback.isHandledByFeature?.(error) ?? false),
-            },
+      errorFeedback: {
+        ...errorFeedback,
+        isHandledByFeature: (error) =>
+          isTodoUnavailableError(error) || (errorFeedback.isHandledByFeature?.(error) ?? false),
+      },
     },
   });
 }

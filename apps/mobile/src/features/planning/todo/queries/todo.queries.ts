@@ -7,7 +7,7 @@ import { readLocalDateState } from '@src/shared/date/clock';
 import { addDaysToDateKey, type DateKey } from '@src/shared/date/date-key';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { t } from '@src/shared/i18n';
-import { queryOptions, usePrefetchQuery } from '@tanstack/react-query';
+import { queryOptions, usePrefetchQuery, type UseQueryOptions } from '@tanstack/react-query';
 import { keyBy, orderBy, take, uniqBy } from 'es-toolkit';
 
 import type { TodoApi } from '../apis/todo.api';
@@ -63,7 +63,7 @@ function withoutDeletedTodos(list: TodoListResult, deletions: readonly TodoDelet
 /** 하루를 이어 받는 쪽 수의 한도(2,000개). 커서가 끝나지 않아도 끝없이 묻지 않는다 */
 const TODO_DAY_MAX_PAGES = 10;
 
-type ReadTodoPage = (page: { cursor?: number; size: number }) => Promise<TodoListResult>;
+type ReadTodoPage = (page: { cursor: number | undefined; size: number }) => Promise<TodoListResult>;
 
 /** 하루를 끝까지 이어 받는다. 끝에 닿지 못하면 `hasNext`를 남겨 그날의 개수를 목록으로 세지 않게 한다 */
 async function readDayTodos(readPage: ReadTodoPage): Promise<TodoListResult> {
@@ -389,7 +389,7 @@ export function useGetTodoSummaryQueryOptions({ date, userId, limit }: TodoSumma
       todayKey: readLocalDateState().currentLocalDateKey,
     });
 
-  return queryOptions({
+  return {
     queryKey: TODO_QUERY_KEYS.widgetSummaryByDate({ date, userId }),
     queryFn: async ({ signal }) => unwrap(await todoApi.getTodoSummary(date, signal)),
     enabled: isRequestable,
@@ -397,13 +397,12 @@ export function useGetTodoSummaryQueryOptions({ date, userId, limit }: TodoSumma
     // 간격 재조회는 enabled를 다시 보지 않아 자정이 지나도 이미 건 타이머가 옛 날짜로 묻는다. 간격 값으로도 끈다
     refetchInterval: (query) =>
       isRequestable() ? getTodoSummaryRefetchInterval(query.state, date) : false,
-    select:
-      limit == null
-        ? undefined
-        : (summary) => ({ ...summary, topTodos: take(summary.topTodos, limit) }),
+    ...(limit != null && {
+      select: (summary: TodoSummary) => ({ ...summary, topTodos: take(summary.topTodos, limit) }),
+    }),
     // 전 화면 위(AuthBootProvider)의 백그라운드 쿼리라 실패를 ErrorBoundary로 보내면 콜드 스타트 fallback이 뜬다. 실패하면 위젯만 갱신되지 않는다
     throwOnError: false,
-  });
+  } satisfies UseQueryOptions<TodoSummary>;
 }
 
 /** 시간대 안내를 띄울지 보려고 오늘부터 읽는 내 할 일. 기기 시간대가 바뀐 순간에만 켜서 부른다 */

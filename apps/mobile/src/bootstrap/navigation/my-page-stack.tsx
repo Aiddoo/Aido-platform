@@ -62,10 +62,12 @@ const STACKED_DETAIL_OPTIONS = {
 } as const satisfies NativeStackNavigationOptions;
 
 interface StackStateNode {
-  routes: readonly { key?: string; state?: StackStateNode }[];
+  routes: readonly { key?: string | undefined; state?: StackStateNode }[];
 }
 
-type MyPageDetailOptionsGetter = (route: { key?: string }) => NativeStackNavigationOptions;
+type MyPageDetailOptionsGetter = (route: {
+  key?: string | undefined;
+}) => NativeStackNavigationOptions;
 
 // 첫 상세(메뉴가 고른 화면)는 뒤로 가기 없이, 더 들어간 화면은 네이티브 뒤로 가기로. 렌더 중 getState 대신 구독한 루트 상태에서 자리를 찾는다
 function useMyPageDetailOptions(): MyPageDetailOptionsGetter {

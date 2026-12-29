@@ -13,13 +13,13 @@ interface CategoryIconPathsProps {
 export function CategoryIconPaths({ icon, paints }: CategoryIconPathsProps) {
   const paths: readonly CategoryIconPath[] = CATEGORY_ICON_PATHS[icon];
 
-  return paths.map(({ d, fill, stroke, strokeWidth, strokeLinecap = 'round' }) => (
+  return paths.map(({ d, fill, stroke, strokeLinecap = 'round', ...strokeProps }) => (
     <Path
       key={d}
       d={d}
       fill={fill == null ? 'none' : paints[fill]}
       stroke={stroke == null ? 'none' : paints[stroke]}
-      strokeWidth={strokeWidth}
+      {...strokeProps}
       strokeLinecap={strokeLinecap}
       strokeLinejoin="round"
     />

@@ -181,7 +181,7 @@ function Title() {
           accessibilityLabel={title.text}
           isSelected={title.isCompleted}
           isDisabled={toggleTodo.isPending}
-          onSelectedChange={title.canEdit ? toggleCompleted : undefined}
+          {...(title.canEdit && { onSelectedChange: toggleCompleted })}
         />
       </Box>
       <Text

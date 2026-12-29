@@ -23,7 +23,7 @@ interface SearchFieldProps extends Omit<
   onChange: (value: string) => void;
   /** 읽기 도구도 입력칸 이름으로 읽는다 */
   placeholder: string;
-  onSubmit?: (value: string) => void;
+  onSubmit?: ((value: string) => void) | undefined;
 }
 
 /** heroui `SearchField`에 앱 글꼴 단계·한국어 읽기 이름·키보드 시트 보고를 더한다 */

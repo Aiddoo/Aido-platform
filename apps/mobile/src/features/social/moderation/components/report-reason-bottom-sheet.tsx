@@ -36,7 +36,7 @@ interface ReportReasonBottomSheetProps extends Omit<
   /** 제목 아래와, 신고한 뒤 토스트의 차단 바로가기가 여는 확인 문구에 쓴다 */
   targetDisplayName: string;
   /** 신고하는 글. 프로필처럼 사람만 신고하면 없다 */
-  targetContent?: string;
+  targetContent?: string | undefined;
 }
 
 /** 대상은 route 값을 읽는 바깥 시트(`TodoReportBottomSheet` 등)가 정하고, 이 시트는 신고 폼과 mutation만 가진다 */

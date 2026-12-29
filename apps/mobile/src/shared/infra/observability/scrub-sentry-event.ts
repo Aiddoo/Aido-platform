@@ -37,12 +37,7 @@ function scrubValue(key: string, value: unknown): unknown {
 }
 
 /** 객체·배열 값은 사용자 글이 섞일 수 있어 지운다 */
-export function scrubContext(
-  context: Record<string, unknown> | undefined,
-): Record<string, unknown> | undefined {
-  if (context == null) {
-    return undefined;
-  }
+export function scrubContext(context: Record<string, unknown>): Record<string, unknown> {
   const allowed = pickBy(context, (_value, key) => ALLOWED_CONTEXT_KEYS.has(key));
   return omitBy(
     mapValues(allowed, (value, key) => scrubValue(key, value)),
@@ -100,7 +95,11 @@ export function scrubSentryEvent<T extends Event>(event: T): T {
     event.request = scrubRequest(event.request);
   }
   if (event.user != null) {
-    event.user = event.user.id != null ? { id: event.user.id } : undefined;
+    if (event.user.id == null) {
+      delete event.user;
+    } else {
+      event.user = { id: event.user.id };
+    }
   }
   return event;
 }

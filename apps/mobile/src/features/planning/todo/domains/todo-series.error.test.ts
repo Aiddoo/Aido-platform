@@ -17,13 +17,13 @@ describe('findTodoSeriesFailure', () => {
     { code: ErrorCode.TODO_0844, details: { todoId: 1, scope: 'ALL' }, expected: 'not-repeating' },
     { code: ErrorCode.TODO_0845, details: { field: 'startDate' }, expected: 'too-many-past' },
     { code: ErrorCode.TODO_0845, details: { field: 'endDate' }, expected: 'invalid' },
-    { code: ErrorCode.TODO_0845, details: undefined, expected: 'invalid' },
-    { code: ErrorCode.TODO_0811, details: undefined, expected: 'category-full' },
+    { code: ErrorCode.TODO_0845, details: null, expected: 'invalid' },
+    { code: ErrorCode.TODO_0811, details: null, expected: 'category-full' },
     { code: ErrorCode.TODO_0846, details: { seriesId: 's' }, expected: 'ended' },
-    { code: ErrorCode.TODO_0801, details: undefined, expected: null },
+    { code: ErrorCode.TODO_0801, details: null, expected: null },
   ] satisfies {
     code: ErrorCodeType;
-    details: Record<string, unknown> | undefined;
+    details: Record<string, unknown> | null;
     expected: TodoSeriesFailure | null;
   }[])('$code $details 거절은 $expected다', ({ code, details, expected }) => {
     // Given

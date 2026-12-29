@@ -155,7 +155,7 @@ function SunLayerGlow({
   center: { x: number; y: number };
   radius: number;
   colors: string[];
-  positions?: number[];
+  positions: number[];
 }) {
   return (
     <Circle c={center} r={radius}>

@@ -46,10 +46,10 @@ function CategoryPickerLoading() {
 CategoryPicker.Loading = CategoryPickerLoading;
 
 /** 누르면 바로 정해지는 카테고리 목록 */
-function CategoryPickerChoices({ value, onChange, filters }: CategoryPickerProps) {
+function CategoryPickerChoices({ value, onChange, ...options }: CategoryPickerProps) {
   const {
     data: { categories },
-  } = useSuspenseQuery(useGetTodoCategoriesQueryOptions({ filters }));
+  } = useSuspenseQuery(useGetTodoCategoriesQueryOptions(options));
 
   return (
     <VStack accessibilityRole="radiogroup">

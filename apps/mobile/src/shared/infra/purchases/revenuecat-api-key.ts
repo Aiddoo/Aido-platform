@@ -6,9 +6,9 @@ type RevenueCatApiKeyContext = {
   isDebugBuild: boolean;
   isDevelopmentEnvironment: boolean;
   platform: PlatformOSType;
-  appleApiKey?: string;
-  googleApiKey?: string;
-  testApiKey?: string;
+  appleApiKey?: string | undefined;
+  googleApiKey?: string | undefined;
+  testApiKey?: string | undefined;
 };
 
 export function resolveRevenueCatApiKey(context: RevenueCatApiKeyContext): string | undefined {

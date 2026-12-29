@@ -77,7 +77,7 @@ export function TodoImportCategoriesStep({
 
   // 처음 그릴 때(앞 단계에서 돌아올 때 포함)는 그대로 두고, 넣는 방법을 바꿀 때만 스며들듯 바뀐다
   const [isModeSwitched, setIsModeSwitched] = useState(false);
-  const modeEntering = isModeSwitched ? CATEGORY_MODE_ENTERING : undefined;
+  const modeAnimation = isModeSwitched ? { entering: CATEGORY_MODE_ENTERING } : {};
 
   const [firstErrorMessage = null] = Object.values(errorMessages);
 
@@ -92,7 +92,7 @@ export function TodoImportCategoriesStep({
 
       {match(TodoImportPlanPolicy.getCategoryMode(plan))
         .with('single', () => (
-          <Animated.View key="single" entering={modeEntering}>
+          <Animated.View key="single" {...modeAnimation}>
             <Surface className="px-0 py-2">
               <TodoImportCategoriesStep.SourceSummary
                 collections={plan.collections}
@@ -134,7 +134,7 @@ export function TodoImportCategoriesStep({
           </Animated.View>
         ))
         .with('separate', () => (
-          <Animated.View key="separate" entering={modeEntering}>
+          <Animated.View key="separate" {...modeAnimation}>
             <QueryErrorBoundary fallback={CategoryMappingList.Error}>
               <Suspense
                 fallback={<CategoryMappingList.Loading rowCount={plan.collections.length} />}
@@ -181,7 +181,7 @@ const NAMED_CALENDAR_COUNT = 3;
 
 function TodoImportCategoriesStepSourceSummary({
   collections,
-  className,
+  ...props
 }: TodoImportCategoriesStepSourceSummaryProps) {
   const { t } = useTranslation('todoImport');
 
@@ -201,7 +201,7 @@ function TodoImportCategoriesStepSourceSummary({
         ...namedCollections.map(({ title }) => title),
         rest,
       ]).join(', ')}
-      className={className}
+      {...props}
     >
       <Text size="b1" weight="bold" className="tabular-nums">
         {events}

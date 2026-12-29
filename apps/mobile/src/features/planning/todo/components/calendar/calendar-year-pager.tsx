@@ -39,7 +39,7 @@ export interface CalendarYearPage {
 
 interface CalendarYearPagerProps extends Omit<CalendarYearPage, 'viewMode'> {
   /** 아직 받지 못했으면 없다. 날짜는 먼저 보이고 표시는 받은 뒤 같은 자리에 나타난다 */
-  completions?: CompletionsByDate;
+  completions?: CompletionsByDate | undefined;
 }
 
 /** 고른 날의 해. 날짜 숫자는 장식이고 누르는 자리는 달 하나다. 해는 제목 줄의 이전·다음으로 넘긴다 */

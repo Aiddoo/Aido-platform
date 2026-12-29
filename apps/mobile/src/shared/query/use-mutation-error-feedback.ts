@@ -11,7 +11,7 @@ interface MutationErrorFeedbackOptions extends Pick<
   /** 오류 문구 대신 보일 제목. 실패 이유마다 제목이 다를 때 쓴다 */
   title?: string;
   /** 토스트 둘째 줄 */
-  description?: string;
+  description?: string | undefined;
 }
 
 /** 전역 `meta.errorFeedback`의 본체로, `errorFeedback: false`인 mutation과 여러 요청을 묶은 일괄 작업도 이것으로 알린다 */

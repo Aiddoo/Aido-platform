@@ -1,4 +1,4 @@
-import { useView } from '@src/shared/hooks/use-view';
+import { useView } from '@src/shared/hooks/use-route-params';
 
 import {
   notificationCategoryViewSchema,

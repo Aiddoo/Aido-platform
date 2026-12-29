@@ -98,7 +98,7 @@ function TodoRepeatPreviewItem({ day, index }: TodoRepeatPreviewItemProps) {
         </Box>
         <Box className="absolute inset-0 items-center justify-center">
           {/* 같은 날은 그대로 있고 새로 생긴 날만 앞에서부터 맺힌다 */}
-          <Animated.View entering={isStill ? undefined : ZoomIn.delay(index * KNOT_STEP_MS)}>
+          <Animated.View {...(!isStill && { entering: ZoomIn.delay(index * KNOT_STEP_MS) })}>
             <Box className={cn('rounded-full bg-accent', day.isLast ? 'size-5' : 'size-3')} />
           </Animated.View>
         </Box>

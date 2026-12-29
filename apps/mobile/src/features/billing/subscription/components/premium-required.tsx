@@ -18,12 +18,11 @@ interface PremiumRequiredProps extends Pick<ResultProps, 'placement'> {
 /** 링크·알림으로 바로 연 프리미엄 화면을 무료 요금제에서 볼 때 내용 자리에 그리는 안내 */
 export function PremiumRequired({
   feature,
-  surface,
-  placement,
-  onSubscribe,
+  placement = 'screen',
+  ...gateOptions
 }: PremiumRequiredProps) {
   const { t } = useTranslation('subscription');
-  const handlePress = useInlinePremiumGate(feature, { surface, onSubscribe });
+  const handlePress = useInlinePremiumGate(feature, gateOptions);
 
   return (
     <Result

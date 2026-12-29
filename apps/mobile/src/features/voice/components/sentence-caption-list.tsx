@@ -41,7 +41,7 @@ export function SentenceCaptionList({
   activeSentenceIndex,
   onSentencePress,
   contentBottomInset = 0,
-  className,
+  className = '',
 }: SentenceCaptionListProps) {
   const { t } = useTranslation('voiceNote');
   const timeColumnWidth = useFontScaledSize()(TIME_COLUMN_WIDTH);
@@ -74,14 +74,12 @@ export function SentenceCaptionList({
           }
           getItemType={(item) => item.type}
           contentContainerStyle={{ paddingBottom: contentBottomInset }}
-          maintainVisibleContentPosition={
-            isLive
-              ? {
-                  autoscrollToBottomThreshold: AUTOSCROLL_THRESHOLD,
-                  startRenderingFromBottom: true,
-                }
-              : undefined
-          }
+          {...(isLive && {
+            maintainVisibleContentPosition: {
+              autoscrollToBottomThreshold: AUTOSCROLL_THRESHOLD,
+              startRenderingFromBottom: true,
+            },
+          })}
           ItemSeparatorComponent={CaptionSeparator}
           ListEmptyComponent={
             <Text size="b3" color="muted" align="center">
@@ -127,7 +125,7 @@ function SentenceCaptionListCard({
   sentence,
   isSelected,
   onPress,
-  className,
+  className = '',
   ...pressableProps
 }: SentenceCaptionListCardProps) {
   const { t } = useTranslation('voiceNote');
@@ -155,7 +153,7 @@ function SentenceCaptionListCard({
             ({ text, isLowConfidence }) => ({
               text,
               isUnderlined: isLowConfidence,
-              testID: isLowConfidence ? 'caption-low-confidence-word' : undefined,
+              ...(isLowConfidence && { testID: 'caption-low-confidence-word' }),
             }),
           )}
         </WordWrapText>

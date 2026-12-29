@@ -416,7 +416,7 @@ describe('findTitleSchedule', () => {
     const at = (now: string, startDate?: string): ReadingMoment => ({
       today: '2026-10-28',
       now,
-      startDate,
+      ...(startDate != null && { startDate }),
     });
 
     it.each<[string, string, ReadingMoment, Expected]>([

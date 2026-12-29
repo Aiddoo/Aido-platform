@@ -21,7 +21,7 @@ interface DraftScope<TValue> {
 
 interface DraftSourceOptions {
   /** 편집 대상의 서버 수정 시각(epoch ms) */
-  sourceUpdatedAt?: number;
+  sourceUpdatedAt?: number | undefined;
 }
 
 export class DraftService {

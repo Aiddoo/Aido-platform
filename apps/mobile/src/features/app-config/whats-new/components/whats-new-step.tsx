@@ -61,10 +61,8 @@ export function WhatsNewStep({
   media,
   mediaFit = 'fill',
   mediaMinHeight = MEDIA_MIN_HEIGHT,
-  title,
-  description,
-  note,
   footer,
+  ...textProps
 }: WhatsNewStepProps) {
   const isWide = useWindowSizeClass() === 'expanded';
   const picture =
@@ -75,7 +73,7 @@ export function WhatsNewStep({
         {media}
       </Box>
     );
-  const text = <StepText title={title} description={description} note={note} />;
+  const text = <StepText {...textProps} />;
 
   if (isWide) {
     return (
@@ -114,7 +112,7 @@ function StepFade({ children }: PropsWithChildren) {
 
   return (
     <Animated.View
-      entering={isReducedMotion ? undefined : FadeIn.duration(ANIMATION.durationMs.normal)}
+      {...(!isReducedMotion && { entering: FadeIn.duration(ANIMATION.durationMs.normal) })}
       style={{ flex: 1 }}
     >
       {children}
@@ -239,7 +237,7 @@ function WhatsNewStepReveal({ isVisible, children }: RevealProps) {
   return (
     <Animated.View
       key={isVisible ? 'shown' : 'hidden'}
-      entering={isVisible ? REVEAL : undefined}
+      {...(isVisible && { entering: REVEAL })}
       aria-hidden={!isVisible}
       style={{ opacity: isVisible ? 1 : 0 }}
     >

@@ -182,15 +182,8 @@ interface TodoRowCheckboxProps
     Pick<ComponentProps<typeof TodoStamp>, 'color' | 'priority' | 'size'> {}
 
 /** 누르면 완료 도장이 찍히는 칸. 도장보다 넓게 눌린다 */
-function TodoRowCheckbox({
-  color,
-  priority,
-  size = 'md',
-  isSelected,
-  onSelectedChange,
-  isDisabled,
-  ...props
-}: TodoRowCheckboxProps) {
+function TodoRowCheckbox({ color, priority, size = 'md', ...props }: TodoRowCheckboxProps) {
+  const { isSelected, onSelectedChange, isDisabled } = props;
   const sizePt = TODO_STAMP_SIZE_PT[size];
 
   return (
@@ -200,11 +193,14 @@ function TodoRowCheckbox({
       // 읽기만 하는 도장은 막힌 것이 아니라 내 할 일과 같은 색으로 보인다
       className={cn(onSelectedChange == null && 'disabled:opacity-100')}
       style={{ width: sizePt, height: sizePt }}
-      isSelected={isSelected}
-      onSelectedChange={onSelectedChange}
       isDisabled={isDisabled || onSelectedChange == null}
     >
-      <TodoStamp isDone={isSelected === true} color={color} priority={priority} size={size} />
+      <TodoStamp
+        isDone={isSelected === true}
+        size={size}
+        {...(color != null && { color })}
+        {...(priority != null && { priority })}
+      />
     </Checkbox>
   );
 }
@@ -281,7 +277,7 @@ interface TodoRowMetaLineProps extends Pick<
 function TodoRowMetaLine({
   todo,
   timeLabel,
-  isReminderSilent,
+  isReminderSilent = false,
   isExpanded,
   children,
 }: TodoRowMetaLineProps) {
@@ -318,13 +314,13 @@ function TodoRowSubTodoCount({ completed, total }: TodoRowSubTodoCountProps) {
 }
 TodoRow.SubTodoCount = TodoRowSubTodoCount;
 
-function TodoRowProgress({ value, total, color }: TodoProgressProps) {
+function TodoRowProgress({ value, total, ...props }: TodoProgressProps) {
   return (
     <HStack gap={6} align="center">
       <Meter
         value={value}
         maximum={total}
-        color={color}
+        {...props}
         className="w-10"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"

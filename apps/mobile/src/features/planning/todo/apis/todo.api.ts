@@ -2,6 +2,7 @@ import { dailyCompletionsRangeResponseSchema } from '@aido/api/contracts/daily-c
 import {
   deleteTodoResponseSchema,
   type GetTodosQuery,
+  type SearchTodosQuery,
   todoOverviewResponseSchema,
   todoResourceLimitsQuerySchema,
   todoResourceLimitsResponseSchema,
@@ -104,7 +105,7 @@ export class TodoApi {
   };
 
   searchTodos = async (
-    { term, sort, cursor }: TodoSearch & { cursor?: number },
+    { term, sort, cursor }: TodoSearch & Pick<SearchTodosQuery, 'cursor'>,
     signal?: AbortSignal,
   ): Promise<Result<TodoSearchPage, ApiError>> =>
     parseApiResponse(

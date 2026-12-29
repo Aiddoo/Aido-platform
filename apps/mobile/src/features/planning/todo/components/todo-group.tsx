@@ -303,7 +303,7 @@ function DraggableTodoRow({
   date,
   isExpanded,
   onExpandedChange,
-  shouldTakeFocus,
+  shouldTakeFocus = false,
   isFirst,
   isLast,
   onMove,
@@ -328,11 +328,11 @@ function DraggableTodoRow({
 }
 
 /** 내려온 줄은 미끄러지지 않고 나타난다. 위 목록과 부모가 달라 이어서 움직일 수 없다 */
-const SETTLED_ENTERING = {
-  full: FadeIn.duration(ANIMATION.durationMs.normal),
-  light: FadeIn.duration(ANIMATION.durationMs.fast),
-  still: undefined,
-} as const satisfies Record<EffectLevel, FadeIn | undefined>;
+const SETTLED_ANIMATION = {
+  full: { entering: FadeIn.duration(ANIMATION.durationMs.normal) },
+  light: { entering: FadeIn.duration(ANIMATION.durationMs.fast) },
+  still: {},
+} as const satisfies Record<EffectLevel, { entering?: FadeIn }>;
 
 interface FinishedTodosProps extends Pick<MyTodoRowProps, 'date' | 'onExpandedChange'> {
   todos: Todo[];
@@ -360,7 +360,7 @@ function FinishedTodos({ todos, expandedById, ...rowProps }: FinishedTodosProps)
   return (
     <LayoutAnimationConfig skipEntering>
       {settledTodos.map((todo) => (
-        <Animated.View key={todo.id} entering={SETTLED_ENTERING[effectLevel]}>
+        <Animated.View key={todo.id} {...SETTLED_ANIMATION[effectLevel]}>
           <FinishedTodoRow
             todo={todo}
             isExpanded={isTodoExpanded(todo, expandedById)}
@@ -401,7 +401,7 @@ function FinishedTodoRow({
   date,
   isExpanded,
   onExpandedChange,
-  shouldTakeFocus,
+  shouldTakeFocus = false,
 }: MyTodoRowProps) {
   return (
     <MyTodoRow

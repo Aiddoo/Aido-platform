@@ -454,7 +454,7 @@ function PlanComparisonHeading() {
 /** billing은 알림 기능을 모르므로 체험 일정의 알림 칸은 화면이 알림 토글로 채운다 */
 function TrialReminderToggle({
   reminderDateKey,
-  className,
+  ...props
 }: {
   reminderDateKey: DateKey;
   className?: string;
@@ -471,7 +471,7 @@ function TrialReminderToggle({
         on: t('billingReminder.on', { date }),
         off: t('billingReminder.off', { date }),
       }}
-      className={className}
+      {...props}
     />
   );
 }

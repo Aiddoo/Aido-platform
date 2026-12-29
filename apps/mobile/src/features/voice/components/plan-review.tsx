@@ -308,7 +308,7 @@ function PlanReviewTodoItem({
           <Box className="justify-center" style={{ height: TODO_FIRST_LINE_HEIGHT_PT.md }}>
             <TodoRow.Checkbox
               accessibilityLabel={t('plan.select', { title: todo.title })}
-              color={categoryColor}
+              {...(categoryColor != null && { color: categoryColor })}
               isSelected={todo.isSelected}
               onSelectedChange={(isSelected) => onChange({ ...todo, isSelected })}
             />

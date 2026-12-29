@@ -122,7 +122,7 @@ function AidoWidgetLayout(snapshot: WidgetSnapshot, environment: WidgetEnvironme
   const renderAt = (
     key: string,
     area: Area,
-    alignment: ComponentProps<typeof Box>['contentAlignment'],
+    alignment: NonNullable<ComponentProps<typeof Box>['contentAlignment']>,
     children: ReactNode,
   ) => (
     <Box key={key} modifiers={[padding(Math.max(0, area.x), Math.max(0, area.y), 0, 0)]}>
@@ -175,8 +175,8 @@ function AidoWidgetLayout(snapshot: WidgetSnapshot, environment: WidgetEnvironme
   ) => (
     <Image
       source={{ uri: `widget_${name}` }}
-      tint={drawing.tint}
-      contentDescription={drawing.label}
+      {...(drawing.tint != null && { tint: drawing.tint })}
+      {...(drawing.label != null && { contentDescription: drawing.label })}
       contentScale="fillBounds"
       modifiers={[size(drawing.width, drawing.height)]}
     />

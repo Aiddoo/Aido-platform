@@ -46,7 +46,7 @@ const [{ year, week }] = useRouteParams(achievementParamsSchema); // 여러 값(
 const [todoId] = useTodoId(); // 읽기 전용도 튜플
 ```
 
-- route 값은 공용 `useRouteParams(schema)`(`shared/hooks/use-route-params.ts`)와 `useView(key, schema)`(`shared/hooks/use-view.ts`)로만 읽고 쓴다. 둘이 `expo-router`의 params를 감싸고, 읽기와 쓰기 모두 그 훅을 부른 화면의 params다. 그래서 비동기 뒤에 setter를 불러도 지금 focus된 다른 화면에 쓰지 않아 호출부가 `isFocused()`를 확인하지 않는다. 반환이 nuqs 같은 튜플이라 원천을 `useState`나 저장 값으로 바꿔도 훅 반환만 고친다.
+- `shared/hooks/use-route-params.ts`의 `useView(key, schema)`와 `useRouteParams(schema)`는 Expo Router의 `useLocalSearchParams`로 읽고 `useNavigation().setParams`로 쓴다. 비동기 작업 중 다른 화면을 열어도 처음 호출한 화면에 적용된다. 화면은 URL을 직접 조립하지 않는다.
 - 값 하나는 `[value, setValue]`, 여러 값은 `[{ a, b }, setValues]`, 읽기 전용은 `[value]`다. 이름은 값을 드러낸다(`[selectedTodoId, setSelectedTodoId]`). 쓰지 않는 요소는 `_`를 붙인다.
 - 스키마는 `schemas/{name}-params.schema.ts`의 `{name}ParamsSchema`, 탭·보기 값은 `{name}ViewSchema`다. 훅 파일에 `z.object`를 두지 않는다.
 - 쓰는 필드는 URL 문자열과 값을 오가는 `z.codec`이다(`routeIdSchema`). `.transform`은 `z.encode`에서 터지고 `z.coerce`는 숫자로 남아 조용히 지워지므로 읽기 전용 필드에만 쓴다. 없거나 잘못된 값의 기본값은 `.catch`다.

@@ -140,7 +140,7 @@ export function MyTodoRow({
               color={todo.category.color}
               accessibilityLabel={todo.title}
               isSelected={todo.completed}
-              onSelectedChange={isOptimistic ? undefined : toggleCompleted}
+              {...(!isOptimistic && { onSelectedChange: toggleCompleted })}
               isDisabled={toggleTodo.isPending}
             />
           }

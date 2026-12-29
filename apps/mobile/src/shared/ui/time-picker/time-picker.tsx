@@ -52,8 +52,8 @@ export function TimeSpinner({
       minuteInterval={1}
       timeZoneName={PICKER_TIMEZONE}
       locale={getTimePickerLocale(language, timeFormat)}
-      minimumDate={minimum == null ? undefined : toPickerDate(minimum)}
-      maximumDate={maximum == null ? undefined : toPickerDate(maximum)}
+      {...(minimum != null && { minimumDate: toPickerDate(minimum) })}
+      {...(maximum != null && { maximumDate: toPickerDate(maximum) })}
       onValueChange={(_event, date) => onChange(getPickerTimeOfDay(date))}
       style={[{ height: TIME_SPINNER_HEIGHT }, style]}
     />

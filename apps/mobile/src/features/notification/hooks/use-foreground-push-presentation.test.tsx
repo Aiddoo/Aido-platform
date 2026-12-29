@@ -19,11 +19,11 @@ interface SetupOptions {
   isShownInApp?: () => boolean;
 }
 
-async function setup({ pathname, params, isShownInApp }: SetupOptions) {
+async function setup({ pathname, params, ...options }: SetupOptions) {
   jest.mocked(usePathname).mockReturnValue(pathname);
   jest.mocked(useLocalSearchParams).mockReturnValue(params);
   const gateway = createPushNotificationGatewayStub();
-  await renderScreenHook(() => useForegroundPushPresentation({ isShownInApp }), {
+  await renderScreenHook(() => useForegroundPushPresentation(options), {
     di: createTestDi({ ports: { pushNotification: gateway } }),
   });
   return { gateway };

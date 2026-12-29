@@ -87,7 +87,7 @@ interface NotificationDestinationContext {
   /** 할 일 목적지를 상세 화면으로 열지 펼친 피드의 상세 pane으로 열지 정한다 */
   windowSizeClass: WindowSizeClass;
   /** 나. 할 일 주인이 내가 아니면 펼친 화면의 목록 pane을 그 친구 피드로 연다 */
-  accountId?: string;
+  accountId?: string | undefined;
   /** 알림을 연 시각(epoch ms). Stack에 남은 날씨 화면을 다시 올려도 열 때마다 센다(`toWeatherHref`) */
   openedAt: number;
 }
@@ -186,14 +186,10 @@ function toTodoFeed(
   return { friendId: isFriendTodo ? ownerId : undefined, date: dateKey ?? undefined };
 }
 
-interface TodoDetailTarget {
+interface TodoDetailTarget extends ReturnType<typeof toTodoFeed> {
   todoId: number;
   /** 열 때 바로 보일 댓글 대화 */
   comment?: string;
-  /** 친구의 할 일이면 그 친구. 내 할 일이거나 모르면 비운다 */
-  friendId?: string;
-  /** 할 일 날짜. 모르면 피드의 기본 날짜다 */
-  date?: DateKey;
 }
 
 /** 목록에서 고를 때처럼 접힌 화면은 상세를 push하고, 펼친 화면은 피드 상세 pane에 고른다 */

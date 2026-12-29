@@ -149,7 +149,7 @@ async function renderTodoDetail({
         httpClient,
         analytics,
         clipboard: createClipboardGatewayStub(),
-        draftStorage,
+        ...(draftStorage != null && { draftStorage }),
         appLifecycle,
       },
     }),

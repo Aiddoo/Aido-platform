@@ -32,7 +32,7 @@ async function failMutation(
           mutationFn: async (_variables: void) => {
             throw error;
           },
-          onSettled,
+          ...(onSettled != null && { onSettled }),
           meta,
         }),
       ),

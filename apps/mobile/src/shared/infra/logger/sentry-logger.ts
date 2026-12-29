@@ -32,7 +32,7 @@ export function createSentryLogger(): AppLogger {
     const crumb: Sentry.Breadcrumb = {
       level: toSentryLevel[level],
       message,
-      data: context,
+      ...(context != null && { data: context }),
     };
     Sentry.addBreadcrumb(crumb);
   };

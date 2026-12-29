@@ -67,7 +67,7 @@ export function useVoiceCaptureTelemetry({
   const errorReporter = useErrorReporter();
   const { trackEvent } = useTrack();
 
-  const addBreadcrumb = (message: string, data?: TelemetryData) => {
+  const addBreadcrumb = (message: string, data: TelemetryData) => {
     errorReporter.addBreadcrumb({ category: 'voice', message, data });
   };
 

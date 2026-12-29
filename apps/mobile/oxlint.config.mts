@@ -355,12 +355,6 @@ export default defineConfig({
       },
     },
     {
-      files: ['src/shared/hooks/use-view.ts'],
-      rules: {
-        'no-restricted-properties': restrictedProperties(...APP_PROPERTIES),
-      },
-    },
-    {
       files: ['**/hooks/use-*-params.{ts,tsx}'],
       excludeFiles: TEST_FILES,
       rules: {

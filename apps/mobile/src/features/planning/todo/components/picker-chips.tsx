@@ -19,7 +19,7 @@ type PickerChipsProps = Pick<
 >;
 
 /** 고르기 시트의 알약 줄. 낮은 창에서는 바퀴와 달력이 밀려나지 않게 한 줄로 민다 */
-export function PickerChips({ selectedKeys, accessibilityLabel, children }: PickerChipsProps) {
+export function PickerChips({ accessibilityLabel, children, ...props }: PickerChipsProps) {
   const isSingleRow = isShortWindow(useAppWindow());
   const list = (
     <TagGroup.List
@@ -32,7 +32,7 @@ export function PickerChips({ selectedKeys, accessibilityLabel, children }: Pick
   );
 
   return (
-    <TagGroup size="lg" selectedKeys={selectedKeys}>
+    <TagGroup size="lg" {...props}>
       {isSingleRow ? <SheetChipRow>{list}</SheetChipRow> : list}
     </TagGroup>
   );

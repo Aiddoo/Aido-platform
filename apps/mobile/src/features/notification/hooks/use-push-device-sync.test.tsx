@@ -85,8 +85,8 @@ describe('usePushDeviceSync', () => {
 
     const initialProps: SyncProps = { status: authStatus };
     const hook = await renderScreenHook(
-      ({ status, deviceTimezone }: SyncProps) =>
-        usePushDeviceSync({ authStatus: status, deviceTimezone, onReported }),
+      ({ status, ...options }: SyncProps) =>
+        usePushDeviceSync({ authStatus: status, ...options, onReported }),
       { di, initialProps },
     );
     await act(() => jest.advanceTimersByTimeAsync(0));

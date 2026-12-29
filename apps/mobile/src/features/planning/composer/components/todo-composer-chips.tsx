@@ -51,7 +51,7 @@ export function TodoComposerChips<TValue extends TodoScheduleChipsValue>({
     }
   };
 
-  const field = { value, onChange: handleChange, onFocusReturn };
+  const field = { value, onChange: handleChange, ...(onFocusReturn != null && { onFocusReturn }) };
   const moreOptions: TodoMoreOption[] = [
     'time',
     ...(canChangeRepeat ? (['repeat'] as const) : []),
@@ -75,7 +75,7 @@ export function TodoComposerChips<TValue extends TodoScheduleChipsValue>({
           <TodoScheduleChips.More
             {...field}
             options={moreOptions}
-            onSubTodosPress={onSubTodosPress}
+            {...(onSubTodosPress != null && { onSubTodosPress })}
           />
         }
       />

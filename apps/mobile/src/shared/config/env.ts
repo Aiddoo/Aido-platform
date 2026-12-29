@@ -36,7 +36,7 @@ type ApiUrlContext = {
   env: AppEnvironment;
   apiUrl: string;
   isPhysicalDevice: boolean;
-  devMachineIp?: string;
+  devMachineIp?: string | undefined;
 };
 
 export interface TelemetryGates {

@@ -49,11 +49,11 @@ function createPressEntering(delayMs: number) {
   };
 }
 
-const PRESS_ENTERING = {
-  full: createPressEntering(PAW_LANDING_MS),
-  light: createPressEntering(0),
-  still: undefined,
-} as const satisfies Record<EffectLevel, ReturnType<typeof createPressEntering> | undefined>;
+const PRESS_ANIMATION = {
+  full: { entering: createPressEntering(PAW_LANDING_MS) },
+  light: { entering: createPressEntering(0) },
+  still: {},
+} as const satisfies Record<EffectLevel, { entering?: ReturnType<typeof createPressEntering> }>;
 
 interface TodoStampProps {
   isDone: boolean;
@@ -78,7 +78,7 @@ export function TodoStamp({ isDone, color, priority = 'NONE', size = 'md' }: Tod
       <Box style={{ width: sizePt, height: sizePt }}>
         <ScallopedShape size={sizePt} lineColor={lineColor} />
         {isDone && (
-          <Animated.View entering={PRESS_ENTERING[effectLevel]} style={StyleSheet.absoluteFill}>
+          <Animated.View {...PRESS_ANIMATION[effectLevel]} style={StyleSheet.absoluteFill}>
             <ScallopedCheck size={sizePt} color={stampColor} />
           </Animated.View>
         )}

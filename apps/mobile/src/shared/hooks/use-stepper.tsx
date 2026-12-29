@@ -123,7 +123,7 @@ function createStepEntry(
   input?: object | ((previousContext: object) => object),
 ): { step: string; context: object } {
   const context = input != null && isContextUpdater(input) ? input(current.context) : input;
-  return toStepEntry({ step, context });
+  return toStepEntry({ step, ...(context != null && { context }) });
 }
 
 function createHistory<Contexts extends StepperContexts>(

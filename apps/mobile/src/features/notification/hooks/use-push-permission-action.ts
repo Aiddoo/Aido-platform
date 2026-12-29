@@ -33,18 +33,18 @@ export function usePushPermissionAction({
   const openSettings = useMutation(useOpenPushSettingsMutationOptions());
   const enableInApp = useMutation(useUpdatePreferenceMutationOptions());
 
-  const runStep = (step: PushPermissionStep, { onError }: RunStepOptions = {}) =>
+  const runStep = (step: PushPermissionStep, options: RunStepOptions = {}) =>
     match(step)
       .with(PUSH_PERMISSION_STEP.ASK, PUSH_PERMISSION_STEP.REQUEST_SYSTEM, () =>
-        requestPermission.mutate({ source }, { onError }),
+        requestPermission.mutate({ source }, options),
       )
-      .with(PUSH_PERMISSION_STEP.OPEN_SETTINGS, () => openSettings.mutate({ source }, { onError }))
+      .with(PUSH_PERMISSION_STEP.OPEN_SETTINGS, () => openSettings.mutate({ source }, options))
       // 기기는 이미 허용이라 권한 창이 뜨지 않는다. 앱 알림을 켠 것은 설정 변경(settings_changed)으로 남고,
       // 뒤이은 권한 읽기는 기기 등록만 맞추므로 추적하지 않는다
       .with(PUSH_PERMISSION_STEP.ENABLE_IN_APP, () =>
         enableInApp.mutate(
           { pushEnabled: true },
-          { onSuccess: () => requestPermission.mutate({}, { onError }), onError },
+          { ...options, onSuccess: () => requestPermission.mutate({}, options) },
         ),
       )
       .with(PUSH_PERMISSION_STEP.NONE, noop)

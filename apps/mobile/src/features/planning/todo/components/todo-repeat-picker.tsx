@@ -407,9 +407,16 @@ interface DayChoiceProps {
   children: string;
 }
 
-function DayChoice({ role, label, dayOfWeek, isSelected, onPress, children }: DayChoiceProps) {
+function DayChoice({
+  role,
+  label,
+  isSelected,
+  onPress,
+  children,
+  dayOfWeek = null,
+}: DayChoiceProps) {
   const haptics = useHaptics();
-  const dayType = getPickerDayType({ dayOfWeek: dayOfWeek ?? null, isSelected, isToday: false });
+  const dayType = getPickerDayType({ dayOfWeek, isSelected, isToday: false });
 
   return (
     <PressableFeedback

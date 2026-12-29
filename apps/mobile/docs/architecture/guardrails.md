@@ -9,6 +9,13 @@
 - `pnpm lint:names`: ls-lint(루트 `.ls-lint.yml`).
 - `pnpm check`가 위 셋과 oxfmt·docs-check·knip·typecheck를 함께 돈다(순서는 [루트 AGENTS](../../../../AGENTS.md#명령)).
 
+## 타입 검사
+
+[앱 tsconfig](../../tsconfig.json)는 두 가지 경우에 값이 없을 수 있음을 구분한다.
+
+- `noUncheckedIndexedAccess`는 배열 위치와 사전 키를 읽을 때 누락을 확인하게 한다. 빈 결과가 정상이라면 먼저 반환한다.
+- `exactOptionalPropertyTypes`는 생략과 명시적 `undefined`를 구분한다. SDK에 선택 값을 넘길 때는 없는 필드를 생략한다. URL의 선택 항목을 지울 때처럼 명시적 삭제가 필요한 입력은 `undefined`도 허용한다.
+
 ## 규칙
 
 | 검사                      | 내용                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | 도구                                                                                                                                                                                                                                                                                                                                                                                                                                          |

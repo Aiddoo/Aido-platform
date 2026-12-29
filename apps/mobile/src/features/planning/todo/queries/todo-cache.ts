@@ -630,12 +630,12 @@ export function rollbackCompletionWrite(
 // 먼저 성공한 후속 변경은 진행 중인 개수에 잡히지 않아 순서도 확인한다.
 export function hasNewerCompletionWrite(
   queryClient: QueryClient,
-  { todoId, subTodoId, ticket }: CompletionTarget & { ticket: TodoWriteTicket },
+  { ticket, ...target }: CompletionTarget & { ticket: TodoWriteTicket },
 ): boolean {
   if (todoWriteSequences.get(queryClient) === ticket.sequence) {
     return false;
   }
-  const filter = completionFilter({ todoId, subTodoId });
+  const filter = completionFilter(target);
   const newerWrite = queryClient.getMutationCache().find({
     ...filter,
     predicate: (mutation) =>

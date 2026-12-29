@@ -89,8 +89,7 @@ function SampleSuggestion({
   scheduledTime,
   recordedCount,
   completedCount,
-  onMake,
-  isLast,
+  ...rowProps
 }: SampleSuggestionProps) {
   // 예시라 설정을 받기까지 기다리지 않고 기본 표기로 먼저 보인다
   const { data: preference } = useQuery(useGetPreferenceQueryOptions());
@@ -110,8 +109,7 @@ function SampleSuggestion({
         },
       }}
       timeFormat={selectTimeFormat(preference)}
-      onMake={onMake}
-      isLast={isLast}
+      {...rowProps}
     />
   );
 }

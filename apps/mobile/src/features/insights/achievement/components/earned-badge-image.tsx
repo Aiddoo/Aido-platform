@@ -26,7 +26,7 @@ interface EarnedBadgeImageProps extends Omit<
   ComponentProps<typeof Animated.View>,
   'children' | 'style'
 > {
-  source: ComponentProps<typeof Image>['source'];
+  source: NonNullable<ComponentProps<typeof Image>['source']>;
   size: number;
 }
 
