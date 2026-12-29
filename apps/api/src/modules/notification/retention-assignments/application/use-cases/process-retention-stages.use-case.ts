@@ -8,7 +8,7 @@ import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.
 import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
 import type { PublishNotificationUseCase } from "../../../notifications/notification-notifications.public.js";
-import { type RetentionNotificationCopySelection } from "../../../shared/application/messages/notification-copy-catalog.messages.js";
+import type { RetentionNotificationCopySelection } from "../../../shared/application/messages/notification-copy-catalog.messages.js";
 import { createRetentionNotificationMessage } from "../../../shared/application/messages/retention-notification.messages.js";
 import { retentionPushSkipReason } from "../../domain/push-eligibility.domain-service.js";
 import { RetentionAssignmentId } from "../../domain/retention-assignment-id.vo.js";

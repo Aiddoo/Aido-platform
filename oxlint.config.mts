@@ -548,6 +548,14 @@ export default defineConfig({
       rules: {
         'no-restricted-imports': restrictedImports('sharedLayers', 'vendorSdk'),
         'typescript/consistent-type-imports': 'error',
+        'typescript/no-import-type-side-effects': 'error',
+      },
+    },
+    {
+      files: ['apps/api/src/**/*.{ts,tsx}'],
+      excludeFiles: SERVER_TEST_FILES,
+      rules: {
+        'eslint/object-shorthand': ['error', 'properties'],
       },
     },
     {
@@ -567,6 +575,7 @@ export default defineConfig({
           'contractTypes',
         ),
         'typescript/consistent-type-imports': 'error',
+        'typescript/no-import-type-side-effects': 'error',
       },
     },
     {
@@ -580,6 +589,7 @@ export default defineConfig({
           'contractTypes',
         ),
         'typescript/consistent-type-imports': 'error',
+        'typescript/no-import-type-side-effects': 'error',
       },
     },
     {
@@ -597,14 +607,7 @@ export default defineConfig({
         'apps/api/src/platform/database/schema/index.ts',
         'apps/api/src/platform/database/schema/tables.schema.ts',
       ],
-      plugins: ['oxc'],
       rules: {
-        'oxc/no-barrel-file': [
-          'error',
-          {
-            threshold: 0,
-          },
-        ],
         'aido/no-re-export': 'error',
       },
     },

@@ -7,7 +7,7 @@ import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
 import type { PersistedBatchNotificationResultReadModel } from "../../../push-dispatches/notification-push-dispatches.public.js";
 import { createFriendCompletedNotificationMessage } from "../../../shared/application/messages/social-notification.messages.js";
-import { type UserNotificationSettingsPort } from "../../../shared/application/ports/user-notification-settings.port.js";
+import type { UserNotificationSettingsPort } from "../../../shared/application/ports/user-notification-settings.port.js";
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
 import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
 import { TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY } from "../../../shared/domain/transactional-notification-campaign.constants.js";

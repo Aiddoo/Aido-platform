@@ -1,6 +1,6 @@
 import { currentJobSignal } from "#api/shared/application/job-cancellation";
-import { type AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
-import { type UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
+import type { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
+import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
 import type { FinalizeBatchNotificationUseCase } from "./finalize-batch-notification.use-case.js";

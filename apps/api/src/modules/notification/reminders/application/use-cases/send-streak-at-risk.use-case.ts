@@ -15,7 +15,7 @@ import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-camp
 import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { EVENING_STREAK_COPY_KEY_PREFIX } from "../daily-reminder-notification.mapper.js";
-import { type ReEngagementReaderPort } from "../ports/re-engagement.reader.port.js";
+import type { ReEngagementReaderPort } from "../ports/re-engagement.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { UserWithTodosAndStreakReadModel } from "../read-models/scheduler.read-model.js";
 import { ReminderLogEvent } from "../reminders.log-events.js";

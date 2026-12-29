@@ -13,8 +13,8 @@ import type {
   UpdateFollowingTodosUseCase,
 } from "#api/modules/planning/todo-series/planning-todo-series.public";
 import { invalidRepeatRule } from "#api/modules/planning/todo-series/planning-todo-series.public";
-import { type MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
-import { type UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
+import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
+import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { TodoId } from "../../domain/todo-id.vo.js";

@@ -1,4 +1,4 @@
-import { type MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
+import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 
 import { resolveScheduledInstant } from "../../../shared/domain/todo-calendar.domain-service.js";
 import type { TodoOccurrenceWriterPort } from "../../../todos/application/ports/todo-occurrence-writer.port.js";

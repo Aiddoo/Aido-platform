@@ -1,7 +1,7 @@
-import {
-  type StorePeriodType,
-  type SubscriptionEnvironment,
-  type SubscriptionStatus,
+import type {
+  StorePeriodType,
+  SubscriptionEnvironment,
+  SubscriptionStatus,
 } from "@aido/api/vocabulary";
 
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";

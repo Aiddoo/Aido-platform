@@ -6,7 +6,7 @@ import {
   TodoCategoryId,
 } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
-import { type MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
+import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { resolveScheduledInstant } from "../../../shared/domain/todo-calendar.domain-service.js";

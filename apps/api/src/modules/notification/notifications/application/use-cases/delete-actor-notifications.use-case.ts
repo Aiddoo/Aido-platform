@@ -1,6 +1,6 @@
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import { type NotificationRepositoryPort } from "../ports/notification.repository.port.js";
+import type { NotificationRepositoryPort } from "../ports/notification.repository.port.js";
 
 export interface DeleteActorNotificationsCommand {
   readonly actorId: UserId;

@@ -8,14 +8,14 @@ import type { UserStatus } from "#api/modules/identity/users/domain/users.consta
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import { type LinkedAccountsRepositoryPort } from "../../../linked-accounts/application/ports/linked-accounts.repository.port.js";
+import type { LinkedAccountsRepositoryPort } from "../../../linked-accounts/application/ports/linked-accounts.repository.port.js";
 import { User } from "../../domain/user.aggregate.js";
-import { type RetentionEnrollerPort } from "../ports/retention-enroller.port.js";
+import type { RetentionEnrollerPort } from "../ports/retention-enroller.port.js";
 import type {
   ProvisioningConsent,
   UserProvisioningSeederPort,
 } from "../ports/user-provisioning-seeder.port.js";
-import { type UserRepositoryPort } from "../ports/user.repository.port.js";
+import type { UserRepositoryPort } from "../ports/user.repository.port.js";
 import type { IssueUserTagUseCase } from "./issue-user-tag.use-case.js";
 
 type ProvisionAccount =

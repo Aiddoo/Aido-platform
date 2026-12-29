@@ -2,7 +2,7 @@ import type { ApplicationLoggerPort } from "#api/shared/application/ports/applic
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { NotificationLogEvent } from "../notifications.log-events.js";
-import { type NotificationCachePort } from "../ports/notification-cache.port.js";
+import type { NotificationCachePort } from "../ports/notification-cache.port.js";
 
 export interface InvalidateRecipientUnreadCountsCommand {
   readonly userIds: readonly UserId[];

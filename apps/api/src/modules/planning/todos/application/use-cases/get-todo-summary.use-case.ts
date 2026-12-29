@@ -6,8 +6,8 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { summarizeCompletion } from "../../domain/todo-completion.domain-service.js";
 import { resolveTodoSummaryDate } from "../../domain/todo-summary-date.domain-service.js";
-import { type StreakPort } from "../ports/streak.port.js";
-import { type TodoReadRepositoryPort } from "../ports/todo-read.repository.port.js";
+import type { StreakPort } from "../ports/streak.port.js";
+import type { TodoReadRepositoryPort } from "../ports/todo-read.repository.port.js";
 import type { TodaySummaryTodoReadModel } from "../read-models/today-summary-todo.read-model.js";
 
 export interface GetTodoSummaryInput {

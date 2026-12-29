@@ -13,7 +13,7 @@ import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-camp
 import { supportsCatBadges } from "../../../shared/domain/notification-client-capability.domain-service.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { previousIsoWeekOf } from "../../domain/reminder-day.domain-service.js";
-import { type SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
+import type { SchedulerPreferenceReaderPort } from "../ports/scheduler-preference.reader.port.js";
 import type { TimezoneReminderStrategyPort } from "../ports/timezone-reminder-strategy.port.js";
 import type { WeeklyAchievementStatsReaderPort } from "../ports/weekly-achievement-stats.reader.port.js";
 import type { WeeklyAchievementWriterPort } from "../ports/weekly-achievement-writer.port.js";

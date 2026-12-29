@@ -1,8 +1,8 @@
 import { toIsoString } from "#api/shared/domain/time/instant";
 
-import {
-  type CategoryChangeEventName,
-  type CategoryChangedPayload,
+import type {
+  CategoryChangeEventName,
+  CategoryChangedPayload,
 } from "./todo-category-published-events.constants.js";
 
 export class CategoryChangedEvent {

@@ -5,8 +5,8 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { PersistedBatchNotificationResultReadModel } from "../../../push-dispatches/notification-push-dispatches.public.js";
 import { NotificationLogEvent } from "../notifications.log-events.js";
-import { type NotificationCachePort } from "../ports/notification-cache.port.js";
-import { type NotificationDeduplicationPort } from "../ports/notification-deduplication.port.js";
+import type { NotificationCachePort } from "../ports/notification-cache.port.js";
+import type { NotificationDeduplicationPort } from "../ports/notification-deduplication.port.js";
 
 interface FinalizeBatchNotificationDependencies {
   readonly cache: Pick<NotificationCachePort, "invalidateUnreadCounts">;

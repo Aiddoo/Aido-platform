@@ -2,7 +2,7 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { ConsentAgreement } from "../../domain/user-consent.entity.js";
 import { UserPreference } from "../../domain/user-preference.aggregate.js";
-import { type UserPreferenceRepositoryPort } from "../ports/user-preference.repository.port.js";
+import type { UserPreferenceRepositoryPort } from "../ports/user-preference.repository.port.js";
 
 export interface SeedUserSettingsCommand {
   readonly userId: string;

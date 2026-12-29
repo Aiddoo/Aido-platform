@@ -1,5 +1,5 @@
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
-import { type UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
+import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import {
@@ -13,7 +13,7 @@ import type { CreateNotificationData } from "../../../shared/domain/notification
 import { NotificationId } from "../../domain/notification-id.vo.js";
 import { withNotificationCopyRevision } from "../messages/notification-copy-revision.messages.js";
 import { pushDispatchIdMissing } from "../notifications.errors.js";
-import { type NotificationRepositoryPort } from "../ports/notification.repository.port.js";
+import type { NotificationRepositoryPort } from "../ports/notification.repository.port.js";
 
 interface PersistBatchNotificationDependencies {
   readonly notificationRepository: Pick<

@@ -4,11 +4,11 @@ import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { RequestMetadata } from "../../../shared/domain/request-metadata.constants.js";
-import { type SecurityLogRepositoryPort } from "../../../users/application/ports/security-log.repository.port.js";
+import type { SecurityLogRepositoryPort } from "../../../users/application/ports/security-log.repository.port.js";
 import { LinkedAccounts } from "../../domain/linked-accounts.aggregate.js";
 import type { AccountProvider } from "../../domain/linked-accounts.constants.js";
 import { oauthAccountAlreadyLinked } from "../../domain/linked-accounts.errors.js";
-import { type LinkedAccountsRepositoryPort } from "../ports/linked-accounts.repository.port.js";
+import type { LinkedAccountsRepositoryPort } from "../ports/linked-accounts.repository.port.js";
 
 export interface LinkOAuthIdentityCommand {
   readonly userId: string;

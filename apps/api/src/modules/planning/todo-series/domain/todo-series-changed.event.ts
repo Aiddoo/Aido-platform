@@ -1,8 +1,8 @@
 import { toIsoString } from "#api/shared/domain/time/instant";
 
-import {
-  type TodoSeriesChangeEventName,
-  type TodoSeriesChangedPayload,
+import type {
+  TodoSeriesChangeEventName,
+  TodoSeriesChangedPayload,
 } from "./todo-series-published-events.constants.js";
 
 // 회차 여러 개가 한 번에 바뀐 사실이라 회차마다가 아니라 규칙당 하나만 낸다

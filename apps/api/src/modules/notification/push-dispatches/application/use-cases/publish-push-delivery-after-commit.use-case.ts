@@ -1,6 +1,6 @@
 import { withTimeout } from "es-toolkit";
 
-import { type AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
+import type { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 
 import { PushDispatchLogEvent } from "../push-dispatches.log-events.js";
