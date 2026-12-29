@@ -17,6 +17,7 @@ import {
   todoActionDraft,
 } from "#test/fixtures/voice/voice-plan.fixture";
 
+import { RequireRequestAiConsentUseCase } from "../../../ai-generations/application/use-cases/require-request-ai-consent.use-case.js";
 import {
   PLANNING_CATEGORY_LIMIT,
   PLANNING_UPCOMING_TODO_LIMIT,
@@ -26,9 +27,6 @@ import { voiceNoteDigestPrompt } from "../../application/messages/voice-note-dig
 import { ActionPlanDraft } from "../../domain/action-plan-draft.aggregate.js";
 import { invalidActionPlanDraft } from "../../domain/action-plan-drafts.errors.js";
 import { AiActionPlanGeneratorAdapter } from "./ai-action-plan-generator.adapter.js";
-
-const consentReader = new StubAiDataSharingConsentReader();
-consentReader.decision = "AGREED";
 
 const planningInput = {
   userId: UserId.reconstitute("user-1"),
@@ -54,12 +52,15 @@ const fullUpcomingTodos = Array.from({ length: PLANNING_UPCOMING_TODO_LIMIT }, (
 function setup(clock: ClockPort = new DateClock()) {
   const aiGenerator = new FakeAiGenerator();
   const logger = new RecordingApplicationLogger();
+  const consentReader = new StubAiDataSharingConsentReader();
+  consentReader.decision = "AGREED";
   return {
     aiGenerator,
+    consentReader,
     logger,
     generator: new AiActionPlanGeneratorAdapter({
       generator: aiGenerator,
-      consentReader,
+      requestConsent: new RequireRequestAiConsentUseCase({ consentReader, clock }),
       clock,
       logger,
     }),
@@ -105,18 +106,22 @@ describe("AiActionPlanGeneratorAdapter", () => {
     ]);
   });
 
-  it("사용자·동의 버전을 생성기에 넘긴다", async () => {
+  it("같은 사용자의 빠른 계획과 녹음 정리에 각각 전송 시점의 동의 버전을 쓴다", async () => {
     // Given
-    const { aiGenerator, generator } = setup();
-    aiGenerator.setRawResponse({ todos: [], memo: null });
+    const { aiGenerator, consentReader, generator } = setup();
+    const input = { ...planningInput, appVersion: "1.19.0" };
+    aiGenerator.setRawResponse({ todos: [], memo: null }).setRawResponse(digestDraft());
+
     // When
-    await generator.generateQuickPlan({ ...planningInput, text: "메모" });
+    await generator.generateQuickPlan({ ...input, text: "메모" });
+    consentReader.agreedVersion = "2026-10-26";
+    await generator.digestVoiceNote({ ...input, transcript: "회의", sentences: [] });
+
     // Then
-    expect(aiGenerator.getLastRequest()).toMatchObject({
-      userId: UserId.reconstitute("user-1"),
-      agreedConsentVersion: "2026-11-04",
-      task: "quick-plan",
-    });
+    expect(aiGenerator.getCallHistory().map(({ request }) => request)).toMatchObject([
+      { userId: input.userId, agreedConsentVersion: "2026-11-04", task: "quick-plan" },
+      { userId: input.userId, agreedConsentVersion: "2026-10-26", task: "voice-note-digest" },
+    ]);
   });
 
   it.each([

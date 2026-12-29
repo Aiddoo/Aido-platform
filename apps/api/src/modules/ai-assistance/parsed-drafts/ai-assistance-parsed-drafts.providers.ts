@@ -1,11 +1,11 @@
 import { type FactoryProvider, Logger, type Provider } from "@nestjs/common";
 
 import { QuotaLedgerPort } from "#api/modules/access/quota-charges/access-quota-charges.public";
-import { AiDataSharingConsentReaderPort } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 
 import { AiGeneratorPort } from "../ai-generations/application/ports/ai-generator.port.js";
+import { RequireRequestAiConsentUseCase } from "../ai-generations/application/use-cases/require-request-ai-consent.use-case.js";
 import { ResolveRequestLocaleUseCase } from "../ai-generations/application/use-cases/resolve-request-locale.use-case.js";
 import { ChargedGenerationPort } from "./application/ports/charged-generation.port.js";
 import { ParsedDraftValidatorPort } from "./application/ports/parsed-draft-validator.port.js";
@@ -39,7 +39,7 @@ export const AI_ASSISTANCE_PARSED_DRAFTS_PROVIDERS = [
   provideUseCase(GetAiUsageUseCase, { quota: QuotaLedgerPort }),
   provideUseCase(ParseTodoUseCase, {
     generator: AiGeneratorPort,
-    consentReader: AiDataSharingConsentReaderPort,
+    requestConsent: RequireRequestAiConsentUseCase,
     categoryReader: UserCategoryReaderPort,
     quota: QuotaLedgerPort,
     chargedGeneration: ChargedGenerationPort,
@@ -50,7 +50,7 @@ export const AI_ASSISTANCE_PARSED_DRAFTS_PROVIDERS = [
   }),
   provideUseCase(ParseMemoUseCase, {
     generator: AiGeneratorPort,
-    consentReader: AiDataSharingConsentReaderPort,
+    requestConsent: RequireRequestAiConsentUseCase,
     categoryReader: UserCategoryReaderPort,
     upcomingTodoReader: UpcomingTodoReaderPort,
     quota: QuotaLedgerPort,

@@ -369,6 +369,31 @@ describe("DigestVoiceNoteUseCase", () => {
     expect(notifier.notices).toEqual([]);
   });
 
+  it.each(["DECLINED", "UNDECIDED"] as const)(
+    "완료 알림을 요청해도 전송 시점에 동의가 [%s]이면 녹음 정리를 환불하고 알리지 않는다",
+    async (decision) => {
+      // Given
+      const { consentReader, aiGenerator, execute, used, notifier, quotaChargeRepository } =
+        setup();
+      consentReader.decision = decision;
+
+      // When
+      const failure = execute({ appVersion: "2.0.0", notifyWhenDone: NOTIFY_WHEN_DONE });
+
+      // Then
+      await expect(failure).rejects.toMatchObject({
+        errorCode: ErrorCode.AI_1311,
+        details: { decision },
+      });
+      expect(aiGenerator.getCallCount()).toBe(0);
+      expect(await used()).toBe(0);
+      expect([...quotaChargeRepository.all]).toMatchObject([
+        { status: "REFUNDED", refundReason: "FAILED" },
+      ]);
+      expect(notifier.notices).toEqual([]);
+    },
+  );
+
   it("AI 실패는 정확히 한 번 환불하고 원장에 사유를 남긴다", async () => {
     // Given
     const { aiGenerator, execute, used, quotaChargeRepository } = setup();

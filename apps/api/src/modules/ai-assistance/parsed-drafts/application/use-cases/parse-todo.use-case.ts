@@ -1,7 +1,6 @@
 import type { SupportedLocale } from "@aido/api/vocabulary";
 
 import type { QuotaLedgerPort } from "#api/modules/access/quota-charges/access-quota-charges.public";
-import type { AiDataSharingConsentReaderPort } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -15,6 +14,7 @@ import {
 } from "../../../ai-generations/application/ai-generations.log-events.js";
 import { generateWithPrompt } from "../../../ai-generations/application/messages/prompt-definition.messages.js";
 import type { AiGeneratorPort } from "../../../ai-generations/application/ports/ai-generator.port.js";
+import type { RequireRequestAiConsentUseCase } from "../../../ai-generations/application/use-cases/require-request-ai-consent.use-case.js";
 import type { ResolveRequestLocaleUseCase } from "../../../ai-generations/application/use-cases/resolve-request-locale.use-case.js";
 import { parseTodoPrompt } from "../messages/parse-todo-prompt.messages.js";
 import { toParseMeta } from "../parse-meta.mapper.js";
@@ -27,6 +27,7 @@ import type { ParsedDraftReadModel } from "../read-models/parsed-draft.read-mode
 export interface ParseTodoCommand {
   readonly text: string;
   readonly userId: string;
+  readonly appVersion: string | null;
   /** X-Timezone 헤더. 없으면 저장된 사용자 시간대를 쓴다. */
   readonly timezone: string | undefined;
   readonly categoryId: number | undefined;
@@ -43,7 +44,7 @@ interface ResolvedParseTodoCommand extends Omit<ParseTodoCommand, "requestedLoca
 
 interface ParseTodoDependencies {
   readonly generator: Pick<AiGeneratorPort, "generate">;
-  readonly consentReader: Pick<AiDataSharingConsentReaderPort, "getAiDataSharingConsent">;
+  readonly requestConsent: Pick<RequireRequestAiConsentUseCase, "execute">;
   readonly categoryReader: Pick<UserCategoryReaderPort, "listByUserId">;
   readonly quota: Pick<QuotaLedgerPort, "reserve">;
   readonly chargedGeneration: Pick<ChargedGenerationPort, "settle">;
@@ -84,6 +85,7 @@ export class ParseTodoUseCase {
       userId: owner,
       feature: "AI_PARSE",
       task: parseTodoPrompt.id,
+      signal: command.signal,
       generate: async () => {
         const parsed = await this.#parse({ ...command, timezone, locale }, startTime);
         return { result: parsed, outcome: parsed.draft.hasAction() ? "CHARGE" : "NO_ACTION" };
@@ -107,8 +109,10 @@ export class ParseTodoUseCase {
     const built = definition.build({ text, timezone, now: at, categories: userCategories }, locale);
     const logBase = { task: definition.id, promptVersion: definition.version, userId } as const;
 
-    const consent = await this.#dependencies.consentReader.getAiDataSharingConsent(owner);
-    const { agreedVersion } = consent.status();
+    const agreedConsentVersion = await this.#dependencies.requestConsent.execute(
+      owner,
+      command.appVersion,
+    );
     try {
       const { value, meta } = await generateWithPrompt(this.#dependencies.generator, definition, {
         built,
@@ -120,7 +124,7 @@ export class ParseTodoUseCase {
           ownedCategoryIds: new Set(userCategories.map((category) => category.id)),
           requestedCategoryId: categoryId,
         },
-        agreedConsentVersion: agreedVersion,
+        agreedConsentVersion,
         userId: owner,
         signal: command.signal,
       });

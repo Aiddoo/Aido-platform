@@ -1,5 +1,5 @@
 import { ErrorCode, type ErrorCodeType } from "@aido/api/errors";
-import type { AiProviderId } from "@aido/api/vocabulary";
+import type { AiDataSharingDecision, AiProviderId } from "@aido/api/vocabulary";
 import { match } from "ts-pattern";
 
 import { ApplicationException } from "#api/shared/application/application.exception";
@@ -215,6 +215,12 @@ export class AiAttemptFailure extends Error {
 
 export function aiAttemptFailed(options: AiAttemptFailureOptions): AiAttemptFailure {
   return new AiAttemptFailure(options);
+}
+
+export function aiDataSharingConsentRequired(
+  decision: AiDataSharingDecision,
+): ApplicationException {
+  return new ApplicationException(ErrorCode.AI_1311, { decision });
 }
 
 /**

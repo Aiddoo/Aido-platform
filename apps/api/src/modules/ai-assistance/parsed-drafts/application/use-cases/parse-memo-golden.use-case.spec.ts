@@ -26,6 +26,7 @@ describe("ParseMemoUseCase golden — fake model이 draft를 내면 공개 응�
       timezone: golden.timezone,
       categoryId: GOLDEN_MEMO_CATEGORY_ID,
       requestedLocale: golden.locale,
+      appVersion: null,
       idempotencyKey: null,
     });
     // Then

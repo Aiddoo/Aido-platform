@@ -10,6 +10,7 @@ import {
   runWithRequestHeaders,
 } from "#test/doubles/platform/stub-request-client";
 
+import { RequireRequestAiConsentUseCase } from "../../../../ai-generations/application/use-cases/require-request-ai-consent.use-case.js";
 import { canShareWithAi } from "../../../../shared/domain/ai-data-sharing-consent.domain-service.js";
 import { AiDataSharingConsentGuard } from "./ai-data-sharing-consent.guard.js";
 
@@ -26,9 +27,8 @@ function createGuard(decision: AiDataSharingDecision) {
   const consentReader = new StubAiDataSharingConsentReader();
   consentReader.decision = decision;
   return new AiDataSharingConsentGuard(
-    consentReader,
+    new RequireRequestAiConsentUseCase({ consentReader, clock: new FixedClock(NOW) }),
     createRequestClientReader(),
-    new FixedClock(NOW),
   );
 }
 

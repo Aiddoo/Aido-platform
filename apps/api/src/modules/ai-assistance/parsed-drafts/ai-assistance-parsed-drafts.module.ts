@@ -1,7 +1,6 @@
 import { Module } from "@nestjs/common";
 
 import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/access-quota-charges.module";
-import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.module";
 import { PlanningTodoCategoriesQueriesModule } from "#api/modules/planning/todo-categories/planning-todo-categories-queries.module";
 import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.module";
 
@@ -16,7 +15,6 @@ import { AiController } from "./presentation/http/v1/ai.controller.js";
   imports: [
     AccessQuotaChargesModule,
     AiAssistanceAiGenerationsModule,
-    IdentityUserPreferencesModule,
     PlanningTodoCategoriesQueriesModule,
     PlanningTodosQueriesModule,
   ],

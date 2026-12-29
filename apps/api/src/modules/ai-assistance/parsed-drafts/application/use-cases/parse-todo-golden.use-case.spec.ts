@@ -25,6 +25,7 @@ describe("ParseTodoUseCase golden — fake model이 draft를 내면 공개 응�
       timezone: golden.timezone,
       categoryId: undefined,
       requestedLocale: golden.locale,
+      appVersion: null,
     });
     // Then
     // 출시 앱 필드가 그대로인지 본다. repeat는 resolve-todo-schedule.spec에서 따로 검증한다.
