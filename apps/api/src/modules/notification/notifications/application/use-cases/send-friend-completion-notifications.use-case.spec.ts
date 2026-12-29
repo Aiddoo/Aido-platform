@@ -3,6 +3,7 @@ import { InMemoryNotificationRepository } from "#test/doubles/notification/in-me
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
 import { createTestMessageTranslator } from "#test/doubles/platform/test-message-translator";
+import { createFriendCompletionInputFixture } from "#test/fixtures/notification/friend-completion.fixture";
 import { createInboxNotificationFixture } from "#test/fixtures/notification/notification.fixture";
 
 import type { PersistedBatchNotificationResultReadModel } from "../../../push-dispatches/application/read-models/push-delivery.read-model.js";
@@ -24,12 +25,7 @@ const translator = await createTestMessageTranslator();
 const NOW = Temporal.Instant.from("2026-11-10T00:00:00Z");
 const SEOUL_NOTIFICATION_DATE = Temporal.PlainDate.from("2026-11-10");
 
-const input = {
-  friendId: "friend-1",
-  friendName: "민재",
-  notifyUserIds: ["user-1", "user-2"],
-  timezone: "Asia/Seoul",
-};
+const input = createFriendCompletionInputFixture();
 
 class RecordingHistoryReader implements Pick<
   NotificationHistoryReaderPort,

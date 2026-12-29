@@ -13,7 +13,6 @@ const query: ListAlreadyNotifiedUserIdsQuery = {
   userIds: [UserId.reconstitute("user-1"), UserId.reconstitute("user-2")],
   type: "FRIEND_COMPLETED",
   notificationDate: NOTIFICATION_DATE,
-  friendId: UserId.reconstitute("friend-1"),
 };
 
 // DB에는 user-2가 이미 오늘 같은 친구의 완료 알림을 받은 기록이 있다
@@ -36,6 +35,30 @@ function setup() {
 }
 
 describe("CachedNotificationHistoryAdapter — 이미 알림 받은 사용자 조회", () => {
+  it("친구별 조회는 종류와 날짜만 같은 캐시를 읽거나 채우지 않는다", async () => {
+    // Given
+    const { reader, notificationDeduplication } = setup();
+    await notificationDeduplication.recordNotifiedUsers([
+      {
+        userId: UserId.reconstitute("user-1"),
+        type: query.type,
+        notificationDate: NOTIFICATION_DATE,
+      },
+    ]);
+
+    // When
+    const result = await reader.listAlreadyNotifiedUserIds({
+      ...query,
+      friendId: UserId.reconstitute("friend-1"),
+    });
+
+    // Then
+    expect(result).toEqual(new Set(["user-2"]));
+    await expect(
+      notificationDeduplication.readKnownRecipients(query.type, NOTIFICATION_DATE, query.userIds),
+    ).resolves.toEqual(new Set(["user-1"]));
+  });
+
   it("캐시에 다른 사람만 있어도 캐시에 없는 사람은 DB로 확인해 둘을 합친다", async () => {
     // Given
     const { reader, notificationDeduplication } = setup();

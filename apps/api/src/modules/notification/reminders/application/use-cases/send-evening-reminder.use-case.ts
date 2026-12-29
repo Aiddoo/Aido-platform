@@ -4,6 +4,7 @@ import { computeEffectiveStreak } from "#api/modules/identity/user-preferences/i
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
+import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -43,6 +44,7 @@ interface EveningReminderStrategyDependencies {
     NotificationHistoryReaderPort,
     "listAlreadyNotifiedUserIds"
   >;
+  readonly unitOfWork: Pick<UnitOfWorkPort, "run">;
   readonly clock: Pick<ClockPort, "now">;
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
@@ -52,6 +54,8 @@ export interface EveningReminderRecipient {
   readonly timezone: string;
 }
 
+type EnqueuePageDigests = (recipients: readonly EveningReminderRecipient[]) => Promise<void>;
+
 export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort {
   readonly #dependencies: EveningReminderStrategyDependencies;
 
@@ -59,20 +63,15 @@ export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort 
     this.#dependencies = dependencies;
   }
 
-  // 뒤 묶음이 실패해도 앞 묶음의 후속 작업이 남도록 묶음을 보낼 때마다 onPageSent로 알린다
   async execute(
     timezoneContext: TimezoneContext,
-    onPageSent?: (recipients: readonly EveningReminderRecipient[]) => void,
+    enqueueDigests?: EnqueuePageDigests,
   ): Promise<{ sent: number }> {
     const { timezones, localHour, localMinute, today } = timezoneContext;
 
-    const sent = await sendRecipientPages(this.#recipientPages(timezoneContext), async (users) => {
-      const recipients = await this.#sendPage(users, today);
-      if (recipients.length > 0) {
-        onPageSent?.(recipients);
-      }
-      return recipients.length;
-    });
+    const sent = await sendRecipientPages(this.#recipientPages(timezoneContext), (users) =>
+      this.#sendPage(users, today, enqueueDigests),
+    );
     if (sent > 0) {
       this.#dependencies.logger.log({
         event: ReminderLogEvent.EVENING_REMINDER_SENT,
@@ -131,11 +130,12 @@ export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort 
   async #sendPage(
     users: readonly EveningReminderUserReadModel[],
     today: Temporal.PlainDate,
-  ): Promise<EveningReminderRecipient[]> {
+    enqueueDigests?: EnqueuePageDigests,
+  ): Promise<number> {
     const now = this.#dependencies.clock.now();
     const targets = users.filter((user) => !hasUsedAppRecently(user.lastActiveAt, now));
     if (targets.length === 0) {
-      return [];
+      return 0;
     }
 
     const userIds = targets.map(({ id }) => UserId.reconstitute(id));
@@ -162,18 +162,25 @@ export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort 
       return briefing == null ? [] : [{ user, briefing }];
     });
     if (sending.length === 0) {
-      return [];
+      return 0;
     }
 
-    await this.#dependencies.notificationPublisher.execute(
-      sending.map(({ user, briefing }) =>
-        toEveningReminderNotification(user, briefing, {
-          today,
-          translator: this.#dependencies.translator,
-        }),
-      ),
+    const notifications = sending.map(({ user, briefing }) =>
+      toEveningReminderNotification(user, briefing, {
+        today,
+        translator: this.#dependencies.translator,
+      }),
     );
-    return sending.map(({ user }) => ({ userId: user.id, timezone: user.timezone }));
+    // 알림만 남으면 재시도 때 수신 이력에 막혀 이 묶음의 요약을 예약할 수 없다.
+    return this.#dependencies.unitOfWork.run(async () => {
+      const { count } = await this.#dependencies.notificationPublisher.execute(notifications);
+      if (count > 0) {
+        await enqueueDigests?.(
+          sending.map(({ user }) => ({ userId: user.id, timezone: user.timezone })),
+        );
+      }
+      return count;
+    });
   }
 }
 

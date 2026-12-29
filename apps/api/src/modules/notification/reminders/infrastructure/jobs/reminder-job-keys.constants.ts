@@ -1,11 +1,24 @@
 import { createHash } from "node:crypto";
 
-import type { TimezoneReminderRetry } from "../../application/ports/timezone-reminder-enqueuer.port.js";
+import type {
+  SocialDigestEnqueueRequest,
+  TimezoneReminderRetry,
+} from "../../application/ports/timezone-reminder-enqueuer.port.js";
 
 // 시간대 조회 순서는 일정하지 않고 pg-boss의 singleton_key 인덱스에는 길이 제한이 있다.
 export function timezoneReminderRetryJobKey({ minute, timezones }: TimezoneReminderRetry): string {
   const group = JSON.stringify([minute.epochMilliseconds, timezones.toSorted()]);
   return `timezone-retry-${createHash("sha256").update(group).digest("hex")}`;
+}
+
+export function socialDigestJobKey({
+  notificationDate,
+  timezone,
+  recipientUserIds,
+}: SocialDigestEnqueueRequest): string {
+  const recipients = recipientUserIds.map((userId) => userId.value).toSorted();
+  const group = JSON.stringify([notificationDate.toString(), timezone, recipients]);
+  return `social-digest-${createHash("sha256").update(group).digest("hex")}`;
 }
 
 /** 이전 배포가 예약한 작업을 같은 key로 취소해야 하므로 형식을 바꾸지 않는다. */

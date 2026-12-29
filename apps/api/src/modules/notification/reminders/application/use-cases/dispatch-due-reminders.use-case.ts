@@ -56,9 +56,9 @@ export class DispatchDueRemindersUseCase {
     if (isWithinScheduleWindow(NOTIFICATION_SCHEDULE.ONBOARDING, timezoneContext)) {
       await this.#dependencies.onboarding.execute(timezoneContext);
     }
-    await this.#dependencies.eveningReminder.execute(timezoneContext, (recipients) => {
-      this.#enqueueSocialDigests(recipients);
-    });
+    await this.#dependencies.eveningReminder.execute(timezoneContext, (recipients) =>
+      this.#enqueueSocialDigests(recipients, timezoneContext.today),
+    );
     await this.#sendPeriodicSummaries(timezoneContext);
     if (isWithinScheduleWindow(NOTIFICATION_SCHEDULE.WINBACK, timezoneContext)) {
       await this.#dependencies.winback.execute(timezoneContext);
@@ -102,10 +102,14 @@ export class DispatchDueRemindersUseCase {
   }
 
   // 저녁 리마인더를 받은 사용자에게 90분 뒤 소셜 다이제스트를 보낸다. 큐 payload는 시간대 하나씩이다
-  #enqueueSocialDigests(eveningRecipients: readonly EveningReminderRecipient[]): void {
+  async #enqueueSocialDigests(
+    eveningRecipients: readonly EveningReminderRecipient[],
+    notificationDate: Temporal.PlainDate,
+  ): Promise<void> {
     const recipientsByTimezone = groupBy(eveningRecipients, ({ timezone }) => timezone);
     for (const [timezone, recipients] of Object.entries(recipientsByTimezone)) {
-      this.#dependencies.enqueuer.enqueueSocialDigest({
+      await this.#dependencies.enqueuer.enqueueSocialDigest({
+        notificationDate,
         timezone,
         recipientUserIds: recipients.map(({ userId }) => UserId.reconstitute(userId)),
       });

@@ -12,12 +12,11 @@ import {
   TimezoneReminderEnqueuerPort,
   type TimezoneReminderRetry,
 } from "../../application/ports/timezone-reminder-enqueuer.port.js";
-import { timezoneReminderRetryJobKey } from "./reminder-job-keys.constants.js";
+import { socialDigestJobKey, timezoneReminderRetryJobKey } from "./reminder-job-keys.constants.js";
 import {
   TIMEZONE_REMINDER_QUEUE,
   TIMEZONE_REMINDER_RETRY_QUEUE,
   TimezoneReminderJobName,
-  type TimezoneReminderRuntimeJob,
 } from "./timezone-reminder.queue.js";
 
 @Injectable()
@@ -33,14 +32,23 @@ export class TimezoneReminderQueueAdapter extends TimezoneReminderEnqueuerPort {
   }
 
   enqueueReminderHourChanged(request: ReminderHourChangedRequest): void {
-    this.#enqueueInBackground({
-      name: TimezoneReminderJobName.REMINDER_HOUR_CHANGED,
-      data: { ...request, userId: request.userId.value },
-    });
+    const jobName = TimezoneReminderJobName.REMINDER_HOUR_CHANGED;
+    this.#jobQueue
+      .enqueue(TIMEZONE_REMINDER_QUEUE, {
+        name: jobName,
+        data: { ...request, userId: request.userId.value },
+      })
+      .then(() => {
+        this.#logger.debug({ event: NotificationJobLogEvent.JOB_ENQUEUED, jobName });
+      })
+      .catch(() => {
+        this.#logger.error({ event: NotificationJobLogEvent.ENQUEUE_FAILED });
+      });
   }
 
-  enqueueSocialDigest(request: SocialDigestEnqueueRequest): void {
-    this.#enqueueInBackground(
+  async enqueueSocialDigest(request: SocialDigestEnqueueRequest): Promise<void> {
+    await this.#jobQueue.enqueue(
+      TIMEZONE_REMINDER_QUEUE,
       {
         name: TimezoneReminderJobName.SOCIAL_DIGEST,
         data: {
@@ -48,7 +56,10 @@ export class TimezoneReminderQueueAdapter extends TimezoneReminderEnqueuerPort {
           recipientUserIds: request.recipientUserIds.map((userId) => userId.value),
         },
       },
-      this.#clock.now().add({ milliseconds: SOCIAL_DIGEST_DELAY_MS }),
+      {
+        idempotencyKey: socialDigestJobKey(request),
+        startAfter: this.#clock.now().add({ milliseconds: SOCIAL_DIGEST_DELAY_MS }),
+      },
     );
   }
 
@@ -60,16 +71,5 @@ export class TimezoneReminderQueueAdapter extends TimezoneReminderEnqueuerPort {
         idempotencyKey: timezoneReminderRetryJobKey(group),
       })),
     );
-  }
-
-  #enqueueInBackground(job: TimezoneReminderRuntimeJob, startAfter?: Temporal.Instant): void {
-    this.#jobQueue
-      .enqueue(TIMEZONE_REMINDER_QUEUE, job, startAfter == null ? {} : { startAfter })
-      .then(() => {
-        this.#logger.debug({ event: NotificationJobLogEvent.JOB_ENQUEUED, jobName: job.name });
-      })
-      .catch(() => {
-        this.#logger.error({ event: NotificationJobLogEvent.ENQUEUE_FAILED });
-      });
   }
 }

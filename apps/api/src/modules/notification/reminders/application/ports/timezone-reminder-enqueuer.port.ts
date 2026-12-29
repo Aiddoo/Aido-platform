@@ -12,6 +12,7 @@ export interface ReminderHourChangedRequest {
 }
 
 export interface SocialDigestEnqueueRequest {
+  readonly notificationDate: Temporal.PlainDate;
   readonly timezone: string;
   readonly recipientUserIds: readonly UserId[];
 }
@@ -23,7 +24,7 @@ export interface TimezoneReminderRetry {
 
 export abstract class TimezoneReminderEnqueuerPort {
   abstract enqueueReminderHourChanged(request: ReminderHourChangedRequest): void;
-  abstract enqueueSocialDigest(request: SocialDigestEnqueueRequest): void;
+  abstract enqueueSocialDigest(request: SocialDigestEnqueueRequest): Promise<void>;
   // 재시도는 완료 커서와 같은 트랜잭션에 남겨야 하므로 등록을 기다린다.
   abstract enqueueRetries(groups: readonly TimezoneReminderRetry[]): Promise<void>;
 }

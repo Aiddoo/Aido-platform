@@ -4,13 +4,17 @@ import { Test, type TestingModule } from "@nestjs/testing";
 import { vi, type Mocked, type MockedFunction } from "vitest";
 
 import { NotificationCachePort } from "#api/modules/notification/notifications/application/ports/notification-cache.port";
-import { NotificationDeduplicationPort } from "#api/modules/notification/notifications/application/ports/notification-deduplication.port";
+import {
+  type NotificationDeduplicationEntry,
+  NotificationDeduplicationPort,
+} from "#api/modules/notification/notifications/application/ports/notification-deduplication.port";
 import { NotificationHistoryReaderPort } from "#api/modules/notification/notifications/application/ports/notification-history.reader.port";
 import { NotificationRepositoryPort } from "#api/modules/notification/notifications/application/ports/notification.repository.port";
 import type { InboxNotificationReadModel } from "#api/modules/notification/notifications/application/read-models/inbox-notification.read-model";
 import { FinalizeBatchNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/finalize-batch-notification.use-case";
 import { PersistBatchNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/persist-batch-notification.use-case";
 import { SendFriendCompletionNotificationsUseCase } from "#api/modules/notification/notifications/application/use-cases/send-friend-completion-notifications.use-case";
+import { CachedNotificationHistoryAdapter } from "#api/modules/notification/notifications/infrastructure/adapters/cached-notification-history.adapter";
 import { NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS } from "#api/modules/notification/notifications/notification-notifications.providers";
 import { PushDispatchRepositoryPort } from "#api/modules/notification/push-dispatches/application/ports/push-dispatch.repository.port";
 import { PublishPushDeliveryAfterCommitUseCase } from "#api/modules/notification/push-dispatches/application/use-cases/publish-push-delivery-after-commit.use-case";
@@ -24,16 +28,20 @@ import { NOTIFICATION_PUSH_DISPATCHES_USE_CASE_PROVIDERS } from "#api/modules/no
 import { UserNotificationSettingsPort } from "#api/modules/notification/shared/application/ports/user-notification-settings.port";
 import type { CreateNotificationData } from "#api/modules/notification/shared/domain/notification-draft.constants";
 import { AppI18nModule } from "#api/platform/i18n/i18n.module";
-import { SystemClock } from "#api/platform/time/system-clock";
 import {
   type AfterCommitTask,
   AfterCommitTaskRegistryPort,
 } from "#api/shared/application/ports/after-commit-task.registry.port";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
-import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { InMemoryNotificationDeduplication } from "#test/doubles/notification/in-memory-notification-deduplication";
 import { InMemoryNotificationRepository } from "#test/doubles/notification/in-memory-notification.repository";
 import { PassThroughNotificationCache } from "#test/doubles/notification/pass-through-notification-cache";
+import { FixedClock } from "#test/doubles/platform/fixed-clock";
+import { SilentLogger } from "#test/doubles/platform/silent-logger";
+import { createFriendCompletionInputFixture } from "#test/fixtures/notification/friend-completion.fixture";
+import { NOTIFICATION_FIXTURE_NOW } from "#test/fixtures/notification/notification.fixture";
 import { pickProviders } from "#test/integration/helpers/pick-providers";
 
 interface TransactionContext {
@@ -85,7 +93,7 @@ class EventRecordingNotificationRepository extends InMemoryNotificationRepositor
   readonly #onCreateMany: () => void;
 
   constructor(onCreateMany: () => void) {
-    super([], () => new Date("2026-07-26T00:00:00.000Z"));
+    super([], () => new Date(NOTIFICATION_FIXTURE_NOW.epochMilliseconds));
     this.#onCreateMany = onCreateMany;
   }
 
@@ -111,12 +119,19 @@ class EventRecordingNotificationCache extends PassThroughNotificationCache {
   }
 }
 
-const friendCompletionInput = {
-  friendId: "friend-1",
-  friendName: "완료 친구",
-  notifyUserIds: ["user-1", "user-2"],
-  timezone: "Asia/Seoul",
-};
+class EventRecordingDeduplication extends InMemoryNotificationDeduplication {
+  readonly #events: string[];
+
+  constructor(events: string[]) {
+    super();
+    this.#events = events;
+  }
+
+  override async recordNotifiedUsers(records: NotificationDeduplicationEntry[]): Promise<void> {
+    await super.recordNotifiedUsers(records);
+    this.#events.push("record-dedup");
+  }
+}
 
 describe("친구 완료 알림의 commit 후 영속 발행 (컴포넌트)", () => {
   let module: TestingModule;
@@ -124,6 +139,7 @@ describe("친구 완료 알림의 commit 후 영속 발행 (컴포넌트)", () =
   let persistBatch: PersistBatchNotificationUseCase;
   let unitOfWork: AfterCommitAwareUnitOfWork;
   let repository: EventRecordingNotificationRepository;
+  let notificationDeduplication: InMemoryNotificationDeduplication;
   let staging: Mocked<PushDispatchRepositoryPort>;
   let executePublish: MockedFunction<(input: PublishPushDeliveryOutboxInput) => Promise<number>>;
   let events: string[];
@@ -146,13 +162,7 @@ describe("친구 완료 알림의 commit 후 영속 발행 (컴포넌트)", () =
       markOpenedByNotificationId: vi.fn(),
     } satisfies PushDispatchRepositoryPort);
     const cache = new EventRecordingNotificationCache(events);
-    const notificationDeduplication: NotificationDeduplicationPort = {
-      recordNotifiedUsers: vi.fn(async () => {
-        events.push("record-dedup");
-      }),
-      readKnownRecipients: vi.fn(),
-      warmRecipients: vi.fn(),
-    };
+    notificationDeduplication = new EventRecordingDeduplication(events);
     const userSettings: UserNotificationSettingsPort = {
       upsertPushTimezone: vi.fn(),
       upsertPushLocale: vi.fn(),
@@ -162,9 +172,11 @@ describe("친구 완료 알림의 commit 후 영속 발행 (컴포넌트)", () =
       listConsentReadModelsByUserIds: vi.fn(),
       updateMarketingPushConsent: vi.fn(),
     };
-    const notificationHistoryReader = {
-      listAlreadyNotifiedUserIds: vi.fn().mockResolvedValue(new Set<string>()),
-    };
+    const notificationHistoryReader = new CachedNotificationHistoryAdapter({
+      notificationDeduplication,
+      databaseReader: repository,
+      logger: new SilentLogger(),
+    });
     executePublish = vi.fn(async (input) => {
       expect(unitOfWork.storage.getStore()?.closed).toBe(true);
       events.push("publish-delivery-job");
@@ -190,7 +202,7 @@ describe("친구 완료 알림의 commit 후 영속 발행 (컴포넌트)", () =
         { provide: UserNotificationSettingsPort, useValue: userSettings },
         { provide: UnitOfWorkPort, useValue: unitOfWork },
         { provide: AfterCommitTaskRegistryPort, useValue: unitOfWork },
-        { provide: ClockPort, useClass: SystemClock },
+        { provide: ClockPort, useValue: new FixedClock(NOTIFICATION_FIXTURE_NOW) },
         { provide: PublishPushDeliveryOutboxUseCase, useValue: { execute: executePublish } },
       ],
     }).compile();
@@ -204,6 +216,9 @@ describe("친구 완료 알림의 commit 후 영속 발행 (컴포넌트)", () =
   });
 
   it("알림과 BATCH outbox를 원자적으로 저장하고 root commit 후에만 발행한다", async () => {
+    // Given
+    const friendCompletionInput = createFriendCompletionInputFixture();
+
     // When
     await useCase.execute(friendCompletionInput);
 
@@ -238,6 +253,33 @@ describe("친구 완료 알림의 commit 후 영속 발행 (컴포넌트)", () =
       "invalidate-cache:user-1",
       "invalidate-cache:user-2",
       "record-dedup",
+    ]);
+  });
+
+  it("같은 날 친구 A의 완료가 재전달되고 B도 완료하면 캐시가 채워져도 친구마다 한 건 남긴다", async () => {
+    // Given
+    const first = createFriendCompletionInputFixture({ notifyUserIds: ["user-1"] });
+    const second = createFriendCompletionInputFixture({
+      friendId: "friend-2",
+      friendName: "지윤",
+      notifyUserIds: ["user-1"],
+    });
+    await useCase.execute(first);
+    const cached = await notificationDeduplication.readKnownRecipients(
+      "FRIEND_COMPLETED",
+      Temporal.PlainDate.from("2026-11-10"),
+      [UserId.reconstitute("user-1")],
+    );
+
+    // When
+    await useCase.execute(first);
+    await useCase.execute(second);
+
+    // Then
+    expect(cached).toEqual(new Set(["user-1"]));
+    expect(repository.rows().map(({ userId, friendId }) => [userId, friendId])).toEqual([
+      ["user-1", "friend-1"],
+      ["user-1", "friend-2"],
     ]);
   });
 
