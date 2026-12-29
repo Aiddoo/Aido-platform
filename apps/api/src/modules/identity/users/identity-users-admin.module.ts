@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 
-import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.public";
+import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.module";
 
 import { IDENTITY_USERS_ADMIN_PROVIDERS } from "./identity-users.providers.js";
 import { GrowthController } from "./presentation/http/v1/growth.controller.js";

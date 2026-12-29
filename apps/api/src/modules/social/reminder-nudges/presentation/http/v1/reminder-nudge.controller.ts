@@ -5,11 +5,11 @@ import { ApiBearerAuth, ApiHeader, ApiTags } from "@nestjs/swagger";
 import {
   CurrentUser,
   type CurrentUserPayload,
-} from "#api/modules/identity/sessions/identity-sessions.public";
+} from "#api/modules/identity/sessions/identity-sessions-http.public";
 import {
   NudgeCooldownResponseDto,
   toNudgeCooldownResponse,
-} from "#api/modules/social/nudges/social-nudges.public";
+} from "#api/modules/social/nudges/social-nudges-http.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { UserIdParamDto } from "#api/platform/http/dtos/user-id-param.dto";

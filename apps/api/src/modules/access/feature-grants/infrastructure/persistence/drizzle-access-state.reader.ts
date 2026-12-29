@@ -3,7 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { and, eq, gt, inArray, sum } from "drizzle-orm";
 
 import { storeEntitlementWindows } from "#api/modules/billing/subscriptions/billing-subscriptions-persistence.public";
-import { userAccessSubjects } from "#api/modules/identity/users/identity-users-queries.public";
+import { userAccessSubjects } from "#api/modules/identity/users/identity-users-persistence.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { featureGrant } from "#api/platform/database/schema/index";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";

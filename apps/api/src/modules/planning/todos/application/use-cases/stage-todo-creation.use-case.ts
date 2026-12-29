@@ -1,5 +1,5 @@
+import type { PublishTodoSeriesStartedUseCase } from "#api/modules/planning/todo-series/application/use-cases/publish-todo-series-started.use-case";
 import { toTodoSeriesReadModel } from "#api/modules/planning/todo-series/planning-todo-series.public";
-import type { PublishTodoSeriesStartedUseCase } from "#api/modules/planning/todo-series/planning-todo-series.public";
 
 import type {
   CreateTodoData,

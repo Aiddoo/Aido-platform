@@ -2,7 +2,7 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, eq, inArray } from "drizzle-orm";
 
-import { userDisplayProfiles } from "#api/modules/identity/users/identity-users-queries.public";
+import { userDisplayProfiles } from "#api/modules/identity/users/identity-users-persistence.public";
 import type { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";

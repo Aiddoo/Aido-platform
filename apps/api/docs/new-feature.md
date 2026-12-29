@@ -6,6 +6,7 @@
 
 - 데이터와 판단을 누가 소유하는지 먼저 정한다. 이름만 보고 새 Context를 만들지 않는다. 기존 Context의 Aggregate가 바뀌면 그 slice에 UseCase를 더하고, 새 Aggregate Root면 새 slice다([구조](architecture/structure.md#폴더-구조)).
 - 다른 Context의 데이터가 필요하면 그 Context가 public으로 연 포트를 쓴다. 테이블을 직접 읽지 않는다. 없으면 소유 Context에 좁은 조회 포트를 먼저 연다.
+- 생성기는 공개 파일을 만들지 않는다. 외부 소비자가 생기면 [역할별 공개 규칙](architecture/structure.md#공개-면과-재수출)을 따른다.
 - 판단은 서버, 표시는 앱이다. 앱이 같은 판단을 다시 하지 않도록 결과를 응답에 싣는다([서버·앱 책임](../../../docs/conventions/ownership.md)).
 
 ## 1. 뼈대를 만든다
@@ -14,13 +15,13 @@
 pnpm gen:api-slice   # context · slice(복수) · aggregate(단수) · id 종류(serial|cuid)
 ```
 
-| 생성 위치                                                   | 내용                                                                                                                                                                                                                    |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/api/src/modules/<context>/<slice>/`                   | Aggregate·id VO·이름 VO·도메인 오류(`<slice>.errors.ts`), Repository Port, Create·List UseCase, Drizzle 저장소·행 매퍼, v1 Controller·DTO·응답 매퍼, `*.module.ts`·`*.providers.ts`·`*.public.ts`, lock-keys·log-events |
-| `apps/api/test/`                                            | fixture, InMemory 저장소, 저장소 계약 suite, Drizzle integration spec                                                                                                                                                   |
-| `packages/api/src/contracts/<aggregate>/v1/`, `vocabulary/` | 요청·응답 Zod schema와 공유 상수                                                                                                                                                                                        |
-| `apps/api/src/platform/database/schema/<context>.schema.ts` | 테이블. 파일이 있으면 끝에 더하고 import를 합치며, 없으면 만들고 `tables.schema.ts`에 한 줄 더한다                                                                                                                      |
-| `<context>.module.ts`                                       | slice Module을 imports·exports에 더한다                                                                                                                                                                                 |
+| 생성 위치                                                   | 내용                                                                                                                                                                                                      |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/src/modules/<context>/<slice>/`                   | Aggregate·id VO·이름 VO·도메인 오류(`<slice>.errors.ts`), Repository Port, Create·List UseCase, Drizzle 저장소·행 매퍼, v1 Controller·DTO·응답 매퍼, `*.module.ts`·`*.providers.ts`, lock-keys·log-events |
+| `apps/api/test/`                                            | fixture, InMemory 저장소, 저장소 계약 suite, Drizzle integration spec                                                                                                                                     |
+| `packages/api/src/contracts/<aggregate>/v1/`, `vocabulary/` | 요청·응답 Zod schema와 공유 상수                                                                                                                                                                          |
+| `apps/api/src/platform/database/schema/<context>.schema.ts` | 테이블. 파일이 있으면 끝에 더하고 import를 합치며, 없으면 만들고 `tables.schema.ts`에 한 줄 더한다                                                                                                        |
+| `<context>.module.ts`                                       | slice Module을 imports·exports에 더한다                                                                                                                                                                   |
 
 생성기는 TypeScript 구문 트리로 기존 모듈과 테이블에 새 항목을 추가하고 변경한 경로만 Oxfmt로 정리한다. 생성기가 출력하는 마무리(`db:generate`, AppModule은 Context Module만, `@aido/api` build → `pnpm check`)를 따른다. 쓰지 않는 생성 파일은 지운다. 빈 폴더를 남기지 않는다.
 

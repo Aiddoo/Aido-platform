@@ -1,5 +1,5 @@
+import type { RemoveTodosUseCase } from "#api/modules/planning/todos/application/use-cases/remove-todos.use-case";
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
-import type { RemoveTodosUseCase } from "#api/modules/planning/todos/planning-todos.public";
 import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";

@@ -4,13 +4,13 @@ import { Injectable } from "@nestjs/common";
 import { and, asc, gt, inArray } from "drizzle-orm";
 import { match } from "ts-pattern";
 
-import { activeSubscriptionCondition } from "#api/modules/access/feature-grants/access-feature-grants.public";
+import { activeSubscriptionCondition } from "#api/modules/access/feature-grants/access-feature-grants-persistence.public";
 import {
   userAudience,
   type UserAudience,
   type UserAudienceFilter,
-} from "#api/modules/identity/users/identity-users.public";
-import { hasPushTokenCondition } from "#api/modules/notification/push-devices/notification-push-devices-queries.public";
+} from "#api/modules/identity/users/identity-users-persistence.public";
+import { hasPushTokenCondition } from "#api/modules/notification/push-devices/notification-push-devices-persistence.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";

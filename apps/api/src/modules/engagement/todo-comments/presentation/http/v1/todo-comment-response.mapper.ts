@@ -12,7 +12,7 @@ import type {
 } from "@aido/api/contracts/todo-comment/v1";
 import type * as v2 from "@aido/api/contracts/todo-comment/v2";
 
-import { toFriendTodoResponse } from "#api/modules/planning/todos/planning-todos.public";
+import { toFriendTodoResponse } from "#api/modules/planning/todos/planning-todos-http.public";
 import type { NudgeAvailabilityReadModel } from "#api/modules/social/nudges/social-nudges-queries.public";
 import { resolveProfileImage } from "#api/platform/http/profile/profile-image.resolver";
 import { toIsoString } from "#api/shared/domain/time/instant";

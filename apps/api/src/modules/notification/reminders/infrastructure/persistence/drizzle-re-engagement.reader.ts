@@ -5,25 +5,25 @@ import { and, asc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
 import {
   userDeliveryPreference,
   userReminderPreference,
-} from "#api/modules/identity/user-preferences/identity-user-preferences.public";
+} from "#api/modules/identity/user-preferences/identity-user-preferences-persistence.public";
 import {
   userLastActivityOf,
   userProfileNameOf,
   userRecipients,
-} from "#api/modules/identity/users/identity-users.public";
+} from "#api/modules/identity/users/identity-users-persistence.public";
 import {
   hasOpenTodoBetween,
   hasTodoBetween,
   todoCompletionsBetween,
   todoProgressByUser,
-} from "#api/modules/planning/todos/planning-todos-queries.public";
-import { acceptedFriendshipsOf } from "#api/modules/social/friendships/social-friendships-queries.public";
+} from "#api/modules/planning/todos/planning-todos-persistence.public";
+import { acceptedFriendshipsOf } from "#api/modules/social/friendships/social-friendships-persistence.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { RecipientPage } from "#api/shared/application/recipient-page";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import { notificationRetentionAssignmentsConfig } from "../../../retention-assignments/notification-retention-assignments.public.js";
+import { notificationRetentionAssignmentsConfig } from "../../../retention-assignments/notification-retention-assignments.config.js";
 import type {
   ReEngagementReaderPort,
   SocialDigestCandidateParams,

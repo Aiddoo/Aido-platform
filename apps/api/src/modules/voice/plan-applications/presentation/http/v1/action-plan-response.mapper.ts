@@ -9,7 +9,7 @@ import { pick } from "es-toolkit";
 import { match } from "ts-pattern";
 
 import type { PlanMemoReadModel } from "#api/modules/notes/memos/notes-memos.public";
-import { toTodoResponse } from "#api/modules/planning/todos/planning-todos.public";
+import { toTodoResponse } from "#api/modules/planning/todos/planning-todos-http.public";
 import { toIsoString } from "#api/shared/domain/time/instant";
 
 import type { ActionPlanReadModel } from "../../../application/read-models/action-plan.read-model.js";

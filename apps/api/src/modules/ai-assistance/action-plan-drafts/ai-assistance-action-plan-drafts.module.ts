@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 
-import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
+import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.module";
 
 import { AiAssistanceAiGenerationsModule } from "../ai-generations/ai-assistance-ai-generations.module.js";
 import { AI_ASSISTANCE_ACTION_PLAN_DRAFTS_PROVIDERS } from "./ai-assistance-action-plan-drafts.providers.js";

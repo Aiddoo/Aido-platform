@@ -5,7 +5,7 @@ import { omit } from "es-toolkit";
 import { PgBoss } from "pg-boss";
 
 import { TodoReminderSchedulerAdapter } from "#api/modules/notification/reminders/infrastructure/jobs/todo-reminder-scheduler.adapter";
-import { TODO_REMINDER_QUEUE } from "#api/modules/notification/reminders/notification-reminders.public";
+import { TODO_REMINDER_QUEUE } from "#api/modules/notification/reminders/infrastructure/jobs/todo-reminder.queue";
 import { DeleteTodoCategoryUseCase } from "#api/modules/planning/todo-categories/application/use-cases/delete-todo-category.use-case";
 import { DrizzleTodoCategoryRepository } from "#api/modules/planning/todo-categories/infrastructure/persistence/drizzle-todo-category.repository";
 import { RemoveCategoryTodosUseCase } from "#api/modules/planning/todos/application/use-cases/remove-category-todos.use-case";
@@ -170,7 +170,7 @@ describe("카테고리 삭제 규모 측정 (할 일 5,000개)", () => {
   async function queuedReminderCount(todoIds: readonly number[]): Promise<number> {
     const result = await client.execute<{ count: number }>(sql`
       SELECT count(*)::int AS count FROM pgboss.job
-      WHERE name = ${TODO_REMINDER_QUEUE} AND state = 'created'
+      WHERE name = ${TODO_REMINDER_QUEUE.name} AND state = 'created'
         AND (data->'data'->>'todoId')::int = ANY(${sql.param([...todoIds])}::int[])`);
     return result.rows[0]?.count ?? -1;
   }

@@ -8,4 +8,3 @@ export {
   type WeatherBriefingDay,
   type WeatherBriefingForecast,
 } from "./domain/weather-notification-briefing.domain-service.js";
-export { WeatherWeatherReportsModule } from "./weather-weather-reports.module.js";

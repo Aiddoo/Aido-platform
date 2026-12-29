@@ -1,12 +1,12 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 
-import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/access-quota-charges.public";
-import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
-import { NotificationNotificationsModule } from "#api/modules/notification/notifications/notification-notifications.public";
-import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.public";
-import { PlanningTodosModule } from "#api/modules/planning/todos/planning-todos.public";
+import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/access-quota-charges.module";
+import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.module";
+import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users-queries.module";
+import { NotificationNotificationsModule } from "#api/modules/notification/notifications/notification-notifications.module";
+import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.module";
+import { PlanningTodosModule } from "#api/modules/planning/todos/planning-todos.module";
 
 import { AiAssistanceAiGenerationsModule } from "../ai-generations/ai-assistance-ai-generations.module.js";
 import { AiAssistanceParsedDraftsModule } from "../parsed-drafts/ai-assistance-parsed-drafts.module.js";

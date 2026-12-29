@@ -2,7 +2,7 @@ import { ErrorCode } from "@aido/api/errors";
 import { Body, Controller, Param, Put } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 
-import { Admin } from "#api/modules/identity/sessions/identity-sessions.public";
+import { Admin } from "#api/modules/identity/sessions/identity-sessions-http.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";

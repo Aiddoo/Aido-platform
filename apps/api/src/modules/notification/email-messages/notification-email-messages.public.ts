@@ -1,5 +1,3 @@
-export { NotificationEmailMessagesModule } from "./notification-email-messages.module.js";
-export type { EmailDispatch } from "./application/use-cases/queue-email-message.use-case.js";
 export { SendCodeEmailUseCase } from "./application/use-cases/send-code-email.use-case.js";
 export {
   type EmailSendResult,

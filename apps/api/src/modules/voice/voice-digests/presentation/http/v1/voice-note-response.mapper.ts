@@ -1,6 +1,6 @@
 import type { VoiceNoteDigestResponse } from "@aido/api/contracts/voice/v1";
 
-import { toActionPlanResponse } from "#api/modules/voice/plan-applications/voice-plan-applications.public";
+import { toActionPlanResponse } from "#api/modules/voice/plan-applications/voice-plan-applications-http.public";
 
 import type { DigestedVoiceNote } from "../../../application/use-cases/digest-voice-note.use-case.js";
 

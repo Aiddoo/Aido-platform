@@ -5,8 +5,8 @@ import { vi } from "vitest";
 
 import { EMAIL_DELIVERY_QUEUE } from "#api/modules/notification/email-messages/infrastructure/jobs/email-delivery.queue";
 import { notificationEmailMessagesConfig } from "#api/modules/notification/email-messages/notification-email-messages.config";
+import { NotificationEmailMessagesModule } from "#api/modules/notification/email-messages/notification-email-messages.module";
 import {
-  NotificationEmailMessagesModule,
   SendCodeEmailUseCase,
   SendUserReportEmailUseCase,
 } from "#api/modules/notification/email-messages/notification-email-messages.public";

@@ -5,7 +5,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import {
   type SocialInvitesConfig,
   socialInvitesConfig,
-} from "#api/modules/social/invites/social-invites.public";
+} from "#api/modules/social/invites/social-invites.config";
 
 import { ClaimHasherPort } from "../../application/ports/claim-hasher.port.js";
 import type { RewardClaimSource } from "../../domain/invite-abuse.domain-service.js";

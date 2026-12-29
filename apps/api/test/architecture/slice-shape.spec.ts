@@ -11,12 +11,12 @@ const ENTRY_FILE = /\.(?:module|providers|public)\.ts$/;
 const SLICE_SHAPE_RULES = [
   "slice마다 Aggregate Root가 하나다",
   "slice 폴더는 Aggregate 이름의 kebab 복수형이다",
-  "slice의 Module·providers·public은 slice 루트의 <context>-<slice> 이름 셋뿐이다",
+  "slice 진입 파일은 루트의 <context>-<slice> 이름과 역할별 접미사를 쓴다",
   "Context 루트에는 <context>.module.ts만 둔다",
   "<context>/shared에 Aggregate가 없다",
   "-queries Module은 아무것도 import하지 않고 포트만 내보낸다",
   "-queries Module에는 controller가 없다",
-  "-queries.public은 -queries Module·포트·Read Model·조회 조각·id VO·발행 이벤트 계약만 다시 내보낸다",
+  "-queries.public은 포트·Read Model·id VO·발행 이벤트 계약만 다시 내보낸다",
   "저장 Aggregate의 식별자는 <Aggregate>Id VO다",
   "application에는 구체 Reader를 두지 않는다(포트는 *.reader.port.ts)",
   "<context>/shared에 UseCase가 없다",
@@ -34,7 +34,7 @@ interface SliceShapeViolation {
 // 이유를 적은 예외. 이유가 사라지면 지운다
 const DOCUMENTED_EXCEPTIONS: readonly (SliceShapeViolation & { readonly reason: string })[] = [
   {
-    rule: "slice의 Module·providers·public은 slice 루트의 <context>-<slice> 이름 셋뿐이다",
+    rule: "slice 진입 파일은 루트의 <context>-<slice> 이름과 역할별 접미사를 쓴다",
     path: "planning/todos/planning-todo-ports.module.ts",
     reason:
       "todos 기능 Module이 todo-series 기능 Module을 import하고 todo-series가 할 일 저장·리마인더 포트를 써서, 두 Module이 함께 쓰는 포트 바인딩을 한 곳에 둔다(없애면 Module 순환이거나 9개 바인딩 중복)",
@@ -201,6 +201,7 @@ function checkEntryFiles(slice: Slice): string[] {
       ".public.ts",
       "-queries.public.ts",
       "-persistence.public.ts",
+      "-http.public.ts",
     ].map((suffix) => `${prefix}${suffix}`),
   );
   const paths = new Set(slice.files.map((file) => file.path));
@@ -242,10 +243,8 @@ function checkQueriesModuleControllers(slice: Slice): string[] {
 
 // 순환을 끊는 두 번째 공개 면이라 기능 Module·조립·구현을 끌고 오면 다시 순환한다. 포트가 id VO를 받으므로 id VO는 연다
 const QUERIES_PUBLIC_SOURCES = [
-  /^\.\/[a-z-]+-queries\.module\.js$/,
   /^\.\/application\/ports\/[a-z.-]+\.port\.js$/,
   /^\.\/application\/read-models\/[a-z-]+\.read-model\.js$/,
-  /^\.\/infrastructure\/persistence\/[a-z-]+\.query-fragment\.js$/,
   /^\.\/domain\/[a-z-]+-id\.vo\.js$/,
 ];
 
@@ -462,14 +461,11 @@ function collectViolations(contexts: readonly ContextFolder[]): SliceShapeViolat
   const sliceChecks: readonly [SliceShapeRule, (slice: Slice) => string[]][] = [
     ["slice마다 Aggregate Root가 하나다", checkAggregateRootCount],
     ["slice 폴더는 Aggregate 이름의 kebab 복수형이다", checkSliceFolder],
-    [
-      "slice의 Module·providers·public은 slice 루트의 <context>-<slice> 이름 셋뿐이다",
-      checkEntryFiles,
-    ],
+    ["slice 진입 파일은 루트의 <context>-<slice> 이름과 역할별 접미사를 쓴다", checkEntryFiles],
     ["-queries Module은 아무것도 import하지 않고 포트만 내보낸다", checkQueriesModule],
     ["-queries Module에는 controller가 없다", checkQueriesModuleControllers],
     [
-      "-queries.public은 -queries Module·포트·Read Model·조회 조각·id VO·발행 이벤트 계약만 다시 내보낸다",
+      "-queries.public은 포트·Read Model·id VO·발행 이벤트 계약만 다시 내보낸다",
       checkQueriesPublic,
     ],
   ];

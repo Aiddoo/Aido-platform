@@ -1,14 +1,14 @@
 import { Module } from "@nestjs/common";
 
-import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/access-quota-charges.public";
-import { AiAssistanceActionPlanDraftsModule } from "#api/modules/ai-assistance/action-plan-drafts/ai-assistance-action-plan-drafts.public";
-import { AiAssistanceAiGenerationsModule } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.public";
-import { AiAssistanceParsedDraftsModule } from "#api/modules/ai-assistance/parsed-drafts/ai-assistance-parsed-drafts.public";
-import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { NotesMemosModule } from "#api/modules/notes/memos/notes-memos.public";
-import { PlanningTodoCategoriesQueriesModule } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
-import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.public";
-import { PlanningTodosModule } from "#api/modules/planning/todos/planning-todos.public";
+import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/access-quota-charges.module";
+import { AiAssistanceActionPlanDraftsModule } from "#api/modules/ai-assistance/action-plan-drafts/ai-assistance-action-plan-drafts.module";
+import { AiAssistanceAiGenerationsModule } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.module";
+import { AiAssistanceParsedDraftsModule } from "#api/modules/ai-assistance/parsed-drafts/ai-assistance-parsed-drafts.module";
+import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.module";
+import { NotesMemosModule } from "#api/modules/notes/memos/notes-memos.module";
+import { PlanningTodoCategoriesQueriesModule } from "#api/modules/planning/todo-categories/planning-todo-categories-queries.module";
+import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.module";
+import { PlanningTodosModule } from "#api/modules/planning/todos/planning-todos.module";
 
 import { ChargedPlanRunnerPort } from "./application/ports/charged-plan-runner.port.js";
 import { PlanResultReplayFactoryPort } from "./application/ports/plan-result-replay-factory.port.js";

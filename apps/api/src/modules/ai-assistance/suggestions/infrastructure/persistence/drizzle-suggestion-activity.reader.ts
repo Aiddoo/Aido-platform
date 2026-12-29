@@ -3,7 +3,7 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { desc } from "drizzle-orm";
 
-import { nonRepeatingTodosStartingWithin } from "#api/modules/planning/todos/planning-todos-queries.public";
+import { nonRepeatingTodosStartingWithin } from "#api/modules/planning/todos/planning-todos-persistence.public";
 import { requireRecord } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";

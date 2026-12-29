@@ -16,7 +16,7 @@ import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
   CurrentUser,
   type CurrentUserPayload,
-} from "#api/modules/identity/sessions/identity-sessions.public";
+} from "#api/modules/identity/sessions/identity-sessions-http.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { Timezone } from "#api/platform/http/decorators/timezone.decorator";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
@@ -28,7 +28,7 @@ import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.deco
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { RateLimit } from "#api/platform/throttle/rate-limits";
 
-import { AiDataSharingConsentGuard } from "../../../../parsed-drafts/ai-assistance-parsed-drafts.public.js";
+import { AiDataSharingConsentGuard } from "../../../../parsed-drafts/ai-assistance-parsed-drafts-http.public.js";
 import { HandleSuggestionActionUseCase } from "../../../application/use-cases/handle-suggestion-action.use-case.js";
 import { ListPendingSuggestionsUseCase } from "../../../application/use-cases/list-pending-suggestions.use-case.js";
 import { RequestSuggestionAnalysisUseCase } from "../../../application/use-cases/request-suggestion-analysis.use-case.js";

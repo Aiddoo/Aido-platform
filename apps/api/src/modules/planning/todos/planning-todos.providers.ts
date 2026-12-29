@@ -1,19 +1,17 @@
 import type { Provider } from "@nestjs/common";
 
-import {
-  ApplyFollowingTodosUpdateUseCase,
-  CatchUpTodoSeriesUseCase,
-  CheckTodoSeriesStartUseCase,
-  DeleteTodoOccurrencesUseCase,
-  MaterializeTodoOccurrencesUseCase,
-  PublishFollowingTodosUpdateUseCase,
-  PublishTodoSeriesStartedUseCase,
-  PublishTodoSeriesStoppedUseCase,
-  StartSeriesFromTodoUseCase,
-  StopTodoSeriesUseCase,
-  TodoSeriesRepositoryPort,
-  UpdateFollowingTodosUseCase,
-} from "#api/modules/planning/todo-series/planning-todo-series.public";
+import { ApplyFollowingTodosUpdateUseCase } from "#api/modules/planning/todo-series/application/use-cases/apply-following-todos-update.use-case";
+import { CatchUpTodoSeriesUseCase } from "#api/modules/planning/todo-series/application/use-cases/catch-up-todo-series.use-case";
+import { CheckTodoSeriesStartUseCase } from "#api/modules/planning/todo-series/application/use-cases/check-todo-series-start.use-case";
+import { DeleteTodoOccurrencesUseCase } from "#api/modules/planning/todo-series/application/use-cases/delete-todo-occurrences.use-case";
+import { MaterializeTodoOccurrencesUseCase } from "#api/modules/planning/todo-series/application/use-cases/materialize-todo-occurrences.use-case";
+import { PublishFollowingTodosUpdateUseCase } from "#api/modules/planning/todo-series/application/use-cases/publish-following-todos-update.use-case";
+import { PublishTodoSeriesStartedUseCase } from "#api/modules/planning/todo-series/application/use-cases/publish-todo-series-started.use-case";
+import { PublishTodoSeriesStoppedUseCase } from "#api/modules/planning/todo-series/application/use-cases/publish-todo-series-stopped.use-case";
+import { StartSeriesFromTodoUseCase } from "#api/modules/planning/todo-series/application/use-cases/start-series-from-todo.use-case";
+import { StopTodoSeriesUseCase } from "#api/modules/planning/todo-series/application/use-cases/stop-todo-series.use-case";
+import { UpdateFollowingTodosUseCase } from "#api/modules/planning/todo-series/application/use-cases/update-following-todos.use-case";
+import { TodoSeriesRepositoryPort } from "#api/modules/planning/todo-series/planning-todo-series.public";
 import { NudgeAvailabilityReaderPort } from "#api/modules/social/nudges/social-nudges-queries.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";

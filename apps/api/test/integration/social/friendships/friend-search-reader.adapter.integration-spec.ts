@@ -3,9 +3,9 @@ import { DrizzleUserSearchReader } from "#api/modules/identity/users/infrastruct
 import { FriendshipId } from "#api/modules/social/friendships/domain/friendship-id.vo";
 import type { FriendshipPrimitives } from "#api/modules/social/friendships/domain/friendship.aggregate";
 import { UserSearchTerm } from "#api/modules/social/friendships/domain/user-search-term.vo";
-import { FriendSearchReaderAdapter } from "#api/modules/social/friendships/infrastructure/adapters/friend-search-reader.adapter";
 import { DrizzleFriendReader } from "#api/modules/social/friendships/infrastructure/persistence/drizzle-friend.reader";
 import { DrizzleFriendshipRepository } from "#api/modules/social/friendships/infrastructure/persistence/drizzle-friendship.repository";
+import { FriendSearchReaderAdapter } from "#api/modules/social/friendships/infrastructure/persistence/friend-search-reader.adapter";
 import { user, userBlock, userProfile } from "#api/platform/database/schema/index";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";

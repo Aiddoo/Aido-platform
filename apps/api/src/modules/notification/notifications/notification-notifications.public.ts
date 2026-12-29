@@ -1,4 +1,3 @@
-export { NotificationNotificationsModule } from "./notification-notifications.module.js";
 export { NotificationHistoryReaderPort } from "./application/ports/notification-history.reader.port.js";
 export { NotificationInboxReaderPort } from "./application/ports/notification-inbox.reader.port.js";
 export { PublishNotificationUseCase } from "./application/use-cases/publish-notification.use-case.js";

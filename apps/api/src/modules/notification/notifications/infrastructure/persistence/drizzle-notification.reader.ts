@@ -2,7 +2,7 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, count, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 
-import { userDisplayProfiles } from "#api/modules/identity/users/identity-users-queries.public";
+import { userDisplayProfiles } from "#api/modules/identity/users/identity-users-persistence.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { tupleLessThan } from "#api/platform/database/keyset";
 import { notification } from "#api/platform/database/schema/index";

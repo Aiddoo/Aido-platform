@@ -5,8 +5,8 @@ import type {
   AggregateParams,
   AggregationInputs,
 } from "#api/modules/ai-assistance/ai-reports/domain/ai-reports.constants";
-import { todoCategoriesOf } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
-import { todosStartingBetween } from "#api/modules/planning/todos/planning-todos-queries.public";
+import { todoCategoriesOf } from "#api/modules/planning/todo-categories/planning-todo-categories-persistence.public";
+import { todosStartingBetween } from "#api/modules/planning/todos/planning-todos-persistence.public";
 import { requireRecord } from "#api/platform/database/database-error.util";
 import { todo, todoCategory } from "#api/platform/database/schema/index";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";

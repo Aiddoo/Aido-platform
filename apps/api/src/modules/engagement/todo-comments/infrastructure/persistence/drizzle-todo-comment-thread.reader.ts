@@ -5,8 +5,8 @@ import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, min, ne, or } from 
 import { alias } from "drizzle-orm/pg-core";
 import { match } from "ts-pattern";
 
-import { userDisplayProfiles } from "#api/modules/identity/users/identity-users-queries.public";
-import { todoOwners } from "#api/modules/planning/todos/planning-todos-queries.public";
+import { userDisplayProfiles } from "#api/modules/identity/users/identity-users-persistence.public";
+import { todoOwners } from "#api/modules/planning/todos/planning-todos-persistence.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { type KeysetOperand, tupleGreaterThan, tupleLessThan } from "#api/platform/database/keyset";
 import { todoComment } from "#api/platform/database/schema/index";

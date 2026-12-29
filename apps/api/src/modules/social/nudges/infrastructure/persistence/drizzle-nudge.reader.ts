@@ -13,7 +13,7 @@ import {
   type TodoBriefReadModel,
   TodoId,
 } from "#api/modules/planning/todos/planning-todos-queries.public";
-import { hasNoBlockWith } from "#api/modules/social/user-blocks/social-user-blocks.public";
+import { hasNoBlockWith } from "#api/modules/social/user-blocks/social-user-blocks-persistence.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { tupleLessThan } from "#api/platform/database/keyset";
 import { nudge as nudgeTable } from "#api/platform/database/schema/index";

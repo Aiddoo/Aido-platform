@@ -5,8 +5,8 @@ import {
   TodoCategoryCreatorPort,
   TodoCategoryReaderPort,
 } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
+import { RemoveTodosUseCase } from "#api/modules/planning/todos/application/use-cases/remove-todos.use-case";
 import {
-  RemoveTodosUseCase,
   ResolveTodoTimezoneUseCase,
   StagedTodoBatchCreatorPort,
 } from "#api/modules/planning/todos/planning-todos.public";

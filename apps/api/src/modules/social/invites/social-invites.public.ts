@@ -10,5 +10,3 @@ export type {
   InviterProfileReadModel,
   InviteWithInviterReadModel,
 } from "./application/read-models/inviter-profile.read-model.js";
-export { type SocialInvitesConfig, socialInvitesConfig } from "./social-invites.config.js";
-export { SocialInvitesModule } from "./social-invites.module.js";

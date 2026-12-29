@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 
-import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants.public";
-import { PlanningTodosModule } from "#api/modules/planning/todos/planning-todos.public";
+import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants-queries.module";
+import { PlanningTodosModule } from "#api/modules/planning/todos/planning-todos.module";
 
 import { TodoCategoryCreatorPort } from "./application/ports/todo-category-creator.port.js";
 import { PlanningTodoCategoriesQueriesModule } from "./planning-todo-categories-queries.module.js";

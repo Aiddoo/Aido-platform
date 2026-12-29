@@ -1,7 +1,7 @@
 import type { FriendTodo, FriendTodoListItem, Todo } from "@aido/api/contracts/todo/v1";
 import { sumBy } from "es-toolkit";
 
-import { toTodoRepeat } from "#api/modules/planning/todo-series/planning-todo-series.public";
+import { toTodoRepeat } from "#api/modules/planning/todo-series/planning-todo-series-http.public";
 import { toIsoString } from "#api/shared/domain/time/instant";
 
 import type { FriendTodoListItemReadModel } from "../../../application/read-models/friend-todo-list-item.read-model.js";

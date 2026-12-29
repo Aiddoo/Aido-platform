@@ -1,13 +1,13 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 
-import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants.public";
-import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
-import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.public";
-import { NotificationNotificationsModule } from "#api/modules/notification/notifications/notification-notifications.public";
-import { NotificationPushDispatchesModule } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
-import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.public";
-import { SocialFriendshipsModule } from "#api/modules/social/friendships/social-friendships.public";
+import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants-queries.module";
+import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users-queries.module";
+import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.module";
+import { NotificationNotificationsModule } from "#api/modules/notification/notifications/notification-notifications.module";
+import { NotificationPushDispatchesModule } from "#api/modules/notification/push-dispatches/notification-push-dispatches.module";
+import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.module";
+import { SocialFriendshipsModule } from "#api/modules/social/friendships/social-friendships.module";
 
 import { NudgeCountCachePort } from "./application/ports/nudge-count-cache.port.js";
 import { NudgeUsageReaderPort } from "./application/ports/nudge-usage.reader.port.js";

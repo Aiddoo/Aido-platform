@@ -7,7 +7,7 @@ import {
   UserBriefReaderPort,
   type UserBriefReadModel,
 } from "#api/modules/identity/users/identity-users.public";
-import { hasNoBlockWith } from "#api/modules/social/user-blocks/social-user-blocks.public";
+import { hasNoBlockWith } from "#api/modules/social/user-blocks/social-user-blocks-persistence.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { tupleLessThan } from "#api/platform/database/keyset";
 import { cheer as cheerTable } from "#api/platform/database/schema/index";

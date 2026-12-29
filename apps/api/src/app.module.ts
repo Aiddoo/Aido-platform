@@ -13,9 +13,9 @@ import { AppConfigModule as AppConfigContextModule } from "#api/modules/app-conf
 import { BillingModule } from "#api/modules/billing/billing.module";
 import { EngagementModule } from "#api/modules/engagement/engagement.module";
 import { IdentityModule } from "#api/modules/identity/identity.module";
-import { JwtAuthGuard } from "#api/modules/identity/sessions/identity-sessions.public";
-import { TimezoneSelfHealInterceptor } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
-import { LastActiveInterceptor } from "#api/modules/identity/users/identity-users.public";
+import { JwtAuthGuard } from "#api/modules/identity/sessions/identity-sessions-http.public";
+import { TimezoneSelfHealInterceptor } from "#api/modules/identity/user-preferences/identity-user-preferences-http.public";
+import { LastActiveInterceptor } from "#api/modules/identity/users/identity-users-http.public";
 import { InsightsModule } from "#api/modules/insights/insights.module";
 import { NotesModule } from "#api/modules/notes/notes.module";
 import { NotificationModule } from "#api/modules/notification/notification.module";

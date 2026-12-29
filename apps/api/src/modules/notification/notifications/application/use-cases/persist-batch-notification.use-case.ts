@@ -2,9 +2,9 @@ import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
+import type { PublishPushDeliveryAfterCommitUseCase } from "../../../push-dispatches/application/use-cases/publish-push-delivery-after-commit.use-case.js";
 import {
   type PersistedBatchNotificationResultReadModel,
-  type PublishPushDeliveryAfterCommitUseCase,
   type PushDeliveryMode,
   PushDispatch,
   type PushDispatchRepositoryPort,

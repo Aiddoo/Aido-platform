@@ -83,14 +83,58 @@ module.exports = {
       to: { path: "^src/", pathNot: "\\.constants\\.ts$", reachable: true },
     },
     {
-      name: "cross-context-only-via-public",
-      comment: "다른 Context는 <context>-<slice>.public.ts로만 import한다.",
+      name: "business-cannot-reach-implementation",
+      comment: "타입과 재수출까지 따라가도 업무 규칙이 조립·외부 구현을 불러오지 않는다.",
       severity: "error",
-      from: { path: "^src/modules/([^/]+)/" },
+      from: {
+        path: [
+          "^src/(?:modules/[^/]+/[^/]+|shared)/(?:domain|application)/",
+          "^src/modules/[^/]+/[^/]+/[^/]+\\.public\\.ts$",
+        ],
+        pathNot: "-(?:http|persistence)\\.public\\.ts$",
+      },
+      to: {
+        path: [
+          "^src/platform/",
+          "^src/modules/.+/(?:infrastructure|presentation)/",
+          "^src/modules/.+\\.(?:module|providers|config)\\.ts$",
+          "node_modules/(?:@nestjs/|@nestjs-cls/|drizzle-orm/|pg-boss/)",
+        ],
+        reachable: true,
+      },
+    },
+    {
+      name: "cross-context-only-via-public",
+      comment: "다른 Context의 기능은 용도별 공개 계약으로 참조한다.",
+      severity: "error",
+      from: { path: "^src/modules/([^/]+)/", pathNot: "\\.module\\.ts$" },
       to: {
         path: "^src/modules/",
         pathNot: ["^src/modules/$1/", "\\.public\\.ts$"],
       },
+    },
+    {
+      name: "compose-contexts-through-slice-modules",
+      comment: "Nest Module끼리만 다른 Context의 slice Module을 직접 조립한다.",
+      severity: "error",
+      from: { path: "^src/modules/([^/]+)/.+\\.module\\.ts$" },
+      to: {
+        path: "^src/modules/",
+        pathNot: [
+          "^src/modules/$1/",
+          "\\.public\\.ts$",
+          "^src/modules/[^/]+/[^/]+/[^/]+\\.module\\.ts$",
+        ],
+      },
+    },
+    {
+      name: "http-public-only-in-http",
+      severity: "error",
+      from: {
+        path: "^src/",
+        pathNot: ["/presentation/http/", "^src/app\\.module\\.ts$", "^src/platform/health/"],
+      },
+      to: { path: "-http\\.public\\.ts$" },
     },
     {
       name: "persistence-public-only-in-persistence",

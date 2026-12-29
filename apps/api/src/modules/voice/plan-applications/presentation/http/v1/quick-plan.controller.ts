@@ -3,11 +3,11 @@ import { PLAN_CATALOG, type SupportedLocale } from "@aido/api/vocabulary";
 import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 
-import { AiDataSharingConsentGuard } from "#api/modules/ai-assistance/parsed-drafts/ai-assistance-parsed-drafts.public";
+import { AiDataSharingConsentGuard } from "#api/modules/ai-assistance/parsed-drafts/ai-assistance-parsed-drafts-http.public";
 import {
   CurrentUser,
   type CurrentUserPayload,
-} from "#api/modules/identity/sessions/identity-sessions.public";
+} from "#api/modules/identity/sessions/identity-sessions-http.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { ClientAbortSignal } from "#api/platform/http/decorators/client-abort-signal.decorator";
 import { IdempotencyKey } from "#api/platform/http/decorators/idempotency-key.decorator";

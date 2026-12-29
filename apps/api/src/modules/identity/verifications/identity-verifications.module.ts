@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 
-import { NotificationEmailMessagesModule } from "#api/modules/notification/email-messages/notification-email-messages.public";
+import { NotificationEmailMessagesModule } from "#api/modules/notification/email-messages/notification-email-messages.module";
 
 import { IdentityUsersQueriesModule } from "../users/identity-users-queries.module.js";
 import { VerificationRepositoryPort } from "./application/ports/verification.repository.port.js";

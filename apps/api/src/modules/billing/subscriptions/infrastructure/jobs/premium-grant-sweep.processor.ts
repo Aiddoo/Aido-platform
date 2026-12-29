@@ -1,9 +1,7 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 
-import {
-  NotifyEndingPremiumGrantsUseCase,
-  SweepPremiumGrantsUseCase,
-} from "#api/modules/billing/premium-grants/billing-premium-grants.public";
+import { NotifyEndingPremiumGrantsUseCase } from "#api/modules/billing/premium-grants/application/use-cases/notify-ending-premium-grants.use-case";
+import { SweepPremiumGrantsUseCase } from "#api/modules/billing/premium-grants/application/use-cases/sweep-premium-grants.use-case";
 import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";

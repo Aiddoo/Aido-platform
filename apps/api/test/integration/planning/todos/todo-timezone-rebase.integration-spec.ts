@@ -8,7 +8,7 @@ import { PgBoss } from "pg-boss";
 import { RefreshPushTimezoneUseCase } from "#api/modules/identity/user-preferences/application/use-cases/refresh-push-timezone.use-case";
 import { DrizzleUserPreferenceRepository } from "#api/modules/identity/user-preferences/infrastructure/persistence/drizzle-user-preference.repository";
 import { TodoReminderSchedulerAdapter } from "#api/modules/notification/reminders/infrastructure/jobs/todo-reminder-scheduler.adapter";
-import { TODO_REMINDER_QUEUE } from "#api/modules/notification/reminders/notification-reminders.public";
+import { TODO_REMINDER_QUEUE } from "#api/modules/notification/reminders/infrastructure/jobs/todo-reminder.queue";
 import { TodoCategoryId } from "#api/modules/planning/todo-categories/domain/todo-category-id.vo";
 import { MaterializeDueTodoSeriesUseCase } from "#api/modules/planning/todo-series/application/use-cases/materialize-due-todo-series.use-case";
 import { MaterializeTodoSeriesUseCase } from "#api/modules/planning/todo-series/application/use-cases/materialize-todo-series.use-case";
@@ -144,7 +144,7 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
     await database.cleanup();
     await client.execute(
       sql.raw(
-        `DELETE FROM ${SCHEMA}.job WHERE name IN ('${TODO_REMINDER_QUEUE}', '${TODO_TIMEZONE_REBASE_QUEUE.name}')`,
+        `DELETE FROM ${SCHEMA}.job WHERE name IN ('${TODO_REMINDER_QUEUE.name}', '${TODO_TIMEZONE_REBASE_QUEUE.name}')`,
       ),
     );
     const user = createUserRowFixture({
@@ -192,7 +192,7 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
   }
 
   async function queuedStarts(todoId: number, label: string) {
-    const jobs = await boss.findJobs(TODO_REMINDER_QUEUE, {
+    const jobs = await boss.findJobs(TODO_REMINDER_QUEUE.name, {
       key: `reminder_${todoId}_${label}`,
       queued: true,
     });
@@ -200,7 +200,7 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
   }
 
   async function queuedJobCount() {
-    const jobs = await boss.findJobs(TODO_REMINDER_QUEUE, { queued: true });
+    const jobs = await boss.findJobs(TODO_REMINDER_QUEUE.name, { queued: true });
     return jobs.length;
   }
 

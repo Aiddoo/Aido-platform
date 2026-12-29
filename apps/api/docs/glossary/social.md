@@ -2,7 +2,7 @@
 
 친구·차단·신고·응원·콕 찌르기·초대 기능을 설계·리뷰할 때 읽는다. 쓰는 법은 [용어집](../glossary.md)이다.
 
-친구 사이의 관계와 가벼운 상호작용을 소유한다. 형제 slice를 읽는 규칙은 [의존 규칙](../architecture/structure.md#의존-규칙과-강제)이고, 두 slice 이상이 쓰는 값(하루 보내기 구간·쿨다운·사용량 포트)은 `social/shared`에 둔다. 차단 조회는 친구·응원·콕·초대·댓글이 모두 읽어 `social-user-blocks.public`(`SocialUserBlocksQueriesModule`)으로 따로 연다. 사람 프로필·활성 여부·검색은 identity `UserBriefReaderPort`·`UserSearchReaderPort`, 콕 대상 할 일은 planning `TodoBriefReaderPort`로만 읽고 그 테이블을 직접 읽지 않는다. 페이지로 고르는 SQL에는 identity가 연 조건(`undeletedUserCondition`·`userTagContainsCondition`)을 붙인다.
+친구 사이의 관계와 가벼운 상호작용을 소유한다. 형제 slice를 읽는 규칙은 [의존 규칙](../architecture/structure.md#의존-규칙과-강제)이고, 두 slice 이상이 쓰는 값(하루 보내기 구간·쿨다운·사용량 포트)은 `social/shared`에 둔다. 차단 조회는 친구·응원·콕·초대·댓글이 모두 읽어 `SocialUserBlocksQueriesModule`과 `social-user-blocks.public`으로 따로 연다. 사람 프로필·활성 여부·검색은 identity `UserBriefReaderPort`·`UserSearchReaderPort`, 콕 대상 할 일은 planning `TodoBriefReaderPort`로만 읽고 그 테이블을 직접 읽지 않는다. 페이지로 고르는 SQL에는 identity가 연 조건(`undeletedUserCondition`·`userTagContainsCondition`)을 붙인다.
 
 | 용어        | 코드                                                                      | 뜻                                                                                                                   |
 | ----------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -14,23 +14,23 @@
 
 ## friendships
 
-| 용어           | 코드                                                                   | 뜻                                                                                                                                            |
-| -------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 친구 관계      | `Friendship`(Aggregate), `FriendshipId`, `FriendshipStatus`            | 한 방향 관계(follower → following, 테이블 `Follow`). 상태는 `FOLLOW_STATUSES`(PENDING·ACCEPTED)                                               |
-| 친구(맞팔)     | `MutualFriendReaderPort`, `countMutualFriends`                         | 두 방향이 모두 ACCEPTED인 상대. 친구 수·친구 판정은 모두 이 기준이다. 친구 여부·알림 수신자·한도는 DB에서 읽고 화면의 친구 수만 5분 캐시한다  |
-| 친구 요청      | `SendFriendRequestUseCase`, `SendFriendRequestByTagUseCase`            | 상대에게 PENDING 관계를 만든다. 상대가 먼저 보낸 대기 요청이 있으면 두 방향을 바로 수락한다(`isAutoAccepted`)                                 |
-| 수락·거절      | `AcceptFriendRequestUseCase`, `RejectFriendRequestUseCase`             | 받은 PENDING 요청을 친구로 바꾸거나 지운다. 받은 대기 요청이 없으면 `FOLLOW_0903`                                                             |
-| 친구 끊기      | `RemoveFriendUseCase`                                                  | 친구면 두 방향을, 내가 보낸 요청뿐이면 그 요청을 지운다. 내 관계가 없으면 `FOLLOW_0907`                                                       |
-| 친구 목록 순서 | `sortOrder`, `moveTo`, `ReorderFriendUseCase`, `planMoveToEdge`        | 수락한 관계는 follower 목록 맨 뒤(최대+1)에 들어간다. 옮기면 사이 친구를 한 칸씩 민다. 없는 친구면 `FOLLOW_0910`                              |
-| 친구 성립 시각 | `friendsSince`                                                         | 수락한 관계의 `updatedAt`. 순서를 밀린 친구도 바뀐다                                                                                          |
-| 친구 한도      | `hasReachedFriendLimit`, `FriendLimitReaderPort`, `friendLimitReached` | 요금제 친구 수 상한(null은 무제한). 대상 확인보다 먼저 검사하고 넘으면 `FOLLOW_0909`(details에 featureQuota)                                  |
-| 바로 친구 맺기 | `EstablishFriendshipUseCase`, `FriendshipEstablisherPort`              | 초대 수락처럼 요청 없이 친구를 맺는다. 결과는 FRIENDS·REQUESTED(상대 자리 꽉 참)·ALREADY_FRIENDS·UNAVAILABLE(내 자리 꽉 참)                   |
-| 관계 끊기      | `SeverFriendshipUseCase`, `FriendshipSeverancePort`                    | 차단이 부른다. 두 사람 사이 관계를 방향·상태와 상관없이 지우고, 지웠으면 커밋 뒤 두 사람의 친구 캐시를 비운다                                 |
-| 첫 친구        | `NotifyFirstFriendMilestoneUseCase`                                    | 관계를 바꾼 트랜잭션 안에서 친구 수가 정확히 1이 된 사람에게 FIRST_FRIEND 알림 작업을 넣는다. 같은 일로 친구 성립 알림을 받는 사람은 뺀다     |
-| 친구 잠금      | `FriendshipLockKeys.pair`·`list`                                       | 요청·수락·끊기·차단·초대가 같은 쌍 잠금과 두 사람의 목록 잠금을 잡는다. 문자열은 배포 사이 같은 잠금이라 바꾸지 않는다                        |
-| 사용자 검색    | `SearchUsersUseCase`, `UserSearchTerm`(VO), `UserSearchCursor`(VO)     | 이름·Aido ID 검색. 검색어는 NFC·앞뒤 공백·연속 공백을 정리하고 비면 `FOLLOW_0911`. 커서는 (rank, id, 총수) base64url이고 틀리면 `FOLLOW_0912` |
-| 검색 대상      | `FriendSearchReaderAdapter`, `hasNoBlockWith`                          | identity 검색이 순위를 매기고 본인·어느 쪽이든 차단한 사람은 검색 SQL에서 뺀다. 관계 표시는 `FriendReaderPort.listRelationsWith` 한 번이다    |
-| 맞팔 관계 조각 | `acceptedFriendshipsOf`                                                | 다른 Context가 사람들의 맞팔(ACCEPTED) 관계를 한 SQL로 고르는 하위 질의. 준 사람이 어느 쪽이든 그 행이다(`social-friendships-queries.public`) |
+| 용어           | 코드                                                                   | 뜻                                                                                                                                                |
+| -------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 친구 관계      | `Friendship`(Aggregate), `FriendshipId`, `FriendshipStatus`            | 한 방향 관계(follower → following, 테이블 `Follow`). 상태는 `FOLLOW_STATUSES`(PENDING·ACCEPTED)                                                   |
+| 친구(맞팔)     | `MutualFriendReaderPort`, `countMutualFriends`                         | 두 방향이 모두 ACCEPTED인 상대. 친구 수·친구 판정은 모두 이 기준이다. 친구 여부·알림 수신자·한도는 DB에서 읽고 화면의 친구 수만 5분 캐시한다      |
+| 친구 요청      | `SendFriendRequestUseCase`, `SendFriendRequestByTagUseCase`            | 상대에게 PENDING 관계를 만든다. 상대가 먼저 보낸 대기 요청이 있으면 두 방향을 바로 수락한다(`isAutoAccepted`)                                     |
+| 수락·거절      | `AcceptFriendRequestUseCase`, `RejectFriendRequestUseCase`             | 받은 PENDING 요청을 친구로 바꾸거나 지운다. 받은 대기 요청이 없으면 `FOLLOW_0903`                                                                 |
+| 친구 끊기      | `RemoveFriendUseCase`                                                  | 친구면 두 방향을, 내가 보낸 요청뿐이면 그 요청을 지운다. 내 관계가 없으면 `FOLLOW_0907`                                                           |
+| 친구 목록 순서 | `sortOrder`, `moveTo`, `ReorderFriendUseCase`, `planMoveToEdge`        | 수락한 관계는 follower 목록 맨 뒤(최대+1)에 들어간다. 옮기면 사이 친구를 한 칸씩 민다. 없는 친구면 `FOLLOW_0910`                                  |
+| 친구 성립 시각 | `friendsSince`                                                         | 수락한 관계의 `updatedAt`. 순서를 밀린 친구도 바뀐다                                                                                              |
+| 친구 한도      | `hasReachedFriendLimit`, `FriendLimitReaderPort`, `friendLimitReached` | 요금제 친구 수 상한(null은 무제한). 대상 확인보다 먼저 검사하고 넘으면 `FOLLOW_0909`(details에 featureQuota)                                      |
+| 바로 친구 맺기 | `EstablishFriendshipUseCase`, `FriendshipEstablisherPort`              | 초대 수락처럼 요청 없이 친구를 맺는다. 결과는 FRIENDS·REQUESTED(상대 자리 꽉 참)·ALREADY_FRIENDS·UNAVAILABLE(내 자리 꽉 참)                       |
+| 관계 끊기      | `SeverFriendshipUseCase`, `FriendshipSeverancePort`                    | 차단이 부른다. 두 사람 사이 관계를 방향·상태와 상관없이 지우고, 지웠으면 커밋 뒤 두 사람의 친구 캐시를 비운다                                     |
+| 첫 친구        | `NotifyFirstFriendMilestoneUseCase`                                    | 관계를 바꾼 트랜잭션 안에서 친구 수가 정확히 1이 된 사람에게 FIRST_FRIEND 알림 작업을 넣는다. 같은 일로 친구 성립 알림을 받는 사람은 뺀다         |
+| 친구 잠금      | `FriendshipLockKeys.pair`·`list`                                       | 요청·수락·끊기·차단·초대가 같은 쌍 잠금과 두 사람의 목록 잠금을 잡는다. 문자열은 배포 사이 같은 잠금이라 바꾸지 않는다                            |
+| 사용자 검색    | `SearchUsersUseCase`, `UserSearchTerm`(VO), `UserSearchCursor`(VO)     | 이름·Aido ID 검색. 검색어는 NFC·앞뒤 공백·연속 공백을 정리하고 비면 `FOLLOW_0911`. 커서는 (rank, id, 총수) base64url이고 틀리면 `FOLLOW_0912`     |
+| 검색 대상      | `FriendSearchReaderAdapter`, `hasNoBlockWith`                          | identity 검색이 순위를 매기고 본인·어느 쪽이든 차단한 사람은 검색 SQL에서 뺀다. 관계 표시는 `FriendReaderPort.listRelationsWith` 한 번이다        |
+| 맞팔 관계 조각 | `acceptedFriendshipsOf`                                                | 다른 Context가 사람들의 맞팔(ACCEPTED) 관계를 한 SQL로 고르는 하위 질의. 준 사람이 어느 쪽이든 그 행이다(`social-friendships-persistence.public`) |
 
 친구 요청 오류는 출시 앱이 받는 순서다: 자기 자신 `FOLLOW_0904` → 한도 `FOLLOW_0909` → 대상 없음 `FOLLOW_0905` → 내가 차단함 `BLOCK_2203` → 나를 차단함(없는 사용자와 같은 `FOLLOW_0905`) → 이미 친구 `FOLLOW_0902` → 이미 보냄 `FOLLOW_0901`.
 

@@ -1,10 +1,10 @@
 import { Module } from "@nestjs/common";
 
-import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants.public";
-import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users.public";
-import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.public";
-import { SocialReminderNudgesQueriesModule } from "#api/modules/social/reminder-nudges/social-reminder-nudges-queries.public";
-import { SocialUserBlocksQueriesModule } from "#api/modules/social/user-blocks/social-user-blocks.public";
+import { AccessFeatureGrantsQueriesModule } from "#api/modules/access/feature-grants/access-feature-grants-queries.module";
+import { IdentityUsersQueriesModule } from "#api/modules/identity/users/identity-users-queries.module";
+import { NotificationNotificationsQueriesModule } from "#api/modules/notification/notifications/notification-notifications-queries.module";
+import { SocialReminderNudgesQueriesModule } from "#api/modules/social/reminder-nudges/social-reminder-nudges-queries.module";
+import { SocialUserBlocksQueriesModule } from "#api/modules/social/user-blocks/social-user-blocks-queries.module";
 
 import { FriendshipEstablisherPort } from "./application/ports/friendship-establisher.port.js";
 import { FriendshipSeverancePort } from "./application/ports/friendship-severance.port.js";

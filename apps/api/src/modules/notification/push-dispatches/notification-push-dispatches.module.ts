@@ -1,10 +1,10 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 
-import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
+import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.module";
 
-import { NotificationNotificationsQueriesModule } from "../notifications/notification-notifications-queries.public.js";
-import { NotificationPushDevicesModule } from "../push-devices/notification-push-devices.public.js";
+import { NotificationNotificationsQueriesModule } from "../notifications/notification-notifications-queries.module.js";
+import { NotificationPushDevicesModule } from "../push-devices/notification-push-devices.module.js";
 import { NotificationRecipientLocaleReaderPort } from "./application/ports/notification-recipient-locale.reader.port.js";
 import { NotificationRecipientTimezoneReaderPort } from "./application/ports/notification-recipient-timezone.reader.port.js";
 import { PushCampaignOutcomeReaderPort } from "./application/ports/push-campaign-outcome.reader.port.js";

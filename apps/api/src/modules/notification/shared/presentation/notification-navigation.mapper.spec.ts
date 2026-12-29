@@ -9,7 +9,7 @@ import {
   NOTIFICATION_TYPE,
 } from "@aido/api/vocabulary";
 
-import type { NotificationType } from "../../../shared/domain/notification-type.constants.js";
+import type { NotificationType } from "../domain/notification-type.constants.js";
 import { toNotificationNavigation } from "./notification-navigation.mapper.js";
 
 const COMMENT_ID = "cmt92zn3n000b7voxx9quc2th";
@@ -238,7 +238,7 @@ const NAVIGATION_CASES: readonly NavigationCase[] = JSON.parse(
   readFileSync(
     resolve(
       import.meta.dirname,
-      "../../../../../../../../packages/api/test-fixtures/notification-navigation.cases.json",
+      "../../../../../../../packages/api/test-fixtures/notification-navigation.cases.json",
     ),
     "utf8",
   ),

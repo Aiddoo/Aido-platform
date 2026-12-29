@@ -565,7 +565,7 @@ export default defineConfig({
       },
     },
     {
-      files: ['apps/api/src/modules/*/*/domain/**/*.ts', 'apps/api/src/modules/*/shared/**/*.ts'],
+      files: ['apps/api/src/modules/*/*/domain/**/*.ts'],
       excludeFiles: SERVER_TEST_FILES,
       rules: {
         'no-restricted-imports': restrictedImports(

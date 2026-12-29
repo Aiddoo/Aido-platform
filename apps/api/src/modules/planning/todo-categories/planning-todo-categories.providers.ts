@@ -1,9 +1,7 @@
 import type { Provider } from "@nestjs/common";
 
-import {
-  RemoveCategoryTodosUseCase,
-  TodoCachePort,
-} from "#api/modules/planning/todos/planning-todos.public";
+import { RemoveCategoryTodosUseCase } from "#api/modules/planning/todos/application/use-cases/remove-category-todos.use-case";
+import { TodoCachePort } from "#api/modules/planning/todos/planning-todos.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
