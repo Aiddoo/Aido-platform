@@ -2,7 +2,7 @@ import ShareIcon from '@assets/toolbar-icons/share.png';
 import TrashIcon from '@assets/toolbar-icons/trash.png';
 import { useSystemShare } from '@src/bootstrap/providers/di-context';
 import { useSuspenseMyAccountId } from '@src/features/identity/user/hooks/use-suspense-my-account-id';
-import { useCopyToClipboard } from '@src/shared/hooks/use-copy-to-clipboard';
+import { useCopyToClipboardWithFeedback } from '@src/shared/hooks/use-copy-to-clipboard-with-feedback';
 import { useGoBack } from '@src/shared/hooks/use-go-back';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { useTranslation } from '@src/shared/i18n';
@@ -81,7 +81,7 @@ export function VoiceNoteToolbar() {
 function useExportVoiceNoteDigest() {
   const { t } = useTranslation('voiceNote');
   const systemShare = useSystemShare();
-  const copyToClipboard = useCopyToClipboard();
+  const copyToClipboard = useCopyToClipboardWithFeedback();
 
   const copy = (text: string) =>
     copyToClipboard(text, {

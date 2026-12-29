@@ -1,5 +1,5 @@
 import { useFormatUserName } from '@src/features/identity/user/hooks/use-format-user-name';
-import { useCopyToClipboard } from '@src/shared/hooks/use-copy-to-clipboard';
+import { useCopyToClipboardWithFeedback } from '@src/shared/hooks/use-copy-to-clipboard-with-feedback';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTranslation } from '@src/shared/i18n';
 import type { NamedAccessibilityAction } from '@src/shared/utils/accessibility-actions';
@@ -37,7 +37,7 @@ export function useTodoCommentActions(
   const formatUserName = useFormatUserName();
   const router = useRouter();
   const push = useNavigationTap(router.push);
-  const copy = useCopyToClipboard();
+  const copy = useCopyToClipboardWithFeedback();
   const confirmDelete = useConfirmTodoCommentDelete();
   const { reset } = useTodoCommentForm();
   const { reveal } = useTodoCommentReveal();

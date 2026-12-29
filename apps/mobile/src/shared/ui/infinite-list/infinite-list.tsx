@@ -11,9 +11,18 @@ import { useFetchNextPage } from './use-fetch-next-page';
 
 const END_REACHED_THRESHOLD = 0.5;
 
-export interface InfiniteListProps<T> extends Omit<
+type PullToRefreshProps<T> =
+  | { refreshing: boolean; onRefresh: NonNullable<FlashListProps<T>['onRefresh']> }
+  | { refreshing?: never; onRefresh?: never };
+
+interface InfiniteListBaseProps<T> extends Omit<
   FlashListProps<T>,
-  'onEndReached' | 'onEndReachedThreshold' | 'refreshControl' | 'ListFooterComponent'
+  | 'onEndReached'
+  | 'onEndReachedThreshold'
+  | 'refreshControl'
+  | 'ListFooterComponent'
+  | 'refreshing'
+  | 'onRefresh'
 > {
   ref?: Ref<FlashListRef<T>>;
   hasNextPage: boolean;
@@ -21,6 +30,8 @@ export interface InfiniteListProps<T> extends Omit<
   isFetchNextPageError: boolean;
   fetchNextPage: (options?: FetchNextPageOptions) => Promise<unknown>;
 }
+
+type InfiniteListProps<T> = InfiniteListBaseProps<T> & PullToRefreshProps<T>;
 
 export function InfiniteList<T>({
   ref,
@@ -56,7 +67,7 @@ export function InfiniteList<T>({
       refreshControl={
         onRefresh == null ? undefined : (
           <TintedRefreshControl
-            refreshing={refreshing ?? false}
+            refreshing={refreshing}
             onRefresh={onRefresh}
             progressViewOffset={progressViewOffset}
           />

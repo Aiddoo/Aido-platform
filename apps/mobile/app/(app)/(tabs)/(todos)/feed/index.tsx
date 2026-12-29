@@ -41,7 +41,7 @@ import {
   useFeedFriendId,
   useFeedSelectedTodoId,
 } from '@src/features/planning/todo/hooks/use-feed-params';
-import { useFeedTodoDetailHandoff } from '@src/features/planning/todo/hooks/use-feed-todo-detail-handoff';
+import { useOpenSelectedTodoWhenCompact } from '@src/features/planning/todo/hooks/use-open-selected-todo-when-compact';
 import { useStableFeedForeground } from '@src/features/planning/todo/hooks/use-stable-feed-foreground';
 import { TodoRevealProvider } from '@src/features/planning/todo/hooks/use-todo-reveal';
 import {
@@ -77,6 +77,7 @@ import { WeatherForecastBadge } from '@src/features/weather/components/weather-f
 import { useWeatherEntryButton } from '@src/features/weather/hooks/use-weather-entry-button';
 import { refreshWeather } from '@src/features/weather/queries/weather-cache';
 import { getWeatherSymbol } from '@src/features/weather/utils/weather-glyph.view-model';
+import type { DateKey } from '@src/shared/date/date-key';
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useFontScaleRatio } from '@src/shared/hooks/use-font-scale-ratio';
 import { useIsHeaderInSideRail } from '@src/shared/hooks/use-is-header-in-side-rail';
@@ -140,7 +141,7 @@ export default function FeedScreen() {
     useShouldFriendHintGoFirst({ hasScrolledFeed }) && inviteStep !== 'visible';
 
   // 펼친 화면에서 고른 할 일이 있는 채로 접히면 그 할 일과 댓글 위치를 상세 화면으로 넘긴다
-  useFeedTodoDetailHandoff();
+  useOpenSelectedTodoWhenCompact();
   useRefreshOnFocus();
 
   return (
@@ -276,7 +277,7 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowQuickVoiceHint }:
   const shouldShowYearHint = shouldShowQuickVoiceHint && !isQuickVoiceHintPending;
   // 줄을 집어 든 동안 Android의 당겨서 새로고침이 끌기를 가로채지 않게 끈다
   const [isRowHeld, setIsRowHeld] = useState(false);
-  const [isRefreshing, handleRefresh] = useRefreshMyFeed();
+  const [isRefreshing, handleRefresh] = useRefreshMyFeed(selectedDateKey);
 
   const { topGuide, isListPending, carryOverTodos, dismissCarryOver } = useTopGuide({
     isRefreshing,
@@ -390,7 +391,7 @@ function MyFeed({ onScrollBeginDrag, shouldShowHint, shouldShowQuickVoiceHint }:
 
 type FeedScrollNode = ComponentRef<typeof ScrollViewContainer> & ComponentRef<typeof ScrollView>;
 
-function useRefreshMyFeed() {
+function useRefreshMyFeed(date: DateKey) {
   const queryClient = useQueryClient();
   const errorGroup = useQueryErrorGroup();
 
@@ -401,7 +402,7 @@ function useRefreshMyFeed() {
     refreshFriends(queryClient).catch(noop);
     refreshAiSuggestions(queryClient).catch(noop);
     return Promise.all([refreshFeedTodos(queryClient), refreshTodoCategories(queryClient)]);
-  });
+  }, date);
 }
 
 /** 목록 위 안내 한 칸. 할 일 줄과 같은 순간에 정하고, 날짜를 바꾸거나 새로고침하거나 돌아올 때만 다시 정해 줄을 밀지 않는다 */
@@ -494,14 +495,17 @@ function FriendFeed() {
   const queryClient = useQueryClient();
   // 콕 남은 횟수는 권한 스냅샷이, 독촉 콕 상태는 친구 목록이 원본이라 함께 다시 받는다
   const errorGroup = useQueryErrorGroup();
-  const [isRefreshing, handleRefresh] = useRefresh(() => {
-    errorGroup?.retryAll();
-    return Promise.all([
-      refreshFriendTodos(queryClient),
-      refreshFriends(queryClient),
-      invalidateEntitlements(queryClient),
-    ]);
-  });
+  const [isRefreshing, handleRefresh] = useRefresh(
+    () => {
+      errorGroup?.retryAll();
+      return Promise.all([
+        refreshFriendTodos(queryClient),
+        refreshFriends(queryClient),
+        invalidateEntitlements(queryClient),
+      ]);
+    },
+    routeFriend.status === 'ready' ? [routeFriend.friend.id, selectedDateKey].join(':') : undefined,
+  );
 
   if (routeFriend.status === 'missing') {
     return <ReturnToMyFeed />;

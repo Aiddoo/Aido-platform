@@ -108,28 +108,34 @@ function useShouldStackActions(): boolean {
 /** 얼굴 44와 위아래 8로 60이다. 받는 동안의 줄도 같은 높이다 */
 const USER_ROW_CLASS_NAME = 'min-h-15 pr-4 pl-4.5';
 
-interface UserListItemLoadingProps {
+interface UserListItemLoadingProps extends Pick<
+  UserListItemProps,
+  'actions' | 'right' | 'className'
+> {
   hasSubtitle?: boolean;
-  /** 줄 끝 버튼의 자리 */
-  actions?: ReactNode;
-  className?: string;
 }
 
 function UserListItemLoading({
   hasSubtitle = false,
   actions,
+  right,
   className,
 }: UserListItemLoadingProps) {
+  const isStacked = useShouldStackActions();
+
   return (
     <ListRow
       left={<Skeleton className="size-11 rounded-full" />}
       contents={
-        <ListRow.Texts.Loading
-          type={hasSubtitle ? '2RowTypeA' : '1RowTypeA'}
-          bottomProps={{ size: 'b4' }}
-        />
+        <VStack gap={6}>
+          <ListRow.Texts.Loading
+            type={hasSubtitle ? '2RowTypeA' : '1RowTypeA'}
+            bottomProps={{ size: 'b4' }}
+          />
+          {isStacked && actions}
+        </VStack>
       }
-      right={actions}
+      right={right ?? (isStacked ? undefined : actions)}
       className={cn(USER_ROW_CLASS_NAME, className)}
     />
   );

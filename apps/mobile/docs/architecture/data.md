@@ -135,7 +135,7 @@ export const NOTIFICATION_QUERY_KEYS = {
 
 2. mutation 옵션이 캐시 효과를 모두 갖는다. `onSuccess`는 응답을 캐시에 쓰고 무효화는 `onSettled`에 둔다. 같은 무효화를 `onSuccess`·`onError`에 두 번 쓰지 않고, 방금 set한 키를 다시 invalidate하지 않는다.
 3. 다른 기능에 미치는 효과는 쿼리 옵션의 `meta.refreshOn*`(`refreshOnPremiumChange`)나 그 기능이 내보낸 helper로만 한다. 남의 `all`을 무효화하지 않는다. 바뀐 것만 무효화하고, 범위를 모를 때(반복 묶음, 카테고리 삭제, 언어 변경)만 넓게 쓴다.
-4. 당겨서 새로고침은 기능마다 `refresh{Feature}(queryClient)` 하나이고 활성 쿼리만 다시 받는다. 표시는 `useRefresh`가 당긴 동안만 한다.
+4. 당겨서 새로고침은 기능마다 `refresh{Feature}(queryClient)` 하나이고 활성 쿼리만 다시 받는다. 표시는 `useRefresh`가 당긴 동안만 한다. 같은 대상을 두 번 당기면 처리 중인 요청을 함께 기다린다. 한 화면에서 바뀌는 날짜·항목은 두 번째 인자로 구별한다.
 5. 영속 쿼리는 옵션에 `PERSISTED_QUERY_OPTIONS`(`meta.persist: true`)를 펼치고, 복원 때 검증할 모델 스키마는 `bootstrap/query/persisted-query-schemas.ts` 표에 키와 함께 한 줄 둔다. 복원 시점에는 쿼리 옵션이 없고 Zod 스키마는 직렬화되지 않아 키 → 스키마 표가 한 곳 필요하다. 두 곳이 어긋나지 않는 것은 `persisted-query-schemas.test.ts`가 지킨다. 영속 키 값을 바꾸면 `QUERY_CACHE_SCHEMA_VERSION`을 올린다. 복원할 때는 허용한 키와 인자·해시·앱 모델이 맞는 성공 조회만 남긴다. 중단된 변경 요청은 복원하지 않는다.
 6. 조회 이벤트를 5초씩 모아 저장 대상이 달라졌을 때만 직렬화한다. 앱이 뒤로 갈 때는 즉시 반영하고(`flush`), 계정 전환·로그아웃·구독 종료 때는 예약과 직전 저장 기록을 비운다.
 7. 마지막 변경 판정은 `shared/query/is-last-mutation.ts`의 `isLastMutation(queryClient, mutationKey)` 하나다. mutation 콜백 안에서 불러 자기 자신까지 센다. 누른 동작 앞에서 조회 값을 막지 않고 읽을 때(AI 동의 확인, 마케팅 푸시 제안)는 `shared/query/read-without-blocking.ts`의 `readWithoutBlocking(cached, fetch, onFailure)` 하나다: 캐시 → 오프라인이면 null → 3초 제한.

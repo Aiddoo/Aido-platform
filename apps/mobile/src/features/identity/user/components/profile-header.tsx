@@ -1,5 +1,5 @@
 import { USER_TAG_LENGTH } from '@aido/api/vocabulary';
-import { useCopyToClipboard } from '@src/shared/hooks/use-copy-to-clipboard';
+import { useCopyToClipboardWithFeedback } from '@src/shared/hooks/use-copy-to-clipboard-with-feedback';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -42,7 +42,7 @@ export function ProfileHeader(props: ProfileHeaderProps) {
 function CopyTagButton({ userTag }: { userTag: string }) {
   const { t } = useTranslation('user');
   const fontScaledSize = useFontScaledSize();
-  const copy = useCopyToClipboard();
+  const copy = useCopyToClipboardWithFeedback();
 
   const handleCopyPress = () =>
     copy(userTag, {

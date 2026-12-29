@@ -15,6 +15,7 @@ import {
   type QueryErrorFallbackProps,
   Result,
   Spacing,
+  H3,
   Text,
   TextButton,
   TextHighlighter,
@@ -114,9 +115,7 @@ function Inviter({ inviteCode, reward }: { inviteCode: InviteCode; reward: strin
       </Box>
 
       <VStack align="center" className="w-full rounded-3xl bg-surface px-5 pt-14 pb-6">
-        <Text size="t2" weight="bold" align="center" accessibilityRole="header">
-          {t('card.title', { name })}
-        </Text>
+        <H3 align="center">{t('card.title', { name })}</H3>
 
         {reward != null && (
           <Box className="mt-3.5">

@@ -1,7 +1,7 @@
 import { INVITE_REWARD_CAPS } from '@aido/api/vocabulary';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useTranslation } from '@src/shared/i18n';
-import { HStack, Spacing, Text, TextSkeleton, VStack } from '@src/shared/ui';
+import { HStack, Spacing, H3, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { match } from 'ts-pattern';
 
@@ -34,14 +34,14 @@ export function InviteOffer() {
 
       <Spacing size={16} />
 
-      <Text size="t2" weight="bold" align="center" accessibilityRole="header">
+      <H3 align="center">
         {match({ inviteeDays, inviterDays, isSame: inviteeDays === inviterDays })
           .with({ inviteeDays: 0 }, () => t('myInvite.heroTitle'))
           .with({ inviterDays: 0 }, () => t('myInvite.offer.inviteeOnly', { count: inviteeDays }))
           .with({ isSame: true }, () => t('myInvite.offer.both', { count: inviteeDays }))
           .with({ isSame: false }, () => t('myInvite.offer.each', { inviteeDays, inviterDays }))
           .exhaustive()}
-      </Text>
+      </H3>
 
       <Spacing size={20} />
 

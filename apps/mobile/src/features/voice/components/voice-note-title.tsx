@@ -3,7 +3,7 @@ import { formatYearAwareDateLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { Text, VStack } from '@src/shared/ui';
+import { H3, Text, VStack } from '@src/shared/ui';
 import type { ComponentProps } from 'react';
 
 import { VoiceNotePolicy } from '../domains/voice-note.model';
@@ -18,9 +18,7 @@ export function VoiceNoteTitle() {
 
   return (
     <VStack gap={4}>
-      <Text size="t2" weight="bold" accessibilityRole="header">
-        {VoiceNotePolicy.findDigestTitle(note) ?? t('result.defaultTitle')}
-      </Text>
+      <H3>{VoiceNotePolicy.findDigestTitle(note) ?? t('result.defaultTitle')}</H3>
       <VoiceNoteTitle.Meta />
     </VStack>
   );
