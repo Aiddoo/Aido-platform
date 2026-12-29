@@ -1,4 +1,4 @@
-import { isAllCompleted } from "@aido/api/vocabulary";
+import { resolveSupportedLocale, isAllCompleted } from "@aido/api/vocabulary";
 
 import { computeEffectiveStreak } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
@@ -10,7 +10,6 @@ import type { PublishNotificationBatchUseCase } from "../../../notifications/app
 import type { NotificationHistoryReaderPort } from "../../../notifications/notification-notifications.public.js";
 import { createStreakAtRiskNotificationMessage } from "../../../shared/application/messages/scheduler-notification.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../../shared/domain/notification-campaign.constants.js";
-import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import { EVENING_STREAK_COPY_KEY_PREFIX } from "../daily-reminder-notification.mapper.js";
 import type { ReEngagementReaderPort } from "../ports/re-engagement.reader.port.js";
@@ -146,10 +145,7 @@ function toAtRiskUser(user: UserWithTodosAndStreakReadModel, today: Temporal.Pla
     ? {
         id: user.id,
         effectiveStreak: streak,
-        locale: resolveRecipientLocale({
-          storedLocale: user.preference?.locale ?? null,
-          lastRequestLocale: null,
-        }),
+        locale: resolveSupportedLocale(user.preference?.locale),
       }
     : null;
 }

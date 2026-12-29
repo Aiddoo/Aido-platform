@@ -121,7 +121,6 @@ export const NOTIFICATION_PUSH_DISPATCHES_PERSISTENCE_PROVIDERS = [
   },
 ] satisfies Provider[];
 
-// 새 채널은 어댑터를 inject 목록과 생성자 배열에 더한다
 const pushChannelRegistryProvider = {
   provide: PushChannelRegistryPort,
   useFactory: (expo: ExpoPushChannelAdapter) => new PushChannelRegistryAdapter([expo]),

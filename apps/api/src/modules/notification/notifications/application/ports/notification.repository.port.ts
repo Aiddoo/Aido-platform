@@ -19,7 +19,6 @@ export abstract class NotificationRepositoryPort {
   abstract existsForSocialEvent(userId: UserId, event: SocialNotificationEvent): Promise<boolean>;
   // 읽음은 아직 읽지 않은 행에만, 열기는 아직 열지 않은 행에만 반영한다. 동시 요청이 먼저 바꿨으면 false다
   abstract save(notification: Notification): Promise<boolean>;
-  // 아래는 집합 SQL이다. 묶음 발행·전체 읽음·탈퇴 정리는 수백 행을 한 문장으로 바꿔 Aggregate로 복원하지 않는다
   abstract createNotification(data: CreateNotificationData): Promise<InboxNotificationReadModel>;
   abstract createManyNotificationsAndReturn(
     dataList: CreateNotificationData[],

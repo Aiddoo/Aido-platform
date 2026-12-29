@@ -54,7 +54,6 @@ interface ReservationRecord {
 interface ReservationDecisions {
   /** 요청 순서 그대로의 결과 */
   readonly reservations: readonly PushRateLimitReservation[];
-  /** 이번에 새로 저장할 행 */
   readonly newRecords: readonly ReservationRecord[];
 }
 

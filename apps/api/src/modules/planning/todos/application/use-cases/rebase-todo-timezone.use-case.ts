@@ -51,15 +51,7 @@ interface RebaseTodoTimezoneDependencies {
   readonly batchSize?: number;
 }
 
-/**
- * 시간대가 바뀐 사용자의 시간 있는 모든 할 일을 벽시계에서 다시 계산한다. 순간은 언제나
- * `날짜 + 벽시계 + 사용자 현재 시간대`이고 완료했거나 지난 할 일도 예외가 아니다. 알림은 완료 전이고
- * 앞으로 울릴 회차만 다시 잡는다.
- *
- * 벽시계에서 계산하므로 몇 번을 돌아도 결과가 같고, 순간이 그대로인 행은 쓰지 않는다.
- * pg-boss는 at-least-once라 중간 실패 뒤 재시도도 남은 행만 바꾼다. 묶음마다 최신 시간대를 다시 읽어
- * 시간대가 또 바뀌었으면 멈춘다. 그 변경이 등록한 다음 작업이 끝까지 다시 계산한다.
- */
+// 처리 중 시간대가 또 바뀌면 새 작업이 지난 할 일과 완료한 할 일까지 벽시계 기준으로 다시 계산한다.
 export class RebaseTodoTimezoneUseCase {
   readonly #dependencies: RebaseTodoTimezoneDependencies;
 

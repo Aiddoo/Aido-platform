@@ -26,7 +26,6 @@ import { jobConfig } from "#api/platform/config/job.config";
 import { createPostgresPoolConfig } from "#api/platform/database/postgres-pool";
 import type { JobQueueHealth } from "#api/shared/application/ports/job-queue.port";
 
-// 업무 포트가 아니라 pg-boss 클라이언트 인스턴스라 Symbol 토큰으로 둔다(platform/jobs 어댑터만 주입받는다)
 export const PG_BOSS_CLIENT = Symbol("PG_BOSS_CLIENT");
 
 export type PgBossQueueCounts = Pick<

@@ -109,7 +109,6 @@ export class SendEveningReminderUseCase implements TimezoneReminderStrategyPort 
       );
     }
 
-    // 무료 사용자: 고정 시간(19:00)에만 발송
     const defaultHour = USER_PREFERENCE_DEFAULTS.EVENING_REMINDER_HOUR;
     const defaultMinute = USER_PREFERENCE_DEFAULTS.EVENING_REMINDER_MINUTE;
     const isFreeReminderTime = isReminderTimeDue(timezoneContext, {

@@ -12,8 +12,6 @@ import { TodoCategoryReaderAdapter } from "./infrastructure/adapters/todo-catego
 import { DrizzleTodoCategoryProvisionerAdapter } from "./infrastructure/persistence/drizzle-todo-category-provisioner.adapter.js";
 import { DrizzleTodoCategoryRepository } from "./infrastructure/persistence/drizzle-todo-category.repository.js";
 
-// 다른 Context와 todos가 카테고리를 읽는 포트만 두고 다른 Module을 import하지 않는다.
-// 가입 트랜잭션의 기본 카테고리 만들기와 할 일 쓰기가 목록 캐시를 비우는 포트도 여기 둔다. 카테고리 기능 Module은 할 일 기능 Module을 import해 identity가 쓰면 순환이 된다
 @Module({
   providers: [
     { provide: TodoCategoryRepositoryPort, useClass: DrizzleTodoCategoryRepository },

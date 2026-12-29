@@ -27,11 +27,7 @@ export interface DeliverBroadcastGroupDependencies {
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
 
-/**
- * 수신자 현지 시각이 된 묶음의 알림을 만든다. 알림 행·발송 outbox는 한 transaction이고
- * 공급자 발송은 push-delivery 작업이 commit 뒤 처리한다. 캠페인이 사라졌으면 건너뛴다.
- * 작업은 at-least-once라 같은 transaction의 원장이 이미 보낸 묶음을 거른다.
- */
+// 발송 작업이 다시 들어올 수 있어 묶음의 처리 기록과 알림을 함께 커밋한다.
 export class DeliverBroadcastGroupUseCase {
   readonly #dependencies: DeliverBroadcastGroupDependencies;
 

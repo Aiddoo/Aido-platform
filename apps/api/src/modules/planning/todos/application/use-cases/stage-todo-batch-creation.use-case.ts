@@ -194,7 +194,7 @@ function buildDraft(draft: TodoBatchDraft, index: number, timezone: Timezone): D
       },
     };
   } catch (error) {
-    // 제목·날짜 순서·알림 시간은 DomainException, 벽시계 모양은 Temporal RangeError다. 초안 하나로 묶음을 멈추지 않는다
+    // Temporal은 잘못된 벽시계 시각에 RangeError를 던지므로 해당 초안만 거절한다.
     if (error instanceof DomainException || error instanceof RangeError) {
       return {
         kind: "invalid",

@@ -39,12 +39,7 @@ const RENEWING_STATUSES: ReadonlySet<string> = new Set([
   "has_already_renewed",
 ]);
 
-/**
- * RevenueCat REST v2로 체인 상태를 읽는다. 우리 체인 키(원 거래 ID)로 찾는 검색은 App Store의 어떤 거래 ID나
- * Play의 어떤 주문 ID도 받으므로 행과 1:1로 맞는다.
- *
- * @see https://www.revenuecat.com/docs/api-v2/subscription
- */
+/** {@link https://www.revenuecat.com/docs/api-v2/subscription 구독 검색}은 최신 거래 ID뿐 아니라 원 거래 ID도 받는다. */
 @Injectable()
 export class RevenueCatStoreSubscriptionStatusAdapter implements StoreSubscriptionStatusReaderPort {
   readonly #logger = new Logger(RevenueCatStoreSubscriptionStatusAdapter.name);

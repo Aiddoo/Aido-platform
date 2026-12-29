@@ -31,11 +31,7 @@ export interface ApplyTodoCompletionEffectsDependencies {
   readonly logger: Pick<ApplicationLoggerPort, "log">;
 }
 
-/**
- * 완료 토글이 다른 Context(스트릭·친구 완료 알림·마일스톤)에 미치는 효과다. 토글과 같은 트랜잭션 안에서 부른다.
- * 스트릭은 응답 직후 위젯·요약에 바로 보여야 해서 큐로 미루지 않고, 알림은 작업 행이 함께 커밋된다.
- * 실패는 토글과 함께 되돌린다(트랜잭션 안에서 SQL 오류를 삼키면 이후 문장이 모두 실패한다).
- */
+// 위젯과 요약에 연속 완료 일수가 바로 보여야 하므로 토글과 같은 트랜잭션에서 갱신한다.
 export class ApplyTodoCompletionEffectsUseCase {
   readonly #dependencies: ApplyTodoCompletionEffectsDependencies;
 
@@ -60,7 +56,6 @@ export class ApplyTodoCompletionEffectsUseCase {
 
   async #apply({ userId, completed, timezone }: TodoToggledEvent): Promise<void> {
     const ownerId = UserId.reconstitute(userId);
-    // 스트릭과 친구 완료 알림이 같은 오늘 현황을 보므로 한 번만 센다
     const todayStats = await this.#readTodayStats(ownerId, timezone);
 
     await this.#dependencies.streakPort.recordTodoToggle({

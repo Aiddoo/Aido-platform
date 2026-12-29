@@ -65,4 +65,4 @@ Nest 공식 큐 문서의 BullMQ는 Redis가 필요해 쓰지 않는다. pg-boss
 - 열람은 앱이 푸시를 누를 때 부르는 `POST /v1/notifications/{id}/opened`의 `openedAt`이다. 푸시 data의 `notificationId`·`navigation`으로 앱이 탭 즉시 부르고, 처음 열 때만 `Notification.openedAt`·읽음과 `PushDispatch.openedAt`을 남기며 `notification.push.opened`(userId·notificationId)를 한 번 로그한다.
 - 문구·발송 시각 실험은 retention-assignments slice의 `ExperimentAssignerPort`(결정적 해시)로 배정하고 결과는 캠페인 결과와 리텐션으로 읽는다. 다른 slice가 쓰기 시작하면 Context `shared`로 올린다.
 - SANDBOX 결제는 매출 지표에서 뺀다([결제](billing.md#sandbox-결제)).
-- 수신자 언어는 push `resolveRecipientLocale`(지원하지 않는 언어 en)이고 리마인더도 같은 함수를 쓴다([다국어](i18n.md#언어-결정)). notification 밖 Context가 만드는 알림은 `copyKey`·`copyFacts`를 넘겨야 알림함에서 요청 언어로 다시 렌더된다. 지금은 ai 제안 알림만 넘기고 billing·social·engagement 알림은 저장 문구로 보인다.
+- 수신자 언어는 `resolveSupportedLocale`(지원하지 않는 언어 en)이고 리마인더도 같은 함수를 쓴다([다국어](i18n.md#언어-결정)). notification 밖 Context가 만드는 알림은 `copyKey`·`copyFacts`를 넘겨야 알림함에서 요청 언어로 다시 렌더된다. 지금은 ai 제안 알림만 넘기고 billing·social·engagement 알림은 저장 문구로 보인다.

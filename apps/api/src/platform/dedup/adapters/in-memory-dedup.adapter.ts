@@ -17,7 +17,6 @@ export class InMemoryDedupAdapter
   #sets: LRUCache<string, Set<string>> | null = new LRUCache<string, Set<string>>({
     maxSize: DEDUP_MAX_MEMBERS,
     sizeCalculation: (members) => members.size,
-    // 만료를 Date.now로 재서 테스트의 가짜 시계(setSystemTime)를 그대로 따른다
     perf: { now: () => Date.now() },
     ttlResolution: 0,
   });

@@ -1,4 +1,4 @@
-import type { TimeFormat } from "@aido/api/vocabulary";
+import { resolveSupportedLocale, type TimeFormat } from "@aido/api/vocabulary";
 import { match } from "ts-pattern";
 
 import type {
@@ -14,7 +14,6 @@ import {
 } from "../../shared/application/messages/notification-copy.messages.js";
 import { SCHEDULER_CAMPAIGN_KEY } from "../../shared/domain/notification-campaign.constants.js";
 import type { CreateNotificationData } from "../../shared/domain/notification-draft.constants.js";
-import { resolveRecipientLocale } from "../../shared/domain/recipient-locale.domain-service.js";
 import type {
   EveningReminderBriefing,
   MorningReminderBriefing,
@@ -74,10 +73,7 @@ function toDailyReminderNotification(
   const campaignKey = SCHEDULER_CAMPAIGN_KEY[type];
   const message = createMessage({
     translator,
-    locale: resolveRecipientLocale({
-      storedLocale: user.preference.locale,
-      lastRequestLocale: null,
-    }),
+    locale: resolveSupportedLocale(user.preference.locale),
     timeFormat: user.preference.timeFormat,
     variantContext: { campaignKey, recipientId: user.id, occurrenceKey: today.toString() },
   });

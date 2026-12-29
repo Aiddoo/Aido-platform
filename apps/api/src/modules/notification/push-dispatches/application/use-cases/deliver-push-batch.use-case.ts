@@ -1,8 +1,7 @@
-import type { PushDispatchSkipReason } from "@aido/api/vocabulary";
+import { resolveSupportedLocale, type PushDispatchSkipReason } from "@aido/api/vocabulary";
 
 import { NotificationId } from "../../../notifications/domain/notification-id.vo.js";
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
-import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
 import type {
   PushDeliveryEligibilityDecision,
   PushDeliverySettingsDecision,
@@ -133,10 +132,7 @@ export class DeliverPushBatchUseCase {
           data: candidate.data,
           notificationId: NotificationId.reconstitute(candidate.claimed.item.notificationId),
           dispatchId: PushDispatchId.reconstitute(candidate.dispatchId),
-          locale: resolveRecipientLocale({
-            storedLocale: recipients.get(candidate.data.userId)?.preference?.locale ?? null,
-            lastRequestLocale: null,
-          }),
+          locale: resolveSupportedLocale(recipients.get(candidate.data.userId)?.preference?.locale),
           ttlSeconds: candidate.ttlSeconds,
         }),
         resolvedTokens: candidate.claimed.resolvedTokens,

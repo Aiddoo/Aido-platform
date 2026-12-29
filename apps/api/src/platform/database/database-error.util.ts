@@ -120,7 +120,6 @@ const CONNECTION_EXCEPTION_CLASS = "08";
 // SQLSTATE가 없는 연결 문제는 pg·pg-pool이 고정 문구로 던진다
 export const POOL_TIMEOUT_MESSAGE = "timeout exceeded when trying to connect";
 export const CONNECTION_TIMEOUT_MESSAGE = "Connection terminated due to connection timeout";
-// 클라이언트 query_timeout이 지나도록 DB가 답하지 않았다
 const QUERY_TIMEOUT_MESSAGE = "Query read timeout";
 const CONNECTION_LOST_MESSAGE = /^Connection terminated/;
 // 네트워크 오류 code는 외부 HTTP 호출에서도 나오므로 Drizzle 쿼리 오류 아래에 있을 때만 DB 연결 문제로 본다

@@ -47,7 +47,6 @@ function isStale(queuedAt: Temporal.Instant, now: Temporal.Instant): boolean {
   return Temporal.Instant.compare(queuedAt.add({ minutes: RUN_STALE_AFTER_MINUTES }), now) < 0;
 }
 
-// 사용자당 한 행인 제안 분석 실행 기록(작업 원장 행). 하루(현지 날짜)에 한 번만 요청을 받는다
 export class SuggestionAnalysisRun extends Entity<UserId, SuggestionAnalysisRunProps> {
   static create(params: CreateSuggestionAnalysisRunParams): SuggestionAnalysisRun {
     return new SuggestionAnalysisRun(params.userId, {

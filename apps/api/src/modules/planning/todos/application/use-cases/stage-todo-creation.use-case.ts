@@ -41,21 +41,21 @@ export class StageTodoCreationUseCase {
   }
 
   async #stageSingle(input: ResolvedCreateTodoData): Promise<StagedTodoCreation> {
-    const created = await this.#dependencies.writeSingle.execute({
+    const todo = await this.#dependencies.writeSingle.execute({
       spec: toSingleTodoSpec(input),
       items: input.items,
     });
     const response = await this.#dependencies.todoReadRepository.findByIdAndUserId(
-      created.todo.id,
+      todo.id,
       input.userId,
     );
     if (response == null) {
-      throw todoNotFound(created.todo.id.value);
+      throw todoNotFound(todo.id.value);
     }
     return {
       todos: [response],
       series: null,
-      afterCommit: () => this.#dependencies.publishCreated.execute(created.todo),
+      afterCommit: () => this.#dependencies.publishCreated.execute(todo),
     };
   }
 

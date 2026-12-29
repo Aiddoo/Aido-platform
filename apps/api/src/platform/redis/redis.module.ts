@@ -9,7 +9,6 @@ import { PlatformLogEvent } from "../logging/platform.log-events.js";
 import { buildCommandRedisOptions } from "./redis-client.factory.js";
 import { REDIS_COMMAND_CLIENT } from "./redis.constants.js";
 
-/** quit이 오프라인 큐에 걸려 hang할 때 disconnect로 폴백하기까지의 대기 시간 */
 const QUIT_TIMEOUT_MS = 3000;
 
 const logger = new Logger("RedisModule");
@@ -43,12 +42,6 @@ function createCommandClient(settings: ConfigType<typeof redisConfig>): Redis {
   return client;
 }
 
-/**
- * 종료 처리에 필요한 최소 클라이언트 계약
- *
- * ioredis Redis가 구조적으로 만족하며, 테스트에서 캐스트 없이
- * fake를 주입할 수 있도록 좁혀 둔다.
- */
 export interface RedisLifecycleClient {
   status: string;
   quit(): Promise<"OK">;
@@ -92,7 +85,6 @@ export class RedisModule implements OnApplicationShutdown {
     }
 
     try {
-      // Redis 다운 중 종료 시 quit이 오프라인 큐에 걸려 hang할 수 있다
       await withTimeout(() => client.quit(), QUIT_TIMEOUT_MS);
       logger.log({ event: PlatformLogEvent.REDIS_DISCONNECTED, client: name });
     } catch {

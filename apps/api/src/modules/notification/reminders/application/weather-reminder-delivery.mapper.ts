@@ -1,4 +1,4 @@
-import type { SupportedLocale } from "@aido/api/vocabulary";
+import { resolveSupportedLocale, type SupportedLocale } from "@aido/api/vocabulary";
 
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
@@ -11,7 +11,6 @@ import type {
   CreateNotificationData,
   NotificationAction,
 } from "../../shared/domain/notification-draft.constants.js";
-import { resolveRecipientLocale } from "../../shared/domain/recipient-locale.domain-service.js";
 import type { TimezoneContext } from "../domain/local-clock.domain-service.js";
 import { RECIPIENT_ACTIVITY_MAX_DAYS } from "../domain/recipient-activity.constants.js";
 import {
@@ -52,10 +51,7 @@ export function weatherReminderParamsOf(
 }
 
 export function weatherRecipientLocale(user: WeatherReminderRecipient): SupportedLocale {
-  return resolveRecipientLocale({
-    storedLocale: user.preference?.locale ?? null,
-    lastRequestLocale: null,
-  });
+  return resolveSupportedLocale(user.preference?.locale);
 }
 
 export function weatherVariantContext(

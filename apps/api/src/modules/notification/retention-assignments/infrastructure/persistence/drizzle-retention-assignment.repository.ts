@@ -1,3 +1,4 @@
+import { resolveSupportedLocale } from "@aido/api/vocabulary";
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, eq, inArray, isNotNull, isNull, type SQL } from "drizzle-orm";
@@ -18,7 +19,6 @@ import {
 } from "#api/platform/database/schema/index";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
 import type { RetentionAssignmentRepositoryPort } from "../../application/ports/retention-assignment.repository.port.js";
 import type {
   RetentionStageCandidateReadModel,
@@ -114,7 +114,7 @@ export class DrizzleRetentionAssignmentRepository implements RetentionAssignment
       .parse(result.rows)
       .map((row) => ({
         ...row,
-        locale: resolveRecipientLocale({ storedLocale: row.locale, lastRequestLocale: null }),
+        locale: resolveSupportedLocale(row.locale),
         incompleteCount: row.todoCount - row.completedCount,
       }));
   }

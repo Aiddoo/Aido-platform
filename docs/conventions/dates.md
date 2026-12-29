@@ -51,7 +51,7 @@
 - 언어: 앱은 기기 언어가 한국어면 `ko`, 그 밖은 `en`을 앱 언어로 쓰고 요청마다 `Accept-Language`로 보낸다. 서버는 같은 `@aido/api/vocabulary` `resolveSupportedLocale`(없음 `ko`, 지원하지 않는 언어 `en`)로 응답 문구와 푸시 문구의 언어를 정한다. 저장·알림함·날씨에 쓰는 요청 언어 `RequestClient.locale`(`@Locale()`)은 헤더가 없으면 null(저장값 유지)이고, 지원하지 않는 언어는 앱 버전과 상관없이 `en`이다. 언어는 경계에서 한 번 정해 필수 인자로 넘기고, 언어마다 다른 값은 `Localized<T>` 표로 고른다. 표와 이유: [서버 다국어](../../apps/api/docs/i18n.md#언어-결정).
 - 음성 인식 언어는 사용자가 고른 값이고 없으면 앱 언어다(`useRecognitionLanguage`). 기기 언어와 달라도 된다.
 - AI 출력 언어는 ai-assistance `language-policy.messages.ts` 한 곳이다. 할 일 제목은 말한 언어 그대로, 요약·핵심 포인트는 요청 언어(없으면 저장된 사용자 언어)다.
-- 푸시 문구(`series-paused` 포함)의 언어는 저장된 `UserPreference.locale`이다(없으면 `ko`, 지원하지 않는 값은 `en`, `resolveRecipientLocale`). 앱이 언어를 바꿀 때 보고한다.
+- 푸시 문구(`series-paused` 포함)의 언어는 저장된 `UserPreference.locale`이다(없으면 `ko`, 지원하지 않는 값은 `en`, `resolveSupportedLocale`). 앱이 언어를 바꿀 때 보고한다.
 - 표시 언어는 글자 모양만 바꾼다. 언어로 시간대·오늘·주 시작·날짜 key를 바꾸지 않는다.
 - 유료 기능 사용량 창: 응원·찌르기 일간 한도는 요청 `X-Timezone`의 하루(자정 초기화), AI 할 일 만들기·말로 메모하기 월간 한도는 계약에 고정된 KST 달력 월(매월 1일 00:00 KST)이다. 서버가 응답의 `resetsAt`으로 다음 초기화 순간을 준다.
 - 반복 할 일의 시간을 고치면 고른 시각을 요청 시간대(없으면 저장값)로 해석하고 규칙의 시간대도 그 값으로 저장한다. 반복을 만들 때도 같다.

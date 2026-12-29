@@ -24,6 +24,5 @@ export type {
   TodoPreferencesReadModel,
   TodoReadModel,
 } from "./application/read-models/todo.read-model.js";
-// notes·voice·ai가 할 일을 만들 때 planning과 같은 잠금을 한 번에 잡는다
 export { TodoLockKeys } from "./application/todos.lock-keys.js";
 export { TODO_SERIES_LIMIT_POLICY } from "./domain/todo-series-admission.domain-service.js";

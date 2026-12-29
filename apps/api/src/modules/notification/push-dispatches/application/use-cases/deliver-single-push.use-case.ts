@@ -1,5 +1,6 @@
+import { resolveSupportedLocale } from "@aido/api/vocabulary";
+
 import { NotificationId } from "../../../notifications/domain/notification-id.vo.js";
-import { resolveRecipientLocale } from "../../../shared/domain/recipient-locale.domain-service.js";
 import { PushDispatchId } from "../../domain/push-dispatch-id.vo.js";
 import type { ClaimedPushDelivery } from "../ports/push-delivery-claim.repository.port.js";
 import type { PushNotificationPayloadPort } from "../ports/push-notification-payload.port.js";
@@ -58,10 +59,7 @@ export class DeliverSinglePushUseCase {
         data,
         notificationId: NotificationId.reconstitute(claimed.item.notificationId),
         dispatchId: PushDispatchId.reconstitute(claimed.fence.dispatchId),
-        locale: resolveRecipientLocale({
-          storedLocale: recipient.preference.locale,
-          lastRequestLocale: null,
-        }),
+        locale: resolveSupportedLocale(recipient.preference.locale),
         ttlSeconds: eligibility.ttlSeconds,
       }),
     });
