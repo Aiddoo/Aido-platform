@@ -97,7 +97,8 @@ export async function renderCheckoutScreen(
   purchases.getOffering.mockImplementation(getOffering);
   const analytics = createAnalyticsStub();
   const httpClient = createHttpClientStub();
-  httpClient.get.mockResolvedValue(ok(createEntitlementSnapshotDto({ tier: state?.tier })));
+  const snapshotOptions = state == null ? {} : { tier: state.tier };
+  httpClient.get.mockResolvedValue(ok(createEntitlementSnapshotDto(snapshotOptions)));
   const queryClient = createTestQueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
   });
@@ -106,7 +107,7 @@ export async function renderCheckoutScreen(
     queryClient.setQueryData(USER_QUERY_KEYS.me(), state.restoredMe ?? toUser(state.me));
     queryClient.setQueryData(
       ENTITLEMENT_QUERY_KEYS.snapshot(),
-      createEntitlementSnapshot({ tier: state.tier }),
+      createEntitlementSnapshot(snapshotOptions),
     );
   }
   const di = createTestDi({ ports: { httpClient, analytics, purchases, queryClient } });

@@ -9,10 +9,10 @@ export interface TextFieldProps extends Omit<
   value: string;
   onChange: (value: string) => void;
   /** 칸 위의 이름. 읽기 도구도 칸 이름으로 읽는다 */
-  label?: string;
+  label?: string | undefined;
   isDisabled?: boolean;
   isInvalid?: boolean;
-  errorMessage?: string;
+  errorMessage?: string | undefined;
   /** 오류 문장 줄의 오른쪽(글자 수) */
   counter?: ReactNode;
   className?: string;

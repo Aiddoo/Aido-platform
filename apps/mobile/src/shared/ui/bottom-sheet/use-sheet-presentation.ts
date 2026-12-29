@@ -5,13 +5,13 @@ import { Keyboard } from 'react-native';
 
 import { ToastLayerClosingContext } from '../toast/toast-layer';
 
-interface SheetPresentationOptions {
+export interface SheetPresentationOptions {
   isOpen: boolean;
   /** `false`는 닫힘 애니메이션이 끝난 뒤에 온다 */
-  onOpenChange?: (isOpen: boolean) => void;
-  onCloseStart?: () => void;
+  onOpenChange?: ((isOpen: boolean) => void) | undefined;
+  onCloseStart?: (() => void) | undefined;
   /** 내려간 키보드를 아래 시트의 입력에 돌려줄 때 */
-  onFocusReturn?: () => void;
+  onFocusReturn?: (() => void) | undefined;
 }
 
 // Android 시트는 맨 위에 있을 때만 키보드를 따라간다. 위 시트가 남아 있을 때 키보드가 오르면 아래 시트가 그 뒤에 숨는다
@@ -76,7 +76,7 @@ export function useSheetPresentation({
     sheetRef,
     /** 다 올라와 멈췄는지 */
     isPresented,
-    initialDetentIndex: isOpenOnMount ? 0 : undefined,
+    ...(isOpenOnMount && { initialDetentIndex: 0 }),
     onDidPresent: () => {
       phaseRef.current = 'open';
       setIsPresented(true);

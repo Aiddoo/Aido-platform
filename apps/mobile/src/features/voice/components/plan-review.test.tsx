@@ -58,22 +58,17 @@ const PLAN: TodoPlan = {
   actions: [BIWEEKLY, GROCERIES],
 };
 
-type PlanApplyRequestStore = Parameters<typeof usePlanApply>[0]['requestStore'];
-
 const CATEGORIES = [
   createTodoCategoryWithCount({ todoCount: 2 }),
   createTodoCategoryWithCount({ id: 2, name: '중요한 일', sortOrder: 1 }),
 ];
 
-function PlanReviewScreen({
-  plan = PLAN,
-  onValues,
-  requestStore,
-}: {
+interface PlanReviewScreenProps extends Pick<Parameters<typeof usePlanApply>[0], 'requestStore'> {
   plan?: TodoPlan;
   onValues?: (values: PlanReviewFormValues) => void;
-  requestStore?: PlanApplyRequestStore;
-}) {
+}
+
+function PlanReviewScreen({ plan = PLAN, onValues, ...applyOptions }: PlanReviewScreenProps) {
   const form = useForm<PlanReviewFormValues>({
     resolver: zodResolver(planReviewFormSchema),
     defaultValues: createPlanReviewDraft(plan).form,
@@ -82,7 +77,7 @@ function PlanReviewScreen({
   const planApply = usePlanApply({
     plan,
     fallbackCategoryId: 1,
-    requestStore,
+    ...applyOptions,
     onApplied: jest.fn(),
   });
   useEffect(() => {
@@ -130,12 +125,14 @@ function PlanReviewScreen({
   );
 }
 
-async function renderPlan(
-  plan?: TodoPlan,
-  onValues?: (values: PlanReviewFormValues) => void,
-  httpClient: ReturnType<typeof createHttpClientStub> = createHttpClientStub(),
-  requestStore?: PlanApplyRequestStore,
-) {
+interface RenderPlanOptions extends PlanReviewScreenProps {
+  httpClient?: ReturnType<typeof createHttpClientStub>;
+}
+
+async function renderPlan({
+  httpClient = createHttpClientStub(),
+  ...props
+}: RenderPlanOptions = {}) {
   const queryClient = createTestQueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
   });
@@ -149,7 +146,7 @@ async function renderPlan(
 
   await renderScreen(
     <Suspense fallback={null}>
-      <PlanReviewScreen plan={plan} onValues={onValues} requestStore={requestStore} />
+      <PlanReviewScreen {...props} />
     </Suspense>,
     {
       di: createTestDi({ ports: { httpClient, queryClient } }),
@@ -169,7 +166,7 @@ describe('PlanReview', () => {
     const plan = { ...PLAN, actions: [createTodoAction({ duplicateOfTodoId: 9 })] };
 
     // When
-    await renderPlan(plan);
+    await renderPlan({ plan });
 
     // Then
     expect(await screen.findByText('이미 있는 할 일이에요')).toBeTruthy();
@@ -204,7 +201,7 @@ describe('PlanReview', () => {
   it('카드를 고칠 때 하위 할 일을 더하면 빈 줄을 뺀 채 카드에 담긴다', async () => {
     // Given
     const onValues = jest.fn();
-    await renderPlan({ ...PLAN, actions: [GROCERIES] }, onValues);
+    await renderPlan({ plan: { ...PLAN, actions: [GROCERIES] }, onValues });
     await fireEvent.press(await screen.findByRole('button', { name: /장보기/ }));
 
     // When
@@ -231,7 +228,7 @@ describe('PlanReview', () => {
 
     it('카테고리 머리글을 한 번씩만 보이고 카드를 그 아래로 모은다', async () => {
       // When
-      await renderPlan(SPLIT_PLAN);
+      await renderPlan({ plan: SPLIT_PLAN });
 
       // Then
       expect(await screen.findAllByText('기본')).toHaveLength(1);
@@ -244,7 +241,7 @@ describe('PlanReview', () => {
     it('모아 보여도 고친 값은 그 카드의 자리에 들어간다', async () => {
       // Given
       const onValues = jest.fn();
-      await renderPlan(SPLIT_PLAN, onValues);
+      await renderPlan({ plan: SPLIT_PLAN, onValues });
       await fireEvent.press(await screen.findByText('운동'));
       await fireEvent.changeText(await screen.findByLabelText('할 일 제목'), '달리기');
       await waitFor(() => expect(screen.getByTestId('plan-todo-edit-confirm')).toBeEnabled());
@@ -269,7 +266,7 @@ describe('PlanReview', () => {
     it('저장은 묶어 보인 순서대로 보낸다', async () => {
       // Given
       const httpClient = createHttpClientStub();
-      await renderPlan(SPLIT_PLAN, undefined, httpClient);
+      await renderPlan({ plan: SPLIT_PLAN, httpClient });
       await waitFor(() => expect(screen.getByTestId('plan-review-apply')).toBeEnabled());
 
       // When
@@ -292,7 +289,7 @@ describe('PlanReview', () => {
       httpClient.post.mockResolvedValue(
         ok({ todos: [createTodoDto({ id: 9, title: '장보기' })], memo: null }),
       );
-      await renderPlan(PLAN, undefined, httpClient);
+      await renderPlan({ httpClient });
       await waitFor(() => expect(screen.getByTestId('plan-review-apply')).toBeEnabled());
       await fireEvent.press(screen.getByTestId('plan-review-apply'));
       // 성공해 onApplied가 시트를 닫기 시작한 뒤다. 카드와 버튼은 닫힘 애니메이션이 끝날 때까지 남는다
@@ -314,7 +311,7 @@ describe('PlanReview', () => {
         ok({ todos: [createTodoDto({ id: 9, title: '장보기' })], memo: null }),
       );
       httpClient.post.mockReturnValue(saved.response);
-      await renderPlan(PLAN, undefined, httpClient);
+      await renderPlan({ httpClient });
       await waitFor(() => expect(screen.getByTestId('plan-review-apply')).toBeEnabled());
       await fireEvent.press(screen.getByTestId('plan-review-apply'));
       // 연타 가드(600ms)가 지난 뒤다. 응답은 아직 오지 않았다
@@ -343,7 +340,7 @@ describe('PlanReview', () => {
           throw new Error('storage full');
         }),
       };
-      await renderPlan(PLAN, undefined, httpClient, requestStore);
+      await renderPlan({ httpClient, requestStore });
       await waitFor(() => expect(screen.getByTestId('plan-review-apply')).toBeEnabled());
       await fireEvent.press(screen.getByTestId('plan-review-apply'));
       await act(() => jest.advanceTimersByTimeAsync(1000));
@@ -361,8 +358,7 @@ describe('PlanReview', () => {
   it('제목이 비어 저장할 수 없는 카드가 있으면 추가 버튼을 막는다', async () => {
     // When
     await renderPlan({
-      ...PLAN,
-      actions: [createTodoAction({ title: '' }), GROCERIES],
+      plan: { ...PLAN, actions: [createTodoAction({ title: '' }), GROCERIES] },
     });
 
     // Then
@@ -372,7 +368,7 @@ describe('PlanReview', () => {
   it('카드 제목을 지워도 확인 전에는 폼과 초안에 빈 제목이 들어가지 않는다', async () => {
     // Given
     const onValues = jest.fn();
-    await renderPlan(PLAN, onValues);
+    await renderPlan({ onValues });
     await fireEvent.press(await screen.findByText('장보기'));
 
     // When
@@ -406,7 +402,7 @@ describe('PlanReview', () => {
   it('고치는 시트를 연 뒤 다른 카드의 체크를 바꿔도 확인이 그 변경을 되돌리지 않는다', async () => {
     // Given
     const onValues = jest.fn();
-    await renderPlan(PLAN, onValues);
+    await renderPlan({ onValues });
     await fireEvent.press(await screen.findByText('장보기'));
     await fireEvent.changeText(await screen.findByLabelText('할 일 제목'), '마트 가기');
     await fireEvent.press(screen.getByLabelText('운동 추가하기'));

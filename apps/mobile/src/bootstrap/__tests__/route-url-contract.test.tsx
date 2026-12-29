@@ -1,8 +1,10 @@
 import { useSubscriptionParams } from '@src/features/billing/subscription/hooks/use-subscription-params';
 import { useTodoCommentSort } from '@src/features/engagement/comment/hooks/use-todo-comment-params';
 import { useReportType } from '@src/features/insights/report/hooks/use-report-params';
-import { useNotificationCategory } from '@src/features/notification/hooks/use-notification-params';
-import { notificationDirectionViewSchema } from '@src/features/notification/schemas/notification-params.schema';
+import {
+  useNotificationCategory,
+  useNotificationDirection,
+} from '@src/features/notification/hooks/use-notification-params';
 import {
   useFeedAction,
   useFeedFriendId,
@@ -15,7 +17,7 @@ import {
 import { useInvitedFriendsView } from '@src/features/social/invite/hooks/use-invite-params';
 import { voiceNoteTabSchema } from '@src/features/voice/schemas/voice-note-params.schema';
 import { useWeatherRescheduleTodoIds } from '@src/features/weather/hooks/use-weather-reschedule-params';
-import { useView } from '@src/shared/hooks/use-view';
+import { useView } from '@src/shared/hooks/use-route-params';
 import { stubWindowDimensions } from '@src/testing/core';
 import { renderRouteHook } from '@src/testing/render-route-hook';
 
@@ -161,12 +163,9 @@ describe('공개 URL 계약', () => {
 
   it('알림 방향', async () => {
     // Given
-    const route = await renderRouteHook(
-      () => useView('direction', notificationDirectionViewSchema),
-      {
-        url: '/notifications',
-      },
-    );
+    const route = await renderRouteHook(() => useNotificationDirection(), {
+      url: '/notifications',
+    });
 
     // When
     await route.run(([_direction, setDirection]) => setDirection('sent'));
@@ -182,10 +181,7 @@ describe('공개 URL 계약', () => {
   ])('알림 링크 %s는 분류 %s, 방향 %s로 연다', async (url, category, direction) => {
     // When
     const route = await renderRouteHook(
-      () => [
-        useNotificationCategory()[0],
-        useView('direction', notificationDirectionViewSchema)[0],
-      ],
+      () => [useNotificationCategory()[0], useNotificationDirection()[0]],
       { url },
     );
 

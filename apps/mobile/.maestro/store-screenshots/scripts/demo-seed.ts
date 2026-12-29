@@ -294,7 +294,7 @@ async function callApi(
       Accept: 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    ...(body !== undefined && { body: JSON.stringify(body) }),
   });
   const text = await response.text();
   let json: unknown = null;
@@ -596,8 +596,8 @@ function planDay(
       time: oneOff.time,
       done: oneOff.done,
       recurrenceKey: null,
-      items: oneOff.items,
-      detail: oneOff.detail,
+      ...(oneOff.items != null && { items: oneOff.items }),
+      ...(oneOff.detail != null && { detail: oneOff.detail }),
     });
   }
   const weekend = dow === 'SAT' || dow === 'SUN';

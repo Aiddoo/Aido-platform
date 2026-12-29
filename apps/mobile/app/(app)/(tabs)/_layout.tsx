@@ -16,7 +16,7 @@ export default function TabsLayout() {
   const { isDesktop } = useAppWindow();
   const haptics = useHaptics();
   const activeColor = useResolvedColor('text-accent');
-  const backgroundStyle = useResolveClassNames('bg-background');
+  const { backgroundColor } = useResolveClassNames('bg-background');
   const inactiveColor = useResolvedColor('text-muted');
   const { t } = useTranslation();
 
@@ -30,7 +30,7 @@ export default function TabsLayout() {
     <NativeTabs
       tintColor={activeColor}
       iconColor={{ default: inactiveColor, selected: activeColor }}
-      backgroundColor={backgroundStyle.backgroundColor}
+      {...(backgroundColor != null && { backgroundColor })}
       minimizeBehavior="never"
       // Android 기본 배경은 기기 테마색이라 앱 색과 어긋난다. 고른 탭은 색과 채운 면으로 알린다
       disableIndicator

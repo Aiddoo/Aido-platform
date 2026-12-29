@@ -49,7 +49,7 @@ import {
 } from '../__tests__/voice.fixtures';
 import { PLAN_IN_PROGRESS_RETRY } from '../constants/voice.constants';
 import { createPlanReviewDraft } from '../domains/plan-review-draft.model';
-import type { QuickVoiceDraft } from '../domains/quick-voice-draft.model';
+import { type QuickVoiceDraft, quickVoiceDraftSchema } from '../domains/quick-voice-draft.model';
 import type { VoiceNote } from '../domains/voice-note.model';
 import { QuickVoice } from './quick-voice';
 import { VoiceNoteDigestNotice } from './voice-note-digest-notice';
@@ -1017,9 +1017,9 @@ describe('QuickVoice', () => {
       );
       await speak(closed.speechRecognizer, SEVERAL_TODOS);
       await waitFor(() => expect(findSplitRequests(closed.httpClient)).toHaveLength(1));
-      const draft = closed.findDraft();
+      const draft = quickVoiceDraftSchema.parse(closed.findDraft());
       await screen.unmount();
-      const { httpClient } = await renderQuickVoice({ draft: draft ?? undefined });
+      const { httpClient } = await renderQuickVoice({ draft });
       httpClient.post.mockResolvedValueOnce(ok(createQuickPlanDto([LAUNDRY, CLEANING])));
 
       // When

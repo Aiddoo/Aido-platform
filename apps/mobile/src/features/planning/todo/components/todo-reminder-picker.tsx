@@ -225,8 +225,10 @@ export function TodoReminderPicker({
           {IS_IOS && hasTimeLeft && picking != null && (
             <VStack align="center">
               <TimeSpinner
-                minimum={canBoundWheel ? getTimeBefore(maxMinutes) : undefined}
-                maximum={canBoundWheel ? getTimeBefore(MIN_MINUTES) : undefined}
+                {...(canBoundWheel && {
+                  minimum: getTimeBefore(maxMinutes),
+                  maximum: getTimeBefore(MIN_MINUTES),
+                })}
                 value={getTimeBefore(Math.min(selected[picking.index] ?? maxMinutes, maxMinutes))}
                 timeFormat={timeFormat}
                 accessibilityLabel={t('reminders.title')}

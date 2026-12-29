@@ -39,7 +39,7 @@ export function InviteWelcome({ redemption }: InviteWelcomeProps) {
 
   return (
     <VStack align="center" className="rounded-3xl bg-surface px-5 pt-6 pb-5">
-      <Animated.View entering={effectLevel === 'still' ? undefined : FACES_ENTERING}>
+      <Animated.View {...(effectLevel !== 'still' && { entering: FACES_ENTERING })}>
         <ThreadedFaces
           myProfileImage={me.profileImage}
           friendProfileImage={redemption.inviter.profileImage}

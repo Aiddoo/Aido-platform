@@ -257,26 +257,26 @@ export const VoiceCapturePolicy = {
       .with([{ status: 'finalizing' }, { type: 'end' }], ([current]) => toFinalized(current))
       .with(
         [{ status: P.union('preparing', 'listening', 'finalizing') }, { type: 'error' }],
-        ([current, { code, at, isStopRequested }]) =>
-          match(code)
+        ([current, error]) =>
+          match(error.code)
             .returnType<VoiceCaptureState>()
             .with('no-speech', 'speech-timeout', 'aborted', () => current)
             .with('client', () =>
-              isStopAcknowledgement(current, { code, isStopRequested })
+              isStopAcknowledgement(current, error)
                 ? current
-                : toFailed(current, code, at),
+                : toFailed(current, error.code, error.at),
             )
             .with('interrupted', () =>
               current.status === 'listening'
                 ? {
-                    ...toFinishedSegment(current, at),
+                    ...toFinishedSegment(current, error.at),
                     pauseCount: current.pauseCount + 1,
                     status: 'paused',
                     cause: 'interrupted',
                   }
-                : toFailed(current, code, at),
+                : toFailed(current, error.code, error.at),
             )
-            .otherwise(() => toFailed(current, code, at)),
+            .otherwise(() => toFailed(current, error.code, error.at)),
       )
       .with(
         [{ status: P.union('preparing', 'listening') }, { type: 'unresponsive' }],

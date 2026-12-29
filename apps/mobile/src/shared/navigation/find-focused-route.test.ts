@@ -40,6 +40,20 @@ describe('findFocusedRoute', () => {
     expect(route?.name).toBe('feed/index');
   });
 
+  it('시트를 건너뛰어도 아직 선택하지 않은 뒤쪽 화면은 보지 않는다', () => {
+    // Given
+    const state = {
+      index: 1,
+      routes: [{ name: 'feed/index' }, { name: 'todo/new' }, { name: 'notifications' }],
+    };
+
+    // When
+    const route = findFocusedRoute(state, { isSkipped: ({ name }) => name === 'todo/new' });
+
+    // Then
+    expect(route?.name).toBe('feed/index');
+  });
+
   it('내비게이션 상태가 아직 없으면 화면도 없다', () => {
     // Given
     const state = undefined;

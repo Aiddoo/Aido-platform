@@ -92,12 +92,18 @@ type RenderScreenHookResult<TResult, TProps> = Awaited<
 /** `renderScreen`와 같은 provider 위에서 훅을 돌린다. 훅이 읽는 DI는 `di`로 정한다 */
 export async function renderScreenHook<TResult, TProps = undefined>(
   useHook: (props: TProps) => TResult,
-  { initialProps, ...options }: RenderScreenHookOptions<TProps> = {},
+  options: RenderScreenHookOptions<TProps> = {},
 ): Promise<RenderScreenHookResult<TResult, TProps>> {
   const { TestProviders, di } = createTestProviders(options);
 
-  return Object.assign(await renderHook(useHook, { wrapper: TestProviders, initialProps }), {
-    queryClient: di.queryClient,
-    di,
-  });
+  return Object.assign(
+    await renderHook(useHook, {
+      wrapper: TestProviders,
+      ...('initialProps' in options && { initialProps: options.initialProps }),
+    }),
+    {
+      queryClient: di.queryClient,
+      di,
+    },
+  );
 }

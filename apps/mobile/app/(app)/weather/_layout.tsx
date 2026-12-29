@@ -55,7 +55,12 @@ export default function WeatherLayout() {
     >
       <Stack.Screen name="index">
         {backToolbar}
-        <Stack.Toolbar placement="right" buttonContainerColor={headerButtonContainerColor}>
+        <Stack.Toolbar
+          placement="right"
+          {...(headerButtonContainerColor != null && {
+            buttonContainerColor: headerButtonContainerColor,
+          })}
+        >
           <Stack.Toolbar.Button
             icon={REFRESH_ICON}
             accessibilityLabel={t('attribution.refresh')}

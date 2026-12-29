@@ -70,6 +70,7 @@ function parseRetryAfterMs(response: Response): number | null {
 export function toApiError(error: HTTPError): ApiError {
   // ky v2는 에러 본문을 `error.data`로 미리 파싱하며 응답 스트림을 소비한다(`response.json()` 재호출 불가)
   const envelope = readErrorEnvelope(error.data);
+  const requestId = error.request.headers.get(REQUEST_ID_HEADER);
   // 분기는 아는 코드로만 하고(모르면 SYS_0001), 문구는 서버가 보낸 코드 그대로 고른다
   return new ApiError(
     toKnownErrorCode(envelope?.code) ?? ErrorCode.SYS_0001,
@@ -77,7 +78,7 @@ export function toApiError(error: HTTPError): ApiError {
     error.response.status,
     envelope?.details ?? null,
     {
-      requestId: error.request.headers.get(REQUEST_ID_HEADER) ?? undefined,
+      ...(requestId != null && { requestId }),
       retryAfterMs: parseRetryAfterMs(error.response),
     },
   );

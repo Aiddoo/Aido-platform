@@ -398,12 +398,7 @@ interface ImportFreePlanNoticeProps extends Omit<
   onPremiumPress?: () => void;
 }
 
-function ImportFreePlanNotice({
-  access,
-  onPremiumPress,
-  className,
-  ...props
-}: ImportFreePlanNoticeProps) {
+function ImportFreePlanNotice({ access, onPremiumPress, ...props }: ImportFreePlanNoticeProps) {
   const { t } = useTranslation('todoImport');
   const { fontScale } = useFontScale();
   const todayKey = useTodayKey();
@@ -429,12 +424,13 @@ function ImportFreePlanNotice({
 
   if (onPremiumPress == null) {
     return (
-      <WordWrapText size="b4" color="muted" className={className} {...props}>
+      <WordWrapText size="b4" color="muted" {...props}>
         {noticeParts}
       </WordWrapText>
     );
   }
 
+  const { className, ...textProps } = props;
   // 한 줄일 때도 44가 되게 위아래만 넓힌다
   const verticalInset = getTouchTargetInset(getTextMetrics('b4', fontScale).lineHeight);
 
@@ -444,9 +440,9 @@ function ImportFreePlanNotice({
       accessibilityRole="button"
       accessibilityHint={t('range.freeUntilHint')}
       onPress={onPremiumPress}
-      className={className}
+      {...(className != null && { className })}
     >
-      <WordWrapText size="b4" color="muted" {...props}>
+      <WordWrapText size="b4" color="muted" {...textProps}>
         {noticeParts}
       </WordWrapText>
     </PressableFeedback>

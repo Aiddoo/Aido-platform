@@ -231,7 +231,7 @@ interface VoiceCaptureParts {
   haptics: HapticsGateway;
   /** 닫은 구간의 `end`를 이만큼 기다린 뒤 마이크를 놓는다 */
   releaseAfterMs: number;
-  onHeard?: (transcript: VoiceTranscript) => void;
+  onHeard: UseVoiceCaptureSessionOptions['onHeard'];
 }
 
 function clearCaptureTimers({ silence, recognizer, level }: VoiceCaptureParts) {
@@ -538,7 +538,7 @@ interface UseCaptureLimitOptions {
   parts: VoiceCaptureParts;
   isListening: boolean;
   maxSeconds: number | null;
-  onLimitReached?: () => void;
+  onLimitReached: UseVoiceCaptureSessionOptions['onLimitReached'];
 }
 
 function useCaptureLimit({
@@ -717,7 +717,7 @@ function useStartCapture({ parts, mode, isAbandoned }: CaptureSetupOptions) {
     requestRef.current = request;
     // 앞 듣기에서 정한 옵션으로 이어 듣지 않게 비운다. 이번 기능 확인이 끝나야 다시 정해진다
     recognizer.setStartOptions(null);
-    store.dispatch({ type: 'prepare', seed });
+    store.dispatch({ type: 'prepare', ...(seed != null && { seed }) });
     if (appLifecycle.getCurrentState() === 'background') {
       leaveCapture(parts, 'app-background');
       return false;

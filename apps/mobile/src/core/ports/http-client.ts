@@ -6,7 +6,7 @@ export interface RequestConfig {
   headers?: Record<string, string>;
   timeout?: number;
   /** React Query 같은 호출자가 취소 소유권을 transport까지 전달한다. */
-  signal?: AbortSignal;
+  signal?: AbortSignal | undefined;
   body?: unknown;
 }
 

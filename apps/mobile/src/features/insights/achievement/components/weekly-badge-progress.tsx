@@ -91,7 +91,7 @@ function WeeklyBadgeProgressGoal({
   badgeType,
   title,
   description,
-  isLocked,
+  isLocked = false,
 }: WeeklyBadgeProgressGoalProps) {
   return (
     <HStack align="center" gap={16}>

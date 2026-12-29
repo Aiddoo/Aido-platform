@@ -13,7 +13,7 @@ export function parseWidgetNavigation(uri: string | null): WidgetNavigationDesti
 
 interface ShownRoute {
   pathname: string;
-  params: { date?: string; action?: string; friendId?: string };
+  params: Partial<Record<'date' | 'action' | 'friendId', string | undefined>>;
 }
 
 /** 위젯 목적지 하나를 앱이 어떻게 여는가. 분석 값은 만들기를 피드와 따로 센다 */

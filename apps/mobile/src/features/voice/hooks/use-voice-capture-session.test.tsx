@@ -30,25 +30,19 @@ beforeEach(() => {
   logger = createAppLoggerStub();
 });
 
-function SessionProbe({
-  onCaptured,
-  mode = 'quick',
-  maxSeconds = null,
-  onLimitReached,
-  canOpen,
-}: {
+interface SessionProbeProps {
   onCaptured: (transcript: string) => Promise<void> | void;
   mode?: 'quick' | 'note';
   maxSeconds?: number | null;
   onLimitReached?: () => void;
   canOpen?: () => boolean;
-}) {
+}
+
+function SessionProbe({ maxSeconds = null, canOpen, ...options }: SessionProbeProps) {
   const [capture, session] = useVoiceCaptureSession({
     entry: 'add_todo_sheet',
-    mode,
     maxSeconds,
-    onLimitReached,
-    onCaptured,
+    ...options,
   });
   const status = useVoiceCaptureState(capture.store, (state) => state.status);
 
@@ -62,7 +56,7 @@ function SessionProbe({
             locale: 'ko-KR',
             hintWords: ['기획팀'],
             recordingDirectory: null,
-            canOpen,
+            ...(canOpen != null && { canOpen }),
           })
         }
       />
@@ -111,17 +105,7 @@ function SessionProbe({
   );
 }
 
-async function renderSession({
-  mode,
-  maxSeconds,
-  onLimitReached,
-  canOpen,
-}: {
-  mode?: 'quick' | 'note';
-  maxSeconds?: number | null;
-  onLimitReached?: () => void;
-  canOpen?: () => boolean;
-} = {}) {
+async function renderSession(options: Omit<SessionProbeProps, 'onCaptured'> = {}) {
   const speechRecognizer = createSpeechRecognizerStub();
   const appLifecycle = createAppLifecycleGatewayStub();
   const analytics = createAnalyticsStub();
@@ -130,16 +114,9 @@ async function renderSession({
   const di = createTestDi({
     ports: { speechRecognizer, appLifecycle, analytics, logger, errorReporter },
   });
-  const { unmount } = await renderScreen(
-    <SessionProbe
-      onCaptured={onCaptured}
-      mode={mode}
-      maxSeconds={maxSeconds}
-      onLimitReached={onLimitReached}
-      canOpen={canOpen}
-    />,
-    { di },
-  );
+  const { unmount } = await renderScreen(<SessionProbe onCaptured={onCaptured} {...options} />, {
+    di,
+  });
   return { speechRecognizer, appLifecycle, analytics, errorReporter, onCaptured, unmount, di };
 }
 

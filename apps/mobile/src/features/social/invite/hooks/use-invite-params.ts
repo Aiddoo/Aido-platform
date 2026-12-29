@@ -1,5 +1,4 @@
-import { useRouteParams } from '@src/shared/hooks/use-route-params';
-import { useView } from '@src/shared/hooks/use-view';
+import { useRouteParams, useView } from '@src/shared/hooks/use-route-params';
 
 import { inviteParamsSchema, invitedFriendsViewSchema } from '../schemas/invite-params.schema';
 

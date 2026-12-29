@@ -34,7 +34,6 @@ interface InfiniteListBaseProps<T> extends Omit<
 type InfiniteListProps<T> = InfiniteListBaseProps<T> & PullToRefreshProps<T>;
 
 export function InfiniteList<T>({
-  ref,
   hasNextPage,
   isFetchingNextPage,
   isFetchNextPageError,
@@ -54,7 +53,6 @@ export function InfiniteList<T>({
   return (
     <FlashList
       {...props}
-      ref={ref}
       ListFooterComponent={
         <InfiniteListFooter
           isFetchingNextPage={isFetchingNextPage}

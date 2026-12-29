@@ -17,12 +17,12 @@ import { useFormatReceiptDate } from '../hooks/use-format-receipt-date';
 import { useOpenSubscriptionManagement } from '../hooks/use-open-subscription-management';
 import type { SubscriptionReceiptViewModel } from '../utils/subscription-receipt.view-model';
 
-type PremiumNoticeProps = Pick<ComponentProps<typeof Text>, 'className'>;
+type PremiumNoticeProps = Pick<ComponentProps<typeof InlineAlert>, 'className'>;
 
 /** 결제가 확인되지 않았으면 고칠 곳을, 체험은 끝나기 며칠 전부터, 그 밖의 프리미엄은 이어질 길이 없을 때 하루 안에 끝나면 알린다 */
 export function PremiumNotice({
-  className,
   receipt,
+  ...props
 }: PremiumNoticeProps & { receipt: SubscriptionReceiptViewModel }) {
   const { t } = useTranslation(['subscription', 'common']);
   const toDaysLeftBadge = (daysLeft: number) =>
@@ -36,9 +36,7 @@ export function PremiumNotice({
     .with({ endingNotice: null }, () => null)
     .with(
       { variant: 'paid', endingNotice: { type: 'paymentUnconfirmed' } },
-      ({ endingNotice: { date } }) => (
-        <PremiumNotice.PaymentUnconfirmed date={date} className={className} />
-      ),
+      ({ endingNotice: { date } }) => <PremiumNotice.PaymentUnconfirmed date={date} {...props} />,
     )
     .with({ variant: 'trial', endingNotice: P.nonNullable }, ({ endingNotice }) => (
       <EndingNotice
@@ -47,7 +45,7 @@ export function PremiumNotice({
           days: endingNotice.daysLeft,
           plan: t(PLAN_NAME_KEYS[endingNotice.planType ?? 'unknown']),
         })}
-        className={className}
+        {...props}
       />
     ))
     .with(
@@ -59,7 +57,7 @@ export function PremiumNotice({
             .with(0, () => t('endingNotice.annualRenewingToday'))
             .with(1, () => t('endingNotice.annualRenewingTomorrow'))
             .otherwise((days) => t('endingNotice.annualRenewing', { days }))}
-          className={className}
+          {...props}
         />
       ),
     )
@@ -67,28 +65,28 @@ export function PremiumNotice({
       <EndingNotice
         badge={t('common:relativeDay.today')}
         message={t('endingNotice.paidToday')}
-        className={className}
+        {...props}
       />
     ))
     .with({ variant: 'paid', endingNotice: 'tomorrow' }, () => (
       <EndingNotice
         badge={t('endingNotice.badgeTomorrow')}
         message={t('endingNotice.paidTomorrow')}
-        className={className}
+        {...props}
       />
     ))
     .with({ variant: 'reward', endingNotice: 'today' }, () => (
       <EndingNotice
         badge={t('common:relativeDay.today')}
         message={t('endingNotice.today')}
-        className={className}
+        {...props}
       />
     ))
     .with({ variant: 'reward', endingNotice: 'tomorrow' }, () => (
       <EndingNotice
         badge={t('endingNotice.badgeTomorrow')}
         message={t('endingNotice.tomorrow')}
-        className={className}
+        {...props}
       />
     ))
     .exhaustive();
@@ -99,12 +97,12 @@ interface EndingNoticeProps extends PremiumNoticeProps {
   message: string;
 }
 
-function EndingNotice({ badge, message, className }: EndingNoticeProps) {
+function EndingNotice({ badge, message, ...props }: EndingNoticeProps) {
   return (
     <InlineAlert
       status="accent"
       accessibilityRole="summary"
-      className={className}
+      {...props}
       testID="subscription-ending-notice"
       image={
         <Chip size="sm" pointerEvents="none" className="self-center">

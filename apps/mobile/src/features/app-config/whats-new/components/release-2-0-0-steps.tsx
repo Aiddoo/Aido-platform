@@ -154,8 +154,9 @@ export function Release200Steps({ hasExportableMemo }: Release200StepsProps) {
         process.env.EXPO_OS === 'ios'
           ? t('whatsNew:v2_0_0.widgets.descriptionWithLockScreen')
           : t('whatsNew:v2_0_0.widgets.description'),
-      note:
-        process.env.EXPO_OS === 'android' ? t('whatsNew:v2_0_0.widgets.addAgainNote') : undefined,
+      ...(process.env.EXPO_OS === 'android' && {
+        note: t('whatsNew:v2_0_0.widgets.addAgainNote'),
+      }),
     }))
     .with('carryOver', () => ({
       media: <CarryOverDemo />,
@@ -172,7 +173,7 @@ export function Release200Steps({ hasExportableMemo }: Release200StepsProps) {
       mediaFit: 'content',
       title: t('whatsNew:v2_0_0.finish.title'),
       description: t('whatsNew:v2_0_0.finish.description'),
-      note: hasExportableMemo ? t('whatsNew:v2_0_0.finish.memoNote') : undefined,
+      ...(hasExportableMemo && { note: t('whatsNew:v2_0_0.finish.memoNote') }),
     }))
     .exhaustive();
 
@@ -360,7 +361,7 @@ function YearCalendarDemo() {
             yearKey={DEMO_YEAR_KEY}
             width={size.width}
             height={size.height}
-            completions={frame >= 1 ? completions : undefined}
+            {...(frame >= 1 && { completions })}
           />
         )}
       </Box>

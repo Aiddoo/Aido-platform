@@ -125,7 +125,7 @@ export function createExpoPushNotificationGateway(logger: AppLogger): PushNotifi
         () =>
           Notifications.getExpoPushTokenAsync({
             projectId,
-            development: isIosSimulator ? true : undefined,
+            ...(isIosSimulator && { development: true }),
           }),
         PUSH_TOKEN_ISSUE_TIMEOUT_MS,
       );

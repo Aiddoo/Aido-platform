@@ -117,7 +117,7 @@ export function WeatherHero() {
 
   return (
     // Android는 애니메이션을 끈 기기에서 entering을 건너뛰며 처음 값(opacity 0)에 머물러 지역·기온이 안 보인다
-    <Animated.View entering={isReduceMotionEnabled ? undefined : HERO_ENTERING}>
+    <Animated.View {...(!isReduceMotionEnabled && { entering: HERO_ENTERING })}>
       <VStack align="center">
         <VStack
           align="center"

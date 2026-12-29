@@ -6,7 +6,7 @@ import { HStack } from '../h-stack/h-stack';
 import { Text } from '../text/text';
 
 interface FieldMessageProps {
-  message?: string;
+  message?: string | undefined;
   /** 줄 오른쪽(글자 수 등) */
   counter?: ReactNode;
 }

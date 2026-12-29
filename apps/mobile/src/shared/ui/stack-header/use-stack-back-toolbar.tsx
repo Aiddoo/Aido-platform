@@ -22,10 +22,10 @@ export function useStackBackToolbar({
   accessibilityLabel,
 }: UseStackBackToolbarOptions = {}) {
   const { t } = useTranslation('common');
-  const goBack = useGoBack({ fallbackHref });
+  const goBack = useGoBack(fallbackHref == null ? {} : { fallbackHref });
 
   return (
-    <Stack.Toolbar placement="left" buttonContainerColor={buttonContainerColor}>
+    <Stack.Toolbar placement="left" {...(buttonContainerColor != null && { buttonContainerColor })}>
       <Stack.Toolbar.Button
         icon={icon}
         accessibilityLabel={accessibilityLabel ?? t('actions.goBack')}

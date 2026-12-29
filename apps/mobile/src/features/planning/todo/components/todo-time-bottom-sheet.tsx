@@ -45,7 +45,7 @@ function TodoTimeBottomSheetTimeForm({
   onTimeScheduled,
 }: {
   onClose: () => void;
-  onTimeScheduled?: () => void;
+  onTimeScheduled: TodoTimeBottomSheetProps['onTimeScheduled'];
 }) {
   const { timezone } = useDateFormatContext();
   const todo = useSuspenseSheetTodo({ onMissing: onClose });

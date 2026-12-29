@@ -17,8 +17,8 @@ import { useRemoveVoiceNoteSound } from '../hooks/use-remove-voice-note-sound';
 
 const VOICE_NOTE_TOOLBAR_ICON = {
   share: process.env.EXPO_OS === 'ios' ? 'square.and.arrow.up' : ShareIcon,
-  copy: process.env.EXPO_OS === 'ios' ? 'doc.on.doc' : undefined,
-  removeSound: process.env.EXPO_OS === 'ios' ? 'speaker.slash' : undefined,
+  copy: 'doc.on.doc',
+  removeSound: 'speaker.slash',
   delete: process.env.EXPO_OS === 'ios' ? 'trash' : TrashIcon,
 } as const;
 
@@ -52,7 +52,7 @@ export function VoiceNoteToolbar() {
         )}
         {digestText != null && (
           <Stack.Toolbar.MenuAction
-            icon={VOICE_NOTE_TOOLBAR_ICON.copy}
+            {...(process.env.EXPO_OS === 'ios' && { icon: VOICE_NOTE_TOOLBAR_ICON.copy })}
             onPress={() => exportDigest.copy(digestText)}
           >
             {t('result.copy')}
@@ -60,7 +60,7 @@ export function VoiceNoteToolbar() {
         )}
         {VoiceNotePolicy.canRemoveSound(note) && (
           <Stack.Toolbar.MenuAction
-            icon={VOICE_NOTE_TOOLBAR_ICON.removeSound}
+            {...(process.env.EXPO_OS === 'ios' && { icon: VOICE_NOTE_TOOLBAR_ICON.removeSound })}
             onPress={() => removeSound(note)}
           >
             {t('list.removeSound')}

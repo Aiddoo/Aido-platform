@@ -33,4 +33,4 @@ export const CLEARED_TODO_SELECTION = {
   todoId: undefined,
   comment: undefined,
   sort: undefined,
-} satisfies Partial<FeedParams>;
+} satisfies Partial<Record<keyof FeedParams, undefined>>;

@@ -90,18 +90,18 @@ interface InviteesFilter {
 }
 
 /** 상태마다 다른 캐시를 둔다. 서버가 상태로 거르고 totalCount도 그 조건으로 센다 */
-export function useGetInvitedFriendsInfiniteQueryOptions({ status }: InviteesFilter) {
+export function useGetInvitedFriendsInfiniteQueryOptions(filter: InviteesFilter) {
   const inviteApi = useInviteApi();
 
   return infiniteQueryOptions({
-    queryKey: INVITE_QUERY_KEYS.invitees({ status }),
+    queryKey: INVITE_QUERY_KEYS.invitees(filter),
     queryFn: async ({ pageParam, signal }) =>
       unwrap(
         await inviteApi.getInvitedFriends(
           {
             cursor: pageParam,
             limit: DEFAULT_PAGE_SIZE,
-            status,
+            status: filter.status,
           },
           signal,
         ),

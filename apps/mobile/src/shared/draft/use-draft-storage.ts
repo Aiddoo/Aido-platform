@@ -5,7 +5,7 @@ import type { DraftKey } from './draft.model';
 
 interface UseDraftStorageOptions {
   /** 편집 대상의 서버 수정 시각(epoch ms). 초안보다 새로우면 초안을 버린다. */
-  sourceUpdatedAt?: number;
+  sourceUpdatedAt?: number | undefined;
   onOutdatedDiscard?: () => void;
 }
 

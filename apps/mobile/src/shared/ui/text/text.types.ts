@@ -6,9 +6,9 @@ import type { textVariants } from './text.variants';
 
 export interface TextProps
   extends
-    Omit<ComponentProps<typeof RNText>, 'allowFontScaling'>,
+    Omit<ComponentProps<typeof RNText>, 'allowFontScaling' | 'className'>,
     VariantProps<typeof textVariants> {
-  className?: string;
+  className?: string | undefined;
 }
 
 export type TextColor = NonNullable<TextProps['color']>;

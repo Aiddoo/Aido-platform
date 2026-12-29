@@ -50,7 +50,7 @@ export function QuickVoiceNoteBottomSheet({
   const form = useForm({
     resolver: zodResolver(planReviewFormSchema),
     defaultValues: { actions: [] },
-    values: review?.plan.form,
+    ...(review != null && { values: review.plan.form }),
     mode: 'onChange',
   });
 

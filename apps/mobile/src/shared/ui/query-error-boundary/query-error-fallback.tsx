@@ -35,7 +35,6 @@ export function QueryErrorFallback({
   description,
   onInquiry,
   button,
-  placement,
   ...props
 }: QueryErrorFallbackProps) {
   const { t } = useTranslation('common');
@@ -43,8 +42,7 @@ export function QueryErrorFallback({
 
   return (
     <Result
-      icon={<ErrorIllustration size={placement === 'inline' ? 'block' : 'screen'} />}
-      placement={placement}
+      icon={<ErrorIllustration size={props.placement === 'inline' ? 'block' : 'screen'} />}
       title={title ?? t('errorBoundary.title')}
       description={description ?? t('errorBoundary.description')}
       button={
@@ -60,7 +58,7 @@ export function QueryErrorFallback({
 interface QueryErrorFallbackInlineProps extends Pick<BoundaryFallbackProps, 'reset'> {
   message: string;
   /** 줄의 여백·배경·높이. 줄을 감싸는 자리마다 다르다 */
-  className?: string;
+  className?: string | undefined;
   style?: StyleProp<ViewStyle>;
 }
 

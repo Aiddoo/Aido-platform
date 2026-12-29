@@ -46,7 +46,8 @@ export function findInviteCodeFieldError(error: unknown) {
     return null;
   }
 
-  return { type: INVITE_CODE_SERVER_ERROR_TYPE, message: getUserFacingMessage(error) ?? undefined };
+  const message = getUserFacingMessage(error);
+  return { type: INVITE_CODE_SERVER_ERROR_TYPE, ...(message != null && { message }) };
 }
 
 /** 이유를 아는 수락 거절(아래 표). 연결·서버 장애·모르는 코드는 빼고 이유를 분석에 남긴다 */

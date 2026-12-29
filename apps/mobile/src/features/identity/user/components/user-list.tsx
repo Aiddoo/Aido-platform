@@ -42,9 +42,9 @@ export function UserList({ children, ...props }: ScrollViewProps) {
 interface UserListItemProps extends Omit<ListRowProps, 'left' | 'contents'> {
   displayName: string;
   /** 이름 아래 줄. 사용자 태그도 있으면 태그 뒤에 이어 쓴다 */
-  subtitle?: string;
+  subtitle?: string | undefined;
   /** 이름 아래 줄에 쓸 사용자 태그. 해시태그 모양은 이 행이 맞춘다 */
-  userTag?: string;
+  userTag?: string | undefined;
   profileImage: string | null;
   /** 줄 끝의 버튼. 좁거나 글자가 크면 이름이 잘리지 않게 이름 아래로 내려간다. 늘 줄 끝에 둘 작은 표시는 `right`다 */
   actions?: ReactNode;

@@ -173,11 +173,9 @@ function CategoryDeleteConfirmBottomSheet({
       confirmVariant="danger"
       confirmTestID="category-delete-confirm"
       isConfirmDisabled={deletionPlan == null}
-      onConfirm={
-        deletionPlan == null
-          ? undefined
-          : () => deleteCategory.mutateAsync({ id: category.id, deletion: deletionPlan })
-      }
+      {...(deletionPlan != null && {
+        onConfirm: () => deleteCategory.mutateAsync({ id: category.id, deletion: deletionPlan }),
+      })}
     />
   );
 }

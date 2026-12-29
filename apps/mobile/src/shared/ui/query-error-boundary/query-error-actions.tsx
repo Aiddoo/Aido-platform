@@ -34,7 +34,7 @@ interface ErrorInquiryDraftInput {
 interface QueryErrorActionsProps {
   onRetry: () => void;
   /** 기본은 문의 화면으로 이동. 시트 안에서는 먼저 닫고 받은 href로 이동하도록 바꿔 준다 */
-  onInquiry?: (href: Href) => void;
+  onInquiry?: ((href: Href) => void) | undefined;
   /** 다시 시도 버튼의 testID */
   testID?: string;
 }
@@ -81,7 +81,11 @@ export function useRetryPress(onRetry: () => void = noop) {
 }
 
 /** 같은 곳이 거듭 실패할 때만 보인다 */
-function QueryErrorActionsInquiry({ onPress = openInquiry }: { onPress?: (href: Href) => void }) {
+function QueryErrorActionsInquiry({
+  onPress = openInquiry,
+}: {
+  onPress?: ((href: Href) => void) | undefined;
+}) {
   const { t } = useTranslation('common');
   const getInquiryHref = useBugReportInquiryHref();
   const inquire = useSingleTap(() => onPress(getInquiryHref()));

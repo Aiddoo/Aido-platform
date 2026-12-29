@@ -86,9 +86,9 @@ interface ScheduleChipFieldProps<TValue extends TodoScheduleChipsValue> {
 /** 칩이 지금 어떤 값인지. 모양만 바꾸고 누르면 같은 고르기가 열린다 */
 interface ScheduleChipTone {
   /** 제목에서 읽어 채운 값이다 */
-  isRead?: boolean;
+  isRead: boolean;
   /** 이 값 때문에 저장하지 못했다 */
-  isRejected?: boolean;
+  isRejected: boolean;
 }
 
 interface TodoScheduleChipsProps<
@@ -108,7 +108,7 @@ interface TodoScheduleChipsProps<
 
 /** 정한 값만 보이는 칩들. 정하지 않은 시간·반복·우선순위는 `TodoScheduleChips.More`에서 고른다 */
 export function TodoScheduleChips<TValue extends TodoScheduleChipsValue>({
-  isSeriesOccurrence,
+  isSeriesOccurrence = false,
   canChangeRepeat = true,
   titleSchedule,
   rejectedField,
@@ -116,6 +116,7 @@ export function TodoScheduleChips<TValue extends TodoScheduleChipsValue>({
   ...field
 }: TodoScheduleChipsProps<TValue>) {
   const { value } = field;
+  const revealProps = onRejectedChipReveal == null ? {} : { onReveal: onRejectedChipReveal };
 
   return (
     // 창을 열 때는 이미 정한 칩이 그 자리에 있고, 쓰거나 고르는 중에 생긴 칩만 스며든다
@@ -133,7 +134,7 @@ export function TodoScheduleChips<TValue extends TodoScheduleChipsValue>({
         </ChipSlot>
       )}
       {canChangeRepeat && value.repeat != null && (
-        <ChipSlot isRejected={rejectedField === 'repeat'} onReveal={onRejectedChipReveal}>
+        <ChipSlot isRejected={rejectedField === 'repeat'} {...revealProps}>
           <TodoScheduleChips.Repeat
             {...field}
             isRead={titleSchedule?.repeat != null}
@@ -146,7 +147,7 @@ export function TodoScheduleChips<TValue extends TodoScheduleChipsValue>({
           <TodoScheduleChips.Priority {...field} />
         </ChipSlot>
       )}
-      <ChipSlot isRejected={rejectedField === 'categoryId'} onReveal={onRejectedChipReveal}>
+      <ChipSlot isRejected={rejectedField === 'categoryId'} {...revealProps}>
         <TodoScheduleChips.Category {...field} isRejected={rejectedField === 'categoryId'} />
       </ChipSlot>
       <ChipSlot>
@@ -187,7 +188,9 @@ function ChipSlot({ isRejected = false, onReveal, children }: ChipSlotProps) {
 }
 
 interface ScheduleChipProps
-  extends Omit<ComponentProps<typeof Button>, 'children' | 'size' | 'variant'>, ScheduleChipTone {
+  extends
+    Omit<ComponentProps<typeof Button>, 'children' | 'size' | 'variant'>,
+    Partial<ScheduleChipTone> {
   icon: ReactNode;
   label: string;
 }
@@ -260,14 +263,14 @@ TodoScheduleChips.TimeLabel = TodoScheduleChipsTimeLabel;
 
 interface DateProps<TValue extends TodoScheduleChipsValue>
   extends ScheduleChipFieldProps<TValue>, Pick<ScheduleChipTone, 'isRead'> {
-  isSeriesOccurrence?: boolean;
+  isSeriesOccurrence: boolean;
 }
 
 function TodoScheduleChipsDate<TValue extends TodoScheduleChipsValue>({
   value,
   onChange,
   onFocusReturn,
-  isSeriesOccurrence = false,
+  isSeriesOccurrence,
   isRead,
 }: DateProps<TValue>) {
   const openSheet = useOpenSheet();
@@ -502,15 +505,13 @@ function TodoScheduleChipsMore<TValue extends TodoScheduleChipsValue>({
             reminderMinutes: value.reminderMinutes ?? null,
           }}
           onChange={close}
-          onSubTodosPress={
-            onSubTodosPress == null
-              ? undefined
-              : () => {
-                  // 시트가 닫히기 시작하면 커서가 갈 칸을 정하므로 먼저 알린다
-                  onSubTodosPress();
-                  close();
-                }
-          }
+          {...(onSubTodosPress != null && {
+            onSubTodosPress: () => {
+              // 시트가 닫히기 시작하면 커서가 갈 칸을 정하므로 먼저 알린다
+              onSubTodosPress();
+              close();
+            },
+          })}
         />
       ),
       { onFocusReturn, hasFixedHeader: true },

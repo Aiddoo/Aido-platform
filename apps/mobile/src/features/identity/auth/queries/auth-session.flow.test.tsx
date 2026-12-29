@@ -80,7 +80,7 @@ describe('부팅', () => {
     ['토큰이 없으면', undefined, 'unauthenticated'],
   ] as const)('%s 네트워크 없이 판정하고 토큰을 그대로 둔다', async (_name, tokens, expected) => {
     // Given
-    const session = createAuthSession({ tokens });
+    const session = createAuthSession(tokens == null ? {} : { tokens });
 
     // When
     await session.renderSession(() => useAuthStatus(), expected);

@@ -2,28 +2,48 @@ import { useLocalSearchParams, useNavigation } from 'expo-router';
 import type { NavigationProp, ParamListBase } from 'expo-router/react-navigation';
 import { z } from 'zod';
 
-/** z.encode는 undefined 키를 빼지만 setParams는 얕은 병합이라, 빠진 키는 URL에서 지워지지 않는다 */
+type RouteParamUpdate<TSchema extends z.ZodObject> = {
+  [Name in keyof z.output<TSchema>]?: z.output<TSchema>[Name] | undefined;
+};
+
+// 전역 router.setParams는 비동기 작업 중 다른 화면이 열리면 그 화면에 쓴다.
+function useScreenParams() {
+  const params = useLocalSearchParams();
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
+  return { params, navigation };
+}
+
+export function useView<TSchema extends z.ZodType<string>>(
+  key: string,
+  schema: z.ZodCatch<TSchema>,
+) {
+  const { params, navigation } = useScreenParams();
+  const view = schema.parse(params[key]);
+  const setView = (next: z.output<TSchema>) => navigation.setParams({ [key]: next });
+
+  return [view, setView] as const;
+}
+
+export function useRouteParams<TSchema extends z.ZodObject>(schema: TSchema) {
+  const { params, navigation } = useScreenParams();
+  const values = schema.parse(params);
+  const setParams = (next: RouteParamUpdate<TSchema>) =>
+    navigation.setParams(encodeRouteParams(schema, next));
+
+  return [values, setParams] as const;
+}
+
 function encodeRouteParams<TSchema extends z.ZodObject>(
   schema: TSchema,
-  next: Partial<z.output<TSchema>>,
+  next: RouteParamUpdate<TSchema>,
 ) {
-  const encoded = new Map(Object.entries(z.encode(schema.partial(), next)));
+  const encoded: Record<string, unknown> = z.encode(schema.partial(), next);
 
+  // setParams는 얕게 병합한다. 코덱이 생략한 삭제 키도 undefined로 전달해야 한다.
   return Object.fromEntries(
     Object.keys(next).map((key) => {
-      const value = encoded.get(key);
+      const value = encoded[key];
       return [key, typeof value === 'string' ? value : undefined] as const;
     }),
   );
-}
-
-/** 쓰는 필드는 `.transform` 대신 `z.codec`이어야 한다. 쓰기는 부른 화면의 params라 비동기 뒤에도 다른 화면에 쓰지 않는다 */
-export function useRouteParams<TSchema extends z.ZodObject>(schema: TSchema) {
-  const params = schema.parse(useLocalSearchParams());
-  // 기본 타입은 route 목록이 없어 setParams가 값을 받지 않는다. 화면 navigation의 기본 모양으로 받는다
-  const navigation = useNavigation<NavigationProp<ParamListBase>>();
-  const setParams = (next: Partial<z.output<TSchema>>) =>
-    navigation.setParams(encodeRouteParams(schema, next));
-
-  return [params, setParams] as const;
 }

@@ -35,7 +35,7 @@ export interface CalendarGridPage {
 
 interface CalendarGridProps extends CalendarGridPage {
   /** 아직 받지 못했으면 없다. 날짜는 먼저 보이고 표시는 받은 뒤 같은 자리에 나타난다 */
-  completions?: CompletionsByDate;
+  completions?: CompletionsByDate | undefined;
   /** 손을 떼기 전, 누른 순간의 날짜. 그날 할 일을 미리 받는 데 쓴다. 칸이 memo라 바뀌지 않는 함수여야 한다 */
   onPrefetch?: (dateKey: DateKey) => void;
 }

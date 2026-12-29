@@ -34,7 +34,7 @@ interface PremiumUpsellProps {
   feature: EntitlementFeature;
   title: string;
   /** 부른 쪽이 상황을 직접 설명하면 사용량·숫자 대신 이 글을 보여 준다 */
-  description?: string;
+  description?: string | undefined;
 }
 
 /** 한도·잠긴 기능 안내 시트의 내용. 버튼은 시트 아래에 고정되는 `PremiumUpsell.Actions`이고, 열 때 값이 굳는 overlay라 사용량은 내용이 직접 읽는다 */
@@ -66,7 +66,7 @@ interface PremiumUpsellAlternativeAction {
 
 export interface PremiumUpsellActionsProps {
   /** 무료로 할 수 있는 다른 길. 있으면 주 버튼이 되고 프리미엄 보기는 글자 버튼으로 내려간다 */
-  alternativeAction?: PremiumUpsellAlternativeAction;
+  alternativeAction?: PremiumUpsellAlternativeAction | undefined;
   onSubscribe: () => void;
   onClose: () => void;
 }

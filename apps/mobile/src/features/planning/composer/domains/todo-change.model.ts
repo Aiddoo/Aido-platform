@@ -16,7 +16,7 @@ type TodoEditValues = z.infer<typeof todoEditValuesSchema>;
 // 수정 폼에서 고친 것. 서버에 PATCH로 보내 생략과 null의 뜻이 다르다(docs/conventions/nullish.md)
 const todoChangeSchema = z.object({
   /** 고친 칸만 담는다. 없는 칸은 서버가 그대로 두고 null은 비운다 */
-  fields: todoEditableFieldsSchema.partial(),
+  fields: todoEditableFieldsSchema.exactPartial(),
   /** 생략은 규칙 유지, null은 반복 끝내기 */
   // oxlint-disable-next-line no-restricted-properties -- PATCH 값이라 생략(그대로)과 null(끝내기)의 뜻이 다르다
   repeat: todoRepeatSchema.nullable().optional(),

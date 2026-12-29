@@ -22,7 +22,7 @@ export function ScrollFade({ surface, ...props }: ScrollFadeProps) {
   return (
     <ScrollShadow
       {...props}
-      color={typeof backgroundColor === 'string' ? backgroundColor : undefined}
+      {...(typeof backgroundColor === 'string' && { color: backgroundColor })}
       size={SCROLL_FADE_HEIGHT}
     />
   );

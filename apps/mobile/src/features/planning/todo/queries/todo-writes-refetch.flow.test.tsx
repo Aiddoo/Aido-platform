@@ -360,7 +360,7 @@ function useSendDeletion() {
 
   return {
     deleteTodo: (todoId: number, scope?: TodoEditScope) =>
-      send({ kind: 'todo', todo: requireTodo(todoId), scope }),
+      send({ kind: 'todo', todo: requireTodo(todoId), ...(scope != null && { scope }) }),
     deleteSubTodo: (todoId: number, subTodoId: number) => {
       const todo = requireTodo(todoId);
       const subTodo = TodoPolicy.findSubTodo(todo, subTodoId);

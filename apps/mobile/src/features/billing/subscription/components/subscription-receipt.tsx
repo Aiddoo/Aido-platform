@@ -123,10 +123,11 @@ function SubscriptionReceiptBenefits({ entitlements }: { entitlements?: Entitlem
       entitlements == null
         ? null
         : EntitlementPolicy.getPlanFeatureComparison(entitlements, feature).premium;
-    return {
-      label: t(getPlanFeatureLabelKeys(feature).label),
-      amount: premium == null || premium.type === 'included' ? undefined : formatPlanValue(premium),
-    };
+    const label = t(getPlanFeatureLabelKeys(feature).label);
+    if (premium == null || premium.type === 'included') {
+      return { label };
+    }
+    return { label, amount: formatPlanValue(premium) };
   };
 
   return (

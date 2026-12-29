@@ -59,8 +59,8 @@ const RESET_TIMES = {
 
 interface QuotaOptions {
   tier?: AccessTier;
-  used?: number;
-  maxSeconds?: number;
+  used?: number | undefined;
+  maxSeconds?: number | undefined;
 }
 
 function createQuotaDefaults(
@@ -155,5 +155,5 @@ export function createLimitApiError(
   details?: Record<string, unknown>,
   status = 429,
 ): ApiError {
-  return createApiError(code, { message: '한도 오류', status, details });
+  return createApiError(code, { message: '한도 오류', status, details: details ?? null });
 }

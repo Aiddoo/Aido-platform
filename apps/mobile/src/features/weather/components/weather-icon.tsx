@@ -260,7 +260,6 @@ function GlyphIcon({
   variant = 'color',
   width = GLYPH_ICON_SIZE,
   height = GLYPH_ICON_SIZE,
-  colorClassName,
   ...props
 }: GlyphIconProps & { glyph: Glyph }) {
   const { theme } = useUniwind();
@@ -273,7 +272,6 @@ function GlyphIcon({
       height={height}
       viewBox="0 0 24 24"
       fill="none"
-      colorClassName={colorClassName}
       accessible={false}
       importantForAccessibility="no"
       {...props}

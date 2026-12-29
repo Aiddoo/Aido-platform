@@ -30,7 +30,7 @@ export function PillTabList({ children, className, ...props }: ComponentProps<ty
 
 interface PillTabTriggerProps extends Omit<ComponentProps<typeof Tabs.Trigger>, 'children'> {
   children: string;
-  count?: number;
+  count?: number | undefined;
 }
 
 export function PillTabTrigger({ children, count, className, ...props }: PillTabTriggerProps) {

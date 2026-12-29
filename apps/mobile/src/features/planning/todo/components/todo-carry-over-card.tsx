@@ -29,7 +29,7 @@ interface TodoCarryOverCardProps {
 }
 
 /** 어제 남은 할 일을 오늘로 가져오길 권한다. 그대로 두면 할 일은 어제에 남는다 */
-export function TodoCarryOverCard({ todos, onDismiss, className }: TodoCarryOverCardProps) {
+export function TodoCarryOverCard({ todos, onDismiss, ...props }: TodoCarryOverCardProps) {
   const todayKey = useTodayKey();
   const { trackEvent } = useTrack();
   const moveTodos = useMutation(useMoveCarryOverTodosMutationOptions());
@@ -61,7 +61,7 @@ export function TodoCarryOverCard({ todos, onDismiss, className }: TodoCarryOver
         isMoving={moveTodos.isPending}
         onMove={moveToToday}
         onDismiss={dismiss}
-        className={className}
+        {...props}
       />
     </HeightReveal>
   );

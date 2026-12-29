@@ -1,18 +1,13 @@
 import { getUserFacingMessage } from '@src/shared/errors';
 import { useIsScreenReaderEnabled } from '@src/shared/hooks/use-is-screen-reader-enabled';
 import { t } from '@src/shared/i18n';
-import { type ReactNode, use } from 'react';
+import { use } from 'react';
 
-import { AppToast, type AppToastAction, type AppToastVariant } from './app-toast';
+import { AppToast, type AppToastProps } from './app-toast';
 import { getToastDurationMs } from './get-toast-duration';
 import { ToastLayersContext } from './toast-layer';
 
-interface ToastOptions {
-  description?: string;
-  variant?: AppToastVariant;
-  action?: AppToastAction;
-  icon?: ReactNode;
-}
+type ToastOptions = Pick<AppToastProps, 'description' | 'variant' | 'action' | 'icon'>;
 
 interface ErrorToastOptions extends Omit<ToastOptions, 'variant'> {
   fallback?: string;
@@ -57,15 +52,7 @@ export function useAppToast(): AppToastActions {
   const toast = (label: string, options?: ToastOptions) =>
     layers.show(
       (toastProps, { isMoved }) => (
-        <AppToast
-          label={label}
-          description={options?.description}
-          variant={options?.variant}
-          icon={options?.icon}
-          action={options?.action}
-          isMoved={isMoved}
-          toastProps={toastProps}
-        />
+        <AppToast label={label} {...options} isMoved={isMoved} toastProps={toastProps} />
       ),
       getToastDurationMs({
         hasDescription: options?.description != null && options.description.length > 0,

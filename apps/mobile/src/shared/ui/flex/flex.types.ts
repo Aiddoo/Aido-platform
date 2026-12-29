@@ -10,7 +10,8 @@ type FlexWrap = FlexVariantProps['wrap'];
 type FlexJustify = FlexVariantProps['justify'];
 type FlexAlign = FlexVariantProps['align'];
 
-export interface FlexProps extends BoxProps {
+export interface FlexProps extends Omit<BoxProps, 'className'> {
+  className?: BoxProps['className'];
   direction?: FlexDirection;
   wrap?: FlexWrap;
   justify?: FlexJustify;

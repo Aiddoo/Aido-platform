@@ -54,11 +54,11 @@ export function usePlanApply({
   plan,
   fallbackCategoryId,
   requestStore,
-  onSaved,
   onApplied,
+  ...mutationOptions
 }: UsePlanApplyOptions): PlanApply {
   const idGenerator = useIdGenerator();
-  const applyMutation = useMutation(useApplyActionPlanMutationOptions({ onSaved }));
+  const applyMutation = useMutation(useApplyActionPlanMutationOptions(mutationOptions));
   const memoryRequestRef = useRef<PlanRequestKey | null>(null);
 
   // 두 번 보내지 않게 막는 일은 부르는 쪽이 한다: 같은 프레임의 탭은 `useSingleTap`, 응답 대기와 성공 뒤는 버튼의 `isPending || isApplied`

@@ -270,10 +270,13 @@ function useSplitRequest({
       return;
     }
     telemetry.planRequested();
-    const timeoutMs = QuickVoiceDraftPolicy.canReadOnPhone(heard, timeZone)
-      ? PHONE_READABLE_PLAN_TIMEOUT_MS
-      : undefined;
-    createQuickPlan({ ...request, signal, timeoutMs }).then(
+    createQuickPlan({
+      ...request,
+      signal,
+      ...(QuickVoiceDraftPolicy.canReadOnPhone(heard, timeZone) && {
+        timeoutMs: PHONE_READABLE_PLAN_TIMEOUT_MS,
+      }),
+    }).then(
       (result) => {
         if (!signal.aborted) {
           handlePlan(heard, result);

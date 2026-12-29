@@ -73,7 +73,7 @@ interface SettingsListGroupItemBaseProps extends Omit<
   'children' | 'disabled'
 > {
   label: string;
-  description?: string;
+  description?: string | undefined;
   icon?: ReactNode;
   /** 지우거나 막는 행만 danger다 */
   tone?: SettingsListGroupTone;

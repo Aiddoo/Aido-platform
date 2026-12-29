@@ -46,7 +46,7 @@ export function ListRow({
   right,
   verticalPadding,
   horizontalPadding,
-  isDisabled,
+  isDisabled = false,
   onPress,
   className,
   ...props

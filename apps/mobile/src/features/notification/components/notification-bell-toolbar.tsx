@@ -53,7 +53,7 @@ export function NotificationBellToolbar({
     .otherwise(() => ({ tintColor: undefined, accessibilityLabel: t('titles.notifications') }));
 
   return (
-    <Stack.Toolbar placement="right" buttonContainerColor={isOnColor ? containerColor : undefined}>
+    <Stack.Toolbar placement="right" {...(isOnColor && { buttonContainerColor: containerColor })}>
       {children}
       <Stack.Toolbar.Button
         icon={hasUnread ? UNREAD_BELL_ICON : BELL_ICON}

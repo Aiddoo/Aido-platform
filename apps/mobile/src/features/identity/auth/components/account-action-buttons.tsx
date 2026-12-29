@@ -37,9 +37,10 @@ export function AccountActionButtons(props: AccountActionButtonsProps) {
   const isPending = logout.isPending || deleteAccount.isPending;
 
   const handleLogoutPress = async () => {
+    const description = getVoiceNoteRemovalNotice(user.id);
     const isConfirmed = await confirmBottomSheet.openAsync({
       title: t('logout.confirmTitle'),
-      description: getVoiceNoteRemovalNotice(user.id) ?? undefined,
+      ...(description != null && { description }),
       cancelLabel: t('common:actions.cancel'),
       confirmLabel: t('logout.action'),
     });

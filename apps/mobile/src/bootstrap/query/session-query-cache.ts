@@ -1,5 +1,6 @@
 import type { SessionQueryCache } from '@src/features/identity/auth/services/session-cleanup.service';
 import type { QueryClient } from '@tanstack/react-query';
+import { omit } from 'es-toolkit';
 
 export function createSessionQueryCache(queryClient: QueryClient): SessionQueryCache {
   return {
@@ -9,11 +10,7 @@ export function createSessionQueryCache(queryClient: QueryClient): SessionQueryC
       for (const mutation of queryClient.getMutationCache().getAll()) {
         if (mutation.state.status === 'pending') {
           mutation.setOptions({
-            ...mutation.options,
-            onMutate: undefined,
-            onSuccess: undefined,
-            onError: undefined,
-            onSettled: undefined,
+            ...omit(mutation.options, ['onMutate', 'onSuccess', 'onError', 'onSettled']),
             meta: { ...mutation.options.meta, errorFeedback: false },
           });
         }

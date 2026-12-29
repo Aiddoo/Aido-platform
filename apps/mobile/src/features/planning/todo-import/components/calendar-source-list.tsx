@@ -139,7 +139,6 @@ interface ItemProps extends Omit<ComponentProps<typeof ControlField>, 'children'
 // 일정이 없는 캘린더는 스스로 막는다
 function CalendarSourceListItem({
   collection,
-  isSelected,
   isDisabled: isDisabledByParent = false,
   className,
   ...props
@@ -154,10 +153,9 @@ function CalendarSourceListItem({
 
   return (
     <ControlField
-      isSelected={isSelected}
       isDisabled={isDisabled}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: isSelected === true, disabled: isDisabled }}
+      accessibilityState={{ checked: props.isSelected === true, disabled: isDisabled }}
       accessibilityLabel={`${collection.title}, ${countLabel}`}
       className={cn('min-h-13.5 px-4', className)}
       {...props}

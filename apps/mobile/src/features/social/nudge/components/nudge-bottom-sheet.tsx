@@ -63,7 +63,7 @@ export function NudgeBottomSheet({ receiver, todo, ...sheetProps }: NudgeBottomS
       receiver={receiver}
       caption={t('nudge.whenTodo', { title: todo.title })}
       placeholder={t('nudge.placeholder')}
-      notice={quota.type === 'remaining' ? t('nudge.remaining', { count: quota.count }) : undefined}
+      {...(quota.type === 'remaining' && { notice: t('nudge.remaining', { count: quota.count }) })}
       onSend={(message) =>
         sendNudge.mutateAsync({ receiverId: receiver.id, todoId: todo.id, message })
       }

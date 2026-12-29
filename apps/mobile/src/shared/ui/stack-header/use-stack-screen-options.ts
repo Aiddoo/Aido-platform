@@ -15,20 +15,20 @@ export function useStackScreenOptions({
   const { backgroundColor } = useResolveClassNames('bg-background');
   const { color, fontFamily } = useResolveClassNames('font-bold text-foreground');
   const { fontScale } = useFontScale();
-  const tintColor = typeof color === 'string' ? color : undefined;
+  const background = backgroundColor == null ? {} : { backgroundColor };
 
   return {
     headerShown: true,
     headerShadowVisible: false,
-    headerStyle: { backgroundColor },
-    headerTintColor: tintColor,
+    headerStyle: background,
+    ...(typeof color === 'string' && { headerTintColor: color }),
     headerTitleAlign: 'center',
     headerTitleStyle: {
-      fontFamily,
+      ...(fontFamily != null && { fontFamily }),
       fontSize: getTextMetrics('b2', fontScale).fontSize,
-      color: tintColor,
+      ...(typeof color === 'string' && { color }),
     },
     headerBackButtonDisplayMode: 'minimal',
-    ...(hasContentBackground && { contentStyle: { backgroundColor } }),
+    ...(hasContentBackground && { contentStyle: background }),
   };
 }

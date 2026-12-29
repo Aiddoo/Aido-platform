@@ -3,6 +3,8 @@
   "extends": "@aido/typescript-config/expo.json",
   "compilerOptions": {
     "allowImportingTsExtensions": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
     "paths": {
       "@src/*": ["./src/*"],
       "@assets/*": ["./assets/*"]

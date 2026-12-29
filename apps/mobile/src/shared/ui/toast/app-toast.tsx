@@ -19,12 +19,12 @@ export interface AppToastAction {
 
 type ToastRootProps = ComponentProps<typeof Toast>;
 
-interface AppToastProps {
+export interface AppToastProps {
   label: string;
-  description?: string;
+  description?: string | undefined;
   variant?: AppToastVariant;
   icon?: ReactNode;
-  action?: AppToastAction;
+  action?: AppToastAction | undefined;
   /** 닫히는 시트에서 이미 보이다 아래 면으로 옮겨 온 토스트. 같은 자리라 다시 내려오지 않는다 */
   isMoved?: boolean;
   toastProps: Omit<ToastRootProps, 'children' | 'className'>;

@@ -33,7 +33,7 @@ interface InvitedFriendListProps {
 }
 
 /** 내가 초대한 친구 전체. 늘어날 수 있어 친구 목록과 같은 무한 스크롤 FlashList를 쓴다 */
-export function InvitedFriendList({ status, ListEmptyComponent }: InvitedFriendListProps) {
+export function InvitedFriendList({ ListEmptyComponent, ...filter }: InvitedFriendListProps) {
   const queryClient = useQueryClient();
   const now = useMinuteNow();
   const {
@@ -42,7 +42,7 @@ export function InvitedFriendList({ status, ListEmptyComponent }: InvitedFriendL
     isFetchingNextPage,
     isFetchNextPageError,
     fetchNextPage,
-  } = useSuspenseInfiniteQuery(useGetInvitedFriendsInfiniteQueryOptions({ status }));
+  } = useSuspenseInfiniteQuery(useGetInvitedFriendsInfiniteQueryOptions(filter));
   // 발자국 요약(탭 숫자)과 목록을 함께 새로 고친다
   const [isRefreshing, handleRefresh] = useRefresh(() => refreshInvite(queryClient));
   const contentStyle = useUserListContentStyle({ isEmpty: invitedFriends.length === 0 });

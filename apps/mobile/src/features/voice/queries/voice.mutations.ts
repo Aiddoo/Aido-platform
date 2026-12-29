@@ -149,8 +149,13 @@ export function useCreateQuickPlanMutationOptions() {
     ...planInProgressRetryOptions,
     // 오프라인에도 멈춰 기다리지 않고 바로 실패해 글자를 남긴 채 안내한다
     networkMode: 'always',
-    mutationFn: async ({ input, idempotencyKey, signal, timeoutMs }: CreateQuickPlanVariables) =>
-      unwrap(await voiceApi.createQuickPlan(input, idempotencyKey, { signal, timeoutMs })),
+    mutationFn: async ({
+      input,
+      idempotencyKey,
+      fingerprint: _fingerprint,
+      ...options
+    }: CreateQuickPlanVariables) =>
+      unwrap(await voiceApi.createQuickPlan(input, idempotencyKey, options)),
     onSuccess: async ({ plan, featureQuota, isCharged }) => {
       await reflectFeatureQuota(queryClient, featureQuota);
       trackEvent('voice_plan_generated', {

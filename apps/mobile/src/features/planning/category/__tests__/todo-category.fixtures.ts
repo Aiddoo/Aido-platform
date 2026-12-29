@@ -78,7 +78,7 @@ export const createTodoCategoryListDto = defineFixture(todoCategoryListResponseS
 export function createTodoCategoryApiError({
   code = ErrorCode.TODO_CATEGORY_0851,
   message = '카테고리를 찾을 수 없어요',
-  status,
+  ...overrides
 }: Partial<{ code: ErrorCodeType; message: string; status: number }> = {}) {
-  return createApiError(code, { message, status });
+  return createApiError(code, { message, ...overrides });
 }

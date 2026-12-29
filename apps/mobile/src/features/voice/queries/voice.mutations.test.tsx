@@ -98,7 +98,11 @@ describe('useApplyActionPlanMutationOptions', () => {
 describe('useCreateQuickPlanMutationOptions', () => {
   const FREE_LIMIT = PLAN_CATALOG.AI_PARSE.free;
 
-  function QuickPlanProbe({ signal }: { signal?: AbortSignal }) {
+  interface QuickPlanProbeProps {
+    signal?: AbortSignal;
+  }
+
+  function QuickPlanProbe(options: QuickPlanProbeProps) {
     const mutation = useMutation(useCreateQuickPlanMutationOptions());
 
     return (
@@ -112,7 +116,7 @@ describe('useCreateQuickPlanMutationOptions', () => {
             },
             fingerprint: 'f',
             idempotencyKey: 'key-1',
-            signal,
+            ...options,
           })
         }
       >
@@ -122,7 +126,7 @@ describe('useCreateQuickPlanMutationOptions', () => {
   }
 
   /** 앱은 아직 한 번 남았다고 알고 있다 */
-  async function renderQuickPlan(error: unknown, signal?: AbortSignal) {
+  async function renderQuickPlan(error: unknown, options: QuickPlanProbeProps = {}) {
     const httpClient = createHttpClientStub();
     httpClient.post.mockRejectedValue(error);
     const queryClient = createTestQueryClient();
@@ -131,7 +135,7 @@ describe('useCreateQuickPlanMutationOptions', () => {
       queryKey,
       createEntitlementSnapshot({ used: { AI_PARSE: FREE_LIMIT - 1 } }),
     );
-    await renderScreen(<QuickPlanProbe signal={signal} />, {
+    await renderScreen(<QuickPlanProbe {...options} />, {
       di: createTestDi({ ports: { httpClient, queryClient } }),
     });
     await fireEvent.press(screen.getByText('나누기'));
@@ -170,7 +174,9 @@ describe('useCreateQuickPlanMutationOptions', () => {
 
   it('사용자가 끊은 요청도 횟수를 믿지 않고 다음에 다시 받게 한다', async () => {
     // When
-    const { isAskedAgain } = await renderQuickPlan(new Error('aborted'), AbortSignal.abort());
+    const { isAskedAgain } = await renderQuickPlan(new Error('aborted'), {
+      signal: AbortSignal.abort(),
+    });
 
     // Then
     await waitFor(() => expect(isAskedAgain()).toBe(true));

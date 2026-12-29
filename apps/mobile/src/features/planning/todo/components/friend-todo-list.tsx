@@ -292,11 +292,14 @@ function FriendSubTodos({ subTodos, color }: { subTodos: readonly SubTodo[]; col
   ));
 }
 
-interface FriendTodoListLinkProps {
-  todo: FriendTodo;
+interface FriendTodoMenuActions {
   onOpenDetail: () => void;
   /** 찌를 수 있는 할 일에만 있다 */
-  onNudge?: () => void;
+  onNudge: (() => void) | undefined;
+}
+
+interface FriendTodoListLinkProps extends FriendTodoMenuActions {
+  todo: FriendTodo;
   children: ReactNode;
 }
 
@@ -419,10 +422,8 @@ function useOpenFriendTodoMenu() {
     ));
 }
 
-interface FriendTodoMenuProps {
+interface FriendTodoMenuProps extends FriendTodoMenuActions {
   title: string;
-  onOpenDetail: () => void;
-  onNudge?: () => void;
 }
 
 function FriendTodoMenu({ title, onOpenDetail, onNudge }: FriendTodoMenuProps) {

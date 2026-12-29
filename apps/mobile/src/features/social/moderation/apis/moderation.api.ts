@@ -1,6 +1,7 @@
 import {
   blockedUsersResponseSchema,
   blockUserResponseSchema,
+  type getBlockedUsersQuerySchema,
   unblockUserResponseSchema,
 } from '@aido/api/contracts/user-block/v1';
 import type { CreateUserReportInput } from '@aido/api/contracts/user-report/v1';
@@ -8,6 +9,7 @@ import { createUserReportResponseSchema } from '@aido/api/contracts/user-report/
 import type { HttpClient } from '@src/core/ports/http-client';
 import { parseApiResponse } from '@src/shared/errors/parse-api-response';
 import { noop } from 'es-toolkit';
+import type { z } from 'zod';
 
 import { toBlockedUsersPage } from './user-block.mapper';
 
@@ -35,7 +37,10 @@ export class ModerationApi {
       '[ModerationApi] Invalid unblockUser response',
     );
 
-  getBlockedUsers = async (params: { cursor?: string; limit: number }, signal?: AbortSignal) =>
+  getBlockedUsers = async (
+    params: z.output<typeof getBlockedUsersQuerySchema>,
+    signal?: AbortSignal,
+  ) =>
     parseApiResponse(
       await this.#httpClient.get('v1/blocks', {
         signal,

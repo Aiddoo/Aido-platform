@@ -57,7 +57,7 @@ function AvatarImage({ source, ...props }: AvatarImageProps) {
         style={AVATAR_IMAGE_STYLE}
         contentFit="cover"
         cachePolicy="memory-disk"
-        recyclingKey={getAvatarRecyclingKey(source)}
+        recyclingKey={getAvatarRecyclingKey(source) ?? null}
         {...props}
       />
     </HeroUIAvatar.Image>

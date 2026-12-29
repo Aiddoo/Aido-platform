@@ -127,7 +127,7 @@ function ColorPreview({ icon, color, iconColor }: ColorPreviewProps) {
             { scale: CATEGORY_ICON_IN_SCALLOP.size / CATEGORY_ICON_VIEW_SIZE },
           ]}
         >
-          {paths.map(({ d, fill, stroke, strokeWidth, strokeLinecap = 'round' }) => (
+          {paths.map(({ d, fill, stroke, strokeLinecap = 'round', ...strokeProps }) => (
             <Group key={d}>
               {fill != null && <Path path={d} color={paints[fill]} />}
               {stroke != null && (
@@ -135,7 +135,7 @@ function ColorPreview({ icon, color, iconColor }: ColorPreviewProps) {
                   path={d}
                   color={paints[stroke]}
                   style="stroke"
-                  strokeWidth={strokeWidth}
+                  {...strokeProps}
                   strokeCap={strokeLinecap}
                   strokeJoin="round"
                 />

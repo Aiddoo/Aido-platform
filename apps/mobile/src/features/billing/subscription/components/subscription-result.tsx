@@ -17,12 +17,8 @@ interface SubscriptionResultProps extends ResultProps {
   isAlert?: boolean;
 }
 
-export function SubscriptionResult({
-  isAlert = false,
-  title,
-  description,
-  ...props
-}: SubscriptionResultProps) {
+export function SubscriptionResult({ isAlert = false, ...props }: SubscriptionResultProps) {
+  const { title, description } = props;
   useEffect(() => {
     if (!isAlert) {
       return;
@@ -33,15 +29,7 @@ export function SubscriptionResult({
     );
   }, [isAlert, title, description]);
 
-  return (
-    <Result
-      flex={1}
-      accessibilityRole={isAlert ? 'alert' : undefined}
-      title={title}
-      description={description}
-      {...props}
-    />
-  );
+  return <Result flex={1} accessibilityRole={isAlert ? 'alert' : undefined} {...props} />;
 }
 
 interface SubscriptionOfflineResultProps {
@@ -72,19 +60,15 @@ interface SubscriptionFailureResultProps extends Pick<ResultProps, 'placement'> 
 }
 
 /** 구독 실패 안내. 무엇이 실패했는지 → 할 일 → 다시 시도 → 문의하기 순서를 모든 실패에서 지킨다 */
-function SubscriptionResultFailure({
-  failure,
-  placement,
-  onRetry,
-}: SubscriptionFailureResultProps) {
+function SubscriptionResultFailure({ failure, onRetry, ...props }: SubscriptionFailureResultProps) {
   const { t } = useTranslation(['subscription']);
   const openInquiry = useOpenSubscriptionInquiry();
 
   return (
     <SubscriptionResult
-      icon={<ErrorIllustration size={placement === 'inline' ? 'block' : 'screen'} />}
+      {...props}
+      icon={<ErrorIllustration size={props.placement === 'inline' ? 'block' : 'screen'} />}
       isAlert
-      placement={placement}
       title={t(failure.titleKey)}
       description={t(failure.descriptionKey)}
       testID="subscription-load-failure"

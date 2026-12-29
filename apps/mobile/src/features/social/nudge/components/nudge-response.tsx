@@ -147,7 +147,7 @@ interface ReplyItemProps extends Omit<
   value: NudgeReplyKind;
 }
 
-function ReplyItem({ value, isSelected, ...props }: ReplyItemProps) {
+function ReplyItem({ value, ...props }: ReplyItemProps) {
   const { t } = useTranslation('todo');
   const fontScaledSize = useFontScaledSize();
   const iconSize = fontScaledSize(CHECK_ICON_SIZE);
@@ -156,12 +156,11 @@ function ReplyItem({ value, isSelected, ...props }: ReplyItemProps) {
     <SettingsListGroup.Item
       {...props}
       label={t(NUDGE_REPLY_LABEL_KEYS[value])}
-      isSelected={isSelected}
       right={
         <CheckIcon
           width={iconSize}
           height={iconSize}
-          colorClassName={cn('text-transparent', isSelected && 'text-accent')}
+          colorClassName={cn('text-transparent', props.isSelected && 'text-accent')}
         />
       }
     />

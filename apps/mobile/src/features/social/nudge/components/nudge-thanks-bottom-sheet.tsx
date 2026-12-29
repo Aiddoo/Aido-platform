@@ -120,7 +120,7 @@ export function NudgeThanksBottomSheet(props: NudgeThanksBottomSheetProps) {
 
 interface NudgeThanksBottomSheetRecipientsProps {
   /** 고마움을 보내고 서버가 알려 준 받은 사람 수. 보내기 전에는 없다 */
-  sentCount?: number;
+  sentCount: number | undefined;
 }
 
 function NudgeThanksBottomSheetRecipients({ sentCount }: NudgeThanksBottomSheetRecipientsProps) {

@@ -188,7 +188,7 @@ function ThanksSummaryRowError({ reset, onInquiry, className }: ThanksSummaryRow
           <TextButton size="sm" testID="thanks-summary-retry" onPress={reset}>
             {t('common:actions.retry')}
           </TextButton>
-          <QueryErrorActions.Inquiry onPress={onInquiry} />
+          <QueryErrorActions.Inquiry {...(onInquiry != null && { onPress: onInquiry })} />
         </HStack>
       }
     />

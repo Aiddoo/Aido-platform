@@ -14,7 +14,7 @@ interface SheetSurface {
   dimColor: string;
   dimOpacity: number;
   cornerRadius: number;
-  maxContentWidth: number | undefined;
+  maxContentWidth?: number;
   grabberOptions: {
     color: string;
     width: number;
@@ -37,7 +37,7 @@ export function useSheetSurface(): SheetSurface {
     cornerRadius: SHEET_RADIUS,
     // 폭을 주면 iOS가 펼친 iPhone Duo의 시트를 아래에서 떼어 띄운다. TrueSheet(4.2.3)는 iPhone 시트가 늘 아래에 붙어 있다고
     // 보고 키보드·홈 바 높이를 셈해, 시트가 키보드에 가려진다
-    maxContentWidth: IS_IPHONE ? undefined : SHEET_MAX_WIDTH,
+    ...(!IS_IPHONE && { maxContentWidth: SHEET_MAX_WIDTH }),
     // adaptive는 iOS vibrancy·Android 40% 섞기로 손잡이 색을 바꾼다
     grabberOptions: {
       color: grabberColor,

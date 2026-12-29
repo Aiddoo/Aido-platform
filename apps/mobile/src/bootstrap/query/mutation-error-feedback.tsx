@@ -14,7 +14,11 @@ export function MutationErrorFeedback() {
 
   const showFeedback = useEffectEvent(
     ({ error, feedback: { feature, fallbackKey, describe } }: MutationErrorFeedbackEvent) => {
-      showMutationError(error, { feature, fallbackKey, description: describe?.(error) });
+      showMutationError(error, {
+        feature,
+        ...(fallbackKey != null && { fallbackKey }),
+        description: describe?.(error),
+      });
     },
   );
 

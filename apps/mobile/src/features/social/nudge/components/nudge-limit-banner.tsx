@@ -104,7 +104,7 @@ function NudgeHint() {
 }
 
 interface BannerProps {
-  image: ComponentProps<typeof Image>['source'];
+  image: NonNullable<ComponentProps<typeof Image>['source']>;
   children: ReactNode;
 }
 

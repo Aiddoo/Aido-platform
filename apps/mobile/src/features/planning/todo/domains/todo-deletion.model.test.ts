@@ -65,7 +65,7 @@ describe('TodoDeletionPolicy', () => {
     ])('%s 뺀다', (_name, scope, remainingIds) => {
       // When
       const remaining = TodoDeletionPolicy.withoutDeleted(
-        [{ kind: 'todo', todo: TARGET, scope }],
+        [{ kind: 'todo', todo: TARGET, ...(scope != null && { scope }) }],
         ALL_TODOS,
       );
 
