@@ -3,7 +3,10 @@ import { last } from 'es-toolkit';
 
 import { LocationReadingPolicy, type RegisteredLocation } from '../domains/location-reading.model';
 import type { WeatherReport } from '../domains/weather-report.model';
-import { weatherReportQueryKeySchema } from '../schemas/weather-report-query-key.schema';
+import {
+  type WeatherReportQueryKey,
+  weatherReportQueryKeySchema,
+} from '../schemas/weather-report-query-key.schema';
 import { WEATHER_QUERY_KEYS } from './weather-query-keys';
 
 /** 리포트 쿼리 키의 인자는 객체 하나이고 항상 마지막에 둔다 */
@@ -54,6 +57,16 @@ export function removeOutdatedWeatherReports(
   });
 }
 
+export function removeWeatherReportsInOtherLanguages(
+  queryClient: QueryClient,
+  language: WeatherReportQueryKey['language'],
+) {
+  queryClient.removeQueries({
+    queryKey: WEATHER_QUERY_KEYS.reports(),
+    predicate: ({ queryKey }) => findReportKeyParams(queryKey)?.language !== language,
+  });
+}
+
 export function refetchWeatherLocation(queryClient: QueryClient) {
   return queryClient.refetchQueries({ queryKey: WEATHER_QUERY_KEYS.location() });
 }
@@ -80,22 +93,16 @@ export function getCachedWeatherLocation(queryClient: QueryClient) {
   return queryClient.getQueryData(WEATHER_QUERY_KEYS.location());
 }
 
-export function getCachedWeatherReport(
-  queryClient: QueryClient,
-  { locationRevision }: { locationRevision: number },
-) {
-  return queryClient.getQueryData(WEATHER_QUERY_KEYS.report({ locationRevision }));
+export function getCachedWeatherReport(queryClient: QueryClient, params: WeatherReportQueryKey) {
+  return queryClient.getQueryData(WEATHER_QUERY_KEYS.report(params));
 }
 
 /** 그 리비전의 리포트가 받는 중이면 끝나기를 기다려 위치를 읽는다. 실패는 비교할 위치가 없는 것으로 본다 */
 export async function findCachedReportLocation(
   queryClient: QueryClient,
-  {
-    locationRevision,
-    onReadFailed,
-  }: { locationRevision: number; onReadFailed: (error: unknown) => void },
+  { onReadFailed, ...params }: WeatherReportQueryKey & { onReadFailed: (error: unknown) => void },
 ) {
-  const queryKey = WEATHER_QUERY_KEYS.report({ locationRevision });
+  const queryKey = WEATHER_QUERY_KEYS.report(params);
   const state = queryClient.getQueryState<WeatherReport>(queryKey);
   if (state?.data == null && state?.fetchStatus === 'fetching') {
     const report = await queryClient.query<WeatherReport>({ queryKey }).catch((error: unknown) => {

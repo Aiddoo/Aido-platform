@@ -8,6 +8,10 @@ import { NOTIFICATION_QUERY_KEYS } from './notification-query-keys';
 
 type NotificationPages = InfiniteData<NotificationPage, number | undefined>;
 
+export function resetNotificationLists(queryClient: QueryClient) {
+  return queryClient.resetQueries({ queryKey: NOTIFICATION_QUERY_KEYS.lists() });
+}
+
 /** 읽음 처리 하나가 알림함에서 바꾼 것. 실패하면 이것만 되돌려 함께 진행 중인 다른 읽음은 남긴다 */
 export interface NotificationReadChange {
   /** 이 처리가 읽음으로 바꾼, 목록에 안 읽음으로 있던 알림 */

@@ -350,7 +350,7 @@ describe('createQueryPersistOptions', () => {
 
   it('같은 앱 버전이면 저장한 조회를 Instant 문자열 그대로 복원한다', async () => {
     // Given
-    const buster = createQueryCacheBuster({ appVersion: '1.14.0', language: 'ko' });
+    const buster = createQueryCacheBuster('1.14.0');
 
     // When
     const restored = await saveAndRestore(buster, buster);
@@ -359,18 +359,19 @@ describe('createQueryPersistOptions', () => {
     expect(restored).toEqual({ savedAt: '2026-11-02T00:00:00.000Z' });
   });
 
-  it('옛 캐시 스키마 버전(6)이 기간 키로 저장한 완료 기록 캐시는 복원하지 않고 다시 조회하게 둔다', async () => {
-    // Given
-    const legacyBuster = '6:1.14.0:ko';
-    const currentBuster = createQueryCacheBuster({ appVersion: '1.14.0', language: 'ko' });
+  it.each(['6:1.14.0:ko', '9:1.14.0:ko'])(
+    '이전 형식의 저장본 %s은 복원하지 않는다',
+    async (legacyBuster) => {
+      // Given
+      const currentBuster = createQueryCacheBuster('1.14.0');
 
-    // When
-    const restored = await saveAndRestore(legacyBuster, currentBuster);
+      // When
+      const restored = await saveAndRestore(legacyBuster, currentBuster);
 
-    // Then
-    expect(currentBuster.startsWith('9:')).toBe(true);
-    expect(restored).toBeUndefined();
-  });
+      // Then
+      expect(restored).toBeUndefined();
+    },
+  );
 
   it('실제 저장·복원을 거친 달력 요약과 목록에도 체크 결과를 날짜 순서대로 반영한다', async () => {
     // Given
@@ -382,7 +383,7 @@ describe('createQueryPersistOptions', () => {
     storage.setOwner('user-1');
     const options = createQueryPersistOptions({
       storage,
-      buster: '3:1.15.0:ko',
+      buster: createQueryCacheBuster('1.15.0'),
       schemas: PERSISTED_QUERY_SCHEMAS,
     });
     const source = createClient();
@@ -426,19 +427,8 @@ describe('createQueryPersistOptions', () => {
   it('앱 버전이 바뀌면 이전 캐시를 복원하지 않는다', async () => {
     // When
     const restored = await saveAndRestore(
-      createQueryCacheBuster({ appVersion: '1.14.0', language: 'ko' }),
-      createQueryCacheBuster({ appVersion: '1.15.0', language: 'ko' }),
-    );
-
-    // Then
-    expect(restored).toBeUndefined();
-  });
-
-  it('표시 언어가 바뀌면 이전 언어로 받은 캐시를 복원하지 않는다', async () => {
-    // When
-    const restored = await saveAndRestore(
-      createQueryCacheBuster({ appVersion: '1.14.0', language: 'ko' }),
-      createQueryCacheBuster({ appVersion: '1.14.0', language: 'en' }),
+      createQueryCacheBuster('1.14.0'),
+      createQueryCacheBuster('1.15.0'),
     );
 
     // Then
