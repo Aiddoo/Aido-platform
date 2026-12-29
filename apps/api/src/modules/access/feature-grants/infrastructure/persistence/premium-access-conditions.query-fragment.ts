@@ -1,8 +1,11 @@
-import { and, eq, gt, isNull, or, sql, type SQL } from "drizzle-orm";
+import { PLAN_CATALOG, USER_ROLE, type Plan } from "@aido/api/vocabulary";
+import { and, eq, gt, isNull, not, or, sql, type SQL } from "drizzle-orm";
 
 import { storeEntitlementExistsCondition } from "#api/modules/billing/subscriptions/billing-subscriptions-persistence.public";
 import type { UserAccessColumns } from "#api/modules/identity/users/identity-users-persistence.public";
 import { instantFromDate } from "#api/shared/domain/time/instant";
+
+import type { ServerFlagFeature } from "../../../shared/domain/entitlement.domain-service.js";
 
 /**
  * paid-access.domain-service의 hasPaidAccess(resolvePaidAccessDeadline 포함)를 여러 사용자를 한 번에 고르는
@@ -24,10 +27,22 @@ export function activeSubscriptionCondition(target: UserAccessColumns, at: Date)
 
 /** resolveAccessSubject의 plan이 premium인 사용자: ADMIN이거나 유효한 유료 구독이 있다. */
 export function premiumAccessCondition(target: UserAccessColumns, at: Date): SQL {
-  return sql`(${or(eq(target.role, "ADMIN"), activeSubscriptionCondition(target, at))})`;
+  return sql`(${or(eq(target.role, USER_ROLE.ADMIN), activeSubscriptionCondition(target, at))})`;
 }
 
 /** premiumAccessCondition의 반대. 두 조건은 NULL 없이 사용자를 정확히 둘로 나눈다. */
 export function freeAccessCondition(target: UserAccessColumns, at: Date): SQL {
-  return sql`not ${premiumAccessCondition(target, at)}`;
+  return not(premiumAccessCondition(target, at));
+}
+
+export function flagAccessCondition(
+  target: UserAccessColumns,
+  feature: ServerFlagFeature,
+  at: Date,
+): SQL {
+  const access: Readonly<Record<Plan, boolean>> = PLAN_CATALOG[feature];
+  if (access.free === access.premium) {
+    return sql`${access.free}`;
+  }
+  return access.premium ? premiumAccessCondition(target, at) : freeAccessCondition(target, at);
 }

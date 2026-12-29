@@ -1,7 +1,10 @@
 import { GetResolvedAccessUseCase } from "#api/modules/access/feature-grants/application/use-cases/get-resolved-access.use-case";
 import { EntitlementReaderAdapter } from "#api/modules/access/feature-grants/infrastructure/adapters/entitlement-reader.adapter";
 import { DrizzleAccessStateReader } from "#api/modules/access/feature-grants/infrastructure/persistence/drizzle-access-state.reader";
-import { activeSubscriptionCondition } from "#api/modules/access/feature-grants/infrastructure/persistence/premium-access-conditions.query-fragment";
+import {
+  activeSubscriptionCondition,
+  flagAccessCondition,
+} from "#api/modules/access/feature-grants/infrastructure/persistence/premium-access-conditions.query-fragment";
 import { isExemptFromDormancy } from "#api/modules/access/shared/domain/entitlement.domain-service";
 import { hasPaidAccess } from "#api/modules/access/shared/domain/paid-access.domain-service";
 import { STORE_RENEWAL_GRACE_MS } from "#api/modules/billing/subscriptions/billing-subscriptions.public";
@@ -229,27 +232,35 @@ describe("유효 프리미엄 SQL 조건과 스케줄러 대상 (실제 PostgreS
     expect(exempt).toEqual(new Set(decisions.filter((row) => row.exempt).map((row) => row.id)));
   });
 
-  it("SQL 조건은 모든 경우(ADMIN·스토어 유예 포함)에 EntitlementReaderAdapter의 premium 요금제 판단과 같다", async () => {
-    // When
-    const freeRecipients = await reader.weeklyAchievementStats.listFreeRecipients(
-      Object.values(userIds).map((userId) => UserId.reconstitute(userId)),
-    );
-    const freeIds = new Set(freeRecipients.map(({ userId }) => userId));
+  it("관리자와 스토어 유예를 포함해 일괄 선정과 계정별 요금제·AI 기능 판정이 일치한다", async () => {
+    // Given
+    const at = new Date();
+    const owners = Object.values(userIds).map((id) => UserId.reconstitute(id));
     const decisions = await Promise.all(
-      Object.entries(userIds).map(async ([scenario, id]) => ({
-        scenario,
-        sql: !freeIds.has(id),
-        service: await entitlement.canInTransaction(UserId.reconstitute(id), "AI_REPORT"),
-        plan: (await entitlement.getEntitlements(UserId.reconstitute(id))).plan === "premium",
+      owners.map(async (owner) => ({
+        id: owner.value,
+        plan: (await entitlement.getEntitlements(owner)).plan,
+        report: await entitlement.canInTransaction(owner, "AI_REPORT"),
+        suggestion: await entitlement.canInTransaction(owner, "AI_SUGGESTION"),
       })),
     );
 
+    // When
+    const freeRecipients = await reader.weeklyAchievementStats.listFreeRecipients(owners);
+    const freeIds = new Set(freeRecipients.map(({ userId }) => userId));
+    const flags = await client
+      .select({
+        id: user.id,
+        report: flagAccessCondition(user, "AI_REPORT", at),
+        suggestion: flagAccessCondition(user, "AI_SUGGESTION", at),
+      })
+      .from(user);
+    const byId = new Map(flags.map((row) => [row.id, row]));
+
     // Then
-    for (const decision of decisions) {
-      expect([decision.service, decision.plan], decision.scenario).toEqual([
-        decision.sql,
-        decision.sql,
-      ]);
+    for (const { id, plan, report, suggestion } of decisions) {
+      expect(freeIds.has(id), id).toBe(plan === "free");
+      expect(byId.get(id), id).toEqual({ id, report, suggestion });
     }
   });
 

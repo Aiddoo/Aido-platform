@@ -2,7 +2,7 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { Injectable } from "@nestjs/common";
 import { and, asc, eq, gt } from "drizzle-orm";
 
-import { premiumAccessCondition } from "#api/modules/access/feature-grants/access-feature-grants-persistence.public";
+import { flagAccessCondition } from "#api/modules/access/feature-grants/access-feature-grants-persistence.public";
 import { userDeliveryPreference } from "#api/modules/identity/user-preferences/identity-user-preferences-persistence.public";
 import { userAccessSubjects } from "#api/modules/identity/users/identity-users-persistence.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
@@ -33,7 +33,7 @@ export class DrizzleReportRecipientReader extends ReportRecipientReaderPort {
       .where(
         and(
           page.afterUserId == null ? undefined : gt(subject.id, page.afterUserId.value),
-          premiumAccessCondition(subject, instantToDate(page.at)),
+          flagAccessCondition(subject, "AI_REPORT", instantToDate(page.at)),
         ),
       )
       .orderBy(asc(subject.id))
