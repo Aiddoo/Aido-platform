@@ -7,4 +7,5 @@ export interface ViewCaptureHandle {
 export interface ViewCaptureGateway {
   /** 영역을 PNG 파일로 찍는다. 찍을 수 없으면 null */
   capture(handle: ViewCaptureHandle | null): Promise<string | null>;
+  release(fileUri: string): void;
 }
