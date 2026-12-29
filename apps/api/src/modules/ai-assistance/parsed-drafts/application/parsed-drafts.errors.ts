@@ -20,7 +20,3 @@ export function chargeUnconfirmed(rejected: ApplicationException): ApplicationEx
 export function authenticationRequired(): ApplicationException {
   return new ApplicationException(ErrorCode.AUTH_0107);
 }
-
-export function aiDataSharingConsentRequired(decision: string): ApplicationException {
-  return new ApplicationException(ErrorCode.AI_1311, { decision });
-}

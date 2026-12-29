@@ -35,6 +35,7 @@ function createFixture() {
     timezone: "Asia/Seoul",
     categoryId: 1,
     requestedLocale: "ko",
+    appVersion: null,
     idempotencyKey: null,
   };
   return { ...fixture, useCase, input };
@@ -120,10 +121,13 @@ describe("ParseMemoUseCase", () => {
   it("성공한 요청은 사용량 한 회를 유지하고 데이터와 모델 정보를 반환한다", async () => {
     // Given
     const fixture = createFixture();
+    fixture.consentReader.decision = "AGREED";
+    fixture.consentReader.agreedVersion = "2026-10-26";
     fixture.generator.setRawResponse({ todos: [draftTodo("팀 미팅", { categoryId: 7 })] });
     // When
-    const result = await fixture.useCase.execute(fixture.input);
+    const result = await fixture.useCase.execute({ ...fixture.input, appVersion: "1.19.0" });
     // Then
+    expect(fixture.generator.getLastRequest()?.agreedConsentVersion).toBe("2026-10-26");
     expect(await fixture.quota.read(UserId.reconstitute(fixture.userId), "AI_PARSE")).toMatchObject(
       {
         used: 1,
@@ -140,8 +144,58 @@ describe("ParseMemoUseCase", () => {
     });
   });
 
+  it.each(["DECLINED", "UNDECIDED"] as const)(
+    "1.19 앱이 메모를 정리하는 사이 동의가 [%s]이 되면 보내지 않고 예약을 환불한다",
+    async (decision) => {
+      // Given
+      const fixture = createFixture();
+      fixture.consentReader.decision = "AGREED";
+      fixture.upcomingTodoReader.listByUserId = async () => {
+        fixture.consentReader.decision = decision;
+        return [];
+      };
+
+      // When
+      const execution = fixture.useCase.execute({ ...fixture.input, appVersion: "1.19.0" });
+
+      // Then
+      await expect(execution).rejects.toMatchObject({
+        errorCode: ErrorCode.AI_1311,
+        details: { decision },
+      });
+      expect(fixture.generator.getCallCount()).toBe(0);
+      expect([...fixture.quotaChargeRepository.all]).toMatchObject([
+        { status: "REFUNDED", refundReason: "FAILED" },
+      ]);
+    },
+  );
+
   describe("Idempotency-Key 차감 규칙", () => {
     const todos = { todos: [draftTodo("팀 미팅")] };
+
+    it("정리 결과가 나올 때 앱이 떠나면 환불하고 같은 키의 재시도만 차감한다", async () => {
+      // Given
+      const fixture = createFixture();
+      const input = { ...fixture.input, idempotencyKey: "memo-key" };
+      const controller = new AbortController();
+      fixture.generator.setRawResponse(todos).setRawResponse(todos);
+      fixture.generator.onGenerated = () => controller.abort();
+
+      // When
+      const execution = fixture.useCase.execute({ ...input, signal: controller.signal });
+
+      // Then
+      await expect(execution).rejects.toMatchObject({
+        errorCode: ErrorCode.AI_1301,
+        details: { charged: false },
+      });
+      expect(fixture.generator.getLastRequest()?.signal).toBe(controller.signal);
+      expect([...fixture.quotaChargeRepository.all]).toMatchObject([
+        { status: "REFUNDED", refundReason: "FAILED" },
+      ]);
+      const retried = await fixture.useCase.execute(input);
+      expect(retried.featureQuota).toMatchObject({ used: 1 });
+    });
 
     it("키가 없는 출시 앱 요청은 요청마다 차감한다", async () => {
       // Given

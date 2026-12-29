@@ -210,10 +210,12 @@ if (confirmed) {
     @Timezone({ preserveIfMissing: true }) tz: string | undefined,
     @Locale() requestedLocale: SupportedLocale | null,
     @ClientAbortSignal() signal: AbortSignal,
+    @CurrentRequestClient() client: RequestClient,
   ): Promise<ParseTodoResponseDto> {
     const parsed = await this.#parseTodoUseCase.execute({
       text: dto.text,
       userId: user.userId,
+      appVersion: client.appVersion,
       timezone: tz,
       categoryId: dto.categoryId,
       requestedLocale,
@@ -318,6 +320,7 @@ ${AI_PARSE_QUOTA_DOC}`,
     const parsed = await this.#parseMemoUseCase.execute({
       content: dto.content,
       userId: user.userId,
+      appVersion: client.appVersion,
       timezone: tz,
       categoryId: dto.categoryId,
       requestedLocale,

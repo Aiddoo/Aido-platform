@@ -3,7 +3,6 @@ import { sumBy } from "es-toolkit";
 import { ZodError } from "zod";
 
 import type { QuotaLedgerPort } from "#api/modules/access/quota-charges/access-quota-charges.public";
-import type { AiDataSharingConsentReaderPort } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -18,6 +17,7 @@ import {
 } from "../../../ai-generations/application/ai-generations.log-events.js";
 import { generateWithPrompt } from "../../../ai-generations/application/messages/prompt-definition.messages.js";
 import type { AiGeneratorPort } from "../../../ai-generations/application/ports/ai-generator.port.js";
+import type { RequireRequestAiConsentUseCase } from "../../../ai-generations/application/use-cases/require-request-ai-consent.use-case.js";
 import type { ResolveRequestLocaleUseCase } from "../../../ai-generations/application/use-cases/resolve-request-locale.use-case.js";
 import { fingerprintRequest } from "../../../shared/domain/request-fingerprint.domain-service.js";
 import type { ParsedMemoTodo } from "../../domain/parsed-drafts.constants.js";
@@ -36,6 +36,7 @@ import type { ParsedDraftReadModel } from "../read-models/parsed-draft.read-mode
 export interface ParseMemoCommand {
   readonly content: string;
   readonly userId: string;
+  readonly appVersion: string | null;
   /** X-Timezone 헤더. 없으면 저장된 사용자 시간대를 쓴다. */
   readonly timezone: string | undefined;
   readonly categoryId: number;
@@ -56,7 +57,7 @@ type ParsedMemo = Omit<ParsedDraftReadModel<ParsedMemoTodo>, "featureQuota">;
 
 interface ParseMemoDependencies {
   readonly generator: Pick<AiGeneratorPort, "generate">;
-  readonly consentReader: Pick<AiDataSharingConsentReaderPort, "getAiDataSharingConsent">;
+  readonly requestConsent: Pick<RequireRequestAiConsentUseCase, "execute">;
   readonly categoryReader: Pick<UserCategoryReaderPort, "listByUserId">;
   readonly upcomingTodoReader: Pick<UpcomingTodoReaderPort, "listByUserId">;
   readonly quota: Pick<QuotaLedgerPort, "reserve" | "reopen">;
@@ -103,6 +104,7 @@ export class ParseMemoUseCase {
       userId: owner,
       feature: "AI_PARSE",
       task: parseMemoPrompt.id,
+      signal: command.signal,
       generate: async () => {
         const parsed = await this.#parse({ ...command, timezone, locale }, startTime);
         // 실행할 행동이 없던 메모는 사용량을 차감하지 않는다.
@@ -138,13 +140,15 @@ export class ParseMemoUseCase {
     };
     const logBase = { task: definition.id, promptVersion: definition.version, userId } as const;
 
-    const consent = await this.#dependencies.consentReader.getAiDataSharingConsent(owner);
-    const { agreedVersion } = consent.status();
+    const agreedConsentVersion = await this.#dependencies.requestConsent.execute(
+      owner,
+      command.appVersion,
+    );
     try {
       const { value, meta } = await generateWithPrompt(this.#dependencies.generator, definition, {
         built,
         context,
-        agreedConsentVersion: agreedVersion,
+        agreedConsentVersion,
         userId: owner,
         signal: command.signal,
       });

@@ -135,6 +135,29 @@ describe("CreateQuickPlanUseCase", () => {
     ]);
   });
 
+  it.each(["DECLINED", "UNDECIDED"] as const)(
+    "1.15 앱의 글을 보낼 때 동의가 [%s]이면 빠른 계획을 만들지 않고 환불한다",
+    async (decision) => {
+      // Given
+      const { consentReader, aiGenerator, execute, used, quotaChargeRepository } = setup();
+      consentReader.decision = decision;
+
+      // When
+      const failure = execute({ source: "TEXT", appVersion: "1.15.0" });
+
+      // Then
+      await expect(failure).rejects.toMatchObject({
+        errorCode: ErrorCode.AI_1311,
+        details: { decision },
+      });
+      expect(aiGenerator.getCallCount()).toBe(0);
+      expect(await used()).toBe(0);
+      expect([...quotaChargeRepository.all]).toMatchObject([
+        { status: "REFUNDED", refundReason: "FAILED" },
+      ]);
+    },
+  );
+
   it("환불에 실패하면 실패 응답에서 charged:false를 주장하지 않는다", async () => {
     // Given
     const { aiGenerator, execute, quota } = setup();

@@ -4,7 +4,6 @@ import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/acce
 import { AiAssistanceActionPlanDraftsModule } from "#api/modules/ai-assistance/action-plan-drafts/ai-assistance-action-plan-drafts.module";
 import { AiAssistanceAiGenerationsModule } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.module";
 import { AiAssistanceParsedDraftsModule } from "#api/modules/ai-assistance/parsed-drafts/ai-assistance-parsed-drafts.module";
-import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.module";
 import { NotificationNotificationsModule } from "#api/modules/notification/notifications/notification-notifications.module";
 import { VoicePlanApplicationsModule } from "#api/modules/voice/plan-applications/voice-plan-applications.module";
 
@@ -18,7 +17,6 @@ import { VOICE_VOICE_DIGESTS_PROVIDERS } from "./voice-voice-digests.providers.j
     AiAssistanceAiGenerationsModule,
     AiAssistanceParsedDraftsModule,
     AiAssistanceActionPlanDraftsModule,
-    IdentityUserPreferencesModule,
     NotificationNotificationsModule,
     VoicePlanApplicationsModule,
   ],

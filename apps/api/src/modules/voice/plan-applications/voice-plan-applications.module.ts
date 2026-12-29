@@ -4,7 +4,6 @@ import { AccessQuotaChargesModule } from "#api/modules/access/quota-charges/acce
 import { AiAssistanceActionPlanDraftsModule } from "#api/modules/ai-assistance/action-plan-drafts/ai-assistance-action-plan-drafts.module";
 import { AiAssistanceAiGenerationsModule } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.module";
 import { AiAssistanceParsedDraftsModule } from "#api/modules/ai-assistance/parsed-drafts/ai-assistance-parsed-drafts.module";
-import { IdentityUserPreferencesModule } from "#api/modules/identity/user-preferences/identity-user-preferences.module";
 import { NotesMemosModule } from "#api/modules/notes/memos/notes-memos.module";
 import { PlanningTodoCategoriesQueriesModule } from "#api/modules/planning/todo-categories/planning-todo-categories-queries.module";
 import { PlanningTodosQueriesModule } from "#api/modules/planning/todos/planning-todos-queries.module";
@@ -24,7 +23,6 @@ import { VOICE_PLAN_APPLICATIONS_PROVIDERS } from "./voice-plan-applications.pro
     AiAssistanceAiGenerationsModule,
     AiAssistanceParsedDraftsModule,
     AiAssistanceActionPlanDraftsModule,
-    IdentityUserPreferencesModule,
     NotesMemosModule,
     PlanningTodoCategoriesQueriesModule,
     PlanningTodosModule,

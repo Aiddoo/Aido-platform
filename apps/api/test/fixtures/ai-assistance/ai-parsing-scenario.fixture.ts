@@ -1,3 +1,4 @@
+import { RequireRequestAiConsentUseCase } from "#api/modules/ai-assistance/ai-generations/application/use-cases/require-request-ai-consent.use-case";
 import { ResolveRequestLocaleUseCase } from "#api/modules/ai-assistance/ai-generations/application/use-cases/resolve-request-locale.use-case";
 import { ParsedDraftContractValidatorAdapter } from "#api/modules/ai-assistance/parsed-drafts/infrastructure/adapters/parsed-draft-contract-validator.adapter";
 import { QuotaChargedGenerationAdapter } from "#api/modules/ai-assistance/parsed-drafts/infrastructure/adapters/quota-charged-generation.adapter";
@@ -21,6 +22,7 @@ export function createAiParsingFixture(
   const categoryReader = new StubAiUserCategoryReader();
   categoryReader.categories.set(ledgerFixture.userId, [{ id: 7, name: "업무" }]);
   const localePreferenceReader = new StubUserLocalePreferenceReader();
+  const consentReader = new StubAiDataSharingConsentReader();
   const logger = new RecordingApplicationLogger();
   return {
     ...ledgerFixture,
@@ -31,7 +33,11 @@ export function createAiParsingFixture(
     categoryReader,
     upcomingTodoReader: new StubUpcomingTodoReader(),
     generator: new FakeAiGenerator(),
-    consentReader: new StubAiDataSharingConsentReader(),
+    consentReader,
+    requestConsent: new RequireRequestAiConsentUseCase({
+      consentReader,
+      clock: ledgerFixture.clock,
+    }),
     localePreferenceReader,
     requestLocaleResolver: new ResolveRequestLocaleUseCase({ localePreferenceReader }),
   };

@@ -27,6 +27,7 @@ function createFixture() {
     timezone: "Asia/Seoul",
     categoryId: undefined,
     requestedLocale: "ko",
+    appVersion: null,
   };
   return { ...fixture, useCase, input };
 }
@@ -262,6 +263,26 @@ describe("ParseTodoUseCase", () => {
     });
   });
 
+  it("생성기가 답을 돌려줄 때 앱이 떠나면 할 일이 있어도 예약을 환불한다", async () => {
+    // Given
+    const fixture = createFixture();
+    const controller = new AbortController();
+    fixture.generator.onGenerated = () => controller.abort();
+
+    // When
+    const execution = fixture.useCase.execute({ ...fixture.input, signal: controller.signal });
+
+    // Then
+    await expect(execution).rejects.toMatchObject({
+      errorCode: ErrorCode.AI_1301,
+      details: { charged: false },
+    });
+    expect(fixture.generator.getLastRequest()?.signal).toBe(controller.signal);
+    expect([...fixture.quotaChargeRepository.all]).toMatchObject([
+      { status: "REFUNDED", refundReason: "FAILED" },
+    ]);
+  });
+
   it("환불이 저장되지 않으면 차감 없음을 주장하지 않고 같은 오류 코드만 준다", async () => {
     // Given
     const fixture = createFixture();
@@ -371,6 +392,37 @@ describe("ParseTodoUseCase", () => {
     expect(fixture.generator.getCallCount()).toBe(0);
   });
 
+  it.each([
+    { appVersion: null, decision: "DECLINED" },
+    { appVersion: "1.12.1", decision: "DECLINED" },
+    { appVersion: "1.13.0", decision: "DECLINED" },
+    { appVersion: "1.13.0", decision: "UNDECIDED" },
+  ] as const)(
+    "[$appVersion] 앱에서 카테고리를 읽는 사이 동의가 [$decision]이 되면 전송 없이 환불한다",
+    async ({ appVersion, decision }) => {
+      // Given
+      const fixture = createFixture();
+      fixture.consentReader.decision = "AGREED";
+      fixture.categoryReader.listByUserId = async () => {
+        fixture.consentReader.decision = decision;
+        return [];
+      };
+
+      // When
+      const execution = fixture.useCase.execute({ ...fixture.input, appVersion });
+
+      // Then
+      await expect(execution).rejects.toMatchObject({
+        errorCode: ErrorCode.AI_1311,
+        details: { decision },
+      });
+      expect(fixture.generator.getCallCount()).toBe(0);
+      expect([...fixture.quotaChargeRepository.all]).toMatchObject([
+        { status: "REFUNDED", refundReason: "FAILED" },
+      ]);
+    },
+  );
+
   it("동의한 안내 버전과 프롬프트 버전을 생성기에 넘기고 원문 없이 업체·비용과 생성 결과를 기록한다", async () => {
     // Given
     const fixture = createFixture();
@@ -378,7 +430,11 @@ describe("ParseTodoUseCase", () => {
     fixture.consentReader.agreedVersion = "2026-10-26";
     fixture.generator.setTokenUsage({ reasoning: 12 });
     // When
-    await fixture.useCase.execute({ ...fixture.input, text: "PRIVATE_TODO_TEXT" });
+    await fixture.useCase.execute({
+      ...fixture.input,
+      appVersion: "1.14.2",
+      text: "PRIVATE_TODO_TEXT",
+    });
     // Then
     expect(fixture.generator.getLastRequest()).toMatchObject({
       task: "parse-todo",

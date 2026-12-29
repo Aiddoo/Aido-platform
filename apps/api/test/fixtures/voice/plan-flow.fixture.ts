@@ -1,5 +1,6 @@
 import { NO_FEATURE_GRANTS } from "#api/modules/access/shared/domain/access.constants";
 import { AiActionPlanGeneratorAdapter } from "#api/modules/ai-assistance/action-plan-drafts/infrastructure/adapters/ai-action-plan-generator.adapter";
+import { RequireRequestAiConsentUseCase } from "#api/modules/ai-assistance/ai-generations/application/use-cases/require-request-ai-consent.use-case";
 import { ResolveRequestLocaleUseCase } from "#api/modules/ai-assistance/ai-generations/application/use-cases/resolve-request-locale.use-case";
 import { QuotaChargedGenerationAdapter } from "#api/modules/ai-assistance/parsed-drafts/infrastructure/adapters/quota-charged-generation.adapter";
 import { QuotaChargedPlanRunnerAdapter } from "#api/modules/voice/plan-applications/infrastructure/adapters/quota-charged-plan-runner.adapter";
@@ -29,7 +30,7 @@ export function createPlanFlowFixture(
   };
   const generator = new AiActionPlanGeneratorAdapter({
     generator: aiGenerator,
-    consentReader,
+    requestConsent: new RequireRequestAiConsentUseCase({ consentReader, clock }),
     clock,
     logger,
   });
@@ -43,6 +44,7 @@ export function createPlanFlowFixture(
   return {
     ...ledgerFixture,
     aiGenerator,
+    consentReader,
     logger,
     clock,
     quota,

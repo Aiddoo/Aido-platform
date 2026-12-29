@@ -1,7 +1,5 @@
-import type { AiDataSharingConsentReaderPort } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
-import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { instantToDate } from "#api/shared/domain/time/instant";
 
 import { describeGenerationFailure } from "../../../ai-generations/application/ai-generation-failure.mapper.js";
@@ -20,6 +18,7 @@ import type {
   AiGeneratorPort,
   AiTaskId,
 } from "../../../ai-generations/application/ports/ai-generator.port.js";
+import type { RequireRequestAiConsentUseCase } from "../../../ai-generations/application/use-cases/require-request-ai-consent.use-case.js";
 import type { ScheduleClock } from "../../../shared/domain/schedule-time.domain-service.js";
 import { resolvePlanSchedule } from "../../../shared/domain/todo-schedule.domain-service.js";
 import { isEmptyVoiceNoteDigest } from "../../application/action-plan-draft.mapper.js";
@@ -40,11 +39,12 @@ import {
 import type { NormalizedActionPlan } from "../../domain/action-plan-drafts.constants.js";
 import { supportsMemoCard } from "../../domain/memo-card-support.domain-service.js";
 
+type PlanningInput = QuickPlanGenerationInput | VoiceNoteDigestGenerationInput;
+
 interface PlanGenerationRequest<C> {
+  readonly input: PlanningInput;
   readonly built: BuiltPrompt;
   readonly context: C;
-  readonly userId: UserId;
-  readonly signal?: AbortSignal;
 }
 
 interface PlanGenerationOutcome<R, T> {
@@ -55,7 +55,7 @@ interface PlanGenerationOutcome<R, T> {
 
 interface ActionPlanGeneratorDependencies {
   readonly generator: Pick<AiGeneratorPort, "generate">;
-  readonly consentReader: Pick<AiDataSharingConsentReaderPort, "getAiDataSharingConsent">;
+  readonly requestConsent: Pick<RequireRequestAiConsentUseCase, "execute">;
   readonly clock: ClockPort;
   readonly logger: Pick<ApplicationLoggerPort, "log" | "error">;
 }
@@ -89,7 +89,7 @@ function toActionPlanDraft(
   }).toPrimitives();
 }
 
-function normalizeContext(input: QuickPlanGenerationInput | VoiceNoteDigestGenerationInput) {
+function normalizeContext(input: PlanningInput) {
   return {
     ownedCategoryIds: new Set(input.categories.map((category) => category.id)),
     upcomingTodoIds: new Set(input.upcomingTodos.map((todo) => todo.id)),
@@ -117,7 +117,7 @@ export class AiActionPlanGeneratorAdapter extends ActionPlanGeneratorPort {
     const built = buildWithinLimit(definition, { ...input, now: at }, input.locale);
     const { value, meta } = await this.#generate(
       definition,
-      { built, context: normalizeContext(input), userId: input.userId, signal: input.signal },
+      { input, built, context: normalizeContext(input) },
       {
         toResult: (plan) => toActionPlanDraft(plan, { now: at, timezone: input.timezone }),
         keepsCharge: (plan) => plan.todos.length > 0,
@@ -133,10 +133,9 @@ export class AiActionPlanGeneratorAdapter extends ActionPlanGeneratorPort {
     const { value, meta } = await this.#generate(
       definition,
       {
+        input,
         built,
         context: { ...normalizeContext(input), sentenceCount: input.sentences.length },
-        userId: input.userId,
-        signal: input.signal,
       },
       {
         toResult: (digest) => ({
@@ -157,18 +156,18 @@ export class AiActionPlanGeneratorAdapter extends ActionPlanGeneratorPort {
     request: PlanGenerationRequest<C>,
     outcome: PlanGenerationOutcome<R, T>,
   ): Promise<PromptGeneration<T>> {
-    const { generator, consentReader, clock, logger } = this.#dependencies;
-    const { built, context, userId: owner, signal } = request;
+    const { generator, requestConsent, clock, logger } = this.#dependencies;
+    const { input, built, context } = request;
+    const { userId: owner, appVersion, signal } = input;
     const userId = owner.value;
     const startedAt = clock.now().epochMilliseconds;
     const logBase = { task: definition.id, promptVersion: definition.version, userId };
-    const consent = await consentReader.getAiDataSharingConsent(owner);
-    const { agreedVersion } = consent.status();
+    const agreedConsentVersion = await requestConsent.execute(owner, appVersion);
     try {
       const generation = await generateWithPrompt(generator, definition, {
         built,
         context,
-        agreedConsentVersion: agreedVersion,
+        agreedConsentVersion,
         userId: owner,
         signal,
       });

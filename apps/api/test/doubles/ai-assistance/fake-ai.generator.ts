@@ -51,6 +51,7 @@ export function createAiGenerationError(kind: AiFailureKind): AiGenerationError 
 
 /** 업체 체인 없이 정해 둔 응답을 작업의 출력 schema로 검증해 돌려주는 생성기. */
 export class FakeAiGenerator implements AiGeneratorPort {
+  onGenerated?: () => void;
   #responses: unknown[] = [];
   #defaultResponse: TodoDraft = createTodoDraftResponse();
   readonly #initialResponse: TodoDraft;
@@ -99,7 +100,7 @@ export class FakeAiGenerator implements AiGeneratorPort {
       throw this.#failureError ?? new Error("AI parsing failed");
     }
     const response = this.#responses.shift() ?? structuredClone(this.#defaultResponse);
-    return AiGeneration.create({
+    const generation = AiGeneration.create<AiTaskOutputs[TTask]>({
       output: AI_TASK_OUTPUT_SCHEMAS[request.task].parse(response),
       route: ["google"],
       provider: "google",
@@ -114,6 +115,8 @@ export class FakeAiGenerator implements AiGeneratorPort {
       estimatedCostMicroUsd: 0,
       finishReason: "stop",
     });
+    this.onGenerated?.();
+    return generation;
   }
 
   /** 다음 parse-todo 응답(일정 표현). 다른 작업의 출력은 setRawResponse로 넣는다. */
@@ -186,6 +189,7 @@ export class FakeAiGenerator implements AiGeneratorPort {
   }
 
   clear(): this {
+    this.onGenerated = undefined;
     this.#responses = [];
     this.#callHistory = [];
     this.#defaultResponse = structuredClone(this.#initialResponse);

@@ -11,8 +11,11 @@ import { eq } from "drizzle-orm";
 import request from "supertest";
 
 import { AiGeneratorPort } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.public";
-import { user as userTable } from "#api/platform/database/schema/index";
+import { AiDataSharingConsentReaderPort } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
+import { quotaCharge, user as userTable } from "#api/platform/database/schema/index";
+import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { FakeAiGenerator } from "#test/doubles/ai-assistance/fake-ai.generator";
+import { StubAiDataSharingConsentReader } from "#test/doubles/ai-assistance/stub-ai-data-sharing-consent.reader";
 import {
   createE2eApp,
   destroyE2eApp,
@@ -85,6 +88,46 @@ describe("AI 데이터 처리 동의 E2E", () => {
       .expect(200);
     expect(usage.body.data.data.used).toBe(0);
   });
+
+  it.each([
+    { path: "/v1/ai/parse-todo", body: { text: "내일 회의" } },
+    { path: "/v1/ai/parse-memo", body: { content: "회의록 보내기", categoryId: 1 } },
+    { path: "/v1/quick-plans", body: { text: "회의록 보내기", source: "TEXT" } },
+    {
+      path: "/v1/voice-notes/digest",
+      body: { text: "회의록을 보냅니다.", durationSeconds: 60, segments: [] },
+    },
+  ])(
+    "[$path] 가드 통과 후 동의가 없으면 요청 버전에 따라 AI_1311로 막고 예약을 환불한다",
+    async ({ path, body }) => {
+      // Given
+      const initial = new StubAiDataSharingConsentReader();
+      initial.decision = "AGREED";
+      const reader = testContext.module.get(AiDataSharingConsentReaderPort);
+      vi.spyOn(reader, "getAiDataSharingConsent").mockResolvedValueOnce(
+        await initial.getAiDataSharingConsent(UserId.reconstitute(user.userId)),
+      );
+
+      // When
+      const response = await request(testContext.app.getHttpServer())
+        .post(path)
+        .set("Authorization", `Bearer ${user.accessToken}`)
+        .set("X-App-Version", "1.19.0")
+        .set("Idempotency-Key", "consent-change")
+        .send(body);
+
+      // Then
+      expect(response.status).toBe(403);
+      expect(response.body.error.code).toBe(ErrorCode.AI_1311);
+      expect(fakeAiGenerator.getCallCount()).toBe(0);
+      const charges = await testContext.testDatabase
+        .getClient()
+        .select({ status: quotaCharge.status, refundReason: quotaCharge.refundReason })
+        .from(quotaCharge)
+        .where(eq(quotaCharge.userId, user.userId));
+      expect(charges).toEqual([{ status: "REFUNDED", refundReason: "FAILED" }]);
+    },
+  );
 
   it.each([1, 501])(
     "한도를 다 쓴 1.13.0 앱이 동의 전에 %i자를 보내면 동의 오류를 먼저 받는다",
