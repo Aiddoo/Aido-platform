@@ -47,7 +47,7 @@ export class SendCheerNotificationUseCase {
       variantContext,
     });
 
-    await this.#dependencies.notificationPublisher.execute({
+    const notification = await this.#dependencies.notificationPublisher.execute({
       userId: input.receiverId,
       type: "CHEER_RECEIVED",
       title: message.title,
@@ -65,6 +65,9 @@ export class SendCheerNotificationUseCase {
       campaignKey: variantContext.campaignKey,
       variantId: message.variantId,
     });
+    if (notification == null) {
+      return;
+    }
     this.#dependencies.logger.log({
       event: NotificationLogEvent.SEND_CHEER_NOTIFICATION_SENT,
       userId: input.receiverId,

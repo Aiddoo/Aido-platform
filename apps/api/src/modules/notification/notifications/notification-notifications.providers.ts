@@ -130,6 +130,7 @@ export const NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS = [
     sendNotification: SendNotificationUseCase,
     unitOfWork: UnitOfWorkPort,
     mutationLock: MutationLockPort,
+    notificationRepository: NotificationRepositoryPort,
     notificationHistoryReader: NotificationHistoryReaderPort,
     clock: ClockPort,
     logger: loggerFor(SendNotificationWithDeduplicationUseCase),

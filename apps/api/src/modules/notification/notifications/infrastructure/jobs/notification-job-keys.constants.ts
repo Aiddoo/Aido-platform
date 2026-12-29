@@ -3,12 +3,13 @@ import { match } from "ts-pattern";
 import { instantFromDate } from "#api/shared/domain/time/instant";
 import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
-import { NotificationJobName, type NotificationRuntimeJob } from "./notification.queue.js";
+import { nudgeSource } from "../../domain/notification-deduplication.domain-service.js";
+import {
+  NotificationJobName,
+  type NotificationRuntimeJob,
+  type NudgeSentJobData,
+} from "./notification.queue.js";
 
-/**
- * pg-boss는 같은 key의 작업을 결정적 id로 한 번만 저장한다. key는 원인 이벤트 하나를 가리켜
- * 같은 이벤트의 재발행만 막고 다른 이벤트는 막지 않는다.
- */
 export function notificationEventJobKey(
   job: Exclude<NotificationRuntimeJob, { name: typeof NotificationJobName.PUSH_RECEIPTS }>,
   occurredAt: Date,
@@ -39,4 +40,20 @@ export function notificationEventJobKey(
       ({ data }) => `milestone-${data.userId}-${data.milestone}`,
     )
     .exhaustive();
+}
+
+function nudgeSourceJobKey(data: NudgeSentJobData): string {
+  return `${nudgeSource(data.todoId)}-${data.nudgeId}-${data.receiverId}`;
+}
+
+// 기존 nudge-<id>에는 두 출처 모두 있을 수 있어 같은 사건임을 확인한 경우에만 등록을 건너뛴다.
+export function nudgeJobKeyOnConflict(
+  data: NudgeSentJobData,
+  stored: NotificationRuntimeJob | null,
+): string | null {
+  const key = nudgeSourceJobKey(data);
+  if (stored?.name === NotificationJobName.NUDGE_SENT && nudgeSourceJobKey(stored.data) === key) {
+    return null;
+  }
+  return key;
 }

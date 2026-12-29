@@ -86,6 +86,7 @@ describe("알림 중복 방지 동시성 (실제 PostgreSQL)", () => {
       },
       unitOfWork,
       mutationLock: new PostgresMutationLockAdapter(transactionHost),
+      notificationRepository: repository,
       notificationHistoryReader: {
         existsRecentNotification: async (query) => {
           const exists = await reader.existsRecentNotification(query);
