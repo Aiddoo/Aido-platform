@@ -5,22 +5,18 @@ import {
   todoImportReferenceErrorDetailsSchema,
   todoImportTargetsRejectedErrorDetailsSchema,
 } from '@aido/api/errors';
-import type { TodoImportTargetRejectionReason } from '@aido/api/vocabulary';
 import { type ApiError, isApiError } from '@src/core/errors/api-error';
 import { isLimitedFeatureError } from '@src/features/billing/subscription/domains/entitlement.error';
 import { isTransientError } from '@src/shared/errors';
 import { isMatching, match, P } from 'ts-pattern';
+import type { z } from 'zod';
 
 import type { TodoImportSelection } from './todo-import-selection.model';
 
 /** 자리 부족이면 지금 수·가져올 수·한도가 함께 온다 */
-export interface TodoImportTargetRejection {
-  targetKey: string;
-  reason: TodoImportTargetRejectionReason;
-  current?: number;
-  expected?: number;
-  limit?: number;
-}
+export type TodoImportTargetRejection = z.infer<
+  typeof todoImportTargetsRejectedErrorDetailsSchema
+>['targets'][number];
 
 /** 자리 부족으로 거절된 카테고리에 더 넣을 수 있는 수. 서버가 수를 주지 않으면 0이다 */
 export function calculateRemainingCapacity(rejection: TodoImportTargetRejection) {
@@ -55,10 +51,12 @@ export function toRejectedTargetErrors(
   selection: TodoImportSelection,
   rejections: readonly TodoImportTargetRejection[],
 ): RejectedTargetError[] {
+  const byTarget = Map.groupBy(selection.collections, (collection) => collection.targetKey);
   return rejections.flatMap((rejection) =>
-    selection.collections
-      .filter((collection) => collection.targetKey === rejection.targetKey)
-      .map(({ collectionKey }) => ({ collectionKey, rejection })),
+    (byTarget.get(rejection.targetKey) ?? []).map(({ collectionKey }) => ({
+      collectionKey,
+      rejection,
+    })),
   );
 }
 

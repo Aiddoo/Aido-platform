@@ -2,7 +2,7 @@ import {
   WIDGET_ON_HERO_COLORS,
   WIDGET_PALETTES,
 } from '@src/features/device/widget/constants/widget.constants';
-import type { CompletionsByDate } from '@src/features/planning/todo/domains/daily-completion.model';
+import type { CompletionsByDate } from '@src/features/planning/todo/domains/daily-completions.model';
 import { DAYS_PER_WEEK } from '@src/shared/constants/time-units';
 import { getYearMonths, type YearMonth } from '@src/shared/date/calendar-year';
 import {

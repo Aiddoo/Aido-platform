@@ -23,7 +23,7 @@ import {
   createTodoDto,
   createTodoListResponseDto,
 } from '../__tests__/todo.fixtures';
-import type { DailyCompletionRange } from '../domains/daily-completion.model';
+import type { DailyCompletionRange } from '../domains/daily-completions.model';
 import {
   useGetDailyCompletionsInRangeQueriesOptions,
   useGetDailyCompletionsQueryOptions,

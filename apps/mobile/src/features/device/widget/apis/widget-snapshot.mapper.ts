@@ -1,29 +1,17 @@
 import type { SupportedLocale, TimeFormat } from '@aido/api/vocabulary';
+import type { TodoSummary } from '@src/features/planning/todo/domains/todo-summary.model';
 import type { DateKey } from '@src/shared/date/date-key';
 
-import type { WidgetDayCompletion } from '../domains/widget-snapshot.model';
+import {
+  createWidgetCalendarCompletions,
+  type WidgetDayCompletion,
+} from '../domains/widget-snapshot-day.model';
 import type { WidgetDay, WidgetStrings } from '../schemas/widget-day-payload.schema';
 
-/** todo feature에 의존하지 않도록 GET v1/todos/summary 모델과 같은 모양을 구조적 타입으로 둔다 */
-export interface WidgetSummaryInput {
-  date: DateKey;
-  totalTodos: number;
-  completedTodos: number;
-  isComplete: boolean;
-  currentStreak: number;
-  topTodos: readonly {
-    id: number;
-    title: string;
-    completed: boolean;
-    categoryColor: string;
-    scheduledLocalTime: string | null;
-  }[];
-}
-
 export interface WidgetDaySummaries {
-  today: WidgetSummaryInput;
+  today: TodoSummary;
   /** 자정 이후 표시할 잠정 요약. 받지 못했으면 생략하고 자정부터 stale을 표시한다. */
-  tomorrow?: WidgetSummaryInput;
+  tomorrow?: TodoSummary;
 }
 
 interface WidgetDayFormat {
@@ -32,14 +20,14 @@ interface WidgetDayFormat {
   timeFormat: TimeFormat;
 }
 
-export interface WidgetDayRecords {
+interface WidgetDayRecords {
   /** 그날이 든 달과 주의 완료 기록 */
   completions: readonly WidgetDayCompletion[];
   yearCompleteDates: readonly DateKey[] | null;
 }
 
 export function toWidgetDay(
-  summary: WidgetSummaryInput,
+  summary: TodoSummary,
   { completions, yearCompleteDates }: WidgetDayRecords,
   { strings, locale, timeFormat }: WidgetDayFormat,
 ): WidgetDay {
@@ -56,7 +44,7 @@ export function toWidgetDay(
       categoryColor: todo.categoryColor,
       scheduledLocalTime: todo.scheduledLocalTime,
     })),
-    completions: [...completions],
+    completions: createWidgetCalendarCompletions(summary, completions),
     yearCompleteDates: yearCompleteDates && [...yearCompleteDates],
     strings,
     locale,

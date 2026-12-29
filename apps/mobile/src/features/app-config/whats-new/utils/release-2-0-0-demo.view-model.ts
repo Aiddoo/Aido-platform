@@ -1,9 +1,7 @@
 import { completionRate, isAllCompleted } from '@aido/api/vocabulary';
 import { CATEGORY_COLORS } from '@src/features/planning/category/constants/todo-category.constants';
-import type {
-  CompletionsByDate,
-  DailyCompletionSummary,
-} from '@src/features/planning/todo/domains/daily-completion.model';
+import type { DailyCompletionSummary } from '@src/features/planning/todo/domains/daily-completion.model';
+import type { CompletionsByDate } from '@src/features/planning/todo/domains/daily-completions.model';
 import {
   addDaysToDateKey,
   type DateKey,

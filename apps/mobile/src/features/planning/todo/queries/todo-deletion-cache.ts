@@ -4,9 +4,9 @@ import { compact, last, uniq, uniqBy } from 'es-toolkit';
 import { match } from 'ts-pattern';
 
 import {
-  DailyCompletionPolicy,
+  DailyCompletionsPolicy,
   type DailyCompletionsResult,
-} from '../domains/daily-completion.model';
+} from '../domains/daily-completions.model';
 import { type TodoDeletionTarget, TodoDeletionPolicy } from '../domains/todo-deletion.model';
 import { type TodoListResult, TodoListPolicy } from '../domains/todo-list.model';
 import type { TodoSearchPage } from '../domains/todo-search.model';
@@ -88,7 +88,8 @@ function hideTodos(queryClient: QueryClient, target: TodoTarget) {
   for (const queryKey of [TODO_QUERY_KEYS.completionMonths(), TODO_QUERY_KEYS.completionYears()]) {
     queryClient.setQueriesData<DailyCompletionsResult>(
       { queryKey },
-      (old) => old && DailyCompletionPolicy.withoutDeletedTodos(old, [{ ...target, removedTodos }]),
+      (old) =>
+        old && DailyCompletionsPolicy.withoutDeletedTodos(old, [{ ...target, removedTodos }]),
     );
   }
   // 받아 둔 목록이 있는 날은 남은 할 일로 다시 센다

@@ -2,7 +2,7 @@ import { DAYS_PER_WEEK } from '@src/shared/constants/time-units';
 import type { DateKey } from '@src/shared/date/date-key';
 import { clamp } from 'es-toolkit';
 
-import type { CompletionsByDate } from '../domains/daily-completion.model';
+import type { CompletionsByDate } from '../domains/daily-completions.model';
 import type { CalendarViewMode } from '../schemas/calendar-view-mode-storage.schema';
 import type { MarkPoint } from './calendar-completion-mark.geometry';
 import { type CompletionMark, getCompletionMark } from './calendar-completion-mark.view-model';

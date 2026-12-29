@@ -1,11 +1,53 @@
 import { ErrorCode } from '@aido/api/errors';
 
-import { createTodoImportApiError, IMPORT_ID } from '../__tests__/todo-import.fixtures';
+import {
+  createTodoImportApiError,
+  createTodoImportSelection,
+  IMPORT_ID,
+} from '../__tests__/todo-import.fixtures';
 import {
   calculateRemainingCapacity,
   getTodoImportStartFailure,
   getTodoImportUploadFailure,
+  toRejectedTargetErrors,
+  type TodoImportTargetRejection,
 } from './todo-import.error';
+
+describe('toRejectedTargetErrors', () => {
+  it('거절된 곳이 같은 캘린더마다 사유를 붙이고 선택에 없는 곳은 건너뛴다', () => {
+    // Given
+    const selection = createTodoImportSelection({
+      targets: [
+        { targetKey: 'category-1', kind: 'EXISTING_CATEGORY', categoryId: 1 },
+        { targetKey: 'new-1', kind: 'NEW_CATEGORY', name: '학교', color: '#339AF0' },
+      ],
+      collections: [
+        { collectionKey: 'a', targetKey: 'category-1', expectedItemCount: 1 },
+        { collectionKey: 'b', targetKey: 'new-1', expectedItemCount: 2 },
+        { collectionKey: 'c', targetKey: 'category-1', expectedItemCount: 3 },
+      ],
+    });
+    const taken: TodoImportTargetRejection = { targetKey: 'new-1', reason: 'CATEGORY_NAME_TAKEN' };
+    const missing: TodoImportTargetRejection = {
+      targetKey: 'category-1',
+      reason: 'CATEGORY_NOT_FOUND',
+    };
+
+    // When
+    const errors = toRejectedTargetErrors(selection, [
+      taken,
+      { targetKey: 'category-9', reason: 'CATEGORY_NOT_FOUND' },
+      missing,
+    ]);
+
+    // Then
+    expect(errors).toEqual([
+      { collectionKey: 'b', rejection: taken },
+      { collectionKey: 'a', rejection: missing },
+      { collectionKey: 'c', rejection: missing },
+    ]);
+  });
+});
 
 describe('getTodoImportUploadFailure', () => {
   it.each([

@@ -145,6 +145,75 @@ describe('TodoImportPlanPolicy', () => {
     });
   });
 
+  describe('getChangedTargetCollectionKeys', () => {
+    it.each<{
+      scenario: string;
+      before: Partial<TodoImportPlan>;
+      change: Partial<TodoImportPlan>;
+      expected: string[];
+    }>([
+      {
+        scenario: '처음 보인 기본 카테고리를 모두 넣을 곳으로 골라도 바뀐 캘린더가 없다',
+        before: {},
+        change: { singleTarget: { ...DEFAULT_TARGET } },
+        expected: [],
+      },
+      {
+        scenario: '모두 넣을 곳을 바꾸면 나눠 넣을 때 고른 곳과 관계없이 모두 바뀐다',
+        before: { targets: { school: WORK_TARGET } },
+        change: { singleTarget: WORK_TARGET },
+        expected: ['school', 'work'],
+      },
+      {
+        scenario: '나눠 넣을 때 물려받은 곳을 다시 고르면 바뀐 캘린더가 없다',
+        before: { categoryMode: 'separate', singleTarget: WORK_TARGET },
+        change: { targets: { school: { ...WORK_TARGET } } },
+        expected: [],
+      },
+      {
+        scenario: '새 카테고리의 색과 이름의 공백·대소문자만 다르면 같은 곳이다',
+        before: {
+          categoryMode: 'separate',
+          targets: { school: { ...SCHOOL_TARGET, name: 'Study' } },
+        },
+        change: { targets: { school: { ...SCHOOL_TARGET, name: ' study ', color: '#FF0000' } } },
+        expected: [],
+      },
+      {
+        scenario: '나눠 넣기로 바꾸면 다른 곳을 골라 뒀던 캘린더만 바뀐다',
+        before: { targets: { school: SCHOOL_TARGET, work: { ...DEFAULT_TARGET } } },
+        change: { categoryMode: 'separate' },
+        expected: ['school'],
+      },
+      {
+        scenario: '한 곳에 넣기로 바꾸면 모두 넣을 곳을 물려받은 캘린더는 그대로다',
+        before: { categoryMode: 'separate', targets: { work: WORK_TARGET } },
+        change: { categoryMode: 'single' },
+        expected: ['work'],
+      },
+      {
+        scenario: '캘린더가 하나만 남으면 빠진 캘린더와 모두 넣을 곳으로 돌아간 캘린더가 바뀐다',
+        before: { categoryMode: 'separate', targets: { work: WORK_TARGET } },
+        change: { collections: [OFFICE] },
+        expected: ['school', 'work'],
+      },
+    ])('$scenario', ({ before, change, expected }) => {
+      // Given
+      const plan = createPlan(before);
+      const next = { ...plan, ...change };
+
+      // When
+      const changed = TodoImportPlanPolicy.getChangedTargetCollectionKeys(
+        plan,
+        next,
+        DEFAULT_TARGET,
+      );
+
+      // Then
+      expect(changed).toEqual(expected);
+    });
+  });
+
   describe('withTarget', () => {
     it.each<[string, Record<string, TodoImportTarget>, Record<string, TodoImportTarget>]>([
       [

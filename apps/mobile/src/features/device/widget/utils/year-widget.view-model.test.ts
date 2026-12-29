@@ -2,7 +2,7 @@ import { createDateKey } from '@src/testing/date-key';
 
 import { createWidgetDay } from '../__tests__/widget-snapshot.fixtures';
 import type { WidgetDay } from '../schemas/widget-day-payload.schema';
-import { getWidgetYearCompleteDates, getYearWidgetView } from './year-widget.view-model';
+import { getYearWidgetView } from './year-widget.view-model';
 
 function getYear(day: WidgetDay) {
   const view = getYearWidgetView(day, day.state, 'aido');
@@ -11,27 +11,6 @@ function getYear(day: WidgetDay) {
   }
   return view;
 }
-
-describe('getWidgetYearCompleteDates', () => {
-  it('그해만 남기고 그날은 한 해 조회보다 새것인 요약으로 정한다', () => {
-    // Given
-    const completeDates = ['2025-12-31', '2026-01-02', '2026-07-12'].map(createDateKey);
-
-    // When
-    const unfinished = getWidgetYearCompleteDates(
-      { date: createDateKey('2026-07-12'), isComplete: false },
-      completeDates,
-    );
-    const finished = getWidgetYearCompleteDates(
-      { date: createDateKey('2026-07-12'), isComplete: true },
-      completeDates,
-    );
-
-    // Then
-    expect(unfinished).toEqual(['2026-01-02']);
-    expect(finished).toEqual(['2026-01-02', '2026-07-12']);
-  });
-});
 
 describe('getYearWidgetView', () => {
   it('열두 달을 이름과 함께 그리고 이번 달만 표시한다', () => {

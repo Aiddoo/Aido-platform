@@ -1,8 +1,8 @@
+import { todoSummarySchema } from '@src/features/planning/todo/domains/todo-summary.model';
 import { toInstant } from '@src/shared/date/instant';
 import { createDateKey } from '@src/testing/date-key';
 import { defineFixture } from '@src/testing/fixture';
 
-import type { WidgetSummaryInput } from '../apis/widget-snapshot.mapper';
 import {
   type WidgetDay,
   type WidgetDaysSnapshot,
@@ -27,34 +27,30 @@ export function createWidgetSnapshotContext(
   };
 }
 
-export function createWidgetSummary(
-  overrides: Partial<WidgetSummaryInput> = {},
-): WidgetSummaryInput {
-  return {
-    date: createDateKey('2026-07-12'),
-    totalTodos: 5,
-    completedTodos: 3,
-    isComplete: false,
-    currentStreak: 12,
-    topTodos: [
-      {
-        id: 1,
-        title: '운동하기',
-        completed: true,
-        categoryColor: '#B3E5C1',
-        scheduledLocalTime: null,
-      },
-      {
-        id: 2,
-        title: '회의 자료 준비',
-        completed: false,
-        categoryColor: '#FFB3B3',
-        scheduledLocalTime: '15:00',
-      },
-    ],
-    ...overrides,
-  };
-}
+export const createWidgetSummary = defineFixture(todoSummarySchema, {
+  date: createDateKey('2026-07-12'),
+  totalTodos: 5,
+  completedTodos: 3,
+  completionRate: 60,
+  isComplete: false,
+  currentStreak: 12,
+  topTodos: [
+    {
+      id: 1,
+      title: '운동하기',
+      completed: true,
+      categoryColor: '#B3E5C1',
+      scheduledLocalTime: null,
+    },
+    {
+      id: 2,
+      title: '회의 자료 준비',
+      completed: false,
+      categoryColor: '#FFB3B3',
+      scheduledLocalTime: '15:00',
+    },
+  ],
+});
 
 export const createWidgetDay = defineFixture(widgetDaySchema, {
   state: 'data',

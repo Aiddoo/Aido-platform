@@ -6,7 +6,7 @@ import { HStack, VStack } from '@src/shared/ui';
 import { compact, mapValues } from 'es-toolkit';
 import { useMemo } from 'react';
 
-import type { CompletionsByDate } from '../../domains/daily-completion.model';
+import type { CompletionsByDate } from '../../domains/daily-completions.model';
 import type { CalendarViewMode } from '../../schemas/calendar-view-mode-storage.schema';
 import { getMonthViewDayState } from '../../utils/calendar-day.view-model';
 import {

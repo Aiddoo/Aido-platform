@@ -124,6 +124,50 @@ describe('위젯에 넘기는 값', () => {
     ]);
   });
 
+  it.each([
+    {
+      isComplete: true,
+      completedTodos: 1,
+      notice: 'allDone',
+      summary: '오늘 다 했어요',
+      tone: 'complete',
+      days: '2',
+    },
+    {
+      isComplete: false,
+      completedTodos: 2,
+      notice: undefined,
+      summary: '0개 남았어요',
+      tone: 'remaining',
+      days: '1',
+    },
+  ])(
+    '요약의 달성 여부가 $isComplete이면 개수와 달라도 오늘 안내와 달력의 문구·칸·날 수가 일치한다',
+    async ({ isComplete, completedTodos, notice, summary, tone, days }) => {
+      // Given
+      const summaries = {
+        ...ALL_DONE_TODAY_WITHOUT_TOMORROW,
+        '2026-07-12': {
+          ...ALL_DONE_TODAY_WITHOUT_TOMORROW['2026-07-12'],
+          isComplete,
+          completedTodos,
+        },
+      };
+
+      // When
+      await syncWidget('authenticated', summaries);
+
+      // Then
+      const [today] = getWrittenEntries(AIDO_WIDGETS.today);
+      const [calendar] = getWrittenEntries(AIDO_WIDGETS.calendar);
+      expect(today?.props.completedCount).toBe(completedTodos);
+      expect(today?.props.notice?.kind).toBe(notice);
+      expect(calendar?.props.summary).toBe(summary);
+      expect(calendar?.props.thisWeek.find((day) => day.isToday)?.tone).toBe(tone);
+      expect(calendar?.props.completeDays?.count).toBe(days);
+    },
+  );
+
   it('로그아웃은 세 위젯 모두 로그인 안내 한 칸만 받는다', async () => {
     // When
     await syncWidget('unauthenticated');

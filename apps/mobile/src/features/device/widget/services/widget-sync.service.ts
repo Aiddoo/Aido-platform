@@ -1,4 +1,5 @@
 import type { TimeFormat } from '@aido/api/vocabulary';
+import type { TodoSummary } from '@src/features/planning/todo/domains/todo-summary.model';
 import type { DateKey } from '@src/shared/date/date-key';
 import type { Instant } from '@src/shared/date/instant';
 import { toError } from '@src/shared/errors';
@@ -8,13 +9,13 @@ import {
   toLoggedOutWidgetDay,
   toWidgetDay,
   type WidgetDaySummaries,
-  type WidgetSummaryInput,
 } from '../apis/widget-snapshot.mapper';
-import type { WidgetDayCompletion } from '../domains/widget-snapshot.model';
+import {
+  createWidgetYearCompleteDates,
+  type WidgetDayCompletion,
+} from '../domains/widget-snapshot-day.model';
 import type { WidgetDay, WidgetDaysSnapshot } from '../schemas/widget-day-payload.schema';
-import { getWidgetCompletions } from '../utils/calendar-widget.view-model';
 import { getWidgetStrings, type WidgetTranslateFn } from '../utils/widget-snapshot.view-model';
-import { getWidgetYearCompleteDates } from '../utils/year-widget.view-model';
 
 /** 홈 화면 위젯에 스냅숏을 쓰는 곳 */
 export interface WidgetBridge {
@@ -67,11 +68,11 @@ export class WidgetSyncService {
     }, context.timezone);
 
   // 위젯은 번역하지 못해 그날의 문구를 view-model로 구워 담는다
-  #toDay = (summary: WidgetSummaryInput, context: WidgetSnapshotContext): WidgetDay => {
+  #toDay = (summary: TodoSummary, context: WidgetSnapshotContext): WidgetDay => {
     const yearCompleteDates =
       context.yearCompleteDates == null
         ? null
-        : getWidgetYearCompleteDates(summary, context.yearCompleteDates);
+        : createWidgetYearCompleteDates(summary, context.yearCompleteDates);
     const strings = getWidgetStrings(context.t, {
       currentStreak: summary.currentStreak,
       yearCompleteDays: yearCompleteDates?.length ?? 0,
@@ -80,7 +81,7 @@ export class WidgetSyncService {
     return toWidgetDay(
       summary,
       {
-        completions: getWidgetCompletions(summary, context.completions ?? []),
+        completions: context.completions ?? [],
         yearCompleteDates,
       },
       { ...context, strings },

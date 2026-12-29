@@ -31,11 +31,11 @@ import { last, noop } from 'es-toolkit';
 import { isMatching, P } from 'ts-pattern';
 
 import {
-  DailyCompletionPolicy,
+  DailyCompletionsPolicy,
   type DailyCompletionsResult,
   getCompletionMonthRange,
   getCompletionYearRange,
-} from '../domains/daily-completion.model';
+} from '../domains/daily-completions.model';
 import { FriendTodoListPolicy, type FriendTodoListResult } from '../domains/friend-todo.model';
 import type { TodoDeletion } from '../domains/todo-deletion.model';
 import { type TodoDetails, TodoDetailsPolicy } from '../domains/todo-details.model';
@@ -362,7 +362,7 @@ export function syncDailyCompletionWithList(queryClient: QueryClient, { date }: 
   patchQueriesData<DailyCompletionsResult>(
     queryClient,
     completionsFilter({ startDate: date, endDate: date }),
-    (old) => old && DailyCompletionPolicy.withTodoDailyCompletion(old, date, list.todos),
+    (old) => old && DailyCompletionsPolicy.withTodosOnDate(old, date, list.todos),
   );
 }
 

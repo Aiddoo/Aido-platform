@@ -1,7 +1,7 @@
 import { SUPPORTED_LOCALES, TIME_FORMATS } from '@aido/api/vocabulary';
 import { z } from 'zod';
 
-import { widgetSnapshotDaySchema, widgetTodoSchema } from '../domains/widget-snapshot.model';
+import { widgetSnapshotDaySchema, widgetTodoSchema } from '../domains/widget-snapshot-day.model';
 
 /** 위젯은 번역하지 못해 쓰기 전에 앱 언어로 구워 둔다. `{count}`가 든 문구는 props를 만들 때 채운다 */
 const widgetStringsSchema = z.object({

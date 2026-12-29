@@ -7,7 +7,7 @@ import { useFontScale } from '@src/shared/providers/font-scale-provider';
 import { Box, getTextMetrics, Text } from '@src/shared/ui';
 import { useMemo } from 'react';
 
-import type { CompletionsByDate } from '../../domains/daily-completion.model';
+import type { CompletionsByDate } from '../../domains/daily-completions.model';
 import { getCalendarYearOverviewLayout, getMonthOrigin } from '../../utils/calendar-year.geometry';
 import { getYearDayMarks } from '../../utils/calendar-year.view-model';
 import { CalendarYearCanvas } from './calendar-year-canvas';

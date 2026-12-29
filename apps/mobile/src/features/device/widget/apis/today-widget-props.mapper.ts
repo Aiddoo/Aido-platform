@@ -4,10 +4,8 @@ import { parseHexColor } from '@src/shared/utils/hex-color';
 import { getInkColor } from '@src/shared/utils/ink-color';
 
 import { WIDGET_BRAND_COLOR } from '../constants/widget.constants';
-import {
-  WidgetSnapshotDayPolicy,
-  type WidgetSnapshotStatus,
-} from '../domains/widget-snapshot.model';
+import { WidgetSnapshotDayPolicy } from '../domains/widget-snapshot-day.model';
+import type { WidgetSnapshotStatus } from '../domains/widget-snapshot.model';
 import type { WidgetDay } from '../schemas/widget-day-payload.schema';
 import type { TodayWidgetProps, WidgetTodoProps } from '../schemas/widget-props-payload.schema';
 

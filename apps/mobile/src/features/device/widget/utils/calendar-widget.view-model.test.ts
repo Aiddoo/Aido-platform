@@ -1,18 +1,9 @@
-import {
-  createCategoryCompletion,
-  createDailyCompletion,
-} from '@src/features/planning/todo/__tests__/daily-completion.fixtures';
-import { DailyCompletionPolicy } from '@src/features/planning/todo/domains/daily-completion.model';
 import { createDateKey } from '@src/testing/date-key';
 
 import { createWidgetDay } from '../__tests__/widget-snapshot.fixtures';
 import type { WidgetSnapshotStatus } from '../domains/widget-snapshot.model';
 import type { WidgetDay } from '../schemas/widget-day-payload.schema';
-import {
-  getCalendarWidgetProps,
-  getWidgetCompletions,
-  toWidgetDayCompletion,
-} from './calendar-widget.view-model';
+import { getCalendarWidgetProps } from './calendar-widget.view-model';
 
 function getCalendar(day: WidgetDay, status: WidgetSnapshotStatus = day.state) {
   return getCalendarWidgetProps(day, status, 'aido');
@@ -20,70 +11,6 @@ function getCalendar(day: WidgetDay, status: WidgetSnapshotStatus = day.state) {
 
 const complete = (date: string) => ({ date: createDateKey(date), status: 'complete' }) as const;
 const remaining = (date: string) => ({ date: createDateKey(date), status: 'remaining' }) as const;
-
-describe('toWidgetDayCompletion', () => {
-  it.each([
-    { completedTodos: 0, expected: 'remaining' },
-    { completedTodos: 1, expected: 'remaining' },
-    { completedTodos: 2, expected: 'complete' },
-  ])(
-    '둘 가운데 $completedTodos개를 끝낸 날은 앱 달력의 판정과 같이 $expected다',
-    ({ completedTodos, expected }) => {
-      // Given
-      const completion = createDailyCompletion({
-        date: '2026-07-12',
-        categoryBreakdown: [createCategoryCompletion({ totalTodos: 2, completedTodos })],
-      });
-
-      // When
-      const { status } = toWidgetDayCompletion(completion);
-
-      // Then
-      expect(status).toBe(expected);
-      expect(status === 'complete').toBe(
-        DailyCompletionPolicy.getStatus(completion) === 'complete',
-      );
-    },
-  );
-});
-
-describe('getWidgetCompletions', () => {
-  it('그 달과 그 주만 남기고 그날은 달력 조회보다 새것인 요약으로 정한다', () => {
-    // Given
-    const completions = [
-      complete('2026-06-27'),
-      complete('2026-06-28'),
-      remaining('2026-07-01'),
-      complete('2026-07-31'),
-      complete('2026-08-01'),
-    ];
-
-    // When
-    const result = getWidgetCompletions(
-      { date: createDateKey('2026-07-01'), totalTodos: 2, isComplete: true },
-      completions,
-    );
-
-    // Then
-    // 7월 1일이 든 주는 6월 28일에 시작한다
-    expect(result).toEqual([
-      complete('2026-06-28'),
-      complete('2026-07-01'),
-      complete('2026-07-31'),
-    ]);
-  });
-
-  it('그날 할 일이 없어졌으면 그날의 기록을 뺀다', () => {
-    // When
-    const result = getWidgetCompletions(
-      { date: createDateKey('2026-07-12'), totalTodos: 0, isComplete: false },
-      [complete('2026-07-12')],
-    );
-
-    // Then
-    expect(result).toEqual([]);
-  });
-});
 
 describe('getCalendarWidgetProps', () => {
   it('여섯 줄인 달은 여섯 줄로 그리고 다른 달의 날은 비운다', () => {

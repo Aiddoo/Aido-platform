@@ -15,10 +15,8 @@ import { toNullableInstant } from '@src/shared/date/instant';
 import { nudgeAvailabilitySchema } from '@src/shared/domains/nudge-availability.model';
 import { pick } from 'es-toolkit';
 
-import {
-  type DailyCompletionsResult,
-  type DailyCompletionSummary,
-} from '../domains/daily-completion.model';
+import type { DailyCompletionSummary } from '../domains/daily-completion.model';
+import type { DailyCompletionsResult } from '../domains/daily-completions.model';
 import type { FriendTodoListResult } from '../domains/friend-todo.model';
 import type { TodoDetails } from '../domains/todo-details.model';
 import type { TodoListResult } from '../domains/todo-list.model';

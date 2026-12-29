@@ -1,6 +1,7 @@
 import type { YearMonth } from '@src/shared/date/calendar-year';
 
-import { type CompletionsByDate, DailyCompletionPolicy } from '../domains/daily-completion.model';
+import { DailyCompletionPolicy } from '../domains/daily-completion.model';
+import type { CompletionsByDate } from '../domains/daily-completions.model';
 
 export function getCompleteDayCount(month: YearMonth, completions: CompletionsByDate): number {
   return month.days.filter(({ dateKey }) => completions[dateKey]?.isComplete).length;

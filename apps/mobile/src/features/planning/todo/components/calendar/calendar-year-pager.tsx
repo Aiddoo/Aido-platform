@@ -11,7 +11,7 @@ import { PressableFeedback } from 'heroui-native';
 import { type ComponentProps, type ReactNode, useMemo } from 'react';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import type { CompletionsByDate } from '../../domains/daily-completion.model';
+import type { CompletionsByDate } from '../../domains/daily-completions.model';
 import { useCompleteDayPaper } from '../../hooks/use-complete-day-paper';
 import { GROOVE_TILT_DEGREES } from '../../utils/calendar-completion-mark.geometry';
 import {

@@ -15,7 +15,7 @@ import type { HttpClient } from '@src/core/ports/http-client';
 import { parseApiResponse } from '@src/shared/errors/parse-api-response';
 import { noop } from 'es-toolkit';
 
-import type { DailyCompletionsResult } from '../domains/daily-completion.model';
+import type { DailyCompletionsResult } from '../domains/daily-completions.model';
 import type { FriendTodoListResult } from '../domains/friend-todo.model';
 import type { TodoDetails } from '../domains/todo-details.model';
 import type { TodoListResult } from '../domains/todo-list.model';

@@ -85,6 +85,21 @@ export const TodoImportPlanPolicy = {
     );
   },
 
+  getChangedTargetCollectionKeys(
+    plan: TodoImportPlan,
+    next: TodoImportPlan,
+    defaultTarget: TodoImportTarget,
+  ): string[] {
+    const nextTargets = this.getTargetsByCollection(next, defaultTarget);
+    return this.getAssignments(plan, defaultTarget).flatMap(({ collection, target }) => {
+      const { collectionKey } = collection;
+      const nextTarget = nextTargets.get(collectionKey);
+      return nextTarget != null && TodoImportTargetPolicy.isSameTarget(target, nextTarget)
+        ? []
+        : [collectionKey];
+    });
+  },
+
   // 캘린더 하나의 넣을 곳만 바꾼다. 다른 캘린더에 고른 곳은 그대로다
   withTarget(
     plan: TodoImportPlan,

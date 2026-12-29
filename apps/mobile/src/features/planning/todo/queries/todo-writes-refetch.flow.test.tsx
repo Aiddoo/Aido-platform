@@ -43,7 +43,7 @@ import {
   createTodoItemResponseDto,
   createTodoListResponseDto,
 } from '../__tests__/todo.fixtures';
-import { getCompletionMonthRange } from '../domains/daily-completion.model';
+import { getCompletionMonthRange } from '../domains/daily-completions.model';
 import { SubTodoPolicy } from '../domains/sub-todo.model';
 import type { TodoDeletionTarget } from '../domains/todo-deletion.model';
 import type { TodoEditScope, TodoRepeat } from '../domains/todo-repeat.model';
