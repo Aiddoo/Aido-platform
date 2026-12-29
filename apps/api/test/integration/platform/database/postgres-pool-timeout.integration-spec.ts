@@ -2,7 +2,6 @@ import { once } from "node:events";
 import { createServer, type AddressInfo, type Server, type Socket } from "node:net";
 
 import { sql } from "drizzle-orm";
-import type { Pool } from "pg";
 
 import { databaseConfig } from "#api/platform/config/database.config";
 import { classifyDatabaseError } from "#api/platform/database/database-error.util";
@@ -51,9 +50,10 @@ async function stopSilentServer({ server, sockets }: SilentServer): Promise<void
   await once(server, "close");
 }
 
-function createTimeoutPool(url: string): Pool {
+function createTimeoutPool(url: string) {
   return createPostgresPool({
     ...databaseConfig.parse({ DATABASE_URL: url }),
+    poolMax: 1,
     connectionTimeoutMs: CONNECTION_TIMEOUT_MS,
     queryTimeoutMs: QUERY_TIMEOUT_MS,
   });
@@ -70,7 +70,7 @@ async function measureRejection(work: Promise<unknown>): Promise<{ error: unknow
 
 describe("PostgreSQL 풀 시간 제한 (응답하지 않는 DB)", () => {
   let silent: SilentServer;
-  let pool: Pool;
+  let pool: ReturnType<typeof createTimeoutPool>;
 
   afterEach(async () => {
     await stopSilentServer(silent);
@@ -89,6 +89,12 @@ describe("PostgreSQL 풀 시간 제한 (응답하지 않는 DB)", () => {
     // Then
     expect(error).toBeInstanceOf(Error);
     expect(classifyDatabaseError(error)).toBe("connection");
+    expect(pool.takeAcquisitionStats()).toMatchObject({
+      count: 1,
+      failedCount: 1,
+      waitTimeoutCount: 0,
+      connectionTimeoutCount: 1,
+    });
     expect(ms).toBeGreaterThanOrEqual(CONNECTION_TIMEOUT_MS - 50);
     expect(ms).toBeLessThan(CONNECTION_TIMEOUT_MS + TIMER_SLACK_MS);
   });
@@ -105,8 +111,87 @@ describe("PostgreSQL 풀 시간 제한 (응답하지 않는 DB)", () => {
     // Then
     expect(error).toBeInstanceOf(Error);
     expect(classifyDatabaseError(error)).toBe("query-timeout");
+    expect(pool.takeAcquisitionStats()).toMatchObject({
+      count: 1,
+      failedCount: 0,
+      waitTimeoutCount: 0,
+      connectionTimeoutCount: 0,
+    });
     expect(ms).toBeGreaterThanOrEqual(QUERY_TIMEOUT_MS - 50);
     expect(ms).toBeLessThan(QUERY_TIMEOUT_MS + TIMER_SLACK_MS);
+  });
+
+  it("연결 하나를 점유한 사이 끝난 쿼리와 트랜잭션의 대기 초과를 한 표본에만 센다", async () => {
+    // Given
+    silent = await startSilentServer("login-only");
+    pool = createTimeoutPool(silent.url);
+    const database = createDatabase(pool);
+    const holder = await pool.connect();
+    try {
+      // When
+      const failures = await Promise.all([
+        measureRejection(database.execute(sql`SELECT 1`)),
+        measureRejection(database.transaction(async () => undefined)),
+      ]);
+      const stats = pool.takeAcquisitionStats();
+
+      // Then
+      expect(failures.map(({ error }) => classifyDatabaseError(error))).toEqual([
+        "pool-timeout",
+        "pool-timeout",
+      ]);
+      expect(pool.waitingCount).toBe(0);
+      expect(stats).toMatchObject({
+        count: 3,
+        queued: { count: 2 },
+        failedCount: 2,
+        waitTimeoutCount: 2,
+        connectionTimeoutCount: 0,
+        peakWaitingCount: 2,
+      });
+      expect(stats.p95Ms).toBeGreaterThanOrEqual(CONNECTION_TIMEOUT_MS - 50);
+      expect(stats.queued.p99Ms).toBeGreaterThanOrEqual(CONNECTION_TIMEOUT_MS - 50);
+      expect(pool.takeAcquisitionStats()).toEqual({
+        count: 0,
+        queued: { count: 0, p95Ms: null, p99Ms: null, maxMs: null },
+        failedCount: 0,
+        waitTimeoutCount: 0,
+        connectionTimeoutCount: 0,
+        peakWaitingCount: 0,
+        p95Ms: null,
+        p99Ms: null,
+        maxMs: null,
+      });
+    } finally {
+      holder.release();
+    }
+  });
+
+  it("구간을 넘겨 기다린 연결은 획득할 때 한 번 세고 유휴 연결 재사용은 대기에서 뺀다", async () => {
+    // Given
+    silent = await startSilentServer("login-only");
+    pool = createTimeoutPool(silent.url);
+    const holder = await pool.connect();
+    const pending = pool.connect();
+    const first = pool.takeAcquisitionStats();
+
+    // When
+    holder.release();
+    const borrowed = await pending;
+    borrowed.release();
+    const reused = await pool.connect();
+    reused.release();
+    const next = pool.takeAcquisitionStats();
+
+    // Then
+    expect(first).toMatchObject({ count: 1, peakWaitingCount: 1, queued: { count: 0 } });
+    expect(next).toMatchObject({
+      count: 2,
+      failedCount: 0,
+      peakWaitingCount: 1,
+      queued: { count: 1, maxMs: expect.any(Number) },
+    });
+    expect(pool.waitingCount).toBe(0);
   });
 
   it("유휴 연결이 끊기면 프로세스를 멈추지 않고 풀에서 빼며 연결 장애로 남긴다", async () => {

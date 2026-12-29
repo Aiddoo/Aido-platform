@@ -133,10 +133,30 @@ class FakePgBossClient implements PgBossClient {
     return this;
   }
 
+  off(event: "error", listener: (error: Error) => void): unknown;
+  off(event: "warning", listener: (warning: Warning) => void): unknown;
+  off(...registration: PgBossListener): unknown {
+    const index = this.listeners.findIndex(
+      ([event, listener]) => event === registration[0] && listener === registration[1],
+    );
+    if (index >= 0) {
+      this.listeners.splice(index, 1);
+    }
+    return this;
+  }
+
   emitWarning(warning: Warning): void {
     for (const registration of this.listeners) {
       if (registration[0] === "warning") {
         registration[1](warning);
+      }
+    }
+  }
+
+  emitError(error: Error): void {
+    for (const registration of this.listeners) {
+      if (registration[0] === "error") {
+        registration[1](error);
       }
     }
   }
@@ -746,6 +766,42 @@ describe("PgBossJobQueueAdapter — PostgreSQL 영속 큐", () => {
 
     // Then
     expect(health).toEqual({ backend: "postgres", degraded: false, pool: null, queues: {} });
+    expect(emptyQueue.takePoolStats()).toBeNull();
+  });
+
+  it("등록한 worker 동시성과 큐 풀 대기를 구분하고 로그가 생략된 대기 초과도 센다", async () => {
+    // Given
+    await jobQueue.start();
+    await jobQueue.work(DOCUMENT_QUEUE, async () => {});
+    boss.emitError(new Error("timeout exceeded when trying to connect"));
+    boss.emitError({
+      name: "Error",
+      message: "timeout exceeded when trying to connect (Queue: test, Worker: 1)",
+    });
+    boss.emitError(new Error("Connection terminated due to connection timeout"));
+    boss.emitError(new Error("Query read timeout"));
+
+    // When
+    const stats = jobQueue.takePoolStats();
+    const next = jobQueue.takePoolStats();
+    await jobQueue.stop();
+
+    // Then
+    expect(stats).toEqual({
+      max: 3,
+      totalCount: 3,
+      idleCount: 0,
+      waitingCount: 2,
+      workerSlots: 2,
+      reportedWaitTimeoutCount: 2,
+      reportedConnectionTimeoutCount: 1,
+    });
+    expect(next).toMatchObject({
+      reportedWaitTimeoutCount: 0,
+      reportedConnectionTimeoutCount: 0,
+      workerSlots: 2,
+    });
+    expect(jobQueue.takePoolStats()).toBeNull();
   });
 
   it("예약과 선행 작업 대기는 전체에만 포함하고 실행 가능한 작업의 대기 시간과 풀 대기를 구분한다", async () => {
@@ -882,7 +938,11 @@ describe("LazyPgBossClient — backend 비선택 시 무초기화", () => {
   it("종료가 겹쳐도 시작 중이던 클라이언트를 한 번만 닫는다", async () => {
     // Given
     const boss = new FakePgBossClient();
+    const existing = vi.fn();
+    boss.on("error", existing);
     const client = new LazyPgBossClient(() => boss);
+    client.on("error", vi.fn());
+    client.on("warning", vi.fn());
     const starting = client.start();
 
     // When
@@ -890,6 +950,7 @@ describe("LazyPgBossClient — backend 비선택 시 무초기화", () => {
 
     // Then
     expect(boss.stopCalls).toEqual([{ close: true }]);
+    expect(boss.listeners).toEqual([["error", existing]]);
   });
 
   it("종료가 실패해도 늦게 온 요청에 닫던 클라이언트를 넘기지 않는다", async () => {
@@ -898,6 +959,7 @@ describe("LazyPgBossClient — backend 비선택 시 무초기화", () => {
     const failure = new Error("shutdown failed");
     vi.spyOn(boss, "stop").mockRejectedValue(failure);
     const client = new LazyPgBossClient(() => boss);
+    client.on("warning", vi.fn());
     await client.start();
 
     // When
@@ -907,6 +969,7 @@ describe("LazyPgBossClient — backend 비선택 시 무초기화", () => {
     // Then
     await expect(lateSend).rejects.toThrow("pg-boss client is stopped");
     expect(boss.sendCalls).toHaveLength(0);
+    expect(boss.listeners).toEqual([]);
   });
 
   it("시작 실패 시 열린 자원을 닫고 다음 요청에서 새 인스턴스로 재시도한다", async () => {
@@ -917,6 +980,8 @@ describe("LazyPgBossClient — backend 비선택 시 무초기화", () => {
     vi.spyOn(first, "start").mockRejectedValue(failure);
     const load = vi.fn().mockReturnValueOnce(first).mockReturnValue(next);
     const client = new LazyPgBossClient(load);
+    const listener = vi.fn();
+    client.on("error", listener);
 
     // When
     await expect(client.start()).rejects.toBe(failure);
@@ -924,6 +989,8 @@ describe("LazyPgBossClient — backend 비선택 시 무초기화", () => {
 
     // Then
     expect(first.stopCalls).toEqual([{ graceful: false, close: true }]);
+    expect(first.listeners).toEqual([]);
+    expect(next.listeners).toEqual([["error", listener]]);
     expect(load).toHaveBeenCalledTimes(2);
   });
 });

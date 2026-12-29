@@ -1,11 +1,13 @@
 import { DrizzleModule, getDrizzleToken } from "@nestjs/drizzle";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { eq } from "drizzle-orm";
-import { Pool } from "pg";
 
+import { databaseConfig } from "#api/platform/config/database.config";
 import { createDatabase, DRIZZLE, type Database } from "#api/platform/database/database.client";
-import { createPostgresPoolConfig } from "#api/platform/database/postgres-pool";
+import { createPostgresPool } from "#api/platform/database/postgres-pool";
 import { user as userTable } from "#api/platform/database/schema/index";
+import { InMemoryDedupAdapter } from "#api/platform/dedup/adapters/in-memory-dedup.adapter";
+import { DedupProviderPort } from "#api/platform/dedup/dedup-provider.port";
 import { JobQueueLifecycle } from "#api/platform/jobs/job-queue.module";
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
 import { createEntityId } from "#api/shared/domain/model/entity-id";
@@ -14,11 +16,17 @@ import { createUserRowFixture } from "#test/fixtures/identity/user-row.fixture";
 import { createTestClient } from "#test/setup/database-context";
 import { assertManagedTestDatabaseEnvironment } from "#test/setup/managed-test-database";
 
-it("종료 중 활성 worker가 DB 저장을 마친 뒤 연결이 닫힌다", async () => {
+it("종료 중인 worker가 기존 수신자를 거르고 저장을 마친 뒤 중복 기록과 DB 연결을 정리한다", async () => {
   // Given
   const { connectionUri } = assertManagedTestDatabaseEnvironment(process.env);
-  const pool = new Pool({ ...createPostgresPoolConfig(connectionUri), max: 2 });
+  const pool = createPostgresPool({
+    ...databaseConfig.parse({ DATABASE_URL: connectionUri }),
+    poolMax: 2,
+  });
   const verifier = createTestClient(connectionUri);
+  const dedup = new InMemoryDedupAdapter();
+  const recipients = ["already-sent", "pending"];
+  const sent: string[] = [];
   const events: string[] = [];
   const jobQueue = new InMemoryJobQueue();
   const { promise: gate, resolve: release } = Promise.withResolvers<void>();
@@ -39,6 +47,9 @@ it("종료 중 활성 worker가 DB 저장을 마친 뒤 연결이 닫힌다", as
       await gate;
       events.push("worker-write-start");
       try {
+        const known = await dedup.filterMembers("today", recipients);
+        sent.push(...recipients.filter((recipient) => !known.has(recipient)));
+        await dedup.addMembers("today", sent, 60_000);
         await activeDatabase
           .update(userTable)
           .set({ aiUsageCount: 1 })
@@ -66,6 +77,7 @@ it("종료 중 활성 worker가 DB 저장을 마친 뒤 연결이 닫힌다", as
       imports: [DrizzleModule.forRoot({ db: createDatabase(pool) })],
       providers: [
         { provide: DRIZZLE, useExisting: getDrizzleToken() },
+        { provide: DedupProviderPort, useValue: dedup },
         { provide: JobQueuePort, useValue: jobQueue },
         JobQueueLifecycle,
       ],
@@ -86,6 +98,7 @@ it("종료 중 활성 worker가 DB 저장을 마친 뒤 연결이 닫힌다", as
     }
     userId = user.id;
     await module.init();
+    await dedup.addMembers("today", ["already-sent"], 60_000);
 
     // When
     let closeError: unknown;
@@ -104,6 +117,8 @@ it("종료 중 활성 worker가 DB 저장을 마친 뒤 연결이 닫힌다", as
     expect(outcome?.error).toBeUndefined();
     expect(closeError).toBeUndefined();
     expect(stored?.aiUsageCount).toBe(1);
+    expect(sent).toEqual(["pending"]);
+    expect(await dedup.filterMembers("today", recipients)).toEqual(new Set());
     expect(events).toEqual([
       "worker-active",
       "runtime-stop-start",
@@ -119,6 +134,8 @@ it("종료 중 활성 worker가 DB 저장을 마친 뒤 연결이 닫힌다", as
       await verifier.delete(userTable).where(eq(userTable.id, userId));
     }
     await verifier.close();
-    await pool.end().catch(() => undefined);
+    if (!pool.ending) {
+      await pool.end();
+    }
   }
 });

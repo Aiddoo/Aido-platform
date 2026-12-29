@@ -30,6 +30,25 @@ function setup() {
 }
 
 describe("DeduplicatingOperationalAlertAdapter — 운영 경보 전송 한도", () => {
+  it("추적 한도를 넘으면 최근에 반복된 경보는 계속 거르고 가장 오래된 키만 다시 보낸다", () => {
+    // Given
+    const { alerts, raisedKeys } = setup();
+    for (let index = 0; index < OPERATIONAL_ALERT_LIMITS.maxTrackedKeys; index++) {
+      alerts.raise(alert(`key-${index}`));
+    }
+    alerts.raise(alert("key-0"));
+
+    // When
+    alerts.raise(alert("overflow"));
+    alerts.raise(alert("key-0"));
+    alerts.raise(alert("key-1"));
+
+    // Then
+    const raised = raisedKeys();
+    expect(raised).toHaveLength(OPERATIONAL_ALERT_LIMITS.maxTrackedKeys + 2);
+    expect(raised.slice(-2)).toEqual(["overflow", "key-1"]);
+  });
+
   it("같은 key는 반복 간격 안에서 한 번만 보낸다", () => {
     // Given
     const { clock, alerts, raisedKeys } = setup();

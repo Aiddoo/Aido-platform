@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 
 /**
  * 캐시는 직렬화 경계(Redis JSON)이자 이전 배포가 남긴 값이 섞이는 저장소다.
@@ -18,6 +18,16 @@ export interface CacheWrapRequest<T> {
   readonly ttlMs?: CacheWrapTtlMs<T>;
 }
 
+export const cacheGenerationSchema = z.string().min(1);
+
+export interface CacheWriteIfCurrent<T> {
+  readonly valueKey: string;
+  readonly generationKey: string;
+  readonly expectedGeneration: string;
+  readonly value: T;
+  readonly ttlMs: number;
+}
+
 export interface CacheInvalidation {
   readonly valueKeysByGenerationKey: ReadonlyMap<string, ReadonlySet<string>>;
   readonly generation: string;
@@ -31,6 +41,11 @@ export interface CacheStats {
   readonly keys: number;
 }
 
+export function resolveWrapTtlMs<T>(ttlMs: CacheWrapTtlMs<T>, value: T): number;
+export function resolveWrapTtlMs<T>(
+  ttlMs: CacheWrapTtlMs<T> | undefined,
+  value: T,
+): number | undefined;
 export function resolveWrapTtlMs<T>(
   ttlMs: CacheWrapTtlMs<T> | undefined,
   value: T,
@@ -49,6 +64,14 @@ export abstract class CacheStorePort {
   abstract get<T>(key: string, schema: CacheValueSchema<T>): Promise<T | undefined>;
   abstract set<T>(key: string, value: T, ttlMs?: number): Promise<void>;
   abstract del(key: string): Promise<void>;
+  /** 키가 없을 때만 새 토큰을 설치한다. 세대를 확인할 수 없으면 저장을 건너뛴다. */
+  abstract getOrCreateGeneration(
+    key: string,
+    candidate: string,
+    ttlMs: number,
+  ): Promise<string | undefined>;
+  /** 세대 비교와 저장은 원자적이다. 세대가 사라졌으면 어떤 값도 쓰지 않는다. */
+  abstract setIfCurrent<T>(write: CacheWriteIfCurrent<T>): Promise<boolean>;
   /** 같은 세대를 쓰는 값은 세대 교체와 함께 지운다. */
   abstract invalidate(request: CacheInvalidation): Promise<void>;
   abstract mget<T>(

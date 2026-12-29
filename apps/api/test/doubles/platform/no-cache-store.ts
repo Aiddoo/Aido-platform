@@ -4,6 +4,7 @@ import {
   CacheStorePort,
   type CacheValueSchema,
   type CacheWrapRequest,
+  type CacheWriteIfCurrent,
 } from "#api/platform/cache/cache-store.port";
 
 // 아무것도 저장하지 않고 늘 미스로 읽는다. 키·TTL 계약을 확인하도록 set·del 키만 남긴다
@@ -26,6 +27,15 @@ export class NoCacheStore extends CacheStorePort {
 
   async del(key: string): Promise<void> {
     this.deletedKeys.push(key);
+  }
+
+  async getOrCreateGeneration(_key: string, candidate: string): Promise<string> {
+    return candidate;
+  }
+
+  async setIfCurrent<T>({ valueKey, value, ttlMs }: CacheWriteIfCurrent<T>): Promise<boolean> {
+    await this.set(valueKey, value, ttlMs);
+    return false;
   }
 
   async invalidate({ valueKeysByGenerationKey, ttlMs }: CacheInvalidation): Promise<void> {

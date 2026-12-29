@@ -2,7 +2,7 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { sql } from "drizzle-orm";
 import { chunk } from "es-toolkit";
-import { fromDrizzle, type JobResult, type JobWithMetadata } from "pg-boss";
+import { type Db, fromDrizzle, type JobResult, type JobWithMetadata } from "pg-boss";
 
 import { jobConfig, type JobQueueRuntimeConfig } from "#api/platform/config/job.config";
 import type { Database } from "#api/platform/database/database.client";
@@ -30,7 +30,12 @@ import {
   queueBackloggedAlert,
   reportFailedJobAttempt,
 } from "./jobs.alerts.js";
-import { PG_BOSS_CLIENT, type PgBossClient, type PgBossQueueCounts } from "./pg-boss-client.js";
+import {
+  PG_BOSS_CLIENT,
+  type PgBossClient,
+  type PgBossQueueCounts,
+  readJobPoolStats,
+} from "./pg-boss-client.js";
 import { PgBossErrorLogSampler } from "./pg-boss-error-log-sampler.js";
 import { deterministicJobId, toPgBossJobOptions } from "./pg-boss-job-options.js";
 import {
@@ -71,6 +76,8 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
   readonly #config: JobQueueRuntimeConfig;
   readonly #queues: PgBossQueueProvisioner;
   readonly #alerts: OperationalAlertPort | null;
+  #jobDatabase: Db | null = null;
+  #workerSlots = 0;
 
   constructor(
     @Inject(PG_BOSS_CLIENT) boss: PgBossClient,
@@ -102,14 +109,27 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
 
   async start(): Promise<void> {
     await this.#boss.start();
+    // 지연 시작 client의 getDb는 풀을 열 수 있어 표본을 읽는 쪽에서는 부르지 않는다.
+    this.#jobDatabase = await this.#boss.getDb();
   }
 
   async stop(): Promise<void> {
-    await this.#boss.stop({
-      graceful: true,
-      timeout: this.#config.shutdownTimeoutMs,
-      close: true,
-    });
+    try {
+      await this.#boss.stop({
+        graceful: true,
+        timeout: this.#config.shutdownTimeoutMs,
+        close: true,
+      });
+    } finally {
+      this.#jobDatabase = null;
+      this.#workerSlots = 0;
+    }
+  }
+
+  takePoolStats() {
+    const pool = readJobPoolStats(this.#jobDatabase);
+    const timeouts = this.#runtimeErrorLog.takeTimeoutCounts();
+    return pool == null ? null : { ...pool, workerSlots: this.#workerSlots, ...timeouts };
   }
 
   async enqueue<TPayload extends object>(
@@ -226,19 +246,10 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
     try {
       const queues = await this.#boss.getQueues([...queueNames]);
       const byName = new Map(queues.map((queue) => [queue.name, queue]));
-      const counts = (await this.#boss.getDb()).poolCounts?.();
       return {
         backend: "postgres",
         degraded: false,
-        pool:
-          counts == null
-            ? null
-            : {
-                max: counts.max,
-                totalCount: counts.total,
-                idleCount: counts.idle,
-                waitingCount: counts.waiting,
-              },
+        pool: readJobPoolStats(await this.#boss.getDb()),
         queues: Object.fromEntries(queueNames.map((name) => [name, queueHealth(byName.get(name))])),
       };
     } catch (error) {
@@ -292,6 +303,7 @@ export class PgBossJobQueueAdapter extends JobQueuePort {
       },
       async (jobs) => this.#handle(queue, jobs, settle),
     );
+    this.#workerSlots += worker.localConcurrency;
   }
 
   async #handle<TPayload extends object>(

@@ -2,6 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import request from "supertest";
 
+import { PgBossJobQueueAdapter } from "#api/platform/jobs/pg-boss-job-queue.adapter";
 import { createE2eApp, destroyE2eApp } from "#test/e2e/helpers/e2e-app-factory";
 import { preparePgBossSchema, useRealJobQueue } from "#test/e2e/helpers/real-job-queue";
 
@@ -45,10 +46,14 @@ it("실제 작업 큐로 띄운 앱을 닫으면 앱이 만든 타이머·소켓
     .set("X-Timezone", "Asia/Seoul")
     .expect(200);
   expect(nonStdioResources()).toContain("Timeout");
+  const queue = testContext.app.get(PgBossJobQueueAdapter);
+  const runningPool = queue.takePoolStats();
 
   // When
   await destroyE2eApp(testContext);
 
   // Then
+  expect(runningPool).toMatchObject({ max: expect.any(Number), workerSlots: expect.any(Number) });
+  expect(queue.takePoolStats()).toBeNull();
   expect(await waitForResourcesToSettle()).toEqual([]);
 });

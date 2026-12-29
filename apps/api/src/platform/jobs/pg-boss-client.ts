@@ -24,6 +24,7 @@ import {
 import { databaseConfig } from "#api/platform/config/database.config";
 import { jobConfig } from "#api/platform/config/job.config";
 import { createPostgresPoolConfig } from "#api/platform/database/postgres-pool";
+import type { JobQueueHealth } from "#api/shared/application/ports/job-queue.port";
 
 // 업무 포트가 아니라 pg-boss 클라이언트 인스턴스라 Symbol 토큰으로 둔다(platform/jobs 어댑터만 주입받는다)
 export const PG_BOSS_CLIENT = Symbol("PG_BOSS_CLIENT");
@@ -47,6 +48,18 @@ const PG_BOSS_STATEMENT_TIMEOUT_MS = 60_000;
 const PG_BOSS_QUERY_TIMEOUT_MS = PG_BOSS_STATEMENT_TIMEOUT_MS + 5000;
 
 export type PgBossQueueOptions = Omit<Queue, "name">;
+
+export function readJobPoolStats(database: Db | null): JobQueueHealth["pool"] {
+  const counts = database?.poolCounts?.();
+  return counts == null
+    ? null
+    : {
+        max: counts.max,
+        totalCount: counts.total,
+        idleCount: counts.idle,
+        waitingCount: counts.waiting,
+      };
+}
 
 export type PgBossListener =
   | readonly [event: "error", listener: (error: Error) => void]
@@ -78,19 +91,24 @@ export interface PgBossClient {
   getDb(): Db | Promise<Db>;
 }
 
-function attachListener(client: PgBossClient, registration: PgBossListener): void {
+type LoadedPgBossClient = PgBossClient & { off: PgBossClient["on"] };
+type PgBossClientLoader = () => LoadedPgBossClient | Promise<LoadedPgBossClient>;
+
+function setListener(
+  client: LoadedPgBossClient,
+  method: "on" | "off",
+  registration: PgBossListener,
+): void {
   if (registration[0] === "error") {
-    client.on(registration[0], registration[1]);
+    client[method](registration[0], registration[1]);
     return;
   }
-  client.on(registration[0], registration[1]);
+  client[method](registration[0], registration[1]);
 }
 
-type PgBossClientLoader = () => PgBossClient | Promise<PgBossClient>;
-
 export class LazyPgBossClient implements PgBossClient {
-  #client?: PgBossClient;
-  #starting?: Promise<PgBossClient>;
+  #client?: LoadedPgBossClient;
+  #starting?: Promise<LoadedPgBossClient>;
   readonly #listeners = new Set<PgBossListener>();
   #shutdown?: Promise<void>;
   readonly #load: PgBossClientLoader;
@@ -111,9 +129,12 @@ export class LazyPgBossClient implements PgBossClient {
   on(event: "error", listener: (error: Error) => void): unknown;
   on(event: "warning", listener: (warning: Warning) => void): unknown;
   on(...registration: PgBossListener): unknown {
+    if (this.#shutdown) {
+      return this;
+    }
     this.#listeners.add(registration);
     if (this.#client) {
-      attachListener(this.#client, registration);
+      setListener(this.#client, "on", registration);
     }
     return this;
   }
@@ -178,11 +199,23 @@ export class LazyPgBossClient implements PgBossClient {
   async #close(options?: StopOptions): Promise<void> {
     try {
       const client = this.#client ?? (await this.#starting);
-      await client?.stop(options);
+      if (client) {
+        await this.#stopClient(client, options);
+      }
     } finally {
       this.#client = undefined;
       this.#starting = undefined;
       this.#listeners.clear();
+    }
+  }
+
+  async #stopClient(client: LoadedPgBossClient, options?: StopOptions): Promise<void> {
+    try {
+      await client.stop(options);
+    } finally {
+      for (const registration of this.#listeners) {
+        setListener(client, "off", registration);
+      }
     }
   }
 
@@ -202,16 +235,16 @@ export class LazyPgBossClient implements PgBossClient {
     return this.#starting;
   }
 
-  async #loadAndStart(): Promise<PgBossClient> {
+  async #loadAndStart(): Promise<LoadedPgBossClient> {
     const client = await this.#load();
     for (const registration of this.#listeners) {
-      attachListener(client, registration);
+      setListener(client, "on", registration);
     }
     try {
       await client.start();
     } catch (startupError) {
       try {
-        await client.stop({ graceful: false, close: true });
+        await this.#stopClient(client, { graceful: false, close: true });
       } catch (cleanupError) {
         // oxlint-disable-next-line preserve-caught-error -- AggregateError의 errors가 두 원인을 모두 담는다
         throw new AggregateError(

@@ -1,4 +1,5 @@
 import { InMemoryCacheStore } from "#api/platform/cache/adapters/in-memory-cache.store";
+import type { CacheInvalidation, CacheWriteIfCurrent } from "#api/platform/cache/cache-store.port";
 
 type InMemoryCacheOptions = ConstructorParameters<typeof InMemoryCacheStore>[0];
 
@@ -20,6 +21,33 @@ export class InspectableCacheStore extends InMemoryCacheStore {
     await super.set(key, value, ttlMs);
     if (ttlMs > 0) {
       this.#expiresAtMsByKey.set(key, this.#nowMs() + ttlMs);
+    }
+  }
+
+  override async getOrCreateGeneration(
+    key: string,
+    candidate: string,
+    ttlMs: number,
+  ): Promise<string | undefined> {
+    const generation = await super.getOrCreateGeneration(key, candidate, ttlMs);
+    if (generation === candidate) {
+      this.#expiresAtMsByKey.set(key, this.#nowMs() + ttlMs);
+    }
+    return generation;
+  }
+
+  override async setIfCurrent<T>(write: CacheWriteIfCurrent<T>): Promise<boolean> {
+    const stored = await super.setIfCurrent(write);
+    if (stored) {
+      this.#expiresAtMsByKey.set(write.valueKey, this.#nowMs() + write.ttlMs);
+    }
+    return stored;
+  }
+
+  override async invalidate(request: CacheInvalidation): Promise<void> {
+    await super.invalidate(request);
+    for (const key of request.valueKeysByGenerationKey.keys()) {
+      this.#expiresAtMsByKey.set(key, this.#nowMs() + request.ttlMs);
     }
   }
 

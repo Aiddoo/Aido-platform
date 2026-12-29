@@ -2,6 +2,7 @@ import { HttpClient } from "@nestjs/http-client";
 import type { MockInstance } from "vitest";
 
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
+import { DAY_MS } from "#api/shared/domain/time/time-units";
 import { RecordingOperationalAlert } from "#test/doubles/platform/recording-operational-alert";
 import { suppressLogger } from "#test/setup/suppress-logger";
 
@@ -85,7 +86,78 @@ describe("RevenueCatStoreSubscriptionStatusAdapter — RevenueCat v2 구독 상�
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("상품이 늘어도 최근 64개만 보관하고 밀려난 상품은 다음 대조에서 다시 읽는다", async () => {
+    // Given
+    const lookups: string[] = [];
+    fetchSpy.mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/subscriptions")) {
+        const productId = url.searchParams.get("store_subscription_identifier");
+        return json({
+          ...SUBSCRIPTION_LIST,
+          items: [{ ...SUBSCRIPTION_LIST.items[0], product_id: productId }],
+        });
+      }
+      const id = url.pathname.split("/").at(-1) ?? "";
+      lookups.push(id);
+      return json({ ...PRODUCT, id, store_identifier: `store-${id}` });
+    });
+    const reader = createAdapter({ apiV2SecretKey: "sk_test", projectId: PROJECT_ID });
+    const read = (index: number) =>
+      reader.read([StoreSubscriptionId.reconstitute(`product-${index}`)]);
+    for (let index = 0; index < 64; index++) {
+      await read(index);
+    }
+
+    // When
+    await read(0);
+    await read(64);
+    const retained = await read(0);
+    const reloaded = await read(1);
+
+    // Then
+    expect(retained?.[0]?.productId).toBe("store-product-0");
+    expect(reloaded?.[0]?.productId).toBe("store-product-1");
+    expect(lookups).toHaveLength(66);
+    expect(lookups.slice(-2)).toEqual(["product-64", "product-1"]);
+  });
+
+  it("계속 쓰는 상품은 재사용하고 31일 넘게 안 쓴 상품은 실패한 조회를 저장하지 않는다", async () => {
+    // Given
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const start = Date.now();
+    const products = [
+      json(PRODUCT),
+      json({}, 503),
+      json({ ...PRODUCT, store_identifier: "refreshed" }),
+    ];
+    fetchSpy.mockImplementation(async (input) => {
+      if (String(input).includes("/products/")) {
+        return products.shift() ?? json({}, 500);
+      }
+      return json(SUBSCRIPTION_LIST);
+    });
+    const reader = createAdapter({ apiV2SecretKey: "sk_test", projectId: PROJECT_ID });
+    const read = () => reader.read([StoreSubscriptionId.reconstitute(CHAIN_ID)]);
+    await read();
+    vi.setSystemTime(start + 30 * DAY_MS);
+    await read();
+
+    // When
+    vi.setSystemTime(start + 60 * DAY_MS);
+    const active = await read();
+    vi.setSystemTime(start + 92 * DAY_MS);
+    const failed = await read().catch((error: unknown) => error);
+    const refreshed = await read();
+
+    // Then
+    expect(active?.[0]?.productId).toBe(PRODUCT.store_identifier);
+    expect(failed).toBeInstanceOf(RevenueCatRequestError);
+    expect(refreshed?.[0]?.productId).toBe("refreshed");
   });
 
   it("우리 체인 키로 찾은 문서 예시 응답을 대조 상태로 바꾸고 상품은 스토어 식별자로 읽는다", async () => {

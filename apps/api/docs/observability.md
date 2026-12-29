@@ -136,8 +136,18 @@ pg-boss `failed`와 로그에만 남은 작업 실패는 디스패처가 매 실
 
 - 판정은 순수 함수 `evaluateRuntimeSample`·`newlyBreached`이고 `runtime` 상세는 항상 up이다. 경보는 넘기 시작한 표본에서만 올린다. Swagger 설명은 계약 지문 때문에 바꾸지 않는다.
 - 공개 `/health`의 상세(`database`·`queues`·`outbound`·`runtime`·`instanceId`)는 development·staging에서만 싣는다(`appConfig.exposeHealthDetails`). 운영은 `{ status }`와 200/503만 주므로 큐·포화도 감시는 경보(`OperationalAlertPort`)와 로그로 한다.
-- 메모리: 힙 경보(`runtime.heap.usage.high`)는 사용량이 상한(`--max-old-space-size=384`)의 85%를 넘으면 뜬다. RSS(컨테이너 512MB)는 `/health` runtime 상세에만 싣고 경보가 없으니 배포 사이 추세로 본다. 누수 회귀는 [메모리 소크](testing.md#메모리)가 먼저 잡는다.
+- 힙 경보(`runtime.heap.usage.high`)는 사용량이 V8의 `heap_size_limit`의 85%를 넘으면 뜬다. `--max-old-space-size=384`는 오래 살아남은 객체를 담는 영역의 상한이다. 컨테이너 한도(512 MiB)에 가까워지는지는 RSS 추세로 본다. 누수 회귀는 [메모리 소크](testing.md#메모리)로 확인한다.
 - Sentry 경보 규칙과 RDS 사용자 정의 파라미터 그룹은 사용자 승인 뒤 만든다.
+
+### 풀 대기와 메모리
+
+[관측기](../src/platform/observability/runtime-stats.sampler.ts)는 60초마다 프로세스별로 `observability.runtime-stats.resources.sampled`를 한 건 남긴다. 이 비공개 로그에는 SQL, 연결 주소, 사용자 ID와 오류 메시지를 싣지 않는다.
+
+- `pool`과 `poolMax`는 표본 시점의 앱 풀 상태와 상한이다. `acquisitions.peakWaitingCount`는 구간 중 유휴 연결과 새로 열 수 있는 연결을 뺀 최대 대기 수다. 5초 안에 끝나 표본 시점에 사라진 대기도 포함한다.
+- `acquisitions`는 구간에 성공하거나 실패한 연결 획득의 `count`와 소요 시간(`p95Ms`·`p99Ms`·`maxMs`)을 담는다. 새 연결을 여는 시간도 포함한다. `queued`는 요청 시점에 풀 상한을 넘어 대기한 경우만 따로 집계한다. 시간은 히스토그램 근삿값이고 완료 건이 없으면 `null`이다.
+- `failedCount` 중 대기 시간 초과는 `waitTimeoutCount`, 새 연결 시간 초과는 `connectionTimeoutCount`다. 같은 구간의 HTTP 지연·DB span, `http.request.failed`의 503과 `database.transient-failure.rejected`의 `kind`로 쿼리·잠금 시간 초과를 구분한다.
+- `jobPool`은 pg-boss가 제공하는 현재 연결 수와 상한을 담는다. `reportedWaitTimeoutCount`와 `reportedConnectionTimeoutCount`는 pg-boss가 오류 이벤트로 알린 대기·새 연결 시간 초과만 센다. SDK는 획득별 지연을 제공하지 않는다. `workerSlots`는 등록에 성공한 worker의 동시 실행 한도 합계다. HTTP와 worker가 앱 풀을 함께 쓴다([연결 예산](scaling.md#연결-예산)).
+- `eventLoopDelayP99Ms`와 `rssBytes`가 함께 오르면 `heapUsedBytes`와 `externalBytes`도 비교한다. `arrayBuffersBytes`는 `externalBytes`에 포함된다.
 
 ### 표본 비율 (`tracesSampler`)
 
