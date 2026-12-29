@@ -227,12 +227,7 @@ function RepeatCustomForm({ value, startDate, onChange, onCancel }: RepeatCustom
     await form.trigger();
   };
 
-  const submitRepeat = form.handleSubmit((values) => {
-    const next = toTodoRepeat(values);
-    if (next != null) {
-      onChange(next);
-    }
-  });
+  const submitRepeat = form.handleSubmit(onChange);
 
   // 시트도 뒤로 가기를 듣는다. 들어온 뒤에 구독해야 시트가 닫히지 않고 한 단계만 돌아간다
   useAndroidBackHandler({
@@ -414,7 +409,7 @@ interface DayChoiceProps {
 
 function DayChoice({ role, label, dayOfWeek, isSelected, onPress, children }: DayChoiceProps) {
   const haptics = useHaptics();
-  const dayType = getPickerDayType({ dayOfWeek, isSelected, isToday: false });
+  const dayType = getPickerDayType({ dayOfWeek: dayOfWeek ?? null, isSelected, isToday: false });
 
   return (
     <PressableFeedback

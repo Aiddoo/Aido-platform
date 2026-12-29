@@ -52,7 +52,7 @@ function toWeeklyRepeat(
   return TodoRepeatPolicy.isEveryDay(weekly) ? { frequency: 'DAILY', end } : weekly;
 }
 
-// 폼 검사(.check)가 규칙으로 바뀌는지로 판정해 스키마 옆에 둔다. mapper로 옮기면 스키마가 apis를 본다
+// 종료일 안에 회차가 없어도 미리보기에는 고른 규칙이 필요하다.
 export function toTodoRepeat(values: TodoRepeatFormValues): TodoRepeat | null {
   return match(values.frequency)
     .returnType<TodoRepeat | null>()
@@ -67,26 +67,15 @@ export function toTodoRepeat(values: TodoRepeatFormValues): TodoRepeat | null {
     .exhaustive();
 }
 
-export type TodoRepeatFormIssue = 'no-weekdays' | 'no-occurrence';
-
-export function findTodoRepeatFormIssue(values: TodoRepeatFormValues): TodoRepeatFormIssue | null {
+export const todoRepeatFormSchema = todoRepeatFormShape.transform((values, context) => {
   const repeat = toTodoRepeat(values);
   if (repeat == null) {
-    return 'no-weekdays';
+    context.addIssue({ code: 'custom', message: 'no-weekdays', path: ['weekdays'] });
+    return z.NEVER;
   }
-  return TodoRepeatPolicy.findFirstRepeatOccurrenceDateKey(repeat, values.startDate) == null
-    ? 'no-occurrence'
-    : null;
-}
-
-const ISSUE_PATH = {
-  'no-weekdays': 'weekdays',
-  'no-occurrence': 'end',
-} as const satisfies Record<TodoRepeatFormIssue, keyof TodoRepeatFormValues>;
-
-export const todoRepeatFormSchema = todoRepeatFormShape.check(({ value, issues }) => {
-  const issue = findTodoRepeatFormIssue(value);
-  if (issue != null) {
-    issues.push({ code: 'custom', input: value, message: issue, path: [ISSUE_PATH[issue]] });
+  if (TodoRepeatPolicy.findFirstRepeatOccurrenceDateKey(repeat, values.startDate) == null) {
+    context.addIssue({ code: 'custom', message: 'no-occurrence', path: ['end'] });
+    return z.NEVER;
   }
+  return repeat;
 });

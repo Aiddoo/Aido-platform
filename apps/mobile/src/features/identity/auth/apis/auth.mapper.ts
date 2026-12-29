@@ -16,21 +16,16 @@ import {
   refreshEnvelopeSchema,
   type RegisterEnvelope,
 } from '../schemas/auth-response.schema';
-import type { SignUpFormValues } from '../schemas/sign-up-form.schema';
+import type { SignUpFormOutput } from '../schemas/sign-up-form.schema';
 
 type AppleCredential = Extract<AppleSignInResult, { type: 'success' }>;
 export type SessionDeviceType = NonNullable<LoginInput['deviceType']>;
-
-type AgreedSignUpFormValues = Omit<SignUpFormValues, 'termsAgreed' | 'privacyAgreed'> & {
-  termsAgreed: true;
-  privacyAgreed: true;
-};
 
 /** 혜택·소식 동의 하나를 마케팅 정보·광고성 푸시 동의 둘로 나눠 보낸다 */
 export function toRegisterRequest({
   isMarketingAgreed,
   ...values
-}: AgreedSignUpFormValues): RegisterInput {
+}: SignUpFormOutput): RegisterInput {
   return { ...values, marketingAgreed: isMarketingAgreed, marketingPushAgreed: isMarketingAgreed };
 }
 

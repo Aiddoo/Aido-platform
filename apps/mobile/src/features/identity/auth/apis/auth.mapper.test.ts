@@ -1,4 +1,5 @@
-import { createAuthTokensDto } from '../__tests__/auth.fixtures';
+import { createAuthTokensDto, createSignUpFormValues } from '../__tests__/auth.fixtures';
+import { signUpFormSchema } from '../schemas/sign-up-form.schema';
 import { toAuthTokens, toRegisterRequest } from './auth.mapper';
 
 describe('toAuthTokens', () => {
@@ -18,16 +19,11 @@ describe('toRegisterRequest', () => {
   it.each([true, false])(
     '혜택·소식 동의(%s) 하나를 마케팅 정보·광고성 푸시 동의 둘에 같이 싣는다',
     (isMarketingAgreed) => {
+      // Given
+      const values = signUpFormSchema.parse(createSignUpFormValues({ isMarketingAgreed }));
+
       // When
-      const request = toRegisterRequest({
-        email: 'new@example.com',
-        password: 'password-1',
-        passwordConfirm: 'password-1',
-        name: '새 사람',
-        termsAgreed: true,
-        privacyAgreed: true,
-        isMarketingAgreed,
-      });
+      const request = toRegisterRequest(values);
 
       // Then
       expect(request).toMatchObject({

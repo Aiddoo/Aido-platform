@@ -10,7 +10,10 @@ import { TodoComposerSubmitButton } from '@src/features/planning/todo/components
 import { TodoTitleInput } from '@src/features/planning/todo/components/todo-title-input';
 import { TodoSchedulePolicy } from '@src/features/planning/todo/domains/todo-schedule.model';
 import { isRepeatRuleRejected } from '@src/features/planning/todo/domains/todo-series.error';
-import { findRejectedTodoField } from '@src/features/planning/todo/domains/todo.error';
+import {
+  findRejectedTodoField,
+  type RejectedTodoField,
+} from '@src/features/planning/todo/domains/todo.error';
 import type { Todo } from '@src/features/planning/todo/domains/todo.model';
 import { useFindTitleSchedule } from '@src/features/planning/todo/hooks/use-find-title-schedule';
 import { useOpenTodoRepeatPicker } from '@src/features/planning/todo/hooks/use-open-todo-repeat-picker';
@@ -32,8 +35,14 @@ import { Box, useAppToast, useSheetRoute, CalendarIcon } from '@src/shared/ui';
 import { useMutation, usePrefetchQuery } from '@tanstack/react-query';
 import { isEqual, noop, pick } from 'es-toolkit';
 import { useRouter } from 'expo-router';
-import { type RefObject, useRef, useState, type ComponentProps } from 'react';
-import type { UseFormHandleSubmit } from 'react-hook-form';
+import {
+  type ComponentProps,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Controller, FormState, useForm, Watch } from 'react-hook-form';
 
 import {
@@ -143,15 +152,21 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
     }
   };
 
-  const newTodo = useSaveNewTodo(form.handleSubmit, {
+  const newTodo = useSaveNewTodo({
     isCopy,
     onCreated: (todo) => finishCreated([todo]),
-    onRepeatRejected: () => {
-      reopenRepeatPicker().catch(reportUnexpectedError);
-    },
   });
+  const submitTodo = form.handleSubmit(newTodo.save);
+
   // isSubmitting은 다음 렌더에야 켜져 같은 프레임의 두 번째 탭이 할 일을 하나 더 만든다
-  const handleSavePress = useSingleTap(newTodo.save);
+  const handleSavePress = useSingleTap(() => {
+    // RHF가 실패를 알아야 같은 값으로 다시 보낼 수 있다. 안내는 mutation 토스트가 맡는다.
+    submitTodo().catch((error: unknown) => {
+      if (isRepeatRuleRejected(error)) {
+        reopenRepeatPicker().catch(reportUnexpectedError);
+      }
+    });
+  });
 
   // 저장 중이거나 저장해 닫히는 중에는 아무 일도 하지 않는다. 시트를 닫으면 저장 결과를 볼 수 없다
   const handleTitleSubmit = (title: string, isSubmitLocked: boolean) => {
@@ -221,7 +236,7 @@ export function TodoCreateForm({ defaultValues, draft }: TodoCreateFormProps) {
                     ref={field.ref}
                     testID="todo-add-title-input"
                     value={field.value}
-                    highlights={titleSchedule?.spans}
+                    highlights={titleSchedule?.spans ?? []}
                     onChange={(title) => {
                       field.onChange(title);
                       writeTitleSchedule(title);
@@ -380,19 +395,20 @@ function useNotifyTodosCreated(): (todos: readonly Pick<Todo, 'id' | 'startDate'
 interface UseSaveNewTodoOptions {
   isCopy: boolean;
   onCreated: (todo: Todo) => void;
-  onRepeatRejected: () => void;
 }
 
-/** 폼에 쓴 값으로 할 일 하나를 만든다. 반복이 있으면 첫 회차가 생긴 날을 알린다 */
-function useSaveNewTodo(
-  handleSubmit: UseFormHandleSubmit<TodoCreateFormValues>,
-  { isCopy, onCreated, onRepeatRejected }: UseSaveNewTodoOptions,
-) {
+interface SaveNewTodoActions {
+  save: (values: TodoCreateFormValues) => Promise<void>;
+  isSavingOrCreated: boolean;
+  rejectedField: RejectedTodoField | null;
+  clearRejection: () => void;
+}
+
+function useSaveNewTodo({ isCopy, onCreated }: UseSaveNewTodoOptions): SaveNewTodoActions {
   const createTodo = useMutation(useCreateTodoMutationOptions());
   const createRecurringTodo = useMutation(useCreateRecurringTodoMutationOptions());
 
-  // 실패는 여기서 받지 않는다. RHF가 실패로 알아야 isSubmitSuccessful이 꺼진 채 남아 다시 보낼 수 있다
-  const submit = handleSubmit(async (formValues) => {
+  const save = async (formValues: TodoCreateFormValues) => {
     const { values, subTodoTitles, composition } = toTodoCreation(formValues, { isCopy });
     const { repeat } = values;
     if (repeat == null) {
@@ -406,17 +422,10 @@ function useSaveNewTodo(
       composition,
     });
     onCreated(todo);
-  });
+  };
 
   return {
-    /** 안내는 mutation 토스트가 맡고 시트와 입력값은 그대로 남긴다. 루트 overlay에서는 경계로 보내면 앱 전체가 내려간다 */
-    save: () => {
-      submit().catch((error: unknown) => {
-        if (isRepeatRuleRejected(error)) {
-          onRepeatRejected();
-        }
-      });
-    },
+    save,
     isSavingOrCreated:
       createTodo.isPending ||
       createRecurringTodo.isPending ||
@@ -450,19 +459,32 @@ function useSubTodoTitlesEntry(focusTitle: () => void): SubTodoTitlesEntry {
   const [isOpened, setIsOpened] = useState(false);
   // 고른 답이 먼저 오고 시트는 그 뒤에 닫힌다. 닫힐 때 제목 칸이 커서를 가져가지 않게 기억해 둔다
   const isFocusPendingRef = useRef(false);
+  const focusFrameRef = useRef<number | null>(null);
+  // 정리 함수가 렌더마다 다시 실행되면 키보드가 닫히기 전에 예약한 포커스도 취소된다.
+  const cancelPendingFocus = useCallback(() => {
+    if (focusFrameRef.current != null) {
+      cancelAnimationFrame(focusFrameRef.current);
+      focusFrameRef.current = null;
+    }
+  }, []);
+  useEffect(() => cancelPendingFocus, [cancelPendingFocus]);
 
   return {
     inputRef,
     isOpened,
     open: () => {
+      cancelPendingFocus();
       isFocusPendingRef.current = true;
       setIsOpened(true);
     },
     close: () => {
+      cancelPendingFocus();
+      isFocusPendingRef.current = false;
       setIsOpened(false);
       focusTitle();
     },
     returnFocus: () => {
+      cancelPendingFocus();
       if (!isFocusPendingRef.current) {
         focusTitle();
 
@@ -470,7 +492,10 @@ function useSubTodoTitlesEntry(focusTitle: () => void): SubTodoTitlesEntry {
       }
       isFocusPendingRef.current = false;
       // 커서는 시트가 키보드를 내린 뒤 여기서 한 번만 준다. 그 전에 주면 두 번째 focus가 무시돼 키보드가 내려간 채 남는다
-      requestAnimationFrame(() => inputRef.current?.focusNewRow());
+      focusFrameRef.current = requestAnimationFrame(() => {
+        focusFrameRef.current = null;
+        inputRef.current?.focusNewRow();
+      });
     },
   };
 }

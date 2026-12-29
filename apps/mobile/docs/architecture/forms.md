@@ -71,11 +71,12 @@ const form = useForm({
 ```
 
 - `useForm`은 제네릭 없이 `zodResolver(schema)`에서 타입을 추론하고 이름은 `form`이다. 생성은 `defaultValues`, 서버 값을 고치는 수정 폼은 `values` + `resetOptions: SERVER_VALUES_RESET_OPTIONS`(`shared/constants`)로 다시 받은 값과 맞춘다(고치지 않은 칸은 새 값, 고치던 칸·`isDirty`·칸 오류는 그대로). RHF는 `keepDirtyValues`만 주면 마운트와 다시 받을 때마다 `isDirty`와 칸 오류를 지우므로 이 상수를 쓴다. `form.reset`도 `resetOptions`를 합치니 저장한 값으로 다시 시작할 때는 `form.reset(values, SAVED_VALUES_RESET_OPTIONS)`다. `reset`을 부르는 effect를 쓰지 않는다. 처음 값은 스키마 `.default()`가 아니라 `defaultValues`에 두고 값 없는 칸은 `null`이다.
+- 편집 중 값은 `z.input<typeof schema>`, 검증 후 제출값은 `z.output<typeof schema>`로 유도한다. 동의가 끝난 회원가입과 요일을 정규화한 반복 설정처럼 두 타입이 다르면 변환은 스키마가 맡는다. 화면에서 `form.handleSubmit(onValid)`로 연결하고 저장 훅에는 제출값만 보낸다.
 - 스키마는 `schemas/{name}-form.schema.ts` 하나다. 계약의 요청 스키마나 모델에서 `pick`·`omit`·`extend`로 유도하고 공백 정리는 `trimmed(contract.shape.title)`, 한도는 vocabulary다. 저장 가능 여부를 함수로 또 만들지 않는다. 늘 함께 바뀌는 칸은 한 값이다(`range: { startDate, endDate }`).
 
 ## 칸 잇기와 다시 그리기
 
-RHF 7.92의 `Controller`·`Watch`·`FormState` 컴포넌트로 이어 값이 바뀌면 그 조각만 다시 그린다.
+RHF의 `Controller`·`Watch`·`FormState` 컴포넌트로 이어 값이 바뀌면 그 조각만 다시 그린다.
 
 - 칸 하나는 `Controller`다. `render`에서 입력 부품에 `field.value`·`field.onChange`·칸 오류 문구를 넘기고 `field.ref`를 넘겨 검증 실패 칸에 포커스한다.
 - 여러 칸에서 읽기만 하는 조각은 `<Watch control={form.control} name={[…]} render={…} />`, 제출 중·유효·오류에 달린 조각(버튼)은 `<FormState control={form.control} render={…} />`다. 여러 칸을 보되 일부만 그리면 `compute`로 고른다. 고른 값이 같으면 다시 그리지 않아 제목을 칠 때 칩 줄이 멈춰 있다. `Watch`의 `names`와 `FormStateSubscribe`는 deprecated라 `name`과 `FormState`를 쓴다.

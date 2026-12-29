@@ -3,7 +3,7 @@ import { DAYS_OF_WEEK } from '@aido/api/vocabulary';
 import { createDateKey } from '@src/testing/date-key';
 
 import { type TodoRepeat, TodoRepeatPolicy } from '../domains/todo-repeat.model';
-import { toTodoRepeat } from '../schemas/todo-repeat-form.schema';
+import { todoRepeatFormSchema } from '../schemas/todo-repeat-form.schema';
 import { toRepeat, toRepeatDto, toTodoRepeatFormValues } from './todo-repeat.mapper';
 
 const DAILY: TodoRepeat = { frequency: 'DAILY', end: { type: 'NEVER' } };
@@ -65,8 +65,11 @@ describe('toTodoRepeatFormValues', () => {
     { frequency: 'DAILY', end: { type: 'COUNT', count: 1 } } satisfies TodoRepeat,
     { ...BIWEEKLY_COUNT, weekdays: ['MON', 'SUN'] } satisfies TodoRepeat,
   ])('1.19.0에서 만든 규칙을 열어 그대로 확인하면 같은 규칙이다: %j', (repeat) => {
+    // Given
+    const values = toTodoRepeatFormValues(createDateKey('2026-11-05'), repeat);
+
     // When
-    const reopened = toTodoRepeat(toTodoRepeatFormValues(createDateKey('2026-11-05'), repeat));
+    const reopened = todoRepeatFormSchema.parse(values);
 
     // Then
     expect(reopened).toEqual(repeat);
@@ -86,6 +89,6 @@ describe('toTodoRepeatFormValues', () => {
 
     // Then
     expect(values.frequency).toBe('DAILY');
-    expect(TodoRepeatPolicy.hasSameRepeat(toTodoRepeat(values), everyDay)).toBe(true);
+    expect(TodoRepeatPolicy.hasSameRepeat(todoRepeatFormSchema.parse(values), everyDay)).toBe(true);
   });
 });

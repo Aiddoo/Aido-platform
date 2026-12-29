@@ -1,12 +1,10 @@
 import { DAYS_OF_WEEK } from '@aido/api/vocabulary';
 import { createDateKey } from '@src/testing/date-key';
 
+import type { TodoRepeat } from '../domains/todo-repeat.model';
 import {
   createTodoRepeatFormValues,
-  findTodoRepeatFormIssue,
   todoRepeatFormSchema,
-  toTodoRepeat,
-  type TodoRepeatFormIssue,
   type TodoRepeatFormValues,
 } from './todo-repeat-form.schema';
 
@@ -17,10 +15,12 @@ function createValues(overrides: Partial<TodoRepeatFormValues> = {}): TodoRepeat
   return { ...createTodoRepeatFormValues(THURSDAY), ...overrides };
 }
 
-const until = (date: string) => ({ type: 'UNTIL', date: createDateKey(date) }) as const;
+function until(date: string) {
+  return { type: 'UNTIL', date: createDateKey(date) } as const;
+}
 
 describe('todoRepeatFormSchema', () => {
-  const REJECTED: [string, Partial<TodoRepeatFormValues>, TodoRepeatFormIssue, string][] = [
+  const REJECTED: [string, Partial<TodoRepeatFormValues>, string, keyof TodoRepeatFormValues][] = [
     ['매주인데 요일 없음', { weekdays: [] }, 'no-weekdays', 'weekdays'],
     ['2주마다인데 요일 없음', { frequency: 'BIWEEKLY', weekdays: [] }, 'no-weekdays', 'weekdays'],
     [
@@ -39,27 +39,9 @@ describe('todoRepeatFormSchema', () => {
     const result = todoRepeatFormSchema.safeParse(values);
 
     // Then
-    expect(findTodoRepeatFormIssue(values)).toBe(issue);
-    expect(result.error?.issues).toMatchObject([{ message: issue, path: [path] }]);
+    expect(result.error?.issues).toMatchObject([{ code: 'custom', message: issue, path: [path] }]);
   });
 
-  const ACCEPTED: [string, Partial<TodoRepeatFormValues>][] = [
-    ['처음 값', {}],
-    ['요일이 비어 있는 매월', { frequency: 'MONTHLY', weekdays: [] }],
-    ['요일이 비어 있는 매일', { frequency: 'DAILY', weekdays: [] }],
-    ['첫 회차 날에 끝남', { weekdays: ['MON'], end: until('2026-11-09') }],
-  ];
-
-  it.each(ACCEPTED)('%s은 확인할 수 있다', (_title, overrides) => {
-    // When
-    const result = todoRepeatFormSchema.safeParse(createValues(overrides));
-
-    // Then
-    expect(result.success).toBe(true);
-  });
-});
-
-describe('toTodoRepeat', () => {
   it.each([
     {
       name: '처음 값은 시작일의 요일에 매주 끝없이',
@@ -82,15 +64,28 @@ describe('toTodoRepeat', () => {
       expected: { frequency: 'WEEKLY', interval: 2, weekdays: [...DAYS_OF_WEEK], end: NEVER },
     },
     {
-      name: '매월은 시작일의 날짜에',
-      overrides: { frequency: 'MONTHLY' },
+      name: '요일을 비워도 매월은 시작일의 날짜에 반복한다',
+      overrides: { frequency: 'MONTHLY', weekdays: [] },
       expected: { frequency: 'MONTHLY', monthDay: 5, end: NEVER },
     },
-  ] satisfies { name: string; overrides: Partial<TodoRepeatFormValues>; expected: unknown }[])(
+    {
+      name: '매일은 고른 요일이 없어도 된다',
+      overrides: { frequency: 'DAILY', weekdays: [] },
+      expected: { frequency: 'DAILY', end: NEVER },
+    },
+    {
+      name: '첫 회차 날에 끝나면 그날까지 반복한다',
+      overrides: { weekdays: ['MON'], end: until('2026-11-09') },
+      expected: { frequency: 'WEEKLY', interval: 1, weekdays: ['MON'], end: until('2026-11-09') },
+    },
+  ] satisfies { name: string; overrides: Partial<TodoRepeatFormValues>; expected: TodoRepeat }[])(
     '$name',
     ({ overrides, expected }) => {
+      // Given
+      const values = createValues(overrides);
+
       // When
-      const repeat = toTodoRepeat(createValues(overrides));
+      const repeat = todoRepeatFormSchema.parse(values);
 
       // Then
       expect(repeat).toEqual(expected);
