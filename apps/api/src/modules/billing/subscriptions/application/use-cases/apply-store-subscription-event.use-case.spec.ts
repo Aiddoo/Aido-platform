@@ -193,6 +193,7 @@ function setup(
       mutationLock,
       unitOfWork,
       projectPremiumAccess,
+      reconcileScheduler,
       clock,
     }),
     cache,

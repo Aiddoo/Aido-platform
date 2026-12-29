@@ -72,6 +72,8 @@ RevenueCat은 non-2xx 응답이면 웹훅을 다시 보낸다([웹훅](https://w
 
 RevenueCat은 웹훅을 받은 뒤 REST API로 구독자 상태를 다시 읽기를 권한다([웹훅](https://www.revenuecat.com/docs/integrations/webhooks): "we recommend calling the GET /subscribers REST API endpoint after receiving any webhook"). 서버는 웹훅을 신호로 보고, 처리 원장에 새로 기록된 이벤트마다 같은 트랜잭션에 `store-subscription-reconcile.v1` 잡을 넣는다. 1분 구간마다 사용자당 잡 하나로 묶고(idempotency key `store-subscription-reconcile_<userId>_<구간 시작>`, 구간이 끝난 뒤 시작), 재시도 3회·backoff·만료 5분이다.
 
+구독 이전 시 양쪽의 프리미엄을 다시 계산한다. 체인이 모두 이동하므로 새 소유자의 사용자 ID로 대조를 예약한다. 이전 소유자에게 구매 시 예약된 작업이 남아 있어도 새 소유자의 구독을 대신 확인할 수 없다.
+
 `ReconcileStoreSubscriptionsUseCase`는 사용자의 ACTIVE·CANCELLED 체인 행을 스토어 상태로 맞춘다. 스토어 읽기는 트랜잭션 밖에서 하고, 실패하면 아무것도 바꾸지 않고 던져 잡이 다시 시도한다. 재시도가 끝나면 운영 경보 `billing.subscription.reconcile.failed`를 올린다.
 
 | 스토어 상태                     | 우리 행                                                                                             |
