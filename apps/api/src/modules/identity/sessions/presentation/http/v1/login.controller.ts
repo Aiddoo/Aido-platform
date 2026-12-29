@@ -34,6 +34,7 @@ import { RateLimit } from "#api/platform/throttle/rate-limits";
 import { SessionRateLimits } from "../sessions.rate-limits.js";
 import {
   AuthTokensDto,
+  type LoginResponseDto,
   LoginDto,
   MessageResponseDto,
   RefreshTokensDto,
@@ -108,7 +109,7 @@ export class LoginController {
     @Body({ schema: VerifyEmailDto }) dto: VerifyEmailDto,
     @CurrentRequestSource() source: RequestSource,
     @AppVersion() appVersion?: string,
-  ) {
+  ): Promise<LoginResponseDto> {
     const metadata = toRequestMetadata(source);
     const result = await this.#verifyEmailUseCase.execute({ ...dto, metadata });
     return toAuthTokensResponse(result, appVersion);
@@ -168,7 +169,7 @@ IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
     @Body({ schema: LoginDto }) dto: LoginDto,
     @CurrentRequestSource() source: RequestSource,
     @AppVersion() appVersion?: string,
-  ) {
+  ): Promise<LoginResponseDto> {
     const metadata = toRequestMetadata(source);
     const result = await this.#loginWithPasswordUseCase.execute({ ...dto, metadata });
     return toAuthTokensResponse(result, appVersion);
@@ -203,7 +204,7 @@ IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
   async logout(
     @CurrentUser() user: CurrentUserPayload,
     @CurrentRequestSource() source: RequestSource,
-  ) {
+  ): Promise<MessageResponseDto> {
     const metadata = toRequestMetadata(source);
     await this.#logoutUseCase.execute({ userId: user.userId, sessionId: user.sessionId, metadata });
     return toMessageResponse("로그아웃되었습니다.");
@@ -239,7 +240,7 @@ IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
   async logoutAll(
     @CurrentUser() user: CurrentUserPayload,
     @CurrentRequestSource() source: RequestSource,
-  ) {
+  ): Promise<MessageResponseDto> {
     await this.#logoutAllUseCase.execute({
       userId: user.userId,
       metadata: toRequestMetadata(source),
@@ -282,7 +283,7 @@ IP당 분당 20회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
   async refresh(
     @CurrentRefreshUser() payload: RefreshTokenUser,
     @CurrentRequestSource() source: RequestSource,
-  ) {
+  ): Promise<RefreshTokensDto> {
     const result = await this.#refreshTokensUseCase.execute({
       refreshToken: payload.refreshToken,
       verifiedPayload: {

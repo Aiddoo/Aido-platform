@@ -87,7 +87,7 @@ export class PasswordController {
     @Body({ schema: ForgotPasswordDto }) dto: ForgotPasswordDto,
     @CurrentRequestSource() source: RequestSource,
     @ResponseLocale() emailLocale: SupportedLocale,
-  ) {
+  ): Promise<MessageResponseDto> {
     const result = await this.#requestPasswordResetUseCase.execute({
       email: dto.email,
       metadata: toRequestMetadata(source),
@@ -136,7 +136,9 @@ IP당 분당 5회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
   @ApiErrorResponse({ errorCode: ErrorCode.VERIFY_0754 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0606 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0613 })
-  async resetPassword(@Body({ schema: ResetPasswordDto }) dto: ResetPasswordDto) {
+  async resetPassword(
+    @Body({ schema: ResetPasswordDto }) dto: ResetPasswordDto,
+  ): Promise<MessageResponseDto> {
     const result = await this.#resetPasswordUseCase.execute({
       email: dto.email,
       code: dto.code,
@@ -184,7 +186,7 @@ IP당 분당 5회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
   async requestPasswordSetupCode(
     @CurrentUser() user: CurrentUserPayload,
     @ResponseLocale() emailLocale: SupportedLocale,
-  ) {
+  ): Promise<MessageResponseDto> {
     return this.#requestPasswordSetupCodeUseCase.execute({ userId: user.userId, emailLocale });
   }
 
@@ -233,7 +235,7 @@ IP당 분당 5회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: SetPasswordDto }) dto: SetPasswordDto,
     @CurrentRequestSource() source: RequestSource,
-  ) {
+  ): Promise<MessageResponseDto> {
     const metadata = toRequestMetadata(source);
     return this.#setPasswordUseCase.execute({
       userId: user.userId,
@@ -284,7 +286,7 @@ IP당 분당 5회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: ChangePasswordDto }) dto: ChangePasswordDto,
     @CurrentRequestSource() source: RequestSource,
-  ) {
+  ): Promise<MessageResponseDto> {
     const metadata = toRequestMetadata(source);
     const result = await this.#changePasswordUseCase.execute({
       userId: user.userId,

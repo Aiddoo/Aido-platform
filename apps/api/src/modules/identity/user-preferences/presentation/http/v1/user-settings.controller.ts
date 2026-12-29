@@ -90,7 +90,7 @@ export class SettingsController {
   })
   @ApiSuccessResponse({ type: PreferenceResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
-  async getPreference(@CurrentUser() user: CurrentUserPayload) {
+  async getPreference(@CurrentUser() user: CurrentUserPayload): Promise<PreferenceResponseDto> {
     return this.#getPreferenceUseCase.execute({ userId: user.userId });
   }
 
@@ -129,7 +129,7 @@ export class SettingsController {
   async updatePreference(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: UpdatePreferenceDto }) dto: UpdatePreferenceDto,
-  ) {
+  ): Promise<UpdatePreferenceResponseDto> {
     return this.#updatePreferenceUseCase.execute({ ...dto, userId: user.userId });
   }
 
@@ -152,7 +152,7 @@ export class SettingsController {
   })
   @ApiSuccessResponse({ type: ConsentResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
-  async getConsent(@CurrentUser() user: CurrentUserPayload) {
+  async getConsent(@CurrentUser() user: CurrentUserPayload): Promise<ConsentResponseDto> {
     return this.#getConsentUseCase.execute({ userId: user.userId });
   }
 
@@ -179,7 +179,7 @@ export class SettingsController {
   async updateMarketingConsent(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: UpdateMarketingConsentDto }) dto: UpdateMarketingConsentDto,
-  ) {
+  ): Promise<UpdateMarketingConsentResponseDto> {
     return this.#updateMarketingConsentUseCase.execute({ userId: user.userId, agreed: dto.agreed });
   }
 
@@ -196,7 +196,7 @@ export class SettingsController {
   async updateMarketingPushConsent(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: UpdateMarketingPushConsentDto }) dto: UpdateMarketingPushConsentDto,
-  ) {
+  ): Promise<UpdateMarketingPushConsentResponseDto> {
     return this.#updateMarketingPushConsentUseCase.execute({
       userId: user.userId,
       agreed: dto.agreed,

@@ -13,8 +13,6 @@ import { AuthenticateSessionUseCase } from "../../../application/use-cases/authe
 import { Public } from "../decorators/public.decorator.js";
 import { readBearerToken } from "../v1/request-metadata.mapper.js";
 
-const INVALID_ACCESS_TOKEN_REASON = "Access token is missing or invalid";
-
 const accessTokenClaimsSchema = z.looseObject({
   sub: z.string(),
   email: z.string(),
@@ -52,7 +50,7 @@ export class JwtAuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<HttpRequest>();
     const claims = await this.#verify(readBearerToken(request.headers.authorization, "access"));
     if (claims == null) {
-      throw invalidAccessToken(INVALID_ACCESS_TOKEN_REASON);
+      throw invalidAccessToken();
     }
 
     try {
@@ -63,7 +61,7 @@ export class JwtAuthGuard implements CanActivate {
       if (!(error instanceof HttpException) && !(error instanceof ErrorCodedException)) {
         throw error;
       }
-      throw invalidAccessToken(error.message || INVALID_ACCESS_TOKEN_REASON);
+      throw invalidAccessToken(error.message || undefined);
     }
     return true;
   }

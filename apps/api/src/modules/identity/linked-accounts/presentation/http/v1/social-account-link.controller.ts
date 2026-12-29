@@ -93,7 +93,7 @@ provider에 따라 필수 토큰이 다릅니다:
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: LinkSocialAccountDto }) dto: LinkSocialAccountDto,
     @CurrentRequestSource() source: RequestSource,
-  ) {
+  ): Promise<MessageResponseDto> {
     const metadata = toRequestMetadata(source);
     return this.#linkOAuthAccountUseCase.execute({ ...dto, userId: user.userId, metadata });
   }

@@ -64,7 +64,7 @@ export class SessionController {
   })
   @ApiSuccessResponse({ type: SessionListDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
-  async getSessions(@CurrentUser() user: CurrentUserPayload) {
+  async getSessions(@CurrentUser() user: CurrentUserPayload): Promise<SessionListDto> {
     const sessions = await this.#listActiveSessionsQuery.execute({ userId: user.userId });
 
     const sessionsWithCurrent = sessions.map((session) => ({
@@ -109,7 +109,7 @@ export class SessionController {
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: RevokeSessionDto }) params: RevokeSessionDto,
     @CurrentRequestSource() source: RequestSource,
-  ) {
+  ): Promise<MessageResponseDto> {
     const metadata = toRequestMetadata(source);
     const result = await this.#revokeSessionUseCase.execute({
       userId: user.userId,

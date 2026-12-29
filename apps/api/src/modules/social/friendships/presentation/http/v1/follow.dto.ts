@@ -15,8 +15,7 @@ import {
   searchUsersResponseSchema,
   userTagParamSchema,
 } from "@aido/api/contracts/follow/v1";
-import { ApiProperty } from "@nestjs/swagger";
-import type { z } from "zod";
+import { z } from "zod";
 
 export const SendFriendRequestResponseDto = sendFriendRequestResponseSchema.meta({
   id: "SendFriendRequestResponseDto",
@@ -52,18 +51,16 @@ export const SentRequestsResponseDto = sentRequestsResponseSchema.meta({
 });
 export type SentRequestsResponseDto = z.infer<typeof SentRequestsResponseDto>;
 
-export class FollowResourceLimitResponseDto {
-  @ApiProperty({ description: "현재 친구 수", example: 5 })
-  declare friendCount: number;
-
-  @ApiProperty({
-    description: "최대 한도 (null이면 무제한)",
-    example: 50,
-    nullable: true,
-    type: Number,
+export const FollowResourceLimitResponseDto = z
+  .object({
+    friendCount: z.number().meta({ description: "현재 친구 수", example: 5 }),
+    maxCount: z
+      .number()
+      .nullable()
+      .meta({ description: "최대 한도 (null이면 무제한)", example: 50 }),
   })
-  declare maxCount: number | null;
-}
+  .meta({ id: "FollowResourceLimitResponseDto" });
+export type FollowResourceLimitResponseDto = z.infer<typeof FollowResourceLimitResponseDto>;
 
 export const GetFollowsQueryDto = getFollowsQuerySchema.meta({
   id: "GetFollowsQueryDto",

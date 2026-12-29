@@ -320,7 +320,7 @@ export class OAuthController {
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: ExchangeCodeDto }) dto: ExchangeCodeDto,
     @CurrentRequestSource() source: RequestSource,
-  ) {
+  ): Promise<MessageResponseDto> {
     const metadata = toRequestMetadata(source);
     return this.#linkOAuthAccountWithCodeUseCase.execute({
       userId: user.userId,

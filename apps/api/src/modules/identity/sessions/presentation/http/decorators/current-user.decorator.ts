@@ -1,19 +1,19 @@
 import type { CurrentUserPayload } from "@aido/api/contracts/auth/v1";
-import { createParamDecorator, ExecutionContext } from "@nestjs/common";
+import { createParamDecorator, type ExecutionContext } from "@nestjs/common";
 
 import type { HttpRequest } from "#api/platform/http/http-request";
 
+import { invalidAccessToken } from "../../../application/sessions.errors.js";
 import { authenticatedUserSchema } from "./authenticated-user.dto.js";
 
-export const CurrentUser = createParamDecorator(
-  (data: keyof CurrentUserPayload | undefined, context: ExecutionContext) => {
-    const request = context.switchToHttp().getRequest<HttpRequest>();
-    const parsedUser = authenticatedUserSchema.safeParse(request.user);
-
-    if (!parsedUser.success) {
-      return undefined;
+export const CurrentUser = createParamDecorator<undefined, CurrentUserPayload>(
+  (_data, context: ExecutionContext) => {
+    const parsed = authenticatedUserSchema.safeParse(
+      context.switchToHttp().getRequest<HttpRequest>().user,
+    );
+    if (!parsed.success) {
+      throw invalidAccessToken();
     }
-
-    return data ? parsedUser.data[data] : parsedUser.data;
+    return parsed.data;
   },
 );

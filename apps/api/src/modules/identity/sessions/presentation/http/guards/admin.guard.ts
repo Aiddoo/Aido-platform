@@ -1,5 +1,5 @@
-import type { CurrentUserPayload } from "@aido/api/contracts/auth/v1";
-import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
+import { USER_ROLE } from "@aido/api/vocabulary";
+import { type CanActivate, type ExecutionContext, Injectable } from "@nestjs/common";
 
 import type { HttpRequest } from "#api/platform/http/http-request";
 
@@ -9,16 +9,13 @@ import { adminRequired, invalidAccessToken } from "../../../application/sessions
 @Injectable()
 export class AdminGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
-    const request = context
-      .switchToHttp()
-      .getRequest<HttpRequest & { user?: CurrentUserPayload }>();
-    const user = request.user;
+    const { user } = context.switchToHttp().getRequest<HttpRequest>();
 
     if (!user) {
       throw invalidAccessToken("User information not found");
     }
 
-    if (user.role !== "ADMIN") {
+    if (typeof user !== "object" || !("role" in user) || user.role !== USER_ROLE.ADMIN) {
       throw adminRequired();
     }
 

@@ -21,7 +21,7 @@ import { RateLimit } from "#api/platform/throttle/rate-limits";
 import { MessageResponseDto } from "../../../../sessions/presentation/http/v1/login.dto.js";
 import { toRequestMetadata } from "../../../../sessions/presentation/http/v1/request-metadata.mapper.js";
 import { UserRateLimits } from "../users.rate-limits.js";
-import { RegisterDto } from "./user-account.dto.js";
+import { RegisterDto, type RegisterResponseDto } from "./user-account.dto.js";
 
 @ApiTags(SWAGGER_TAGS.USER_AUTH)
 @Controller({ path: "auth", version: API_VERSION.V1 })
@@ -62,7 +62,7 @@ false이면 가입은 완료됐으므로 인증 메일 재발송을 요청하세
     @Body({ schema: RegisterDto }) dto: RegisterDto,
     @CurrentRequestSource() source: RequestSource,
     @ResponseLocale() emailLocale: SupportedLocale,
-  ) {
+  ): Promise<RegisterResponseDto> {
     const result = await this.#registerUseCase.execute({
       email: dto.email,
       password: dto.password,

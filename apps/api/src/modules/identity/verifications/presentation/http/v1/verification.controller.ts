@@ -62,7 +62,7 @@ export class VerificationController {
     @Body({ schema: ResendVerificationDto }) dto: ResendVerificationDto,
     @CurrentRequestSource() source: RequestSource,
     @ResponseLocale() emailLocale: SupportedLocale,
-  ) {
+  ): Promise<MessageResponseDto> {
     const result = await this.#resendVerificationUseCase.execute({
       email: dto.email,
       emailLocale,

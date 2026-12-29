@@ -12,8 +12,7 @@ import {
   updateTodoCategoryResponseSchema,
   updateTodoCategorySchema,
 } from "@aido/api/contracts/todo-category/v1";
-import { ApiProperty } from "@nestjs/swagger";
-import type { z } from "zod";
+import { z } from "zod";
 
 export const CreateTodoCategoryDto = createTodoCategorySchema.meta({ id: "CreateTodoCategoryDto" });
 export type CreateTodoCategoryDto = z.infer<typeof CreateTodoCategoryDto>;
@@ -38,18 +37,18 @@ export type TodoCategoryIdParamDto = z.infer<typeof TodoCategoryIdParamDto>;
 export const UpdateTodoCategoryDto = updateTodoCategorySchema.meta({ id: "UpdateTodoCategoryDto" });
 export type UpdateTodoCategoryDto = z.infer<typeof UpdateTodoCategoryDto>;
 
-export class TodoCategoryResourceLimitResponseDto {
-  @ApiProperty({ description: "현재 카테고리 개수", example: 3 })
-  declare categoryCount: number;
-
-  @ApiProperty({
-    description: "최대 한도 (null이면 무제한)",
-    example: 10,
-    nullable: true,
-    type: Number,
+export const TodoCategoryResourceLimitResponseDto = z
+  .object({
+    categoryCount: z.number().meta({ description: "현재 카테고리 개수", example: 3 }),
+    maxCount: z
+      .number()
+      .nullable()
+      .meta({ description: "최대 한도 (null이면 무제한)", example: 10 }),
   })
-  declare maxCount: number | null;
-}
+  .meta({ id: "TodoCategoryResourceLimitResponseDto" });
+export type TodoCategoryResourceLimitResponseDto = z.infer<
+  typeof TodoCategoryResourceLimitResponseDto
+>;
 
 export const TodoCategoryListResponseDto = todoCategoryListResponseSchema.meta({
   id: "TodoCategoryListResponseDto",

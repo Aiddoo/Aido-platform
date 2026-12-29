@@ -74,7 +74,9 @@ export class LinkedAccountController {
   })
   @ApiSuccessResponse({ type: LinkedAccountsResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
-  async getLinkedAccounts(@CurrentUser() user: CurrentUserPayload) {
+  async getLinkedAccounts(
+    @CurrentUser() user: CurrentUserPayload,
+  ): Promise<LinkedAccountsResponseDto> {
     return toLinkedAccountsResponse(
       await this.#listLinkedAccountsQuery.execute({ userId: user.userId }),
     );
@@ -114,7 +116,7 @@ export class LinkedAccountController {
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UnlinkAccountDto }) params: UnlinkAccountDto,
     @CurrentRequestSource() source: RequestSource,
-  ) {
+  ): Promise<MessageResponseDto> {
     const metadata = toRequestMetadata(source);
     return this.#unlinkOAuthAccountUseCase.execute({
       userId: user.userId,

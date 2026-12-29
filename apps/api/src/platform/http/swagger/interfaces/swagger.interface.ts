@@ -1,5 +1,4 @@
 import type { ErrorCodeType } from "@aido/api/errors";
-import type { Type } from "@nestjs/common";
 import type { z } from "zod";
 
 export interface ApiDocOptions {
@@ -12,17 +11,10 @@ export interface ApiDocOptions {
   includeCommonErrors?: boolean;
 }
 
-export interface ApiSuccessResponseOptions<T = unknown> {
-  /** HTTP 상태 코드 (기본값: 200) */
-  status?: number;
-  description?: string;
-  type: z.ZodType<T> | Type<T>;
-  isArray?: boolean;
-}
-
-export interface ApiCreatedSuccessResponseOptions<T = unknown> {
-  description?: string;
-  type: z.ZodType<T> | Type<T>;
+export interface ApiSuccessResponseOptions {
+  readonly status?: number;
+  readonly description?: string;
+  readonly type: z.ZodType;
 }
 
 export interface ApiErrorResponseOptions {

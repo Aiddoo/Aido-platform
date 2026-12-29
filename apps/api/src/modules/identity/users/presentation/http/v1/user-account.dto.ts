@@ -3,6 +3,7 @@ import {
   deleteAccountResponseSchema,
   deleteAccountSchema,
   registerSchema,
+  type registerResponseSchema,
   updateProfileResponseSchema,
   updateProfileSchema,
 } from "@aido/api/contracts/auth/v1";
@@ -10,6 +11,7 @@ import type { z } from "zod";
 
 export const RegisterDto = registerSchema.meta({ id: "RegisterDto" });
 export type RegisterDto = z.infer<typeof RegisterDto>;
+export type RegisterResponseDto = Required<z.output<typeof registerResponseSchema>>;
 export const UpdateProfileDto = updateProfileSchema.meta({ id: "UpdateProfileDto" });
 export type UpdateProfileDto = z.infer<typeof UpdateProfileDto>;
 export const DeleteAccountDto = deleteAccountSchema.meta({ id: "DeleteAccountDto" });

@@ -2,11 +2,7 @@ import { ErrorCode } from "@aido/api/errors";
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 
-import {
-  Admin,
-  CurrentUser,
-  type CurrentUserPayload,
-} from "#api/modules/identity/sessions/identity-sessions-http.public";
+import { Admin } from "#api/modules/identity/sessions/identity-sessions-http.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
@@ -42,7 +38,6 @@ ${Object.values(GROWTH_METRIC_DEFINITIONS)
   @ApiSuccessResponse({ type: GrowthSummaryResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
   async getGrowthSummary(
-    @CurrentUser() _user: CurrentUserPayload,
     @Query({ schema: GrowthSummaryQueryDto }) query: GrowthSummaryQueryDto,
   ): Promise<GrowthSummaryResponseDto> {
     return toGrowthSummaryResponse(
