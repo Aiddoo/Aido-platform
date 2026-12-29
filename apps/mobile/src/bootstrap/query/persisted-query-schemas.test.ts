@@ -50,7 +50,7 @@ import {
 const SNAPSHOT_KEY = QUERY_CACHE_STORAGE_KEY + ':user-1';
 const ME_KEY = USER_QUERY_KEYS.me();
 const LIST_KEY = TODO_QUERY_KEYS.listByDate({ date: '2026-11-07' });
-const REPORT_KEY = WEATHER_QUERY_KEYS.report({ locationRevision: 1 });
+const REPORT_KEY = WEATHER_QUERY_KEYS.report({ locationRevision: 1, language: 'ko' });
 
 type CacheEntry = [QueryKey, unknown];
 
@@ -109,7 +109,7 @@ function createPersistence() {
   storage.setOwner('user-1');
   const options = createQueryPersistOptions({
     storage,
-    buster: createQueryCacheBuster({ appVersion: '2.0.1', language: 'ko' }),
+    buster: createQueryCacheBuster('2.0.1'),
     schemas: PERSISTED_QUERY_SCHEMAS,
   });
   return { backing, storage, options };
@@ -143,7 +143,7 @@ function createLegacySnapshot(cache: CacheEntry[]) {
   backing.set(
     SNAPSHOT_KEY,
     JSON.stringify({
-      buster: '9:2.0.1:ko',
+      buster: options.buster,
       timestamp: Date.now(),
       clientState: dehydrate(createSourceClient(cache)),
     }),

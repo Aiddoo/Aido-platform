@@ -15,7 +15,7 @@ describe('WeatherReportSelect.hourly', () => {
   it('분이 바뀌어도 같은 시간 안이면 시간별 칸 목록의 참조가 그대로라 칸이 다시 그려지지 않는다', () => {
     // Given
     const client = createTestQueryClient();
-    const queryKey = WEATHER_QUERY_KEYS.report({ locationRevision: 0 });
+    const queryKey = WEATHER_QUERY_KEYS.report({ locationRevision: 0, language: 'ko' });
     client.setQueryData(queryKey, createWeatherReport());
     const selectAt = (now: string) => WeatherReportSelect.hourly(toInstant(now));
     const observer = new QueryObserver(client, {

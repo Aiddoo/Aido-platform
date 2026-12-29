@@ -1,7 +1,9 @@
 import type { AppLifecycleGateway } from '@src/core/ports/app-lifecycle-gateway';
+import { resetNotificationLists } from '@src/features/notification/queries/notification-cache';
+import { removeWeatherReportsInOtherLanguages } from '@src/features/weather/queries/weather-cache';
 import { i18n } from '@src/shared/i18n';
 import { getAppBundleId } from '@src/shared/infra/application/app-bundle';
-import { useLanguage } from '@src/shared/providers/language-provider';
+import { toResolvedLanguage } from '@src/shared/preferences/language.preference';
 import { focusManager, type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { type PropsWithChildren, useEffect, useState } from 'react';
@@ -14,11 +16,11 @@ import {
 } from '../query/query-cache-persistence';
 
 // OTA 업데이트도 모델 모양을 바꿀 수 있어 번들 id까지 버전에 넣는다
-const appVersion = getAppBundleId();
+const buster = createQueryCacheBuster(getAppBundleId());
 
-// 복원한 데이터는 앱이 꺼지기 전 낙관적 반영(서버에 닿지 못한 변경)일 수 있어 stale로만 표시한다.
-// 화면이 붙을 때 서버 값으로 다시 맞추고, 여기서 요청을 기다리지 않아 복원 대기가 네트워크에 묶이지 않는다
-function markRestoredQueriesStale(client: QueryClient) {
+function reconcileRestoredQueries(client: QueryClient) {
+  removeWeatherReportsInOtherLanguages(client, toResolvedLanguage(i18n.language));
+  // 서버에 닿지 못한 낙관적 변경은 화면이 붙을 때 확인해 복원이 네트워크를 기다리지 않게 한다.
   return client.invalidateQueries({ refetchType: 'none' });
 }
 
@@ -36,13 +38,12 @@ export function QueryProvider({
   cacheStorage,
   appLifecycle,
 }: QueryProviderProps) {
-  const { resolvedLanguage } = useLanguage();
   const [persistOptions] = useState(() =>
     cacheStorage == null
       ? null
       : createQueryPersistOptions({
           storage: cacheStorage,
-          buster: createQueryCacheBuster({ appVersion, language: resolvedLanguage }),
+          buster,
           schemas: PERSISTED_QUERY_SCHEMAS,
         }),
   );
@@ -72,20 +73,24 @@ export function QueryProvider({
     };
   }, [appLifecycle, persistOptions]);
 
-  // 서버가 Accept-Language로 만든 값(날씨·알림·AI 결과)은 키에 언어가 없어, 언어가 바뀌면 한 번 모두 다시 받는다
   useEffect(() => {
-    let currentLanguage = i18n.language;
+    let currentLanguage = toResolvedLanguage(i18n.language);
     const handleLanguageChanged = (language: string) => {
-      if (language === currentLanguage) {
+      const nextLanguage = toResolvedLanguage(language);
+      if (nextLanguage === currentLanguage) {
         return;
       }
-      currentLanguage = language;
-      client.invalidateQueries();
+      currentLanguage = nextLanguage;
+      removeWeatherReportsInOtherLanguages(client, nextLanguage);
+      // 알림함은 기기에 저장하지 않고 같은 키로 새 언어의 문구를 다시 받는다.
+      resetNotificationLists(client);
+      // TanStack은 조회를 제거한 즉시 새 저장본을 예약하므로 이전 언어의 예약을 덮은 뒤 쓴다.
+      persistOptions?.flush();
     };
 
     i18n.on('languageChanged', handleLanguageChanged);
     return () => i18n.off('languageChanged', handleLanguageChanged);
-  }, [client]);
+  }, [client, persistOptions]);
 
   if (persistOptions == null) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
@@ -95,7 +100,7 @@ export function QueryProvider({
     <PersistQueryClientProvider
       client={client}
       persistOptions={persistOptions}
-      onSuccess={() => markRestoredQueriesStale(client)}
+      onSuccess={() => reconcileRestoredQueries(client)}
     >
       {children}
     </PersistQueryClientProvider>

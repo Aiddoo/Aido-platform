@@ -17,6 +17,8 @@ import { fromEpochMs, type Instant, toEpochMs } from '@src/shared/date/instant';
 import { getErrorMessage, reportUnexpectedError, toError, unwrap } from '@src/shared/errors';
 import { useRouteParams } from '@src/shared/hooks/use-route-params';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
+import { i18n, useTranslation } from '@src/shared/i18n';
+import { toResolvedLanguage } from '@src/shared/preferences/language.preference';
 import { shouldRetryQuery } from '@src/shared/query/query-retry';
 import {
   type Query,
@@ -61,6 +63,7 @@ function refetchOnFocus(query: Query<LocationReading>) {
 function findReportLocation(client: QueryClient, logger: AppLogger, locationRevision: number) {
   return findCachedReportLocation(client, {
     locationRevision,
+    language: toResolvedLanguage(i18n.language),
     onReadFailed: (error) =>
       logger.info(WEATHER_LOG_EVENT.REPORT_LOCATION_READ_FAILED, {
         error: getErrorMessage(error),
@@ -235,11 +238,14 @@ export function useGetWeatherReportQueryOptions({
 }: { refreshOnExpiry?: boolean } = {}) {
   const weatherApi = useWeatherApi();
   const locationRevision = useWeatherLocationRevision();
+  // LanguageProvider가 effect에서 언어를 반영하므로 실제 요청 헤더와 같은 i18n 언어를 구독한다.
+  const { i18n: requestI18n } = useTranslation();
+  const params = { locationRevision, language: toResolvedLanguage(requestI18n.language) };
   const client = useQueryClient();
   const [devOverride] = useWeatherDevOverride();
 
   const reportOptions = queryOptions({
-    queryKey: WEATHER_QUERY_KEYS.report({ locationRevision }),
+    queryKey: WEATHER_QUERY_KEYS.report(params),
     queryFn: async ({ signal, client: queryClient }) => {
       // 새 위치의 리포트를 받기 시작하면 화면은 이미 이 리비전을 보므로 이전 위치의 리포트는 기기 캐시에 남기지 않는다
       removeOutdatedWeatherReports(queryClient, { locationRevision });
@@ -264,12 +270,14 @@ export function useGetWeatherReportQueryOptions({
     return reportOptions;
   }
 
-  const cached = getCachedWeatherReport(client, { locationRevision });
   return queryOptions({
-    queryKey: WEATHER_QUERY_KEYS.report({ locationRevision, devOverride }),
+    queryKey: WEATHER_QUERY_KEYS.report({ ...params, devOverride }),
     queryFn: async ({ client: queryClient }) =>
       withDevOverride(await queryCachedWeatherReport(queryClient, reportOptions), devOverride),
-    initialData: cached == null ? undefined : withDevOverride(cached, devOverride),
+    initialData: () => {
+      const cached = getCachedWeatherReport(client, params);
+      return cached == null ? undefined : withDevOverride(cached, devOverride);
+    },
     staleTime: getReportStaleTime,
     retry: shouldRetryReport,
   });

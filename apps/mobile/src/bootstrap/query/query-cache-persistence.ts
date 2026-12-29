@@ -24,7 +24,7 @@ import type {
   PersistedClient,
   PersistQueryClientOptions,
 } from '@tanstack/react-query-persist-client';
-import { isEqual, noop, throttle, uniq } from 'es-toolkit';
+import { isEqual, noop, pick, throttle, uniq } from 'es-toolkit';
 import { isMatching, P } from 'ts-pattern';
 import { z } from 'zod';
 
@@ -35,7 +35,7 @@ export const QUERY_CACHE_STORAGE_KEY = 'aido.query-cache';
 const QUERY_CACHE_OWNER_KEY = 'aido.query-cache.owner';
 
 /** 영속 쿼리의 키나 클라이언트 모델의 모양이 바뀌면 올려 이전 캐시를 버린다 */
-const QUERY_CACHE_SCHEMA_VERSION = 9;
+const QUERY_CACHE_SCHEMA_VERSION = 10;
 
 const QUERY_CACHE_PERSIST_THROTTLE_MS = 5 * SECOND_MS;
 
@@ -103,7 +103,7 @@ function prepareSnapshot(client: PersistedClient) {
     if (!isInPersistenceWindow(query.queryKey, currentLocalDateKey)) {
       continue;
     }
-    const { queryHash, queryType, meta, state } = query;
+    const { queryHash, state } = query;
     const isFriends = queryHash === FRIENDS_HASH;
     const data = isFriends ? firstFriendPage(state.data) : state.data;
     if (isFriends && data == null) {
@@ -112,7 +112,7 @@ function prepareSnapshot(client: PersistedClient) {
     const retained = data === state.data ? query : { ...query, state: { ...state, data } };
     queries.push(retained);
     // timestamp와 dehydratedAt은 TanStack이 저장을 요청할 때마다 바뀐다.
-    comparable.push({ queryHash, queryType, meta, state: retained.state });
+    comparable.push(pick(retained, ['queryHash', 'queryType', 'meta', 'state']));
   }
 
   return {
@@ -226,7 +226,7 @@ const persistedClientSchema = z.object({
 const persistedQuerySchema = z.object({
   queryKey: z.array(z.unknown()),
   queryHash: z.string(),
-  queryType: z.literal('infinite').optional(),
+  queryType: z.literal('infinite').exactOptional(),
   dehydratedAt: z.int().nonnegative(),
   meta: appQueryMetaSchema.extend({ persist: z.literal(true) }),
   state: z.object({
@@ -304,15 +304,8 @@ function restoreQueries(
   return { ...client, clientState: { queries, mutations: [] } };
 }
 
-/** 앱 버전이 바뀌면 모델 모양이 달라질 수 있고, 서버가 표시 언어로 만든 값(날씨·알림·AI 결과)이 있어 다른 언어의 캐시도 복원하지 않는다 */
-export function createQueryCacheBuster({
-  appVersion,
-  language,
-}: {
-  appVersion: string;
-  language: string;
-}): string {
-  return `${QUERY_CACHE_SCHEMA_VERSION}:${appVersion}:${language}`;
+export function createQueryCacheBuster(appVersion: string): string {
+  return `${QUERY_CACHE_SCHEMA_VERSION}:${appVersion}`;
 }
 
 interface QueryPersistOptions extends Omit<PersistQueryClientOptions, 'queryClient'> {
