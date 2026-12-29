@@ -1,13 +1,12 @@
+import type { UserTimezoneReaderPort } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import {
   parseDeviceReportedTimezone,
   resolveWallClockTimezone,
 } from "#api/shared/domain/time/timezone-name";
 
-import type { TodoOwnerTimezonePort } from "../ports/todo-owner-timezone.port.js";
-
 interface TodoTimezoneResolverDependencies {
-  readonly ownerTimezone: Pick<TodoOwnerTimezonePort, "findTimezone">;
+  readonly ownerTimezone: Pick<UserTimezoneReaderPort, "findStoredTimezone">;
 }
 
 /**
@@ -27,7 +26,7 @@ export class ResolveTodoTimezoneUseCase {
       return timezone;
     }
     return resolveWallClockTimezone(
-      await this.#dependencies.ownerTimezone.findTimezone(UserId.reconstitute(userId)),
+      await this.#dependencies.ownerTimezone.findStoredTimezone(UserId.reconstitute(userId)),
     );
   }
 }

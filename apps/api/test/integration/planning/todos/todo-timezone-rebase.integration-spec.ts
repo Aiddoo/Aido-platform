@@ -123,7 +123,7 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
         new DateClock(),
       ),
       ownerTimezone: {
-        findTimezone: async (id) => {
+        findStoredTimezone: async (id) => {
           const row = await transaction.transactionHost.tx.query.userPreference.findFirst({
             columns: { timezone: true },
             where: { userId: id.value },
@@ -426,7 +426,7 @@ describe("시간대 재계산 (실제 PostgreSQL·pg-boss)", () => {
         transaction.transactionHost,
         new DateClock(),
       ),
-      ownerTimezone: { findTimezone: async () => NEW_YORK },
+      ownerTimezone: { findStoredTimezone: async () => NEW_YORK },
       todoReminder: {
         cancelReminders: async () => undefined,
         scheduleReminders: async () => {

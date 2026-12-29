@@ -40,7 +40,7 @@ import { StubUserLocalePreferenceReader } from "#test/doubles/ai-assistance/stub
 import { StubRepeatingTodoTitleReader } from "#test/doubles/ai-assistance/stub-repeating-todo-title.reader";
 import { StubSingleTodoCountReader } from "#test/doubles/ai-assistance/stub-single-todo-count.reader";
 import { StubSuggestionActivityReader } from "#test/doubles/ai-assistance/stub-suggestion-activity.reader";
-import { StubUserTimezoneReader } from "#test/doubles/ai-assistance/stub-user-timezone.reader";
+import { StubUserTimezoneReader } from "#test/doubles/identity/stub-user-timezone.reader";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { RecordingApplicationLogger } from "#test/doubles/platform/recording-application-logger";
 import { RecordingMutationLock } from "#test/doubles/platform/recording-mutation-lock";
@@ -101,7 +101,7 @@ export function createAiAssistanceFixture({ now = AI_ASSISTANCE_TIME } = {}) {
   const mutationLock = new RecordingMutationLock();
   const enqueuer = new RecordingSuggestionAnalysisEnqueuer();
   const todoCountReader = new StubSingleTodoCountReader();
-  const timezoneReader = new StubUserTimezoneReader();
+  const timezoneReader = new StubUserTimezoneReader(new Map([[userId, "Asia/Seoul"]]));
   const onDemandConfig = { isEnabled: true };
   const activityReader = new StubSuggestionActivityReader();
   activityReader.todos = ["2026-03-02", "2026-03-09", "2026-03-16"].map((startDate) =>

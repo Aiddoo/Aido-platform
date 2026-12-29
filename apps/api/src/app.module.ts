@@ -72,9 +72,9 @@ import { TimeModule } from "#api/platform/time/time.module";
     // 와일드카드 off(기본값): 구독 이름 채널만 쓴다.
     EventEmitterModule.forRoot(),
     DomainEventsModule,
-    RedisModule.forRoot(),
-    CacheModule.forRoot(),
-    DedupModule.forRoot(),
+    RedisModule,
+    CacheModule,
+    DedupModule,
     JobQueueModule,
     AlertingModule,
     ResilienceModule,

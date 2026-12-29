@@ -10,6 +10,7 @@ import { ApplyOwnedTodoChangeUseCase } from "#api/modules/planning/todos/applica
 import { ApplyTodoEventsUseCase } from "#api/modules/planning/todos/application/use-cases/apply-todo-events.use-case";
 import { ResolveTodoTimezoneUseCase } from "#api/modules/planning/todos/application/use-cases/resolve-todo-timezone.use-case";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { StubUserTimezoneReader } from "#test/doubles/identity/stub-user-timezone.reader";
 import { FakeTodoCache } from "#test/doubles/planning/fake-todo-cache";
 import { InMemoryTodoOccurrenceWriter } from "#test/doubles/planning/in-memory-todo-occurrence-writer";
 import { InMemoryTodoReadRepository } from "#test/doubles/planning/in-memory-todo-read.repository";
@@ -23,7 +24,6 @@ import { RecordingDomainEventPublisher } from "#test/doubles/planning/recording-
 import { RecordingTodoCompletionEffects } from "#test/doubles/planning/recording-todo-completion-effects";
 import { RecordingTodoReminderScheduler } from "#test/doubles/planning/recording-todo-reminder-scheduler";
 import { createStubCategoryOwnership } from "#test/doubles/planning/stub-category-ownership";
-import { StubTodoOwnerTimezone } from "#test/doubles/planning/stub-todo-owner-timezone";
 import { StubTodoSeriesOwner } from "#test/doubles/planning/stub-todo-series-owner";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
@@ -96,7 +96,7 @@ export function createPlanningTodoFixture(
     todoCache,
     logger,
   });
-  const ownerTimezone = new StubTodoOwnerTimezone(new Map([[userId, "Asia/Seoul"]]));
+  const ownerTimezone = new StubUserTimezoneReader(new Map([[userId, "Asia/Seoul"]]));
   const timezoneResolver = new ResolveTodoTimezoneUseCase({ ownerTimezone });
   const seriesCatchUp = { execute: async (_userId: string) => undefined };
   const friendIds = new Set<string>();

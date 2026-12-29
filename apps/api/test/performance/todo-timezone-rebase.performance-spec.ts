@@ -135,7 +135,7 @@ describe("시간대 재계산 규모 측정", () => {
             new DateClock(),
           ),
           ownerTimezone: {
-            findTimezone: async (id) => {
+            findStoredTimezone: async (id) => {
               const row = await transaction.transactionHost.tx.query.userPreference.findFirst({
                 columns: { timezone: true },
                 where: { userId: id.value },

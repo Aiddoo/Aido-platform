@@ -1,5 +1,6 @@
 import type { Provider } from "@nestjs/common";
 
+import { PushCampaignOutcomeReaderPort } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { OperationalAlertPort } from "#api/shared/application/ports/operational-alert.port";
@@ -8,7 +9,6 @@ import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port"
 import { AdminBroadcastNotifierPort } from "./application/ports/admin-broadcast-notifier.port.js";
 import { AdminUserDirectoryReaderPort } from "./application/ports/admin-user-directory.reader.port.js";
 import { BroadcastCampaignRepositoryPort } from "./application/ports/broadcast-campaign.repository.port.js";
-import { BroadcastDeliveryOutcomeReaderPort } from "./application/ports/broadcast-delivery-outcome.reader.port.js";
 import { BroadcastDeliveryReceiptRepositoryPort } from "./application/ports/broadcast-delivery-receipt.repository.port.js";
 import { BroadcastJobEnqueuerPort } from "./application/ports/broadcast-job-enqueuer.port.js";
 import { BroadcastRecipientReaderPort } from "./application/ports/broadcast-recipient.reader.port.js";
@@ -21,7 +21,6 @@ import { ReportBroadcastDeliveryExhaustedUseCase } from "./application/use-cases
 import { SendTargetedNotificationUseCase } from "./application/use-cases/send-targeted-notification.use-case.js";
 import { BroadcastJobEnqueuerAdapter } from "./infrastructure/adapters/broadcast-job-enqueuer.adapter.js";
 import { NotificationAdminBroadcastNotifierAdapter } from "./infrastructure/adapters/notification-admin-broadcast-notifier.adapter.js";
-import { NotificationBroadcastDeliveryOutcomeAdapter } from "./infrastructure/adapters/notification-broadcast-delivery-outcome.adapter.js";
 import { NotificationBroadcastRecipientAdapter } from "./infrastructure/adapters/notification-broadcast-recipient.adapter.js";
 import { BroadcastDeliveryProcessor } from "./infrastructure/jobs/broadcast-delivery.processor.js";
 import { BroadcastFanOutProcessor } from "./infrastructure/jobs/broadcast-fan-out.processor.js";
@@ -33,10 +32,6 @@ export const OPERATIONS_BROADCAST_CAMPAIGNS_PROVIDERS = [
   { provide: AdminUserDirectoryReaderPort, useClass: DrizzleAdminUserDirectoryReader },
   { provide: AdminBroadcastNotifierPort, useClass: NotificationAdminBroadcastNotifierAdapter },
   { provide: BroadcastRecipientReaderPort, useClass: NotificationBroadcastRecipientAdapter },
-  {
-    provide: BroadcastDeliveryOutcomeReaderPort,
-    useClass: NotificationBroadcastDeliveryOutcomeAdapter,
-  },
   { provide: BroadcastCampaignRepositoryPort, useClass: DrizzleBroadcastCampaignRepository },
   {
     provide: BroadcastDeliveryReceiptRepositoryPort,
@@ -79,7 +74,7 @@ export const OPERATIONS_BROADCAST_CAMPAIGNS_PROVIDERS = [
   provideUseCase(ReportBroadcastDeliveryExhaustedUseCase, { alert: OperationalAlertPort }),
   provideUseCase(GetBroadcastCampaignUseCase, {
     campaignRepository: BroadcastCampaignRepositoryPort,
-    outcomeReader: BroadcastDeliveryOutcomeReaderPort,
+    outcomeReader: PushCampaignOutcomeReaderPort,
   }),
   provideUseCase(SendTargetedNotificationUseCase, {
     userDirectory: AdminUserDirectoryReaderPort,

@@ -3,6 +3,8 @@ import { eq, sql } from "drizzle-orm";
 import { vi } from "vitest";
 
 import { StreakMilestoneNotifierPort } from "#api/modules/identity/user-preferences/application/ports/streak-milestone-notifier.port";
+import { UserConsentRepositoryPort } from "#api/modules/identity/user-preferences/application/ports/user-consent.repository.port";
+import { UserPreferenceRepositoryPort } from "#api/modules/identity/user-preferences/application/ports/user-preference.repository.port";
 import { UserSettingsCachePort } from "#api/modules/identity/user-preferences/application/ports/user-settings-cache.port";
 import { GetPreferenceUseCase } from "#api/modules/identity/user-preferences/application/use-cases/get-preference.use-case";
 import { OnTodoToggledUseCase } from "#api/modules/identity/user-preferences/application/use-cases/on-todo-toggled.use-case";
@@ -15,8 +17,6 @@ import {
   type PreferenceSettingChanges,
   UserPreference,
 } from "#api/modules/identity/user-preferences/domain/user-preference.aggregate";
-import { DrizzleUserConsentRepository } from "#api/modules/identity/user-preferences/infrastructure/persistence/drizzle-user-consent.repository";
-import { DrizzleUserPreferenceRepository } from "#api/modules/identity/user-preferences/infrastructure/persistence/drizzle-user-preference.repository";
 import { ReminderTimezoneCachePort } from "#api/modules/notification/reminders/notification-reminders-queries.public";
 import type { Database, DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import {
@@ -66,8 +66,8 @@ describe("사용자 설정 저장·캐시·동시 스트릭 (실제 PostgreSQL)"
   let database: TestDatabase;
   let context: E2eTestContext;
   let client: TestDatabaseClient;
-  let preferences: DrizzleUserPreferenceRepository;
-  let consents: DrizzleUserConsentRepository;
+  let preferences: UserPreferenceRepositoryPort;
+  let consents: UserConsentRepositoryPort;
   let unitOfWork: UnitOfWorkPort;
   let userId: string;
 
@@ -79,8 +79,8 @@ describe("사용자 설정 저장·캐시·동시 스트릭 (실제 PostgreSQL)"
       // 스트릭의 "오늘"을 vi.setSystemTime으로 고정한 날짜로 본다
       customizeBuilder: (builder) => builder.overrideProvider(ClockPort).useClass(DateClock),
     });
-    preferences = context.module.get(DrizzleUserPreferenceRepository);
-    consents = context.module.get(DrizzleUserConsentRepository);
+    preferences = context.module.get(UserPreferenceRepositoryPort);
+    consents = context.module.get(UserConsentRepositoryPort);
     unitOfWork = context.module.get(UnitOfWorkPort);
   });
 

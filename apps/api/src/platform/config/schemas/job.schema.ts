@@ -11,5 +11,3 @@ export const jobSchema = z.object({
   // 앱 풀(DATABASE_POOL_MAX)과 따로 잡는 연결이다. 프로세스 수 × (앱 풀 + 이 값)이 RDS 한도 안이어야 한다
   JOB_POOL_MAX: z.coerce.number().int().min(1).max(10).default(3),
 });
-
-export type JobConfig = z.infer<typeof jobSchema>;

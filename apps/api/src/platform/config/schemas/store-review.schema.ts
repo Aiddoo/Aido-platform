@@ -8,5 +8,3 @@ export const storeReviewSchema = z.object({
     .default("")
     .transform((value) => compact(value.split(",").map((userId) => userId.trim()))),
 });
-
-export type StoreReviewConfig = z.infer<typeof storeReviewSchema>;

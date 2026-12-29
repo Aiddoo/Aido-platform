@@ -151,7 +151,7 @@ describe("할 일 알림 회차 중복 방지 (실제 PostgreSQL·pg-boss)", () 
       new TodoReminderSchedulerAdapter(jobQueue, new DateClock()),
     );
     const ownerTimezone = {
-      findTimezone: async (id: UserId) => {
+      findStoredTimezone: async (id: UserId) => {
         const row = await transactionHost.tx.query.userPreference.findFirst({
           columns: { timezone: true },
           where: { userId: id.value },

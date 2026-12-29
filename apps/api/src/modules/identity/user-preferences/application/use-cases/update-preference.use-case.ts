@@ -1,6 +1,7 @@
 import { pick } from "es-toolkit";
 
 import { premiumFeatureDenied } from "#api/modules/access/feature-grants/access-feature-grants.public";
+import type { EntitlementReaderPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
 import type { ReminderTimezoneCachePort } from "#api/modules/notification/reminders/notification-reminders-queries.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -14,7 +15,6 @@ import {
 } from "#api/shared/domain/time/timezone-name";
 
 import { ReminderTime } from "../../domain/reminder-time.vo.js";
-import type { PreferenceEntitlementPort } from "../ports/preference-entitlement.port.js";
 import type { ReminderScheduleEnqueuerPort } from "../ports/reminder-schedule-enqueuer.port.js";
 import type { TodoTimezoneRebaseEnqueuerPort } from "../ports/todo-timezone-rebase-enqueuer.port.js";
 import type { UserPreferenceRepositoryPort } from "../ports/user-preference.repository.port.js";
@@ -36,7 +36,7 @@ export type UpdatePreferenceCommand = Readonly<Partial<PreferenceReadModel>> & {
 interface UpdatePreferenceDependencies {
   readonly preferenceRepository: Pick<UserPreferenceRepositoryPort, "getByUserId" | "save">;
   readonly mutationLock: Pick<MutationLockPort, "acquire">;
-  readonly entitlement: Pick<PreferenceEntitlementPort, "canInTransaction">;
+  readonly entitlement: Pick<EntitlementReaderPort, "canInTransaction">;
   readonly cache: Pick<UserSettingsCachePort, "invalidateUserPreference">;
   readonly reminderTimezoneCache: ReminderTimezoneCachePort;
   readonly reminderEnqueuer: Pick<ReminderScheduleEnqueuerPort, "enqueueReminderHourChanged">;

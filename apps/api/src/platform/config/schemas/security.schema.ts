@@ -46,5 +46,3 @@ export const securitySchema = z.object({
   ...encryptionSchema.shape,
   ...tokenSigningSchema.shape,
 });
-
-export type SecurityConfig = z.infer<typeof securitySchema>;

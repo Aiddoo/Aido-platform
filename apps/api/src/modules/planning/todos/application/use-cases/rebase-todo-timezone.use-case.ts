@@ -1,3 +1,4 @@
+import type { UserTimezoneReaderPort } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import { TodoCategoryLockKeys } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import type { TodoSeriesRepositoryPort } from "#api/modules/planning/todo-series/planning-todo-series.public";
 import { currentJobSignal } from "#api/shared/application/job-cancellation";
@@ -11,7 +12,6 @@ import { resolveWallClockTimezone } from "#api/shared/domain/time/timezone-name"
 import { resolveScheduledInstant } from "../../../shared/domain/todo-calendar.domain-service.js";
 import type { TodoId } from "../../domain/todo-id.vo.js";
 import type { TodoCachePort } from "../ports/todo-cache.port.js";
-import type { TodoOwnerTimezonePort } from "../ports/todo-owner-timezone.port.js";
 import type { TodoReminderSchedulerPort } from "../ports/todo-reminder-scheduler.port.js";
 import type { RebaseCandidate, TodoRepositoryPort } from "../ports/todo.repository.port.js";
 import { TodoLockKeys } from "../todos.lock-keys.js";
@@ -41,7 +41,7 @@ interface RebaseTodoTimezoneDependencies {
     "lockRebaseCandidates" | "updateRebasedInstants"
   >;
   readonly seriesRepository: Pick<TodoSeriesRepositoryPort, "updateTimezoneByUserId">;
-  readonly ownerTimezone: Pick<TodoOwnerTimezonePort, "findTimezone">;
+  readonly ownerTimezone: Pick<UserTimezoneReaderPort, "findStoredTimezone">;
   readonly todoReminder: Pick<TodoReminderSchedulerPort, "cancelReminders" | "scheduleReminders">;
   readonly todoCache: Pick<TodoCachePort, "invalidateFriendTodos">;
   readonly unitOfWork: UnitOfWorkPort;
@@ -170,7 +170,7 @@ export class RebaseTodoTimezoneUseCase {
       TodoCategoryLockKeys.userCategories(ownerId.value),
       TodoLockKeys.sortOrder(ownerId.value),
     ]);
-    const stored = await this.#dependencies.ownerTimezone.findTimezone(ownerId);
+    const stored = await this.#dependencies.ownerTimezone.findStoredTimezone(ownerId);
     return stored == null ? null : resolveWallClockTimezone(stored);
   }
 }

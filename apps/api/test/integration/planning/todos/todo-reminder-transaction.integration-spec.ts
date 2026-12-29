@@ -107,7 +107,7 @@ describe("할 일 리마인더를 같은 트랜잭션에서 예약·취소한다
     });
     updateSchedule = new UpdateTodoScheduleUseCase({
       timezoneResolver: new ResolveTodoTimezoneUseCase({
-        ownerTimezone: { findTimezone: async () => SEOUL },
+        ownerTimezone: { findStoredTimezone: async () => SEOUL },
       }),
       applyOwnedTodoChange: new ApplyOwnedTodoChangeUseCase({
         todoRepository,
@@ -127,7 +127,7 @@ describe("할 일 리마인더를 같은 트랜잭션에서 예약·취소한다
       mutationLock,
       clock: new FixedClock(Temporal.Instant.from("2026-11-10T00:00:00Z")),
       timezoneResolver: new ResolveTodoTimezoneUseCase({
-        ownerTimezone: { findTimezone: async () => SEOUL },
+        ownerTimezone: { findStoredTimezone: async () => SEOUL },
       }),
       todoCache,
       logger: new SilentLogger(),

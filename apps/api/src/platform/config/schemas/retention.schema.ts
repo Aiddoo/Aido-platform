@@ -7,5 +7,3 @@ export const retentionSchema = z.object({
     .default(false),
   RETENTION_ONBOARDING_V2_TREATMENT_PERCENT: z.coerce.number().int().min(0).max(100).default(50),
 });
-
-export type RetentionConfig = z.infer<typeof retentionSchema>;

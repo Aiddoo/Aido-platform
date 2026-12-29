@@ -7,7 +7,6 @@ import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
-import { PreferenceEntitlementPort } from "./application/ports/preference-entitlement.port.js";
 import { ReminderScheduleEnqueuerPort } from "./application/ports/reminder-schedule-enqueuer.port.js";
 import { StreakMilestoneNotifierPort } from "./application/ports/streak-milestone-notifier.port.js";
 import { TodoCompletionStatsReaderPort } from "./application/ports/todo-completion-stats.reader.port.js";
@@ -29,11 +28,6 @@ import { UpdatePreferenceUseCase } from "./application/use-cases/update-preferen
 import { UpsertPushLocaleUseCase } from "./application/use-cases/upsert-push-locale.use-case.js";
 import { UpsertPushTimezoneUseCase } from "./application/use-cases/upsert-push-timezone.use-case.js";
 
-// access 권한 판단을 이 slice의 포트로 잇는다
-const PREFERENCE_COLLABORATOR_PROVIDERS = [
-  { provide: PreferenceEntitlementPort, useExisting: EntitlementReaderPort },
-] satisfies Provider[];
-
 export const refreshPushTimezoneProvider = provideUseCase(RefreshPushTimezoneUseCase, {
   preferenceRepository: UserPreferenceRepositoryPort,
   cache: UserSettingsCachePort,
@@ -46,7 +40,7 @@ export const refreshPushTimezoneProvider = provideUseCase(RefreshPushTimezoneUse
 export const updatePreferenceProvider = provideUseCase(UpdatePreferenceUseCase, {
   preferenceRepository: UserPreferenceRepositoryPort,
   mutationLock: MutationLockPort,
-  entitlement: PreferenceEntitlementPort,
+  entitlement: EntitlementReaderPort,
   cache: UserSettingsCachePort,
   reminderTimezoneCache: ReminderTimezoneCachePort,
   reminderEnqueuer: ReminderScheduleEnqueuerPort,
@@ -67,7 +61,6 @@ export const upsertPushTimezoneProvider = provideUseCase(UpsertPushTimezoneUseCa
 });
 
 export const IDENTITY_USER_PREFERENCES_PROVIDERS = [
-  ...PREFERENCE_COLLABORATOR_PROVIDERS,
   refreshPushTimezoneProvider,
   updatePreferenceProvider,
   upsertPushTimezoneProvider,
@@ -77,7 +70,7 @@ export const IDENTITY_USER_PREFERENCES_PROVIDERS = [
   }),
   provideUseCase(GetPreferenceUseCase, {
     preferenceReader: ReadUserPreferencesUseCase,
-    entitlement: PreferenceEntitlementPort,
+    entitlement: EntitlementReaderPort,
   }),
   provideUseCase(GetConsentUseCase, { consentRepository: UserConsentRepositoryPort }),
   provideUseCase(GetAiDataSharingConsentUseCase, { consentRepository: UserConsentRepositoryPort }),
