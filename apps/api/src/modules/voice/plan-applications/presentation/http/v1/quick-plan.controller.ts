@@ -56,7 +56,7 @@ AI 할 일 만들기(글·말·메모 공통): 무료 월 ${PLAN_CATALOG.AI_PARS
   })
   @ApiSuccessResponse({ type: QuickPlanResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1316 })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1311 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1314 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1302 })

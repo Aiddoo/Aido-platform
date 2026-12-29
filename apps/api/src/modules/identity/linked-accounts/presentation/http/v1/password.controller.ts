@@ -83,6 +83,7 @@ export class PasswordController {
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
+  @ApiErrorResponse({ errorCode: ErrorCode.VERIFY_0753 })
   async forgotPassword(
     @Body({ schema: ForgotPasswordDto }) dto: ForgotPasswordDto,
     @CurrentRequestSource() source: RequestSource,
@@ -180,7 +181,7 @@ IP당 분당 5회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0614 })
   @ApiErrorResponse({ errorCode: ErrorCode.VERIFY_0753 })
   async requestPasswordSetupCode(
@@ -227,7 +228,7 @@ IP당 분당 5회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.VERIFY_0751 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0614 })
   @ApiErrorResponse({ errorCode: ErrorCode.VERIFY_0754 })
@@ -279,7 +280,7 @@ IP당 분당 5회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0602 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0613 })
   async changePassword(

@@ -97,7 +97,7 @@ export class FriendRequestController {
 사용자마다 분당 30회까지 보낼 수 있고, 넘으면 429(SYS_0001)를 돌려줍니다.`,
   })
   @ApiCreatedSuccessResponse({ type: SendFriendRequestResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0904 })
   @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0905 })
   @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0901 })
@@ -132,7 +132,7 @@ export class FriendRequestController {
 수락 시 양방향 친구 관계가 성립됩니다.`,
   })
   @ApiSuccessResponse({ type: AcceptFriendRequestResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0903 })
   async acceptRequest(
     @CurrentUser() user: CurrentUserPayload,
@@ -161,7 +161,7 @@ export class FriendRequestController {
 거절된 요청은 삭제되며 상대방은 다시 요청을 보낼 수 있습니다.`,
   })
   @ApiSuccessResponse({ type: RejectFriendRequestResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0903 })
   async rejectRequest(
     @CurrentUser() user: CurrentUserPayload,
@@ -188,7 +188,7 @@ export class FriendRequestController {
 - \`limit\`: 페이지 크기 (1-50, 기본값: 20)`,
   })
   @ApiSuccessResponse({ type: ReceivedRequestsResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getReceivedRequests(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetFollowsQueryDto }) query: GetFollowsQueryDto,
@@ -216,7 +216,7 @@ export class FriendRequestController {
 - \`limit\`: 페이지 크기 (1-50, 기본값: 20)`,
   })
   @ApiSuccessResponse({ type: SentRequestsResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getSentRequests(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetFollowsQueryDto }) query: GetFollowsQueryDto,

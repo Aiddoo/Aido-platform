@@ -82,6 +82,8 @@ export class LoginController {
 - \`email\`: 가입한 이메일 주소
 - \`code\`: 6자리 인증 코드
 
+성공 응답에 사용자 태그(userTag)와 탈퇴 유예 계정의 복구 여부(accountRestored)가 포함됩니다.
+
 ### 🎫 응답 토큰
 | 토큰 | 유효기간 |
 |------|----------|
@@ -102,8 +104,8 @@ export class LoginController {
   })
   @ApiSuccessResponse({ type: AuthTokensDto })
   @ApiErrorResponse({ errorCode: ErrorCode.EMAIL_0502 })
-  @ApiErrorResponse({ errorCode: ErrorCode.EMAIL_0504 })
-  @ApiErrorResponse({ errorCode: ErrorCode.EMAIL_0505 })
+  @ApiErrorResponse({ errorCode: ErrorCode.VERIFY_0751 })
+  @ApiErrorResponse({ errorCode: ErrorCode.VERIFY_0754 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0604 })
   async verifyEmail(
     @Body({ schema: VerifyEmailDto }) dto: VerifyEmailDto,
@@ -136,6 +138,8 @@ export class LoginController {
 | \`deviceName\` | string | ❌ | 기기 이름 (선택, 세션 구분용, 예: iPhone 15 Pro) |
 | \`deviceType\` | enum | ❌ | 디바이스 타입 (IOS, ANDROID, WEB) |
 
+성공 응답에 사용자 태그(userTag)와 탈퇴 유예 계정의 복구 여부(accountRestored)가 포함됩니다.
+
 ### 🎫 응답 토큰
 | 토큰 | 유효기간 | 저장 위치 |
 |------|----------|-----------|
@@ -148,7 +152,7 @@ export class LoginController {
 | USER_0602 | 401 | 이메일/비밀번호 불일치 | 재입력 요청 |
 | USER_0605 | 403 | 정지된 계정 | 고객센터 안내 |
 | USER_0607 | 423 | 계정 잠금 (5회 실패) | 15분 대기 안내 |
-| USER_0608 | 401 | 이메일 미인증 | 인증 화면 이동 + resend-verification 호출 |
+| EMAIL_0503 | 401 | 이메일 미인증 | 인증 화면 이동 + resend-verification 호출 |
 
 IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
 
@@ -161,7 +165,7 @@ IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
   })
   @ApiSuccessResponse({ type: AuthTokensDto })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0602 })
-  @ApiErrorResponse({ errorCode: ErrorCode.USER_0608 })
+  @ApiErrorResponse({ errorCode: ErrorCode.EMAIL_0503 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0605 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0606 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0607 })
@@ -200,7 +204,7 @@ IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async logout(
     @CurrentUser() user: CurrentUserPayload,
     @CurrentRequestSource() source: RequestSource,
@@ -236,7 +240,7 @@ IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async logoutAll(
     @CurrentUser() user: CurrentUserPayload,
     @CurrentRequestSource() source: RequestSource,
@@ -272,6 +276,7 @@ Refresh Token으로 새 토큰 쌍을 발급받습니다. (Token Rotation 적용
 | 코드 | 상황 | 클라이언트 처리 |
 |------|------|----------------|
 | AUTH_0104 | 유효하지 않은 토큰 | 재로그인 |
+| SESSION_0701 / SESSION_0702 / SESSION_0703 | 세션 없음·만료·종료 | 재로그인 |
 | SESSION_0704 | 토큰 재사용 감지 | 같은 토큰 묶음 세션 무효화, 재로그인 |
 
 IP당 분당 20회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
@@ -280,6 +285,9 @@ IP당 분당 20회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
   @ApiSuccessResponse({ type: RefreshTokensDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0104 })
   @ApiErrorResponse({ errorCode: ErrorCode.SESSION_0704 })
+  @ApiErrorResponse({ errorCode: ErrorCode.SESSION_0701 })
+  @ApiErrorResponse({ errorCode: ErrorCode.SESSION_0702 })
+  @ApiErrorResponse({ errorCode: ErrorCode.SESSION_0703 })
   async refresh(
     @CurrentRefreshUser() payload: RefreshTokenUser,
     @CurrentRequestSource() source: RequestSource,

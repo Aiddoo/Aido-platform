@@ -96,7 +96,7 @@ ${PLAN_CATALOG_TABLE}
 출시 앱(1.14 이하)의 \`/v1/auth/me\`·\`/v1/ai/usage\`는 이전 모양을 유지합니다.`,
   })
   @ApiSuccessResponse({ type: EntitlementSnapshotDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getEntitlements(
     @CurrentUser() user: CurrentUserPayload,
     @Timezone() timezone: string,

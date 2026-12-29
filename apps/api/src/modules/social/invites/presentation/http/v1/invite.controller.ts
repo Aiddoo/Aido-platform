@@ -78,7 +78,7 @@ export class InviteController {
       "처음 조회하면 초대 코드를 발급하고 이후에는 같은 코드를 반환합니다. 동시에 처음 조회해도 코드는 하나만 만듭니다. 기능이 꺼져 있으면 INVITE_2105입니다.",
   })
   @ApiSuccessResponse({ type: MyInviteResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2105 })
   async getMyInvite(@CurrentUser() user: CurrentUserPayload): Promise<MyInviteResponseDto> {
     const myInvite = await this.#issueMyInviteUseCase.execute({ inviterId: user.userId });
@@ -96,7 +96,7 @@ export class InviteController {
       "지금 코드를 폐기하고 새 코드를 발급합니다. 폐기한 코드는 다시 발급되지 않고 INVITE_2102가 됩니다. 사용자마다 시간당 3회까지입니다.",
   })
   @ApiSuccessResponse({ type: MyInviteResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2105 })
   @ApiThrottledError()
   async rotate(@CurrentUser() user: CurrentUserPayload): Promise<MyInviteResponseDto> {

@@ -131,7 +131,7 @@ export class AiSuggestionController {
     description: SUGGESTION_LIST_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: SuggestionListResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1309 })
   async getPendingSuggestions(
     @CurrentUser() user: CurrentUserPayload,
@@ -151,7 +151,7 @@ export class AiSuggestionController {
     description: SUGGESTION_ANALYSIS_REQUEST_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: SuggestionAnalysisResponseDto, status: HttpStatus.ACCEPTED })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1309 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1311 })
   @ApiThrottledError()
@@ -171,7 +171,7 @@ export class AiSuggestionController {
     description: SUGGESTION_ACTION_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: SuggestionActionResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1309 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1305 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0842 })

@@ -81,13 +81,13 @@ export class TodoItemController {
 
 | 상황 | 코드 | HTTP |
 |------|------|------|
-| 인증 실패 | AUTH_0107 | 401 |
+| 인증 실패 | AUTH_0101 | 401 |
 | 할 일 없음 | TODO_0801 | 404 |
 | 하위 항목 한도 초과 (${TODO_ITEM_LIMITS.MAX_PER_TODO}개) | TODO_0821 | 403 |
 | 유효성 검증 실패 | SYS_0002 | 400 |`,
   })
   @ApiCreatedSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0821 })
   async addItem(
@@ -135,7 +135,7 @@ export class TodoItemController {
 - 존재하지 않거나 다른 투두의 ID가 포함되면 TODO_0822 에러 반환`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0822 })
   async reorderItems(
@@ -182,13 +182,13 @@ export class TodoItemController {
 
 | 상황 | 코드 | HTTP |
 |------|------|------|
-| 인증 실패 | AUTH_0107 | 401 |
+| 인증 실패 | AUTH_0101 | 401 |
 | 할 일 없음 | TODO_0801 | 404 |
 | 하위 항목 없음 | TODO_0822 | 404 |
 | 유효성 검증 실패 | SYS_0002 | 400 |`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0822 })
   async updateItem(
@@ -231,12 +231,12 @@ export class TodoItemController {
 
 | 상황 | 코드 | HTTP |
 |------|------|------|
-| 인증 실패 | AUTH_0107 | 401 |
+| 인증 실패 | AUTH_0101 | 401 |
 | 할 일 없음 | TODO_0801 | 404 |
 | 하위 항목 없음 | TODO_0822 | 404 |`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0822 })
   async deleteItem(

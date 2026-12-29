@@ -77,7 +77,7 @@ export class UserAccountController {
 		`,
   })
   @ApiSuccessResponse({ type: CurrentUserDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getMe(
     @CurrentUser() user: CurrentUserPayload,
     @Timezone() timezone: string,
@@ -111,7 +111,7 @@ export class UserAccountController {
 		`,
   })
   @ApiSuccessResponse({ type: UpdateProfileResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async updateProfile(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: UpdateProfileDto }) dto: UpdateProfileDto,
@@ -160,6 +160,7 @@ export class UserAccountController {
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0606 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0612 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0602 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async deleteAccount(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: DeleteAccountDto }) dto: DeleteAccountDto,

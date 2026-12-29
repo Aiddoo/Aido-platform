@@ -4,10 +4,13 @@ import { ErrorCode, Errors } from "@aido/api/errors";
 import type { OpenAPIObject } from "@nestjs/swagger";
 import { createConfig, lintFromString } from "@redocly/openapi-core";
 import { isEqual, mapValues, pickBy } from "es-toolkit";
-import { z } from "zod";
 
 import { createApiDocuments } from "#api/api-docs";
 import { describeOpenApiNames } from "#test/contracts/platform/openapi-names.contract";
+import {
+  declaredErrorCodes,
+  projectReleasedResponseDocs,
+} from "#test/contracts/platform/openapi-responses.contract";
 import { RELEASED_V1_OPENAPI_CONTRACT } from "#test/e2e/fixtures/released-v1-openapi-contract";
 import { RELEASED_V1_8_2_OPENAPI_CONTRACT } from "#test/e2e/fixtures/released-v1.8.2-openapi-contract";
 import { RELEASED_V1_19_0_OPENAPI_CONTRACT } from "#test/e2e/fixtures/released-v1.19.0-openapi-contract";
@@ -153,7 +156,7 @@ function schemasForReleasedClients(
 
 // 새 purpose를 명시한 관리자 요청만 워커 전환 중 ADMIN_1406을 받는다.
 function pathsForReleasedClients(paths: OpenAPIObject["paths"]) {
-  return mapValues(paths, (path, route) => {
+  return mapValues(projectReleasedResponseDocs(paths), (path, route) => {
     if (!path?.post || !ADMIN_NOTICE_REQUESTS.some((notice) => notice.route === route)) {
       return path;
     }
@@ -169,32 +172,6 @@ function contractFingerprint(value: unknown): string {
   return createHash("sha256")
     .update(JSON.stringify(stableContract(value)))
     .digest("hex");
-}
-
-const errorResponseCodeSchema = z.object({
-  content: z.object({
-    "application/json": z.object({
-      schema: z.object({
-        properties: z.object({
-          error: z.object({
-            properties: z.object({
-              code: z.object({ enum: z.array(z.string()).optional(), example: z.string() }),
-            }),
-          }),
-        }),
-      }),
-    }),
-  }),
-});
-
-/** 응답에 선언된 오류 코드 목록. 단일 코드 응답은 example 하나, 여러 코드 응답은 enum 전체다. */
-function declaredErrorCodes(response: unknown): string[] {
-  const parsed = errorResponseCodeSchema.safeParse(response);
-  if (!parsed.success) {
-    return [];
-  }
-  const code = parsed.data.content["application/json"].schema.properties.error.properties.code;
-  return code.enum ?? [code.example];
 }
 
 function selectReleasedContract(

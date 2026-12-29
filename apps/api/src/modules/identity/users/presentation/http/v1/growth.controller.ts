@@ -37,6 +37,7 @@ ${Object.values(GROWTH_METRIC_DEFINITIONS)
   })
   @ApiSuccessResponse({ type: GrowthSummaryResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getGrowthSummary(
     @Query({ schema: GrowthSummaryQueryDto }) query: GrowthSummaryQueryDto,
   ): Promise<GrowthSummaryResponseDto> {

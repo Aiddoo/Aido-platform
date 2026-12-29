@@ -90,7 +90,7 @@ export class FollowController {
 친구인 경우 양방향 관계가 모두 삭제되고, 요청만 보낸 상태라면 요청이 철회됩니다.`,
   })
   @ApiSuccessResponse({ type: RemoveFriendResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0907 })
   async remove(
     @CurrentUser() user: CurrentUserPayload,
@@ -118,7 +118,7 @@ export class FollowController {
 - \`position\` (필수): 기준의 앞(\`before\`) 또는 뒤(\`after\`)`,
   })
   @ApiSuccessResponse({ type: ReorderFriendResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0910 })
   async reorderFriend(
     @CurrentUser() user: CurrentUserPayload,
@@ -146,7 +146,7 @@ export class FollowController {
 - \`maxCount\`: 최대 한도 (null이면 무제한)`,
   })
   @ApiSuccessResponse({ type: FollowResourceLimitResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getResourceLimit(
     @CurrentUser() user: CurrentUserPayload,
   ): Promise<FollowResourceLimitResponseDto> {
@@ -180,7 +180,7 @@ export class FollowController {
 각 친구의 \`remindNudgeAvailability\`는 요청한 사람이 지금 그 친구에게 리마인드 콕을 보낼 수 있는지입니다.`,
   })
   @ApiSuccessResponse({ type: FriendsListResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getFriends(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetFriendsQueryDto }) query: GetFriendsQueryDto,
@@ -215,7 +215,7 @@ export class FollowController {
 - \`limit\`: 페이지 크기 (1-50, 기본값: 20)`,
   })
   @ApiSuccessResponse({ type: SearchUsersResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0911 })
   async searchUsers(
     @CurrentUser() user: CurrentUserPayload,

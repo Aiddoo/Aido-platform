@@ -62,6 +62,7 @@ v2와 같은 캠페인으로 접수하고 바로 응답합니다. 응답 수는 
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1402 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1406 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async broadcastNotification(
     @Body({ schema: BroadcastNotificationDto, pipes: [BroadcastPurposePipe] })
     dto: BroadcastNotificationDto,
@@ -91,6 +92,7 @@ v2와 같은 캠페인으로 접수하고 바로 응답합니다. 응답 수는 
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1402 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1406 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async sendTargetedNotification(
     @Body({ schema: TargetedNotificationDto, pipes: [BroadcastPurposePipe] })
     dto: TargetedNotificationDto,

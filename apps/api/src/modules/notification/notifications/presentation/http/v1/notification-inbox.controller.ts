@@ -59,7 +59,7 @@ export class NotificationInboxController {
   @Header("Vary", "Origin, X-App-Version")
   @ApiDoc({ summary: "알림함 조회", operationId: "getNotificationInbox" })
   @ApiSuccessResponse({ type: NotificationInboxResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getInbox(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetNotificationsQueryDto }) query: GetNotificationsQueryDto,
@@ -88,7 +88,7 @@ export class NotificationInboxController {
   @Header("Vary", "Origin, X-App-Version")
   @ApiDoc({ summary: "알림함의 미읽음 개수 조회", operationId: "getNotificationInboxUnreadCount" })
   @ApiSuccessResponse({ type: UnreadCountResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getUnreadCount(
     @CurrentUser() user: CurrentUserPayload,
     @CurrentRequestClient() client: RequestClient,
@@ -104,7 +104,7 @@ export class NotificationInboxController {
   @HttpCode(HttpStatus.OK)
   @ApiDoc({ summary: "알림함 전체 읽음 처리", operationId: "markNotificationInboxAsRead" })
   @ApiSuccessResponse({ type: MarkReadResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async markAllAsRead(
     @CurrentUser() user: CurrentUserPayload,
     @CurrentRequestClient() client: RequestClient,

@@ -42,7 +42,7 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
 - \`activeCount\`: 해당 카테고리의 현재 활성 할 일 개수 (categoryId 지정 시)`,
   })
   @ApiSuccessResponse({ type: TodoResourceLimitResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getResourceLimit(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: TodoResourceLimitQueryDto }) query: TodoResourceLimitQueryDto,
@@ -65,7 +65,7 @@ categoryId를 지정하면 해당 카테고리의 현재 활성 할 일 개수�
       "선택한 카테고리마다 본인의 미완료 할 일과 진행 중인 반복 규칙을 합산해 남은 자리를 계산합니다. 같은 ID는 처음 한 번만 반환합니다. ID를 생략하면 공통 한도와 빈 목록을 반환합니다.",
   })
   @ApiSuccessResponse({ type: TodoResourceLimitsResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getResourceLimits(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: TodoResourceLimitsQueryDto }) query: TodoResourceLimitsQueryDto,

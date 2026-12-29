@@ -63,6 +63,7 @@ export class WeatherLocationController {
   @ApiSuccessResponse({ type: WeatherLocationResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.SYS_0002 })
   @ApiThrottledError()
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async updateLocation(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: UpdateWeatherLocationDto }) dto: UpdateWeatherLocationDto,

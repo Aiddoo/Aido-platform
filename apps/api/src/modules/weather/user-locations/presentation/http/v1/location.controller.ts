@@ -1,4 +1,5 @@
 import type { LocationResponse } from "@aido/api/contracts/weather/v1";
+import { ErrorCode } from "@aido/api/errors";
 import { Body, Controller, HttpCode, HttpStatus, Put } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 
@@ -8,6 +9,7 @@ import {
 } from "#api/modules/identity/sessions/identity-sessions-http.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 
@@ -49,6 +51,7 @@ GPS 좌표를 서버에 저장합니다. 기상청 격자 좌표(Lambert 투영)
 		`,
   })
   @ApiSuccessResponse({ type: LocationResponseDto })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async updateLocation(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: UpdateLocationDto }) dto: UpdateLocationDto,

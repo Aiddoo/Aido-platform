@@ -73,7 +73,7 @@ export class LinkedAccountController {
 		`,
   })
   @ApiSuccessResponse({ type: LinkedAccountsResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getLinkedAccounts(
     @CurrentUser() user: CurrentUserPayload,
   ): Promise<LinkedAccountsResponseDto> {
@@ -103,13 +103,13 @@ export class LinkedAccountController {
 ### ⚠️ 에러 코드
 | 코드 | HTTP | 설명 |
 |------|------|------|
-| \`AUTH_0107\` | 401 | 인증이 필요합니다 |
+| \`AUTH_0101\` | 401 | 인증이 필요합니다 |
 | \`USER_0610\` | 400 | 마지막 로그인 수단은 해제할 수 없습니다 |
 | \`USER_0603\` | 404 | 연결된 계정을 찾을 수 없습니다 |
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0610 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0603 })
   async unlinkAccount(

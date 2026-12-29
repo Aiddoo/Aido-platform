@@ -64,7 +64,7 @@ export class ReminderNudgeController {
 - 일일 제한 없음`,
   })
   @ApiCreatedSuccessResponse({ type: CreateRemindNudgeResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1104 })
   @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1107 })
   @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1103 })
@@ -93,7 +93,7 @@ export class ReminderNudgeController {
 **쿨다운 정책**: 동일 친구에게 1시간 내 재전송 불가`,
   })
   @ApiSuccessResponse({ type: NudgeCooldownResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getRemindCooldownInfo(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UserIdParamDto }) params: UserIdParamDto,

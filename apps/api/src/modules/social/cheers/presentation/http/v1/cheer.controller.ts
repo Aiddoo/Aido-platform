@@ -110,7 +110,7 @@ export class CheerController {
 - 동일 친구에게 24시간 쿨다운`,
   })
   @ApiCreatedSuccessResponse({ type: CreateCheerResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.CHEER_1204 })
   @ApiErrorResponse({ errorCode: ErrorCode.CHEER_1203 })
   @ApiErrorResponse({ errorCode: ErrorCode.CHEER_1201 })
@@ -143,7 +143,7 @@ export class CheerController {
 - \`cursor\`: 페이지네이션 커서`,
   })
   @ApiSuccessResponse({ type: ReceivedCheersResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getReceivedCheers(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetCheersQueryDto }) query: GetCheersQueryDto,
@@ -171,7 +171,7 @@ export class CheerController {
 - \`cursor\`: 페이지네이션 커서`,
   })
   @ApiSuccessResponse({ type: SentCheersResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getSentCheers(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetCheersQueryDto }) query: GetCheersQueryDto,
@@ -201,7 +201,7 @@ export class CheerController {
 **제한 정책**: FREE 일 3회, ACTIVE 무제한`,
   })
   @ApiSuccessResponse({ type: CheerLimitInfoDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getLimitInfo(
     @CurrentUser() user: CurrentUserPayload,
     @Timezone() tz: string,
@@ -222,7 +222,7 @@ export class CheerController {
 **쿨다운 정책**: 동일 친구에게 24시간 내 재응원 불가`,
   })
   @ApiSuccessResponse({ type: CheerCooldownResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getCooldownInfo(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UserIdParamDto }) params: UserIdParamDto,
@@ -243,7 +243,7 @@ export class CheerController {
     description: `받은 응원을 읽음 상태로 변경합니다.`,
   })
   @ApiSuccessResponse({ type: MarkCheerReadResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.CHEER_1205 })
   async markAsRead(
     @CurrentUser() user: CurrentUserPayload,
@@ -268,7 +268,7 @@ export class CheerController {
 - \`cheerIds\` (필수): 읽음 처리할 응원 ID 배열`,
   })
   @ApiSuccessResponse({ type: MarkCheerReadResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async markManyAsRead(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: MarkCheersReadDto }) dto: MarkCheersReadDto,

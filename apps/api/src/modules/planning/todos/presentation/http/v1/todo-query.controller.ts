@@ -97,7 +97,7 @@ export class TodoQueryController {
 - \`topTodos\`: 오늘 할 일 상위 목록 (\`sort\` 순서 — 최대 10개). \`scheduledLocalTime\`은 사용자가 고른 시각(HH:mm)이고 종일이면 null`,
   })
   @ApiSuccessResponse({ type: TodoSummaryResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getSummary(
     @CurrentUser() user: CurrentUserPayload,
     @Timezone() timezone: string,
@@ -126,7 +126,7 @@ export class TodoQueryController {
   - 오래 앱을 열지 않아 멈춘(휴면) 규칙은 끝난 것이 아니라 셉니다. 응답 전에 복귀 처리를 기다려 휴면 중 종료일·횟수가 지난 규칙은 끝난 것으로 답합니다.`,
   })
   @ApiSuccessResponse({ type: TodoOverviewResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getOverview(@CurrentUser() user: CurrentUserPayload): Promise<TodoOverviewResponseDto> {
     return this.#getTodoOverviewUseCase.execute({ userId: user.userId });
   }
@@ -157,7 +157,7 @@ export class TodoQueryController {
 **반복 할 일**: 회차가 여러 개 맞아도 반복 하나에 한 줄입니다. 오늘 이후 가장 가까운 회차이고, 없으면 가장 최근 회차입니다.`,
   })
   @ApiSuccessResponse({ type: SearchTodosResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async search(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: SearchTodosQueryDto }) query: SearchTodosQueryDto,
@@ -258,7 +258,7 @@ export class TodoQueryController {
    - \`startDate=2026-01-16&endDate=2026-01-20\` → ❌ 미반환`,
   })
   @ApiSuccessResponse({ type: TodoListResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async findMany(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetTodosQueryDto }) query: GetTodosQueryDto,
@@ -285,7 +285,7 @@ export class TodoQueryController {
 본인 소유의 할 일만 조회할 수 있습니다.`,
   })
   @ApiSuccessResponse({ type: TodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   async findById(
     @CurrentUser() user: CurrentUserPayload,
@@ -343,7 +343,7 @@ export class TodoQueryController {
 | 잘못된 날짜 형식 | \`400 Bad Request\` (SYS_0002) |`,
   })
   @ApiSuccessResponse({ type: FriendTodoListResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0906 })
   async findFriendTodos(
     @CurrentUser() user: CurrentUserPayload,

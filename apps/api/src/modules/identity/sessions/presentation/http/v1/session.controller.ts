@@ -63,7 +63,7 @@ export class SessionController {
 		`,
   })
   @ApiSuccessResponse({ type: SessionListDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getSessions(@CurrentUser() user: CurrentUserPayload): Promise<SessionListDto> {
     const sessions = await this.#listActiveSessionsQuery.execute({ userId: user.userId });
 
@@ -103,7 +103,7 @@ export class SessionController {
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.SESSION_0701 })
   async revokeSession(
     @CurrentUser() user: CurrentUserPayload,

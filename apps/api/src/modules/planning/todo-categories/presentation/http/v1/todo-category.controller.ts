@@ -100,7 +100,7 @@ export class TodoCategoryController {
 - \`maxCount\`: 최대 한도 (null이면 무제한)`,
   })
   @ApiSuccessResponse({ type: TodoCategoryResourceLimitResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getResourceLimit(
     @CurrentUser() user: CurrentUserPayload,
   ): Promise<TodoCategoryResourceLimitResponseDto> {
@@ -129,7 +129,7 @@ export class TodoCategoryController {
 - 같은 이름의 카테고리가 이미 존재하면 \`409 Conflict\` 에러 반환`,
   })
   @ApiCreatedSuccessResponse({ type: CreateTodoCategoryResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0853 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0857 })
   async create(
@@ -165,7 +165,7 @@ export class TodoCategoryController {
 - **할 일** (\`#FF6B43\`, 앱 메인 주황색)`,
   })
   @ApiSuccessResponse({ type: TodoCategoryListResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async findAll(@CurrentUser() user: CurrentUserPayload): Promise<TodoCategoryListResponseDto> {
     const categories = await this.#getTodoCategoriesUseCase.execute({ userId: user.userId });
 
@@ -184,7 +184,7 @@ export class TodoCategoryController {
 - \`todoCount\`: 해당 카테고리의 할 일 개수 포함`,
   })
   @ApiSuccessResponse({ type: TodoCategoryResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0852 })
   async findOne(
@@ -215,7 +215,7 @@ export class TodoCategoryController {
 - \`isLastCategory\`: 마지막 남은 카테고리면 \`true\`이고 삭제할 수 없습니다(\`TODO_CATEGORY_0854\`)`,
   })
   @ApiSuccessResponse({ type: TodoCategoryDeletionPreviewDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
   async getDeletionPreview(
     @CurrentUser() user: CurrentUserPayload,
@@ -247,7 +247,7 @@ export class TodoCategoryController {
 - 이름 변경 시 동일한 이름의 카테고리가 이미 존재하면 \`409 Conflict\` 에러`,
   })
   @ApiSuccessResponse({ type: UpdateTodoCategoryResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0853 })
   async update(
@@ -302,7 +302,7 @@ export class TodoCategoryController {
 - 자기 자신을 targetCategoryId로 지정하면 무시 (변경 없음)`,
   })
   @ApiSuccessResponse({ type: ReorderTodoCategoryResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
   async reorder(
     @CurrentUser() user: CurrentUserPayload,
@@ -359,7 +359,7 @@ DELETE /todo-categories/3?todoHandling=delete
 | moveToCategoryId 카테고리 없음 | \`TODO_CATEGORY_0851\` | 카테고리를 찾을 수 없습니다 |`,
   })
   @ApiSuccessResponse({ type: DeleteTodoCategoryResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0854 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0855 })

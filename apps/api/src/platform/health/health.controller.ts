@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { ErrorCode } from "@aido/api/errors";
 import { Controller, Get, Inject, VERSION_NEUTRAL } from "@nestjs/common";
 import { ApiResponse, ApiTags, type SchemaObject } from "@nestjs/swagger";
 import type { HealthCheckResult } from "@nestjs/terminus";
@@ -8,7 +9,10 @@ import { SkipThrottle } from "@nestjs/throttler";
 
 import { Public } from "#api/modules/identity/sessions/identity-sessions-http.public";
 import { appConfig, type AppSettings } from "#api/platform/config/app.config";
-import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
+import {
+  EXAMPLE_TIMESTAMP,
+  SWAGGER_TAGS,
+} from "#api/platform/http/swagger/constants/swagger.constant";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 
 import { DatabaseHealthIndicator } from "./indicators/database.health.js";
@@ -72,7 +76,8 @@ export class HealthController {
     description: `
 ## 🏥 헬스 체크
 
-서버 및 외부 서비스 연결 상태를 확인합니다.
+응답의 data.status가 ok이면 요청을 받을 수 있습니다. 운영의 기본 응답에는 이 상태만 포함됩니다.
+상세 상태 공개를 켠 환경에서만 data.details에 각 항목이 포함됩니다. DB 확인에 실패하면 503 오류 응답을 받습니다.
 
 ### 체크 항목
 | 항목 | 설명 |
@@ -91,7 +96,7 @@ export class HealthController {
 
 ### 사용 예시
 \`\`\`bash
-curl https://api.aido.com/health
+curl https://api.aido.kr/health
 \`\`\`
 
 ### 모니터링
@@ -102,38 +107,16 @@ curl https://api.aido.com/health
   })
   @ApiResponse({
     status: 200,
-    description: "서버가 정상 동작 중입니다.",
+    description: "성공 응답의 data에 상태를 담습니다.",
     schema: {
       ...describeHealthResponse("ok"),
-      example: {
-        status: "ok",
-        info: {
-          database: { status: "up" },
-          queues: { status: "up" },
-        },
-        error: {},
-        details: {
-          database: { status: "up" },
-          queues: { status: "up" },
-        },
-      },
+      example: { success: true, data: { status: "ok" }, timestamp: EXAMPLE_TIMESTAMP },
     },
   })
   @ApiResponse({
     status: 503,
-    description: "서버에 문제가 발생했습니다.",
-    schema: {
-      ...describeHealthResponse("error"),
-      example: {
-        status: "error",
-        info: { queues: { status: "up" } },
-        error: { database: { status: "down", message: "Connection refused" } },
-        details: {
-          database: { status: "down", message: "Connection refused" },
-          queues: { status: "up" },
-        },
-      },
-    },
+    description: `DB 확인에 실패하면 success는 false이고 error.code는 ${ErrorCode.SYS_0001}입니다. 내부 상태 정보는 운영 응답에 포함하지 않습니다.`,
+    schema: describeHealthResponse("error"),
   })
   async check(): Promise<
     Pick<HealthCheckResult, "status"> | (HealthCheckResult & { instanceId: string })

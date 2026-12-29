@@ -198,7 +198,7 @@ if (confirmed) {
 - **오류 복구**: 파싱 실패 시 사용자가 직접 수정 가능`,
   })
   @ApiSuccessResponse({ type: ParseTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1302 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1303 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1310 })
@@ -303,7 +303,7 @@ if (confirmed) {
 ${AI_PARSE_QUOTA_DOC}`,
   })
   @ApiSuccessResponse({ type: ParseMemoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1302 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1303 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1310 })
@@ -360,7 +360,7 @@ if (limit !== null && used >= limit) {
 \`\`\``,
   })
   @ApiSuccessResponse({ type: AiUsageResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getUsage(@CurrentUser() user: CurrentUserPayload): Promise<AiUsageResponseDto> {
     const usage = await this.#getAiUsageUseCase.execute({ userId: user.userId });
     return toAiUsageResponse(usage);

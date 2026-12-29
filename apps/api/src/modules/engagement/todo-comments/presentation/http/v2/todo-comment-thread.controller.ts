@@ -76,7 +76,7 @@ export class TodoCommentThreadController {
 `,
   })
   @ApiSuccessResponse({ type: TodoCommentThreadsResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   async getThreads(
     @CurrentUser() user: CurrentUserPayload,
@@ -110,7 +110,7 @@ export class TodoCommentThreadController {
 `,
   })
   @ApiSuccessResponse({ type: TodoCommentRepliesResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0831 })
   async getReplies(
