@@ -381,54 +381,104 @@ test('같은 SHA의 두 정상 이미지 쌍은 이후 배포가 실패해도 10
   }
 });
 
-for (const matches of [true, false]) {
-  test(
-    '빌드한 두 config가 모두 일치할 때만 SHA 태그를 발행한다 — ' +
-      (matches ? '일치' : 'migration 불일치'),
-    (t) => {
-      // Given
-      const root = mkdtempSync(join(tmpdir(), 'aido-publish-'));
-      t.after(() => rmSync(root, { recursive: true, force: true }));
-      const file = (name) => join(root, name);
-      copyFileSync(new URL('fixtures/publish-command.sh', import.meta.url), file('docker'));
-      chmodSync(file('docker'), 0o700);
-      const apiConfig = 'sha256:' + '3'.repeat(64);
-      const migrateConfig = 'sha256:' + '4'.repeat(64);
-      writeFileSync(file('api-digest'), apiDigest);
-      writeFileSync(file('migrate-digest'), migrateDigest);
-      writeFileSync(file('api-manifest'), JSON.stringify({ config: { digest: apiConfig } }));
-      writeFileSync(
-        file('migrate-manifest'),
-        JSON.stringify({ config: { digest: matches ? migrateConfig : apiConfig } }),
-      );
+function publishImages(
+  t,
+  {
+    bakedMigrateDigest = migrateDigest,
+    remoteMigrateDigest = migrateDigest,
+    remoteApiShaDigest = apiDigest,
+  } = {},
+) {
+  const root = mkdtempSync(join(tmpdir(), 'aido-publish-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const file = (name) => join(root, name);
+  copyFileSync(new URL('fixtures/publish-command.sh', import.meta.url), file('docker'));
+  chmodSync(file('docker'), 0o700);
+  writeFileSync(file('api-run-digest'), apiDigest);
+  writeFileSync(file('migrate-run-digest'), remoteMigrateDigest);
+  writeFileSync(file('api-sha-digest'), remoteApiShaDigest);
+  writeFileSync(file('migrate-sha-digest'), migrateDigest);
 
-      // When
-      const result = spawnSync('bash', ['-c', stepScript('push', 'run', ci)], {
-        cwd: root,
-        encoding: 'utf8',
-        env: {
-          PATH: root + ':' + process.env.PATH,
-          IMAGE_TAG: sha,
-          GITHUB_RUN_ID: '123',
-          GITHUB_RUN_ATTEMPT: '2',
-          API_CONFIG: apiConfig,
-          MIGRATE_CONFIG: migrateConfig,
-          GITHUB_OUTPUT: file('outputs'),
-        },
-      });
-
-      // Then
-      if (matches) {
-        assert.equal(result.status, 0, result.stderr);
-        assert.equal(readFileSync(file('sha-tags'), 'utf8'), 'api\nmigrate\n');
-        assert.equal(
-          readFileSync(file('outputs'), 'utf8'),
-          'api_digest=' + apiDigest + '\nmigrate_digest=' + migrateDigest + '\n',
-        );
-      } else {
-        assert.notEqual(result.status, 0);
-        assert.equal(existsSync(file('sha-tags')), false);
-      }
+  const result = spawnSync('bash', ['-c', stepScript('push', 'run', ci)], {
+    cwd: root,
+    encoding: 'utf8',
+    env: {
+      PATH: root + ':' + process.env.PATH,
+      IMAGE_TAG: sha,
+      GITHUB_RUN_ID: '123',
+      GITHUB_RUN_ATTEMPT: '2',
+      API_DIGEST: apiDigest,
+      MIGRATE_DIGEST: bakedMigrateDigest,
+      GITHUB_OUTPUT: file('outputs'),
     },
-  );
+  });
+  return {
+    status: result.status,
+    stderr: result.stderr,
+    pushed: existsSync(file('api-pushed')),
+    tags: existsSync(file('sha-tags')) ? readFileSync(file('sha-tags'), 'utf8') : '',
+    outputs: existsSync(file('outputs')) ? readFileSync(file('outputs'), 'utf8') : '',
+  };
 }
+
+test('Bake가 내보낸 두 manifest와 실행·커밋 태그가 모두 일치해야 서명할 digest를 전달한다', (t) => {
+  // Given
+  const targets = ['api', 'migrate'];
+
+  // When
+  const result = publishImages(t);
+
+  // Then
+  for (const target of targets) {
+    const source = `fromJSON(steps.bake.outputs.metadata).${target}['containerimage.digest']`;
+    const binding = `${target.toUpperCase()}_DIGEST: \${{ ${source} }}`;
+    assert.ok(ci.includes(binding), `${target}의 Bake manifest 입력이 누락됐다`);
+  }
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.tags, 'api\nmigrate\n');
+  assert.equal(
+    result.outputs,
+    'api_digest=' + apiDigest + '\nmigrate_digest=' + migrateDigest + '\n',
+  );
+});
+
+test('migration manifest가 없으면 API도 레지스트리에 올리지 않는다', (t) => {
+  // Given
+  const metadata = { bakedMigrateDigest: '' };
+
+  // When
+  const result = publishImages(t, metadata);
+
+  // Then
+  assert.equal(result.status, 1);
+  assert.equal(result.pushed, false);
+  assert.equal(result.tags, '');
+  assert.equal(result.outputs, '');
+});
+
+test('migration 실행 태그가 다른 이미지를 가리키면 두 SHA 태그를 모두 보존한다', (t) => {
+  // Given
+  const registry = { remoteMigrateDigest: apiDigest };
+
+  // When
+  const result = publishImages(t, registry);
+
+  // Then
+  assert.equal(result.status, 1);
+  assert.equal(result.pushed, true);
+  assert.equal(result.tags, '');
+  assert.equal(result.outputs, '');
+});
+
+test('실행 태그가 일치해도 공개한 SHA 태그가 다른 이미지를 가리키면 서명을 막는다', (t) => {
+  // Given
+  const registry = { remoteApiShaDigest: migrateDigest };
+
+  // When
+  const result = publishImages(t, registry);
+
+  // Then
+  assert.equal(result.status, 1);
+  assert.equal(result.tags, 'api\n');
+  assert.equal(result.outputs, '');
+});
