@@ -1,18 +1,40 @@
 import { Logger } from "@nestjs/common";
 import { attempt, chunk } from "es-toolkit";
-import type { Redis } from "ioredis";
+import type { Redis, Result } from "ioredis";
 
 import { PlatformLogEvent } from "#api/platform/logging/platform.log-events";
 
 import { RedisErrorLogSampler } from "../../redis/redis-error-log-sampler.js";
 import { CacheSingleflight } from "../cache-singleflight.js";
 import {
+  cacheGenerationSchema,
   type CacheInvalidation,
   type CacheStats,
   CacheStorePort,
   type CacheValueSchema,
   type CacheWrapRequest,
+  type CacheWriteIfCurrent,
 } from "../cache-store.port.js";
+
+declare module "ioredis" {
+  interface RedisCommander<Context> {
+    aidoSetCacheIfCurrent(
+      generationKey: string,
+      valueKey: string,
+      expectedGeneration: string,
+      value: string,
+      ttlMs: number,
+    ): Result<unknown, Context>;
+  }
+}
+
+const SET_IF_CURRENT_SCRIPT = `
+  if redis.call("GET", KEYS[1]) ~= ARGV[1] then
+    return 0
+  end
+  redis.call("SET", KEYS[2], ARGV[2], "PX", ARGV[3])
+  return 1
+`;
 
 const KEY_PREFIX = "cache:";
 // 캠페인 수신자 한 페이지씩 보낸다. 더 큰 정리 작업이 다른 Redis 명령을 오래 막지 않게 한다.
@@ -33,6 +55,7 @@ export class RedisCacheStore extends CacheStorePort {
 
   constructor(redis: Redis, defaultTtlMs: number, errorSampler?: RedisErrorLogSampler) {
     super();
+    redis.defineCommand("aidoSetCacheIfCurrent", { numberOfKeys: 2, lua: SET_IF_CURRENT_SCRIPT });
     this.#redis = redis;
     this.#defaultTtlMs = defaultTtlMs;
     this.#errorSampler = errorSampler ?? new RedisErrorLogSampler(this.#logger);
@@ -70,6 +93,57 @@ export class RedisCacheStore extends CacheStorePort {
     );
   }
 
+  async getOrCreateGeneration(
+    key: string,
+    candidate: string,
+    ttlMs: number,
+  ): Promise<string | undefined> {
+    if (ttlMs <= 0) {
+      return undefined;
+    }
+    return this.#failOpen(
+      "GET_OR_CREATE_GENERATION",
+      async () => {
+        const previous = await this.#redis.set(
+          KEY_PREFIX + key,
+          JSON.stringify(candidate),
+          "PX",
+          ttlMs,
+          "NX",
+          "GET",
+        );
+        return previous == null ? candidate : cacheGenerationSchema.parse(JSON.parse(previous));
+      },
+      undefined,
+    );
+  }
+
+  async setIfCurrent<T>({
+    valueKey,
+    generationKey,
+    expectedGeneration,
+    value,
+    ttlMs,
+  }: CacheWriteIfCurrent<T>): Promise<boolean> {
+    if (ttlMs <= 0) {
+      return false;
+    }
+    return this.#failOpen(
+      "SET_IF_CURRENT",
+      async () => {
+        const stored = await this.#redis.aidoSetCacheIfCurrent(
+          KEY_PREFIX + generationKey,
+          KEY_PREFIX + valueKey,
+          JSON.stringify(expectedGeneration),
+          JSON.stringify(value),
+          ttlMs,
+        );
+        return stored === 1;
+      },
+      false,
+    );
+  }
+
   async invalidate({
     valueKeysByGenerationKey,
     generation,
@@ -81,17 +155,19 @@ export class RedisCacheStore extends CacheStorePort {
         "MULTI",
         async () => {
           const transaction = this.#redis.multi();
-          const values: string[] = [];
+          const keysToDelete: string[] = [];
           for (const [key, valueKeys] of groups) {
             if (ttlMs > 0) {
               transaction.set(KEY_PREFIX + key, encoded, "PX", ttlMs);
+            } else {
+              keysToDelete.push(KEY_PREFIX + key);
             }
             for (const valueKey of valueKeys) {
-              values.push(KEY_PREFIX + valueKey);
+              keysToDelete.push(KEY_PREFIX + valueKey);
             }
           }
-          if (values.length > 0) {
-            transaction.del(...values);
+          if (keysToDelete.length > 0) {
+            transaction.del(...keysToDelete);
           }
           const replies = await transaction.exec();
           if (replies == null) {

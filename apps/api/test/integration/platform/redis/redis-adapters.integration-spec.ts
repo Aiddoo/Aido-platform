@@ -4,11 +4,13 @@ import { GenericContainer, type StartedTestContainer, Wait } from "testcontainer
 import { z } from "zod";
 
 import { RedisCacheStore } from "#api/platform/cache/adapters/redis-cache.store";
+import { GenerationGuardedCache } from "#api/platform/cache/generation-guarded-cache";
 import { RedisDedupAdapter } from "#api/platform/dedup/adapters/redis-dedup.adapter";
 import { RedisThrottlerStorage } from "#api/platform/throttle/redis-throttler-storage";
 import { describeCacheStoreContract } from "#test/contracts/platform/cache-store.contract";
 import { describeDedupProviderContract } from "#test/contracts/platform/dedup-provider.contract";
 import { describeThrottlerStorageContract } from "#test/contracts/platform/throttler-storage.contract";
+import { createCacheWriteFixture } from "#test/fixtures/platform/cache-write.fixture";
 
 const REDIS_PORT = 6379;
 
@@ -75,6 +77,78 @@ describe.each([
       expect(await redis.get("cache:prefix:key")).toBe('{"count":1}');
     });
 
+    it("조건부 저장은 기존 JSON 형식과 키를 쓰고 값과 세대의 TTL을 따로 둔다", async () => {
+      // Given
+      const store = new RedisCacheStore(redis, 60_000);
+      const write = createCacheWriteFixture({ value: "fresh", ttlMs: 30_000 });
+      const generationKey = `cache:${write.generationKey}`;
+      const valueKey = `cache:${write.valueKey}`;
+      await store.getOrCreateGeneration(write.generationKey, write.expectedGeneration, 60_000);
+
+      // When
+      await store.getOrCreateGeneration(write.generationKey, "other", 120_000);
+      await store.setIfCurrent(write);
+
+      // Then
+      expect(await redis.mget(generationKey, valueKey)).toEqual(['"first"', '"fresh"']);
+      const remainingGenerationMs = await redis.pttl(generationKey);
+      const remainingValueMs = await redis.pttl(valueKey);
+      expect(remainingGenerationMs).toBeGreaterThan(remainingValueMs);
+      expect(remainingGenerationMs).toBeLessThanOrEqual(60_000);
+      expect(remainingValueMs).toBeGreaterThan(0);
+      expect(remainingValueMs).toBeLessThanOrEqual(30_000);
+    });
+
+    it("첫 조회 중 세대가 만료되면 새 세대가 저장한 값을 덮어쓰지 않는다", async () => {
+      // Given
+      const { valueKey, generationKey, ttlMs } = createCacheWriteFixture();
+      const store = new RedisCacheStore(redis, ttlMs);
+      const cache = new GenerationGuardedCache(store, ttlMs);
+      const other = new GenerationGuardedCache(store, ttlMs);
+      const request = { key: { valueKey, generationKey }, schema: z.string(), ttlMs };
+      const factory = async () => {
+        await redis.pexpireat(`cache:${generationKey}`, 1);
+        await other.wrap({ ...request, factory: async () => "fresh" });
+        return "stale";
+      };
+
+      // When
+      const result = await cache.wrap({ ...request, factory });
+
+      // Then
+      expect(result).toBe("stale");
+      expect(await store.get(valueKey, z.string())).toBe("fresh");
+    });
+
+    it("세대 조회에 실패한 뒤 DB 조회 중 연결이 복구돼도 그 결과는 저장하지 않는다", async () => {
+      // Given
+      const client = createFailFastClient();
+      client.disconnect();
+      const { valueKey, generationKey, ttlMs } = createCacheWriteFixture();
+      const cache = new GenerationGuardedCache(new RedisCacheStore(client, ttlMs), ttlMs);
+      const factory = async () => {
+        await client.connect();
+        return "uncached";
+      };
+
+      try {
+        // When
+        const result = await cache.wrap({
+          key: { valueKey, generationKey },
+          schema: z.string(),
+          factory,
+          ttlMs,
+        });
+
+        // Then
+        expect(result).toBe("uncached");
+        const keys = [`cache:${generationKey}`, `cache:${valueKey}`];
+        expect(await redis.mget(...keys)).toEqual([null, null]);
+      } finally {
+        client.disconnect();
+      }
+    });
+
     it("한 키의 JSON이 깨져도 같은 묶음의 정상 값과 순서를 보존한다", async () => {
       // Given
       const store = new RedisCacheStore(redis, 60_000);
@@ -91,7 +165,9 @@ describe.each([
     it("연결이 끊겨도 읽기는 미스, 쓰기는 조용히 넘어간다", async () => {
       // Given
       const broken = createFailFastClient();
+      broken.disconnect();
       const store = new RedisCacheStore(broken, 60_000);
+      const write = createCacheWriteFixture();
 
       // When
       await store.set("offline", 1);
@@ -101,11 +177,18 @@ describe.each([
         ttlMs: 60_000,
       });
       const value = await store.get("offline", z.number());
+      const generation = await store.getOrCreateGeneration(
+        write.generationKey,
+        write.expectedGeneration,
+        write.ttlMs,
+      );
+      const stored = await store.setIfCurrent(write);
 
       // Then
       expect(value).toBeUndefined();
       expect(await store.has("offline")).toBe(false);
-      broken.disconnect();
+      expect(generation).toBeUndefined();
+      expect(stored).toBe(false);
     });
   });
 

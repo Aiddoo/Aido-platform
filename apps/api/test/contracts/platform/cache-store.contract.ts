@@ -3,6 +3,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 
 import type { CacheStorePort } from "#api/platform/cache/cache-store.port";
+import { GenerationGuardedCache } from "#api/platform/cache/generation-guarded-cache";
+import { createCacheWriteFixture } from "#test/fixtures/platform/cache-write.fixture";
 
 /**
  * 모든 CacheStorePort 구현(in-memory, Redis, Valkey)이 통과해야 하는 계약.
@@ -118,6 +120,139 @@ export function describeCacheStoreContract(context: {
       // Then
       expect(await cache.mget(keys, z.number())).toEqual([undefined, undefined, undefined, 3]);
       expect(await cache.mget(["inbox:gen", "profile:gen"], z.string())).toEqual(["next", "next"]);
+    });
+
+    it("처음 동시에 읽은 요청은 같은 세대를 얻고 그 세대의 값만 저장한다", async () => {
+      // Given
+      const write = createCacheWriteFixture({ value: "fresh" });
+      const { generationKey, valueKey, expectedGeneration, ttlMs } = write;
+
+      // When
+      const generations = await Promise.all([
+        cache.getOrCreateGeneration(generationKey, expectedGeneration, ttlMs),
+        cache.getOrCreateGeneration(generationKey, "other", ttlMs),
+      ]);
+      const stored = await cache.setIfCurrent(write);
+
+      // Then
+      expect(generations).toEqual(["first", "first"]);
+      expect(stored).toBe(true);
+      expect(await cache.get(valueKey, z.string())).toBe("fresh");
+    });
+
+    it("조건부 저장과 무효화를 바로 이어서 요청해도 무효화된 값은 남지 않는다", async () => {
+      // Given
+      const write = createCacheWriteFixture();
+      const { generationKey, valueKey, expectedGeneration, ttlMs } = write;
+      await cache.getOrCreateGeneration(generationKey, expectedGeneration, ttlMs);
+
+      // When
+      const pending = cache.setIfCurrent(write);
+      await cache.invalidate({
+        valueKeysByGenerationKey: new Map([[generationKey, new Set([valueKey])]]),
+        generation: "next",
+        ttlMs,
+      });
+      await pending;
+
+      // Then
+      expect(await cache.has(valueKey)).toBe(false);
+      expect(await cache.get(generationKey, z.string())).toBe("next");
+    });
+
+    it("쓰기 직전에 무효화하고 다시 채우면 쓰기 도중과 이후 모두 새 값을 읽는다", async () => {
+      // Given
+      const { generationKey, valueKey, ttlMs } = createCacheWriteFixture();
+      const key = { generationKey, valueKey };
+      const request = { key, schema: z.string(), ttlMs };
+      const current = new GenerationGuardedCache(cache, ttlMs);
+      const read = () => current.wrap({ ...request, factory: async () => "miss" });
+      const observed: string[] = [];
+      const delayed = new GenerationGuardedCache(
+        {
+          get: cache.get.bind(cache),
+          getOrCreateGeneration: cache.getOrCreateGeneration.bind(cache),
+          invalidate: cache.invalidate.bind(cache),
+          setIfCurrent: async (write) => {
+            await current.invalidate(key);
+            await current.wrap({ ...request, factory: async () => "fresh" });
+            const stored = await cache.setIfCurrent(write);
+            observed.push(await read());
+            return stored;
+          },
+        },
+        ttlMs,
+      );
+
+      // When
+      const result = await delayed.wrap({ ...request, factory: async () => "stale" });
+      observed.push(await read());
+
+      // Then
+      expect(result).toBe("stale");
+      expect(observed).toEqual(["fresh", "fresh"]);
+    });
+
+    it("세대가 사라지면 이전 세대로 값을 쓰거나 세대를 되살리지 않는다", async () => {
+      // Given
+      const write = createCacheWriteFixture();
+      const { generationKey, valueKey, expectedGeneration, ttlMs } = write;
+      await cache.getOrCreateGeneration(generationKey, expectedGeneration, ttlMs);
+      await cache.del(generationKey);
+
+      // When
+      const stored = await cache.setIfCurrent(write);
+
+      // Then
+      expect(stored).toBe(false);
+      expect(await cache.has(valueKey)).toBe(false);
+      expect(await cache.has(generationKey)).toBe(false);
+    });
+
+    it("세대 TTL이 0인 무효화도 이전 토큰으로 값을 쓰지 못하게 한다", async () => {
+      // Given
+      const write = createCacheWriteFixture();
+      const { generationKey, valueKey, expectedGeneration, ttlMs } = write;
+      await cache.getOrCreateGeneration(generationKey, expectedGeneration, ttlMs);
+
+      // When
+      await cache.invalidate({
+        valueKeysByGenerationKey: new Map([[generationKey, new Set([valueKey])]]),
+        generation: "next",
+        ttlMs: 0,
+      });
+      const stored = await cache.setIfCurrent(write);
+
+      // Then
+      expect(stored).toBe(false);
+      expect(await cache.has(generationKey)).toBe(false);
+      expect(await cache.has(valueKey)).toBe(false);
+    });
+
+    it("손상된 세대는 키가 없는 경우와 달리 새 세대를 만들지 않는다", async () => {
+      // Given
+      const { generationKey, expectedGeneration, ttlMs } = createCacheWriteFixture();
+      await cache.set(generationKey, null);
+
+      // When
+      const result = await cache.getOrCreateGeneration(generationKey, expectedGeneration, ttlMs);
+
+      // Then
+      expect(result).toBeUndefined();
+      expect(await cache.get(generationKey, z.null())).toBeNull();
+    });
+
+    it("세대가 일치해도 값 TTL이 0이면 저장하지 않는다", async () => {
+      // Given
+      const write = createCacheWriteFixture({ ttlMs: 0 });
+      await cache.getOrCreateGeneration(write.generationKey, write.expectedGeneration, 60_000);
+
+      // When
+      const stored = await cache.setIfCurrent(write);
+
+      // Then
+      expect(stored).toBe(false);
+      expect(await cache.has(write.valueKey)).toBe(false);
     });
 
     it("set한 여러 값을 mget으로 읽고 없는 키는 undefined로 채운다", async () => {

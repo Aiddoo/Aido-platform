@@ -1,11 +1,13 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { HttpClient, InjectHttpClient } from "@nestjs/http-client";
 import { sortBy } from "es-toolkit";
+import { LRUCache } from "lru-cache";
 import type { z } from "zod";
 
 import { requestVendorJson } from "#api/platform/http/request-vendor-json";
 import type { OutboundPolicy } from "#api/platform/resilience/outbound-policy";
 import { OutboundPolicyRegistry } from "#api/platform/resilience/outbound-policy.registry";
+import { DAY_MS } from "#api/shared/domain/time/time-units";
 
 import type { StoreSubscriptionStatusReaderPort } from "../../../application/ports/store-subscription-status.reader.port.js";
 import {
@@ -26,6 +28,8 @@ import { RevenueCatLogEvent } from "./revenuecat.log-events.js";
 const REVENUECAT_API_BASE_URL = "https://api.revenuecat.com/v2";
 export const REVENUECAT_HTTP_CLIENT = "revenuecat";
 export const REVENUECAT_TIMEOUT_MS = 10_000;
+const MAX_CACHED_PRODUCTS = 64;
+const PRODUCT_IDLE_TTL_MS = 31 * DAY_MS;
 
 /** 다음 결제가 예정된 자동 갱신 상태. will_not_renew·will_pause는 결제가 이어지지 않는다. */
 const RENEWING_STATUSES: ReadonlySet<string> = new Set([
@@ -45,8 +49,14 @@ const RENEWING_STATUSES: ReadonlySet<string> = new Set([
 export class RevenueCatStoreSubscriptionStatusAdapter implements StoreSubscriptionStatusReaderPort {
   readonly #logger = new Logger(RevenueCatStoreSubscriptionStatusAdapter.name);
   readonly #policy: OutboundPolicy;
-  // 상품은 거의 바뀌지 않아 프로세스 안에서 한 번만 읽는다(Project Configuration 한도 60/분)
-  readonly #storeProductIds = new Map<string, string>();
+  // 같은 요금제에도 여러 상품 ID가 있다. 상품 조회 한도(분당 60회)를 아끼려 쓰는 동안 만료를 미룬다.
+  readonly #storeProductIds = new LRUCache<string, string>({
+    max: MAX_CACHED_PRODUCTS,
+    ttl: PRODUCT_IDLE_TTL_MS,
+    updateAgeOnGet: true,
+    ttlResolution: 0,
+    perf: { now: () => Date.now() },
+  });
   readonly #http: HttpClient;
   readonly #config: Pick<BillingSubscriptionsConfig, "revenuecat">;
 

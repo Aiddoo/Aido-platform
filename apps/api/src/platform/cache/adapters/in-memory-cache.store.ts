@@ -5,11 +5,13 @@ import { PlatformLogEvent } from "#api/platform/logging/platform.log-events";
 
 import { CacheSingleflight } from "../cache-singleflight.js";
 import {
+  cacheGenerationSchema,
   type CacheInvalidation,
   type CacheStats,
   CacheStorePort,
   type CacheValueSchema,
   type CacheWrapRequest,
+  type CacheWriteIfCurrent,
 } from "../cache-store.port.js";
 
 /** lru-cache는 null·undefined 값을 담지 못해 한 겹 감싼다. */
@@ -63,18 +65,42 @@ export class InMemoryCacheStore extends CacheStorePort {
   }
 
   async set<T>(key: string, value: T, ttlMs: number = this.#defaultTtlMs): Promise<void> {
-    if (ttlMs <= 0) {
-      this.#logger.debug({ event: PlatformLogEvent.CACHE_ENTRY_SKIPPED, key, ttlMs });
-      return;
-    }
-    this.#entries.set(key, { value }, { ttl: ttlMs });
-    this.#logger.debug({ event: PlatformLogEvent.CACHE_ENTRY_WRITTEN, key, ttlMs });
+    this.#write(key, value, ttlMs);
   }
 
   async del(key: string): Promise<void> {
     if (this.#entries.delete(key)) {
       this.#logger.debug({ event: PlatformLogEvent.CACHE_ENTRY_DELETED, key });
     }
+  }
+
+  async getOrCreateGeneration(
+    key: string,
+    candidate: string,
+    ttlMs: number,
+  ): Promise<string | undefined> {
+    if (ttlMs <= 0) {
+      return undefined;
+    }
+    const entry = this.#entries.get(key);
+    if (entry != null) {
+      return cacheGenerationSchema.safeParse(entry.value).data;
+    }
+    this.#entries.set(key, { value: candidate }, { ttl: ttlMs });
+    return candidate;
+  }
+
+  async setIfCurrent<T>({
+    valueKey,
+    generationKey,
+    expectedGeneration,
+    value,
+    ttlMs,
+  }: CacheWriteIfCurrent<T>): Promise<boolean> {
+    if (this.#entries.get(generationKey)?.value !== expectedGeneration) {
+      return false;
+    }
+    return this.#write(valueKey, value, ttlMs);
   }
 
   async invalidate({
@@ -88,6 +114,8 @@ export class InMemoryCacheStore extends CacheStorePort {
       }
       if (ttlMs > 0) {
         this.#entries.set(key, { value: generation }, { ttl: ttlMs });
+      } else {
+        this.#entries.delete(key);
       }
     }
   }
@@ -106,5 +134,15 @@ export class InMemoryCacheStore extends CacheStorePort {
 
   getStats(): CacheStats {
     return { hits: this.#hits, misses: this.#misses, keys: this.#entries.size };
+  }
+
+  #write(key: string, value: unknown, ttlMs: number): boolean {
+    if (ttlMs <= 0) {
+      this.#logger.debug({ event: PlatformLogEvent.CACHE_ENTRY_SKIPPED, key, ttlMs });
+      return false;
+    }
+    this.#entries.set(key, { value }, { ttl: ttlMs });
+    this.#logger.debug({ event: PlatformLogEvent.CACHE_ENTRY_WRITTEN, key, ttlMs });
+    return true;
   }
 }

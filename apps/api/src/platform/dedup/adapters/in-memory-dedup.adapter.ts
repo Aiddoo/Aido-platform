@@ -1,4 +1,4 @@
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
+import { Injectable, Logger, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
 import { LRUCache } from "lru-cache";
 
 import { PlatformLogEvent } from "#api/platform/logging/platform.log-events";
@@ -11,13 +11,12 @@ export const DEDUP_MAX_MEMBERS = 20_000;
 @Injectable()
 export class InMemoryDedupAdapter
   extends DedupProviderPort
-  implements OnModuleInit, OnModuleDestroy
+  implements OnModuleInit, OnApplicationShutdown
 {
   readonly #logger = new Logger(InMemoryDedupAdapter.name);
-  readonly #sets = new LRUCache<string, Set<string>>({
+  #sets: LRUCache<string, Set<string>> | null = new LRUCache<string, Set<string>>({
     maxSize: DEDUP_MAX_MEMBERS,
     sizeCalculation: (members) => members.size,
-    ttlAutopurge: true,
     // 만료를 Date.now로 재서 테스트의 가짜 시계(setSystemTime)를 그대로 따른다
     perf: { now: () => Date.now() },
     ttlResolution: 0,
@@ -27,12 +26,13 @@ export class InMemoryDedupAdapter
     this.#logger.warn({ event: PlatformLogEvent.DEDUP_SINGLE_INSTANCE, provider: "memory" });
   }
 
-  onModuleDestroy(): void {
-    this.#sets.clear();
+  // beforeApplicationShutdown에서 마지막 worker가 수신자 기록을 다 쓴 뒤에만 비운다.
+  onApplicationShutdown(): void {
+    this.#sets = null;
   }
 
   async filterMembers(setKey: string, members: string[]): Promise<Set<string>> {
-    const set = this.#sets.get(setKey);
+    const set = this.#sets?.get(setKey);
     if (!set) {
       return new Set();
     }
@@ -40,7 +40,7 @@ export class InMemoryDedupAdapter
   }
 
   async addMembers(setKey: string, members: string[], ttlMs: number): Promise<void> {
-    if (members.length === 0) {
+    if (members.length === 0 || this.#sets == null) {
       return;
     }
 

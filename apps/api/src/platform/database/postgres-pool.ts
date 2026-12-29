@@ -1,11 +1,18 @@
+import { createHistogram, type RecordableHistogram } from "node:perf_hooks";
+
 import { Logger } from "@nestjs/common";
 import type { ConfigType } from "@nestjs/config";
-import { Pool, type PoolConfig } from "pg";
+import { Pool, type PoolClient, type PoolConfig } from "pg";
 
 import type { databaseConfig } from "#api/platform/config/database.config";
 import { PlatformLogEvent } from "#api/platform/logging/platform.log-events";
 
-import { classifyDatabaseError, databaseSqlState } from "./database-error.util.js";
+import {
+  classifyDatabaseError,
+  CONNECTION_TIMEOUT_MESSAGE,
+  databaseSqlState,
+  POOL_TIMEOUT_MESSAGE,
+} from "./database-error.util.js";
 
 export interface PostgresPoolOptions {
   readonly applicationName?: string;
@@ -57,9 +64,103 @@ export function createPostgresPoolConfig(
   };
 }
 
-export function createPostgresPool(database: ConfigType<typeof databaseConfig>): Pool {
+type ConnectCallback = Parameters<Pool["connect"]>[0];
+const MICROSECONDS_PER_MILLISECOND = 1000;
+
+function takeDurationStats(duration: RecordableHistogram) {
+  const stats = {
+    count: duration.count,
+    p95Ms: duration.count > 0 ? duration.percentile(95) / MICROSECONDS_PER_MILLISECOND : null,
+    p99Ms: duration.count > 0 ? duration.percentile(99) / MICROSECONDS_PER_MILLISECOND : null,
+    maxMs: duration.count > 0 ? duration.max / MICROSECONDS_PER_MILLISECOND : null,
+  };
+  duration.reset();
+  return stats;
+}
+
+export class ObservedPostgresPool extends Pool {
+  readonly #durationUs = createHistogram({ figures: 2 });
+  readonly #queuedDurationUs = createHistogram({ figures: 2 });
+  #failedCount = 0;
+  #waitTimeoutCount = 0;
+  #connectionTimeoutCount = 0;
+  #peakWaitingCount = 0;
+
+  // pg-pool의 query는 콜백으로, Drizzle 트랜잭션은 Promise로 연결을 빌린다.
+  override connect(): Promise<PoolClient>;
+  override connect(callback: ConnectCallback): void;
+  override connect(callback?: ConnectCallback): Promise<PoolClient> | void {
+    const startedAtMs = performance.now();
+    const waiting = this.ending ? 0 : this.#waitingBeyondCapacity(1);
+    this.#peakWaitingCount = Math.max(this.#peakWaitingCount, waiting);
+    if (callback != null) {
+      super.connect((error, client, release) => {
+        this.#recordAcquisition(startedAtMs, waiting, error);
+        callback(error, client, release);
+      });
+      return;
+    }
+    return super.connect().then(
+      (client) => {
+        this.#recordAcquisition(startedAtMs, waiting);
+        return client;
+      },
+      (error: unknown) => {
+        this.#recordAcquisition(startedAtMs, waiting, error);
+        throw error;
+      },
+    );
+  }
+
+  takeAcquisitionStats() {
+    const stats = {
+      ...takeDurationStats(this.#durationUs),
+      queued: takeDurationStats(this.#queuedDurationUs),
+      failedCount: this.#failedCount,
+      waitTimeoutCount: this.#waitTimeoutCount,
+      connectionTimeoutCount: this.#connectionTimeoutCount,
+      peakWaitingCount: this.#peakWaitingCount,
+    };
+    this.#failedCount = 0;
+    this.#waitTimeoutCount = 0;
+    this.#connectionTimeoutCount = 0;
+    this.#peakWaitingCount = this.#waitingBeyondCapacity(0);
+    return stats;
+  }
+
+  // pg-pool은 다음 tick에 건넬 유휴 연결까지 waitingCount에 잠시 포함한다.
+  #waitingBeyondCapacity(incoming: number): number {
+    const available = this.idleCount + (this.options.max - this.totalCount);
+    return Math.max(0, this.waitingCount + incoming - available);
+  }
+
+  #recordAcquisition(startedAtMs: number, waiting: number, error?: unknown): void {
+    const elapsedMs = performance.now() - startedAtMs;
+    const elapsedUs = Math.max(1, Math.round(elapsedMs * MICROSECONDS_PER_MILLISECOND));
+    this.#durationUs.record(elapsedUs);
+    if (waiting > 0) {
+      this.#queuedDurationUs.record(elapsedUs);
+    }
+    if (error == null) {
+      return;
+    }
+    this.#failedCount++;
+    const message = error instanceof Error ? error.message : null;
+    if (message === POOL_TIMEOUT_MESSAGE) {
+      this.#waitTimeoutCount++;
+    } else if (message === CONNECTION_TIMEOUT_MESSAGE) {
+      this.#connectionTimeoutCount++;
+    }
+  }
+}
+
+export function createPostgresPool(
+  database: ConfigType<typeof databaseConfig>,
+): ObservedPostgresPool {
   const { url, poolMax, ...options } = database;
-  const pool = new Pool(createPostgresPoolConfig(url, { max: poolMax, ...options }));
+  const pool = new ObservedPostgresPool(
+    createPostgresPoolConfig(url, { max: poolMax, ...options }),
+  );
   const logger = new Logger("PostgresPool");
   // 유휴 연결이 끊기면 pg-pool이 그 연결을 빼고 error를 낸다. 듣는 쪽이 없으면 프로세스가 죽는다
   pool.on("error", (error) => {

@@ -1,6 +1,18 @@
 import type { Logger } from "@nestjs/common";
 
+import {
+  CONNECTION_TIMEOUT_MESSAGE,
+  POOL_TIMEOUT_MESSAGE,
+} from "#api/platform/database/database-error.util";
 import { PlatformLogEvent } from "#api/platform/logging/platform.log-events";
+
+// pg-boss는 worker 오류에 큐 이름을 붙이고 일반 객체로 넘긴다.
+function matchesTimeout(message: unknown, expected: string): boolean {
+  return (
+    typeof message === "string" &&
+    (message === expected || message.startsWith(`${expected} (Queue: `))
+  );
+}
 
 // DB가 끊기면 큐 워커마다 폴링 주기로 같은 연결 오류를 낸다(2026-11-16 RDS 점검 2분에 약 700줄).
 // 창마다 한 번만 남기고 나머지는 다음 로그의 `suppressed`로 센다.
@@ -9,6 +21,8 @@ export class PgBossErrorLogSampler {
   readonly #intervalMs: number;
   #windowStartedAt = Number.NEGATIVE_INFINITY;
   #suppressed = 0;
+  #waitTimeoutCount = 0;
+  #connectionTimeoutCount = 0;
 
   constructor(logger: Pick<Logger, "error">, intervalMs = 30_000) {
     this.#logger = logger;
@@ -16,6 +30,12 @@ export class PgBossErrorLogSampler {
   }
 
   error(error: unknown): void {
+    const message: unknown = Reflect.get(Object(error), "message");
+    if (matchesTimeout(message, POOL_TIMEOUT_MESSAGE)) {
+      this.#waitTimeoutCount++;
+    } else if (matchesTimeout(message, CONNECTION_TIMEOUT_MESSAGE)) {
+      this.#connectionTimeoutCount++;
+    }
     const now = Date.now();
     if (now - this.#windowStartedAt < this.#intervalMs) {
       this.#suppressed++;
@@ -29,6 +49,16 @@ export class PgBossErrorLogSampler {
     });
     this.#windowStartedAt = now;
     this.#suppressed = 0;
+  }
+
+  takeTimeoutCounts() {
+    const counts = {
+      reportedWaitTimeoutCount: this.#waitTimeoutCount,
+      reportedConnectionTimeoutCount: this.#connectionTimeoutCount,
+    };
+    this.#waitTimeoutCount = 0;
+    this.#connectionTimeoutCount = 0;
+    return counts;
   }
 }
 

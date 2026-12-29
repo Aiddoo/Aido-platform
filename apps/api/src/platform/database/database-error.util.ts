@@ -118,7 +118,8 @@ const DATABASE_ERROR_KIND_BY_SQL_STATE: Readonly<Record<string, DatabaseErrorKin
 const CONNECTION_EXCEPTION_CLASS = "08";
 
 // SQLSTATE가 없는 연결 문제는 pg·pg-pool이 고정 문구로 던진다
-const POOL_TIMEOUT_MESSAGE = "timeout exceeded when trying to connect";
+export const POOL_TIMEOUT_MESSAGE = "timeout exceeded when trying to connect";
+export const CONNECTION_TIMEOUT_MESSAGE = "Connection terminated due to connection timeout";
 // 클라이언트 query_timeout이 지나도록 DB가 답하지 않았다
 const QUERY_TIMEOUT_MESSAGE = "Query read timeout";
 const CONNECTION_LOST_MESSAGE = /^Connection terminated/;
