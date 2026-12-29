@@ -42897,19 +42897,13 @@ SESSION_0704: 보안상의 이유로 모든 세션이 종료되었습니다. 다
   "/v1/auth/register": {
     "post": {
       "description": "
-## 📋 회원가입
-이메일/비밀번호로 계정 생성 후 인증 코드가 발송됩니다.
+이메일과 비밀번호로 계정을 만들고 인증 메일을 예약합니다.
+\`passwordConfirm\`은 \`password\`와 같아야 합니다. \`name\`은 선택값입니다.
+\`termsAgreed\`와 \`privacyAgreed\`는 필수입니다. \`marketingAgreed\`와 \`marketingPushAgreed\`를 생략하면 각각 false입니다.
 
-### 📝 요청 Body
-- \`email\`: 이메일 주소
-- \`password\`: 비밀번호 (8자 이상, 영문+숫자)
-- \`nickname\`: 닉네임
-- \`termsAgreed\`: 이용약관 동의 (필수)
-- \`privacyAgreed\`: 개인정보처리방침 동의 (필수)
-- \`marketingAgreed\`: 마케팅 수신 동의 (선택)
-
-### 🔄 다음 단계
-\`POST /auth/verify-email\`로 인증 코드 확인 (10분 내)
+성공 시 \`message\`, \`email\`, \`emailSent\`를 반환합니다.
+\`emailSent\`가 true이면 \`POST /v1/auth/verify-email\`로 코드를 확인합니다.
+false이면 가입은 완료됐으므로 인증 메일 재발송을 요청하세요.
 
 ### ⚠️ 에러 케이스
 | 코드 | 상황 |

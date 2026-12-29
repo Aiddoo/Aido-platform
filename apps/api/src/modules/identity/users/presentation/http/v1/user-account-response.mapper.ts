@@ -9,7 +9,9 @@ import type {
   UpdatedProfileReadModel,
 } from "../../../application/read-models/user-account.read-model.js";
 
-export function toRegisterResponse(result: RegistrationReadModel) {
+export function toRegisterResponse(
+  result: RegistrationReadModel,
+): Pick<RegistrationReadModel, "message" | "email" | "emailSent"> {
   return {
     message: result.message,
     email: result.email,
