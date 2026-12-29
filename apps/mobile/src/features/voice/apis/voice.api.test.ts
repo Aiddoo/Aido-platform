@@ -125,12 +125,11 @@ describe('VoiceApi', () => {
   it('행동을 읽다가 발생한 검증 외 오류는 원래 오류로 전달한다', async () => {
     // Given
     const error = new TypeError('행동을 읽을 수 없습니다');
-    const action = {
-      ...memoDto,
-      get content() {
+    const action = Object.defineProperty({ ...memoDto }, 'content', {
+      get() {
         throw error;
       },
-    };
+    });
     httpClient.post.mockResolvedValue(
       ok({ ...quickPlanDto, plan: { actions: [action], omittedTodoCount: 0 } }),
     );
