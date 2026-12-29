@@ -133,18 +133,21 @@ describe("QuotaCharge — 차감 한 건", () => {
     expect(stale.toPrimitives().updatedAt.equals(TAKEOVER_AT)).toBe(true);
   });
 
-  it("확정한 차감만 다시 열고 시도를 올린다", () => {
+  it("요청이 읽은 시도가 여전히 확정 상태일 때만 다시 열고 시도를 올린다", () => {
     // Given
     const committed = createQuotaChargeFixture({ status: "COMMITTED" });
+    const recommitted = createQuotaChargeFixture({ status: "COMMITTED", attempt: 2 });
     const reserved = createQuotaChargeFixture();
 
     // When
-    const reopened = committed.reopen(NOW);
-    const reservedReopened = reserved.reopen(NOW);
+    const reopened = committed.reopen({ attempt: 1, now: NOW });
+    const staleReopened = recommitted.reopen({ attempt: 1, now: NOW });
+    const reservedReopened = reserved.reopen({ attempt: 1, now: NOW });
 
     // Then
-    expect([reopened, reservedReopened]).toEqual([true, false]);
+    expect([reopened, staleReopened, reservedReopened]).toEqual([true, false, false]);
     expect(committed.version).toEqual({ status: "RESERVED", attempt: 2 });
+    expect(recommitted.version).toEqual({ status: "COMMITTED", attempt: 2 });
   });
 
   it("끝내 응답하지 못한 예약은 이어받을 시간이 지난 뒤에만 돌려주고 사유를 남긴다", () => {

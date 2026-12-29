@@ -143,20 +143,23 @@ export class AiSpendBudgetAdapter implements OnModuleInit {
     const at = instantToDate(this.#clock.now());
     const day = usagePeriod.day(at);
     const month = usagePeriod.month(at);
-    try {
-      const global = await this.#readGlobal(day, month);
-      return {
-        globalDailyMicroUsd: global.daily,
-        globalMonthlyMicroUsd: global.monthly,
-        userDailyMicroUsd: userId == null ? null : await this.#readUser(day, userId.value),
-      };
-    } catch (error) {
+    const onReadFailure = (error: unknown) => {
       this.#logger.error({
         event: AiGenerationLogEvent.SPEND_READ_FAILED,
         errorType: toErrorType(error),
       });
-      return { ...EMPTY_SPEND, userDailyMicroUsd: userId == null ? null : 0 };
-    }
+      return null;
+    };
+    const global = await this.#readGlobal(day, month).catch(onReadFailure);
+    const userDaily =
+      global == null || userId == null
+        ? null
+        : await this.#readUser(day, userId.value).catch(onReadFailure);
+    return {
+      globalDailyMicroUsd: global?.daily ?? 0,
+      globalMonthlyMicroUsd: global?.monthly ?? 0,
+      userDailyMicroUsd: userId == null ? null : (userDaily ?? 0),
+    };
   }
 
   async #readGlobal(day: string, month: string): Promise<GlobalSnapshot> {

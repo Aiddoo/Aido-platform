@@ -230,4 +230,29 @@ describe("ReopenQuotaReservationUseCase — 결과를 잃은 확정 다시 열�
       details: { charged: false, featureQuota: { feature: "AI_PARSE", used: 1 } },
     });
   });
+
+  it("같은 확정을 읽은 두 요청 중 하나가 다시 확정하면 늦은 재열기는 AI_1314다", async () => {
+    // Given
+    const fixture = setup();
+    const first = await fixture.reserve("key-1");
+    await fixture.ledger.commit(first);
+    const replay = await fixture.reserve("key-1");
+    const staleReplay = await fixture.reserve("key-1");
+    await fixture.ledger.commit(await fixture.ledger.reopen(replay));
+
+    // When
+    const execution = fixture.ledger.reopen(staleReplay);
+
+    // Then
+    await expect(execution).rejects.toMatchObject({
+      errorCode: ErrorCode.AI_1314,
+      details: { charged: false, featureQuota: { feature: "AI_PARSE", used: 1 } },
+    });
+    expect(await fixture.reserve("key-1")).toMatchObject({
+      chargeId: first.chargeId,
+      attempt: 2,
+      isAlreadyCommitted: true,
+    });
+    expect(await fixture.used()).toBe(1);
+  });
 });

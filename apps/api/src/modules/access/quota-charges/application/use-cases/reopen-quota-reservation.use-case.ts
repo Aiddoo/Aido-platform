@@ -68,7 +68,10 @@ export class ReopenQuotaReservationUseCase {
         return rejectInFlight();
       }
       const expected = charge.version;
-      if (!charge.reopen(now) || !(await quotaChargeRepository.saveIfUnchanged(charge, expected))) {
+      if (
+        !charge.reopen({ attempt: reservation.attempt, now }) ||
+        !(await quotaChargeRepository.saveIfUnchanged(charge, expected))
+      ) {
         logger.warn({
           event: QuotaChargeLogEvent.IN_FLIGHT,
           chargeId: charge.id.value,
