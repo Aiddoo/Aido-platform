@@ -1,8 +1,8 @@
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { StubNotificationRecipientReader } from "#test/doubles/notification/stub-notification-recipient.reader";
 import { InMemoryBroadcastCampaignRepository } from "#test/doubles/operations/in-memory-broadcast-campaign.repository";
 import { InMemoryBroadcastDeliveryReceiptRepository } from "#test/doubles/operations/in-memory-broadcast-delivery-receipt.repository";
 import { RecordingAdminBroadcastNotifier } from "#test/doubles/operations/recording-admin-broadcast-notifier";
-import { StubBroadcastRecipientReader } from "#test/doubles/operations/stub-broadcast-recipient.reader";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import { ImmediateUnitOfWork } from "#test/doubles/platform/immediate-unit-of-work";
 import { SilentLogger } from "#test/doubles/platform/silent-logger";
@@ -21,7 +21,7 @@ function setup(campaigns = [createBroadcastCampaignFixture({ status: "COMPLETED"
   const useCase = new DeliverBroadcastGroupUseCase({
     unitOfWork,
     campaignRepository: new InMemoryBroadcastCampaignRepository(campaigns),
-    recipientReader: new StubBroadcastRecipientReader({ "user-en": { locale: "en" } }),
+    recipientReader: new StubNotificationRecipientReader({ "user-en": { locale: "en" } }),
     deliveryReceiptRepository: new InMemoryBroadcastDeliveryReceiptRepository(),
     notifier,
     clock: new FixedClock(BROADCAST_FIXTURE_NOW),

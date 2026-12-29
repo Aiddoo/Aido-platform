@@ -1,5 +1,9 @@
 export { NotificationRecipientLocaleReaderPort } from "./application/ports/notification-recipient-locale.reader.port.js";
-export { NotificationRecipientTimezoneReaderPort } from "./application/ports/notification-recipient-timezone.reader.port.js";
+export {
+  type NotificationRecipientOf,
+  NotificationRecipientReaderPort,
+  type NotificationRecipientReadModel,
+} from "./application/ports/notification-recipient.reader.port.js";
 export {
   type PushCampaignOutcome,
   PushCampaignOutcomeReaderPort,

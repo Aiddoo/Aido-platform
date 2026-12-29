@@ -1,3 +1,4 @@
+import type { NotificationRecipientReaderPort } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
 import { currentJobSignal } from "#api/shared/application/job-cancellation";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -10,7 +11,6 @@ import { buildCampaignMessages } from "../messages/broadcast-message.messages.js
 import type { AdminBroadcastNotifierPort } from "../ports/admin-broadcast-notifier.port.js";
 import type { BroadcastCampaignRepositoryPort } from "../ports/broadcast-campaign.repository.port.js";
 import type { BroadcastDeliveryReceiptRepositoryPort } from "../ports/broadcast-delivery-receipt.repository.port.js";
-import type { BroadcastRecipientReaderPort } from "../ports/broadcast-recipient.reader.port.js";
 
 export interface DeliverBroadcastGroupCommand {
   readonly campaignId: BroadcastCampaignId;
@@ -20,7 +20,7 @@ export interface DeliverBroadcastGroupCommand {
 export interface DeliverBroadcastGroupDependencies {
   readonly unitOfWork: Pick<UnitOfWorkPort, "run">;
   readonly campaignRepository: Pick<BroadcastCampaignRepositoryPort, "findById">;
-  readonly recipientReader: Pick<BroadcastRecipientReaderPort, "listRecipients">;
+  readonly recipientReader: Pick<NotificationRecipientReaderPort, "getRecipientLookup">;
   readonly deliveryReceiptRepository: Pick<BroadcastDeliveryReceiptRepositoryPort, "claim">;
   readonly notifier: Pick<AdminBroadcastNotifierPort, "sendBatch">;
   readonly clock: ClockPort;
@@ -64,8 +64,8 @@ export class DeliverBroadcastGroupUseCase {
       return;
     }
 
-    const recipients = await recipientReader.listRecipients(command.userIds);
-    const messages = buildCampaignMessages({ campaign, userIds: command.userIds, recipients });
+    const recipientOf = await recipientReader.getRecipientLookup(command.userIds);
+    const messages = buildCampaignMessages({ campaign, userIds: command.userIds, recipientOf });
     const delivered = await unitOfWork.run(async () => {
       const isFirstDelivery = await deliveryReceiptRepository.claim({
         campaignId: command.campaignId,

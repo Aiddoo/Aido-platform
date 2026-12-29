@@ -6,13 +6,9 @@ import {
   PublishNotificationBatchUseCase,
   SCHEDULER_CAMPAIGN_KEY,
 } from "#api/modules/notification/notifications/notification-notifications.public";
-import {
-  NotificationRecipientLocaleReaderPort,
-  NotificationRecipientTimezoneReaderPort,
-} from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
+import { NotificationRecipientReaderPort } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
 import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { instantToDate } from "#api/shared/domain/time/instant";
-import { resolveDeliveryTimezone } from "#api/shared/domain/time/timezone-name";
 
 import type { TrialEndingNotifierPort } from "../../application/ports/trial-ending-notifier.port.js";
 import type { TrialEndingNotice } from "../../domain/trial-ending-notice.entity.js";
@@ -20,22 +16,18 @@ import type { TrialEndingNotice } from "../../domain/trial-ending-notice.entity.
 @Injectable()
 export class TrialEndingNotifierAdapter implements TrialEndingNotifierPort {
   readonly #notificationPublisher: PublishNotificationBatchUseCase;
-  readonly #localeReader: NotificationRecipientLocaleReaderPort;
-  readonly #timezoneReader: NotificationRecipientTimezoneReaderPort;
+  readonly #recipientReader: NotificationRecipientReaderPort;
   readonly #translator: MessageTranslatorPort;
 
   constructor(
     notificationPublisher: PublishNotificationBatchUseCase,
-    @Inject(NotificationRecipientLocaleReaderPort)
-    localeReader: NotificationRecipientLocaleReaderPort,
-    @Inject(NotificationRecipientTimezoneReaderPort)
-    timezoneReader: NotificationRecipientTimezoneReaderPort,
+    @Inject(NotificationRecipientReaderPort)
+    recipientReader: NotificationRecipientReaderPort,
     translator: MessageTranslatorPort,
   ) {
     this.#translator = translator;
     this.#notificationPublisher = notificationPublisher;
-    this.#localeReader = localeReader;
-    this.#timezoneReader = timezoneReader;
+    this.#recipientReader = recipientReader;
   }
 
   async notify(notices: readonly TrialEndingNotice[], now: Temporal.Instant): Promise<void> {
@@ -43,16 +35,14 @@ export class TrialEndingNotifierAdapter implements TrialEndingNotifierPort {
       return;
     }
     const userIds = notices.map((notice) => notice.userId);
-    const [localeOf, timezones] = await Promise.all([
-      this.#localeReader.getLocales(userIds),
-      this.#timezoneReader.getTimezones(userIds),
-    ]);
+    const recipientOf = await this.#recipientReader.getRecipientLookup(userIds);
     await this.#notificationPublisher.execute(
       notices.map((notice) => {
+        const { locale, timezone } = recipientOf(notice.userId);
         const message = createPremiumTrialEndingNotificationMessage({
           translator: this.#translator,
-          locale: localeOf(notice.userId.value),
-          timezone: resolveDeliveryTimezone(timezones.get(notice.userId.value)),
+          locale,
+          timezone: timezone.value,
           endsAt: instantToDate(notice.expiresAt),
           now: instantToDate(now),
           willRenew: notice.willRenew,

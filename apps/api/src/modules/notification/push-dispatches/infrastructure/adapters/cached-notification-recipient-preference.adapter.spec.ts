@@ -1,64 +1,17 @@
-import { ReadUserPreferencesUseCase } from "#api/modules/identity/user-preferences/application/use-cases/read-user-preferences.use-case";
 import type { PreferenceSettingsReadModel } from "#api/modules/identity/user-preferences/identity-user-preferences.public";
 import { UserPreferenceReaderAdapter } from "#api/modules/identity/user-preferences/infrastructure/adapters/user-preference-reader.adapter";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+import { InMemoryUserNotificationSettings } from "#test/doubles/notification/in-memory-user-notification-settings";
 import { createUserSettingsFixture } from "#test/fixtures/identity/user-settings-scenario.fixture";
+import { createNotificationDeliveryPreferenceFixture } from "#test/fixtures/notification/notification-delivery-preference.fixture";
 
-import {
-  type NotificationDeliveryPreference,
-  type NotificationDeliveryPreferenceWithUserId,
-  type NotificationMarketingConsent,
-  type NotificationMarketingConsentWithUserId,
-  UserNotificationSettingsPort,
-} from "../../../shared/application/ports/user-notification-settings.port.js";
 import { CachedNotificationRecipientPreferenceAdapter } from "./cached-notification-recipient-preference.adapter.js";
-
-type PreferenceRow = NotificationDeliveryPreference & { readonly userId: string };
-
-// 저장된 설정 행을 돌려주고 단건·batch 조회 요청을 남긴다
-class StubUserNotificationSettings extends UserNotificationSettingsPort {
-  readonly preferenceRows: PreferenceRow[] = [];
-  readonly singleRequests: string[] = [];
-  readonly batchRequests: string[][] = [];
-
-  async upsertPushTimezone(): Promise<void> {}
-
-  async upsertPushLocale(): Promise<void> {}
-
-  async findPreferenceReadModel(user: UserId): Promise<NotificationDeliveryPreference | null> {
-    const userId = user.value;
-    this.singleRequests.push(userId);
-    return this.preferenceRows.find((row) => row.userId === userId) ?? null;
-  }
-
-  async listPreferenceReadModelsByUserIds(
-    users: readonly UserId[],
-  ): Promise<NotificationDeliveryPreferenceWithUserId[]> {
-    const userIds = users.map((user) => user.value);
-    this.batchRequests.push([...userIds]);
-    return this.preferenceRows
-      .filter((row) => userIds.includes(row.userId))
-      .map((row) => ({ ...row, userId: UserId.reconstitute(row.userId) }));
-  }
-
-  async findConsentReadModel(): Promise<NotificationMarketingConsent | null> {
-    return null;
-  }
-
-  async listConsentReadModelsByUserIds(): Promise<NotificationMarketingConsentWithUserId[]> {
-    return [];
-  }
-
-  async updateMarketingPushConsent(): Promise<void> {}
-}
 
 describe("CachedNotificationRecipientPreferenceAdapter - 수신자 언어와 공유 설정 조회", () => {
   function createFixture() {
     const settings = createUserSettingsFixture({ preference: { locale: "en", currentStreak: 17 } });
-    const userSettings = new StubUserNotificationSettings();
-    const preferenceReader = new UserPreferenceReaderAdapter(
-      new ReadUserPreferencesUseCase(settings),
-    );
+    const userSettings = new InMemoryUserNotificationSettings();
+    const preferenceReader = new UserPreferenceReaderAdapter(settings.preferenceReader);
     const reader = new CachedNotificationRecipientPreferenceAdapter(userSettings, preferenceReader);
     return { ...settings, userSettings, reader };
   }
@@ -76,15 +29,15 @@ describe("CachedNotificationRecipientPreferenceAdapter - 수신자 언어와 공
     expect(cached).toEqual(preference);
     expect(cached).not.toHaveProperty("currentStreak");
     expect(cached).not.toHaveProperty("lastCompletedDate");
-    expect(fixture.userSettings.singleRequests).toEqual([]);
+    expect(fixture.userSettings.preferenceBatchReads).toEqual([]);
   });
 
   it("설정이 없는 사용자는 저장된 기본 설정 없이 기본 언어로 조회한다", async () => {
     // Given
     const settings = createUserSettingsFixture({ preference: null });
     const reader = new CachedNotificationRecipientPreferenceAdapter(
-      new StubUserNotificationSettings(),
-      new UserPreferenceReaderAdapter(new ReadUserPreferencesUseCase(settings)),
+      new InMemoryUserNotificationSettings(),
+      new UserPreferenceReaderAdapter(settings.preferenceReader),
     );
 
     // When
@@ -140,11 +93,10 @@ describe("CachedNotificationRecipientPreferenceAdapter - 수신자 언어와 공
   it("중복 수신자를 제거해 한 번의 batch 조회로 언어를 읽고 없는 설정은 한국어로 채운다", async () => {
     // Given
     const fixture = createFixture();
-    fixture.userSettings.preferenceRows.push({
-      ...fixture.preference,
-      userId: "english",
-      locale: "en",
-    });
+    fixture.userSettings.preferences.set(
+      "english",
+      createNotificationDeliveryPreferenceFixture({ locale: "en" }),
+    );
 
     // When
     const localeOf = await fixture.reader.getLocales([
@@ -155,8 +107,45 @@ describe("CachedNotificationRecipientPreferenceAdapter - 수신자 언어와 공
 
     // Then
     expect(["english", "legacy"].map(localeOf)).toEqual(["en", "ko"]);
-    expect(fixture.userSettings.batchRequests).toEqual([["english", "legacy"]]);
-    expect(fixture.userSettings.singleRequests).toEqual([]);
+    expect(fixture.userSettings.preferenceBatchReads).toEqual([["english", "legacy"]]);
+  });
+
+  it("같은 ID를 한 번만 읽고 수신자마다 언어와 발송 시간대를 함께 결정한다", async () => {
+    // Given
+    const { userSettings, reader } = createFixture();
+    userSettings.preferences.set(
+      "legacy",
+      createNotificationDeliveryPreferenceFixture({ locale: " ", timezone: "UTC" }),
+    );
+    userSettings.preferences.set(
+      "abroad",
+      createNotificationDeliveryPreferenceFixture({
+        locale: "en-US",
+        timezone: "America/Los_Angeles",
+      }),
+    );
+    userSettings.preferences.set(
+      "unsupported",
+      createNotificationDeliveryPreferenceFixture({ locale: "ja", timezone: "+09:00" }),
+    );
+    const users = ["abroad", "missing", "legacy", "unsupported", "abroad"].map((id) =>
+      UserId.reconstitute(id),
+    );
+
+    // When
+    const recipientOf = await reader.getRecipientLookup(users);
+
+    // Then
+    expect(users.map(recipientOf).map(({ locale, timezone }) => [locale, timezone.value])).toEqual([
+      ["en", "America/Los_Angeles"],
+      ["ko", "Asia/Seoul"],
+      ["ko", "Asia/Seoul"],
+      ["en", "Asia/Seoul"],
+      ["en", "America/Los_Angeles"],
+    ]);
+    expect(userSettings.preferenceBatchReads).toEqual([
+      ["abroad", "missing", "legacy", "unsupported"],
+    ]);
   });
 
   it("수신자가 없으면 batch 저장소를 조회하지 않는다", async () => {
@@ -165,8 +154,9 @@ describe("CachedNotificationRecipientPreferenceAdapter - 수신자 언어와 공
 
     // When
     await fixture.reader.getLocales([]);
+    await fixture.reader.getRecipientLookup([]);
 
     // Then
-    expect(fixture.userSettings.batchRequests).toEqual([]);
+    expect(fixture.userSettings.preferenceBatchReads).toEqual([]);
   });
 });

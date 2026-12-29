@@ -1,6 +1,7 @@
-import { resolveSupportedLocale, type SupportedLocale } from "@aido/api/vocabulary";
+import type { SupportedLocale } from "@aido/api/vocabulary";
 import { memoize } from "es-toolkit";
 
+import type { NotificationRecipientOf } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import type { BroadcastAction } from "../../domain/broadcast-action.vo.js";
@@ -8,7 +9,6 @@ import type { BroadcastCampaign } from "../../domain/broadcast-campaign.aggregat
 import type { AdminBroadcastType } from "../../domain/broadcast-campaigns.constants.js";
 import type { BroadcastContent } from "../../domain/broadcast-content.vo.js";
 import type { BroadcastMessageReadModel } from "../read-models/broadcast-message.read-model.js";
-import type { BroadcastRecipientReadModel } from "../read-models/broadcast-recipient.read-model.js";
 
 interface MessageSource {
   readonly content: BroadcastContent;
@@ -44,13 +44,13 @@ export function buildTargetedMessages(
 export function buildCampaignMessages(params: {
   readonly campaign: BroadcastCampaign;
   readonly userIds: readonly UserId[];
-  readonly recipients: ReadonlyMap<string, BroadcastRecipientReadModel>;
+  readonly recipientOf: NotificationRecipientOf;
 }): BroadcastMessageReadModel[] {
-  const { campaign, userIds, recipients } = params;
+  const { campaign, userIds, recipientOf } = params;
   const contentOf = memoize((locale: SupportedLocale) => campaign.contentFor(locale));
 
   return userIds.map((userId) => {
-    const locale = resolveSupportedLocale(recipients.get(userId.value)?.locale);
+    const { locale } = recipientOf(userId);
     return toMessage(
       {
         content: contentOf(locale),

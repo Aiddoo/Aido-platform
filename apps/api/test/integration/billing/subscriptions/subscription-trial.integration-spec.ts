@@ -329,7 +329,7 @@ describe("무료 체험 구독 저장과 종료 3일 전 안내 (실제 PostgreS
       expect((await storedTrial(renewingUserId))?.trialEndingNotifiedAt).toEqual(at);
     });
 
-    it("현지 야간(서울 21시)이면 표시하지 않고 미뤄 아침 실행이 보낸다", async () => {
+    it("현지 야간에는 표시하지 않고 아침에 바뀐 언어로 남은 일수를 알린다", async () => {
       // Given
       const userId = await givenUser("TRIALE01", "Asia/Seoul");
       await webhook.receive(trialPurchase(userId));
@@ -338,13 +338,19 @@ describe("무료 체험 구독 저장과 종료 3일 전 안내 (실제 PostgreS
       // When
       const night = await notifyEndingTrials.execute({ now: instantFromDate(at) });
       const afterNight = await trialNotices(userId);
+      await client
+        .update(userPreference)
+        .set({ locale: "en" })
+        .where(eq(userPreference.userId, userId));
       const morning = await notifyEndingTrials.execute({ now: instantFromDate(seoulMorning) });
 
       // Then
       expect(night).toMatchObject({ notifiedCount: 0, deferredCount: 1 });
       expect(afterNight).toEqual([]);
       expect(morning.notifiedCount).toBe(1);
-      expect(await trialNotices(userId)).toHaveLength(1);
+      expect(await trialNotices(userId)).toEqual([
+        { userId, title: "Your annual plan starts in 2 days" },
+      ]);
     });
 
     it("3일보다 많이 남은 체험과 이미 결제로 넘어간 체험은 고르지 않는다", async () => {

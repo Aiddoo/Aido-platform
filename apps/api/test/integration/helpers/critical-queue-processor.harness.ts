@@ -34,6 +34,7 @@ import {
   NOTIFICATION_PUSH_DEVICES_USE_CASE_PROVIDERS,
 } from "#api/modules/notification/push-devices/notification-push-devices.providers";
 import { MarketingPushOptOutTokenPort } from "#api/modules/notification/push-dispatches/application/ports/marketing-push-opt-out-token.port";
+import { NotificationRecipientReaderPort } from "#api/modules/notification/push-dispatches/application/ports/notification-recipient.reader.port";
 import { PushChannelRegistryPort } from "#api/modules/notification/push-dispatches/application/ports/push-channel-registry.port";
 import { PushRateLimiterPort } from "#api/modules/notification/push-dispatches/application/ports/push-rate-limiter.port";
 import { OptOutMarketingPushUseCase } from "#api/modules/notification/push-dispatches/application/use-cases/opt-out-marketing-push.use-case";
@@ -60,7 +61,6 @@ import { AdminUserDirectoryReaderPort } from "#api/modules/operations/broadcast-
 import { BroadcastCampaignRepositoryPort } from "#api/modules/operations/broadcast-campaigns/application/ports/broadcast-campaign.repository.port";
 import { BroadcastDeliveryReceiptRepositoryPort } from "#api/modules/operations/broadcast-campaigns/application/ports/broadcast-delivery-receipt.repository.port";
 import { BroadcastJobEnqueuerPort } from "#api/modules/operations/broadcast-campaigns/application/ports/broadcast-job-enqueuer.port";
-import { BroadcastRecipientReaderPort } from "#api/modules/operations/broadcast-campaigns/application/ports/broadcast-recipient.reader.port";
 import { CreateBroadcastCampaignUseCase } from "#api/modules/operations/broadcast-campaigns/application/use-cases/create-broadcast-campaign.use-case";
 import { DeliverBroadcastGroupUseCase } from "#api/modules/operations/broadcast-campaigns/application/use-cases/deliver-broadcast-group.use-case";
 import { FailBroadcastCampaignUseCase } from "#api/modules/operations/broadcast-campaigns/application/use-cases/fail-broadcast-campaign.use-case";
@@ -68,7 +68,6 @@ import { FanOutBroadcastCampaignUseCase } from "#api/modules/operations/broadcas
 import { ReportBroadcastDeliveryExhaustedUseCase } from "#api/modules/operations/broadcast-campaigns/application/use-cases/report-broadcast-delivery-exhausted.use-case";
 import { BroadcastJobEnqueuerAdapter } from "#api/modules/operations/broadcast-campaigns/infrastructure/adapters/broadcast-job-enqueuer.adapter";
 import { NotificationAdminBroadcastNotifierAdapter } from "#api/modules/operations/broadcast-campaigns/infrastructure/adapters/notification-admin-broadcast-notifier.adapter";
-import { NotificationBroadcastRecipientAdapter } from "#api/modules/operations/broadcast-campaigns/infrastructure/adapters/notification-broadcast-recipient.adapter";
 import { BroadcastDeliveryProcessor } from "#api/modules/operations/broadcast-campaigns/infrastructure/jobs/broadcast-delivery.processor";
 import { BroadcastFanOutProcessor } from "#api/modules/operations/broadcast-campaigns/infrastructure/jobs/broadcast-fan-out.processor";
 import { DrizzleAdminUserDirectoryReader } from "#api/modules/operations/broadcast-campaigns/infrastructure/persistence/drizzle-admin-user-directory.reader";
@@ -331,7 +330,6 @@ function broadcastProviders(): Provider[] {
     { provide: BroadcastJobEnqueuerPort, useClass: BroadcastJobEnqueuerAdapter },
     { provide: AdminUserDirectoryReaderPort, useClass: DrizzleAdminUserDirectoryReader },
     { provide: AdminBroadcastNotifierPort, useClass: NotificationAdminBroadcastNotifierAdapter },
-    { provide: BroadcastRecipientReaderPort, useClass: NotificationBroadcastRecipientAdapter },
     provideUseCase(CreateBroadcastCampaignUseCase, {
       unitOfWork: UnitOfWorkPort,
       campaignRepository: BroadcastCampaignRepositoryPort,
@@ -344,7 +342,7 @@ function broadcastProviders(): Provider[] {
       unitOfWork: UnitOfWorkPort,
       campaignRepository: BroadcastCampaignRepositoryPort,
       userDirectory: AdminUserDirectoryReaderPort,
-      recipientReader: BroadcastRecipientReaderPort,
+      recipientReader: NotificationRecipientReaderPort,
       notifier: AdminBroadcastNotifierPort,
       jobEnqueuer: BroadcastJobEnqueuerPort,
       clock: ClockPort,
@@ -353,7 +351,7 @@ function broadcastProviders(): Provider[] {
     provideUseCase(DeliverBroadcastGroupUseCase, {
       unitOfWork: UnitOfWorkPort,
       campaignRepository: BroadcastCampaignRepositoryPort,
-      recipientReader: BroadcastRecipientReaderPort,
+      recipientReader: NotificationRecipientReaderPort,
       deliveryReceiptRepository: BroadcastDeliveryReceiptRepositoryPort,
       notifier: AdminBroadcastNotifierPort,
       clock: ClockPort,

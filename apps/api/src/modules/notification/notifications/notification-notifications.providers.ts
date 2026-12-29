@@ -11,7 +11,7 @@ import { PublishPushDeliveryAfterCommitUseCase } from "../push-dispatches/applic
 import { PurgePushDeliveryHistoryUseCase } from "../push-dispatches/application/use-cases/purge-push-delivery-history.use-case.js";
 import {
   NotificationRecipientLocaleReaderPort,
-  NotificationRecipientTimezoneReaderPort,
+  NotificationRecipientReaderPort,
   PushDispatchRepositoryPort,
   PushQuietHoursReaderPort,
 } from "../push-dispatches/notification-push-dispatches.public.js";
@@ -217,8 +217,7 @@ export const NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS = [
   provideUseCase(ReconfirmMarketingConsentsUseCase, {
     translator: MessageTranslatorPort,
     reconfirmAccess: MarketingConsentReconfirmPort,
-    localeReader: NotificationRecipientLocaleReaderPort,
-    timezoneReader: NotificationRecipientTimezoneReaderPort,
+    recipientReader: NotificationRecipientReaderPort,
     quietHoursReader: PushQuietHoursReaderPort,
     notificationPublisher: PublishNotificationBatchUseCase,
     unitOfWork: UnitOfWorkPort,
