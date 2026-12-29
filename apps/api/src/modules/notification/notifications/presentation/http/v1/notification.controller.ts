@@ -96,7 +96,7 @@ export class NotificationController {
     example: "ALL",
   })
   @ApiSuccessResponse({ type: NotificationListResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getNotifications(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetNotificationsQueryDto }) query: GetNotificationsQueryDto,
@@ -132,7 +132,7 @@ export class NotificationController {
 읽지 않은 알림 개수를 반환합니다. 앱 배지 카운트 갱신에 사용됩니다.`,
   })
   @ApiSuccessResponse({ type: UnreadCountResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getUnreadCount(@CurrentUser() user: CurrentUserPayload): Promise<UnreadCountResponseDto> {
     return { unreadCount: await this.#getUnreadNotificationCount.execute({ userId: user.userId }) };
   }
@@ -151,7 +151,7 @@ export class NotificationController {
     description: `특정 알림을 읽음 상태로 변경합니다. 이미 읽은 알림은 무시됩니다.`,
   })
   @ApiSuccessResponse({ type: MarkReadResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.NOTIFICATION_1004 })
   @ApiErrorResponse({ errorCode: ErrorCode.NOTIFICATION_1005 })
   async markAsRead(
@@ -170,7 +170,7 @@ export class NotificationController {
     description: "푸시 탭을 멱등 기록하고 해당 알림을 읽음 처리합니다.",
   })
   @ApiSuccessResponse({ type: NotificationOpenedResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async markOpened(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: NotificationIdParamDto }) params: NotificationIdParamDto,
@@ -193,7 +193,7 @@ export class NotificationController {
 모든 읽지 않은 알림을 읽음 상태로 변경합니다.`,
   })
   @ApiSuccessResponse({ type: MarkReadResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async markAllAsRead(@CurrentUser() user: CurrentUserPayload): Promise<MarkReadResponseDto> {
     const result = await this.#markAllNotificationsRead.execute({ userId: user.userId });
     return { message: NOTIFICATION_RESPONSE_MESSAGES.READ_ALL, readCount: result.count };

@@ -84,7 +84,7 @@ export class UserBlockController {
 이미 차단한 사용자를 다시 차단해도 성공하며, \`blockedAt\`은 처음 차단한 시각입니다.`,
   })
   @ApiSuccessResponse({ type: BlockUserResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.BLOCK_2201 })
   @ApiErrorResponse({ errorCode: ErrorCode.BLOCK_2202 })
   @ApiThrottledError()
@@ -112,7 +112,7 @@ export class UserBlockController {
 차단하지 않은 사용자를 해제해도 성공합니다.`,
   })
   @ApiSuccessResponse({ type: UnblockUserResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiThrottledError()
   async unblock(
     @CurrentUser() user: CurrentUserPayload,
@@ -138,7 +138,7 @@ export class UserBlockController {
 - \`limit\`: 페이지 크기 (1-50, 기본값: 20)`,
   })
   @ApiSuccessResponse({ type: BlockedUsersResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getBlockedUsers(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetBlockedUsersQueryDto }) query: GetBlockedUsersQueryDto,

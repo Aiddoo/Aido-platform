@@ -69,7 +69,7 @@ provider에 따라 필수 토큰이 다릅니다:
 ### ⚠️ 에러 코드
 | 코드 | HTTP | 설명 |
 |------|------|------|
-| \`AUTH_0107\` | 401 | 인증이 필요합니다 |
+| \`AUTH_0101\` | 401 | 인증이 필요합니다 |
 | \`SOCIAL_0202\` | 401 | 소셜 인증 토큰이 유효하지 않습니다 |
 | \`KAKAO_0306\` | 409 | 이미 다른 계정에 연동된 카카오 계정 |
 | \`APPLE_0355\` | 409 | 이미 다른 계정에 연동된 애플 계정 |
@@ -83,7 +83,7 @@ provider에 따라 필수 토큰이 다릅니다:
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.SOCIAL_0202 })
   @ApiErrorResponse({ errorCode: ErrorCode.KAKAO_0306 })
   @ApiErrorResponse({ errorCode: ErrorCode.APPLE_0355 })

@@ -38,7 +38,7 @@ export class AdminAppReleaseController {
 - 플랫폼마다 따로 부릅니다. 같은 값을 다시 보내면 반영 시각만 바뀌고, 이전 공개값을 보내면 되돌아갑니다.`,
   })
   @ApiSuccessResponse({ type: PublishAppReleaseResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
   async publish(
     @Param({ schema: PublishAppReleaseParamDto }) params: PublishAppReleaseParamDto,

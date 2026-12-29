@@ -55,7 +55,7 @@ export class MemoConversionController {
     summary: "메모를 할 일로 변환",
     operationId: "convertMemoToTodo",
     deprecated: true,
-    description: `${MEMO_LAST_SUPPORTED_APP_NOTICE}
+    description: `지원하는 마지막 앱 버전은 1.9.0입니다.
 
 메모를 할 일로 변환합니다. 변환 후 원본 메모는 삭제됩니다.
 
@@ -73,7 +73,7 @@ export class MemoConversionController {
 메모 내용이 할 일의 \`title\`(최대 200자)로 변환됩니다. 200자를 초과하면 잘립니다.`,
   })
   @ApiCreatedSuccessResponse({ type: ConvertMemoToTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0811 })
@@ -125,7 +125,7 @@ export class MemoConversionController {
 - 중간에 실패 시 이미 생성된 Todo는 유지되고 메모도 유지됩니다.`,
   })
   @ApiCreatedSuccessResponse({ type: ConvertMemoToTodosResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0811 })

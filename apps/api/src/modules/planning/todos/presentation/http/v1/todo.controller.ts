@@ -130,7 +130,7 @@ export class TodoController {
 - **펼침/접힘 토글**: \`itemStats.total > 0\`이면 토글 버튼 표시`,
   })
   @ApiCreatedSuccessResponse({ type: CreateTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0811 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0813 })
@@ -184,7 +184,7 @@ export class TodoController {
 - 하나도 만들지 않았으므로 고쳐서 같은 \`requestId\`로 다시 보낼 수 있습니다.`,
   })
   @ApiCreatedSuccessResponse({ type: CreateTodoBatchResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0847 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0848 })
   async createBatch(
@@ -233,7 +233,7 @@ export class TodoController {
 - 진행 중인 반복이 ${TODO_SERIES_LIMITS.MAX_ACTIVE_PER_USER_LEGACY}개면 \`TODO_0813\`으로 거부`,
   })
   @ApiCreatedSuccessResponse({ type: CreateRecurringTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0812 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0813 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
@@ -299,7 +299,7 @@ export class TodoController {
 - \`checklist\`: \`scope=THIS_AND_FOLLOWING\` 전용. 새로 만드는 회차에 복사합니다. 이미 만든 회차의 진행은 그대로입니다.`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0841 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
@@ -361,7 +361,7 @@ export class TodoController {
 - \`ALL\`: 완료한 회차까지 모두 지웁니다.`,
   })
   @ApiSuccessResponse({ type: DeleteTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0841 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0844 })

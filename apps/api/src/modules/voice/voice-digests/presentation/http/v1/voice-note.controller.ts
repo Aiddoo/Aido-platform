@@ -64,7 +64,7 @@ export class VoiceNoteController {
   })
   @ApiSuccessResponse({ type: VoiceNoteDigestResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1316 })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1311 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1314 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1302 })

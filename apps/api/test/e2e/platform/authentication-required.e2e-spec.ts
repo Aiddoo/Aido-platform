@@ -3,6 +3,7 @@ import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import request from "supertest";
 
 import { convertStandardSchema } from "#api/platform/http/swagger/standard-schema.converter";
+import { declaredErrorCodes } from "#test/contracts/platform/openapi-responses.contract";
 import {
   createE2eApp,
   destroyE2eApp,
@@ -58,11 +59,15 @@ describe("모든 주소의 로그인 확인 (e2e)", () => {
     const openRoutes: string[] = [];
 
     // When
-    for (const { path, method } of listApiOperations(document.paths)) {
+    for (const { path, method, operation } of listApiOperations(document.paths)) {
       const url = path.replace(/\{[^}]+\}/g, "1");
       const response = await request(testContext.app.getHttpServer())[method](url);
       if (response.status !== 401 || response.body.error?.code !== ErrorCode.AUTH_0101) {
         openRoutes.push(`${method} ${path}`);
+      } else {
+        expect(declaredErrorCodes(operation.responses["401"]), `${method} ${path}`).toContain(
+          ErrorCode.AUTH_0101,
+        );
       }
     }
 

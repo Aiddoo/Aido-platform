@@ -64,7 +64,7 @@ export class BroadcastCampaignController {
     description: "접수됨",
     type: BroadcastCampaignAcceptedDto,
   })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1402 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1406 })
@@ -97,7 +97,7 @@ export class BroadcastCampaignController {
       "캠페인 분배 진행(처리한 대상·대기열에 올린 수)과 사용자별 발송 상태, 기기별 전달 결과를 집계해 돌려줍니다. 전달 결과는 공급자 receipt를 반영하는 1분 주기 작업 뒤에 갱신됩니다.",
   })
   @ApiSuccessResponse({ type: BroadcastCampaignDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1404 })
   async get(

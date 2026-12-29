@@ -29,6 +29,9 @@ import {
 } from "./login.dto.js";
 import { toRequestMetadata } from "./request-metadata.mapper.js";
 
+const MOBILE_LOGIN_RESULT = `성공 응답에는 userTag와 accountRestored가 포함됩니다. 새로 가입한 계정이면 isNewUser가 true입니다.
+유효하지 않은 토큰은 401(SOCIAL_0202)입니다. IP당 분당 ${SessionRateLimits.mobileOAuthLogin.limitPerMinute}회를 초과하면 429(SYS_0001)입니다.`;
+
 @ApiTags(SWAGGER_TAGS.USER_AUTH)
 @Controller({ path: "auth", version: API_VERSION.V1 })
 export class MobileOAuthLoginController {
@@ -47,40 +50,9 @@ export class MobileOAuthLoginController {
   @ApiDoc({
     summary: "Apple 로그인 (모바일 네이티브)",
     operationId: "appleCallback",
-    description: `## 🍎 Apple 로그인 (모바일 네이티브)
+    description: `Apple 로그인 결과의 idToken을 보냅니다. Apple이 처음 제공한 이름은 userName으로 보냅니다. nonce를 사용했다면 원본 값을 함께 보냅니다.
 
-\`expo-apple-authentication\`으로 Apple Sign In 후 Identity Token을 전송합니다.
-시스템 인증 다이얼로그를 사용하므로 Redirect URI가 불필요합니다.
-
-> 📖 상세 구현 가이드: \`apps/mobile/docs/auth.md\`
-
-### 🔄 플로우
-1. 클라이언트: \`AppleAuthentication.signInAsync()\` 호출
-2. Apple 시스템: 사용자 인증 후 Identity Token 반환
-3. 클라이언트: Identity Token을 이 엔드포인트로 전송
-4. 백엔드: Token 검증 → 사용자 생성/업데이트 → JWT 발급
-
-### 📝 요청 Body
-| 필드 | 타입 | 필수 | 설명 |
-|------|------|:----:|------|
-| \`idToken\` | string | ✅ | Apple Identity Token (JWT) |
-| \`userName\` | string | ❌ | 사용자 이름 (최초 로그인 시만 제공) |
-| \`deviceName\` | string | ❌ | 디바이스 이름 |
-| \`deviceType\` | string | ❌ | 디바이스 타입 |
-| \`nonce\` | string | ❌ | CSRF 방지용 (선택) |
-
-### ⚠️ 에러 케이스
-| 코드 | HTTP | 상황 | 클라이언트 처리 |
-|------|------|------|----------------|
-| \`SOCIAL_0202\` | 401 | 유효하지 않은 토큰 | 재로그인 요청 |
-
-### 🆕 신규 가입 여부
-- 이 로그인에서 계정이 새로 만들어졌으면 응답의 \`isNewUser: true\`
-- 기존 계정 로그인·이메일 자동 연결·탈퇴 유예 복구는 \`isNewUser: false\`
-
-### 💡 참고
-- Apple은 **최초 로그인 시에만** email/name을 제공합니다
-- "Hide My Email" 선택 시 \`random@privaterelay.appleid.com\` 형식 제공`,
+${MOBILE_LOGIN_RESULT}`,
   })
   @ApiSuccessResponse({ type: AuthTokensDto })
   @ApiErrorResponse({ errorCode: ErrorCode.SOCIAL_0202 })
@@ -109,35 +81,9 @@ export class MobileOAuthLoginController {
   @ApiDoc({
     summary: "Google 로그인 (모바일 네이티브)",
     operationId: "googleMobileCallback",
-    description: `## 🔵 Google 로그인 (모바일 네이티브)
+    description: `Google 로그인 결과의 idToken을 보냅니다. 이름을 처음 전달할 때만 userName을 보낼 수 있습니다.
 
-\`expo-auth-session\`의 Google OAuth 제공자를 통해 ID Token을 받은 후 백엔드로 전송합니다.
-시스템 브라우저를 사용하여 보안 인증 UI를 제공합니다.
-
-> 📖 상세 구현 가이드: \`apps/mobile/docs/auth.md\`
-
-### 🔄 플로우
-1. 클라이언트: \`Google.useAuthRequest()\`로 인증 요청
-2. Google 서버: 시스템 브라우저 인증 후 ID Token 반환
-3. 클라이언트: ID Token을 이 엔드포인트로 전송
-4. 백엔드: JWT 서명 검증 → 사용자 조회/생성 → 토큰 발급
-
-### 📝 요청 Body
-| 필드 | 타입 | 필수 | 설명 |
-|------|------|:----:|------|
-| \`idToken\` | string | ✅ | Google ID Token (JWT) |
-| \`userName\` | string | ❌ | 사용자 이름 (최초 로그인 시 권장) |
-| \`deviceName\` | string | ❌ | 디바이스 이름 |
-| \`deviceType\` | string | ❌ | 디바이스 유형 (iOS, Android) |
-
-### ⚠️ 에러 케이스
-| 코드 | HTTP | 상황 | 클라이언트 처리 |
-|------|------|------|----------------|
-| \`SOCIAL_0202\` | 401 | 유효하지 않은 토큰 | 재로그인 유도 |
-
-### 💡 참고
-- ID Token은 1시간 유효, 만료 후 재인증 필요
-- 웹/iOS/Android별 Client ID가 다르므로 정확히 구분 필요`,
+${MOBILE_LOGIN_RESULT}`,
   })
   @ApiSuccessResponse({ type: AuthTokensDto })
   @ApiErrorResponse({ errorCode: ErrorCode.SOCIAL_0202 })
@@ -165,46 +111,9 @@ export class MobileOAuthLoginController {
   @ApiDoc({
     summary: "Kakao 로그인 (모바일 네이티브)",
     operationId: "kakaoMobileCallback",
-    description: `
-## 🟡 Kakao 로그인 (모바일 네이티브)
+    description: `Kakao 로그인 결과의 accessToken을 보냅니다. 서버가 토큰으로 카카오 계정 정보를 조회합니다. 클라이언트가 프로필을 직접 보내지 않습니다.
 
-\`expo-auth-session\`을 사용하여 Kakao OAuth 인증 후 Access Token으로 사용자 정보를 조회하고 전송합니다.
-서버는 Access Token으로 Kakao API를 직접 호출하여 프로필을 검증합니다.
-
-> 📖 상세 구현 가이드: \`apps/mobile/docs/auth.md\`
-
-### 🔄 플로우
-1. 클라이언트: \`expo-auth-session\`으로 Authorization Code → Access Token 교환
-2. 클라이언트: Kakao API(\`/v2/user/me\`)로 사용자 정보 조회
-3. 클라이언트: 프로필 정보를 이 엔드포인트로 전송
-4. 백엔드: Access Token으로 Kakao API 직접 호출하여 검증 → JWT 발급
-
-### 📝 요청 Body
-| 필드 | 타입 | 필수 | 설명 |
-|------|------|:----:|------|
-| \`profile.id\` | string | ✅ | Kakao 고유 사용자 ID (**문자열로 변환**) |
-| \`profile.email\` | string | ❌ | 이메일 (사용자 동의 시에만) |
-| \`profile.emailVerified\` | boolean | ❌ | 이메일 인증 여부 (기본: false) |
-| \`profile.name\` | string | ❌ | 카카오 닉네임 |
-| \`profile.picture\` | string | ❌ | 프로필 사진 URL |
-
-### ⚠️ 에러 케이스
-| 코드 | HTTP | 상황 | 클라이언트 처리 |
-|------|------|------|----------------|
-| \`SOCIAL_0202\` | 401 | 유효하지 않은 토큰 | 재로그인 유도 |
-
-### 💡 참고
-- Kakao API는 \`id\`를 숫자로 반환하지만, 백엔드에는 **문자열**로 전송 필수
-- 이메일은 사용자가 동의해야만 제공됨
-
-IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
-
-IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
-
-IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
-
-IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
-		`,
+${MOBILE_LOGIN_RESULT}`,
   })
   @ApiSuccessResponse({ type: AuthTokensDto })
   @ApiErrorResponse({ errorCode: ErrorCode.SOCIAL_0202 })
@@ -232,40 +141,9 @@ IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
   @ApiDoc({
     summary: "Naver 로그인 (모바일 네이티브)",
     operationId: "naverMobileCallback",
-    description: `
-## 🟢 Naver 로그인 (모바일 네이티브)
+    description: `Naver 로그인 결과의 accessToken을 보냅니다. 서버가 토큰으로 네이버 계정 정보를 조회합니다. 클라이언트가 프로필을 직접 보내지 않습니다.
 
-\`expo-auth-session\`을 사용하여 Naver OAuth 인증 후 Access Token으로 사용자 정보를 조회하고 전송합니다.
-서버는 Access Token으로 Naver API를 직접 호출하여 프로필을 검증합니다.
-
-> 📖 상세 구현 가이드: \`apps/mobile/docs/auth.md\`
-
-### 🔄 플로우
-1. 클라이언트: \`expo-auth-session\`으로 Authorization Code 획득
-2. 클라이언트: Access Token 교환 (**client_secret 필수** → 직접 호출)
-3. 클라이언트: Naver API(\`/v1/nid/me\`)로 사용자 정보 조회 후 전송
-4. 백엔드: Access Token으로 Naver API 직접 호출하여 검증 → JWT 발급
-
-### 📝 요청 Body
-| 필드 | 타입 | 필수 | 설명 |
-|------|------|:----:|------|
-| \`profile.id\` | string | ✅ | Naver 고유 사용자 ID |
-| \`profile.email\` | string | ❌ | 이메일 주소 (사용자 동의 시) |
-| \`profile.name\` | string | ❌ | 이름 또는 닉네임 |
-| \`profile.picture\` | string | ❌ | 프로필 사진 URL |
-
-### ⚠️ 에러 케이스
-| 코드 | HTTP | 상황 | 클라이언트 처리 |
-|------|------|------|----------------|
-| \`SOCIAL_0202\` | 401 | 유효하지 않은 토큰 | 재로그인 유도 |
-
-### 💡 참고
-- Naver는 토큰 교환 시 **client_secret 필수** (Kakao/Google과 다름)
-- client_secret을 앱에 직접 넣으면 보안 위험 → 프록시 서버 사용 권장
-- 동의 항목을 사용자가 거부하면 해당 정보는 null 반환
-
-IP당 분당 10회까지 호출할 수 있고, 넘으면 429(SYS_0001)입니다.
-		`,
+${MOBILE_LOGIN_RESULT}`,
   })
   @ApiSuccessResponse({ type: AuthTokensDto })
   @ApiErrorResponse({ errorCode: ErrorCode.SOCIAL_0202 })

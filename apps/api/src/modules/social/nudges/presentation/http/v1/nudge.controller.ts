@@ -106,7 +106,7 @@ export class NudgeController {
 - 동일 Todo에 24시간 쿨다운`,
   })
   @ApiCreatedSuccessResponse({ type: CreateNudgeResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1104 })
   @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1106 })
   @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1103 })
@@ -142,7 +142,7 @@ export class NudgeController {
 - \`cursor\`: 페이지네이션 커서`,
   })
   @ApiSuccessResponse({ type: ReceivedNudgesResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getReceivedNudges(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetNudgesQueryDto }) query: GetNudgesQueryDto,
@@ -170,7 +170,7 @@ export class NudgeController {
 - \`cursor\`: 페이지네이션 커서`,
   })
   @ApiSuccessResponse({ type: SentNudgesResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getSentNudges(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetNudgesQueryDto }) query: GetNudgesQueryDto,
@@ -203,7 +203,7 @@ export class NudgeController {
 **제한 정책**: FREE 일 3회, ACTIVE 무제한`,
   })
   @ApiSuccessResponse({ type: NudgeLimitInfoDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getLimitInfo(
     @CurrentUser() user: CurrentUserPayload,
     @Timezone() tz: string,
@@ -229,7 +229,7 @@ export class NudgeController {
 **쿨다운 정책**: 동일 Todo에 24시간 내 다시 콕 찌르기 불가`,
   })
   @ApiSuccessResponse({ type: NudgeCooldownResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getCooldownInfo(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: UserIdParamDto }) params: UserIdParamDto,
@@ -250,7 +250,7 @@ export class NudgeController {
     description: `받은 콕 찌름을 읽음 상태로 변경합니다.`,
   })
   @ApiSuccessResponse({ type: MarkNudgeReadResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.NUDGE_1105 })
   async markAsRead(
     @CurrentUser() user: CurrentUserPayload,

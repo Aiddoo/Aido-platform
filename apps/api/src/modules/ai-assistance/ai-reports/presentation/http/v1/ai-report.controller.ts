@@ -113,7 +113,7 @@ export class AiReportController {
     description: REPORT_STATUS_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: ReportStatusResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1308 })
   async getStatus(
     @CurrentUser() user: CurrentUserPayload,
@@ -140,7 +140,7 @@ export class AiReportController {
     description: FIRST_REPORT_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: AiReportResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1308 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1311 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1319 })
@@ -171,7 +171,7 @@ export class AiReportController {
     description: REPORT_LIST_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: AiReportListResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1308 })
   async getReports(
     @CurrentUser() user: CurrentUserPayload,
@@ -194,7 +194,7 @@ export class AiReportController {
     description: REPORT_DETAIL_DESCRIPTION,
   })
   @ApiSuccessResponse({ type: AiReportResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1308 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1304 })
   async getReport(

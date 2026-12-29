@@ -92,7 +92,7 @@ export class TodoImportController {
   @ApiCreatedSuccessResponse({ type: TodoImportResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2306 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1316 })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2302 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0857 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2301 })
@@ -120,7 +120,7 @@ export class TodoImportController {
       "업로드·대기·만들기·되돌리기 중인 가져오기입니다. 없으면 `todoImport`가 null입니다.",
   })
   @ApiSuccessResponse({ type: ActiveTodoImportResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async findActive(@CurrentUser() user: CurrentUserPayload): Promise<ActiveTodoImportResponseDto> {
     const active = await this.#useCases.findActive.execute({ userId: user.userId });
     return toActiveTodoImportResponse(active);
@@ -136,7 +136,7 @@ export class TodoImportController {
   })
   @ApiSuccessResponse({ type: ReceiveTodoImportItemsResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2306 })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2304 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2305 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2309 })
@@ -163,7 +163,7 @@ export class TodoImportController {
       "업로드를 끝내고 서버 작업이 할 일을 만들기 시작합니다. 새 카테고리를 이때 만듭니다. 이미 확정했으면 지금 상태를 돌려줍니다.",
   })
   @ApiSuccessResponse({ type: TodoImportResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2302 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0857 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2304 })
@@ -189,7 +189,7 @@ export class TodoImportController {
     description: "상태·센 수와 서버가 정한 되돌리기 마감(`undoableUntil`)을 돌려줍니다.",
   })
   @ApiSuccessResponse({ type: TodoImportResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2304 })
   async get(
     @CurrentUser() user: CurrentUserPayload,
@@ -211,7 +211,7 @@ export class TodoImportController {
     description: "확정 전(업로드 중)에만 취소하고 올린 일정을 지웁니다.",
   })
   @ApiSuccessResponse({ type: TodoImportResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2304 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2305 })
   async cancel(
@@ -234,7 +234,7 @@ export class TodoImportController {
     description: `끝난 뒤 ${TODO_IMPORT_LIMITS.UNDO_WINDOW_DAYS}일 안에 가져온 할 일 중 완료하지 않은 것을 서버 작업이 지웁니다. 만들다 멈춘(FAILED) 가져오기도 만든 할 일이 남았으면 됩니다. 받을 수 있으면 \`todoImport.undoableUntil\`에 값이 있습니다. 완료한 할 일과 새로 만든 카테고리는 남깁니다. 다른 가져오기가 진행 중이면 TODO_IMPORT_2301(\`importId\`)입니다. 분당 ${TodoImportRateLimits.requestUndo.limitPerMinute}회, 하루 ${TodoImportRateLimits.requestUndo.limitPerDay}회.`,
   })
   @ApiSuccessResponse({ type: TodoImportResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2304 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2301 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_IMPORT_2305 })

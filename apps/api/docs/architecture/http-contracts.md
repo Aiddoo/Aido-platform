@@ -58,6 +58,10 @@ endpoint는 던질 수 있는 코드마다 `@ApiErrorResponse({ errorCode })`를
 - 변경 응답의 `message`는 출시 계약이라 유지하되 문구는 presentation 매퍼 상수(`MEMO_RESPONSE_MESSAGES`)에 둔다. 새 응답에는 넣지 않는다.
 - 운영 응답에 실을 details는 `PUBLIC_ERROR_DETAILS`에 코드별 Zod로 등록하고, 그 코드의 오류는 slice `*.errors.ts` 생성 함수 하나가 같은 모양으로 만든다(`verificationResendCooldown(remainingSeconds)`). 앱이 details를 읽는 코드는 앱 계약 테스트(`apps/mobile/src/shared/errors/error-details-contract.test.ts`)가 등록을 확인한다. 등록이 빠지면 개발·테스트에서는 보이던 값이 운영에서만 사라진다.
 
+보호 경로의 인증 실패는 `AUTH_0101`이다. 갱신 토큰을 받는 경로는 세션 거절 사유를 따로 구분한다. 로그인 없이 접근하는 주소와 문서의 오류 코드는 [실제 HTTP 인증 검사](../../test/e2e/platform/authentication-required.e2e-spec.ts)에서 대조한다. OAuth의 302 이동은 `@RedirectResponse()`가 응답 처리와 명세를 함께 선언한다.
+
+출시 뒤 잘못된 오류 설명을 고쳤을 때는 [응답 계약 대조](../../test/contracts/platform/openapi-responses.contract.ts)에서 경로별 현재 응답을 먼저 검사한다. 출시 지문을 계산할 때만 그 경로의 추가 상태와 401 코드 목록을 당시 표기로 복원한다. 다른 응답·필드·경로는 원본 그대로 비교한다.
+
 ## 응답 계약 검사
 
 배포 환경이 운영이 아니면(로컬 실행·테스트·개발서버·staging, `appConfig`의 `responseContractCheck`) [configureApplication](../../src/platform/http/configure-application.ts)이 [`ResponseContractInterceptor`](../../src/platform/http/interceptors/response-contract.interceptor.ts)를 전역으로 더한다. 운영에는 요청마다 parse하는 비용을 피하려고 등록하지 않는다([설정](../configuration.md#배포-환경)).

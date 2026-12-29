@@ -63,7 +63,7 @@ export class InviteRedemptionController {
       "초대 수락 시각 내림차순입니다. cursor는 이전 페이지 마지막 userId입니다. status를 주면 그 상태만 반환하고 totalCount도 그 상태의 수입니다. expiresAt은 사용 시작을 기다리는 JOINED에만 있고, remindNudgeAvailability는 지금 리마인드 콕을 보낼 수 있는지입니다. 기능이 꺼져 있으면 INVITE_2105입니다.",
   })
   @ApiSuccessResponse({ type: InvitedFriendsListResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2105 })
   async getInvitedFriends(
     @CurrentUser() user: CurrentUserPayload,
@@ -102,7 +102,7 @@ export class InviteRedemptionController {
 초대한 사람의 친구 자리가 꽉 차 있으면 friendship은 REQUESTED입니다. 다시 요청해도 수락 기록은 한 번만 남습니다. 사용 시작을 세는 날짜는 수락할 때의 X-Timezone으로 고정합니다. 사용자마다 분당 10회까지입니다. 기능이 꺼져 있으면 INVITE_2105입니다.`,
   })
   @ApiSuccessResponse({ type: RedeemInviteResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2101 })
   @ApiErrorResponse({ errorCode: ErrorCode.USER_0601 })
   @ApiErrorResponse({ errorCode: ErrorCode.INVITE_2102 })

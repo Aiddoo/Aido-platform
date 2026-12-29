@@ -53,7 +53,7 @@ export class UserReportController {
 신고해도 상대에게는 알리지 않습니다. 상대를 더 보고 싶지 않다면 차단 API를 함께 사용합니다.`,
   })
   @ApiCreatedSuccessResponse({ type: CreateUserReportResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.REPORT_2251 })
   @ApiErrorResponse({ errorCode: ErrorCode.REPORT_2253 })
   @ApiErrorResponse({ errorCode: ErrorCode.REPORT_2252 })

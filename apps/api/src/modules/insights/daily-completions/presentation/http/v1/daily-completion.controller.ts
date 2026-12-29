@@ -88,7 +88,7 @@ GET /daily-completions?startDate=2026-01-01&endDate=2026-01-31
 		`,
   })
   @ApiSuccessResponse({ type: DailyCompletionsRangeResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getDailyCompletionsRange(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetDailyCompletionsRangeDto }) query: GetDailyCompletionsRangeDto,
@@ -149,7 +149,7 @@ GET /daily-completions/friends/{userId}?startDate=2026-01-01&endDate=2026-01-31
 		`,
   })
   @ApiSuccessResponse({ type: DailyCompletionsRangeResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.FOLLOW_0906 })
   async getFriendDailyCompletions(
     @CurrentUser() user: CurrentUserPayload,

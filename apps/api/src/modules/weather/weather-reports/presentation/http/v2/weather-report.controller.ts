@@ -91,6 +91,7 @@ export class WeatherReportController {
   @ApiErrorResponse({ errorCode: ErrorCode.WEATHER_1902 })
   @ApiThrottledError()
   @ApiErrorResponse({ errorCode: ErrorCode.WEATHER_1901 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getReport(
     @CurrentUser() user: CurrentUserPayload,
     @Locale() requestedLocale: SupportedLocale | null,

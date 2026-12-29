@@ -51,7 +51,7 @@ export class TodoReminderController {
 - 사용자마다 1분에 10번, 하루 200번까지 받습니다.`,
   })
   @ApiSuccessResponse({ type: TodoReminderSnoozeResponseDto, status: HttpStatus.ACCEPTED })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   @ApiErrorResponse({ errorCode: ErrorCode.NOTIFICATION_1004 })
   @ApiErrorResponse({ errorCode: ErrorCode.NOTIFICATION_1007 })

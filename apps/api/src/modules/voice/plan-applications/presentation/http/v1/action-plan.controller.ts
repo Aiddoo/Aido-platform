@@ -46,7 +46,7 @@ export class ActionPlanController {
   })
   @ApiSuccessResponse({ type: ApplyActionPlanResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1316 })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1315 })
   @ApiErrorResponse({ errorCode: ErrorCode.AI_1318 })

@@ -135,7 +135,7 @@ export class PushDeviceController {
   })
   @ApiHeader({
     name: "Accept-Language",
-    description: '푸시 알림 언어 ("ko" | "en"). 없으면 저장된 값을 유지, 지원하지 않는 언어는 ko',
+    description: '푸시 알림 언어 ("ko" | "en"). 없으면 저장된 값을 유지, 지원하지 않는 언어는 en',
     required: false,
     example: "ko",
   })
@@ -146,7 +146,7 @@ export class PushDeviceController {
     example: "1.14.2",
   })
   @ApiSuccessResponse({ type: PushDeviceResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.NOTIFICATION_1001 })
   @ApiErrorResponse({ errorCode: ErrorCode.NOTIFICATION_1006 })
   async reportPushDevice(
@@ -185,12 +185,12 @@ export class PushDeviceController {
   })
   @ApiHeader({
     name: "Accept-Language",
-    description: '푸시 알림 언어 ("ko" | "en"). 없으면 저장된 값을 유지, 지원하지 않는 언어는 ko',
+    description: '푸시 알림 언어 ("ko" | "en"). 없으면 저장된 값을 유지, 지원하지 않는 언어는 en',
     required: false,
     example: "ko",
   })
   @ApiCreatedSuccessResponse({ type: RegisterTokenResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.NOTIFICATION_1001 })
   async registerToken(
     @CurrentUser() user: CurrentUserPayload,
@@ -223,7 +223,7 @@ export class PushDeviceController {
 - 등록되지 않은 기기여도 성공으로 응답합니다.`,
   })
   @ApiSuccessResponse({ type: RegisterTokenResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async unregisterToken(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: UnregisterPushTokenQueryDto }) query: UnregisterPushTokenQueryDto,

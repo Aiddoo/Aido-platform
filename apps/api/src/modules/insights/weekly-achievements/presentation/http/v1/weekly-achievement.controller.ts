@@ -84,7 +84,7 @@ GET /weekly-achievements?year=2026&cursor=21&size=20
 		`,
   })
   @ApiSuccessResponse({ type: WeeklyAchievementListResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getWeeklyAchievements(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetWeeklyAchievementsQueryDto }) query: GetWeeklyAchievementsQueryDto,
@@ -118,7 +118,7 @@ GET /weekly-achievements/years
 		`,
   })
   @ApiSuccessResponse({ type: WeeklyAchievementYearsResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getWeeklyAchievementYears(
     @CurrentUser() user: CurrentUserPayload,
   ): Promise<WeeklyAchievementYearsResponseDto> {
@@ -151,7 +151,8 @@ GET /weekly-achievements/2026/10
 		`,
   })
   @ApiSuccessResponse({ type: WeeklyAchievementDetailResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
+  @ApiErrorResponse({ errorCode: ErrorCode.ACHIEVEMENT_1801 })
   async getWeeklyAchievement(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: WeeklyAchievementParamDto }) params: WeeklyAchievementParamDto,

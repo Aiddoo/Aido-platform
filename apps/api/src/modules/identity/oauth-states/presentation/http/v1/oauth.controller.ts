@@ -105,7 +105,7 @@ export class OAuthController {
 ⚠️ **에러 케이스**
 | 코드 | 상황 |
 |------|------|
-| \`AUTH_0107\` | 유효하지 않거나 만료/사용된 교환 코드 |
+| \`USER_0602\` | 유효하지 않거나 만료/사용된 교환 코드 |
 
 ### 🔄 탈퇴 유예 계정 복구
 탈퇴 후 **30일 이내**에 동일 소셜 계정으로 로그인하면 자동 복구됩니다.
@@ -120,7 +120,7 @@ export class OAuthController {
     description: "토큰 교환 성공",
     type: AuthTokensDto,
   })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.USER_0602 })
   async exchangeCode(
     @Body({ schema: ExchangeCodeDto }) dto: ExchangeCodeDto,
     @CurrentRequestSource() source: RequestSource,
@@ -299,8 +299,8 @@ export class OAuthController {
 ### ⚠️ 에러 코드
 | 코드 | HTTP | 설명 |
 |------|------|------|
-| \`AUTH_0107\` | 401 | 인증이 필요합니다 |
-| \`SOCIAL_0202\` | 401 | 유효하지 않거나 만료/사용된 교환 코드 |
+| \`AUTH_0101\` | 401 | 인증이 필요합니다 |
+| \`USER_0602\` | 401 | 유효하지 않거나 만료/사용된 교환 코드 |
 | \`KAKAO_0306\` | 409 | 이미 다른 계정에 연동된 카카오 계정 |
 | \`APPLE_0355\` | 409 | 이미 다른 계정에 연동된 애플 계정 |
 | \`GOOGLE_0405\` | 409 | 이미 다른 계정에 연동된 구글 계정 |
@@ -310,8 +310,8 @@ export class OAuthController {
 		`,
   })
   @ApiSuccessResponse({ type: MessageResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
-  @ApiErrorResponse({ errorCode: ErrorCode.SOCIAL_0202 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
+  @ApiErrorResponse({ errorCode: ErrorCode.USER_0602 })
   @ApiErrorResponse({ errorCode: ErrorCode.KAKAO_0306 })
   @ApiErrorResponse({ errorCode: ErrorCode.APPLE_0355 })
   @ApiErrorResponse({ errorCode: ErrorCode.GOOGLE_0405 })

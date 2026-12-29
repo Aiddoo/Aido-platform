@@ -38,7 +38,7 @@ export class TodoSeriesController {
 - \`isActive\`: 더 만들 회차가 남았는지`,
   })
   @ApiSuccessResponse({ type: TodoSeriesResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0841 })
   async findById(
     @CurrentUser() user: CurrentUserPayload,

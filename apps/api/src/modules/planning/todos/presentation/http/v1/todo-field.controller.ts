@@ -93,7 +93,7 @@ export class TodoFieldController {
 - 하위 항목의 완료 토글은 \`PATCH /todos/:id/items/:itemId\` API를 사용하세요`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   async toggleComplete(
     @CurrentUser() user: CurrentUserPayload,
@@ -124,7 +124,7 @@ export class TodoFieldController {
 **요청 필드**: \`visibility\` (PUBLIC/PRIVATE, 필수)`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   async updateVisibility(
     @CurrentUser() user: CurrentUserPayload,
@@ -153,9 +153,10 @@ export class TodoFieldController {
 **요청 필드**: \`categoryId\` (number, 필수)`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_CATEGORY_0851 })
+  @ApiErrorResponse({ errorCode: ErrorCode.TODO_0811 })
   async updateCategory(
     @CurrentUser() user: CurrentUserPayload,
     @Param({ schema: TodoIdParamDto }) params: TodoIdParamDto,
@@ -194,7 +195,7 @@ export class TodoFieldController {
 - \`reminderMinutes\`: 시작 전 알림(분, 최대 2개). 생략하면 그대로, null이면 기본값, 빈 배열이면 끕니다.`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   async updateSchedule(
     @CurrentUser() user: CurrentUserPayload,
@@ -248,7 +249,7 @@ export class TodoFieldController {
 - 사용자당 1분에 ${TodoRateLimits.updateSchedules.limitPerMinute}회까지입니다.`,
   })
   @ApiSuccessResponse({ type: UpdateTodoSchedulesResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiThrottledError()
   async updateSchedules(
     @CurrentUser() user: CurrentUserPayload,
@@ -278,7 +279,7 @@ export class TodoFieldController {
 - \`title\`: 할 일 제목 (1-200자, 필수)`,
   })
   @ApiSuccessResponse({ type: UpdateTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   async updateTitle(
     @CurrentUser() user: CurrentUserPayload,
@@ -309,7 +310,7 @@ export class TodoFieldController {
 - \`position\` (필수): 기준 할 일의 앞(\`before\`) 또는 뒤(\`after\`)`,
   })
   @ApiSuccessResponse({ type: ReorderTodoResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.TODO_0801 })
   async reorder(
     @CurrentUser() user: CurrentUserPayload,

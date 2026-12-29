@@ -46,7 +46,7 @@ GET /cat-badges
 		`,
   })
   @ApiSuccessResponse({ type: CatBadgeListResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getCatBadges(@CurrentUser() user: CurrentUserPayload): Promise<CatBadgeListResponseDto> {
     return toCatBadgeListResponse(await this.#listCatBadges.execute({ userId: user.userId }));
   }

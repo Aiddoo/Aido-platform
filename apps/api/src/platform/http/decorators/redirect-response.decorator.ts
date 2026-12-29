@@ -1,4 +1,5 @@
 import { applyDecorators, Redirect } from "@nestjs/common";
+import { ApiFoundResponse } from "@nestjs/swagger";
 
 import { RawResponse } from "./raw-response.decorator.js";
 
@@ -7,5 +8,9 @@ import { RawResponse } from "./raw-response.decorator.js";
  * Nest가 주소를 읽지 못해 envelope 없이 둔다.
  */
 export function RedirectResponse(): MethodDecorator {
-  return applyDecorators(Redirect(), RawResponse());
+  return applyDecorators(
+    Redirect(),
+    RawResponse(),
+    ApiFoundResponse({ description: "Location 헤더의 주소로 이동합니다." }),
+  );
 }

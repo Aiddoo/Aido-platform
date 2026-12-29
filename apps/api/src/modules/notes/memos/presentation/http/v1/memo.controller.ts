@@ -110,7 +110,7 @@ export class MemoController {
 - \`maxPerUser\`: 사용자당 최대 메모 수 (${MEMO_LIMITS.MAX_PER_USER}개)`,
   })
   @ApiSuccessResponse({ type: MemoResourceLimitResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getResourceLimit(
     @CurrentUser() user: CurrentUserPayload,
   ): Promise<MemoResourceLimitResponseDto> {
@@ -143,8 +143,9 @@ export class MemoController {
 응답을 받지 못해 같은 키로 다시 보내면 새로 만들지 않고 그 키로 처음 만든 메모를 돌려줍니다. 같은 키로 글이 다르면 409 \`MEMO_2004\`입니다. 미전송 시 요청마다 만듭니다.`,
   })
   @ApiCreatedSuccessResponse({ type: MemoMutationResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2003 })
+  @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2004 })
   async create(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: CreateMemoDto }) dto: CreateMemoDto,
@@ -163,7 +164,7 @@ export class MemoController {
     summary: "메모 목록 조회",
     operationId: "getMemos",
     deprecated: true,
-    description: `${MEMO_LAST_SUPPORTED_APP_NOTICE}
+    description: `2.0.0부터도 기존 메모 내보내기에서 이 목록을 읽습니다.
 
 메모 목록을 조회합니다. 고정된 메모가 먼저 표시됩니다.
 
@@ -172,7 +173,7 @@ export class MemoController {
 **페이지네이션**: 커서 기반. \`pagination.nextCursor\`를 다음 요청의 \`cursor\`에 전달합니다.`,
   })
   @ApiSuccessResponse({ type: MemoListResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async findMany(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetMemosQueryDto }) query: GetMemosQueryDto,
@@ -195,7 +196,7 @@ export class MemoController {
 메모 ID로 단일 메모를 조회합니다.`,
   })
   @ApiSuccessResponse({ type: MemoDetailResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
   async findOne(
     @CurrentUser() user: CurrentUserPayload,
@@ -215,7 +216,7 @@ export class MemoController {
 메모 내용을 수정합니다.`,
   })
   @ApiSuccessResponse({ type: MemoMutationResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
   async update(
     @CurrentUser() user: CurrentUserPayload,
@@ -240,7 +241,7 @@ export class MemoController {
 메모를 고정하거나 해제합니다. 고정된 메모는 목록 상단에 표시됩니다.`,
   })
   @ApiSuccessResponse({ type: MemoMutationResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
   async setPinned(
     @CurrentUser() user: CurrentUserPayload,
@@ -263,7 +264,7 @@ export class MemoController {
     summary: "메모 순서 변경",
     operationId: "reorderMemo",
     deprecated: true,
-    description: `${MEMO_LAST_SUPPORTED_APP_NOTICE}
+    description: `지원하는 마지막 앱 버전은 1.14.2입니다.
 
 메모의 순서를 변경합니다.
 
@@ -271,7 +272,7 @@ export class MemoController {
 - \`position\`: \`before\`(기준 앞) 또는 \`after\`(기준 뒤)`,
   })
   @ApiSuccessResponse({ type: MemoMutationResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
   @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2002 })
   async reorder(
@@ -299,7 +300,7 @@ export class MemoController {
 메모를 영구 삭제합니다.`,
   })
   @ApiSuccessResponse({ type: MemoDeleteResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.MEMO_2001 })
   async remove(
     @CurrentUser() user: CurrentUserPayload,

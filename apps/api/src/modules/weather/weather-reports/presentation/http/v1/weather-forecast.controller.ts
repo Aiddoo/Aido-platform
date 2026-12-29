@@ -2,6 +2,7 @@ import type {
   WeatherConditions as WeatherConditionsResponse,
   WeatherForecastResponse,
 } from "@aido/api/contracts/weather/v1";
+import { ErrorCode } from "@aido/api/errors";
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 
@@ -11,6 +12,7 @@ import {
 } from "#api/modules/identity/sessions/identity-sessions-http.public";
 import { API_VERSION } from "#api/platform/http/api-versioning";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
+import { ApiErrorResponse } from "#api/platform/http/swagger/decorators/api-error.decorator";
 import { ApiDoc } from "#api/platform/http/swagger/decorators/api-operation.decorator";
 import { ApiSuccessResponse } from "#api/platform/http/swagger/decorators/api-response.decorator";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
@@ -115,6 +117,8 @@ export class WeatherForecastController {
 		`,
   })
   @ApiSuccessResponse({ type: WeatherForecastResponseDto })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
+  @ApiErrorResponse({ errorCode: ErrorCode.WEATHER_1902 })
   async getForecast(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetForecastQueryDto }) query: GetForecastQueryDto,
@@ -177,6 +181,8 @@ export class WeatherForecastController {
 		`,
   })
   @ApiSuccessResponse({ type: WeatherConditionsResponseDto })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
+  @ApiErrorResponse({ errorCode: ErrorCode.WEATHER_1902 })
   async getConditions(
     @CurrentUser() user: CurrentUserPayload,
     @Query({ schema: GetForecastQueryDto }) query: GetForecastQueryDto,

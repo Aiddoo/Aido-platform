@@ -47,7 +47,7 @@ export class AdminUserReportController {
 이미 처리한 신고를 다시 처리하면 첫 처리 기록을 그대로 돌려줍니다. 조치 내용은 신고자·신고된 사용자에게 보이지 않습니다.`,
   })
   @ApiCreatedSuccessResponse({ type: ResolveUserReportResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.SYS_0002 })
   @ApiErrorResponse({ errorCode: ErrorCode.ADMIN_1401 })
   @ApiErrorResponse({ errorCode: ErrorCode.REPORT_2255 })

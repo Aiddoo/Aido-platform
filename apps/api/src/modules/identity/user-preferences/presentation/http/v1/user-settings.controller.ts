@@ -89,7 +89,7 @@ export class SettingsController {
 **프리미엄 전용**: 아침/저녁 리마인더 시간 커스텀은 프리미엄 구독 사용자 전용. 무료 유저는 08:00/19:00 고정.`,
   })
   @ApiSuccessResponse({ type: PreferenceResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getPreference(@CurrentUser() user: CurrentUserPayload): Promise<PreferenceResponseDto> {
     return this.#getPreferenceUseCase.execute({ userId: user.userId });
   }
@@ -123,7 +123,7 @@ export class SettingsController {
 **주의**: 야간 푸시 허용 시 \`pushEnabled\`가 true여야 함. 사용자당 시간당 최대 15건.`,
   })
   @ApiSuccessResponse({ type: UpdatePreferenceResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.PREFERENCE_1701 })
   @ApiErrorResponse({ errorCode: ErrorCode.PREFERENCE_1702 })
   async updatePreference(
@@ -151,7 +151,7 @@ export class SettingsController {
 | \`aiDataSharingConsentVersion\` | string? | 마지막으로 답한 AI 데이터 처리 안내 버전 |`,
   })
   @ApiSuccessResponse({ type: ConsentResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async getConsent(@CurrentUser() user: CurrentUserPayload): Promise<ConsentResponseDto> {
     return this.#getConsentUseCase.execute({ userId: user.userId });
   }
@@ -175,7 +175,7 @@ export class SettingsController {
 | \`marketingWithdrawnAt\` | string? | 철회를 처리한 서버 시각, 동의 시 null (1.15.0+) |`,
   })
   @ApiSuccessResponse({ type: UpdateMarketingConsentResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async updateMarketingConsent(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: UpdateMarketingConsentDto }) dto: UpdateMarketingConsentDto,
@@ -192,7 +192,7 @@ export class SettingsController {
       "광고성 앱 푸시 수신 동의를 변경합니다. 야간 광고성 푸시는 별도로 발송하지 않습니다. 응답의 marketingPushAgreedAt(동의)·marketingPushWithdrawnAt(철회, 1.15.0+)은 처리한 서버 시각입니다.",
   })
   @ApiSuccessResponse({ type: UpdateMarketingPushConsentResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async updateMarketingPushConsent(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: UpdateMarketingPushConsentDto }) dto: UpdateMarketingPushConsentDto,
@@ -220,7 +220,7 @@ export class SettingsController {
 1.13.0 이상 앱은 동의하지 않은 상태에서 AI 기능을 요청하면 \`AI_1311\`을 받습니다.`,
   })
   @ApiSuccessResponse({ type: UpdateAiDataSharingConsentResponseDto })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   @ApiErrorResponse({ errorCode: ErrorCode.SYS_0002 })
   async updateAiDataSharingConsent(
     @CurrentUser() user: CurrentUserPayload,

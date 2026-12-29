@@ -48,7 +48,7 @@ export class InquiryController {
   })
   @ApiCreatedSuccessResponse({ type: CreateInquiryResponseDto })
   @ApiErrorResponse({ errorCode: ErrorCode.INQUIRY_1501 })
-  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0107 })
+  @ApiErrorResponse({ errorCode: ErrorCode.AUTH_0101 })
   async createInquiry(
     @CurrentUser() user: CurrentUserPayload,
     @Body({ schema: CreateInquiryDto }) dto: CreateInquiryDto,
