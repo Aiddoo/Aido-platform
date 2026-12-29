@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 
-import { SendUserReportEmailUseCase } from "#api/modules/notification/email-messages/notification-email-messages.public";
+import { UserReportEmailSenderPort } from "#api/modules/notification/email-messages/notification-email-messages.public";
 import { SWAGGER_TAGS } from "#api/platform/http/swagger/constants/swagger.constant";
 
 import type {
@@ -26,11 +26,11 @@ const ADMIN_DOCS_PATH = "/api/admin/docs";
  */
 @Injectable()
 export class EmailUserReportNotifierAdapter implements UserReportNotifierPort {
-  readonly #sendUserReportEmail: SendUserReportEmailUseCase;
+  readonly #sendUserReportEmail: UserReportEmailSenderPort;
   readonly #config: SocialUserReportsConfig;
 
   constructor(
-    sendUserReportEmail: SendUserReportEmailUseCase,
+    sendUserReportEmail: UserReportEmailSenderPort,
     @Inject(socialUserReportsConfig.KEY) config: SocialUserReportsConfig,
   ) {
     this.#sendUserReportEmail = sendUserReportEmail;

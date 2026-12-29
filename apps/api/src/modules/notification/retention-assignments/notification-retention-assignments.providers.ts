@@ -7,7 +7,7 @@ import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
-import { PublishNotificationUseCase } from "../notifications/notification-notifications.public.js";
+import { PublishNotificationUseCase } from "../notifications/application/use-cases/publish-notification.use-case.js";
 import { ExperimentAssignerPort } from "./application/ports/experiment-assigner.port.js";
 import { RetentionAssignmentRepositoryPort } from "./application/ports/retention-assignment.repository.port.js";
 import { RetentionConfigPort } from "./application/ports/retention-config.port.js";

@@ -8,8 +8,8 @@ import { QuotaLedgerPort } from "#api/modules/access/quota-charges/access-quota-
 import { PremiumAccessReaderPort } from "#api/modules/billing/premium-grants/billing-premium-grants.public";
 import { TodoCommentAccountCleanupPort } from "#api/modules/engagement/todo-comments/engagement-todo-comments.public";
 import {
-  DeleteActorNotificationsUseCase,
-  InvalidateRecipientUnreadCountsUseCase,
+  ActorNotificationRemoverPort,
+  RecipientUnreadCountInvalidatorPort,
 } from "#api/modules/notification/notifications/notification-notifications.public";
 import { SessionPushDeviceReleaserPort } from "#api/modules/notification/push-devices/notification-push-devices-queries.public";
 import { AdminEventNotifierPort } from "#api/modules/operations/admin-notices/operations-admin-notices.public";
@@ -70,10 +70,10 @@ import { RepeatableReadGrowthMetricsSnapshotAdapter } from "./infrastructure/per
 
 export const accountNotificationCleanupProvider: FactoryProvider<AccountNotificationCleanupPort> = {
   provide: AccountNotificationCleanupPort,
-  inject: [DeleteActorNotificationsUseCase, InvalidateRecipientUnreadCountsUseCase],
+  inject: [ActorNotificationRemoverPort, RecipientUnreadCountInvalidatorPort],
   useFactory: (
-    deleteActorNotifications: DeleteActorNotificationsUseCase,
-    invalidateRecipientUnreadCounts: InvalidateRecipientUnreadCountsUseCase,
+    deleteActorNotifications: ActorNotificationRemoverPort,
+    invalidateRecipientUnreadCounts: RecipientUnreadCountInvalidatorPort,
   ): AccountNotificationCleanupPort => ({
     cleanupInTransaction: (userId) => deleteActorNotifications.execute({ actorId: userId }),
     settleAfterCommit: (result) =>

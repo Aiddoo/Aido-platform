@@ -13,10 +13,8 @@ import { MessageTranslatorPort } from "#api/shared/application/ports/message-tra
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import {
-  PublishNotificationBatchUseCase,
-  PublishNotificationUseCase,
-} from "../../../notifications/notification-notifications.public.js";
+import { PublishNotificationBatchUseCase } from "../../../notifications/application/use-cases/publish-notification-batch.use-case.js";
+import { PublishNotificationUseCase } from "../../../notifications/application/use-cases/publish-notification.use-case.js";
 import { NotificationRecipientLocaleReaderPort } from "../../../push-dispatches/notification-push-dispatches.public.js";
 import { NotificationJobLogEvent } from "../../../shared/application/notification-job.log-events.js";
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";

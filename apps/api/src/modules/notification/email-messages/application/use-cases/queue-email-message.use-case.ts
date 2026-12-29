@@ -5,14 +5,7 @@ import type { EmailMessage } from "../../domain/email-message.aggregate.js";
 import { EmailMessageLogEvent } from "../email-messages.log-events.js";
 import type { EmailBudgetPort } from "../ports/email-budget.port.js";
 import type { EmailDeliveryQueuePort } from "../ports/email-delivery-queue.port.js";
-
-/**
- * 발송 요청의 결과. queued는 발송 큐에 담았다는 뜻이고 실제 발송은 비동기로 끝난다.
- * 재시도·최종 실패 처리는 발송 큐(worker)가 맡으므로 호출자는 이 결과로 재시도하지 않는다.
- */
-export type EmailDispatch =
-  | { readonly status: "queued" }
-  | { readonly status: "rejected"; readonly reason: "budget_exhausted" | "queue_unavailable" };
+import type { EmailDispatch } from "../ports/queued-email-sender.port.js";
 
 interface QueueEmailMessageDependencies {
   readonly queue: Pick<EmailDeliveryQueuePort, "enqueue">;

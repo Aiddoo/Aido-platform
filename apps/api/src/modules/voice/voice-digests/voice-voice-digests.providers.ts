@@ -3,7 +3,7 @@ import type { FactoryProvider, Provider } from "@nestjs/common";
 import { z } from "zod";
 
 import { ActionPlanGeneratorPort } from "#api/modules/ai-assistance/action-plan-drafts/ai-assistance-action-plan-drafts.public";
-import { ResolveRequestLocaleUseCase } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.public";
+import { RequestLocaleResolverPort } from "#api/modules/ai-assistance/ai-generations/ai-assistance-ai-generations.public";
 import {
   ChargedPlanRunnerPort,
   PlanningContextReaderPort,
@@ -37,7 +37,7 @@ export const VOICE_VOICE_DIGESTS_PROVIDERS = [
     runner: ChargedPlanRunnerPort,
     generator: ActionPlanGeneratorPort,
     contextReader: PlanningContextReaderPort,
-    requestLocaleResolver: ResolveRequestLocaleUseCase,
+    requestLocaleResolver: RequestLocaleResolverPort,
     replay: VoiceDigestResultReplayPort,
     notifier: VoiceDigestNotifierPort,
     clock: ClockPort,

@@ -1,12 +1,11 @@
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
-import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 import { NotificationLogEvent } from "../notifications.log-events.js";
+import type {
+  InvalidateRecipientUnreadCountsCommand,
+  RecipientUnreadCountInvalidatorPort,
+} from "../ports/actor-notification-cleanup.port.js";
 import type { NotificationCachePort } from "../ports/notification-cache.port.js";
-
-export interface InvalidateRecipientUnreadCountsCommand {
-  readonly userIds: readonly UserId[];
-}
 
 interface InvalidateRecipientUnreadCountsDependencies {
   readonly cache: Pick<NotificationCachePort, "invalidateUnreadCounts">;
@@ -14,7 +13,7 @@ interface InvalidateRecipientUnreadCountsDependencies {
 }
 
 /** 끝난 계정 삭제를 캐시 장애 때문에 실패로 보고하지 않도록 수신자 캐시만 따로 정리한다 */
-export class InvalidateRecipientUnreadCountsUseCase {
+export class InvalidateRecipientUnreadCountsUseCase implements RecipientUnreadCountInvalidatorPort {
   readonly #dependencies: InvalidateRecipientUnreadCountsDependencies;
 
   constructor(dependencies: InvalidateRecipientUnreadCountsDependencies) {

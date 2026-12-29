@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import {
   createPremiumGrantEndingNotificationMessage,
-  PublishNotificationBatchUseCase,
+  NotificationBatchPublisherPort,
   SCHEDULER_CAMPAIGN_KEY,
 } from "#api/modules/notification/notifications/notification-notifications.public";
 import { NotificationRecipientLocaleReaderPort } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
@@ -13,12 +13,12 @@ import type { PremiumGrantEndingNotice } from "../../domain/premium-grant-ending
 
 @Injectable()
 export class PremiumGrantNotifierAdapter implements PremiumGrantNotifierPort {
-  readonly #notificationPublisher: PublishNotificationBatchUseCase;
+  readonly #notificationPublisher: NotificationBatchPublisherPort;
   readonly #localeReader: NotificationRecipientLocaleReaderPort;
   readonly #translator: MessageTranslatorPort;
 
   constructor(
-    notificationPublisher: PublishNotificationBatchUseCase,
+    notificationPublisher: NotificationBatchPublisherPort,
     @Inject(NotificationRecipientLocaleReaderPort)
     localeReader: NotificationRecipientLocaleReaderPort,
     translator: MessageTranslatorPort,

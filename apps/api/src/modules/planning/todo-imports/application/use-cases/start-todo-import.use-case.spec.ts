@@ -1,7 +1,7 @@
 import { ErrorCode } from "@aido/api/errors";
 import { PLAN_CATALOG } from "@aido/api/vocabulary";
 
-import { ResolveTodoTimezoneUseCase } from "#api/modules/planning/todos/planning-todos.public";
+import { ResolveTodoTimezoneUseCase } from "#api/modules/planning/todos/application/use-cases/resolve-todo-timezone.use-case";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { StubUserTimezoneReader } from "#test/doubles/identity/stub-user-timezone.reader";
 import { FakeTodoImportCategories } from "#test/doubles/planning/fake-todo-import-categories";

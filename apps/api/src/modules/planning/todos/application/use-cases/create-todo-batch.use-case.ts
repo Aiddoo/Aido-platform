@@ -10,16 +10,13 @@ import { TodoBatchRequest } from "../../domain/todo-batch-request.vo.js";
 import type { TodoId } from "../../domain/todo-id.vo.js";
 import { TODO_BATCH_RECEIPT_RETENTION_DAYS } from "../../domain/todos.constants.js";
 import type { TodoBatchReceiptRepositoryPort } from "../ports/todo-batch-receipt.repository.port.js";
+import type { StageTodoLinesCommand, TodoBatchLine } from "../ports/todo-lines-stager.port.js";
 import type { TodoReadRepositoryPort } from "../ports/todo-read.repository.port.js";
 import type { TodoReadModel } from "../read-models/todo.read-model.js";
 import { todoBatchLineRejected, todoBatchRequestMismatch } from "../todos.errors.js";
 import { TodoLockKeys } from "../todos.lock-keys.js";
 import type { ResolveTodoTimezoneUseCase } from "./resolve-todo-timezone.use-case.js";
-import type {
-  StageTodoLinesCommand,
-  StageTodoLinesUseCase,
-  TodoBatchLine,
-} from "./stage-todo-lines.use-case.js";
+import type { StageTodoLinesUseCase } from "./stage-todo-lines.use-case.js";
 
 export interface CreateTodoBatchCommand {
   readonly userId: UserId;
@@ -60,7 +57,7 @@ export class CreateTodoBatchUseCase {
       requestId: command.requestId,
       canonicalBody: toCanonicalBody(lines),
     });
-    const timezone = await timezoneResolver.execute(userId.value, command.timezone);
+    const timezone = await timezoneResolver.execute(userId, command.timezone);
 
     return unitOfWork.run(async () => {
       await mutationLock.acquire([

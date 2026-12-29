@@ -5,8 +5,8 @@ import { TODO_LIMITS } from "@aido/api/vocabulary";
 import { omit } from "es-toolkit";
 
 import { TodoCategoryId } from "#api/modules/planning/todo-categories/domain/todo-category-id.vo";
+import type { TodoBatchLine } from "#api/modules/planning/todos/application/ports/todo-lines-stager.port";
 import { CreateTodoBatchUseCase } from "#api/modules/planning/todos/application/use-cases/create-todo-batch.use-case";
-import type { TodoBatchLine } from "#api/modules/planning/todos/application/use-cases/stage-todo-lines.use-case";
 import {
   todo,
   todoBatchReceipt,

@@ -7,8 +7,8 @@ import { EMAIL_DELIVERY_QUEUE } from "#api/modules/notification/email-messages/i
 import { notificationEmailMessagesConfig } from "#api/modules/notification/email-messages/notification-email-messages.config";
 import { NotificationEmailMessagesModule } from "#api/modules/notification/email-messages/notification-email-messages.module";
 import {
-  SendCodeEmailUseCase,
-  SendInquiryEmailUseCase,
+  CodeEmailSenderPort,
+  InquiryEmailSenderPort,
 } from "#api/modules/notification/email-messages/notification-email-messages.public";
 import { EncryptionService } from "#api/platform/encryption/encryption.service";
 import { AppI18nModule } from "#api/platform/i18n/i18n.module";
@@ -74,8 +74,8 @@ class PlatformStubModule {}
 
 describe("이메일 발송 큐 통합 테스트 — 운영 NotificationEmailMessagesModule 배선 + @nestjs/mail ResendTransport + HTTP fixture", () => {
   let module: TestingModule;
-  let sendCodeEmail: SendCodeEmailUseCase;
-  let sendInquiryEmail: SendInquiryEmailUseCase;
+  let sendCodeEmail: CodeEmailSenderPort;
+  let sendInquiryEmail: InquiryEmailSenderPort;
   let processor: EmailDeliveryQueueProcessor;
   let http: StubResendHttp;
 
@@ -91,8 +91,8 @@ describe("이메일 발송 큐 통합 테스트 — 운영 NotificationEmailMess
       .useValue(FIXTURE_EMAIL_CONFIG)
       .compile();
     suppressLogger();
-    sendCodeEmail = module.get(SendCodeEmailUseCase);
-    sendInquiryEmail = module.get(SendInquiryEmailUseCase);
+    sendCodeEmail = module.get(CodeEmailSenderPort);
+    sendInquiryEmail = module.get(InquiryEmailSenderPort);
     processor = module.get(EmailDeliveryQueueProcessor);
   });
 

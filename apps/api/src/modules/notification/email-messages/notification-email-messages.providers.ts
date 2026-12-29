@@ -12,6 +12,11 @@ import { EmailBudgetPort } from "./application/ports/email-budget.port.js";
 import { EmailDeliveryQueuePort } from "./application/ports/email-delivery-queue.port.js";
 import { EmailSenderPort } from "./application/ports/email-sender.port.js";
 import { EmailTemplateRendererPort } from "./application/ports/email-template-renderer.port.js";
+import { InquiryEmailSenderPort } from "./application/ports/inquiry-email-sender.port.js";
+import {
+  CodeEmailSenderPort,
+  UserReportEmailSenderPort,
+} from "./application/ports/queued-email-sender.port.js";
 import { DeliverEmailUseCase } from "./application/use-cases/deliver-email.use-case.js";
 import { QueueEmailMessageUseCase } from "./application/use-cases/queue-email-message.use-case.js";
 import { SendCodeEmailUseCase } from "./application/use-cases/send-code-email.use-case.js";
@@ -78,16 +83,19 @@ const NOTIFICATION_EMAIL_MESSAGES_USE_CASE_PROVIDERS = [
     renderer: EmailTemplateRendererPort,
     queueEmailMessage: QueueEmailMessageUseCase,
   }),
+  { provide: CodeEmailSenderPort, useExisting: SendCodeEmailUseCase },
   provideUseCase(SendUserReportEmailUseCase, {
     renderer: EmailTemplateRendererPort,
     queueEmailMessage: QueueEmailMessageUseCase,
   }),
+  { provide: UserReportEmailSenderPort, useExisting: SendUserReportEmailUseCase },
   provideUseCase(SendInquiryEmailUseCase, {
     sender: EmailSenderPort,
     budget: EmailBudgetPort,
     renderer: EmailTemplateRendererPort,
     logger: loggerFor(SendInquiryEmailUseCase),
   }),
+  { provide: InquiryEmailSenderPort, useExisting: SendInquiryEmailUseCase },
   provideUseCase(DeliverEmailUseCase, {
     sender: EmailSenderPort,
     budget: EmailBudgetPort,

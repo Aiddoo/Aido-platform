@@ -13,10 +13,8 @@ import { SweepCursorPort } from "#api/shared/application/ports/sweep-cursor.port
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
 import { WeatherReportReaderPort } from "../../weather/weather-reports/weather-weather-reports.public.js";
-import {
-  NotificationHistoryReaderPort,
-  PublishNotificationBatchUseCase,
-} from "../notifications/notification-notifications.public.js";
+import { PublishNotificationBatchUseCase } from "../notifications/application/use-cases/publish-notification-batch.use-case.js";
+import { NotificationHistoryReaderPort } from "../notifications/notification-notifications.public.js";
 import { ReEngagementReaderPort } from "./application/ports/re-engagement.reader.port.js";
 import { ReminderWeatherReportReaderPort } from "./application/ports/reminder-weather-report.reader.port.js";
 import { ScheduledReminderReaderPort } from "./application/ports/scheduled-reminder.reader.port.js";

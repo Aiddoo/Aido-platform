@@ -1,10 +1,9 @@
 import { type SupportedLocale, VERIFICATION_CODE } from "@aido/api/vocabulary";
-import { match } from "ts-pattern";
 
+import type { CodeEmailSenderPort } from "#api/modules/notification/email-messages/notification-email-messages.public";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 
 import type { VerificationType } from "../../domain/verifications.constants.js";
-import type { VerificationCodeEmailSenderPort } from "../ports/verification-code-email-sender.port.js";
 import { VerificationLogEvent } from "../verifications.log-events.js";
 
 export interface SendVerificationCodeCommand {
@@ -16,7 +15,7 @@ export interface SendVerificationCodeCommand {
 }
 
 interface SendVerificationCodeDependencies {
-  readonly emailSender: VerificationCodeEmailSenderPort;
+  readonly emailSender: Pick<CodeEmailSenderPort, "execute">;
   readonly logger: ApplicationLoggerPort;
 }
 
@@ -30,13 +29,17 @@ export class SendVerificationCodeUseCase {
 
   async execute(command: SendVerificationCodeCommand): Promise<boolean> {
     const { emailSender, logger } = this.#dependencies;
-    const { email, emailLocale } = command;
-    const message = { code: command.code, expiryMinutes: VERIFICATION_CODE.EXPIRY_MINUTES };
-    const dispatch = await match(command.type)
-      .with("EMAIL_VERIFY", () => emailSender.sendVerificationCode(email, message, emailLocale))
-      .with("PASSWORD_RESET", () => emailSender.sendPasswordResetCode(email, message, emailLocale))
-      .with("PASSWORD_SETUP", () => emailSender.sendPasswordSetupCode(email, message, emailLocale))
-      .exhaustive();
+    const emailKinds = {
+      EMAIL_VERIFY: "verification",
+      PASSWORD_RESET: "password-reset",
+      PASSWORD_SETUP: "password-setup",
+    } as const;
+    const dispatch = await emailSender.execute({
+      to: command.email,
+      kind: emailKinds[command.type],
+      templateData: { code: command.code, expiryMinutes: VERIFICATION_CODE.EXPIRY_MINUTES },
+      locale: command.emailLocale,
+    });
 
     if (dispatch.status === "rejected") {
       logger.error({

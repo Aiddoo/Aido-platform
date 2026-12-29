@@ -10,10 +10,10 @@ import { PlanningTodoSeriesModule } from "../todo-series/planning-todo-series.mo
 import { StagedTodoBatchCreatorPort } from "./application/ports/staged-todo-batch-creator.port.js";
 import { StagedTodoCreatorPort } from "./application/ports/staged-todo-creator.port.js";
 import { TodoEngagementCounterPort } from "./application/ports/todo-engagement-counter.port.js";
+import { TodoLinesStagerPort } from "./application/ports/todo-lines-stager.port.js";
 import { TodoViewCacheInvalidatorPort } from "./application/ports/todo-view-cache-invalidator.port.js";
 import { RemoveCategoryTodosUseCase } from "./application/use-cases/remove-category-todos.use-case.js";
 import { RemoveTodosUseCase } from "./application/use-cases/remove-todos.use-case.js";
-import { StageTodoLinesUseCase } from "./application/use-cases/stage-todo-lines.use-case.js";
 import { PlanningTodoPortsModule } from "./planning-todo-ports.module.js";
 import { PLANNING_TODOS_PROVIDERS } from "./planning-todos.providers.js";
 import { TodoFieldController } from "./presentation/http/v1/todo-field.controller.js";
@@ -49,7 +49,7 @@ import { TodoController } from "./presentation/http/v1/todo.controller.js";
     TodoViewCacheInvalidatorPort,
     RemoveCategoryTodosUseCase,
     RemoveTodosUseCase,
-    StageTodoLinesUseCase,
+    TodoLinesStagerPort,
   ],
 })
 export class PlanningTodosModule {}

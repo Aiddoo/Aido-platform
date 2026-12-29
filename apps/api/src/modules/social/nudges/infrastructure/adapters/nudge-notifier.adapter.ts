@@ -10,8 +10,8 @@ import {
   type CreateNotificationData,
   createNudgeReplyNotificationMessage,
   createNudgeThanksNotificationMessage,
-  PublishNotificationBatchUseCase,
-  PublishNotificationUseCase,
+  NotificationBatchPublisherPort,
+  NotificationPublisherPort,
   TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY,
 } from "#api/modules/notification/notifications/notification-notifications.public";
 import { NotificationRecipientLocaleReaderPort } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
@@ -26,15 +26,15 @@ import {
 @Injectable()
 export class NudgeNotifierAdapter extends NudgeNotifierPort {
   readonly #notificationEventQueue: NotificationEventQueuePort;
-  readonly #notificationPublisher: PublishNotificationUseCase;
-  readonly #notificationBatchPublisher: PublishNotificationBatchUseCase;
+  readonly #notificationPublisher: NotificationPublisherPort;
+  readonly #notificationBatchPublisher: NotificationBatchPublisherPort;
   readonly #notificationRecipientLocaleReader: NotificationRecipientLocaleReaderPort;
   readonly #translator: MessageTranslatorPort;
 
   constructor(
     notificationEventQueue: NotificationEventQueuePort,
-    notificationPublisher: PublishNotificationUseCase,
-    notificationBatchPublisher: PublishNotificationBatchUseCase,
+    notificationPublisher: NotificationPublisherPort,
+    notificationBatchPublisher: NotificationBatchPublisherPort,
     @Inject(NotificationRecipientLocaleReaderPort)
     notificationRecipientLocaleReader: NotificationRecipientLocaleReaderPort,
     translator: MessageTranslatorPort,

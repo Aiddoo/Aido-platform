@@ -1,3 +1,5 @@
+import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
+
 import { TodoSchedule } from "../../domain/todo-schedule.vo.js";
 import type { TodoReadModel } from "../read-models/todo.read-model.js";
 import { TodoLogEvent } from "../todos.log-events.js";
@@ -34,7 +36,7 @@ export class UpdateTodoScheduleUseCase {
   async execute(input: UpdateTodoScheduleInput): Promise<TodoReadModel> {
     const { id, userId, schedule } = input;
     const { applyOwnedTodoChange, timezoneResolver } = this.#dependencies;
-    const timezone = await timezoneResolver.execute(userId, input.timezone);
+    const timezone = await timezoneResolver.execute(UserId.reconstitute(userId), input.timezone);
 
     return applyOwnedTodoChange.execute({
       id,

@@ -13,6 +13,7 @@ import { TodoCachePort } from "./application/ports/todo-cache.port.js";
 import { TodoOccurrenceWriterPort } from "./application/ports/todo-occurrence-writer.port.js";
 import { TodoReadRepositoryPort } from "./application/ports/todo-read.repository.port.js";
 import { TodoReminderSchedulerPort } from "./application/ports/todo-reminder-scheduler.port.js";
+import { TodoTimezoneResolverPort } from "./application/ports/todo-timezone-resolver.port.js";
 import { TodoRepositoryPort } from "./application/ports/todo.repository.port.js";
 import { ApplyTodoEventsUseCase } from "./application/use-cases/apply-todo-events.use-case.js";
 import { ResolveTodoTimezoneUseCase } from "./application/use-cases/resolve-todo-timezone.use-case.js";
@@ -39,6 +40,7 @@ import { DrizzleTodoRepository } from "./infrastructure/persistence/drizzle-todo
     { provide: TodoReminderSchedulerPort, useClass: ReminderSchedulerAdapter },
     { provide: CategoryOwnershipPort, useClass: CategoryOwnershipAdapter },
     provideUseCase(ResolveTodoTimezoneUseCase, { ownerTimezone: UserTimezoneReaderPort }),
+    { provide: TodoTimezoneResolverPort, useExisting: ResolveTodoTimezoneUseCase },
     provideUseCase(ApplyTodoEventsUseCase, {
       reminderScheduler: TodoReminderSchedulerPort,
       eventPublisher: DomainEventPublisherPort,
@@ -53,6 +55,7 @@ import { DrizzleTodoRepository } from "./infrastructure/persistence/drizzle-todo
     TodoReminderSchedulerPort,
     CategoryOwnershipPort,
     ResolveTodoTimezoneUseCase,
+    TodoTimezoneResolverPort,
     ApplyTodoEventsUseCase,
   ],
 })

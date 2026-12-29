@@ -13,6 +13,7 @@ import type { CreateNotificationData } from "../../../shared/domain/notification
 import { NotificationId } from "../../domain/notification-id.vo.js";
 import { withNotificationCopyRevision } from "../messages/notification-copy-revision.messages.js";
 import { pushDispatchIdMissing } from "../notifications.errors.js";
+import type { BatchNotificationOptions } from "../ports/notification-batch-publisher.port.js";
 import type { NotificationRepositoryPort } from "../ports/notification.repository.port.js";
 
 interface PersistBatchNotificationDependencies {
@@ -24,14 +25,6 @@ interface PersistBatchNotificationDependencies {
   readonly clock: Pick<ClockPort, "now">;
   readonly unitOfWork: Pick<UnitOfWorkPort, "run">;
   readonly afterCommitPublisher: Pick<PublishPushDeliveryAfterCommitUseCase, "execute">;
-}
-
-export interface BatchNotificationOptions {
-  /**
-   * 기본은 BATCH(수신자 설정을 한 번에 읽고 설정 행이 없으면 건너뜀)다. SINGLE은 알림만 함께 넣고 발송은
-   * 단건 경로(설정 행이 없으면 기본 설정)로 해 단건 publish와 같은 결과를 낸다
-   */
-  readonly deliveryMode?: PushDeliveryMode;
 }
 
 /** 알림과 push outbox를 함께 저장한다. 캐시·중복 기록 정리는 커밋을 아는 호출한 쪽이 맡는다 */

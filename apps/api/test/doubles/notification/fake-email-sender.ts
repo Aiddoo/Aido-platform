@@ -1,18 +1,20 @@
 import type { SupportedLocale } from "@aido/api/vocabulary";
 
-import type { VerificationCodeEmailSenderPort } from "#api/modules/identity/verifications/application/ports/verification-code-email-sender.port";
-import type { EmailDispatch } from "#api/modules/notification/email-messages/application/use-cases/queue-email-message.use-case";
-import type { EmailKind } from "#api/modules/notification/email-messages/domain/email-delivery.constants";
 import type {
-  EmailSendResult,
   InquiryTemplateData,
-  SendInquiryEmailUseCase,
-  SendUserReportEmailUseCase,
   UserReportTemplateData,
+  VerificationCodeTemplateData,
+} from "#api/modules/notification/email-messages/application/ports/email-template-renderer.port";
+import type { EmailDispatch } from "#api/modules/notification/email-messages/application/ports/queued-email-sender.port";
+import type { CodeEmailKind } from "#api/modules/notification/email-messages/domain/email-delivery.constants";
+import type {
+  CodeEmailSenderPort,
+  InquiryEmailSenderPort,
+  UserReportEmailSenderPort,
 } from "#api/modules/notification/email-messages/notification-email-messages.public";
 
-interface SentEmail extends VerificationEmailData {
-  type: EmailKind;
+interface SentEmail extends VerificationCodeTemplateData {
+  type: CodeEmailKind;
   locale: SupportedLocale;
   sentAt: Date;
 }
@@ -29,72 +31,44 @@ interface SentUserReport {
   sentAt: Date;
 }
 
-type VerificationEmailData = Parameters<VerificationCodeEmailSenderPort["sendVerificationCode"]>[1];
-
-export class FakeEmailSender implements VerificationCodeEmailSenderPort {
+export class FakeEmailSender {
   readonly #sentEmails = new Map<string, SentEmail>();
   #sentInquiries: SentInquiry[] = [];
   #sentUserReports: SentUserReport[] = [];
   #failureCount = 0;
   #maximumFailures = 0;
 
-  // 문의·신고 메일 UseCase 자리에 끼운다
-  readonly inquiry: Pick<SendInquiryEmailUseCase, "execute"> = {
-    execute: (command) => this.sendInquiry(command.to, command.templateData),
+  readonly code: CodeEmailSenderPort = {
+    execute: async ({ to, kind, templateData, locale }) => {
+      const failure = this.#failureResult();
+      if (failure != null) {
+        return failure;
+      }
+      this.#sentEmails.set(to, { ...templateData, type: kind, locale, sentAt: new Date() });
+      return { status: "queued" };
+    },
   };
-  readonly userReport: Pick<SendUserReportEmailUseCase, "execute"> = {
-    execute: (command) => this.sendUserReport(command.to, command.templateData),
+
+  readonly inquiry: InquiryEmailSenderPort = {
+    execute: async ({ to, templateData }) => {
+      if (this.#failureResult() != null) {
+        return { status: "rejected", reason: "delivery_failed" };
+      }
+      this.#sentInquiries.push({ to, data: templateData, sentAt: new Date() });
+      return { status: "sent" };
+    },
   };
 
-  async sendVerificationCode(
-    to: string,
-    data: VerificationEmailData,
-    locale: SupportedLocale,
-  ): Promise<EmailDispatch> {
-    return this.#recordCode(to, { ...data, type: "verification", locale });
-  }
-
-  async sendPasswordSetupCode(
-    to: string,
-    data: VerificationEmailData,
-    locale: SupportedLocale,
-  ): Promise<EmailDispatch> {
-    return this.#recordCode(to, { ...data, type: "password-setup", locale });
-  }
-
-  async sendPasswordResetCode(
-    to: string,
-    data: VerificationEmailData,
-    locale: SupportedLocale,
-  ): Promise<EmailDispatch> {
-    return this.#recordCode(to, { ...data, type: "password-reset", locale });
-  }
-
-  async sendInquiry(to: string, data: InquiryTemplateData): Promise<EmailSendResult> {
-    if (this.#failureResult() !== null) {
-      return { status: "rejected", reason: "delivery_failed" };
-    }
-    this.#sentInquiries.push({ to, data, sentAt: new Date() });
-    return { status: "sent" };
-  }
-
-  async sendUserReport(to: string, data: UserReportTemplateData): Promise<EmailDispatch> {
-    const failure = this.#failureResult();
-    if (failure !== null) {
-      return failure;
-    }
-    this.#sentUserReports.push({ to, data, sentAt: new Date() });
-    return { status: "queued" };
-  }
-
-  #recordCode(to: string, email: Omit<SentEmail, "sentAt">): EmailDispatch {
-    const failure = this.#failureResult();
-    if (failure !== null) {
-      return failure;
-    }
-    this.#sentEmails.set(to, { ...email, sentAt: new Date() });
-    return { status: "queued" };
-  }
+  readonly userReport: UserReportEmailSenderPort = {
+    execute: async ({ to, templateData }) => {
+      const failure = this.#failureResult();
+      if (failure != null) {
+        return failure;
+      }
+      this.#sentUserReports.push({ to, data: templateData, sentAt: new Date() });
+      return { status: "queued" };
+    },
+  };
 
   getLastCode(email: string): string | undefined {
     return this.#sentEmails.get(email)?.code;
@@ -113,10 +87,6 @@ export class FakeEmailSender implements VerificationCodeEmailSenderPort {
 
   getSentEmail(email: string): SentEmail | undefined {
     return this.#sentEmails.get(email);
-  }
-
-  getAllSentEmails(): Map<string, SentEmail> {
-    return new Map(this.#sentEmails);
   }
 
   getSentCount(): number {

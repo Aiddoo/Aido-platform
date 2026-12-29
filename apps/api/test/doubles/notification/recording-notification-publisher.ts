@@ -1,9 +1,14 @@
+import type {
+  BatchNotificationOptions,
+  PublishedNotificationBatch,
+} from "#api/modules/notification/notifications/application/ports/notification-batch-publisher.port";
 import type { InboxNotificationReadModel } from "#api/modules/notification/notifications/application/read-models/inbox-notification.read-model";
-import type { BatchNotificationOptions } from "#api/modules/notification/notifications/application/use-cases/persist-batch-notification.use-case";
 import type { PublishDeduplicatedNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/publish-deduplicated-notification.use-case";
-import type { PublishNotificationBatchUseCase } from "#api/modules/notification/notifications/application/use-cases/publish-notification-batch.use-case";
-import type { PublishNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/publish-notification.use-case";
-import type { CreateNotificationData } from "#api/modules/notification/shared/domain/notification-draft.constants";
+import type {
+  CreateNotificationData,
+  NotificationBatchPublisherPort,
+  NotificationPublisherPort,
+} from "#api/modules/notification/notifications/notification-notifications.public";
 
 type PublishMode = "single" | "deduplicated" | "batch";
 
@@ -18,7 +23,7 @@ export class RecordingNotificationPublisher {
   readonly batchOptions: BatchNotificationOptions[] = [];
   failWith: Error | null = null;
 
-  readonly single: Pick<PublishNotificationUseCase, "execute"> = {
+  readonly single: NotificationPublisherPort = {
     execute: (data) => this.publishSingle(data),
   };
 
@@ -29,7 +34,7 @@ export class RecordingNotificationPublisher {
     },
   };
 
-  readonly batch: Pick<PublishNotificationBatchUseCase, "execute"> = {
+  readonly batch: NotificationBatchPublisherPort = {
     execute: (items, options) => this.publishBatch(items, options),
   };
 
@@ -42,7 +47,7 @@ export class RecordingNotificationPublisher {
   async publishBatch(
     items: CreateNotificationData[],
     options: BatchNotificationOptions = {},
-  ): Promise<{ count: number }> {
+  ): Promise<PublishedNotificationBatch> {
     this.#record("batch", items);
     this.batchOptions.push(options);
     return { count: items.length };

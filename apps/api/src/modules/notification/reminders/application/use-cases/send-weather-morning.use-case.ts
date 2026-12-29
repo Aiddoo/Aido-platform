@@ -17,10 +17,8 @@ import {
   resolveDeliveryTimezone,
 } from "#api/shared/domain/time/timezone-name";
 
-import type {
-  NotificationHistoryReaderPort,
-  PublishNotificationBatchUseCase,
-} from "../../../notifications/notification-notifications.public.js";
+import type { PublishNotificationBatchUseCase } from "../../../notifications/application/use-cases/publish-notification-batch.use-case.js";
+import type { NotificationHistoryReaderPort } from "../../../notifications/notification-notifications.public.js";
 import type {
   LocalizedVariantInput,
   NotificationMessage,

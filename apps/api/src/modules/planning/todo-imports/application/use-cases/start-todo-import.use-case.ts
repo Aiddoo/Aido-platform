@@ -6,7 +6,7 @@ import type {
 import { match } from "ts-pattern";
 
 import type { EntitlementReaderPort } from "#api/modules/access/feature-grants/access-feature-grants.public";
-import type { ResolveTodoTimezoneUseCase } from "#api/modules/planning/todos/planning-todos.public";
+import type { ResolveTodoTimezoneUseCase } from "#api/modules/planning/todos/application/use-cases/resolve-todo-timezone.use-case";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { MutationLockPort } from "#api/shared/application/ports/mutation-lock.port";
@@ -100,7 +100,7 @@ export class StartTodoImportUseCase {
       command,
       userId,
       // 날짜·시각을 해석할 시간대는 여기서 한 번 정해 가져오기에 남긴다
-      timezone: await timezoneResolver.execute(command.userId, command.requestedTimezone),
+      timezone: await timezoneResolver.execute(userId, command.requestedTimezone),
       request: TodoImportRequest.create({
         userId,
         idempotencyKey: command.idempotencyKey,

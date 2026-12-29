@@ -1,10 +1,13 @@
+import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { StubUserTimezoneReader } from "#test/doubles/identity/stub-user-timezone.reader";
 
 import { ResolveTodoTimezoneUseCase } from "./resolve-todo-timezone.use-case.js";
 
+const USER_ID = UserId.reconstitute("user");
+
 function resolverWith(stored: string | null) {
   const ownerTimezone = new StubUserTimezoneReader(
-    new Map(stored == null ? [] : [["user", stored]]),
+    new Map(stored == null ? [] : [[USER_ID.value, stored]]),
   );
   return { resolver: new ResolveTodoTimezoneUseCase({ ownerTimezone }), ownerTimezone };
 }
@@ -58,7 +61,7 @@ describe("할 일 쓰기의 시간대", () => {
     // Given
     const { resolver } = resolverWith(stored);
     // When
-    const timezone = await resolver.execute("user", requested);
+    const timezone = await resolver.execute(USER_ID, requested);
     // Then
     expect(timezone).toBe(resolved);
   });
@@ -67,7 +70,7 @@ describe("할 일 쓰기의 시간대", () => {
     // Given
     const { resolver, ownerTimezone } = resolverWith("Asia/Seoul");
     // When
-    await resolver.execute("user", "America/New_York");
+    await resolver.execute(USER_ID, "America/New_York");
     // Then
     expect(ownerTimezone.readCount).toBe(0);
   });

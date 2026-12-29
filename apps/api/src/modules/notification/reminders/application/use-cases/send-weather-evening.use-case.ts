@@ -6,10 +6,8 @@ import { readRecipientPages, sendRecipientPages } from "#api/shared/application/
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { resolveDeliveryTimezone } from "#api/shared/domain/time/timezone-name";
 
-import type {
-  NotificationHistoryReaderPort,
-  PublishNotificationBatchUseCase,
-} from "../../../notifications/notification-notifications.public.js";
+import type { PublishNotificationBatchUseCase } from "../../../notifications/application/use-cases/publish-notification-batch.use-case.js";
+import type { NotificationHistoryReaderPort } from "../../../notifications/notification-notifications.public.js";
 import { createWeatherEveningNotificationMessage } from "../../../shared/application/messages/weather-notification.messages.js";
 import type { TimezoneContext } from "../../domain/local-clock.domain-service.js";
 import type { ReminderWeatherReportReaderPort } from "../ports/reminder-weather-report.reader.port.js";

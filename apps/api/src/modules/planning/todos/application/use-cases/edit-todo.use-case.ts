@@ -78,7 +78,7 @@ export class EditTodoUseCase {
 
   async execute(request: EditTodoInput): Promise<TodoReadModel> {
     const timezone = await this.#dependencies.timezoneResolver.execute(
-      request.userId,
+      UserId.reconstitute(request.userId),
       request.timezone,
     );
     const input = { ...request, timezone };
