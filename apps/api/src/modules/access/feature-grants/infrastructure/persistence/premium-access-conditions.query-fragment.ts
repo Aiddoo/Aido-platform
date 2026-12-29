@@ -1,6 +1,6 @@
 import { and, eq, gt, isNull, or, sql, type SQL } from "drizzle-orm";
 
-import { storeEntitlementExistsCondition } from "#api/modules/billing/subscriptions/billing-subscriptions.public";
+import { storeEntitlementExistsCondition } from "#api/modules/billing/subscriptions/billing-subscriptions-persistence.public";
 import type { UserAccessColumns } from "#api/modules/identity/users/identity-users-queries.public";
 import { instantFromDate } from "#api/shared/domain/time/instant";
 

@@ -3,7 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { and, eq, exists, gt, isNull, lte, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import { validStoreEntitlementCondition } from "#api/modules/billing/subscriptions/billing-subscriptions.public";
+import { validStoreEntitlementCondition } from "#api/modules/billing/subscriptions/billing-subscriptions-persistence.public";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
 import { premiumGrant, subscription } from "#api/platform/database/schema/billing.schema";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
