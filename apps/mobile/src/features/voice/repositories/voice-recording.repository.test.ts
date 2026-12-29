@@ -221,7 +221,7 @@ describe('VoiceRecordingRepository', () => {
     files.addFile(OWNER_DIRECTORY, 'orphan-old.wav', { modifiedAtMs: old });
     files.addFile(OWNER_DIRECTORY, 'referenced-old.wav', { modifiedAtMs: old });
     files.addFile(OWNER_DIRECTORY, 'orphan-new.wav', {
-      modifiedAtMs: toEpochMs(NOW) - 10 * 60 * 1_000,
+      modifiedAtMs: toEpochMs(NOW) - 10 * 60 * 1000,
     });
 
     // When
@@ -240,7 +240,7 @@ describe('VoiceRecordingRepository', () => {
   it('읽지 못한 초안의 녹음은 이름에 든 초안 id로 찾아 30일까지 지키고 다른 초안의 파일과 섞지 않는다', () => {
     // Given
     const { files, repository } = createRepository();
-    const dayMs = 24 * 60 * 60 * 1_000;
+    const dayMs = 24 * 60 * 60 * 1000;
     const addFileModifiedDaysAgo = (name: string, days: number) =>
       files.addFile(OWNER_DIRECTORY, name, { modifiedAtMs: toEpochMs(NOW) - days * dayMs });
     addFileModifiedDaysAgo('broken-0.wav', 29);

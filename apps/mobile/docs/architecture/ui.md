@@ -41,7 +41,6 @@ export function UserAvatar({ profileImage, ...props }: UserAvatarProps) {
 ```
 
 ```tsx
-// 목표 모양: route id가 없으면 빈 조각, 좁힌 id는 .Contents가 조회한다
 export function CategorySummary() {
   const [selectedCategoryId] = useSelectedCategoryId();
 
@@ -49,7 +48,7 @@ export function CategorySummary() {
     return <CategorySummary.Empty />;
   }
 
-  return <CategorySummary.Contents categoryId={selectedCategoryId} />;
+  return <CategoryCompletionChart categoryId={selectedCategoryId} />;
 }
 ```
 
@@ -62,8 +61,8 @@ export function CategorySummary() {
 
 ## 네임스페이스·지역 컴포넌트
 
-- **묶는 기준은 하나다.** 부모 없이 의미 없는 조각은 **무엇이든** 부모 파일 아래 `Parent.Part`로 둔다(`PlanSummary.Quota`, `DailyForecast.TemperatureBar`, `TodoCommentPane.CommentsError`). 부모를 지우면 함께 지워지고, 이름이 부모와의 결합을 알린다. 혼자서도 뜻이 있으면 묶지 않고 따로 둔다.
-- 같은 뜻은 같은 조각 이름이다: `.Loading`·`.Error`·`.Empty`·`.Item`(행), `.Link`(행을 감싼 Link), `.Contents`(id를 좁혀 받는 조각). `Row`·`Cell`·`Entry`·`PaneLoading`·`ItemLink`와 객체 묶음 네임스페이스를 쓰지 않는다. 행마다 로딩은 `X.Item.Loading`이다.
+- **묶는 기준은 하나다.** 부모와 짝을 이루는 공개 조각은 부모 파일 아래 `Parent.Part`로 둔다(`PlanSummary.Quota`, `DailyForecast.TemperatureBar`, `TodoCommentPane.CommentsError`). 부모를 지우면 함께 지워지고, 이름이 부모와의 결합을 알린다. 부모만 쓰는 구현은 지역 컴포넌트에 둔다. 선택값을 확인한 뒤 조회하는 컴포넌트도 `FriendCompletionCalendar`처럼 보여 주는 대상을 이름에 쓴다.
+- 공개 조각은 `.Loading`·`.Error`·`.Empty`·`.Item`(행)·`.Link`(행을 감싼 Link)로 맞춘다. 조각 이름에 `Row`·`Cell`·`Entry`·`PaneLoading`·`ItemLink`와 객체 묶음 네임스페이스를 쓰지 않는다. 행마다 로딩은 `X.Item.Loading`이다.
 - 형태는 `function XPart() {}` 바로 뒤의 `X.Part = XPart;`다(`Object.assign` 금지). React Compiler는 대입식 오른쪽의 함수(`X.Part = function Part() {}`)를 건너뛰고 건너뛴 목록에도 남기지 않는다. `XPart`를 가져온 이름이 이미 쓰면 역할을 덧붙인다(`VoiceNoteDigestFailureCard`). 쓰지 않는 부속은 만들지 않는다.
 - **값이 올 때까지 꺼 두기만 하는 컨트롤은 기다리지 않고 읽는다.** 다음 버튼처럼 값이 없으면 꺼 둘 뿐인 컨트롤은 `useQuery`로 읽어 `data == null`이면 꺼 두고 경계·`.Loading`·`.Error`를 두지 않는다. 오류와 다시 시도는 같은 조회를 보여 주는 칸의 경계가 맡는다(캘린더 가져오기의 `CategoriesActionBar`).
 - **스스로 조회하면 `.Loading`·`.Error`를 짝으로 둔다.** 부모 경계 하나에 묶여 함께 그려지는 조각(날씨 리포트 칸)은 그 부모의 조각이고 자기 짝을 두지 않는다(칸은 `.Loading`만, 실패는 부모 `WeatherReportGate.Error` 하나). route 시트는 `RouteBottomSheet`가 오류·문의를 그리므로 `.Error`를 두지 않는다. 원본을 넘기기만 하는 `X.Item = (props) => <UserList.Item {...props} />`을 만들지 않고, 같은 fallback은 `X.Error = UserList.Error`로 잇는다.
@@ -84,7 +83,7 @@ const facts = compact([t('daily.precipitation', …), wind == null ? null : t('d
 
 - **한 곳만 쓰는 컴포넌트·훅은 쓰는 파일 안에 둔다.** 파일을 따로 두는 경우와 route 파일의 지역 조각은 [structure의 공개 면](./structure.md#공개-면)이다. 두 기능 이상이 쓰고 도메인 뜻이 없으면 `shared/ui`다([새 부품](./ui-catalog.md#새-부품-추가)).
 - **추출은 추상화가 아니다.** JSX를 다른 파일로 옮기기만 하면 변경 이유는 줄지 않고 읽는 사람만 오간다. 파일이 길다고 나누지 않고, 책임이 여럿이면 같은 파일 안에서 지역 컴포넌트·지역 훅·네임스페이스로 나눈다. 역할 없이 한 줄을 감싼 조각은 쓰는 곳에 인라인한다.
-- **위치 이름 금지.** `*Section`, `*Detail`, `*Content`, `*Panel`, `*Area`, `*Info`, `*Body`, `*Frame`, `*Wrapper`, `*Inner`, 단독 `*Header`·`*Footer`(`*Inner` 밖은 `aido/component-name`). 원본 이름을 접미사로 쓰는 확장(`HintPopoverContent`, `MenuContent`)과 부모 아래 부속(`X.Header`)은 이름이 역할을 말하므로 쓴다.
+- **위치 이름 금지.** `*Section`, `*Detail`, `*Content`, `*Contents`, `*Panel`, `*Area`, `*Info`, `*Body`, `*Frame`, `*Wrapper`, `*Inner`, 단독 `*Header`·`*Footer`(`*Inner` 밖은 `aido/component-name`). 원본 이름을 접미사로 쓰는 확장(`HintPopoverContent`, `MenuContent`)과 부모 아래 부속(`X.Header`)은 이름이 역할을 말하므로 쓴다.
 - **글꼴·화면 크기 주석은 함께 옮긴다.** 큰 글자·작은 화면·폴더블·iPad·Mac을 이유로 적은 주석은 코드로 알 수 없는 이유라 지우지 않는다. 컴포넌트를 옮기면 주석과 그 줄의 className·상수(`min-h-0 shrink`, `flex-wrap`, 고정 칸 크기)를 함께 옮긴다.
 
 ## 스크린

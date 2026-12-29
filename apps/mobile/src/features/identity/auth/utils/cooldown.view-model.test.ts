@@ -7,7 +7,7 @@ describe('getRemainingCooldownSeconds', () => {
     ['마감 60초 전', DEADLINE_MS - 60_000, 60],
     ['마감 0.2초 전', DEADLINE_MS - 200, 1],
     ['마감 순간', DEADLINE_MS, 0],
-    ['마감 뒤', DEADLINE_MS + 5_000, 0],
+    ['마감 뒤', DEADLINE_MS + 5000, 0],
   ])('%s에는 %i초가 남는다', (_label, nowMs, expected) => {
     // Given
     const deadlineMs = DEADLINE_MS;

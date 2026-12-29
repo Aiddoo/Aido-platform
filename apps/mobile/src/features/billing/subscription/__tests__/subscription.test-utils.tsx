@@ -48,13 +48,13 @@ function createPackage(
 
 export const MONTHLY_AND_ANNUAL: PurchaseOffering = {
   identifier: 'default',
-  packages: [createPackage('MONTHLY', 3_900), createPackage('ANNUAL', 29_900)],
+  packages: [createPackage('MONTHLY', 3900), createPackage('ANNUAL', 29_900)],
 };
 
 export function createAnnualTrialOffering(freeTrial: StorePackage['product']['freeTrial']) {
   return {
     identifier: 'default',
-    packages: [createPackage('MONTHLY', 3_900), createPackage('ANNUAL', 29_900, freeTrial)],
+    packages: [createPackage('MONTHLY', 3900), createPackage('ANNUAL', 29_900, freeTrial)],
   } satisfies PurchaseOffering;
 }
 

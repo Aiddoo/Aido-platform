@@ -230,7 +230,7 @@ describe('무료 계정의 첫 리포트', () => {
     await screen.findByText(/동의해야 만들 수 있어요/);
 
     // When
-    await act(async () => jest.advanceTimersByTime(1_000));
+    await act(async () => jest.advanceTimersByTime(1000));
     await pressCreate();
 
     // Then

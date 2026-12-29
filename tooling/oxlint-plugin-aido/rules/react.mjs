@@ -221,7 +221,7 @@ const DEFAULT_EXPORT = Symbol('default export');
 
 /**
  * 파일이 내보내는 컴포넌트 함수의 이름(`export default`는 DEFAULT_EXPORT). 아니면 null.
- * 같은 파일 조각(`X.Contents`, 지역 컴포넌트)은 부모가 좁힌 id를 받으므로 보지 않는다
+ * 같은 파일의 지역 컴포넌트는 부모가 좁힌 id를 받으므로 보지 않는다
  */
 function getExportedComponentName(node) {
   let current = node;

@@ -100,7 +100,7 @@ const FRIEND_TODOS_PATH = `v1/todos/friends/${FRIEND_ID}`;
 const FRIEND_COMPLETIONS_PATH = `v1/daily-completions/friends/${FRIEND_ID}`;
 const LOAD_ERROR = '할 일을 불러오지 못했어요';
 /** 말풍선은 포커스 뒤 450ms를 기다렸다가 연다 */
-const POPOVER_WAIT = { timeout: 2_000 };
+const POPOVER_WAIT = { timeout: 2000 };
 const ME_ID = createCurrentUserDto().userId;
 /** 오늘에서 반복 회차를 미리 만드는 기간(약 3개월)을 넘긴 날 */
 const BEYOND_REPEAT_HORIZON = createDateKey('2027-06-02');
@@ -798,7 +798,7 @@ describe('FeedScreen', () => {
   describe('끝낸 할 일', () => {
     const READING = createTodoDto({ id: 3, title: '독서', startDate: TODAY, sortOrder: 1 });
     const WALK = createTodoDto({ id: 4, title: '산책', startDate: TODAY, sortOrder: 2 });
-    const SETTLE_WAIT_MS = 1_100;
+    const SETTLE_WAIT_MS = 1100;
     /** 체크한 줄을 그린 뒤에야 1.1초를 세기 시작한다 */
     const SETTLED = { timeout: SETTLE_WAIT_MS * 2 };
 
@@ -1116,7 +1116,7 @@ describe('FeedScreen', () => {
       jest
         .mocked(View.prototype.measureLayout)
         .mockImplementation((_content: unknown, onSuccess: MeasureLayoutOnSuccessCallback) => {
-          onSuccess(16, 1_200, 358, 44);
+          onSuccess(16, 1200, 358, 44);
         });
       const { di } = await renderFeed();
       await screen.findByText('회의');
@@ -1130,7 +1130,7 @@ describe('FeedScreen', () => {
       const scrollTo = await highlightMeeting(900);
 
       // Then
-      expect(scrollTo).toHaveBeenCalledWith({ y: 1_000 });
+      expect(scrollTo).toHaveBeenCalledWith({ y: 1000 });
     });
 
     it('이미 보이는 자리에 생기면 보던 자리를 그대로 둔다', async () => {

@@ -48,7 +48,7 @@ describe('StoreReviewService', () => {
 
     // Then
     expect(outcome).toBe('requested');
-    expect(waitUntilPresentable).toHaveBeenCalledWith(1_200);
+    expect(waitUntilPresentable).toHaveBeenCalledWith(1200);
     expect(gateway.requestReview).toHaveBeenCalledTimes(1);
   });
 
@@ -171,7 +171,7 @@ describe('StoreReviewService', () => {
 });
 
 describe('waitForSettledScreen', () => {
-  const DELAY_MS = 1_200;
+  const DELAY_MS = 1200;
 
   setupFakeTimersPerTest();
 

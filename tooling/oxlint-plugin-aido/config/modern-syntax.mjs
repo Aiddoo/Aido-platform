@@ -28,3 +28,25 @@ export const MODERN_SYNTAX = {
   'unicorn/prefer-string-replace-all': 'error',
   'unicorn/prefer-string-slice': 'error',
 };
+
+/** @type {import('oxlint').DummyRuleMap} */
+export const NUMERIC_SEPARATORS = {
+  'unicorn/numeric-separators-style': [
+    'error',
+    {
+      number: {
+        minimumDigits: 5,
+        groupLength: 3,
+      },
+      hexadecimal: {
+        onlyIfContainsSeparator: true,
+      },
+      binary: {
+        onlyIfContainsSeparator: true,
+      },
+      octal: {
+        onlyIfContainsSeparator: true,
+      },
+    },
+  ],
+};

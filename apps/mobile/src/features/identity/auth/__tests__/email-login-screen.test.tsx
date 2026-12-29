@@ -271,12 +271,12 @@ describe('EmailLoginScreen', () => {
       await typeCredentials(EMAIL, PASSWORD);
       await fireEvent.press(screen.getByTestId('email-login-submit'));
       // 연타 가드(600ms)가 지난 뒤다. 인증 화면 묶음이 빠지는 전환이 끝나야 내려가 버튼이 아직 보인다
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
       expect(authSessionStore.getSnapshot().status).toBe('authenticated');
 
       // When
       await fireEvent.press(screen.getByTestId('email-login-submit'));
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
 
       // Then
       expect(httpClient.post).toHaveBeenCalledTimes(1);

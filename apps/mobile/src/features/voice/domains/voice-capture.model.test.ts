@@ -47,14 +47,14 @@ describe('VoiceCapturePolicy', () => {
       const state = VoiceCapturePolicy.reduceVoiceCapture(listening, {
         type: 'pause',
         cause: 'app-background',
-        at: NOW + 4_000,
+        at: NOW + 4000,
       });
 
       // Then
       expect(state).toMatchObject({
         status: 'paused',
         cause: 'app-background',
-        elapsedMs: 4_000,
+        elapsedMs: 4000,
         pauseCount: 1,
       });
       expect(state.transcript.sentences).toEqual(['장보기']);
@@ -62,7 +62,7 @@ describe('VoiceCapturePolicy', () => {
 
     it('여는 사이에 떠나면 멈추고 뒤늦은 시작 신호로 듣지 않는다', () => {
       // Given
-      const preparing = createCaptureState({ status: 'preparing', elapsedMs: 2_000 });
+      const preparing = createCaptureState({ status: 'preparing', elapsedMs: 2000 });
 
       // When
       const paused = VoiceCapturePolicy.reduceVoiceCapture(preparing, {
@@ -76,7 +76,7 @@ describe('VoiceCapturePolicy', () => {
       });
 
       // Then
-      expect(paused).toMatchObject({ status: 'paused', cause: 'interrupted', elapsedMs: 2_000 });
+      expect(paused).toMatchObject({ status: 'paused', cause: 'interrupted', elapsedMs: 2000 });
       expect(afterLateStart).toBe(paused);
     });
 
@@ -99,7 +99,7 @@ describe('VoiceCapturePolicy', () => {
       const paused = createCaptureState({
         status: 'paused',
         cause: 'interrupted',
-        elapsedMs: 4_000,
+        elapsedMs: 4000,
         transcript: createTranscript({ interim: '우유' }),
       });
 
@@ -107,7 +107,7 @@ describe('VoiceCapturePolicy', () => {
       const state = VoiceCapturePolicy.reduceVoiceCapture(paused, { type: 'resume' });
 
       // Then
-      expect(state).toMatchObject({ status: 'preparing', elapsedMs: 4_000 });
+      expect(state).toMatchObject({ status: 'preparing', elapsedMs: 4000 });
       expect(state.transcript).toEqual({ sentences: ['우유'], interim: '' });
     });
 
@@ -122,12 +122,12 @@ describe('VoiceCapturePolicy', () => {
       // When
       const finalizing = VoiceCapturePolicy.reduceVoiceCapture(listening, {
         type: 'finish',
-        at: NOW + 3_000,
+        at: NOW + 3000,
       });
       const captured = VoiceCapturePolicy.reduceVoiceCapture(finalizing, { type: 'end' });
 
       // Then
-      expect(finalizing).toMatchObject({ status: 'finalizing', elapsedMs: 3_000 });
+      expect(finalizing).toMatchObject({ status: 'finalizing', elapsedMs: 3000 });
       expect(captured.status).toBe('captured');
       expect(captured.transcript.sentences).toEqual(['장보기']);
     });
@@ -153,7 +153,7 @@ describe('VoiceCapturePolicy', () => {
         const state = VoiceCapturePolicy.reduceVoiceCapture(listening, {
           type: 'error',
           code,
-          at: NOW + 1_000,
+          at: NOW + 1000,
         });
 
         // Then
@@ -173,7 +173,7 @@ describe('VoiceCapturePolicy', () => {
       const state = VoiceCapturePolicy.reduceVoiceCapture(listening, {
         type: 'error',
         code: 'interrupted',
-        at: NOW + 2_000,
+        at: NOW + 2000,
       });
 
       // Then
@@ -193,11 +193,11 @@ describe('VoiceCapturePolicy', () => {
       const state = VoiceCapturePolicy.reduceVoiceCapture(listening, {
         type: 'error',
         code: 'network',
-        at: NOW + 2_000,
+        at: NOW + 2000,
       });
 
       // Then
-      expect(state).toMatchObject({ status: 'failed', reason: 'network', elapsedMs: 2_000 });
+      expect(state).toMatchObject({ status: 'failed', reason: 'network', elapsedMs: 2000 });
       expect(state.transcript.sentences).toEqual(['장보기']);
     });
 
@@ -468,7 +468,7 @@ describe('VoiceCapturePolicy', () => {
   describe('shouldAutoFinish', () => {
     it('말이 2.5초 멈추고 글자가 있을 때만 자동으로 마무리한다', () => {
       // Given
-      const silenceLimitMs = 2_500;
+      const silenceLimitMs = 2500;
       const spoken = createCaptureState({
         status: 'listening',
         listeningSince: NOW,
@@ -478,9 +478,9 @@ describe('VoiceCapturePolicy', () => {
 
       // When
       const results = [
-        VoiceCapturePolicy.shouldAutoFinish(spoken, { silentMs: 2_499, silenceLimitMs }),
-        VoiceCapturePolicy.shouldAutoFinish(spoken, { silentMs: 2_500, silenceLimitMs }),
-        VoiceCapturePolicy.shouldAutoFinish(empty, { silentMs: 5_000, silenceLimitMs }),
+        VoiceCapturePolicy.shouldAutoFinish(spoken, { silentMs: 2499, silenceLimitMs }),
+        VoiceCapturePolicy.shouldAutoFinish(spoken, { silentMs: 2500, silenceLimitMs }),
+        VoiceCapturePolicy.shouldAutoFinish(empty, { silentMs: 5000, silenceLimitMs }),
       ];
 
       // Then
@@ -563,17 +563,17 @@ describe('VoiceCapturePolicy', () => {
       const state = createCaptureState({
         status: 'listening',
         listeningSince: NOW,
-        elapsedMs: 4_000,
+        elapsedMs: 4000,
       });
 
       // When
       const remainingMs = VoiceCapturePolicy.getRemainingCaptureMs(state, {
         maxSeconds: 10,
-        now: NOW + 1_000,
+        now: NOW + 1000,
       });
 
       // Then
-      expect(remainingMs).toBe(5_000);
+      expect(remainingMs).toBe(5000);
     });
 
     it('한도를 딱 채웠으면 남은 시간은 0이다', () => {

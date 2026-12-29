@@ -46,7 +46,7 @@ describe('findPartSeek', () => {
 
   it('조각이 없으면 옮기지 않는다', () => {
     // When
-    const seek = findPartSeek([], { targetMs: 1_000, durationMs: 120_000 });
+    const seek = findPartSeek([], { targetMs: 1000, durationMs: 120_000 });
 
     // Then
     expect(seek).toBeNull();

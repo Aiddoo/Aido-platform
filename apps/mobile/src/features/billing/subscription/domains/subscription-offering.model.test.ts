@@ -17,7 +17,7 @@ describe('calculateAnnualDiscountPercent', () => {
     [11_940, 1],
   ])('월 1,000원에 연 %i원이면 반올림해 %i%%다', (annualPrice, expected) => {
     // When
-    const percent = calculateAnnualDiscountPercent({ monthlyPrice: 1_000, annualPrice });
+    const percent = calculateAnnualDiscountPercent({ monthlyPrice: 1000, annualPrice });
 
     // Then
     expect(percent).toBe(expected);
@@ -87,7 +87,7 @@ describe('SubscriptionOfferingPolicy', () => {
     it('연간이 월간 12번보다 싸면 할인율을 반올림해 준다', () => {
       // Given
       const discounted = {
-        plans: [createMonthlyPlan({ price: 8_900 }), createSubscriptionPlan({ price: 68_000 })],
+        plans: [createMonthlyPlan({ price: 8900 }), createSubscriptionPlan({ price: 68_000 })],
       };
 
       // When
@@ -104,10 +104,7 @@ describe('SubscriptionOfferingPolicy', () => {
     ])('연간이 월간 12번과 %s 할인이 없다', (_case, annualPrice) => {
       // Given
       const notDiscounted = {
-        plans: [
-          createMonthlyPlan({ price: 1_000 }),
-          createSubscriptionPlan({ price: annualPrice }),
-        ],
+        plans: [createMonthlyPlan({ price: 1000 }), createSubscriptionPlan({ price: annualPrice })],
       };
 
       // When

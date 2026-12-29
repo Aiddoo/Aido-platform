@@ -325,7 +325,7 @@ describe('syncMeUntilStorePremium', () => {
       bankedPremiumDays: 0,
     }),
   );
-  const DELAYS_MS = [500, 1_000, 1_500];
+  const DELAYS_MS = [500, 1000, 1500];
   let queryClient: QueryClient;
   const wait = jest.fn(async (_ms: number) => {});
 
@@ -350,7 +350,7 @@ describe('syncMeUntilStorePremium', () => {
     // Then
     expect(isReflected).toBe(true);
     expect(fetchMe).toHaveBeenCalledTimes(3);
-    expect(wait.mock.calls).toEqual([[500], [1_000]]);
+    expect(wait.mock.calls).toEqual([[500], [1000]]);
   });
 
   it('정해 둔 간격을 다 써도 반영되지 않으면 더 기다리지 않고 false를 반환한다', async () => {

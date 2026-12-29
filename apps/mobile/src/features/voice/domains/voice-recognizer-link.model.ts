@@ -8,7 +8,7 @@ import type { VoiceCaptureState } from './voice-capture.model';
 const SPEAKING_VOLUME_THRESHOLD = 0.18;
 
 /** 음량이 커도 이만큼 새 글자가 없으면 말이 아니라 주변 소리로 본다. 시끄러운 곳에서도 자동으로 마무리되게 한다 */
-const SPEECH_TEXT_GRACE_MS = 1_500;
+const SPEECH_TEXT_GRACE_MS = 1500;
 
 // Android는 멈춘 동안 no-match도 end도 주지 않아, 말소리는 들리는데 글자가 없으면 시간으로 멈춤을 알고 다시 연다
 const VOICE_STALL_RESTART = {

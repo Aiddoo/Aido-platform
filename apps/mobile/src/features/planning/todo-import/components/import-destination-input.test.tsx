@@ -24,7 +24,7 @@ import { ImportDestinationInput } from './import-destination-input';
 
 const COACHMARK_KIND = 'todo-import-destination';
 /** 말풍선은 포커스 뒤 450ms를 기다렸다가 연다 */
-const POPOVER_WAIT = { timeout: 2_000 };
+const POPOVER_WAIT = { timeout: 2000 };
 
 /** 화면처럼 처음 한 번 넣을 곳을 짚는 코치마크로 감싼 넣을 곳 칸 */
 async function renderDestinationWithCoachmark() {

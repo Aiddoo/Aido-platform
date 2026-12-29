@@ -60,12 +60,12 @@ describe('ReportReasonBottomSheet', () => {
       await fireEvent.press(await screen.findByText('스팸·광고'));
       await fireEvent.press(screen.getByTestId('report-submit'));
       // 연타 가드(600ms)가 지난 뒤다. 시트는 닫힘 애니메이션이 끝나야 내려가 버튼이 아직 보인다
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
       expect(httpClient.post).toHaveBeenCalledTimes(1);
 
       // When
       await fireEvent.press(screen.getByTestId('report-submit'));
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
 
       // Then
       expect(httpClient.post).toHaveBeenCalledTimes(1);

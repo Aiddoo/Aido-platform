@@ -143,7 +143,7 @@ async function attachNeighborPages() {
 /** 옆 쪽을 붙이는 목록의 다음 배치와 조회 알림까지 흘린다. 둘 다 타이머라 시간만 보내면 된다 */
 async function settle() {
   await act(async () => {
-    await jest.advanceTimersByTimeAsync(1_000);
+    await jest.advanceTimersByTimeAsync(1000);
   });
 }
 

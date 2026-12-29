@@ -6,7 +6,10 @@ import {
   TEST_FILES,
   TEST_SOURCES,
 } from '../../tooling/oxlint-plugin-aido/config/globs.mjs';
-import { MODERN_SYNTAX } from '../../tooling/oxlint-plugin-aido/config/modern-syntax.mjs';
+import {
+  MODERN_SYNTAX,
+  NUMERIC_SEPARATORS,
+} from '../../tooling/oxlint-plugin-aido/config/modern-syntax.mjs';
 import {
   restrictedImports,
   restrictedProperties,
@@ -95,6 +98,7 @@ export default defineConfig({
     {
       files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
       rules: {
+        ...NUMERIC_SEPARATORS,
         'eslint/no-console': 'error',
       },
     },

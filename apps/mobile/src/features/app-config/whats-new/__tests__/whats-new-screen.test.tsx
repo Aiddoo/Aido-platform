@@ -31,7 +31,7 @@ const CAMPAIGN_IDENTITY = { userId: ACCOUNT_ID, campaignId: RELEASE_2_0_0.campai
 const TAP_GUARD_MS = 600;
 const HIDDEN = { includeHiddenElements: true } as const;
 /** 예시 대본은 400ms 뒤에 시작한다. 가장 긴 대본이 끝난 뒤다 */
-const DEMO_SCRIPT_MS = 2_000;
+const DEMO_SCRIPT_MS = 2000;
 
 interface RenderWhatsNewOptions {
   memos?: ReturnType<typeof createMemoDto>[];

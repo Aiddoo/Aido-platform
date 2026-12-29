@@ -99,7 +99,7 @@ function TodoActionsSheet() {
 /** 다음 프레임이 지나기에 넉넉하고, 로그인 첫 화면을 기다리는 상한(3초)보다는 짧은 시간 */
 const NEXT_FRAME_MS = 100;
 /** 첫 화면을 기다리는 상한(3초)을 지난 시간 */
-const SPLASH_HOLD_OVER_MS = 3_100;
+const SPLASH_HOLD_OVER_MS = 3100;
 
 interface RenderAuthRoutesOptions {
   /** 첫 화면으로 보내는 입구. 아직 떠나지 않은 모습을 보려면 빈 화면을 넣는다 */

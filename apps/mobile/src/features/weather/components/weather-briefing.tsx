@@ -99,17 +99,17 @@ export function WeatherBriefing() {
     formatChance: (percent) => t('details.percentValue', { value: percent }),
   });
 
-  return <WeatherBriefing.Contents view={view} kind={toWeatherBriefingKind(briefing.kind)} />;
+  return <WeatherBriefingCard view={view} kind={toWeatherBriefingKind(briefing.kind)} />;
 }
 
-interface WeatherBriefingContentsProps {
+interface WeatherBriefingCardProps {
   view: BriefingView;
   /** 이 열기에서 처음 보인 브리핑의 종류(분석 값) */
   kind: WeatherBriefingKind;
 }
 
 /** 브리핑이 있을 때만 그린다. 무엇을 알릴지는 서버 머리글과 view-model이 정하고 여기서는 제목, 할 일, 버튼 하나만 그린다 */
-function WeatherBriefingContents({ view, kind }: WeatherBriefingContentsProps) {
+function WeatherBriefingCard({ view, kind }: WeatherBriefingCardProps) {
   const { t } = useTranslation('weather');
   const translate = useTranslateBriefingCopy();
   const [openKey] = useWeatherOpenKey();
@@ -177,7 +177,6 @@ function WeatherBriefingContents({ view, kind }: WeatherBriefingContentsProps) {
     </WeatherCard>
   );
 }
-WeatherBriefing.Contents = WeatherBriefingContents;
 
 /** 할 일 시각은 어디서든 그 시각이라 벽시계 그대로 보인다. 서머타임 시작일 02:30도 02:30이다 */
 function WeatherBriefingItem({ row }: { row: BriefingRow }) {

@@ -75,6 +75,12 @@
 | 표시와 좌표        | `{x}.view-model.ts`(`get{X}`, `get{X}LabelKey`, `format{X}`), `{x}.geometry.ts`, `{x}-draft.ts`, `{x}-analytics.ts`(ls-lint)                                                             | `todo-time.view-model.ts`        |
 | 파일과 폴더        | kebab-case, 내보내는 이름이 파일 이름, 역할 접미사. 새 `index.ts`와 `helpers`·`common`을 만들지 않는다(ls-lint, `aido/no-barrel-file`)                                                   | `use-push-permission-action.ts`  |
 
+## 상수와 숫자
+
+- 모듈의 고정 기준과 값 목록에는 `UPPER_SNAKE_CASE`를 쓴다. 실행할 때 정해지는 값·스키마·옵션은 `camelCase`다. 한 함수만 쓰는 값은 그 안에 둔다.
+- 숫자에 업무상 의미가 있으면 역할과 단위를 함께 쓴다(`RETRY_DELAY_MS`, `durationSeconds`, `completionRatio`). 변환 계수·한도는 소유한 모델이나 기능에서 한 번만 정한다.
+- 앱 소스·서버·계약의 10진수 정수는 다섯 자리부터 세 자리씩 끊는다(`1000`, `10_000`, `1_000_000`). 연도·아이디 문자열과 16진수 색에 구분자를 덧붙이지 않는다(`unicorn/numeric-separators-style`).
+
 ## 헷갈리는 짝
 
 | 이 말      | 뜻                                               | 저 말          | 뜻                      |

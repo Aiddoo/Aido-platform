@@ -126,7 +126,7 @@ describe('TodoCreateBottomSheet', () => {
       });
       expect(screen.getByPlaceholderText(PLACEHOLDER).props.value).toBe('우유 사기');
       // 연타 가드(600ms)가 지난 뒤의 두 번째 저장이다
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
 
       // When
       // 다시 보내면 같은 제목으로 한 번 더 요청한다
@@ -208,7 +208,7 @@ describe('TodoCreateBottomSheet', () => {
           await fireEvent.press(submit);
           await fireEvent.press(submit);
         });
-        await act(() => jest.advanceTimersByTimeAsync(1_000));
+        await act(() => jest.advanceTimersByTimeAsync(1000));
 
         // Then
         expect(httpClient.post).toHaveBeenCalledTimes(1);
@@ -219,12 +219,12 @@ describe('TodoCreateBottomSheet', () => {
         const { httpClient } = await typeTitleWithSavedResponse();
         await fireEvent.press(screen.getByTestId('todo-add-submit'));
         // 연타 가드(600ms)가 지난 뒤다. 시트는 닫힘 애니메이션이 끝나야 내려가 버튼이 아직 보인다
-        await act(() => jest.advanceTimersByTimeAsync(1_000));
+        await act(() => jest.advanceTimersByTimeAsync(1000));
         expect(httpClient.post).toHaveBeenCalledTimes(1);
 
         // When
         await fireEvent.press(screen.getByTestId('todo-add-submit'));
-        await act(() => jest.advanceTimersByTimeAsync(1_000));
+        await act(() => jest.advanceTimersByTimeAsync(1000));
 
         // Then
         expect(httpClient.post).toHaveBeenCalledTimes(1);

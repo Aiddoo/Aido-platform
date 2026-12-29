@@ -847,7 +847,7 @@ describe('todo-cache', () => {
       const interval = getTodoSummaryRefetchInterval(state, createDateKey('2026-07-13'));
 
       // Then
-      expect(interval).toBe(5_000);
+      expect(interval).toBe(5000);
     });
 
     it('요청한 날짜의 요약이 오면 다시 묻지 않는다', () => {

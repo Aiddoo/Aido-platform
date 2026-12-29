@@ -40,53 +40,53 @@ describe('useNow', () => {
 
   it('tickMs마다 지금을 다시 읽는다', async () => {
     // Given
-    const { result } = await setup({ tickMs: 1_000 });
+    const { result } = await setup({ tickMs: 1000 });
 
     // When
-    await advance(3_000);
+    await advance(3000);
 
     // Then
-    expect(toEpochMs(result.current)).toBe(START_MS + 3_000);
+    expect(toEpochMs(result.current)).toBe(START_MS + 3000);
   });
 
   it('until이 지나면 더 읽지 않는다', async () => {
     // Given
-    const { result } = await setup({ tickMs: 1_000, until: fromEpochMs(START_MS + 2_500) });
+    const { result } = await setup({ tickMs: 1000, until: fromEpochMs(START_MS + 2500) });
 
     // When
     await advance(10_000);
 
     // Then
     // 2.5초 끝은 500ms 나머지에 맞춰 읽고 마감 뒤에는 멈춘다
-    expect(toEpochMs(result.current)).toBe(START_MS + 2_500);
+    expect(toEpochMs(result.current)).toBe(START_MS + 2500);
   });
 
   it('tickMs 없이 until만 주면 그 순간에 한 번만 읽는다', async () => {
     // Given
-    const { result } = await setup({ until: fromEpochMs(START_MS + 5_000) });
+    const { result } = await setup({ until: fromEpochMs(START_MS + 5000) });
 
     // When
-    await advance(4_000);
+    await advance(4000);
     const beforeUntil = toEpochMs(result.current);
-    await advance(2_000);
+    await advance(2000);
 
     // Then
     expect(beforeUntil).toBe(START_MS);
-    expect(toEpochMs(result.current)).toBe(START_MS + 5_000);
+    expect(toEpochMs(result.current)).toBe(START_MS + 5000);
   });
 
   it('꺼 두면 읽지 않고 켜는 순간 지금을 새로 읽는다', async () => {
     // Given
-    const { result, rerender } = await setup({ tickMs: 1_000, isEnabled: false });
+    const { result, rerender } = await setup({ tickMs: 1000, isEnabled: false });
 
     // When
-    await advance(5_000);
+    await advance(5000);
     const whileDisabled = toEpochMs(result.current);
-    await rerender({ tickMs: 1_000, isEnabled: true });
+    await rerender({ tickMs: 1000, isEnabled: true });
 
     // Then
     expect(whileDisabled).toBe(START_MS);
-    expect(toEpochMs(result.current)).toBe(START_MS + 5_000);
+    expect(toEpochMs(result.current)).toBe(START_MS + 5000);
   });
 
   it('앱으로 돌아오면 타이머를 기다리지 않고 지금을 다시 읽는다', async () => {

@@ -70,12 +70,12 @@ export const RELEASED_VOICE_NOTE_DRAFTS = {
     draftId: UNDIGESTED_NOTE_ID,
     locale: 'ko-KR',
     createdAt: '2026-12-02T08:00:00.000Z',
-    durationMs: 9_400,
+    durationMs: 9400,
     sentences: [
       {
         text: '모레까지 견적서 보내기',
         startMs: 0,
-        endMs: 3_100,
+        endMs: 3100,
         isBookmarked: false,
         lowConfidenceWords: [],
       },
@@ -95,12 +95,12 @@ export const RELEASED_VOICE_NOTE_DRAFTS = {
     draftId: MEMO_ONLY_NOTE_ID,
     locale: 'ko-KR',
     createdAt: '2026-12-03T21:15:00.000Z',
-    durationMs: 6_200,
+    durationMs: 6200,
     sentences: [
       {
         text: '메모해 줘 와이파이 비밀번호는 공유기 뒷면',
         startMs: 0,
-        endMs: 5_800,
+        endMs: 5800,
         isBookmarked: false,
         lowConfidenceWords: [],
       },
@@ -138,14 +138,14 @@ export const RELEASED_VOICE_NOTE_DRAFTS = {
       {
         text: '내일 오전에 분기 보고서 초안 마무리하기',
         startMs: 0,
-        endMs: 4_200,
+        endMs: 4200,
         isBookmarked: true,
         lowConfidenceWords: ['분기'],
       },
       {
         text: '금요일마다 팀 회의 준비',
-        startMs: 4_800,
-        endMs: 8_100,
+        startMs: 4800,
+        endMs: 8100,
         isBookmarked: false,
         lowConfidenceWords: [],
       },
@@ -235,7 +235,7 @@ export const RELEASED_VOICE_NOTE_DRAFTS = {
       {
         text: 'Call the dentist on Monday',
         startMs: 0,
-        endMs: 2_600,
+        endMs: 2600,
         isBookmarked: false,
         lowConfidenceWords: ['dentist'],
       },

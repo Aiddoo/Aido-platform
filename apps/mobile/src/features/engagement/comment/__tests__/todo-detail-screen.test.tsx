@@ -51,7 +51,7 @@ const USER_ID = 'clz7x5p8k0001qz0z8z8z8z8z';
 const FRIEND_ID = 'clz7x5p8k0002qz0z8z8z8z8z';
 const CREATED_AT = '2026-08-15T09:00:00.000Z';
 /** 새 댓글은 연결 실패를 두 번 더 시도해 1.5초 뒤에 실패로 끝난다 */
-const RETRY_WAIT = { timeout: 4_000 };
+const RETRY_WAIT = { timeout: 4000 };
 
 /** 하트는 꾸밈이라 스크린리더에 숨겨져 있다 */
 const HIDDEN = { includeHiddenElements: true };

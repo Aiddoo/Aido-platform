@@ -71,7 +71,7 @@ async function moveAppToBackgroundFor(durationMs: number) {
 }
 
 /** 다음 누름이 앞 누름의 연타로 묶이지 않을 만큼 지난 시간 */
-const AFTER_TAP_GUARD_MS = 1_000;
+const AFTER_TAP_GUARD_MS = 1000;
 
 /** 메뉴에 보이는 글과 그 줄이 여는 주소. 메뉴를 옮기거나 합쳐도 한 줄도 빠지면 안 된다 */
 const MENU_DESTINATIONS = [

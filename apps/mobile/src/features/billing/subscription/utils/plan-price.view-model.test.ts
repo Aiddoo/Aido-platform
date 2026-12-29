@@ -28,7 +28,7 @@ describe('formatPlanAmount', () => {
     const plan = { priceString: '1.234,99 €', currencyCode: 'EUR' };
 
     // When
-    const result = formatPlanAmount(plan, 1_234.99 / 12);
+    const result = formatPlanAmount(plan, 1234.99 / 12);
 
     // Then
     expect(result).toBe('102,92 €');
@@ -39,7 +39,7 @@ describe('formatPlanAmount', () => {
     const plan = { priceString: 'US$79.99', currencyCode: 'USD' };
 
     // When
-    const result = formatPlanAmount(plan, 1_234.5);
+    const result = formatPlanAmount(plan, 1234.5);
 
     // Then
     expect(result).toBe('US$1,234.50');
@@ -50,7 +50,7 @@ describe('formatPlanAmount', () => {
     const plan = { priceString: 'CHF 1’234.00', currencyCode: 'CHF' };
 
     // When
-    const result = formatPlanAmount(plan, 1_234 / 12);
+    const result = formatPlanAmount(plan, 1234 / 12);
 
     // Then
     expect(result).toBe('CHF 102.83');

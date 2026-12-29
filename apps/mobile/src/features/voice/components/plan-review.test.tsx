@@ -296,12 +296,12 @@ describe('PlanReview', () => {
       await waitFor(() => expect(screen.getByTestId('plan-review-apply')).toBeEnabled());
       await fireEvent.press(screen.getByTestId('plan-review-apply'));
       // 성공해 onApplied가 시트를 닫기 시작한 뒤다. 카드와 버튼은 닫힘 애니메이션이 끝날 때까지 남는다
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
       expect(httpClient.post).toHaveBeenCalledTimes(1);
 
       // When
       await fireEvent.press(screen.getByTestId('plan-review-apply'));
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
 
       // Then
       expect(httpClient.post).toHaveBeenCalledTimes(1);
@@ -318,12 +318,12 @@ describe('PlanReview', () => {
       await waitFor(() => expect(screen.getByTestId('plan-review-apply')).toBeEnabled());
       await fireEvent.press(screen.getByTestId('plan-review-apply'));
       // 연타 가드(600ms)가 지난 뒤다. 응답은 아직 오지 않았다
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
       expect(httpClient.post).toHaveBeenCalledTimes(1);
 
       // When
       await fireEvent.press(screen.getByTestId('plan-review-apply'));
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
 
       // Then
       expect(httpClient.post).toHaveBeenCalledTimes(1);
@@ -346,12 +346,12 @@ describe('PlanReview', () => {
       await renderPlan(PLAN, undefined, httpClient, requestStore);
       await waitFor(() => expect(screen.getByTestId('plan-review-apply')).toBeEnabled());
       await fireEvent.press(screen.getByTestId('plan-review-apply'));
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
       expect(httpClient.post).not.toHaveBeenCalled();
 
       // When
       await fireEvent.press(screen.getByTestId('plan-review-apply'));
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
 
       // Then
       expect(httpClient.post).toHaveBeenCalledTimes(1);

@@ -368,7 +368,7 @@ describe('VoiceNoteRoute', () => {
 
       // When
       jest.mocked(di.systemShare.share).mockRejectedValueOnce(new Error('share unavailable'));
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
       await user.press(screen.getByText('공유'));
 
       // Then
@@ -724,7 +724,7 @@ describe('VoiceNoteRoute', () => {
           expect.objectContaining({ key: 'todo-3', title: '장보기' }),
         ],
       });
-      await act(() => jest.advanceTimersByTimeAsync(2_000));
+      await act(() => jest.advanceTimersByTimeAsync(2000));
       const kept = di.voiceNoteDraftRepository.find(ACCOUNT_ID, DRAFT_ID);
       expect(
         kept?.planDraft?.form.actions.map(({ title, isSelected }) => ({ title, isSelected })),
@@ -778,7 +778,7 @@ describe('VoiceNoteRoute', () => {
 
       // When
       await act(async () => saved.settle());
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
 
       // Then
       expect(getTrackedEvents(analytics, 'voice_plan_applied')).toHaveLength(1);

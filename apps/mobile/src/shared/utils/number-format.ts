@@ -33,7 +33,7 @@ function formatKoreanCompactCount(count: number): string {
     return `${formatTenths(Math.floor(count / 100))}천`;
   }
   if (count < 100_000) {
-    return `${formatTenths(Math.floor(count / 1_000))}만`;
+    return `${formatTenths(Math.floor(count / 1000))}만`;
   }
   if (count < 100_000_000) {
     return `${Math.floor(count / 10_000)}만`;
@@ -46,7 +46,7 @@ function formatEnglishCompactCount(count: number): string {
     return `${formatTenths(Math.floor(count / 100))}K`;
   }
   if (count < 1_000_000) {
-    return `${Math.floor(count / 1_000)}K`;
+    return `${Math.floor(count / 1000)}K`;
   }
   if (count < 10_000_000) {
     return `${formatTenths(Math.floor(count / 100_000))}M`;
@@ -56,7 +56,7 @@ function formatEnglishCompactCount(count: number): string {
 
 /** Hermes가 Intl compact 표기를 보장하지 않아 직접 계산하고, 반올림하면 실제보다 커 보여 버림한다 */
 export function formatCompactCount(count: number, language: ResolvedLanguage): string {
-  if (count < 1_000) {
+  if (count < 1000) {
     return `${count}`;
   }
   return match(language)
@@ -105,7 +105,7 @@ export function formatCount(value: number, locale: DateFormatContext['locale']):
   return getNumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
 }
 
-const BYTES_PER_UNIT = 1_000;
+const BYTES_PER_UNIT = 1000;
 
 /** 숫자와 단위가 줄바꿈으로 갈라지지 않는 공백(SI 표기) */
 const NUMBER_UNIT_SPACE = '\u00A0';

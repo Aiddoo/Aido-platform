@@ -53,7 +53,6 @@ const POSITION_NAMES = {
   standaloneNames: ['Header', 'Footer'],
 };
 
-// 앱 설정처럼 Content·Contents를 접미사로 막아도, id를 좁혀 받는 조각 이름 `X.Contents`만은 통과한다
 const CONTENTS_NAMES = { suffixes: ['Content', 'Contents'] };
 
 tester.run('component-name (위치 이름)', rules['component-name'], {
@@ -61,16 +60,15 @@ tester.run('component-name (위치 이름)', rules['component-name'], {
     { code: 'TodoList.Header = function Header() { return null; };', options: [POSITION_NAMES] },
     { code: 'function TodoHeader() { return null; }', options: [POSITION_NAMES] },
     { code: 'function TodoBody() { return null; }', options: [POSITION_NAMES] },
+    { code: 'MemoSummary.Chart = MemoSummaryChart;', options: [CONTENTS_NAMES] },
+  ],
+  invalid: [
+    { code: 'MemoSummary.Contents = MemoSummaryChart;', options: [CONTENTS_NAMES], errors: 1 },
     {
       code: 'MemoSummary.Contents = function Contents() { return null; };',
       options: [CONTENTS_NAMES],
+      errors: 1,
     },
-    {
-      code: 'function MemoSummaryContents() { return null; }\nMemoSummary.Contents = MemoSummaryContents;',
-      options: [CONTENTS_NAMES],
-    },
-  ],
-  invalid: [
     {
       code: 'function SheetContents() { return null; }\nSheet.Header = SheetContents;',
       options: [CONTENTS_NAMES],
@@ -206,7 +204,7 @@ tester.run('namespace-part-name', rules['namespace-part-name'], {
   valid: [
     'TodoList.Loading = TodoListLoading;',
     'TodoList.Item.Loading = TodoItemLoading;',
-    'TodoList.Contents = function Contents() { return null; };',
+    'TodoList.CompletedCount = TodoListCompletedCount;',
     'MemoList.Item = function Item() { return null; };',
     'export const TodoPolicy = { isDone(todo) { return todo.isCompleted; } };',
     'export const WEATHER_ICONS = { Sunny: SunIcon };',
@@ -222,7 +220,6 @@ tester.run('namespace-part-name', rules['namespace-part-name'], {
     { code: 'MemoEditor.PaneError = function PaneError() { return null; };', errors: 1 },
     { code: 'TodoList.Skeleton = TodoListSkeleton;', errors: 1 },
     { code: 'TodoList.Fallback = TodoListFallback;', errors: 1 },
-    { code: 'TodoDetail.Content = function Content() { return null; };', errors: 1 },
     { code: 'export const UserList = { Root: UserListRoot, Item: UserListItem };', errors: 1 },
     { code: 'export const Steps = { Root: () => null };', errors: 1 },
   ],

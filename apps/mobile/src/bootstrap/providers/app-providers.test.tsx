@@ -425,7 +425,7 @@ describe('AppProviders', () => {
       tokens: ACCOUNT_A_TOKENS,
     });
     const first = await mountApp(root);
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
     expect(queryCacheFile.get(QUERY_CACHE_OWNER_KEY)).toBe(ACCOUNT_A.userId);
 
     // When

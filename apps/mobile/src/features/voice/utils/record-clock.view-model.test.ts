@@ -19,7 +19,7 @@ describe('findRecordTimeLeft', () => {
 
   it('한 번의 길이에 끝이 없으면 남은 시간이 없다', () => {
     // When
-    const left = findRecordTimeLeft(1_000, null);
+    const left = findRecordTimeLeft(1000, null);
 
     // Then
     expect(left).toBeNull();

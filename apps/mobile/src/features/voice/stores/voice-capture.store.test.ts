@@ -6,14 +6,14 @@ describe('createVoiceCaptureStore', () => {
     // Given
     const store = createVoiceCaptureStore();
     store.dispatch({ type: 'prepare' });
-    store.dispatch({ type: 'start', at: 1_000 });
+    store.dispatch({ type: 'start', at: 1000 });
     const listening = store.getProgress();
 
     // When
     store.dispatch({ type: 'result', result: { transcript: '내일', isFinal: false } });
     const interim = store.getProgress();
     const snapshot = store.getSnapshot();
-    store.dispatch({ type: 'pause', cause: 'user', at: 2_000 });
+    store.dispatch({ type: 'pause', cause: 'user', at: 2000 });
     store.dispatch({ type: 'result', result: { transcript: '내일 장보기', isFinal: true } });
     const paused = store.getProgress();
 
@@ -22,7 +22,7 @@ describe('createVoiceCaptureStore', () => {
     expect(snapshot.transcript).toEqual(createTranscript({ interim: '내일' }));
     expect(paused).toMatchObject({
       status: 'paused',
-      elapsedMs: 1_000,
+      elapsedMs: 1000,
       transcript: createTranscript({ sentences: ['내일 장보기'] }),
     });
   });

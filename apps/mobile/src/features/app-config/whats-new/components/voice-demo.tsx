@@ -46,7 +46,7 @@ import { WhatsNewStep } from './whats-new-step';
 const DEMO_FRAME_MS = 700;
 
 const SPOKEN_CASES = ['split', 'subTodos', 'repeat'] as const;
-const SPOKEN_CASE_MS = [5_600, 5_600, 5_600] as const;
+const SPOKEN_CASE_MS = [5600, 5600, 5600] as const;
 
 /** 말풍선과 고양이 위에 할 일이 다 들어가지 않는 무대 높이(작은 iPhone, 접은 Duo) */
 const SHORT_STAGE_HEIGHT = 340;
@@ -281,7 +281,7 @@ function SpokenTodo({ color, title, timeLabel, priority = 'NONE', repeat }: Spok
 }
 
 const NOTE_SCENES = ['press', 'record', 'result'] as const;
-const NOTE_SCENE_MS = [2_400, 4_600, 6_000] as const;
+const NOTE_SCENE_MS = [2400, 4600, 6000] as const;
 
 /** 고양이를 길게 누르면 녹음이 시작되고, 끝나면 요약과 할 일이 남는다 */
 export function VoiceNoteDemo() {
@@ -311,7 +311,7 @@ export function VoiceNoteDemo() {
 
 const PRESS_RING_SIZE = 168;
 const FINGERTIP_SIZE = 48;
-const PRESS_MS = 1_600;
+const PRESS_MS = 1600;
 const PRESS_RING = ZoomIn.duration(PRESS_MS).easing(Easing.linear);
 const FINGERTIP = ZoomIn.duration(ANIMATION.durationMs.normal);
 

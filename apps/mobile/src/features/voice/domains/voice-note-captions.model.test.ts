@@ -66,7 +66,7 @@ describe('createVoiceNoteCaptions', () => {
     const note = createTranscribedVoiceNote({
       ...input,
       transcript: { sentences: ['첫 문장.'], interim: '' },
-      durationMs: 1_000,
+      durationMs: 1000,
     });
 
     // When
@@ -82,7 +82,7 @@ describe('createVoiceNoteCaptions', () => {
     const { sentences } = createTranscribedVoiceNote({
       ...input,
       transcript: { sentences: ['첫 문장.', '둘째 문장.'], interim: '' },
-      durationMs: 2_000,
+      durationMs: 2000,
     });
     const marked = sentences.map((sentence, index) => ({
       ...sentence,
@@ -94,7 +94,7 @@ describe('createVoiceNoteCaptions', () => {
 
     // Then
     expect(
-      VoiceNoteCaptionsPolicy.getCaptionSentences(captions, 2_000).map(
+      VoiceNoteCaptionsPolicy.getCaptionSentences(captions, 2000).map(
         ({ isBookmarked }) => isBookmarked,
       ),
     ).toEqual([false, true]);
@@ -124,20 +124,20 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const segments = [
         { text: '장', startMs: 0, endMs: 400, confidence: 0.9 },
         { text: '보기.', startMs: 500, endMs: 900, confidence: 0.9 },
-        { text: '치과', startMs: 1_000, endMs: 1_400, confidence: 0.9 },
+        { text: '치과', startMs: 1000, endMs: 1400, confidence: 0.9 },
       ];
 
       // When
       const captions = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         final('장보기. 치과', segments),
-        clock(2_000),
+        clock(2000),
       );
 
       // Then
       expect(captions.sentences.map(({ text, startMs }) => ({ text, startMs }))).toEqual([
         { text: '장보기.', startMs: 0 },
-        { text: '치과', startMs: 1_000 },
+        { text: '치과', startMs: 1000 },
       ]);
     });
 
@@ -146,28 +146,28 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const heard = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         interim('첫 문장'),
-        clock(1_000),
+        clock(1000),
       );
 
       // When
       const first = VoiceNoteCaptionsPolicy.applyCaptionResult(
         heard,
         final('첫 문장.'),
-        clock(3_000),
+        clock(3000),
       );
       const second = VoiceNoteCaptionsPolicy.applyCaptionResult(
         first,
         final('둘째 문장.'),
-        clock(6_000),
+        clock(6000),
       );
 
       // Then
       expect(
-        VoiceNoteCaptionsPolicy.getCaptionSentences(second, 6_000).map(({ text }) => text),
+        VoiceNoteCaptionsPolicy.getCaptionSentences(second, 6000).map(({ text }) => text),
       ).toEqual(['첫 문장.', '둘째 문장.']);
-      expect(VoiceNoteCaptionsPolicy.getCaptionSentences(second, 6_000)[0]).toMatchObject({
-        startMs: 1_000,
-        endMs: 3_000,
+      expect(VoiceNoteCaptionsPolicy.getCaptionSentences(second, 6000)[0]).toMatchObject({
+        startMs: 1000,
+        endMs: 3000,
       });
     });
 
@@ -177,15 +177,15 @@ describe('VoiceNoteCaptionsPolicy', () => {
 
       // When
       const heard = VoiceNoteCaptionsPolicy.applyCaptionResult(
-        VoiceNoteCaptionsPolicy.applyCaptionResult(captions, interim('첫 문장.'), clock(1_000)),
+        VoiceNoteCaptionsPolicy.applyCaptionResult(captions, interim('첫 문장.'), clock(1000)),
         interim('첫 문장. 둘째 문장'),
-        clock(4_000),
+        clock(4000),
       );
 
       // Then
       expect(heard.provisional).toEqual([
-        { text: '첫 문장.', startMs: 1_000 },
-        { text: '둘째 문장', startMs: 4_000 },
+        { text: '첫 문장.', startMs: 1000 },
+        { text: '둘째 문장', startMs: 4000 },
       ]);
       expect(VoiceNoteCaptionsPolicy.getCaptionInterimText(heard)).toBe('둘째 문장');
     });
@@ -195,18 +195,18 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const heard = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         interim('아직 확정 안 된 말'),
-        clock(1_000),
+        clock(1000),
       );
 
       // When
-      const sentences = VoiceNoteCaptionsPolicy.getCaptionSentences(heard, 5_000);
+      const sentences = VoiceNoteCaptionsPolicy.getCaptionSentences(heard, 5000);
 
       // Then
       expect(sentences).toEqual([
         {
           text: '아직 확정 안 된 말',
-          startMs: 1_000,
-          endMs: 5_000,
+          startMs: 1000,
+          endMs: 5000,
           isBookmarked: false,
           lowConfidenceWords: [],
         },
@@ -219,14 +219,14 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const heard = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         interim(long),
-        clock(1_000),
+        clock(1000),
       );
 
       // When
       const restarted = VoiceNoteCaptionsPolicy.applyCaptionResult(
         heard,
         interim('새 말'),
-        clock(9_000),
+        clock(9000),
       );
 
       // Then
@@ -242,14 +242,14 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const heard = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         interim('오늘 회의에서 정한 내용을 정리해요.'),
-        clock(1_000),
+        clock(1000),
       );
 
       // When
       const captions = VoiceNoteCaptionsPolicy.applyCaptionResult(
         heard,
         interim(next),
-        clock(9_000),
+        clock(9000),
       );
 
       // Then
@@ -266,8 +266,8 @@ describe('VoiceNoteCaptionsPolicy', () => {
         final('첫 문장. 둘째 문장.', [
           { text: '첫', startMs: 100, endMs: 200, confidence: 1 },
           { text: '문장.', startMs: 300, endMs: 500, confidence: 1 },
-          { text: '둘째', startMs: 2_000, endMs: 2_200, confidence: 1 },
-          { text: '문장.', startMs: 2_300, endMs: 2_500, confidence: 1 },
+          { text: '둘째', startMs: 2000, endMs: 2200, confidence: 1 },
+          { text: '문장.', startMs: 2300, endMs: 2500, confidence: 1 },
         ]),
         clock(63_000, 60_000),
       );
@@ -281,14 +281,14 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const heard = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         final('같은 문장.'),
-        clock(1_000),
+        clock(1000),
       );
 
       // When
       const next = VoiceNoteCaptionsPolicy.applyCaptionResult(
         heard,
         final('같은 문장.'),
-        clock(2_000),
+        clock(2000),
       );
 
       // Then
@@ -300,14 +300,14 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const heard = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         final('안녕하세요. 저는 바보입니다.'),
-        clock(1_000),
+        clock(1000),
       );
 
       // When
       const next = VoiceNoteCaptionsPolicy.applyCaptionResult(
         heard,
         final(' 안녕하세요. 저는 바보입니다.'),
-        clock(2_000),
+        clock(2000),
       );
 
       // Then
@@ -319,14 +319,14 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const heard = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         final('안녕하세요. 저는 바보입니다.'),
-        clock(1_000),
+        clock(1000),
       );
 
       // When
       const next = VoiceNoteCaptionsPolicy.applyCaptionResult(
         heard,
         final('저는 바보입니다. 오늘 장 보기.'),
-        clock(2_000),
+        clock(2000),
       );
 
       // Then
@@ -350,7 +350,7 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const next = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         final('첫 문장. 둘째 문장.', segments),
-        clock(1_000),
+        clock(1000),
       );
 
       // Then
@@ -397,19 +397,19 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const heard = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         interim('들은 말'),
-        clock(1_000),
+        clock(1000),
       );
 
       // When
-      const next = VoiceNoteCaptionsPolicy.commitProvisional(heard, 2_000);
+      const next = VoiceNoteCaptionsPolicy.commitProvisional(heard, 2000);
 
       // Then
       expect(next.provisional).toEqual([]);
       expect(next.sentences).toEqual([
         {
           text: '들은 말',
-          startMs: 1_000,
-          endMs: 2_000,
+          startMs: 1000,
+          endMs: 2000,
           isBookmarked: false,
           lowConfidenceWords: [],
         },
@@ -423,12 +423,12 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const heard = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         interim('첫 문장. 둘째 문장'),
-        clock(1_000),
+        clock(1000),
       );
       const next = VoiceNoteCaptionsPolicy.applyCaptionResult(
         heard,
         interim('첫 문장. 둘째 문장. 셋째'),
-        clock(4_000),
+        clock(4000),
       );
 
       // When
@@ -436,8 +436,8 @@ describe('VoiceNoteCaptionsPolicy', () => {
 
       // Then
       expect(sentences.map(({ text, endMs }) => ({ text, endMs }))).toEqual([
-        { text: '첫 문장.', endMs: 1_000 },
-        { text: '둘째 문장.', endMs: 4_000 },
+        { text: '첫 문장.', endMs: 1000 },
+        { text: '둘째 문장.', endMs: 4000 },
       ]);
     });
   });
@@ -448,20 +448,20 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const first = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         final('첫 문장.'),
-        clock(2_000),
+        clock(2000),
       );
       const second = VoiceNoteCaptionsPolicy.applyCaptionResult(
         first,
         final('둘째 문장.'),
-        clock(8_000),
+        clock(8000),
       );
 
       // When
-      const marked = VoiceNoteCaptionsPolicy.withBookmark(second, 8_500);
+      const marked = VoiceNoteCaptionsPolicy.withBookmark(second, 8500);
 
       // Then
       expect(
-        VoiceNoteCaptionsPolicy.getCaptionSentences(marked, 9_000).map(
+        VoiceNoteCaptionsPolicy.getCaptionSentences(marked, 9000).map(
           ({ isBookmarked }) => isBookmarked,
         ),
       ).toEqual([false, true]);
@@ -475,15 +475,15 @@ describe('VoiceNoteCaptionsPolicy', () => {
         createVoiceNoteCaptions(),
         final('첫 문장. 둘째 문장.', [
           { text: '첫 문장.', startMs: 0, endMs: 900, confidence: 1 },
-          { text: '둘째 문장.', startMs: 1_000, endMs: 1_900, confidence: 1 },
+          { text: '둘째 문장.', startMs: 1000, endMs: 1900, confidence: 1 },
         ]),
-        clock(2_000),
+        clock(2000),
       );
 
       // When
       const sentences = VoiceNoteCaptionsPolicy.getCaptionSentences(
-        VoiceNoteCaptionsPolicy.withBookmark(heard, 1_000),
-        2_000,
+        VoiceNoteCaptionsPolicy.withBookmark(heard, 1000),
+        2000,
       );
 
       // Then
@@ -497,7 +497,7 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const captions = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         final('첫 문장.'),
-        clock(2_000),
+        clock(2000),
       );
 
       // When
@@ -512,14 +512,14 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const captions = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         final('첫 문장.'),
-        clock(2_000),
+        clock(2000),
       );
 
       // When
       const count = VoiceNoteCaptionsPolicy.getMarkedSentenceCount(
         VoiceNoteCaptionsPolicy.withBookmark(
-          VoiceNoteCaptionsPolicy.withBookmark(captions, 2_500),
-          3_000,
+          VoiceNoteCaptionsPolicy.withBookmark(captions, 2500),
+          3000,
         ),
       );
 
@@ -532,17 +532,17 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const first = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         final('첫 문장.'),
-        clock(2_000),
+        clock(2000),
       );
       const second = VoiceNoteCaptionsPolicy.applyCaptionResult(
-        VoiceNoteCaptionsPolicy.withBookmark(first, 2_500),
+        VoiceNoteCaptionsPolicy.withBookmark(first, 2500),
         final('둘째 문장.'),
-        clock(8_000),
+        clock(8000),
       );
 
       // When
       const count = VoiceNoteCaptionsPolicy.getMarkedSentenceCount(
-        VoiceNoteCaptionsPolicy.withBookmark(second, 8_500),
+        VoiceNoteCaptionsPolicy.withBookmark(second, 8500),
       );
 
       // Then
@@ -561,12 +561,12 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const afterSpeech = VoiceNoteCaptionsPolicy.applyCaptionResult(
         pressed,
         final('첫 문장.'),
-        clock(2_000),
+        clock(2000),
       );
 
       // Then
       expect(beforeSpeech).toBe(1);
-      expect(VoiceNoteCaptionsPolicy.getCaptionSentences(afterSpeech, 2_000)[0]?.isBookmarked).toBe(
+      expect(VoiceNoteCaptionsPolicy.getCaptionSentences(afterSpeech, 2000)[0]?.isBookmarked).toBe(
         true,
       );
     });
@@ -589,7 +589,7 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const captions = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         interim('첫 문장'),
-        clock(1_000),
+        clock(1000),
       );
 
       // When
@@ -605,7 +605,7 @@ describe('VoiceNoteCaptionsPolicy', () => {
       const captions = VoiceNoteCaptionsPolicy.applyCaptionResult(
         createVoiceNoteCaptions(),
         final('첫 문장.'),
-        clock(1_000),
+        clock(1000),
       );
 
       // When

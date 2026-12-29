@@ -15,7 +15,7 @@ const STORED_NOTE = {
   draftId: 'draft-1',
   locale: 'ko-KR',
   createdAt: '2026-11-06T00:00:00.000Z',
-  durationMs: 1_000,
+  durationMs: 1000,
   sentences: [],
   recordings: [],
   digest: null,
@@ -107,13 +107,13 @@ describe('VoiceNoteDraftRepository', () => {
     // When
     repository.scheduleSave('user-1', note.draftId, superseded);
     repository.scheduleSave('user-1', note.draftId, () =>
-      VoiceNotePolicy.withSentences(note, [createVoiceNoteSentence()], 1_000),
+      VoiceNotePolicy.withSentences(note, [createVoiceNoteSentence()], 1000),
     );
     repository.scheduleSave('user-1', note.draftId, () =>
       VoiceNotePolicy.withSentences(
         note,
         [createVoiceNoteSentence(), createVoiceNoteSentence()],
-        2_000,
+        2000,
       ),
     );
     jest.advanceTimersByTime(VOICE_NOTE_DRAFT_SAVE_DEBOUNCE_MS);
@@ -300,7 +300,7 @@ describe('VoiceNoteDraftRepository', () => {
     const { repository } = createRepository();
 
     // When
-    for (let elapsed = 0; elapsed < 6_000; elapsed += 500) {
+    for (let elapsed = 0; elapsed < 6000; elapsed += 500) {
       repository.scheduleSave('user-1', 'draft-1', () =>
         createSpokenVoiceNote({ durationMs: elapsed }),
       );
@@ -309,7 +309,7 @@ describe('VoiceNoteDraftRepository', () => {
 
     // Then
     // 5초째에 한 번 쓰므로 그 직전(4.5초)에 넘긴 초안이 남는다
-    expect(repository.find('user-1', 'draft-1')?.durationMs).toBe(4_500);
+    expect(repository.find('user-1', 'draft-1')?.durationMs).toBe(4500);
   });
 
   it('한 초안을 저장해도 다른 초안은 다시 해석하지 않는다', () => {
@@ -320,12 +320,12 @@ describe('VoiceNoteDraftRepository', () => {
     const before = repository.getSnapshot('user-1');
 
     // When
-    repository.save('user-1', createSpokenVoiceNote({ draftId: 'draft-1', durationMs: 1_000 }));
+    repository.save('user-1', createSpokenVoiceNote({ draftId: 'draft-1', durationMs: 1000 }));
     const after = repository.getSnapshot('user-1');
 
     // Then
     expect(after).not.toBe(before);
-    expect(after.find(({ draftId }) => draftId === 'draft-1')?.durationMs).toBe(1_000);
+    expect(after.find(({ draftId }) => draftId === 'draft-1')?.durationMs).toBe(1000);
     expect(after.find(({ draftId }) => draftId === 'draft-2')).toBe(
       before.find(({ draftId }) => draftId === 'draft-2'),
     );

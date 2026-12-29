@@ -159,7 +159,7 @@ describe('createAuthClient: 만료된 토큰으로 함께 보낸 두 조회', ()
     data: { accessToken: 'access-2', refreshToken: 'refresh-2' },
   });
   /** ky가 강제 재시도 전에 쉬는 시간(첫 재시도 0.3초)을 넘긴다 */
-  const KY_RETRY_PAUSE_MS = 1_000;
+  const KY_RETRY_PAUSE_MS = 1000;
   const RESENT_ONCE_WITH_NEW_TOKEN = [
     `${COMMENTS_PATH} Bearer access-2`,
     `${DETAILS_PATH} Bearer access-2`,
@@ -516,7 +516,7 @@ describe('createAuthClient: 키체인이 늦거나 멈출 때', () => {
   const COMMENTS_PATH = 'v2/todos/2052/comments';
   const DETAILS_PATH = 'v1/todos/2052/details';
   /** ky가 강제 재시도 전에 쉬는 시간(첫 재시도 0.3초)을 넘긴다 */
-  const KY_RETRY_PAUSE_MS = 1_000;
+  const KY_RETRY_PAUSE_MS = 1000;
   const rotatedTo = (generation: number) =>
     new Response(
       JSON.stringify({
@@ -710,7 +710,7 @@ describe('createAuthClient: 갱신이 429·503·응답 없음을 거쳐 돌아�
 
   const DETAILS_PATH = 'v1/todos/2055/details';
   const ROTATED = JSON.stringify({ data: { accessToken: 'access-2', refreshToken: 'refresh-2' } });
-  const KY_RETRY_PAUSE_MS = 1_000;
+  const KY_RETRY_PAUSE_MS = 1000;
   /** React Query 재시도 대기와 응답 없는 갱신의 제한 시간을 모두 넘긴다 */
   const QUERY_RECOVERY_WINDOW_MS = 60 * SECOND_MS;
 

@@ -24,7 +24,7 @@ describe('SubscriptionPlanPolicy', () => {
   describe('getMonthlyPrice', () => {
     it.each([
       [68_000, 5666.67],
-      [12_000, 1_000],
+      [12_000, 1000],
       [59.88, 4.99],
       [0.06, 0.01],
       [8.89, 0.74],
@@ -41,13 +41,13 @@ describe('SubscriptionPlanPolicy', () => {
 
     it('월간 요금제의 한 달 값은 가격 그대로다', () => {
       // Given
-      const plan = createMonthlyPlan({ price: 8_900 });
+      const plan = createMonthlyPlan({ price: 8900 });
 
       // When
       const monthlyPrice = SubscriptionPlanPolicy.getMonthlyPrice(plan);
 
       // Then
-      expect(monthlyPrice).toBe(8_900);
+      expect(monthlyPrice).toBe(8900);
     });
   });
 
@@ -169,7 +169,7 @@ describe('SubscriptionPlanPolicy', () => {
 
     it.each([
       ['체험 자격이 없는 연간', 'annual', 29_900],
-      ['체험이 없는 월간', 'monthly', 3_900],
+      ['체험이 없는 월간', 'monthly', 3900],
     ] as const)('%s은 가격이 오늘 바로 결제된다', (_case, planType, price) => {
       // Given
       const plan = createMonthlyPlan({ planType, price, freeTrial: null });

@@ -16,18 +16,18 @@ describe('VoiceRecognizerLinkPolicy', () => {
     const listening = createCaptureState({ status: 'listening', listeningSince: NOW });
     const watch = (overrides: Partial<VoiceStallWatch> = {}): VoiceStallWatch => ({
       ...createVoiceStallWatch(NOW),
-      voicedMs: 3_000,
+      voicedMs: 3000,
       isVoiceAudible: true,
       ...overrides,
     });
 
     it.each([
-      { why: '글자 없이 6초가 지나고 3초 넘게 들었다', at: 6_000, overrides: {}, expected: true },
-      { why: '글자가 온 지 6초가 안 됐다', at: 5_999, overrides: {}, expected: false },
+      { why: '글자 없이 6초가 지나고 3초 넘게 들었다', at: 6000, overrides: {}, expected: true },
+      { why: '글자가 온 지 6초가 안 됐다', at: 5999, overrides: {}, expected: false },
       {
         why: '들은 시간이 3초가 안 된다',
-        at: 6_000,
-        overrides: { voicedMs: 2_999 },
+        at: 6000,
+        overrides: { voicedMs: 2999 },
         expected: false,
       },
       { why: '지금은 조용하다', at: 60_000, overrides: { isVoiceAudible: false }, expected: false },
@@ -150,19 +150,19 @@ describe('VoiceRecognizerLinkPolicy', () => {
       const link = {
         ...createVoiceRecognizerLink(),
         isRunning: true,
-        stallWatch: { ...createVoiceStallWatch(NOW, NOW), lastSampleAt: NOW, voicedMs: 5_000 },
+        stallWatch: { ...createVoiceStallWatch(NOW, NOW), lastSampleAt: NOW, voicedMs: 5000 },
       };
 
       // When
-      const next = VoiceRecognizerLinkPolicy.withTextHeard(link, '장보기', NOW + 7_000);
+      const next = VoiceRecognizerLinkPolicy.withTextHeard(link, '장보기', NOW + 7000);
 
       // Then
       expect(next).toMatchObject({
         isRunning: true,
         lastTranscript: '장보기',
-        lastTextAt: NOW + 7_000,
+        lastTextAt: NOW + 7000,
         stallWatch: {
-          lastTextAt: NOW + 7_000,
+          lastTextAt: NOW + 7000,
           voicedMs: 0,
           lastRestartAt: null,
           lastSampleAt: NOW,
@@ -247,12 +247,12 @@ describe('VoiceRecognizerLinkPolicy', () => {
       const repeated = VoiceRecognizerLinkPolicy.reduceRecognizerLink(heard, {
         type: 'text-heard',
         transcript: '장보기',
-        at: NOW + 1_000,
+        at: NOW + 1000,
       });
 
       // Then
       expect(repeated.lastTextAt).toBe(NOW);
-      expect(repeated.stallWatch.lastTextAt).toBe(NOW + 1_000);
+      expect(repeated.stallWatch.lastTextAt).toBe(NOW + 1000);
     });
 
     it('stop 뒤의 마지막 글자는 다시 연 간격을 지우지 않는다', () => {
@@ -346,14 +346,14 @@ describe('VoiceRecognizerLinkPolicy', () => {
         // 글자가 온 지 1,499ms < 1,500ms
         title: '음량이 크고 글자가 방금 왔으면 말이다',
         level: 0.5,
-        lastTextAt: NOW - 1_499,
+        lastTextAt: NOW - 1499,
         expected: true,
       },
       {
         // 글자가 온 지 1,500ms = 1,500ms
         title: '음량이 커도 새 글자가 끊겼으면 주변 소리다',
         level: 0.5,
-        lastTextAt: NOW - 1_500,
+        lastTextAt: NOW - 1500,
         expected: false,
       },
       { title: '아직 글자가 없으면 음량으로만 본다', level: 0.5, lastTextAt: null, expected: true },

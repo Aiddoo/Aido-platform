@@ -21,10 +21,10 @@ export function FriendCalendar() {
     return <FriendCalendar.Empty />;
   }
 
-  return <FriendCalendar.Contents friendId={friendId} />;
+  return <FriendCompletionCalendar friendId={friendId} />;
 }
 
-function FriendCalendarContents({ friendId }: { friendId: string }) {
+function FriendCompletionCalendar({ friendId }: { friendId: string }) {
   const [selectedDateKey, setSelectedDateKey] = useFeedDateKey();
   const [view, { setView }] = useCalendarView();
   // 친구의 피드에는 한 해 보기가 없다
@@ -64,7 +64,6 @@ function FriendCalendarContents({ friendId }: { friendId: string }) {
     </Calendar>
   );
 }
-FriendCalendar.Contents = FriendCalendarContents;
 
 interface FriendCalendarPageProps extends CalendarGridPage {
   friendId: string;

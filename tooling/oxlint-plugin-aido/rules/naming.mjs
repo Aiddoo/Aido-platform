@@ -26,26 +26,6 @@ function getMemberPropertyName(node) {
     : null;
 }
 
-// id를 좁혀 받는 조각의 정해진 이름(`X.Contents`, namespace-part-name이 `Content`를 이 이름으로 바꾸라고 한다).
-// 네임스페이스 조각으로 단 이름이 정확히 이것일 때만 접미사 금지에서 뺀다
-const NARROWED_PART_NAME = 'Contents';
-
-/** `X.Contents = XContents;`로 단 함수의 이름 */
-function collectNarrowedPartFunctionNames(program) {
-  const names = new Set();
-  for (const { type, expression } of program.body) {
-    if (
-      type === 'ExpressionStatement' &&
-      expression.type === 'AssignmentExpression' &&
-      expression.right.type === 'Identifier' &&
-      getMemberPropertyName(expression.left) === NARROWED_PART_NAME
-    ) {
-      names.add(expression.right.name);
-    }
-  }
-  return names;
-}
-
 function isExportedDeclaration(node) {
   const statement = node.type === 'VariableDeclarator' ? node.parent.parent : node.parent;
   return ['ExportNamedDeclaration', 'ExportDefaultDeclaration'].includes(statement.type);
@@ -86,12 +66,8 @@ const componentName = {
     const allowNames = new Set(context.options[0]?.allowNames ?? []);
     const suffixes = context.options[0]?.suffixes ?? DEFAULT_FORBIDDEN_SUFFIXES;
     const standaloneNames = new Set(context.options[0]?.standaloneNames ?? []);
-    let narrowedPartFunctionNames = new Set();
     function check(node, name, isStandalone) {
-      if (!isComponentName(name) || allowNames.has(name) || narrowedPartFunctionNames.has(name)) {
-        return;
-      }
-      if (!isStandalone && name === NARROWED_PART_NAME) {
+      if (!isComponentName(name) || allowNames.has(name)) {
         return;
       }
       const suffix = suffixes.find((candidate) => name.endsWith(candidate));
@@ -112,9 +88,6 @@ const componentName = {
       }
     }
     return {
-      Program(program) {
-        narrowedPartFunctionNames = collectNarrowedPartFunctionNames(program);
-      },
       FunctionDeclaration(node) {
         check(node, node.id?.name ?? null, true);
         checkPartName(node, node.id?.name ?? null);
@@ -129,7 +102,7 @@ const componentName = {
         }
       },
       AssignmentExpression(node) {
-        if (node.operator === '=' && isFunction(node.right)) {
+        if (node.operator === '=' && (isFunction(node.right) || node.right.type === 'Identifier')) {
           check(node, getMemberPropertyName(node.left), false);
         }
       },
@@ -381,7 +354,6 @@ const NAMESPACE_PART_NAMES = new Map([
   ['Skeleton', 'Loading'],
   ['PaneError', 'Error'],
   ['Fallback', 'Error'],
-  ['Content', 'Contents'],
 ]);
 
 function getNamespacePartReplacement(property) {
@@ -406,7 +378,7 @@ function isComponentObject(node) {
   );
 }
 
-// 조각은 `X.Part = XPart`로 달고 이름은 Item·Loading·Error·Empty·Link·Contents다. 객체로 묶은 네임스페이스는 쓰지 않는다
+// 조각은 `X.Part = XPart`로 달고 이름은 Item·Loading·Error·Empty·Link다. 객체로 묶은 네임스페이스는 쓰지 않는다
 const namespacePartName = {
   meta: { type: 'suggestion' },
   createOnce(context) {

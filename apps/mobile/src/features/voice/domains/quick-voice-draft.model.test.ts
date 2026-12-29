@@ -200,8 +200,8 @@ describe('QuickVoiceDraftPolicy', () => {
     const ready = { entitlements: free, aiConsent: 'agreed', isFresh: true, now: NOW } as const;
 
     it.each([
-      { length: 1_000, expected: 'split' },
-      { length: 1_001, expected: 'suggest-voice-note' },
+      { length: 1000, expected: 'split' },
+      { length: 1001, expected: 'suggest-voice-note' },
     ] as const)('들은 말이 $length자면 $expected다', ({ length, expected }) => {
       // Given
       const draft = createSpokenDraft({ text: '가'.repeat(length) });

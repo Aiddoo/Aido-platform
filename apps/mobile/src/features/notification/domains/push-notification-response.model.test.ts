@@ -234,7 +234,7 @@ describe('PushNotificationResponsePolicy', () => {
     const ACTIVE_SINCE = 10_000;
 
     it.each([
-      ['꺼진 앱이 그 탭으로 켜졌으면', 'cold', true, 'active', ACTIVE_SINCE, ACTIVE_SINCE + 5_000],
+      ['꺼진 앱이 그 탭으로 켜졌으면', 'cold', true, 'active', ACTIVE_SINCE, ACTIVE_SINCE + 5000],
       ['뒤에 있던 앱이면', 'background', false, 'background', null, ACTIVE_SINCE],
       ['앞으로 온 시각을 모르면', 'background', false, 'active', null, ACTIVE_SINCE],
       // 응답이 복귀 이벤트보다 늦게 와도 1초 안이면 뒤에서 누른 탭이다
@@ -246,7 +246,7 @@ describe('PushNotificationResponsePolicy', () => {
         ACTIVE_SINCE,
         ACTIVE_SINCE + 999,
       ],
-      ['앞에 1초 이상 있었으면', 'foreground', false, 'active', ACTIVE_SINCE, ACTIVE_SINCE + 1_000],
+      ['앞에 1초 이상 있었으면', 'foreground', false, 'active', ACTIVE_SINCE, ACTIVE_SINCE + 1000],
     ] as const)(
       '%s 열림을 %s로 남긴다',
       (_case, expected, isLaunchResponse, appState, activeSince, receivedAt) => {

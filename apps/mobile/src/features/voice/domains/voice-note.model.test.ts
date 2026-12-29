@@ -45,8 +45,8 @@ const createPlannedTodo = (actionId: string, title: string) => ({
 });
 
 const spokenSentences = [
-  createVoiceNoteSentence({ text: '하나', startMs: 1_000, isBookmarked: true }),
-  createVoiceNoteSentence({ text: '두번째', startMs: 5_000 }),
+  createVoiceNoteSentence({ text: '하나', startMs: 1000, isBookmarked: true }),
+  createVoiceNoteSentence({ text: '두번째', startMs: 5000 }),
 ];
 
 describe('isOrphanRecordingFileExpired', () => {
@@ -530,24 +530,24 @@ describe('VoiceNotePolicy', () => {
 
   describe('canContinuePastFreeLimit', () => {
     it.each([
-      { name: '무료 길이를 채웠으면', durationMs: 180_000, maxSeconds: 1_800, canContinue: true },
+      { name: '무료 길이를 채웠으면', durationMs: 180_000, maxSeconds: 1800, canContinue: true },
       {
         name: '한도에서 1초 안쪽으로 멈췄으면',
         durationMs: 179_000,
-        maxSeconds: 1_800,
+        maxSeconds: 1800,
         canContinue: true,
       },
       {
         name: '한도보다 1초 넘게 일찍 끝냈으면',
         durationMs: 178_999,
-        maxSeconds: 1_800,
+        maxSeconds: 1800,
         canContinue: false,
       },
       { name: '한도가 그대로면', durationMs: 180_000, maxSeconds: 180, canContinue: false },
       {
         name: '길어진 한도까지 다 썼으면',
         durationMs: 1_800_000,
-        maxSeconds: 1_800,
+        maxSeconds: 1800,
         canContinue: false,
       },
       { name: '한도에 끝이 없으면', durationMs: 180_000, maxSeconds: null, canContinue: true },
@@ -575,7 +575,7 @@ describe('VoiceNotePolicy', () => {
       // When
       const result = VoiceNotePolicy.canContinuePastFreeLimit(note, {
         freeMaxSeconds: 180,
-        maxSeconds: 1_800,
+        maxSeconds: 1800,
       });
 
       // Then
@@ -862,7 +862,7 @@ describe('VoiceNotePolicy', () => {
 
       // When
       const before = VoiceNotePolicy.getSentenceIndexAt(note, 500);
-      const atSecond = VoiceNotePolicy.getSentenceIndexAt(note, 5_000);
+      const atSecond = VoiceNotePolicy.getSentenceIndexAt(note, 5000);
 
       // Then
       expect(before).toBe(-1);
@@ -976,24 +976,24 @@ describe('VoiceNotePolicy', () => {
 
     it('노트가 가리키는 녹음 파일 크기만 더한다', () => {
       // Given
-      const sizes = { 'draft-1-0.wav': 1_000, 'draft-1-1.wav': 2_500, 'other-0.wav': 9_999 };
+      const sizes = { 'draft-1-0.wav': 1000, 'draft-1-1.wav': 2500, 'other-0.wav': 9999 };
 
       // When
       const totalBytes = VoiceNotePolicy.getRecordingSizeBytes(note, sizes);
 
       // Then
-      expect(totalBytes).toBe(3_500);
+      expect(totalBytes).toBe(3500);
     });
 
     it('크기를 모르는 파일은 0바이트로 센다', () => {
       // Given
-      const sizes = { 'draft-1-1.wav': 2_500 };
+      const sizes = { 'draft-1-1.wav': 2500 };
 
       // When
       const totalBytes = VoiceNotePolicy.getRecordingSizeBytes(note, sizes);
 
       // Then
-      expect(totalBytes).toBe(2_500);
+      expect(totalBytes).toBe(2500);
     });
   });
 
@@ -1019,17 +1019,17 @@ describe('VoiceNotePolicy', () => {
       // Given
       const note = createSpokenVoiceNote();
       const sentences = [
-        createVoiceNoteSentence({ text: '첫 문장', startMs: 0, endMs: 2_000 }),
-        createVoiceNoteSentence({ text: '둘째 문장', startMs: 2_000, endMs: 5_000 }),
+        createVoiceNoteSentence({ text: '첫 문장', startMs: 0, endMs: 2000 }),
+        createVoiceNoteSentence({ text: '둘째 문장', startMs: 2000, endMs: 5000 }),
       ];
 
       // When
-      const next = VoiceNotePolicy.withSentences(note, sentences, 5_000);
+      const next = VoiceNotePolicy.withSentences(note, sentences, 5000);
 
       // Then
       expect(next.sentences).toEqual(sentences);
       expect(next.sentences).not.toBe(sentences);
-      expect(next.durationMs).toBe(5_000);
+      expect(next.durationMs).toBe(5000);
       expect(note.durationMs).toBe(178_000);
     });
   });

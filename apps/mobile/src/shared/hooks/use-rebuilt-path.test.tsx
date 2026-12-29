@@ -9,7 +9,7 @@ import { useRebuiltPath } from './use-rebuilt-path';
 /** 프레임 콜백·UI 스레드 예약이 모두 돌 만큼 흘린다 */
 const FRAMES_MS = 100;
 /** 번개처럼 시계는 매 프레임 바뀌어도 모양은 이 구간마다 한 번 바뀐다 */
-const WINDOW_MS = 1_000;
+const WINDOW_MS = 1000;
 
 interface WindowPathProps {
   time: SharedValue<number>;
@@ -50,7 +50,7 @@ describe('useRebuiltPath', () => {
 
   it('UI 스레드가 돌기 전 첫 프레임부터 그려져 있다', async () => {
     // Given
-    const time = makeMutable(2_000);
+    const time = makeMutable(2000);
 
     // When
     const { result } = await renderHook(useWindowPath, { initialProps: { time, width: 100 } });
@@ -70,7 +70,7 @@ describe('useRebuiltPath', () => {
     time.set(500);
     await nextFrames();
     const inSameWindow = result.current.get();
-    time.set(2_500);
+    time.set(2500);
     await nextFrames();
 
     // Then
@@ -81,7 +81,7 @@ describe('useRebuiltPath', () => {
 
   it('draw가 품은 값이 바뀌면 읽은 값이 같아도 다시 그린다', async () => {
     // Given
-    const time = makeMutable(3_000);
+    const time = makeMutable(3000);
     const { result, rerender } = await renderHook(useWindowPath, {
       initialProps: { time, width: 100 },
     });
@@ -112,7 +112,7 @@ describe('useRebuiltPath', () => {
     await nextFrames();
 
     // When
-    time.set(7_000);
+    time.set(7000);
     await nextFrames();
 
     // Then
@@ -123,7 +123,7 @@ describe('useRebuiltPath', () => {
 
   it('내려가면 마지막 경로를 놓는다', async () => {
     // Given
-    const time = makeMutable(2_000);
+    const time = makeMutable(2000);
     const { result, unmount } = await renderHook(useWindowPath, {
       initialProps: { time, width: 100 },
     });

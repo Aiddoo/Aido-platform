@@ -114,7 +114,7 @@ describe('VoiceRecordingIntakeSession', () => {
 
     // When
     intake.waitUntilSettled().then(onSettled, onSettled);
-    await jest.advanceTimersByTimeAsync(2_900);
+    await jest.advanceTimersByTimeAsync(2900);
 
     // Then
     expect(onSettled).not.toHaveBeenCalled();
@@ -132,7 +132,7 @@ describe('VoiceRecordingIntakeSession', () => {
     const first = files.addFile(DIRECTORY, 'a.wav');
     const second = files.addFile(DIRECTORY, 'b.wav');
     intake.segmentStarted(first, 0);
-    intake.segmentStarted(second, 5_000);
+    intake.segmentStarted(second, 5000);
 
     // When
     intake.receive(second, 0);
@@ -140,7 +140,7 @@ describe('VoiceRecordingIntakeSession', () => {
     await intake.waitUntilSettled();
 
     // Then
-    expect(intake.getRecordings().map(({ startMs }) => startMs)).toEqual([0, 5_000]);
+    expect(intake.getRecordings().map(({ startMs }) => startMs)).toEqual([0, 5000]);
     expect(onRecordingSaved).toHaveBeenCalledTimes(2);
   });
 

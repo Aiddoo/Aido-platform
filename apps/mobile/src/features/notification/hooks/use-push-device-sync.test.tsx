@@ -138,7 +138,7 @@ describe('usePushDeviceSync', () => {
       emitAppState('active');
       emitAppState('inactive');
       emitAppState('active');
-      await jest.advanceTimersByTimeAsync(1_000);
+      await jest.advanceTimersByTimeAsync(1000);
     });
 
     // Then
@@ -155,7 +155,7 @@ describe('usePushDeviceSync', () => {
     await act(async () => {
       emitAppState('background');
       emitAppState('active');
-      await jest.advanceTimersByTimeAsync(1_000);
+      await jest.advanceTimersByTimeAsync(1000);
     });
 
     // Then
@@ -171,7 +171,7 @@ describe('usePushDeviceSync', () => {
     await act(async () => {
       emitAppState('background');
       emitAppState('active');
-      await jest.advanceTimersByTimeAsync(1_000);
+      await jest.advanceTimersByTimeAsync(1000);
     });
 
     // Then
@@ -187,7 +187,7 @@ describe('usePushDeviceSync', () => {
     // When
     await act(async () => {
       emitPushTap();
-      await jest.advanceTimersByTimeAsync(1_000);
+      await jest.advanceTimersByTimeAsync(1000);
     });
 
     // Then
@@ -219,7 +219,7 @@ describe('usePushDeviceSync', () => {
     await act(async () => {
       emitAppState('background');
       emitAppState('active');
-      await jest.advanceTimersByTimeAsync(1_000);
+      await jest.advanceTimersByTimeAsync(1000);
     });
 
     // Then
@@ -306,7 +306,7 @@ describe('usePushDeviceSync', () => {
     await act(async () => {
       emitAppState('background');
       emitAppState('active');
-      await jest.advanceTimersByTimeAsync(1_000);
+      await jest.advanceTimersByTimeAsync(1000);
     });
 
     // Then
@@ -357,7 +357,7 @@ describe('usePushDeviceSync', () => {
         setDeviceTimezone(timezone);
         appLifecycle.emit('active');
       });
-      await act(() => jest.advanceTimersByTimeAsync(1_000));
+      await act(() => jest.advanceTimersByTimeAsync(1000));
       return { todayKey: result.current, reportCount: httpClient.put.mock.calls.length };
     };
 
@@ -384,7 +384,7 @@ describe('usePushDeviceSync', () => {
 
     // When
     await unmount();
-    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
 
     // Then
     expect(appLifecycle.getListenerCount()).toBe(0);
