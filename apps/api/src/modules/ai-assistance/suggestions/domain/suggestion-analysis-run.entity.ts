@@ -122,6 +122,28 @@ export class SuggestionAnalysisRun extends Entity<UserId, SuggestionAnalysisRunP
     return this.props.localDate.equals(localDate);
   }
 
+  canAnalyze(
+    job: Pick<SuggestionAnalysisRunPrimitives, "userId" | "localDate" | "trigger">,
+  ): boolean {
+    return (
+      this.props.status !== "FINISHED" &&
+      this.id.value === job.userId &&
+      this.isRequestedOn(job.localDate) &&
+      this.props.trigger === job.trigger
+    );
+  }
+
+  // 시간대를 옮겨 같은 현지 날짜로 돌아와도 새 요청은 큐에 넣은 시각이 다르다
+  isRunningRequest(started: SuggestionAnalysisRun): boolean {
+    return (
+      this.equals(started) &&
+      this.props.status === "RUNNING" &&
+      this.isRequestedOn(started.props.localDate) &&
+      this.props.trigger === started.props.trigger &&
+      this.props.queuedAt.equals(started.props.queuedAt)
+    );
+  }
+
   isRunning(now: Temporal.Instant): boolean {
     return this.props.status !== "FINISHED" && !isStale(this.props.queuedAt, now);
   }

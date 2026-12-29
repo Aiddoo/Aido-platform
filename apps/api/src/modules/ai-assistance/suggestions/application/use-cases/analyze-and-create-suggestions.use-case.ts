@@ -81,6 +81,10 @@ export interface AnalyzeAndCreateSuggestionsResult extends SuggestionAnalysisRes
   readonly trigger: SuggestionAnalysisTrigger;
 }
 
+interface StartedAnalysis extends AnalyzeAndCreateSuggestionsCommand {
+  readonly run: SuggestionAnalysisRun;
+}
+
 type GenerationOutcome =
   | { readonly patterns: DetectedPattern[] }
   | { readonly outcome: SuggestionAnalysisOutcome };
@@ -96,46 +100,45 @@ export class AnalyzeAndCreateSuggestionsUseCase {
   async execute(
     command: AnalyzeAndCreateSuggestionsCommand,
   ): Promise<AnalyzeAndCreateSuggestionsResult | null> {
-    const owner = UserId.reconstitute(command.userId);
-    const run = await this.#start(owner, command, this.#dependencies.clock.now());
-    if (run == null || run.isFinishedOn(command.localDate)) {
+    const analysis = await this.#start(command);
+    if (analysis == null) {
       return null;
     }
-    const queueWait = run.queueWait;
-    const result = await this.#analyze(owner, command).catch(async (error: unknown) => {
+    const result = await this.#analyze(analysis).catch(async (error: unknown) => {
       // 일시 오류는 job이 다시 시도하므로 마지막 시도만 실패로 남긴다
       if (command.isFinalAttempt) {
-        this.#logFinished(command, await this.#skip(command, "FAILED", null), queueWait);
+        const failure = await this.#skip(analysis, "FAILED", null);
+        if (failure != null) {
+          this.#logFinished(analysis, failure);
+        }
       }
       throw error;
     });
-    this.#logFinished(command, result, queueWait);
+    if (result == null) {
+      return null;
+    }
+    this.#logFinished(analysis, result);
     return { ...result, trigger: command.trigger };
   }
 
-  async #start(
-    owner: UserId,
-    command: AnalyzeAndCreateSuggestionsCommand,
-    now: Temporal.Instant,
-  ): Promise<SuggestionAnalysisRun | null> {
+  async #start(command: AnalyzeAndCreateSuggestionsCommand): Promise<StartedAnalysis | null> {
+    const owner = UserId.reconstitute(command.userId);
     return this.#dependencies.unitOfWork.run(async () => {
       await this.#dependencies.mutationLock.acquire([SuggestionLockKeys.analysisRun(owner)]);
       // 요청 UseCase가 enqueue와 같은 트랜잭션에서 실행 기록을 만든다. 없으면 탈퇴 등으로 지워진 것이다
       const run = await this.#dependencies.runs.findByUserId(owner);
-      if (run == null) {
+      if (run == null || !run.canAnalyze(command)) {
         return null;
       }
-      if (run.start(command.localDate, now)) {
+      if (run.start(command.localDate, this.#dependencies.clock.now())) {
         await this.#dependencies.runs.save(run);
       }
-      return run;
+      return { ...command, run };
     });
   }
 
-  async #analyze(
-    owner: UserId,
-    command: AnalyzeAndCreateSuggestionsCommand,
-  ): Promise<SuggestionAnalysisResult> {
+  async #analyze(command: StartedAnalysis): Promise<SuggestionAnalysisResult | null> {
+    const owner = command.run.id;
     if (!(await this.#dependencies.entitlementReader.canInTransaction(owner, "AI_SUGGESTION"))) {
       return this.#skip(command, "NOT_PREMIUM", null);
     }
@@ -159,6 +162,9 @@ export class AnalyzeAndCreateSuggestionsUseCase {
     if (candidates.length === 0) {
       return this.#skip(command, "NO_PATTERN_FOUND", recentTodoCount);
     }
+    if ((await this.#findCurrentRun(command.run)) == null) {
+      return null;
+    }
     const generation = await this.#generate(command, context, consent);
     if ("outcome" in generation) {
       return this.#skip(command, generation.outcome, recentTodoCount);
@@ -170,7 +176,7 @@ export class AnalyzeAndCreateSuggestionsUseCase {
   }
 
   async #generate(
-    command: AnalyzeAndCreateSuggestionsCommand,
+    command: StartedAnalysis,
     context: SuggestionContextReadModel,
     consent: ScheduledAiConsentReadModel,
   ): Promise<GenerationOutcome> {
@@ -187,7 +193,7 @@ export class AnalyzeAndCreateSuggestionsUseCase {
       built: definition.build(context, locale),
       context: { context, locale },
       agreedConsentVersion: consent.agreedVersion,
-      userId: UserId.reconstitute(userId),
+      userId: command.run.id,
     }).then(
       (generation) => {
         this.#dependencies.logger.log(
@@ -219,11 +225,11 @@ export class AnalyzeAndCreateSuggestionsUseCase {
   }
 
   async #save(
-    command: AnalyzeAndCreateSuggestionsCommand,
+    command: StartedAnalysis,
     context: SuggestionContextReadModel,
     patterns: readonly DetectedPattern[],
-  ): Promise<SuggestionAnalysisResult> {
-    const owner = UserId.reconstitute(command.userId);
+  ): Promise<SuggestionAnalysisResult | null> {
+    const owner = command.run.id;
     const now = this.#dependencies.clock.now();
     const expiresAt = now.add({ hours: AI_SUGGESTION_LIMITS.SUGGESTION_EXPIRY_DAYS * 24 });
     const recentTodoCount = context.todos.length;
@@ -234,11 +240,15 @@ export class AnalyzeAndCreateSuggestionsUseCase {
 
     return this.#dependencies.unitOfWork.run(async () => {
       const { userMutationLock, entitlementReader, repository } = this.#dependencies;
-      if (
-        !(await userMutationLock.lockById(owner)) ||
-        !(await entitlementReader.canInTransaction(owner, "AI_SUGGESTION"))
-      ) {
-        return this.#finish(owner, command, {
+      const canSave =
+        (await userMutationLock.lockById(owner)) &&
+        (await entitlementReader.canInTransaction(owner, "AI_SUGGESTION"));
+      const run = await this.#lockCurrentRun(command.run);
+      if (run == null) {
+        return null;
+      }
+      if (!canSave) {
+        return this.#finish(run, command, {
           outcome: "NOT_PREMIUM",
           recentTodoCount,
           createdSuggestionCount: 0,
@@ -276,7 +286,7 @@ export class AnalyzeAndCreateSuggestionsUseCase {
             ];
       });
       await repository.saveMany(suggestions);
-      return this.#finish(owner, command, {
+      return this.#finish(run, command, {
         outcome: "SUGGESTIONS_CREATED",
         recentTodoCount,
         createdSuggestionCount: suggestions.length,
@@ -285,36 +295,44 @@ export class AnalyzeAndCreateSuggestionsUseCase {
   }
 
   #skip(
-    command: AnalyzeAndCreateSuggestionsCommand,
+    command: StartedAnalysis,
     outcome: SuggestionAnalysisOutcome,
     recentTodoCount: number | null,
-  ): Promise<SuggestionAnalysisResult> {
-    const owner = UserId.reconstitute(command.userId);
-    return this.#dependencies.unitOfWork.run(() =>
-      this.#finish(owner, command, { outcome, recentTodoCount, createdSuggestionCount: 0 }),
-    );
+  ): Promise<SuggestionAnalysisResult | null> {
+    return this.#dependencies.unitOfWork.run(async () => {
+      const run = await this.#lockCurrentRun(command.run);
+      if (run == null) {
+        return null;
+      }
+      return this.#finish(run, command, { outcome, recentTodoCount, createdSuggestionCount: 0 });
+    });
   }
 
   // 활성 UoW 안에서 부른다. 사용자 잠금을 잡았다면 그 뒤에 장부 잠금을 잡는다
+  async #lockCurrentRun(started: SuggestionAnalysisRun): Promise<SuggestionAnalysisRun | null> {
+    await this.#dependencies.mutationLock.acquire([SuggestionLockKeys.analysisRun(started.id)]);
+    return this.#findCurrentRun(started);
+  }
+
+  async #findCurrentRun(started: SuggestionAnalysisRun): Promise<SuggestionAnalysisRun | null> {
+    const run = await this.#dependencies.runs.findByUserId(started.id);
+    return run?.isRunningRequest(started) ? run : null;
+  }
+
   async #finish(
-    owner: UserId,
+    run: SuggestionAnalysisRun,
     command: AnalyzeAndCreateSuggestionsCommand,
     result: SuggestionAnalysisResult,
-  ): Promise<SuggestionAnalysisResult> {
-    await this.#dependencies.mutationLock.acquire([SuggestionLockKeys.analysisRun(owner)]);
-    const run = await this.#dependencies.runs.findByUserId(owner);
-    if (run != null && run.finish(command.localDate, result, this.#dependencies.clock.now())) {
-      await this.#dependencies.runs.save(run);
+  ): Promise<SuggestionAnalysisResult | null> {
+    if (!run.finish(command.localDate, result, this.#dependencies.clock.now())) {
+      return null;
     }
+    await this.#dependencies.runs.save(run);
     return result;
   }
 
   // 처리 시간은 processor의 ai.job.completed가 남기고 여기서는 실행 기록에 남는 결과만 남긴다
-  #logFinished(
-    command: AnalyzeAndCreateSuggestionsCommand,
-    result: SuggestionAnalysisResult,
-    queueWait: Temporal.Duration | null,
-  ): void {
+  #logFinished(command: StartedAnalysis, result: SuggestionAnalysisResult): void {
     const entry = {
       event: SuggestionLogEvent.ANALYSIS_FINISHED,
       userId: command.userId,
@@ -322,7 +340,7 @@ export class AnalyzeAndCreateSuggestionsUseCase {
       outcome: result.outcome,
       recentTodoCount: result.recentTodoCount,
       createdSuggestionCount: result.createdSuggestionCount,
-      queueWaitMs: queueWait?.total("milliseconds") ?? null,
+      queueWaitMs: command.run.queueWait?.total("milliseconds") ?? null,
     };
     if (result.outcome === "FAILED") {
       this.#dependencies.logger.warn(entry);
