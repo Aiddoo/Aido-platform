@@ -13,8 +13,8 @@ import {
   useFeedFriendId,
   useFeedSelectedTodoId,
 } from '../hooks/use-feed-params';
-import { useFeedTodoDetailHandoff } from '../hooks/use-feed-todo-detail-handoff';
 import { useOpenFeedTodoDetail } from '../hooks/use-open-feed-todo-detail';
+import { useOpenSelectedTodoWhenCompact } from '../hooks/use-open-selected-todo-when-compact';
 
 jest.unmock('expo-router');
 
@@ -169,7 +169,7 @@ describe('피드 URL 플로우', () => {
       stubWindowDimensions(PHONE_WIDTH);
       const feed = await renderRouteHook(
         () => {
-          useFeedTodoDetailHandoff();
+          useOpenSelectedTodoWhenCompact();
           return useFeedSelectedTodoId();
         },
         {

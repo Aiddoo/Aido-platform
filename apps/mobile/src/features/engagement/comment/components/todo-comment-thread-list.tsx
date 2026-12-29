@@ -126,11 +126,13 @@ export function TodoCommentThreadList({ header, ...props }: TodoCommentThreadLis
     }),
   );
   const { threads, anchor } = threadsQuery.data;
-  const [isRefreshing, handleRefresh] = useRefresh(() =>
-    Promise.all([
-      invalidateTodoDetails(queryClient, { todoId }),
-      invalidateTodoComments(queryClient, { todoId }),
-    ]),
+  const [isRefreshing, handleRefresh] = useRefresh(
+    () =>
+      Promise.all([
+        invalidateTodoDetails(queryClient, { todoId }),
+        invalidateTodoComments(queryClient, { todoId }),
+      ]),
+    todoId,
   );
   useScrollToAnchor({ threads, anchor });
   useScrollToTopOnSortChange(sort);

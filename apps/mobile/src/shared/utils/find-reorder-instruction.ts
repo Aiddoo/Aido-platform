@@ -7,10 +7,14 @@ export interface ReorderInstruction<TId> {
 }
 
 interface ReorderInstructionInput<TItem, TId> {
-  reorderedItems: TItem[];
+  reorderedItems: readonly TItem[];
   from: number;
   to: number;
   getItemId: (item: TItem) => TId;
+}
+
+function isListIndex(index: number, length: number) {
+  return Number.isInteger(index) && 0 <= index && index < length;
 }
 
 export function findReorderInstruction<TItem, TId>({
@@ -19,28 +23,21 @@ export function findReorderInstruction<TItem, TId>({
   to,
   getItemId,
 }: ReorderInstructionInput<TItem, TId>): ReorderInstruction<TId> | null {
-  if (from === to) {
+  const { length } = reorderedItems;
+  if (from === to || !isListIndex(from, length) || !isListIndex(to, length)) {
     return null;
   }
 
   const movedItem = reorderedItems[to];
-  if (!movedItem) {
+  const isFirst = to === 0;
+  const targetItem = reorderedItems[isFirst ? 1 : to - 1];
+  if (movedItem == null || targetItem == null) {
     return null;
   }
 
-  if (to === 0) {
-    const nextItem = reorderedItems[1];
-    if (!nextItem) {
-      return null;
-    }
-
-    return { movedId: getItemId(movedItem), targetId: getItemId(nextItem), position: 'before' };
-  }
-
-  const previousItem = reorderedItems[to - 1];
-  if (!previousItem) {
-    return null;
-  }
-
-  return { movedId: getItemId(movedItem), targetId: getItemId(previousItem), position: 'after' };
+  return {
+    movedId: getItemId(movedItem),
+    targetId: getItemId(targetItem),
+    position: isFirst ? 'before' : 'after',
+  };
 }

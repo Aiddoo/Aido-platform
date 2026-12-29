@@ -1,7 +1,7 @@
 import { useAppWindow } from '@src/shared/hooks/use-app-window';
 import { useTranslation } from '@src/shared/i18n';
 import { resolveValidationMessage } from '@src/shared/i18n/validation-message';
-import { Box, Input, isShortWindow } from '@src/shared/ui';
+import { Box, Flex, Input, isShortWindow } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';
 import type { ComponentProps } from 'react';
 import type { FieldError } from 'react-hook-form';
@@ -22,7 +22,7 @@ export function CategoryNameInput({ preview, ...props }: CategoryNameInputProps)
   const isBeside = isShortWindow(useAppWindow());
 
   return (
-    <Box gap={10} className={cn(isBeside && 'flex-row')}>
+    <Flex direction={isBeside ? 'row' : 'column'} gap={10}>
       {preview != null && (
         <Box className={cn('items-center', isBeside && 'h-13 justify-center')}>
           <CategoryIcon {...preview} size={isBeside ? 'md' : 'lg'} />
@@ -37,7 +37,7 @@ export function CategoryNameInput({ preview, ...props }: CategoryNameInputProps)
           {...props}
         />
       </Box>
-    </Box>
+    </Flex>
   );
 }
 

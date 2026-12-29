@@ -468,7 +468,7 @@ function FriendListLoading() {
           <TextSkeleton size="b3" className="w-8" />
         </HStack>
       }
-      actions={<Skeleton className="mr-11 h-9 w-16 rounded-full" />}
+      right={<Skeleton className="mr-11 h-9 w-16 rounded-full" />}
     />
   );
 }

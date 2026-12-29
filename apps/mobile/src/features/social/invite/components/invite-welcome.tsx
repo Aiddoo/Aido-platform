@@ -9,6 +9,7 @@ import {
   QueryErrorFallback,
   type QueryErrorFallbackProps,
   Spacing,
+  H3,
   Text,
   VStack,
 } from '@src/shared/ui';
@@ -48,9 +49,9 @@ export function InviteWelcome({ redemption }: InviteWelcomeProps) {
       <Spacing size={16} />
 
       {/* 친구 요청만 보냈으면 "친구가 됐다"고 말하지 않는다 */}
-      <Text size="t2" weight="bold" align="center" accessibilityRole="header">
+      <H3 align="center">
         {isRequested ? t('welcome.requestedTitle', { name }) : t('welcome.friendsTitle', { name })}
-      </Text>
+      </H3>
 
       {isRequested && (
         <>

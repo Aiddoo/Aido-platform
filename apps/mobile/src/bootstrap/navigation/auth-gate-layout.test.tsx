@@ -2,7 +2,7 @@ import { ok } from '@src/core/errors/result';
 import type { AuthStatus } from '@src/core/session/auth-status';
 import { createAuthSessionStoreStub } from '@src/features/identity/auth/__tests__/create-auth-session-store-stub';
 import { createCurrentUserDto } from '@src/features/identity/user/__tests__/user.fixtures';
-import { useFeedTodoDetailHandoff } from '@src/features/planning/todo/hooks/use-feed-todo-detail-handoff';
+import { useOpenSelectedTodoWhenCompact } from '@src/features/planning/todo/hooks/use-open-selected-todo-when-compact';
 import { useTrackView } from '@src/shared/analytics';
 import { openEntryHref } from '@src/shared/navigation/open-entry-href';
 import type { ScreenName } from '@src/shared/utils/to-screen-name';
@@ -56,7 +56,7 @@ function StackedAuthScreen({ testID }: { testID: string }) {
 
 function FeedScreen() {
   useMountedView('/feed');
-  useFeedTodoDetailHandoff();
+  useOpenSelectedTodoWhenCompact();
 
   return (
     <Pressable testID="feed" onPress={() => mockAuthSessionStore.setStatus('unauthenticated')}>
@@ -583,6 +583,25 @@ describe('root 인증 route 전환', () => {
 
       // Then
       expect(screenViews().slice(4)).toEqual(['/todo/[todoId]']);
+    });
+
+    it('시트 뒤에서 접으면 시트를 닫을 때까지 선택한 할 일을 열지 않는다', async () => {
+      // Given
+      const { route } = await renderWideFeed();
+      await act(() => router.setParams({ todoId: '8' }));
+      await act(() => router.push({ pathname: '/todo/[todoId]/actions', params: { todoId: 8 } }));
+
+      // When
+      await act(() => setWindowWidth(390));
+
+      // Then
+      expect(route.getPathname()).toBe('/todo/8/actions');
+
+      // When
+      await act(() => router.back());
+
+      // Then
+      await waitFor(() => expect(route.getPathname()).toBe('/todo/8'));
     });
 
     it('칸에 상세를 연 채 접으면 상세 화면으로 넘겨도 다시 세지 않고 뒤로 가면 목록을 센다', async () => {

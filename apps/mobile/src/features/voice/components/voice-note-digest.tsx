@@ -16,7 +16,7 @@ import { useMinuteNow } from '@src/shared/hooks/use-minute-now';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
 import { useTranslation } from '@src/shared/i18n';
-import { AiIcon, Button, ButtonGroup, Text, TextSkeleton, VStack } from '@src/shared/ui';
+import { AiIcon, Button, ButtonGroup, H4, Text, TextSkeleton, VStack } from '@src/shared/ui';
 import { formatCount } from '@src/shared/utils/number-format';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useRouter } from 'expo-router';
@@ -215,7 +215,7 @@ function HeardDuration({ durationMs }: { durationMs: number }) {
   const { t } = useTranslation('voiceNote');
 
   return (
-    <Text size="t3" weight="bold" align="center" accessibilityRole="header">
+    <H4 align="center">
       {match(getHeardDuration(durationMs))
         .with({ unit: 'seconds' }, ({ seconds }) => t('digest.heard.seconds', { seconds }))
         .with({ unit: 'minutes' }, ({ minutes }) => t('digest.heard.minutes', { minutes }))
@@ -223,7 +223,7 @@ function HeardDuration({ durationMs }: { durationMs: number }) {
           t('digest.heard.minutesSeconds', { minutes, seconds }),
         )
         .exhaustive()}
-    </Text>
+    </H4>
   );
 }
 

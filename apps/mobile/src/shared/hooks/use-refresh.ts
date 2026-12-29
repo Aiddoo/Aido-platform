@@ -1,17 +1,33 @@
-import { useCallback, useState } from 'react';
+import { noop } from 'es-toolkit';
+import { useRef, useState } from 'react';
 
-export function useRefresh(refetch: () => Promise<unknown>) {
-  const [isRefreshing, setIsRefreshing] = useState(false);
+type RefreshTarget = string | number | undefined;
+type RefreshState = readonly [isRefreshing: boolean, refresh: () => Promise<void>];
 
-  // React Compiler가 catch 없는 try를 다루지 못해 이 훅을 건너뛰므로 손으로 메모한다
-  const handleRefresh = useCallback(async () => {
-    setIsRefreshing(true);
-    try {
-      await refetch();
-    } finally {
-      setIsRefreshing(false);
+/** 같은 화면에서 조회 대상이 바뀌면 날짜·항목 id를 함께 넘긴다. */
+export function useRefresh(refetch: () => Promise<unknown>, target?: RefreshTarget): RefreshState {
+  const pending = useRef(new Map<RefreshTarget, Promise<void>>());
+  const [refreshing, setRefreshing] = useState<RefreshTarget[]>([]);
+
+  const refresh = () => {
+    const requests = pending.current;
+    const current = requests.get(target);
+    if (current != null) {
+      return current;
     }
-  }, [refetch]);
 
-  return [isRefreshing, handleRefresh] as const;
+    // 같은 프레임의 두 번째 당김도 첫 요청을 기다리도록 실행 전에 등록한다.
+    const request = Promise.resolve()
+      .then(refetch)
+      .then(noop)
+      .finally(() => {
+        requests.delete(target);
+        setRefreshing([...requests.keys()]);
+      });
+    requests.set(target, request);
+    setRefreshing([...requests.keys()]);
+    return request;
+  };
+
+  return [refreshing.includes(target), refresh];
 }

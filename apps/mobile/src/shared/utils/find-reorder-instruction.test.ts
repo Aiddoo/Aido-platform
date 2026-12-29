@@ -1,102 +1,52 @@
+import { identity } from 'es-toolkit';
+
 import { findReorderInstruction } from './find-reorder-instruction';
 
-const createItems = (ids: string[]) => ids.map((id) => ({ id }));
-const getItemId = (item: { id: string }) => item.id;
-
 describe('findReorderInstruction', () => {
-  it('같은 위치면 null을 반환한다', () => {
+  it('첫 칸에 옮긴 항목은 다음 항목 앞에 둔다', () => {
     // Given
-    const items = createItems(['a', 'b', 'c']);
+    const reorderedItems = [{ id: 'c' }, { id: 'a' }, { id: 'b' }] as const;
 
     // When
     const result = findReorderInstruction({
-      reorderedItems: items,
-      from: 1,
-      to: 1,
-      getItemId: getItemId,
-    });
-
-    // Then
-    expect(result).toBeNull();
-  });
-
-  it('맨 앞으로 이동하면 첫 번째 아이템 앞으로 배치한다', () => {
-    // Given
-    // index 2 → 0으로 이동 후 재정렬된 배열
-    const items = createItems(['c', 'a', 'b']);
-
-    // When
-    const result = findReorderInstruction({
-      reorderedItems: items,
-      from: 2,
-      to: 0,
-      getItemId: getItemId,
-    });
-
-    // Then
-    expect(result).toEqual({ movedId: 'c', targetId: 'a', position: 'before' });
-  });
-
-  it('중간 위치로 이동하면 이전 아이템 뒤로 배치한다', () => {
-    // Given
-    // index 0 → 2로 이동 후 재정렬된 배열
-    const items = createItems(['b', 'c', 'a']);
-
-    // When
-    const result = findReorderInstruction({
-      reorderedItems: items,
-      from: 0,
-      to: 2,
-      getItemId: getItemId,
-    });
-
-    // Then
-    expect(result).toEqual({ movedId: 'a', targetId: 'c', position: 'after' });
-  });
-
-  it('숫자 id도 그대로 돌려준다', () => {
-    // Given
-    const items = [{ id: 3 }, { id: 1 }, { id: 2 }];
-
-    // When
-    const result = findReorderInstruction({
-      reorderedItems: items,
+      reorderedItems,
       from: 2,
       to: 0,
       getItemId: (item) => item.id,
     });
 
     // Then
-    expect(result).toEqual({ movedId: 3, targetId: 1, position: 'before' });
+    expect(result).toEqual({ movedId: 'c', targetId: 'a', position: 'before' });
   });
 
-  it('유효하지 않은 to 인덱스면 null을 반환한다', () => {
+  it.each([0, false, ''])('값이 %p인 항목도 이동 대상과 기준이 될 수 있다', (value) => {
     // Given
-    const items = createItems(['a', 'b']);
+    const reorderedItems = [1, value, 2] as const;
 
     // When
-    const result = findReorderInstruction({
-      reorderedItems: items,
-      from: 0,
-      to: 5,
-      getItemId: getItemId,
-    });
+    const moved = findReorderInstruction({ reorderedItems, from: 0, to: 1, getItemId: identity });
+    const after = findReorderInstruction({ reorderedItems, from: 0, to: 2, getItemId: identity });
 
     // Then
-    expect(result).toBeNull();
+    expect(moved).toEqual({ movedId: value, targetId: 1, position: 'after' });
+    expect(after).toEqual({ movedId: 2, targetId: value, position: 'after' });
   });
 
-  it('아이템이 하나뿐이면 null을 반환한다', () => {
+  it.each([
+    [0, 0],
+    [-1, 0],
+    [0, -1],
+    [2, 0],
+    [0, 2],
+    [0.5, 1],
+    [0, 0.5],
+    [Number.NaN, 1],
+  ])('이동이 성립하지 않으면 지시를 만들지 않는다 (%p → %p)', (from, to) => {
     // Given
-    const items = createItems(['a']);
+    const reorderedItems = ['a', 'b'];
 
     // When
-    const result = findReorderInstruction({
-      reorderedItems: items,
-      from: 0,
-      to: 0,
-      getItemId: getItemId,
-    });
+    const result = findReorderInstruction({ reorderedItems, from, to, getItemId: identity });
 
     // Then
     expect(result).toBeNull();
