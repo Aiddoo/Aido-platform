@@ -12,6 +12,7 @@ import {
   type SubscriptionTransferredEvent,
 } from "../../domain/store-subscription.event.js";
 import { SubscriptionEventReceipt } from "../../domain/subscription-event-receipt.entity.js";
+import type { StoreSubscriptionReconcileSchedulerPort } from "../ports/store-subscription-reconcile-scheduler.port.js";
 import type { SubscriptionEventReceiptRepositoryPort } from "../ports/subscription-event-receipt.repository.port.js";
 import type { SubscriptionUserReaderPort } from "../ports/subscription-user.reader.port.js";
 import type { SubscriptionRepositoryPort } from "../ports/subscription.repository.port.js";
@@ -41,6 +42,7 @@ export interface TransferSubscriptionsDependencies {
   readonly mutationLock: Pick<MutationLockPort, "tryAcquire">;
   readonly unitOfWork: UnitOfWorkPort;
   readonly projectPremiumAccess: Pick<ProjectPremiumAccessUseCase, "execute">;
+  readonly reconcileScheduler: StoreSubscriptionReconcileSchedulerPort;
   readonly clock: ClockPort;
 }
 
@@ -137,7 +139,8 @@ export class TransferSubscriptionsUseCase {
     readonly previousOwners: readonly SubscriptionUserReadModel[];
     readonly receiverAppUserId: string;
   }): Promise<SubscriptionEventPayloadReadModel> {
-    const { subscriptionRepository, projectPremiumAccess, clock } = this.#dependencies;
+    const { subscriptionRepository, projectPremiumAccess, reconcileScheduler, clock } =
+      this.#dependencies;
     const { event, receiver, previousOwners, receiverAppUserId } = params;
     const now = clock.now();
     await subscriptionRepository.takeOverChains(
@@ -145,6 +148,7 @@ export class TransferSubscriptionsUseCase {
       receiver.id,
       now,
     );
+    await reconcileScheduler.schedule(receiver.id, now);
     const { access } = await projectPremiumAccess.execute({ userId: receiver.id, now });
     for (const owner of previousOwners) {
       await projectPremiumAccess.execute({ userId: owner.id, now });

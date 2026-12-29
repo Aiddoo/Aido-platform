@@ -100,6 +100,7 @@ export const BILLING_SUBSCRIPTIONS_PROVIDERS = [
     mutationLock: MutationLockPort,
     unitOfWork: UnitOfWorkPort,
     projectPremiumAccess: ProjectPremiumAccessUseCase,
+    reconcileScheduler: StoreSubscriptionReconcileSchedulerPort,
     clock: ClockPort,
   }),
   provideUseCase(ApplyStoreSubscriptionEventUseCase, {

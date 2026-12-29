@@ -5,7 +5,11 @@ import { StoreSubscriptionStatusReaderPort } from "#api/modules/billing/subscrip
 import { SubscriptionEventNotifierPort } from "#api/modules/billing/subscriptions/application/ports/subscription-event-notifier.port";
 import { ReconcileStoreSubscriptionsUseCase } from "#api/modules/billing/subscriptions/application/use-cases/reconcile-store-subscriptions.use-case";
 import type { RevenueCatWebhookPayload } from "#api/modules/billing/subscriptions/infrastructure/adapters/revenuecat/revenuecat-webhook.wire";
-import { STORE_SUBSCRIPTION_RECONCILE_QUEUE } from "#api/modules/billing/subscriptions/infrastructure/jobs/store-subscription-reconcile.queue";
+import { StoreSubscriptionReconcileProcessor } from "#api/modules/billing/subscriptions/infrastructure/jobs/store-subscription-reconcile.processor";
+import {
+  STORE_SUBSCRIPTION_RECONCILE_QUEUE,
+  STORE_SUBSCRIPTION_RECONCILE_WINDOW_MS,
+} from "#api/modules/billing/subscriptions/infrastructure/jobs/store-subscription-reconcile.queue";
 import { RevenueCatWebhookController } from "#api/modules/billing/subscriptions/presentation/http/v1/revenuecat-webhook.controller";
 import { subscription, user as userTable } from "#api/platform/database/schema/index";
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
@@ -72,6 +76,7 @@ describe("구독 웹훅 뒤 스토어 상태 대조 (실제 PostgreSQL)", () => 
   beforeEach(async () => {
     await context.reset();
     statusReader.states.clear();
+    statusReader.failure = null;
     statusReader.beforeReturn = null;
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(at);
@@ -107,9 +112,10 @@ describe("구독 웹훅 뒤 스토어 상태 대조 (실제 PostgreSQL)", () => 
     };
   }
 
-  async function givenUser() {
+  async function givenUser(storeAppUserId: string | null = null) {
     const user = createUserRowFixture({
       id: createEntityId(),
+      storeAppUserId,
       createdAt: instantFromDate(startedAt),
     });
     await client.insert(userTable).values(user);
@@ -121,6 +127,19 @@ describe("구독 웹훅 뒤 스토어 상태 대조 (실제 PostgreSQL)", () => 
     const purchase = createSubscriptionEventFixture("INITIAL_PURCHASE", overrides);
     await webhook.receive(storeEvent(user.id, purchase, "purchase"));
     return user;
+  }
+
+  function transferEvent(ownerId: string, receiverAppUserId: string) {
+    return createSubscriptionEventFixture("TRANSFER", {
+      transferred_from: [ownerId],
+      transferred_to: [receiverAppUserId],
+    });
+  }
+
+  function pendingReconciliations() {
+    return jobs
+      .jobsIn(STORE_SUBSCRIPTION_RECONCILE_QUEUE)
+      .map(({ payload }) => STORE_SUBSCRIPTION_RECONCILE_QUEUE.payloadSchema.parse(payload));
   }
 
   function givenStoreAccess(givesAccess: boolean) {
@@ -169,6 +188,79 @@ describe("구독 웹훅 뒤 스토어 상태 대조 (실제 PostgreSQL)", () => 
     }
     return result.value;
   }
+
+  it("구매 직후 구독을 넘겨받아도 스토어가 회수한 권한은 대조 뒤 사라진다", async () => {
+    // Given
+    const owner = await givenPurchasedChain();
+    const receiver = await givenUser();
+    const receiverId = UserId.reconstitute(receiver.id);
+    const transfer = transferEvent(owner.id, receiver.id);
+    givenStoreAccess(false);
+
+    // When
+    await webhook.receive(transfer);
+    const beforeReconciliation = await premiumAccess.getPremiumAccess(receiverId);
+    const pending = pendingReconciliations();
+    vi.setSystemTime(at.getTime() + STORE_SUBSCRIPTION_RECONCILE_WINDOW_MS);
+    await jobs.drain(STORE_SUBSCRIPTION_RECONCILE_QUEUE);
+    await webhook.receive(transfer);
+
+    // Then
+    expect(beforeReconciliation.source).toBe("STORE");
+    expect((await premiumAccess.getPremiumAccess(UserId.reconstitute(owner.id))).source).toBeNull();
+    expect(pending).toHaveLength(2);
+    expect(pending.map(({ data }) => data.userId)).toEqual(
+      expect.arrayContaining([owner.id, receiver.id]),
+    );
+    expect(pendingReconciliations()).toEqual([]);
+    expect(
+      await client.query.subscription.findFirst({
+        columns: { userId: true, status: true },
+        where: { storeSubscriptionId: CHAIN },
+      }),
+    ).toEqual({ userId: receiver.id, status: "EXPIRED" });
+    expect((await premiumAccess.getPremiumAccess(receiverId)).source).toBeNull();
+  });
+
+  it("이전 소유자가 없어도 같은 분에 별칭과 사용자 ID로 받은 이전은 대조 한 건으로 묶는다", async () => {
+    // Given
+    const alias = "receiver-alias";
+    const receiver = await givenUser(alias);
+
+    // When
+    await webhook.receive(transferEvent("deleted-owner-1", alias));
+    const afterAlias = pendingReconciliations();
+    await webhook.receive(transferEvent("deleted-owner-2", receiver.id));
+
+    // Then
+    expect(afterAlias.map(({ data }) => data.userId)).toEqual([receiver.id]);
+    expect(pendingReconciliations()).toEqual(afterAlias);
+  });
+
+  it("이전 뒤 스토어 조회가 실패하면 권한을 유지하고 같은 작업의 재시도에서 바로잡는다", async () => {
+    // Given
+    const owner = await givenPurchasedChain();
+    await jobs.drain(STORE_SUBSCRIPTION_RECONCILE_QUEUE);
+    const receiver = await givenUser();
+    const receiverId = UserId.reconstitute(receiver.id);
+    givenStoreAccess(false);
+    const failure = new Error("store unavailable");
+    statusReader.failure = failure;
+
+    // When
+    await webhook.receive(transferEvent(owner.id, receiver.id));
+    const pending = pendingReconciliations();
+    await expect(jobs.drain(STORE_SUBSCRIPTION_RECONCILE_QUEUE)).rejects.toBe(failure);
+    const afterFailure = await premiumAccess.getPremiumAccess(receiverId);
+    statusReader.failure = null;
+    await context.module
+      .get(StoreSubscriptionReconcileProcessor)
+      .process(pending.map((data) => ({ data, attempt: 2 })));
+
+    // Then
+    expect(afterFailure.source).toBe("STORE");
+    expect((await premiumAccess.getPremiumAccess(receiverId)).source).toBeNull();
+  });
 
   it("다른 사용자가 갱신 중인 체인을 넘겨받아 해지해도 갱신한 기간까지 이용한다", async () => {
     // Given
