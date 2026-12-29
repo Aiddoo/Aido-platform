@@ -3,7 +3,7 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import {
   createPremiumTrialEndingNotificationMessage,
-  PublishNotificationBatchUseCase,
+  NotificationBatchPublisherPort,
   SCHEDULER_CAMPAIGN_KEY,
 } from "#api/modules/notification/notifications/notification-notifications.public";
 import { NotificationRecipientReaderPort } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
@@ -15,12 +15,12 @@ import type { TrialEndingNotice } from "../../domain/trial-ending-notice.entity.
 
 @Injectable()
 export class TrialEndingNotifierAdapter implements TrialEndingNotifierPort {
-  readonly #notificationPublisher: PublishNotificationBatchUseCase;
+  readonly #notificationPublisher: NotificationBatchPublisherPort;
   readonly #recipientReader: NotificationRecipientReaderPort;
   readonly #translator: MessageTranslatorPort;
 
   constructor(
-    notificationPublisher: PublishNotificationBatchUseCase,
+    notificationPublisher: NotificationBatchPublisherPort,
     @Inject(NotificationRecipientReaderPort)
     recipientReader: NotificationRecipientReaderPort,
     translator: MessageTranslatorPort,

@@ -5,7 +5,7 @@ import type { PlanMemoReadModel } from "#api/modules/notes/memos/notes-memos.pub
 import { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 import type {
-  StageTodoLinesUseCase,
+  TodoLinesStagerPort,
   TodoReadModel,
 } from "#api/modules/planning/todos/planning-todos.public";
 import { DomainException } from "#api/shared/domain/exceptions/domain.exception";
@@ -50,9 +50,9 @@ function todoResponse(id: number): TodoReadModel {
   return createTodoReadModelFixture({ id, userId: USER_ID });
 }
 
-type StageCommand = Parameters<StageTodoLinesUseCase["execute"]>[0];
+type StageCommand = Parameters<TodoLinesStagerPort["execute"]>[0];
 type RejectedLine = Extract<
-  Awaited<ReturnType<StageTodoLinesUseCase["execute"]>>,
+  Awaited<ReturnType<TodoLinesStagerPort["execute"]>>,
   { readonly kind: "rejected" }
 >;
 

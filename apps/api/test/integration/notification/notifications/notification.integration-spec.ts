@@ -14,23 +14,22 @@ import { DrizzleUserConsentRepository } from "#api/modules/identity/user-prefere
 import { DrizzleUserPreferenceRepository } from "#api/modules/identity/user-preferences/infrastructure/persistence/drizzle-user-preference.repository";
 import { MarketingConsentReconfirmPort } from "#api/modules/notification/notifications/application/ports/marketing-consent-reconfirm.port";
 import { NotificationDeduplicationPort } from "#api/modules/notification/notifications/application/ports/notification-deduplication.port";
+import { NotificationTodoTargetReaderPort } from "#api/modules/notification/notifications/application/ports/notification-todo-target.reader.port";
 import { UnreadNotificationCountReaderPort } from "#api/modules/notification/notifications/application/ports/unread-notification-count.reader.port";
 import type { InboxNotificationReadModel } from "#api/modules/notification/notifications/application/read-models/inbox-notification.read-model";
-import { AttachTodoTargetsUseCase } from "#api/modules/notification/notifications/application/use-cases/attach-todo-targets.use-case";
 import { GetUnreadNotificationCountUseCase } from "#api/modules/notification/notifications/application/use-cases/get-unread-notification-count.use-case";
 import { ListNotificationsUseCase } from "#api/modules/notification/notifications/application/use-cases/list-notifications.use-case";
 import { MarkAllNotificationsReadUseCase } from "#api/modules/notification/notifications/application/use-cases/mark-all-notifications-read.use-case";
 import { MarkNotificationOpenedUseCase } from "#api/modules/notification/notifications/application/use-cases/mark-notification-opened.use-case";
 import { MarkNotificationReadUseCase } from "#api/modules/notification/notifications/application/use-cases/mark-notification-read.use-case";
 import { PublishDeduplicatedNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/publish-deduplicated-notification.use-case";
-import { PublishNotificationBatchUseCase } from "#api/modules/notification/notifications/application/use-cases/publish-notification-batch.use-case";
-import { SendBatchNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-batch-notification.use-case";
-import { SendNotificationWithDeduplicationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-notification-with-deduplication.use-case";
-import { SendNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/send-notification.use-case";
 import type { NotificationId } from "#api/modules/notification/notifications/domain/notification-id.vo";
 import { DrizzleNotificationReader } from "#api/modules/notification/notifications/infrastructure/persistence/drizzle-notification.reader";
 import { NOTIFICATION_NOTIFICATIONS_PROVIDERS } from "#api/modules/notification/notifications/notification-notifications.providers";
-import { PublishNotificationUseCase } from "#api/modules/notification/notifications/notification-notifications.public";
+import {
+  NotificationBatchPublisherPort,
+  NotificationPublisherPort,
+} from "#api/modules/notification/notifications/notification-notifications.public";
 import { PushTokenFormatPort } from "#api/modules/notification/push-devices/application/ports/push-token-format.port";
 import { ReportPushDeviceUseCase } from "#api/modules/notification/push-devices/application/use-cases/report-push-device.use-case";
 import {
@@ -89,21 +88,9 @@ import { TestDatabase, type TestDatabaseClient } from "#test/setup/test-database
 import type { UserPreference } from "#test/types/database-rows";
 
 function buildNotificationTestApi(module: TestingModule) {
-  const attachTodoTargets = new AttachTodoTargetsUseCase({
-    todoTargetReader: { listTodoTargets: () => Promise.resolve(new Map()) },
-  });
-  const publisher = new PublishNotificationUseCase({
-    sendNotification: module.get(SendNotificationUseCase),
-    attachTodoTargets,
-  });
-  const deduplicatedPublisher = new PublishDeduplicatedNotificationUseCase({
-    sendNotificationWithDeduplication: module.get(SendNotificationWithDeduplicationUseCase),
-    attachTodoTargets,
-  });
-  const batchPublisher = new PublishNotificationBatchUseCase({
-    sendBatchNotification: module.get(SendBatchNotificationUseCase),
-    attachTodoTargets,
-  });
+  const publisher = module.get(NotificationPublisherPort);
+  const deduplicatedPublisher = module.get(PublishDeduplicatedNotificationUseCase);
+  const batchPublisher = module.get(NotificationBatchPublisherPort);
   const getNotificationsUseCase = module.get(ListNotificationsUseCase);
   const getUnreadCountUseCase = module.get(GetUnreadNotificationCountUseCase);
   const markAsReadUseCase = module.get(MarkNotificationReadUseCase);
@@ -196,6 +183,12 @@ describe("Notification 통합 테스트 (실제 PostgreSQL)", () => {
       imports: [AppI18nModule],
       providers: [
         ...NOTIFICATION_NOTIFICATIONS_PROVIDERS,
+        {
+          provide: NotificationTodoTargetReaderPort,
+          useValue: {
+            listTodoTargets: async () => new Map(),
+          } satisfies NotificationTodoTargetReaderPort,
+        },
         { provide: ClockPort, useClass: SystemClock },
         { provide: OperationalAlertPort, useValue: new RecordingOperationalAlert() },
         ...NOTIFICATION_PUSH_DEVICES_PERSISTENCE_PROVIDERS,

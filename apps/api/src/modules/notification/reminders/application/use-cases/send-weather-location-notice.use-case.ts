@@ -1,10 +1,8 @@
 import type { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import type {
-  NotificationHistoryReaderPort,
-  PublishNotificationBatchUseCase,
-} from "../../../notifications/notification-notifications.public.js";
+import type { PublishNotificationBatchUseCase } from "../../../notifications/application/use-cases/publish-notification-batch.use-case.js";
+import type { NotificationHistoryReaderPort } from "../../../notifications/notification-notifications.public.js";
 import { WEATHER_FALLBACK_COPY } from "../../../shared/application/messages/notification-copy-templates.messages.js";
 import {
   createWeatherEveningFallbackNotificationMessage,

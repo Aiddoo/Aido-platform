@@ -31,7 +31,7 @@ export class StageTodoCreationUseCase {
 
   async execute(input: CreateTodoData): Promise<StagedTodoCreation> {
     const timezone = await this.#dependencies.timezoneResolver.execute(
-      input.userId.value,
+      input.userId,
       input.timezone,
     );
     const resolved = { ...input, timezone };

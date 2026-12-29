@@ -36,13 +36,13 @@ import { UserProfileCacheAdapter } from "#api/modules/identity/users/infrastruct
 import { RandomUserTagGeneratorAdapter } from "#api/modules/identity/users/infrastructure/adapters/user-tag-generator.adapter";
 import { DrizzleSecurityLogRepository } from "#api/modules/identity/users/infrastructure/persistence/drizzle-security-log.repository";
 import { DrizzleUserRepository } from "#api/modules/identity/users/infrastructure/persistence/drizzle-user.repository";
-import { VerificationCodeEmailSenderPort } from "#api/modules/identity/verifications/application/ports/verification-code-email-sender.port";
 import { VerificationCodeSecurityPort } from "#api/modules/identity/verifications/application/ports/verification-code-security.port";
 import { VerificationEmailCapPort } from "#api/modules/identity/verifications/application/ports/verification-email-cap.port";
 import { VerificationRepositoryPort } from "#api/modules/identity/verifications/application/ports/verification.repository.port";
 import { NodeVerificationCodeSecurityAdapter } from "#api/modules/identity/verifications/infrastructure/adapters/node-verification-code-security.adapter";
 import { VerificationEmailCapAdapter } from "#api/modules/identity/verifications/infrastructure/adapters/verification-email-cap.adapter";
 import { DrizzleVerificationRepository } from "#api/modules/identity/verifications/infrastructure/persistence/drizzle-verification.repository";
+import { CodeEmailSenderPort } from "#api/modules/notification/email-messages/notification-email-messages.public";
 import { AdminEventNotifierPort } from "#api/modules/operations/admin-notices/operations-admin-notices.public";
 import { DrizzleTodoCategoryProvisionerAdapter } from "#api/modules/planning/todo-categories/infrastructure/persistence/drizzle-todo-category-provisioner.adapter";
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
@@ -200,7 +200,7 @@ export async function createAuthTestModule(
       },
       { provide: PasswordHasherPort, useExisting: Argon2PasswordHasherAdapter },
       { provide: TokenIssuerPort, useExisting: JwtTokenIssuerAdapter },
-      { provide: VerificationCodeEmailSenderPort, useValue: fakeEmailService },
+      { provide: CodeEmailSenderPort, useValue: fakeEmailService.code },
       { provide: SessionCachePort, useClass: SessionCacheAdapter },
       { provide: UserProfileInvalidatorPort, useClass: UserProfileCacheAdapter },
       { provide: PasswordResetCooldownPort, useClass: PasswordResetCooldownAdapter },

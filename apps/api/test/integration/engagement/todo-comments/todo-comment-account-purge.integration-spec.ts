@@ -23,9 +23,8 @@ import { DrizzleSecurityLogRepository } from "#api/modules/identity/users/infras
 import { DrizzleUserRepository } from "#api/modules/identity/users/infrastructure/persistence/drizzle-user.repository";
 import { NotificationCachePort } from "#api/modules/notification/notifications/application/ports/notification-cache.port";
 import { NotificationRepositoryPort } from "#api/modules/notification/notifications/application/ports/notification.repository.port";
-import { DeleteActorNotificationsUseCase } from "#api/modules/notification/notifications/application/use-cases/delete-actor-notifications.use-case";
-import { InvalidateRecipientUnreadCountsUseCase } from "#api/modules/notification/notifications/application/use-cases/invalidate-recipient-unread-counts.use-case";
 import { DrizzleNotificationRepository } from "#api/modules/notification/notifications/infrastructure/persistence/drizzle-notification.repository";
+import { ACTOR_NOTIFICATION_CLEANUP_PROVIDERS } from "#api/modules/notification/notifications/notification-notifications.providers";
 import { DrizzleTodoEngagementCounterAdapter } from "#api/modules/planning/todos/infrastructure/persistence/drizzle-todo-engagement-counter.adapter";
 import { TodoId } from "#api/modules/planning/todos/planning-todos-queries.public";
 import {
@@ -270,13 +269,7 @@ describe("댓글 계정 purge (실제 PostgreSQL)", () => {
         }),
         { provide: TodoCommentAccountCleanupPort, useClass: TodoCommentAccountCleanupAdapter },
         { provide: NotificationRepositoryPort, useClass: DrizzleNotificationRepository },
-        provideUseCase(DeleteActorNotificationsUseCase, {
-          repository: NotificationRepositoryPort,
-        }),
-        provideUseCase(InvalidateRecipientUnreadCountsUseCase, {
-          cache: NotificationCachePort,
-          logger: loggerFor(InvalidateRecipientUnreadCountsUseCase),
-        }),
+        ...ACTOR_NOTIFICATION_CLEANUP_PROVIDERS,
         { provide: NotificationCachePort, useValue: notificationCache },
         DrizzleUserRepository,
         DrizzleSecurityLogRepository,

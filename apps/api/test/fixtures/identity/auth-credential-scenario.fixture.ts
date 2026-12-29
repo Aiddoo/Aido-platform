@@ -122,7 +122,10 @@ export function createAuthCredentialFixture(
     clock,
     logger,
   });
-  const sendVerificationCode = new SendVerificationCodeUseCase({ emailSender, logger });
+  const sendVerificationCode = new SendVerificationCodeUseCase({
+    emailSender: emailSender.code,
+    logger,
+  });
   const consumeVerificationCode = new ConsumeVerificationCodeUseCase({
     verificationRepository,
     verificationCodeSecurity,

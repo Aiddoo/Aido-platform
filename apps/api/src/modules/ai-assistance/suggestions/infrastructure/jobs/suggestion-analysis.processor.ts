@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 
 import {
   createAiSuggestionNotificationMessage,
-  PublishNotificationUseCase,
+  NotificationPublisherPort,
 } from "#api/modules/notification/notifications/notification-notifications.public";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { JobQueuePort } from "#api/shared/application/ports/job-queue.port";
@@ -31,7 +31,7 @@ export class SuggestionAnalysisProcessor implements OnModuleInit {
   readonly #logger = new Logger(SuggestionAnalysisProcessor.name);
 
   readonly #analyzeSuggestions: Pick<AnalyzeAndCreateSuggestionsUseCase, "execute">;
-  readonly #notificationPublisher: Pick<PublishNotificationUseCase, "execute">;
+  readonly #notificationPublisher: Pick<NotificationPublisherPort, "execute">;
   readonly #localePreferenceReader: Pick<UserLocalePreferenceReaderPort, "read">;
   readonly #scheduler: Pick<SuggestionAnalysisScheduler, "dispatchAnalysis">;
   readonly #jobQueue: JobQueuePort;
@@ -41,8 +41,8 @@ export class SuggestionAnalysisProcessor implements OnModuleInit {
   constructor(
     @Inject(AnalyzeAndCreateSuggestionsUseCase)
     analyzeSuggestions: Pick<AnalyzeAndCreateSuggestionsUseCase, "execute">,
-    @Inject(PublishNotificationUseCase)
-    notificationPublisher: Pick<PublishNotificationUseCase, "execute">,
+    @Inject(NotificationPublisherPort)
+    notificationPublisher: Pick<NotificationPublisherPort, "execute">,
     @Inject(UserLocalePreferenceReaderPort)
     localePreferenceReader: Pick<UserLocalePreferenceReaderPort, "read">,
     @Inject(SuggestionAnalysisScheduler)

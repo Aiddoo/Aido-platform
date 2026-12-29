@@ -30,6 +30,7 @@ import { TodoBatchReceiptRepositoryPort } from "./application/ports/todo-batch-r
 import { TodoBulkRemoverPort } from "./application/ports/todo-bulk-remover.port.js";
 import { TodoCachePort } from "./application/ports/todo-cache.port.js";
 import { TodoEngagementCounterPort } from "./application/ports/todo-engagement-counter.port.js";
+import { TodoLinesStagerPort } from "./application/ports/todo-lines-stager.port.js";
 import { TodoNotificationPort } from "./application/ports/todo-notification.port.js";
 import { TodoOccurrenceWriterPort } from "./application/ports/todo-occurrence-writer.port.js";
 import { TodoReadRepositoryPort } from "./application/ports/todo-read.repository.port.js";
@@ -157,6 +158,7 @@ export const PLANNING_TODOS_PROVIDERS = [
     writeSeries: WriteTodoSeriesUseCase,
     publishBatchCreated: PublishTodoBatchCreatedUseCase,
   }),
+  { provide: TodoLinesStagerPort, useExisting: StageTodoLinesUseCase },
   provideUseCase(CreateTodoBatchUseCase, {
     ...MUTATION,
     afterCommit: AfterCommitTaskRegistryPort,

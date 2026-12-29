@@ -1,15 +1,15 @@
 import { Injectable } from "@nestjs/common";
 
-import { PublishNotificationBatchUseCase } from "#api/modules/notification/notifications/notification-notifications.public";
+import { NotificationBatchPublisherPort } from "#api/modules/notification/notifications/notification-notifications.public";
 
 import { AdminBroadcastNotifierPort } from "../../application/ports/admin-broadcast-notifier.port.js";
 import type { BroadcastMessageReadModel } from "../../application/read-models/broadcast-message.read-model.js";
 
 @Injectable()
 export class NotificationAdminBroadcastNotifierAdapter extends AdminBroadcastNotifierPort {
-  readonly #publisher: PublishNotificationBatchUseCase;
+  readonly #publisher: NotificationBatchPublisherPort;
 
-  constructor(publisher: PublishNotificationBatchUseCase) {
+  constructor(publisher: NotificationBatchPublisherPort) {
     super();
     this.#publisher = publisher;
   }

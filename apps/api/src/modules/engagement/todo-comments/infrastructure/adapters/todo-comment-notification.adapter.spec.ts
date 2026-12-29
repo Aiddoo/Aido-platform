@@ -1,8 +1,8 @@
 import type { SupportedLocale } from "@aido/api/vocabulary";
 
 import {
+  type CreateNotificationData,
   createTodoCommentNotificationMessage,
-  PublishNotificationUseCase,
   TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY,
 } from "#api/modules/notification/notifications/notification-notifications.public";
 import { type NotificationRecipientLocaleReaderPort } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
@@ -14,21 +14,6 @@ import { TodoCommentId } from "../../domain/todo-comment-id.vo.js";
 import { TodoCommentNotificationAdapter } from "./todo-comment-notification.adapter.js";
 
 const translator = await createTestMessageTranslator();
-
-type PublishedNotification = Parameters<PublishNotificationUseCase["execute"]>[0];
-
-/** 실제 발행기를 쓰고 저장 단계만 기록용으로 바꾼다 */
-function createRecordingPublisher(published: PublishedNotification[]): PublishNotificationUseCase {
-  return new PublishNotificationUseCase({
-    sendNotification: {
-      execute: async (data) => {
-        published.push(data);
-        return null;
-      },
-    },
-    attachTodoTargets: { execute: async (items) => [...items] },
-  });
-}
 
 class RecordingLocaleReader implements NotificationRecipientLocaleReaderPort {
   readonly requestedUserIds: string[] = [];
@@ -46,14 +31,19 @@ class RecordingLocaleReader implements NotificationRecipientLocaleReaderPort {
 
 describe("TodoCommentNotificationAdapter — 배포 앱 알림 이동 호환", () => {
   let adapter: TodoCommentNotificationAdapter;
-  let published: PublishedNotification[];
+  let published: CreateNotificationData[];
   let recipientLocaleReader: RecordingLocaleReader;
 
   beforeEach(() => {
     published = [];
     recipientLocaleReader = new RecordingLocaleReader();
     adapter = new TodoCommentNotificationAdapter(
-      createRecordingPublisher(published),
+      {
+        execute: async (data) => {
+          published.push(data);
+          return null;
+        },
+      },
       recipientLocaleReader,
       translator,
     );

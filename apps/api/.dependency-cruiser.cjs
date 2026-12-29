@@ -104,6 +104,13 @@ module.exports = {
       },
     },
     {
+      name: "no-use-case-in-public-contract",
+      comment: "다른 Context에는 내부 UseCase 대신 소유자가 정의한 포트만 공개한다.",
+      severity: "error",
+      from: { path: "^src/modules/[^/]+/[^/]+/[^/]+\\.public\\.ts$" },
+      to: { path: "/application/use-cases/" },
+    },
+    {
       name: "cross-context-only-via-public",
       comment: "다른 Context의 기능은 용도별 공개 계약으로 참조한다.",
       severity: "error",

@@ -64,7 +64,7 @@ export class UpdateTodoSchedulesUseCase {
   async execute(input: UpdateTodoSchedulesInput): Promise<UpdateTodoSchedulesResult> {
     const { userId, changes } = input;
     const ownerId = UserId.reconstitute(userId);
-    const timezone = await this.#dependencies.timezoneResolver.execute(userId, input.timezone);
+    const timezone = await this.#dependencies.timezoneResolver.execute(ownerId, input.timezone);
     const schedules = new Map(
       changes.map((change) => [change.todoId, toTodoSchedule(change, timezone)] as const),
     );

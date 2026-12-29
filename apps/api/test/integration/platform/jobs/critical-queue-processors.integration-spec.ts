@@ -2,11 +2,11 @@ import { eq } from "drizzle-orm";
 import { chunk } from "es-toolkit";
 import { assert, vi } from "vitest";
 
-import { PublishNotificationUseCase } from "#api/modules/notification/notifications/application/use-cases/publish-notification.use-case";
 import {
   NOTIFICATION_QUEUE,
   NotificationJobName,
 } from "#api/modules/notification/notifications/infrastructure/jobs/notification.queue";
+import { NotificationPublisherPort } from "#api/modules/notification/notifications/notification-notifications.public";
 import { PushDeliveryQueueProcessor } from "#api/modules/notification/push-dispatches/infrastructure/jobs/push-delivery-queue.processor";
 import {
   PUSH_DELIVERY_QUEUE,
@@ -131,7 +131,7 @@ describe("핵심 큐 프로세서 컴포넌트 테스트 (실제 PostgreSQL + pg
       token: "fake-lane-token",
       timezone: harness.daytimeTimezone,
     });
-    const publisher = harness.module.get(PublishNotificationUseCase);
+    const publisher = harness.module.get(NotificationPublisherPort);
 
     // When
     await publisher.execute({

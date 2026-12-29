@@ -5,7 +5,7 @@ import {
   createInviteProgressNotificationMessage,
   createInviteQualifyReminderNotificationMessage,
   createInviteRewardedNotificationMessage,
-  PublishNotificationUseCase,
+  NotificationPublisherPort,
   TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY,
 } from "#api/modules/notification/notifications/notification-notifications.public";
 import {
@@ -25,13 +25,13 @@ import {
 
 @Injectable()
 export class InviteNotifierAdapter extends InviteNotifierPort {
-  readonly #notificationPublisher: PublishNotificationUseCase;
+  readonly #notificationPublisher: NotificationPublisherPort;
   readonly #localeReader: NotificationRecipientLocaleReaderPort;
   readonly #quietHoursReader: PushQuietHoursReaderPort;
   readonly #translator: MessageTranslatorPort;
 
   constructor(
-    notificationPublisher: PublishNotificationUseCase,
+    notificationPublisher: NotificationPublisherPort,
     @Inject(NotificationRecipientLocaleReaderPort)
     localeReader: NotificationRecipientLocaleReaderPort,
     @Inject(PushQuietHoursReaderPort)

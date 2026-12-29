@@ -14,11 +14,12 @@ import {
 } from "#test/fixtures/planning/planning-todos.fixture";
 
 import { TODO_BATCH_RECEIPT_RETENTION_DAYS } from "../../domain/todos.constants.js";
+import type { TodoBatchLine } from "../ports/todo-lines-stager.port.js";
 import { TodoLockKeys } from "../todos.lock-keys.js";
 import { CreateTodoBatchUseCase } from "./create-todo-batch.use-case.js";
 import type { PublishTodoBatchCreatedCommand } from "./publish-todo-batch-created.use-case.js";
 import { StageTodoBatchCreationUseCase } from "./stage-todo-batch-creation.use-case.js";
-import { StageTodoLinesUseCase, type TodoBatchLine } from "./stage-todo-lines.use-case.js";
+import { StageTodoLinesUseCase } from "./stage-todo-lines.use-case.js";
 import { WriteTodoSeriesUseCase } from "./write-todo-series.use-case.js";
 
 const OWN_CATEGORY_ID = 1;

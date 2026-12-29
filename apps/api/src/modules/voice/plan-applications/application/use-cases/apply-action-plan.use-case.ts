@@ -16,10 +16,10 @@ import type {
   TodoPlanReaderPort,
 } from "#api/modules/planning/todos/planning-todos-queries.public";
 import {
-  type ResolveTodoTimezoneUseCase,
-  type StageTodoLinesUseCase,
+  type TodoLinesStagerPort,
   TodoLockKeys,
   type TodoReadModel,
+  type TodoTimezoneResolverPort,
 } from "#api/modules/planning/todos/planning-todos.public";
 import type { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import type { ApplicationLoggerPort } from "#api/shared/application/ports/application-logger.port";
@@ -60,8 +60,8 @@ interface ApplyActionPlanDependencies {
     "findByIdempotencyKey" | "save"
   >;
   readonly contextReader: Pick<PlanningContextReaderPort, "listOwnedCategoryIds">;
-  readonly timezoneResolver: Pick<ResolveTodoTimezoneUseCase, "execute">;
-  readonly stageTodoLines: Pick<StageTodoLinesUseCase, "execute">;
+  readonly timezoneResolver: Pick<TodoTimezoneResolverPort, "execute">;
+  readonly stageTodoLines: Pick<TodoLinesStagerPort, "execute">;
   readonly todoReader: Pick<TodoPlanReaderPort, "listInIdOrder">;
   readonly memoWriter: Pick<PlanMemoWriterPort, "create" | "findById" | "delete">;
   readonly clock: ClockPort;
@@ -168,7 +168,7 @@ export class ApplyActionPlanUseCase {
     plan.assertCategoriesOwned(await contextReader.listOwnedCategoryIds(owner, categoryIds));
     const staged = await stageTodoLines.execute({
       userId: owner,
-      timezone: await timezoneResolver.execute(owner.value, requestedTimezone),
+      timezone: await timezoneResolver.execute(owner, requestedTimezone),
       lines: plan.todos.map(toTodoLine),
     });
     // 할 일 하나를 만들 때와 같은 오류를 그대로 준다. 던져야 앞에서 만든 줄까지 되돌아간다

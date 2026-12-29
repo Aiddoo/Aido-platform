@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 
 import {
   createVoiceNoteDigestReadyNotificationMessage,
-  PublishNotificationUseCase,
+  NotificationPublisherPort,
   TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY,
 } from "#api/modules/notification/notifications/notification-notifications.public";
 import { MessageTranslatorPort } from "#api/shared/application/ports/message-translator.port";
@@ -14,10 +14,10 @@ import type {
 
 @Injectable()
 export class VoiceDigestNotifierAdapter implements VoiceDigestNotifierPort {
-  readonly #publishNotification: PublishNotificationUseCase;
+  readonly #publishNotification: NotificationPublisherPort;
   readonly #translator: MessageTranslatorPort;
 
-  constructor(publishNotification: PublishNotificationUseCase, translator: MessageTranslatorPort) {
+  constructor(publishNotification: NotificationPublisherPort, translator: MessageTranslatorPort) {
     this.#translator = translator;
     this.#publishNotification = publishNotification;
   }

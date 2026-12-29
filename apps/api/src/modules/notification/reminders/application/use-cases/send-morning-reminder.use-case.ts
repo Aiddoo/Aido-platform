@@ -6,10 +6,8 @@ import type { MessageTranslatorPort } from "#api/shared/application/ports/messag
 import { readRecipientPages, sendRecipientPages } from "#api/shared/application/recipient-page";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-import type {
-  NotificationHistoryReaderPort,
-  PublishNotificationBatchUseCase,
-} from "../../../notifications/notification-notifications.public.js";
+import type { PublishNotificationBatchUseCase } from "../../../notifications/application/use-cases/publish-notification-batch.use-case.js";
+import type { NotificationHistoryReaderPort } from "../../../notifications/notification-notifications.public.js";
 import { decideMorningReminder } from "../../domain/daily-reminder.domain-service.js";
 import {
   isReminderTimeDue,

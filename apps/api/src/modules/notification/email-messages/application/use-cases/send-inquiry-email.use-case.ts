@@ -6,20 +6,12 @@ import { toEmailMessage } from "../email-message.mapper.js";
 import { EmailMessageLogEvent } from "../email-messages.log-events.js";
 import type { EmailBudgetPort } from "../ports/email-budget.port.js";
 import type { EmailSenderPort } from "../ports/email-sender.port.js";
+import type { EmailTemplateRendererPort } from "../ports/email-template-renderer.port.js";
 import type {
-  EmailTemplateRendererPort,
-  InquiryTemplateData,
-} from "../ports/email-template-renderer.port.js";
-
-/** 요청 안에서 보낸 결과. 보내지 못하면 호출자가 사용자에게 실패를 알려 다시 보내게 한다. */
-export type EmailSendResult =
-  | { readonly status: "sent" }
-  | { readonly status: "rejected"; readonly reason: "budget_exhausted" | "delivery_failed" };
-
-export interface SendInquiryEmailCommand {
-  readonly to: string;
-  readonly templateData: InquiryTemplateData;
-}
+  EmailSendResult,
+  InquiryEmailSenderPort,
+  SendInquiryEmailCommand,
+} from "../ports/inquiry-email-sender.port.js";
 
 interface SendInquiryEmailDependencies {
   readonly sender: Pick<EmailSenderPort, "send">;
@@ -32,7 +24,7 @@ interface SendInquiryEmailDependencies {
  * 문의는 DB에 남지 않아 메일이 유일한 전달 경로다. 큐로 미루면 재시도를 다 쓴 문의가 말없이
  * 사라지므로 요청 안에서 한 번만 보내고, 실패는 그대로 돌려줘 사용자가 다시 보내게 한다.
  */
-export class SendInquiryEmailUseCase {
+export class SendInquiryEmailUseCase implements InquiryEmailSenderPort {
   readonly #dependencies: SendInquiryEmailDependencies;
 
   constructor(dependencies: SendInquiryEmailDependencies) {

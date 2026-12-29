@@ -16,11 +16,17 @@ import {
   PushQuietHoursReaderPort,
 } from "../push-dispatches/notification-push-dispatches.public.js";
 import { UserNotificationSettingsPort } from "../shared/application/ports/user-notification-settings.port.js";
+import {
+  ActorNotificationRemoverPort,
+  RecipientUnreadCountInvalidatorPort,
+} from "./application/ports/actor-notification-cleanup.port.js";
 import { MarketingConsentReconfirmPort } from "./application/ports/marketing-consent-reconfirm.port.js";
+import { NotificationBatchPublisherPort } from "./application/ports/notification-batch-publisher.port.js";
 import { NotificationCachePort } from "./application/ports/notification-cache.port.js";
 import { NotificationDeduplicationPort } from "./application/ports/notification-deduplication.port.js";
 import { NotificationHistoryReaderPort } from "./application/ports/notification-history.reader.port.js";
 import { NotificationInboxReaderPort } from "./application/ports/notification-inbox.reader.port.js";
+import { NotificationPublisherPort } from "./application/ports/notification-publisher.port.js";
 import { NotificationTodoTargetReaderPort } from "./application/ports/notification-todo-target.reader.port.js";
 import { NotificationRepositoryPort } from "./application/ports/notification.repository.port.js";
 import { AttachTodoTargetsUseCase } from "./application/use-cases/attach-todo-targets.use-case.js";
@@ -75,6 +81,19 @@ const NOTIFICATION_NOTIFICATIONS_PERSISTENCE_PROVIDERS = [
   { provide: MarketingConsentReconfirmPort, useClass: MarketingConsentReconfirmAdapter },
 ] satisfies Provider[];
 
+export const ACTOR_NOTIFICATION_CLEANUP_PROVIDERS = [
+  provideUseCase(DeleteActorNotificationsUseCase, { repository: NotificationRepositoryPort }),
+  { provide: ActorNotificationRemoverPort, useExisting: DeleteActorNotificationsUseCase },
+  provideUseCase(InvalidateRecipientUnreadCountsUseCase, {
+    cache: NotificationCachePort,
+    logger: loggerFor(InvalidateRecipientUnreadCountsUseCase),
+  }),
+  {
+    provide: RecipientUnreadCountInvalidatorPort,
+    useExisting: InvalidateRecipientUnreadCountsUseCase,
+  },
+] satisfies Provider[];
+
 export const NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS = [
   provideUseCase(ListNotificationsUseCase, {
     notificationInboxReader: NotificationInboxReaderPort,
@@ -104,11 +123,7 @@ export const NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS = [
     clock: ClockPort,
     logger: loggerFor(MarkAllNotificationsReadUseCase),
   }),
-  provideUseCase(DeleteActorNotificationsUseCase, { repository: NotificationRepositoryPort }),
-  provideUseCase(InvalidateRecipientUnreadCountsUseCase, {
-    cache: NotificationCachePort,
-    logger: loggerFor(InvalidateRecipientUnreadCountsUseCase),
-  }),
+  ...ACTOR_NOTIFICATION_CLEANUP_PROVIDERS,
   provideUseCase(PurgeNotificationHistoryUseCase, {
     notificationRepository: NotificationRepositoryPort,
     purgePushDeliveryHistory: PurgePushDeliveryHistoryUseCase,
@@ -158,6 +173,7 @@ export const NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS = [
     sendNotification: SendNotificationUseCase,
     attachTodoTargets: AttachTodoTargetsUseCase,
   }),
+  { provide: NotificationPublisherPort, useExisting: PublishNotificationUseCase },
   provideUseCase(PublishDeduplicatedNotificationUseCase, {
     sendNotificationWithDeduplication: SendNotificationWithDeduplicationUseCase,
     attachTodoTargets: AttachTodoTargetsUseCase,
@@ -166,6 +182,7 @@ export const NOTIFICATION_NOTIFICATIONS_USE_CASE_PROVIDERS = [
     sendBatchNotification: SendBatchNotificationUseCase,
     attachTodoTargets: AttachTodoTargetsUseCase,
   }),
+  { provide: NotificationBatchPublisherPort, useExisting: PublishNotificationBatchUseCase },
   provideUseCase(SendFollowRequestNotificationUseCase, {
     translator: MessageTranslatorPort,
     notificationPublisher: PublishDeduplicatedNotificationUseCase,

@@ -49,7 +49,7 @@ export class SearchTodosUseCase {
 
     // 오래 쉰 사용자의 반복도 오늘 이후 회차로 보이게 목록 조회처럼 먼저 채운다
     await seriesCatchUp.execute(input.userId);
-    const timezone = await timezoneResolver.execute(input.userId, input.timezone);
+    const timezone = await timezoneResolver.execute(userId, input.timezone);
 
     const ids = await searchReader.search({
       userId,

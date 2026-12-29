@@ -4,11 +4,15 @@ import { IdentityUserPreferencesModule } from "#api/modules/identity/user-prefer
 
 import { NotificationPushDevicesModule } from "../push-devices/notification-push-devices.module.js";
 import { NotificationPushDispatchesModule } from "../push-dispatches/notification-push-dispatches.module.js";
+import {
+  ActorNotificationRemoverPort,
+  RecipientUnreadCountInvalidatorPort,
+} from "./application/ports/actor-notification-cleanup.port.js";
+import { NotificationBatchPublisherPort } from "./application/ports/notification-batch-publisher.port.js";
 import { NotificationHistoryReaderPort } from "./application/ports/notification-history.reader.port.js";
 import { NotificationInboxReaderPort } from "./application/ports/notification-inbox.reader.port.js";
+import { NotificationPublisherPort } from "./application/ports/notification-publisher.port.js";
 import { NotificationRepositoryPort } from "./application/ports/notification.repository.port.js";
-import { DeleteActorNotificationsUseCase } from "./application/use-cases/delete-actor-notifications.use-case.js";
-import { InvalidateRecipientUnreadCountsUseCase } from "./application/use-cases/invalidate-recipient-unread-counts.use-case.js";
 import { PublishNotificationBatchUseCase } from "./application/use-cases/publish-notification-batch.use-case.js";
 import { PublishNotificationUseCase } from "./application/use-cases/publish-notification.use-case.js";
 import { MarketingConsentReconfirmProcessor } from "./infrastructure/jobs/marketing-consent-reconfirm.processor.js";
@@ -40,11 +44,13 @@ import { NotificationController } from "./presentation/http/v1/notification.cont
   exports: [
     PublishNotificationUseCase,
     PublishNotificationBatchUseCase,
+    NotificationPublisherPort,
+    NotificationBatchPublisherPort,
     NotificationHistoryReaderPort,
     NotificationInboxReaderPort,
     NotificationRepositoryPort,
-    DeleteActorNotificationsUseCase,
-    InvalidateRecipientUnreadCountsUseCase,
+    ActorNotificationRemoverPort,
+    RecipientUnreadCountInvalidatorPort,
   ],
 })
 export class NotificationNotificationsModule {}

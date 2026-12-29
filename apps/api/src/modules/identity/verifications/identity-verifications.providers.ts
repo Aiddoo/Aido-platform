@@ -1,11 +1,11 @@
 import type { Provider } from "@nestjs/common";
 
+import { CodeEmailSenderPort } from "#api/modules/notification/email-messages/notification-email-messages.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
 import { UserRepositoryPort } from "../users/application/ports/user.repository.port.js";
-import { VerificationCodeEmailSenderPort } from "./application/ports/verification-code-email-sender.port.js";
 import { VerificationCodeSecurityPort } from "./application/ports/verification-code-security.port.js";
 import { VerificationEmailCapPort } from "./application/ports/verification-email-cap.port.js";
 import { VerificationRepositoryPort } from "./application/ports/verification.repository.port.js";
@@ -16,7 +16,6 @@ import { ResendVerificationUseCase } from "./application/use-cases/resend-verifi
 import { ReserveVerificationEmailCapUseCase } from "./application/use-cases/reserve-verification-email-cap.use-case.js";
 import { SendVerificationCodeUseCase } from "./application/use-cases/send-verification-code.use-case.js";
 import { NodeVerificationCodeSecurityAdapter } from "./infrastructure/adapters/node-verification-code-security.adapter.js";
-import { VerificationCodeEmailSenderAdapter } from "./infrastructure/adapters/verification-code-email-sender.adapter.js";
 import { VerificationEmailCapAdapter } from "./infrastructure/adapters/verification-email-cap.adapter.js";
 import { DrizzleVerificationRepository } from "./infrastructure/persistence/drizzle-verification.repository.js";
 
@@ -38,7 +37,7 @@ export const releaseVerificationEmailCapProvider = provideUseCase(
 );
 
 export const sendVerificationCodeProvider = provideUseCase(SendVerificationCodeUseCase, {
-  emailSender: VerificationCodeEmailSenderPort,
+  emailSender: CodeEmailSenderPort,
   logger: loggerFor(SendVerificationCodeUseCase),
 });
 
@@ -62,7 +61,6 @@ const resendVerificationProvider = provideUseCase(ResendVerificationUseCase, {
 export const IDENTITY_VERIFICATIONS_PROVIDERS = [
   { provide: VerificationRepositoryPort, useClass: DrizzleVerificationRepository },
   { provide: VerificationCodeSecurityPort, useClass: NodeVerificationCodeSecurityAdapter },
-  { provide: VerificationCodeEmailSenderPort, useClass: VerificationCodeEmailSenderAdapter },
   { provide: VerificationEmailCapPort, useClass: VerificationEmailCapAdapter },
   reserveVerificationEmailCapProvider,
   releaseVerificationEmailCapProvider,

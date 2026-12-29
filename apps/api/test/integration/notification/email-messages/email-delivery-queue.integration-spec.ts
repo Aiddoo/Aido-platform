@@ -7,8 +7,8 @@ import { EMAIL_DELIVERY_QUEUE } from "#api/modules/notification/email-messages/i
 import { notificationEmailMessagesConfig } from "#api/modules/notification/email-messages/notification-email-messages.config";
 import { NotificationEmailMessagesModule } from "#api/modules/notification/email-messages/notification-email-messages.module";
 import {
-  SendCodeEmailUseCase,
-  SendUserReportEmailUseCase,
+  CodeEmailSenderPort,
+  UserReportEmailSenderPort,
 } from "#api/modules/notification/email-messages/notification-email-messages.public";
 import { EncryptionService } from "#api/platform/encryption/encryption.service";
 import { AppI18nModule } from "#api/platform/i18n/i18n.module";
@@ -64,8 +64,8 @@ describe("이메일 발송 큐 (실제 pg-boss + PostgreSQL)", () => {
   let testDatabase: TestDatabase;
   let boss: PgBoss;
   let module: TestingModule;
-  let sendCodeEmail: SendCodeEmailUseCase;
-  let sendUserReportEmail: SendUserReportEmailUseCase;
+  let sendCodeEmail: CodeEmailSenderPort;
+  let sendUserReportEmail: UserReportEmailSenderPort;
   let http: StubResendHttp;
   const alerts = new RecordingOperationalAlert();
 
@@ -134,8 +134,8 @@ describe("이메일 발송 큐 (실제 pg-boss + PostgreSQL)", () => {
       .compile();
     suppressLogger();
     await module.init();
-    sendCodeEmail = module.get(SendCodeEmailUseCase);
-    sendUserReportEmail = module.get(SendUserReportEmailUseCase);
+    sendCodeEmail = module.get(CodeEmailSenderPort);
+    sendUserReportEmail = module.get(UserReportEmailSenderPort);
   });
 
   afterAll(async () => {

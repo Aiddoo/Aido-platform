@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 
-import { SendInquiryEmailUseCase } from "#api/modules/notification/email-messages/notification-email-messages.public";
+import { InquiryEmailSenderPort } from "#api/modules/notification/email-messages/notification-email-messages.public";
 
 import {
   type InquiryDeliveryResult,
@@ -14,11 +14,11 @@ import {
 
 @Injectable()
 export class EmailInquiryMailerAdapter extends InquiryMailerPort {
-  readonly #sendInquiryEmail: Pick<SendInquiryEmailUseCase, "execute">;
+  readonly #sendInquiryEmail: Pick<InquiryEmailSenderPort, "execute">;
   readonly #supportEmail: string;
 
   constructor(
-    sendInquiryEmail: SendInquiryEmailUseCase,
+    sendInquiryEmail: InquiryEmailSenderPort,
     @Inject(supportInquiriesConfig.KEY) config: SupportInquiriesConfig,
   ) {
     super();

@@ -4,7 +4,7 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import {
   createTodoCommentNotificationMessage,
-  PublishNotificationUseCase,
+  NotificationPublisherPort,
   TRANSACTIONAL_NOTIFICATION_CAMPAIGN_KEY,
 } from "#api/modules/notification/notifications/notification-notifications.public";
 import { NotificationRecipientLocaleReaderPort } from "#api/modules/notification/push-dispatches/notification-push-dispatches.public";
@@ -26,12 +26,12 @@ type TodoCommentNotificationActivity = TodoCommentNotificationCopyInput extends 
 
 @Injectable()
 export class TodoCommentNotificationAdapter implements TodoCommentNotificationPort {
-  readonly #notificationPublisher: PublishNotificationUseCase;
+  readonly #notificationPublisher: NotificationPublisherPort;
   readonly #recipientLocaleReader: NotificationRecipientLocaleReaderPort;
   readonly #translator: MessageTranslatorPort;
 
   constructor(
-    notificationPublisher: PublishNotificationUseCase,
+    notificationPublisher: NotificationPublisherPort,
     @Inject(NotificationRecipientLocaleReaderPort)
     recipientLocaleReader: NotificationRecipientLocaleReaderPort,
     translator: MessageTranslatorPort,

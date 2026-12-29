@@ -103,7 +103,7 @@ Nest Module → 다른 Context의 slice Module
 | `@aido/api` package exports 진입 파일                    | `packages/api/package.json` `exports`의 `/common`·`/errors`·`/vocabulary`·`/contracts/<x>/v<n>` index. 루트 진입은 없다 |
 | Drizzle schema 묶음(`platform/database/schema/index.ts`) | drizzle-kit과 RQB가 schema 객체 하나를 요구해 `tables.schema.ts`가 Context별 schema를 모은다                            |
 
-- public에는 실제 소비되는 값·타입만 둔다. 내부 UseCase·구현 Repository·테스트 helper를 내보내지 않는다. 포트 파일이 도메인 타입이나 계약 타입을 다시 내보내지 않는다. 쓰는 쪽이 원래 파일을 import한다.
+- public에는 실제 소비되는 값·타입만 둔다. 내부 UseCase·구현 Repository·테스트 helper를 내보내지 않는다. 다른 Context가 실행하는 동작은 소유자의 포트로 공개한다. 구현 UseCase가 포트를 구현하고 소유 Module에서 `useExisting`으로 같은 인스턴스를 주입한다. 같은 Context 안에서만 쓰는 UseCase는 직접 참조한다. 포트 파일이 도메인 타입이나 계약 타입을 다시 내보내지 않는다. 쓰는 쪽이 원래 파일을 import한다.
 
 ## Application 규약
 

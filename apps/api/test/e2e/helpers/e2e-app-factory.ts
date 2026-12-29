@@ -24,11 +24,11 @@ import { KakaoOAuthIdentityAdapter } from "#api/modules/identity/linked-accounts
 import { NaverOAuthIdentityAdapter } from "#api/modules/identity/linked-accounts/infrastructure/adapters/naver-oauth-identity.adapter";
 import { AccountPurgeProcessor } from "#api/modules/identity/users/infrastructure/jobs/account-purge.processor";
 import { AccountPurgeScheduler } from "#api/modules/identity/users/infrastructure/jobs/account-purge.scheduler";
-import { VerificationCodeEmailSenderPort } from "#api/modules/identity/verifications/application/ports/verification-code-email-sender.port";
 import { EmailDeliveryQueueProcessor } from "#api/modules/notification/email-messages/infrastructure/jobs/email-delivery-queue.processor";
 import {
-  SendInquiryEmailUseCase,
-  SendUserReportEmailUseCase,
+  CodeEmailSenderPort,
+  InquiryEmailSenderPort,
+  UserReportEmailSenderPort,
 } from "#api/modules/notification/email-messages/notification-email-messages.public";
 import { NotificationQueueProcessor } from "#api/modules/notification/notifications/infrastructure/jobs/notification-queue.processor";
 import { PushChannelRegistryPort } from "#api/modules/notification/push-dispatches/application/ports/push-channel-registry.port";
@@ -202,11 +202,11 @@ export async function createE2eApp(options?: E2eAppOptions): Promise<E2eTestCont
     .useValue(testDatabase.getClient())
     .overrideProvider(PasswordHasherPort)
     .useClass(FakePasswordHasher)
-    .overrideProvider(VerificationCodeEmailSenderPort)
-    .useValue(fakeEmailService)
-    .overrideProvider(SendInquiryEmailUseCase)
+    .overrideProvider(CodeEmailSenderPort)
+    .useValue(fakeEmailService.code)
+    .overrideProvider(InquiryEmailSenderPort)
     .useValue(fakeEmailService.inquiry)
-    .overrideProvider(SendUserReportEmailUseCase)
+    .overrideProvider(UserReportEmailSenderPort)
     .useValue(fakeEmailService.userReport)
     .overrideProvider(OAuthIdentityProviderRegistryPort)
     .useFactory({

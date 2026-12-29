@@ -16,6 +16,8 @@ export {
   TodoEngagementCounterPort,
   type TodoViewRecording,
 } from "./application/ports/todo-engagement-counter.port.js";
+export { TodoLinesStagerPort } from "./application/ports/todo-lines-stager.port.js";
+export { TodoTimezoneResolverPort } from "./application/ports/todo-timezone-resolver.port.js";
 export { TodoViewCacheInvalidatorPort } from "./application/ports/todo-view-cache-invalidator.port.js";
 export type {
   FriendTodoReadModel,
@@ -24,8 +26,4 @@ export type {
 } from "./application/read-models/todo.read-model.js";
 // notes·voice·ai가 할 일을 만들 때 planning과 같은 잠금을 한 번에 잡는다
 export { TodoLockKeys } from "./application/todos.lock-keys.js";
-// 가져오기가 할 일 쓰기와 같은 벽시계 해석 규칙(요청 → 저장값 → 서울)으로 시간대를 한 번 정한다
-export { ResolveTodoTimezoneUseCase } from "./application/use-cases/resolve-todo-timezone.use-case.js";
-// 음성 계획 적용이 할 일 여러 줄을 POST /todos 묶음과 같은 길로 한 번에 만든다
-export { StageTodoLinesUseCase } from "./application/use-cases/stage-todo-lines.use-case.js";
 export { TODO_SERIES_LIMIT_POLICY } from "./domain/todo-series-admission.domain-service.js";

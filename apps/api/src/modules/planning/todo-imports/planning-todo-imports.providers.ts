@@ -6,10 +6,8 @@ import {
   TodoCategoryReaderPort,
 } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import { RemoveTodosUseCase } from "#api/modules/planning/todos/application/use-cases/remove-todos.use-case";
-import {
-  ResolveTodoTimezoneUseCase,
-  StagedTodoBatchCreatorPort,
-} from "#api/modules/planning/todos/planning-todos.public";
+import { ResolveTodoTimezoneUseCase } from "#api/modules/planning/todos/application/use-cases/resolve-todo-timezone.use-case";
+import { StagedTodoBatchCreatorPort } from "#api/modules/planning/todos/planning-todos.public";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
 import { ClockPort } from "#api/shared/application/ports/clock.port";

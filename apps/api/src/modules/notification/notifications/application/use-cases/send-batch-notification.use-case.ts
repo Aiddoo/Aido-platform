@@ -3,11 +3,12 @@ import type { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/
 import type { UnitOfWorkPort } from "#api/shared/application/ports/unit-of-work.port";
 
 import type { CreateNotificationData } from "../../../shared/domain/notification-draft.constants.js";
-import type { FinalizeBatchNotificationUseCase } from "./finalize-batch-notification.use-case.js";
 import type {
   BatchNotificationOptions,
-  PersistBatchNotificationUseCase,
-} from "./persist-batch-notification.use-case.js";
+  PublishedNotificationBatch,
+} from "../ports/notification-batch-publisher.port.js";
+import type { FinalizeBatchNotificationUseCase } from "./finalize-batch-notification.use-case.js";
+import type { PersistBatchNotificationUseCase } from "./persist-batch-notification.use-case.js";
 
 interface SendBatchNotificationDependencies {
   readonly persistBatchNotificationUseCase: Pick<PersistBatchNotificationUseCase, "execute">;
@@ -26,7 +27,7 @@ export class SendBatchNotificationUseCase {
   async execute(
     dataList: CreateNotificationData[],
     options: BatchNotificationOptions = {},
-  ): Promise<{ count: number }> {
+  ): Promise<PublishedNotificationBatch> {
     currentJobSignal()?.throwIfAborted();
     return this.#dependencies.unitOfWork.run(async () => {
       const persisted = await this.#dependencies.persistBatchNotificationUseCase.execute(
