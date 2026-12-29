@@ -5,6 +5,7 @@ import type { SUBSCRIPTION_STATUS } from '@aido/api/vocabulary';
 export const ERROR_REPORT_FEATURES = [
   'accessibility',
   'ai',
+  'analytics',
   'app_icon',
   'app_settings',
   'app_version',
