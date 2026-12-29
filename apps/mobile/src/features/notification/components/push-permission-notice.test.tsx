@@ -74,7 +74,7 @@ describe('PushPermissionNotice', () => {
 
     // Then
     expect(await screen.findByRole('button', { name: '알림 켜기' })).toBeOnTheScreen();
-    expect(analytics.trackEvent.mock.calls).toEqual([
+    expect(analytics.events).toEqual([
       ['push_permission_prompt_shown', { source: 'feed_card', step: 'REQUEST_SYSTEM' }],
     ]);
   });

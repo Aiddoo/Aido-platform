@@ -250,10 +250,7 @@ describe('usePushNotificationResponse', () => {
     await act(async () => optOut.settle());
 
     // Then
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-      'marketing_push_opted_out',
-      expect.anything(),
-    );
+    expect(analytics.events).not.toContainEqual(['marketing_push_opted_out', expect.anything()]);
     expect(gateway.clearLastResponse).not.toHaveBeenCalled();
   });
 
@@ -335,7 +332,7 @@ describe('usePushNotificationResponse', () => {
     expect(gateway.getLastResponse()).toEqual(response);
     expect(httpClient.patch).toHaveBeenCalledTimes(1);
     expect(httpClient.post).toHaveBeenCalledTimes(1);
-    expect(analytics.trackEvent).toHaveBeenCalledTimes(1);
+    expect(analytics.events).toHaveLength(1);
   });
 
   it('수신 거부 버튼을 처리하면 그 알림을 알림 센터에서 지운다', async () => {
@@ -388,14 +385,11 @@ describe('usePushNotificationResponse', () => {
     });
     httpClient.patch.mockResolvedValue(ok(createMarkReadResponseDto()));
     httpClient.post.mockResolvedValue(ok({ opened: true }));
-    // 분석이 던지고 그 경고까지 던지면 열림 기록 전체가 던진다
-    analytics.trackEvent.mockImplementation(() => {
+    analytics.trackEvent = () => {
       throw new Error('analytics down');
-    });
-    logger.warn.mockImplementation((event) => {
-      if (event === 'notification.open-analytics.failed') {
-        throw new Error('logger down');
-      }
+    };
+    logger.warn.mockImplementation(() => {
+      throw new Error('logger down');
     });
     await act(async () => store.markAppEntry(false));
     const openNoneResponse = (id: string) =>
@@ -416,8 +410,8 @@ describe('usePushNotificationResponse', () => {
     await waitFor(() => expect(gateway.clearLastResponse).toHaveBeenCalledTimes(2));
     expect(store.getSnapshot().ready).toBeNull();
     expect(store.getSnapshot().pending).toBeNull();
-    expect(logger.warn).toHaveBeenCalledWith('notification.response.open-failed', {
-      error: 'logger down',
+    expect(logger.warn).toHaveBeenCalledWith('analytics.track-event.failed', {
+      eventName: 'push_notification_opened',
     });
   });
 

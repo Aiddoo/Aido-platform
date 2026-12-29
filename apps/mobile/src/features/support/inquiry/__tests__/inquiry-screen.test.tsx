@@ -178,10 +178,7 @@ describe('InquiryScreen', () => {
     expect(haptics.notify).toHaveBeenCalledWith('error');
     expect(screen.getByTestId('inquiry-content-input').props.value).toBe(CONTENT);
     expect(router.back).not.toHaveBeenCalled();
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-      'support_inquiry_submitted',
-      expect.anything(),
-    );
+    expect(analytics.events).not.toContainEqual(['support_inquiry_submitted', expect.anything()]);
   });
 
   it('보내는 동안 화면을 떠났으면 접수가 끝나도 또 뒤로 가지 않는다', async () => {

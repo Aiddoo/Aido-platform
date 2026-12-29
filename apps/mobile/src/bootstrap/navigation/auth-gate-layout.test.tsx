@@ -31,9 +31,9 @@ let mockAuthSessionStore = createAuthSessionStoreStub('loading');
 
 /** 화면이 마운트될 때 보기를 한 번 센다. 화면 진입 이벤트 자리에 이벤트 하나를 빌려 쓴다 */
 function useMountedView(screenName: ScreenName) {
-  useTrackView('view_tab_changed', {
+  useTrackView({
     key: 'mounted',
-    params: { screen_name: screenName, view: 'all' },
+    event: ['view_tab_changed', { screen_name: screenName, view: 'all' }],
   });
 }
 
@@ -142,21 +142,16 @@ async function renderAuthRoutes(
     },
     { url: initialUrl, di, withLocalDate: true },
   );
-  const screenViews = () => analytics.trackScreenView.mock.calls.map(([name]) => name);
-  // 화면 조회와 마운트 보기를 보낸 순서대로 놓는다. Firebase는 이벤트에 마지막 screen_view의 화면 이름을 붙인다
+  const screenViews = () => analytics.screenViews;
+  // Firebase는 이벤트에 직전 screen_view의 화면 이름을 붙인다
   const timeline = () =>
-    [
-      ...analytics.trackScreenView.mock.calls.map(([name], index) => ({
-        order: analytics.trackScreenView.mock.invocationCallOrder[index] ?? 0,
-        entry: `screen ${name}`,
-      })),
-      ...analytics.trackEvent.mock.calls.map(([, params], index) => ({
-        order: analytics.trackEvent.mock.invocationCallOrder[index] ?? 0,
-        entry: `view ${String(params?.screen_name)}`,
-      })),
-    ]
-      .sort((a, b) => a.order - b.order)
-      .map(({ entry }) => entry);
+    analytics.entries.map((entry) => {
+      if (entry.kind === 'screen') {
+        return `screen ${entry.name}`;
+      }
+      const [name, params] = entry.parameters;
+      return name === 'view_tab_changed' ? `view ${params.screen_name}` : name;
+    });
   return {
     route,
     errorReporter: di.errorReporter,
@@ -548,6 +543,19 @@ describe('root 인증 route 전환', () => {
       await waitFor(() => expect(rendered.route.getPathname()).toBe('/feed'));
       return rendered;
     }
+
+    it('피드가 열 수 없는 할 일 번호는 상세 조회로 집계하지 않는다', async () => {
+      // Given
+      const { screenViews } = await renderWideFeed();
+
+      // When
+      await act(() => router.setParams({ todoId: '0' }));
+      await act(() => router.setParams({ todoId: 'bad' }));
+      await act(() => router.setParams({ todoId: '8' }));
+
+      // Then
+      expect(screenViews()).toEqual(['/feed', '/todo/[todoId]']);
+    });
 
     it('칸에서 고른 상세를 좁은 화면의 상세 이름으로 세고, 칸을 닫거나 query만 바꾸면 세지 않는다', async () => {
       // Given

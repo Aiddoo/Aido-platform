@@ -11,7 +11,7 @@ import { unwrap } from '@src/core/errors/result';
 import { ensureMe, invalidateMe } from '@src/features/identity/user/queries/user-cache';
 import { useGetMeQueryOptions } from '@src/features/identity/user/queries/user.queries';
 import { useTrack } from '@src/shared/analytics';
-import type { AppEventMap } from '@src/shared/analytics/event-map';
+import type { AppEventParams } from '@src/shared/analytics/schemas/analytics-event.schema';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { t } from '@src/shared/i18n';
 import { useAppToast } from '@src/shared/ui';
@@ -40,7 +40,7 @@ import type {
 import { invalidateLinkedAccounts } from './auth-cache';
 import { AUTH_MUTATION_KEYS } from './auth-mutation-keys';
 
-type EmailVerificationSource = AppEventMap['auth_email_verified']['source'];
+type EmailVerificationSource = AppEventParams<'auth_email_verified'>['source'];
 
 type VerifyEmailVariables = VerifyEmailInput & { source: EmailVerificationSource };
 

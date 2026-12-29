@@ -28,7 +28,7 @@ description: 모바일 앱(apps/mobile)에 새 기능·화면·엔티티를 추�
 7. **컴포넌트** `components/`: 조회·mutation·오류 판별·시트 열기를 갖고 레이아웃은 모른다. 모양은 [UI §컴포넌트 계약](../../../apps/mobile/docs/architecture/ui.md#컴포넌트-계약)이다.
 8. **화면** `app/.../{route}.tsx`: route 파일이 단계·경계·문구·`Spacing`·폼을 조립하고 그 화면만 쓰는 조각은 같은 파일의 지역 컴포넌트·훅이다. 모양은 [UI §스크린](../../../apps/mobile/docs/architecture/ui.md#스크린), 폼은 [폼](../../../apps/mobile/docs/architecture/forms.md), 단계 흐름은 [useStepper](../../../apps/mobile/docs/architecture/hooks.md#usestepper), params 검증·이동·여러 탭에서 여는 화면은 [상태와 라우팅](../../../apps/mobile/docs/architecture/state-and-routing.md#params-튜플)이다.
 9. **문구**: 사용자에게 보이는 글은 `src/shared/i18n/locales/{ko,en}/{namespace}.json`에 함께 넣는다. 키·톤은 [날짜와 언어 §새 문자열](../../../apps/mobile/docs/dates-and-i18n.md#새-문자열)이다.
-10. **이벤트·로그 키**: `constants/{entity}.events.ts`(분석), `constants/{feature}-log-events.ts`(로그). 추적 자리는 [관측](../../../apps/mobile/docs/observability.md)이다.
+10. **이벤트·로그 키**: `shared/analytics/schemas/analytics-event.schema.ts`(분석), `constants/{feature}-log-events.ts`(로그). 추적 자리는 [관측](../../../apps/mobile/docs/observability.md)이다.
 11. **테스트**: 무엇을 쓸지는 [모바일 테스트](../../../apps/mobile/docs/testing.md#도구와-범위)다. 있는 화면의 구조를 바꿀 때는 그 화면의 흐름 테스트를 먼저 붙인다. fixture는 `__tests__/{entity}.fixtures.ts`의 `defineFixture`, 화면은 `__tests__/{route}-screen.test.tsx`에서 `createTestDi({ ports })` + `renderScreen`이다([테스트 도구](../../../apps/mobile/docs/testing-tools.md#화면-테스트)).
 12. **검증**: `pnpm check`와 해당 기능 테스트(`pnpm --filter @aido/mobile test -- {feature}`)를 돌린다. 누름 동작은 기기에서도 확인한다.
 

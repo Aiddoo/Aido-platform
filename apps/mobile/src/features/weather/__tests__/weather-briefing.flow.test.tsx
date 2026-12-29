@@ -111,10 +111,10 @@ describe('WeatherBriefing', () => {
 
       // Then
       expect(screen.queryByRole('header', { name: /^아이두 브리핑/ })).not.toBeOnTheScreen();
-      expect(rendered.analytics.trackEvent).not.toHaveBeenCalledWith(
+      expect(rendered.analytics.events).not.toContainEqual([
         'weather_briefing_shown',
         expect.anything(),
-      );
+      ]);
     });
 
     it('6시간 넘게 낡은 리포트로는 브리핑도 곧 올 비도 안내하지 않는다', async () => {

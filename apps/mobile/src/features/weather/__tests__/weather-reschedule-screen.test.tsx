@@ -661,10 +661,10 @@ describe('WeatherRescheduleSheetRoute', () => {
       await waitFor(() => expect(getSubmitButton(2)).toBeEnabled());
       expect(route.getPathname()).toBe('/weather/reschedule');
       expect(screen.queryByText('할 일 2개를 옮겼어요')).not.toBeOnTheScreen();
-      expect(analytics.trackEvent).not.toHaveBeenCalledWith(
+      expect(analytics.events).not.toContainEqual([
         'weather_reschedule_applied',
         expect.anything(),
-      );
+      ]);
     });
 
     it('일부만 옮겨지면 옮긴 수와 못 옮긴 수를 까닭과 함께 알리고 닫는다', async () => {

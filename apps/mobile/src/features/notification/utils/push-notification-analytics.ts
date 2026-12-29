@@ -1,4 +1,4 @@
-import type { AppEventMap } from '@src/shared/analytics/event-map';
+import type { AppEventParams } from '@src/shared/analytics/schemas/analytics-event.schema';
 
 import {
   type PushNotificationResponse,
@@ -8,7 +8,7 @@ import {
 /** 연 푸시의 분석 값. 개인 정보는 싣지 않고, 캠페인 칸은 서버가 실었을 때만 보낸다 */
 export function toPushNotificationOpenedEvent(
   response: PushNotificationResponse,
-): AppEventMap['push_notification_opened'] {
+): AppEventParams<'push_notification_opened'> {
   const { notification } = response;
   return {
     type: notification.type ?? 'UNKNOWN',

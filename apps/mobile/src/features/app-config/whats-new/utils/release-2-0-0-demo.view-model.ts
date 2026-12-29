@@ -1,7 +1,7 @@
 import { completionRate, isAllCompleted } from '@aido/api/vocabulary';
-import { CATEGORY_COLORS } from '@src/features/planning/category/constants/todo-category.constants';
 import type { DailyCompletionSummary } from '@src/features/planning/todo/domains/daily-completion.model';
 import type { CompletionsByDate } from '@src/features/planning/todo/domains/daily-completions.model';
+import { CATEGORY_COLOR } from '@src/shared/constants/category-colors';
 import {
   addDaysToDateKey,
   type DateKey,
@@ -11,10 +11,10 @@ import {
 import { keyBy, range, sumBy } from 'es-toolkit';
 
 export const DEMO_COLOR = {
-  work: CATEGORY_COLORS[9],
-  health: CATEGORY_COLORS[7],
-  home: CATEGORY_COLORS[0],
-  hobby: CATEGORY_COLORS[11],
+  work: CATEGORY_COLOR.blue,
+  health: CATEGORY_COLOR.teal,
+  home: CATEGORY_COLOR.coral,
+  hobby: CATEGORY_COLOR.violet,
 } as const;
 
 /** 카테고리 하나의 [끝낸 수, 모든 수] */

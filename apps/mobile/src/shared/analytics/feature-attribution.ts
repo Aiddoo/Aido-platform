@@ -1,9 +1,7 @@
-import type { Analytics } from '@src/core/ports/analytics';
 import type { AppLogger } from '@src/core/ports/app-logger';
 import type { EnumerableSyncStorage, SyncStorage } from '@src/core/ports/sync-storage';
 import { DAY_MS } from '@src/shared/constants/time-units';
 import { type Instant, toEpochMs } from '@src/shared/date/instant';
-import { getErrorMessage } from '@src/shared/errors';
 import {
   readStoredValue,
   removeStoredValue,
@@ -16,7 +14,7 @@ import {
   featureAttributionStoredValue,
   toFeatureAttributionKeyPrefix,
 } from './schemas/feature-attribution-storage.schema';
-import { track } from './track';
+import type { AppAnalytics } from './track';
 
 export const FEATURE_ATTRIBUTION_TTL_MS = 7 * DAY_MS;
 
@@ -90,8 +88,8 @@ export function clearFeatureAttributions(
 }
 
 interface AttributedFeatureSuccessPorts {
-  analytics: Analytics;
-  attribution: FeatureAttributionStore;
+  analytics: AppAnalytics;
+  attribution: Pick<FeatureAttributionStore, 'consume'>;
   logger: Pick<AppLogger, 'warn'>;
 }
 
@@ -105,14 +103,11 @@ export function trackAttributedFeatureSuccess(
       return;
     }
 
-    track(analytics, 'feature_action_success', {
+    analytics.trackEvent('feature_action_success', {
       campaign_id: consumed.campaignId,
       feature: consumed.feature,
     });
-  } catch (error) {
-    // 분석·귀속은 best-effort라 사용자 흐름을 중단시키지 않는다
-    logger.warn(FEATURE_ATTRIBUTION_LOG_EVENT.SUCCESS_TRACK_FAILED, {
-      error: getErrorMessage(error),
-    });
+  } catch {
+    logger.warn(FEATURE_ATTRIBUTION_LOG_EVENT.SUCCESS_TRACK_FAILED);
   }
 }

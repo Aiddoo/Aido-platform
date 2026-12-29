@@ -593,10 +593,10 @@ describe('VoiceNoteRoute', () => {
       expect(saved?.planDraft?.form.actions.map((action) => action.title)).toEqual(['시안 만들기']);
       expect(saved?.digestRequest).toBeNull();
       expect(getTrackedEvents(analytics, 'voice_plan_generated')).toHaveLength(1);
-      expect(analytics.trackEvent).toHaveBeenCalledWith(
+      expect(analytics.events).toContainEqual([
         'voice_plan_generated',
         expect.objectContaining({ source: 'voice_note', todo_count: 1, charged: true }),
-      );
+      ]);
     });
   });
 
@@ -654,11 +654,14 @@ describe('VoiceNoteRoute', () => {
         expect.any(String),
       );
       expect(getTrackedEvents(analytics, 'voice_plan_applied')).toHaveLength(1);
-      expect(analytics.trackEvent).toHaveBeenCalledWith('voice_plan_applied', {
-        source: 'voice_note',
-        todo_count: 3,
-        skipped_count: 0,
-      });
+      expect(analytics.events).toContainEqual([
+        'voice_plan_applied',
+        {
+          source: 'voice_note',
+          todo_count: 3,
+          skipped_count: 0,
+        },
+      ]);
     });
 
     it('추가한 바로 뒤에 되돌리면 만든 할 일을 지우고 고르던 카드로 돌아간다', async () => {

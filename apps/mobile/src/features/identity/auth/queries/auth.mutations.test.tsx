@@ -77,10 +77,13 @@ describe('로그인 실패 추적', () => {
     });
 
     // Then
-    expect(analytics.trackEvent).toHaveBeenCalledWith('auth_login_failed', {
-      method: 'email',
-      reason: 'invalid_credentials',
-    });
+    expect(analytics.events).toContainEqual([
+      'auth_login_failed',
+      {
+        method: 'email',
+        reason: 'invalid_credentials',
+      },
+    ]);
   });
 
   it('소셜 인증 창을 닫으면 실패로 세지 않는다', async () => {
@@ -99,7 +102,7 @@ describe('로그인 실패 추적', () => {
     });
 
     // Then
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith('auth_login_failed', expect.anything());
+    expect(analytics.events).not.toContainEqual(['auth_login_failed', expect.anything()]);
   });
 });
 
@@ -129,9 +132,12 @@ describe('이메일 인증', () => {
       email: 'a@aido.app',
       code: '123456',
     });
-    expect(analytics.trackEvent).toHaveBeenCalledWith('auth_email_verified', {
-      source: 'sign_up',
-    });
+    expect(analytics.events).toContainEqual([
+      'auth_email_verified',
+      {
+        source: 'sign_up',
+      },
+    ]);
   });
 });
 
@@ -162,8 +168,8 @@ describe('구글·카카오·네이버 코드 교환', () => {
     const { analytics } = await exchangeCode('google', createAuthTokensDto({ isNewUser: false }));
 
     // Then
-    expect(analytics.trackEvent).toHaveBeenCalledTimes(1);
-    expect(analytics.trackEvent).toHaveBeenCalledWith('auth_login', { method: 'google' });
+    expect(analytics.events).toHaveLength(1);
+    expect(analytics.events).toContainEqual(['auth_login', { method: 'google' }]);
   });
 
   it('신규 가입은 auth_signup만 보낸다', async () => {
@@ -171,8 +177,8 @@ describe('구글·카카오·네이버 코드 교환', () => {
     const { analytics } = await exchangeCode('kakao', createAuthTokensDto({ isNewUser: true }));
 
     // Then
-    expect(analytics.trackEvent).toHaveBeenCalledTimes(1);
-    expect(analytics.trackEvent).toHaveBeenCalledWith('auth_signup', { method: 'kakao' });
+    expect(analytics.events).toHaveLength(1);
+    expect(analytics.events).toContainEqual(['auth_signup', { method: 'kakao' }]);
   });
 });
 
@@ -199,8 +205,8 @@ describe('Apple 로그인', () => {
 
     // Then
     expect(status).toBe('authenticated');
-    expect(analytics.trackEvent).toHaveBeenCalledTimes(1);
-    expect(analytics.trackEvent).toHaveBeenCalledWith('auth_login', { method: 'apple' });
+    expect(analytics.events).toHaveLength(1);
+    expect(analytics.events).toContainEqual(['auth_login', { method: 'apple' }]);
   });
 
   it('신규 가입은 auth_signup만 보낸다', async () => {
@@ -208,8 +214,8 @@ describe('Apple 로그인', () => {
     const { analytics } = await loginWithApple(createAuthTokensDto({ isNewUser: true }));
 
     // Then
-    expect(analytics.trackEvent).toHaveBeenCalledTimes(1);
-    expect(analytics.trackEvent).toHaveBeenCalledWith('auth_signup', { method: 'apple' });
+    expect(analytics.events).toHaveLength(1);
+    expect(analytics.events).toContainEqual(['auth_signup', { method: 'apple' }]);
   });
 
   it('창을 닫으면 인증 상태로 바뀌지 않고 서버에 보내지 않는다', async () => {

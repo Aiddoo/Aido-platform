@@ -83,9 +83,12 @@ describe('RepeatHorizonHint', () => {
 
     // Then
     expect(await screen.findByText(INFO_TITLE, {}, { timeout: 2000 })).toBeTruthy();
-    expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_shown', {
-      kind: 'repeat-horizon',
-    });
+    expect(analytics.events).toContainEqual([
+      'coachmark_shown',
+      {
+        kind: 'repeat-horizon',
+      },
+    ]);
   });
 
   it('진행 중 반복은 90일 치 목록을 받지 않고 서버 개요 한 번으로 묻는다', async () => {
@@ -127,7 +130,7 @@ describe('RepeatHorizonHint', () => {
 
       // Then
       expect(screen.queryByText(INFO_TITLE)).toBeNull();
-      expect(analytics.trackEvent).not.toHaveBeenCalled();
+      expect(analytics.events).toHaveLength(0);
       expect(isCoachmarkPending()).toBe(true);
     });
   });

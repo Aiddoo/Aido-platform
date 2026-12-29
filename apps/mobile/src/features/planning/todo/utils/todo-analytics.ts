@@ -1,4 +1,8 @@
-import type { AppEventMap } from '@src/shared/analytics/event-map';
+import type { AppEventParams } from '@src/shared/analytics/schemas/analytics-event.schema';
+import {
+  TODO_EDITED_FIELD_ORDER,
+  isTodoEditedFields,
+} from '@src/shared/analytics/schemas/todo-analytics-payload.schema';
 
 import { TodoSchedulePolicy } from '../domains/todo-schedule.model';
 import type { TodoFieldChanges } from '../domains/todo.model';
@@ -7,42 +11,13 @@ import type { TodoFormValues } from '../schemas/todo-form.schema';
 import type { TodoComposition } from '../schemas/todo-request.schema';
 import type { TodoSeriesEditOptions } from '../schemas/todo-series-request.schema';
 
-// 수정 폼이 칸을 담는 순서다. 대시보드가 읽는 값이라 모델 칸 이름이 바뀌어도 그대로 둔다
-const TODO_EDITED_FIELD_ORDER = [
-  'title',
-  'categoryId',
-  'startDate',
-  'endDate',
-  'scheduledTime',
-  'isAllDay',
-  'visibility',
-  'priority',
-  'reminderMinutes',
-] as const satisfies readonly (keyof TodoFieldChanges)[];
-
-/** 순서를 지킨 부분 수열을 쉼표로 이은 값(`title,startDate`) */
-type JoinedInOrder<Fields extends readonly string[]> = Fields extends readonly [
-  infer Head extends string,
-  ...infer Tail extends readonly string[],
-]
-  ? Head | `${Head},${JoinedInOrder<Tail>}` | JoinedInOrder<Tail>
-  : never;
-
-/** 고친 칸을 폼 순서로 이은 값. 칸을 고치지 않고 반복만 바꾼 수정은 repeat 한 칸이다 */
-export type TodoEditedFields = JoinedInOrder<typeof TODO_EDITED_FIELD_ORDER> | 'repeat';
-
-function isJoinedInOrder(joined: string): joined is TodoEditedFields {
-  const orderedFields: readonly string[] = TODO_EDITED_FIELD_ORDER;
-  const positions = joined.split(',').map((name) => orderedFields.indexOf(name));
-  return positions.every((position, index) => position > (positions[index - 1] ?? -1));
-}
-
 export function toTodoEditedFields(
   fields: TodoFieldChanges,
   options: TodoSeriesEditOptions = {},
-): TodoEditedFields | undefined {
-  const joined = TODO_EDITED_FIELD_ORDER.filter((field) => field in fields).join(',');
-  if (joined !== '' && isJoinedInOrder(joined)) {
+): AppEventParams<'todo_edited'>['field'] {
+  const order = TODO_EDITED_FIELD_ORDER satisfies readonly (keyof TodoFieldChanges)[];
+  const joined = order.filter((field) => field in fields).join(',');
+  if (isTodoEditedFields(joined)) {
     return joined;
   }
   // oxlint-disable-next-line aido/no-strict-nullish -- repeat null은 반복 끝내기라 바꾼 것이다
@@ -53,7 +28,7 @@ export function toTodoEditedFields(
 export function toTodoCreatedMetrics(
   values: TodoFormValues,
   composition: TodoComposition,
-): AppEventMap['todo_created'] {
+): AppEventParams<'todo_created'> {
   return {
     ...toTodoPreferenceMetrics(values),
     source: 'manual',

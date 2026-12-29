@@ -7,10 +7,13 @@ import type {
   SpeechMode,
 } from '@src/core/ports/speech-recognizer';
 import { useTrack } from '@src/shared/analytics';
+import type {
+  VoiceCaptureEntry,
+  VoiceCaptureOutcome,
+} from '@src/shared/analytics/schemas/voice-analytics-payload.schema';
 import { getErrorMessage, toError } from '@src/shared/errors';
 
 import { VOICE_LOG_EVENT } from '../constants/voice-log-events';
-import type { VoiceCaptureEntry, VoiceCaptureOutcome } from '../constants/voice.events';
 import { VoiceCaptureProgressPolicy } from '../domains/voice-capture-progress.model';
 import type {
   RecognizerUnresponsiveReason,

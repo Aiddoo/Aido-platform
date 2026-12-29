@@ -34,10 +34,13 @@ describe('FontSizeSettingsScreen', () => {
 
     // Then
     expect(storage.get('aido_font_scale')).toBe('large');
-    expect(analytics.trackEvent).toHaveBeenCalledTimes(1);
-    expect(analytics.trackEvent).toHaveBeenCalledWith('settings_changed', {
-      setting: 'font_scale',
-      value: 'large',
-    });
+    expect(analytics.events).toHaveLength(1);
+    expect(analytics.events).toContainEqual([
+      'settings_changed',
+      {
+        setting: 'font_scale',
+        value: 'large',
+      },
+    ]);
   });
 });

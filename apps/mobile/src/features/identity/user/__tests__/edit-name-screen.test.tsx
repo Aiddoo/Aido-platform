@@ -86,7 +86,7 @@ describe('EditNameScreen', () => {
     expect(screen.getByTestId('edit-name-input')).toHaveDisplayValue('새이름');
     expect(router.back).not.toHaveBeenCalled();
     expect(queryClient.getQueryData(USER_QUERY_KEYS.me())?.name).toBe('테스트');
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith('profile_edited', { field: 'name' });
+    expect(analytics.events).not.toContainEqual(['profile_edited', { field: 'name' }]);
   });
 
   it('공백만 쓴 이름은 빈 이름으로 보고 저장 버튼을 켜지 않는다', async () => {

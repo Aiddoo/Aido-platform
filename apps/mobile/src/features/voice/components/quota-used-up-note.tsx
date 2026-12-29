@@ -62,8 +62,7 @@ function QuotaUsedUpNoteActions({ kind, onAddAsOne, onViewPremium }: QuotaUsedUp
   const gateParams = { ...GATE_ANALYTICS, presentation: 'sheet' } as const;
 
   useTrackView(
-    'premium_gate_shown',
-    canOfferPremium ? { key: gateParams.feature, params: gateParams } : null,
+    canOfferPremium ? { key: gateParams.feature, event: ['premium_gate_shown', gateParams] } : null,
   );
 
   const viewPremium = () => {

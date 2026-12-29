@@ -11,6 +11,7 @@ import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account
 import { CategoryIcon } from '@src/features/planning/category/components/category-icon';
 import { getCategoryIcon } from '@src/features/planning/category/domains/todo-category.model';
 import { useTrack, useTrackView } from '@src/shared/analytics';
+import type { ReportChart } from '@src/shared/analytics/schemas/analytics-event.schema';
 import { HOURS_PER_DAY } from '@src/shared/constants/time-units';
 import { formatHourLabel } from '@src/shared/date/format/date-format';
 import { formatDateKeyRange } from '@src/shared/date/format/date-labels';
@@ -41,7 +42,6 @@ import { useState } from 'react';
 import type { ComponentProps } from 'react';
 import { match } from 'ts-pattern';
 
-import type { ReportChart } from '../constants/report.events';
 import { isReportPremiumRequiredError, isReportUnavailableError } from '../domains/report.error';
 import {
   type AiReport,
@@ -71,9 +71,9 @@ export function ActivityReport() {
   const { data: report } = useSuspenseQuery(useGetReportDetailQueryOptions({ reportId }));
   const accountId = useMyAccountId();
 
-  useTrackView('ai_report_viewed', {
+  useTrackView({
     key: String(reportId),
-    params: { report_id: reportId, report_type: report.type },
+    event: ['ai_report_viewed', { report_id: reportId, report_type: report.type }],
   });
 
   const handleFirstChartTap = (chart: ReportChart) => {

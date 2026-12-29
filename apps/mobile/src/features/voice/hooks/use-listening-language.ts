@@ -1,7 +1,7 @@
 import type { SpeechLocale } from '@src/core/ports/speech-recognizer';
+import type { VoiceCaptureMode } from '@src/shared/analytics/schemas/voice-analytics-payload.schema';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
-import type { VoiceCaptureMode } from '../constants/voice.events';
 import { useEnsureMicrophonePermission } from './use-ensure-microphone-permission';
 import { useRecognitionLanguage } from './use-recognition-language';
 

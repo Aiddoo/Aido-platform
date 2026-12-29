@@ -1,11 +1,13 @@
-import { CATEGORY_COLORS } from '../constants/todo-category.constants';
+import type { AppEventParams } from '@src/shared/analytics/schemas/analytics-event.schema';
+import { CATEGORY_COLORS } from '@src/shared/constants/category-colors';
+
 import type { TodoCategoryDeletionPlan } from '../domains/todo-category-deletion.model';
 import type { TodoCategory } from '../domains/todo-category.model';
 import type { TodoCategoryFormValues } from '../schemas/todo-category-form.schema';
 
-export type TodoCountBucket = '0' | '1_9' | '10_49' | '50_plus';
-export type CategoryDeletedTodoHandling = 'move' | 'delete' | 'empty';
-export type CategoryColorParam = (typeof CATEGORY_COLORS)[number] | 'other';
+type TodoCountBucket = AppEventParams<'category_deleted'>['todo_count_bucket'];
+type CategoryDeletedTodoHandling = AppEventParams<'category_deleted'>['todo_handling'];
+type CategoryColorParam = AppEventParams<'category_created'>['color'];
 
 const TODO_COUNT_BUCKET_START = { tens: 10, fifties: 50 } as const;
 

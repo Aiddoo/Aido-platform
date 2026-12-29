@@ -3,6 +3,7 @@ import { createPreference } from '@src/features/identity/preference/__tests__/pr
 import { PREFERENCE_QUERY_KEYS } from '@src/features/identity/preference/queries/preference-query-keys';
 import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
+import { RELEASE_2_0_0_STEPS } from '@src/shared/constants/release-steps';
 import {
   createAppLifecycleGatewayStub,
   createTestDi,
@@ -14,7 +15,6 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import WhatsNewScreen from '../../../../../app/(app)/whats-new/index';
-import { RELEASE_2_0_0_STEPS } from '../constants/release-2-0-0.constants';
 import { RELEASE_2_0_0 } from '../constants/releases.constants';
 
 /** 다음 버튼은 연타를 한 번으로 본다(useSingleTap) */

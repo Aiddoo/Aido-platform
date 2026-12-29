@@ -164,7 +164,7 @@ async function renderOAuthCallback(status: AuthStatus, url = '/auth/kakao') {
     route,
     socialAuth: di.socialAuth,
     pushNotification,
-    screenViews: () => analytics.trackScreenView.mock.calls.map(([name]) => name),
+    screenViews: () => analytics.screenViews,
     finishLogin: () => act(async () => mockAuthSessionStore.signIn()),
   };
 }

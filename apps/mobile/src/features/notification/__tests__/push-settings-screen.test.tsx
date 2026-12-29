@@ -104,9 +104,12 @@ describe('PushSettingsScreen', () => {
     );
     expect(httpClient.patch).toHaveBeenCalledTimes(1);
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith('marketing_push_opted_in', {
-        source: 'settings',
-      }),
+      expect(analytics.events).toContainEqual([
+        'marketing_push_opted_in',
+        {
+          source: 'settings',
+        },
+      ]),
     );
   });
 });

@@ -10,6 +10,10 @@ import type {
   SpeechLocale,
   SpeechStartOptions,
 } from '@src/core/ports/speech-recognizer';
+import type {
+  VoiceCaptureEntry,
+  VoiceCaptureMode,
+} from '@src/shared/analytics/schemas/voice-analytics-payload.schema';
 import { useIsUnmountedRef } from '@src/shared/hooks/use-is-unmounted-ref';
 import { createTimerSlots } from '@src/shared/utils/create-timer-slots';
 import { noop } from 'es-toolkit';
@@ -25,7 +29,6 @@ import {
   VOICE_NO_VOLUME_GAP_MS,
   VOICE_PREPARING_TIMEOUT_MS,
 } from '../constants/voice.constants';
-import type { VoiceCaptureEntry, VoiceCaptureMode } from '../constants/voice.events';
 import { VoiceCaptureProgressPolicy } from '../domains/voice-capture-progress.model';
 import {
   VoiceCapturePolicy,

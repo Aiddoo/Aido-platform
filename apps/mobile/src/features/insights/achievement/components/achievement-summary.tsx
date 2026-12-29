@@ -66,15 +66,17 @@ export function AchievementSummary() {
 
   // 탭 Stack에 남은 화면은 뒤 탭에서도 다시 조회한다. 보이는 동안 주마다 한 번 센다
   useTrackView(
-    'badge_summary_viewed',
     isFocused && latest != null && latestBadgeType != null && latestWeekKey != null
       ? {
           key: latestWeekKey,
-          params: {
-            badge_type: latestBadgeType,
-            completion_rate: latest.completionRate,
-            week_label: latestWeekKey,
-          },
+          event: [
+            'badge_summary_viewed',
+            {
+              badge_type: latestBadgeType,
+              completion_rate: latest.completionRate,
+              week_label: latestWeekKey,
+            },
+          ],
         }
       : null,
   );

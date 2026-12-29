@@ -893,10 +893,13 @@ describe('TodoDetailRoute', () => {
 
       // Then
       await waitFor(() =>
-        expect(analytics.trackEvent).toHaveBeenCalledWith('todo_completed', {
-          todo_id: TODO_ID,
-          is_completed: true,
-        }),
+        expect(analytics.events).toContainEqual([
+          'todo_completed',
+          {
+            todo_id: TODO_ID,
+            is_completed: true,
+          },
+        ]),
       );
     });
 

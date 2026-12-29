@@ -1,4 +1,3 @@
-import type { Analytics } from '@src/core/ports/analytics';
 import type { AppLifecycleGateway } from '@src/core/ports/app-lifecycle-gateway';
 import type { AppLogger } from '@src/core/ports/app-logger';
 import type { ClipboardGateway } from '@src/core/ports/clipboard-gateway';
@@ -11,13 +10,14 @@ import type { ObservableSyncStorage } from '@src/core/ports/observable-sync-stor
 import type { EnumerableSyncStorage } from '@src/core/ports/sync-storage';
 import type { SystemShareGateway } from '@src/core/ports/system-share-gateway';
 import type { FeatureAttributionStore } from '@src/shared/analytics/feature-attribution';
+import type { AppAnalytics } from '@src/shared/analytics/track';
 import type { DraftService } from '@src/shared/draft/draft.service';
 import type { MinuteClockStore } from '@src/shared/stores/minute-clock-store';
 import { createContext, use } from 'react';
 
 export interface SharedDependencies {
   logger: AppLogger;
-  analytics: Analytics;
+  analytics: AppAnalytics;
   errorReporter: ErrorReporter;
   haptics: HapticsGateway;
   featureAttribution: FeatureAttributionStore;

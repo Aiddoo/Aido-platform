@@ -51,7 +51,7 @@ async function renderSettings({ pushEnabled }: { pushEnabled: boolean }) {
   );
   const pushToggle = await screen.findByText('푸시 알림');
   const getPushPermissionEvents = () =>
-    analytics.trackEvent.mock.calls.filter(([name]) => name.startsWith('push_permission_'));
+    analytics.events.filter(([name]) => name.startsWith('push_permission_'));
 
   return { pushToggle, pushNotification, getPushPermissionEvents };
 }

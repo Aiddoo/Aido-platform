@@ -6,6 +6,7 @@ import { getCachedMe } from '@src/features/identity/user/queries/user-cache';
 import { findTodoSeriesFailure } from '@src/features/planning/todo/domains/todo-series.error';
 import { settleTodoBatchWrite } from '@src/features/planning/todo/queries/todo-cache';
 import { useTrack } from '@src/shared/analytics';
+import type { SuggestionActionSource } from '@src/shared/analytics/schemas/analytics-event.schema';
 import { formatDaysOfWeek } from '@src/shared/date/format/date-labels';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
 import { t } from '@src/shared/i18n';
@@ -13,7 +14,6 @@ import { toLanguageOfIntlLocale } from '@src/shared/i18n/app-locales';
 import { useAppToast } from '@src/shared/ui';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
 
-import type { SuggestionActionSource } from '../constants/suggestion.events';
 import type { AiSuggestionActionInput } from '../schemas/suggestion-action-request.schema';
 import {
   cancelAiSuggestionList,

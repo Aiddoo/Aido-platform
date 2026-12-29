@@ -1,11 +1,11 @@
 import { useEntitlementGate } from '@src/features/billing/subscription/hooks/use-entitlement-gate';
 import { invalidateEntitlements } from '@src/features/billing/subscription/queries/entitlement-cache';
 import { useTrack } from '@src/shared/analytics';
+import type { VoiceNoteEntry } from '@src/shared/analytics/schemas/voice-analytics-payload.schema';
 import { useDismissKeyboard } from '@src/shared/hooks/use-dismiss-keyboard';
 import { useIsUnmountedRef } from '@src/shared/hooks/use-is-unmounted-ref';
 import { useQueryClient } from '@tanstack/react-query';
 
-import type { VoiceNoteEntry } from '../constants/voice.events';
 import { useEnsureMicrophonePermission } from './use-ensure-microphone-permission';
 import { useRecognitionLanguage } from './use-recognition-language';
 

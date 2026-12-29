@@ -430,7 +430,7 @@ export default defineConfig({
         'src/features/device/widget/constants/widget.constants.ts',
         'src/features/device/widget/components/widgets.ios.tsx',
         'src/features/device/widget/components/widgets.android.tsx',
-        'src/features/planning/category/constants/todo-category.constants.ts',
+        'src/shared/constants/category-colors.ts',
         'src/shared/utils/ink-color.ts',
         'src/features/identity/auth/constants/login-hero.constants.ts',
         'src/shared/infra/notification/expo-push-notification-gateway.ts',
@@ -788,7 +788,10 @@ export default defineConfig({
       },
     },
     {
-      files: ['src/**/constants/*.events.ts', 'src/shared/analytics/event-map.ts'],
+      files: [
+        'src/shared/analytics/schemas/analytics-event.schema.ts',
+        'src/shared/analytics/schemas/*-analytics-payload.schema.ts',
+      ],
       rules: {
         'aido/analytics-event-catalog': [
           'error',
@@ -853,7 +856,14 @@ export default defineConfig({
               'whats_new_cta_pressed',
             ],
             // source·surface 값은 shared/analytics/event-vocabulary.ts 한 곳에서 고른다
-            vocabularyParams: { source: 'AnalyticsSource', surface: 'AnalyticsSurface' },
+            vocabularyParams: {
+              source: [
+                'analyticsSourceSchema',
+                'suggestionActionSourceSchema',
+                'whatsNewSourceSchema',
+              ],
+              surface: ['analyticsSurfaceSchema'],
+            },
           },
         ],
       },

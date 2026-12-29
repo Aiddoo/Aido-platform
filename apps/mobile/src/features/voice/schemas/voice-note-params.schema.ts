@@ -1,6 +1,6 @@
+import { voiceNoteEntrySchema } from '@src/shared/analytics/schemas/voice-analytics-payload.schema';
 import { z } from 'zod';
 
-import { VOICE_NOTE_ENTRIES } from '../constants/voice.events';
 import { voiceNoteDraftIdSchema } from '../domains/voice-note.model';
 
 export const voiceNoteTabSchema = z.enum(['summary', 'todos', 'transcript']).catch('summary');
@@ -16,5 +16,5 @@ export const voiceNoteParamsSchema = z.object({
 export const voiceNoteRecordParamsSchema = z.object({
   draftId: voiceNoteDraftIdSchema.optional().catch(undefined),
   // oxlint-disable-next-line aido/route-param-name -- 이미 나간 주소다
-  entry: z.enum(VOICE_NOTE_ENTRIES).catch('quick_voice_upgrade'),
+  entry: voiceNoteEntrySchema.catch('quick_voice_upgrade'),
 });

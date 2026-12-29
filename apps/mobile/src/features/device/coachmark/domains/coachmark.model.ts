@@ -1,19 +1,7 @@
+import { COACHMARK_KINDS } from '@src/shared/constants/coachmark-kinds';
 import { z } from 'zod';
 
-export const coachmarkKindSchema = z.enum([
-  'todo-reorder',
-  'category-reorder',
-  'comment-double-tap',
-  'quick-voice',
-  'voice-note-mark',
-  'voice-key-point',
-  'repeat-horizon',
-  'ai-consent-renewal',
-  'friend-strip',
-  'todo-import-destination',
-  'todo-title-schedule',
-  'calendar-year',
-]);
+export const coachmarkKindSchema = z.enum(COACHMARK_KINDS);
 
 export type CoachmarkKind = z.infer<typeof coachmarkKindSchema>;
 

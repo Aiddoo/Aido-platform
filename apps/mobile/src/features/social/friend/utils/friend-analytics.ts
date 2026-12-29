@@ -1,4 +1,6 @@
-export type FriendSearchLengthBucket = '2_3' | '4_7' | '8_plus';
+import type { AppEventParams } from '@src/shared/analytics/schemas/analytics-event.schema';
+
+type FriendSearchLengthBucket = AppEventParams<'friend_search_submitted'>['query_length_bucket'];
 
 export function toFriendSearchLengthBucket(query: string): FriendSearchLengthBucket {
   const length = [...query.trim()].length;

@@ -1,5 +1,9 @@
 import { getCachedMe } from '@src/features/identity/user/queries/user-cache';
 import { useTrack } from '@src/shared/analytics';
+import type {
+  EntitlementGateSurface,
+  LimitReachedTrigger,
+} from '@src/shared/analytics/schemas/subscription-analytics-payload.schema';
 import { getNowInstant } from '@src/shared/date/clock';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';
 import { useTodayKey } from '@src/shared/hooks/use-today-key';
@@ -14,7 +18,6 @@ import { match } from 'ts-pattern';
 
 import { parseLimitedFeature } from '../apis/entitlement.mapper';
 import { PremiumUpsell, type PremiumUpsellActionsProps } from '../components/premium-upsell';
-import type { EntitlementGateSurface, LimitReachedTrigger } from '../constants/subscription.events';
 import { EntitlementPolicy } from '../domains/entitlement.model';
 import { type EntitlementFeature } from '../domains/feature-quota.model';
 import { LimitedFeaturePolicy } from '../domains/limited-feature.model';

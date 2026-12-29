@@ -1,13 +1,11 @@
 import { useAppStoreListing } from '@src/bootstrap/providers/di-context';
 import { useTrack } from '@src/shared/analytics';
-import type { AnalyticsSource } from '@src/shared/analytics/event-vocabulary';
+import type { AppEventParams } from '@src/shared/analytics/schemas/analytics-event.schema';
 import { mutationOptions } from '@tanstack/react-query';
 
 import { APP_VERSION_MUTATION_KEYS } from './app-version-mutation-keys';
 
-interface OpenStoreListingVariables {
-  source: AnalyticsSource<'settings'>;
-}
+type OpenStoreListingVariables = AppEventParams<'app_update_store_opened'>;
 
 export function useOpenStoreListingMutationOptions() {
   const appStoreListing = useAppStoreListing();

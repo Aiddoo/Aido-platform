@@ -210,9 +210,12 @@ function TodoHandlingBottomSheet({
   const todoCountBucket = toTodoCountBucket(preview.todoCount);
   const hasSeries = preview.activeSeriesCount > 0;
 
-  useTrackView('category_delete_sheet_viewed', {
+  useTrackView({
     key: String(category.id),
-    params: { todo_count_bucket: todoCountBucket, has_series: hasSeries },
+    event: [
+      'category_delete_sheet_viewed',
+      { todo_count_bucket: todoCountBucket, has_series: hasSeries },
+    ],
   });
 
   // 닫힘 애니메이션이 끝난 뒤에 온다. 지우는 중이거나 지운 뒤 닫힌 것은 취소가 아니다

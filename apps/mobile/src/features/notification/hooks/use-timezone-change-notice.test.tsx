@@ -111,7 +111,7 @@ describe('useTimezoneChangeNotice', () => {
     // Then
     expect(screen.queryByText(NOTICE_TITLE)).toBeNull();
     expect(getTodos).not.toHaveBeenCalled();
-    expect(analytics.trackEvent).not.toHaveBeenCalled();
+    expect(analytics.events).toHaveLength(0);
     expect(recordedTimezone.find()?.timeZone).toBe('America/New_York');
   });
 
@@ -129,11 +129,14 @@ describe('useTimezoneChangeNotice', () => {
     expect(
       screen.getAllByText('오전\u00A010:00 할 일은 여기서도 오전\u00A010:00예요').length,
     ).toBeGreaterThan(0);
-    expect(analytics.trackEvent).toHaveBeenCalledTimes(1);
-    expect(analytics.trackEvent).toHaveBeenCalledWith('device_timezone_changed', {
-      offset_bucket: '8h_plus',
-      notice_shown: true,
-    });
+    expect(analytics.events).toHaveLength(1);
+    expect(analytics.events).toContainEqual([
+      'device_timezone_changed',
+      {
+        offset_bucket: '8h_plus',
+        notice_shown: true,
+      },
+    ]);
   });
 
   it.each([
@@ -165,10 +168,13 @@ describe('useTimezoneChangeNotice', () => {
     // Then
     expect(screen.queryByText(NOTICE_TITLE)).toBeNull();
     expect(recordedTimezone.find()?.timeZone).toBe('America/New_York');
-    expect(analytics.trackEvent).toHaveBeenCalledWith('device_timezone_changed', {
-      offset_bucket: '8h_plus',
-      notice_shown: false,
-    });
+    expect(analytics.events).toContainEqual([
+      'device_timezone_changed',
+      {
+        offset_bucket: '8h_plus',
+        notice_shown: false,
+      },
+    ]);
   });
 
   it('이름만 다른 같은 오프셋이면 안내하지 않고 할 일을 묻지 않는다', async () => {
@@ -186,10 +192,13 @@ describe('useTimezoneChangeNotice', () => {
     // Then
     expect(screen.queryByText(NOTICE_TITLE)).toBeNull();
     expect(getTodos).not.toHaveBeenCalled();
-    expect(analytics.trackEvent).toHaveBeenCalledWith('device_timezone_changed', {
-      offset_bucket: 'same',
-      notice_shown: false,
-    });
+    expect(analytics.events).toContainEqual([
+      'device_timezone_changed',
+      {
+        offset_bucket: 'same',
+        notice_shown: false,
+      },
+    ]);
   });
 
   it('내 정보를 읽기 전에 보고가 끝나도 계정을 알게 된 뒤 판단한다', async () => {

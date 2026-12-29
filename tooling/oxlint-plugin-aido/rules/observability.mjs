@@ -1,7 +1,13 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-import { getCalleeName, getKeyName, topLevelDeclarations, unwrap } from '../ast.mjs';
+import {
+  getCalleeName,
+  getKeyName,
+  getMemberNames,
+  topLevelDeclarations,
+  unwrap,
+} from '../ast.mjs';
 
 const EVENT_VERBS = [
   'shown',
@@ -26,60 +32,39 @@ const EVENT_VERBS = [
 const EVENT_NAME = new RegExp(`^[a-z][a-z0-9]*(?:_[a-z0-9]+)*_(?:${EVENT_VERBS.join('|')})$`, 'u');
 const SNAKE_CASE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/u;
 
-function getParamMembers(type) {
-  if (type?.type === 'TSTypeLiteral') {
-    return type.members;
-  }
-  if (type?.type === 'TSIntersectionType') {
-    return type.types.flatMap(getParamMembers);
-  }
-  return [];
-}
-
-/**
- * 맨 string이 들어오는 타입. 같은 파일의 별칭(`type X = string`)과 `${string}`이 든 템플릿 리터럴 타입도 따라간다.
- * 다른 파일에서 가져온 별칭은 따라가지 않는다
- */
-function isBareString(type, aliases, seen = new Set()) {
-  switch (type?.type) {
-    case 'TSStringKeyword':
-      return true;
-    case 'TSUnionType':
-      return type.types.some((member) => isBareString(member, aliases, seen));
-    case 'TSTemplateLiteralType':
-      return type.types.some((member) => isBareString(member, aliases, seen));
-    case 'TSTypeReference': {
-      const name = type.typeName.type === 'Identifier' ? type.typeName.name : null;
-      if (name == null || !aliases.has(name) || seen.has(name)) {
-        return false;
-      }
-      seen.add(name);
-      return isBareString(aliases.get(name), aliases, seen);
-    }
-    default:
-      return false;
-  }
-}
-
-function collectTypeAliases(program) {
-  const aliases = new Map();
+function schemaBindings(program) {
+  const bindings = new Map();
   for (const declaration of topLevelDeclarations(program)) {
-    if (declaration.type === 'TSTypeAliasDeclaration') {
-      aliases.set(declaration.id.name, declaration.typeAnnotation);
+    if (declaration.type !== 'VariableDeclaration') {
+      continue;
+    }
+    for (const { id, init } of declaration.declarations) {
+      if (id.type === 'Identifier' && init != null) {
+        bindings.set(id.name, unwrap(init));
+      }
     }
   }
-  return aliases;
+  return bindings;
 }
 
-function getTypeReferenceName(type) {
-  return type?.type === 'TSTypeReference' && type.typeName.type === 'Identifier'
-    ? type.typeName.name
-    : null;
+function isVocabularySchema(node, allowed, bindings, seen = new Set()) {
+  const schema = unwrap(node);
+  if (schema?.type === 'Identifier' && !seen.has(schema.name)) {
+    seen.add(schema.name);
+    return bindings.has(schema.name)
+      ? isVocabularySchema(bindings.get(schema.name), allowed, bindings, seen)
+      : allowed.includes(schema.name);
+  }
+  if (
+    schema?.type === 'CallExpression' &&
+    ['extract', 'exclude', 'exactOptional'].includes(getCalleeName(schema.callee))
+  ) {
+    return isVocabularySchema(schema.callee.object, allowed, bindings, seen);
+  }
+  return false;
 }
 
-// 이벤트 카탈로그(AppEventMap)의 이름은 {entity}_{object?}_{verb}, 파라미터는 snake_case이고 맨 string을 쓰지 않는다.
-// GA 대시보드가 보는 기존 이름은 frozenNames로 동결한다(바꿀 때는 별칭 기간을 둔다).
-// vocabularyParams의 파라미터(source·surface)는 한 곳에서 선언한 어휘 타입(AnalyticsSource<…>)으로만 값을 고른다
+// 실제 전송에 쓰는 Zod 카탈로그와 payload 파일에만 적용한다.
 const analyticsEventCatalog = {
   meta: {
     type: 'suggestion',
@@ -88,7 +73,10 @@ const analyticsEventCatalog = {
         type: 'object',
         properties: {
           frozenNames: { type: 'array', items: { type: 'string' } },
-          vocabularyParams: { type: 'object', additionalProperties: { type: 'string' } },
+          vocabularyParams: {
+            type: 'object',
+            additionalProperties: { type: 'array', items: { type: 'string' } },
+          },
         },
         additionalProperties: false,
       },
@@ -97,59 +85,68 @@ const analyticsEventCatalog = {
   create(context) {
     const frozenNames = new Set(context.options[0]?.frozenNames ?? []);
     const vocabularyParams = new Map(Object.entries(context.options[0]?.vocabularyParams ?? {}));
-    let aliases = new Map();
+    let bindings = new Map();
 
-    function checkParams(eventName, type) {
-      for (const member of getParamMembers(type)) {
-        const name = getKeyName(member);
-        if (name == null) {
-          continue;
-        }
-        if (!SNAKE_CASE.test(name)) {
-          context.report({
-            node: member.key,
-            message: `${eventName}.${name}: 이벤트 파라미터는 snake_case로 씁니다.`,
-          });
-        }
-        if (isBareString(member.typeAnnotation?.typeAnnotation, aliases)) {
-          context.report({
-            node: member,
-            message: `${eventName}.${name}: 맨 string 대신 값 목록 유니온이나 도메인 타입을 씁니다. 자유 문자열은 개인정보와 높은 카디널리티를 싣습니다.`,
-          });
-        }
-        const vocabulary = vocabularyParams.get(name);
-        if (
-          vocabulary != null &&
-          getTypeReferenceName(member.typeAnnotation?.typeAnnotation) !== vocabulary
-        ) {
-          context.report({
-            node: member,
-            message: `${eventName}.${name}: 값은 한 곳에서 선언한 어휘로 고릅니다(${vocabulary}<'…'>). 같은 뜻이 이벤트마다 다른 철자로 갈리지 않게 합니다.`,
-          });
-        }
+    function checkEvent(member) {
+      const name = getKeyName(member);
+      if (name == null || (!frozenNames.has(name) && !EVENT_NAME.test(name))) {
+        context.report({
+          node: member,
+          message: `새 이벤트 이름은 {entity}_{object?}_{verb}이고 동사는 ${EVENT_VERBS.join('·')}만 씁니다.`,
+        });
+      }
+    }
+
+    function checkParam(member) {
+      const name = getKeyName(member);
+      if (name == null || !SNAKE_CASE.test(name)) {
+        context.report({ node: member, message: '이벤트 파라미터는 snake_case로 씁니다.' });
+        return;
+      }
+      const allowed = vocabularyParams.get(name);
+      if (allowed != null && !isVocabularySchema(member.value, allowed, bindings)) {
+        context.report({
+          node: member,
+          message: `${name} 값은 event-vocabulary.ts의 ${allowed.join('·')}에서 고릅니다.`,
+        });
       }
     }
 
     return {
       Program(program) {
-        aliases = collectTypeAliases(program);
-      },
-      TSInterfaceDeclaration(node) {
-        if (node.id.name !== 'AppEventMap') {
-          return;
+        bindings = schemaBindings(program);
+        const catalog = bindings.get('analyticsEventSchemas');
+        if (catalog?.type === 'ObjectExpression') {
+          for (const member of catalog.properties) {
+            checkEvent(member);
+          }
         }
-        for (const member of node.body.body) {
-          const eventName = member.type === 'TSPropertySignature' ? getKeyName(member) : null;
-          if (eventName == null) {
-            continue;
+      },
+      CallExpression(node) {
+        const method = getCalleeName(node.callee);
+        const [object] = getMemberNames(node.callee) ?? [];
+        if (object === 'z' && ['object', 'looseObject', 'any', 'unknown'].includes(method)) {
+          context.report({
+            node,
+            message: '정의하지 않은 필드가 들어오면 전송을 막도록 z.strictObject를 씁니다.',
+          });
+        }
+        if (object === 'z' && method === 'string' && getCalleeName(node.parent) !== 'regex') {
+          context.report({
+            node,
+            message:
+              '자유 문자열에 개인 정보가 실릴 수 있습니다. 허용 값 목록이나 도메인 스키마를 씁니다.',
+          });
+        }
+        if (['strictObject', 'extend', 'safeExtend'].includes(method)) {
+          const shape = unwrap(node.arguments[0]);
+          if (shape?.type === 'ObjectExpression') {
+            for (const member of shape.properties) {
+              if (member.type === 'Property') {
+                checkParam(member);
+              }
+            }
           }
-          if (!frozenNames.has(eventName) && !EVENT_NAME.test(eventName)) {
-            context.report({
-              node: member.key,
-              message: `${eventName}: 새 이벤트 이름은 {entity}_{object?}_{verb}이고 동사는 ${EVENT_VERBS.join('·')}만 씁니다.`,
-            });
-          }
-          checkParams(eventName, member.typeAnnotation?.typeAnnotation);
         }
       },
     };

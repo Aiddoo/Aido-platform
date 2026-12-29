@@ -18,14 +18,20 @@ describe('useFriendSearchTracking', () => {
     await rerender({ query: 'Matthew' });
 
     // Then
-    expect(analytics.trackEvent).toHaveBeenCalledTimes(2);
-    expect(analytics.trackEvent).toHaveBeenNthCalledWith(1, 'friend_search_submitted', {
-      query_length_bucket: '2_3',
-    });
-    expect(analytics.trackEvent).toHaveBeenNthCalledWith(2, 'friend_search_submitted', {
-      query_length_bucket: '4_7',
-    });
-    expect(JSON.stringify(analytics.trackEvent.mock.calls)).not.toContain('가나다');
-    expect(JSON.stringify(analytics.trackEvent.mock.calls)).not.toContain('Matthew');
+    expect(analytics.events).toHaveLength(2);
+    expect(analytics.events[0]).toEqual([
+      'friend_search_submitted',
+      {
+        query_length_bucket: '2_3',
+      },
+    ]);
+    expect(analytics.events[1]).toEqual([
+      'friend_search_submitted',
+      {
+        query_length_bucket: '4_7',
+      },
+    ]);
+    expect(JSON.stringify(analytics.events)).not.toContain('가나다');
+    expect(JSON.stringify(analytics.events)).not.toContain('Matthew');
   });
 });

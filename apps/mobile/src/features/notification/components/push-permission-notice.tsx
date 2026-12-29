@@ -1,5 +1,6 @@
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { useTrack } from '@src/shared/analytics';
+import type { PushPermissionPromptSource } from '@src/shared/analytics/schemas/notification-analytics-payload.schema';
 import { getNowInstant } from '@src/shared/date/clock';
 import { useTranslation } from '@src/shared/i18n';
 import { useStoredValue } from '@src/shared/storage/use-stored-value';
@@ -7,7 +8,6 @@ import { Button, InlineAlert } from '@src/shared/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 
 import { PUSH_PERMISSION_STEP } from '../constants/notification.constants';
-import type { PushPermissionPromptSource } from '../constants/notification.events';
 import { PushPermissionPolicy } from '../domains/push-permission.model';
 import { usePushPermissionAction } from '../hooks/use-push-permission-action';
 import { useGetPushPermissionQueryOptions } from '../queries/push-permission.queries';

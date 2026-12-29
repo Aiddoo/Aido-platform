@@ -47,11 +47,10 @@ export function SuggestionStatus() {
   const { state: status, count, nextAnalysisAt, canRequestNow } = suggestionStatus;
 
   useTrackView(
-    'ai_suggestions_viewed',
     isFocused
       ? {
           key: status,
-          params: { state: status, suggestion_count: count },
+          event: ['ai_suggestions_viewed', { state: status, suggestion_count: count }],
         }
       : null,
   );

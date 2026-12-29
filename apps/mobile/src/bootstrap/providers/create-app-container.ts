@@ -3,7 +3,6 @@ import { createTodoCategoryQueryCache } from '@src/bootstrap/query/todo-category
 import { createTodoDeletionQueryCache } from '@src/bootstrap/query/todo-deletion-query-cache';
 import { createTodoImportQueryCache } from '@src/bootstrap/query/todo-import-query-cache';
 import { createVoiceNoteDigestConsent } from '@src/bootstrap/query/voice-note-digest-consent';
-import type { Analytics } from '@src/core/ports/analytics';
 import type { AppIconGateway } from '@src/core/ports/app-icon-gateway';
 import type { AppLifecycleGateway } from '@src/core/ports/app-lifecycle-gateway';
 import type { AppLogger } from '@src/core/ports/app-logger';
@@ -126,6 +125,7 @@ import {
   clearFeatureAttributions,
   createFeatureAttributionStore,
 } from '@src/shared/analytics/feature-attribution';
+import { createAppAnalytics, type AppAnalytics } from '@src/shared/analytics/track';
 import { getNowInstant, readLocalDateState } from '@src/shared/date/clock';
 import { createDraftRepository } from '@src/shared/draft/draft.repository';
 import { DraftService } from '@src/shared/draft/draft.service';
@@ -143,7 +143,7 @@ import type { DIContainer } from './di-context';
 /** 조립에 넣는 것. 운영은 `composition-root`가 프로세스에 한 번 만들고, 테스트는 `createTestPorts`의 stub이다 */
 export interface AppContainerPorts {
   logger: AppLogger;
-  analytics: Analytics;
+  analytics: AppAnalytics;
   errorReporter: ErrorReporter;
   haptics: HapticsGateway;
   idGenerator: IdGenerator;
@@ -210,7 +210,6 @@ export interface AppContainerPorts {
 export function createAppContainer(ports: AppContainerPorts): DIContainer {
   const {
     logger,
-    analytics,
     errorReporter,
     publicHttpClient,
     authHttpClient,
@@ -220,6 +219,7 @@ export function createAppContainer(ports: AppContainerPorts): DIContainer {
     draftStorage,
     pushNotification,
   } = ports;
+  const analytics = createAppAnalytics(ports.analytics, logger);
   const queryCacheStorage = ports.queryCacheStorage ?? disabledQueryCacheStorage;
   // 암호화 저장소를 열지 못한 실행은 디스크에 남은 조회 캐시·초안을 읽지도 지우지도 못해 다음에 열 때 지우도록 표시한다
   const isEncryptedStorageOpen = ports.queryCacheStorage != null;

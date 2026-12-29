@@ -1,34 +1,25 @@
-import type { UserPropertyMap } from '@src/core/observability/telemetry-keys';
-import type { Analytics, AnalyticsEventParams } from '@src/core/ports/analytics';
+import type { AppAnalytics } from '@src/shared/analytics/track';
 
-export function createConsoleAnalytics(): Analytics {
+export function createConsoleAnalytics(): AppAnalytics {
   return {
-    trackEvent: (eventName: string, params?: AnalyticsEventParams): void => {
-      if (params) {
-        console.info('[Analytics] trackEvent:', eventName, params);
-        return;
-      }
+    trackEvent: (...[eventName]) => {
       console.info('[Analytics] trackEvent:', eventName);
     },
-    trackScreenView: (screenName: string, params?: AnalyticsEventParams): void => {
-      if (params) {
-        console.info('[Analytics] trackScreenView:', screenName, params);
-        return;
-      }
-      console.info('[Analytics] trackScreenView:', screenName);
+    trackScreenView: () => {
+      console.info('[Analytics] trackScreenView');
     },
-    setUserId: (userId: string | null): void => {
-      console.info('[Analytics] setUserId:', userId);
+    setUserId: () => {
+      console.info('[Analytics] setUserId');
     },
-    setUserProperties: (properties: UserPropertyMap): void => {
-      console.info('[Analytics] setUserProperties:', properties);
+    setUserProperties: () => {
+      console.info('[Analytics] setUserProperties');
     },
-    clearUser: (): void => {
+    clearUser: () => {
       console.info('[Analytics] clearUser');
     },
-    resetData: (): void => {
+    resetData: () => {
       console.info('[Analytics] resetData');
     },
-    getAnalyticsId: (): Promise<string | null> => Promise.resolve(null),
+    getAnalyticsId: () => Promise.resolve(null),
   };
 }

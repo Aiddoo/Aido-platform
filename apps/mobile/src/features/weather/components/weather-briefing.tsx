@@ -121,7 +121,7 @@ function WeatherBriefingCard({ view, kind }: WeatherBriefingCardProps) {
   const headline = translate(view.headline);
 
   // 분 단위 갱신·할 일 변경으로 종류가 바뀌어도 이 열기에서는 처음 보인 브리핑만 센다
-  useTrackView('weather_briefing_shown', { key: openKey, params: { kind } });
+  useTrackView({ key: openKey, event: ['weather_briefing_shown', { kind }] });
 
   // 옮길 할 일의 나머지는 옮기기 시트에서 함께 고르고, 옮길 것이 없으면 그 자리에서 편다
   const showHiddenTodos = () => {

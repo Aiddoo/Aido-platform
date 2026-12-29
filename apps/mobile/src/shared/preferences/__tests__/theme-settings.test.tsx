@@ -35,10 +35,13 @@ describe('ThemeSettingsScreen', () => {
 
     // Then
     expect(storage.get('aido_theme_mode')).toBe('dark');
-    expect(analytics.trackEvent).toHaveBeenCalledTimes(1);
-    expect(analytics.trackEvent).toHaveBeenCalledWith('settings_changed', {
-      setting: 'theme',
-      value: 'dark',
-    });
+    expect(analytics.events).toHaveLength(1);
+    expect(analytics.events).toContainEqual([
+      'settings_changed',
+      {
+        setting: 'theme',
+        value: 'dark',
+      },
+    ]);
   });
 });

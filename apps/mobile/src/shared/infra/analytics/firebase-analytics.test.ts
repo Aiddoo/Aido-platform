@@ -43,18 +43,17 @@ describe('createFirebaseAnalytics', () => {
     const analytics = createFirebaseAnalytics(createAppLoggerStub());
 
     // When
-    analytics.trackEvent('todo_created', { source: 'quick_add' });
-    analytics.trackScreenView('TodoDetail', { todo_id: 'todo-1' });
+    analytics.trackEvent('auth_login', { method: 'email' });
+    analytics.trackScreenView('/todo/[todoId]');
 
     // Then
     expect(mockGetAnalytics).toHaveBeenCalledTimes(1);
-    expect(mockAnalyticsLogEvent).toHaveBeenNthCalledWith(1, 'todo_created', {
-      source: 'quick_add',
+    expect(mockAnalyticsLogEvent).toHaveBeenNthCalledWith(1, 'auth_login', {
+      method: 'email',
     });
     expect(mockAnalyticsLogEvent).toHaveBeenNthCalledWith(2, 'screen_view', {
-      screen_name: 'TodoDetail',
-      screen_class: 'TodoDetail',
-      todo_id: 'todo-1',
+      screen_name: '/todo/[todoId]',
+      screen_class: '/todo/[todoId]',
     });
   });
 
@@ -81,12 +80,11 @@ describe('createFirebaseAnalytics', () => {
     });
 
     // When
-    expect(() => analytics.trackEvent('invalid-event')).not.toThrow();
+    expect(() => analytics.trackEvent('auth_logout')).not.toThrow();
 
     // Then
     expect(logger.warn).toHaveBeenCalledWith('firebase-analytics.track-event.failed', {
-      eventName: 'invalid-event',
-      error: 'invalid event',
+      eventName: 'auth_logout',
     });
   });
 
@@ -97,17 +95,16 @@ describe('createFirebaseAnalytics', () => {
     mockAnalyticsLogEvent.mockRejectedValueOnce(new Error('native event rejected'));
 
     // When
-    expect(() => analytics.trackEvent('todo_created')).not.toThrow();
+    expect(() => analytics.trackEvent('subscription_restored')).not.toThrow();
     await Promise.resolve();
 
     // Then
     expect(logger.warn).toHaveBeenCalledWith('firebase-analytics.track-event.failed', {
-      eventName: 'todo_created',
-      error: 'native event rejected',
+      eventName: 'subscription_restored',
     });
   });
 
-  it('화면 조회의 동기 예외를 화면 맥락과 함께 로깅한다', () => {
+  it('화면 조회 예외는 실제 경로나 오류 원문 없이 종류만 기록한다', () => {
     // Given
     const logger = createAppLoggerStub();
     const analytics = createFirebaseAnalytics(logger);
@@ -116,12 +113,11 @@ describe('createFirebaseAnalytics', () => {
     });
 
     // When
-    expect(() => analytics.trackScreenView('TodoDetail')).not.toThrow();
+    expect(() => analytics.trackScreenView('/todo/[todoId]')).not.toThrow();
 
     // Then
     expect(logger.warn).toHaveBeenCalledWith('firebase-analytics.track-screen-view.failed', {
-      screenName: 'TodoDetail',
-      error: 'invalid screen',
+      eventName: 'screen_view',
     });
   });
 
@@ -136,9 +132,7 @@ describe('createFirebaseAnalytics', () => {
     await Promise.resolve();
 
     // Then
-    expect(logger.warn).toHaveBeenCalledWith('firebase-analytics.set-user-id.failed', {
-      error: 'native rejected',
-    });
+    expect(logger.warn).toHaveBeenCalledWith('firebase-analytics.set-user-id.failed', undefined);
   });
 
   it('사용자 식별 API의 동기 인자 검증 예외도 포트 밖으로 전파하지 않는다', () => {
@@ -153,9 +147,7 @@ describe('createFirebaseAnalytics', () => {
     expect(() => analytics.setUserId('invalid-user')).not.toThrow();
 
     // Then
-    expect(logger.warn).toHaveBeenCalledWith('firebase-analytics.set-user-id.failed', {
-      error: 'invalid user id',
-    });
+    expect(logger.warn).toHaveBeenCalledWith('firebase-analytics.set-user-id.failed', undefined);
   });
 
   it('사용자 속성 값을 문자열로 변환하고 실패한 key를 로깅한다', async () => {
@@ -187,7 +179,6 @@ describe('createFirebaseAnalytics', () => {
     );
     expect(logger.warn).toHaveBeenCalledWith('firebase-analytics.set-user-property.failed', {
       key: 'is_premium',
-      error: 'property rejected',
     });
   });
 
@@ -219,8 +210,6 @@ describe('createFirebaseAnalytics', () => {
 
     // Then
     expect(mockResetAnalyticsData).toHaveBeenCalledWith(mockFirebaseAnalytics);
-    expect(logger.warn).toHaveBeenCalledWith('firebase-analytics.reset-data.failed', {
-      error: 'reset rejected',
-    });
+    expect(logger.warn).toHaveBeenCalledWith('firebase-analytics.reset-data.failed', undefined);
   });
 });

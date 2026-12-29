@@ -221,8 +221,6 @@ ls:
   apps/mobile/src/features/**/constants:
     .constants.ts: kebab-case
     .constants.test.ts: kebab-case
-    .events.ts: kebab-case
-    .events.test.ts: kebab-case
     .ts: regex:[a-z0-9-]+-log-events
     .test.ts: regex:[a-z0-9-]+-log-events
     .tsx: regex:[^\s\S]

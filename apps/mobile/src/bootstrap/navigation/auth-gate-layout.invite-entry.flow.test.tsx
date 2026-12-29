@@ -185,7 +185,7 @@ async function setup({
   return {
     route,
     syncStorage,
-    screenViews: () => analytics.trackScreenView.mock.calls.map(([name]) => name),
+    screenViews: () => analytics.screenViews,
     rootStack: () => describeStack(route.getRouterState()),
   };
 }

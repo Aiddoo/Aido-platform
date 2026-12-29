@@ -2,6 +2,7 @@ import { StaticDIProvider } from '@src/bootstrap/providers/di-context';
 import {
   createAnalyticsStub,
   createAppLifecycleGatewayStub,
+  createAppLoggerStub,
   createErrorReporterStub,
   createTestDi,
 } from '@src/testing/core';
@@ -33,7 +34,8 @@ describe('LocalDateProvider', () => {
       ? () => ({ timeZone: device.timezone })
       : () => unchangedCalendar;
 
-    const di = createTestDi({ ports: { analytics, appLifecycle, errorReporter } });
+    const logger = createAppLoggerStub();
+    const di = createTestDi({ ports: { analytics, appLifecycle, errorReporter, logger } });
     // 시험 대상인 Provider에 기기 달력을 넣어야 해 직접 감싼다
     const wrapper = ({ children }: PropsWithChildren) => (
       <StaticDIProvider container={di}>
@@ -51,6 +53,7 @@ describe('LocalDateProvider', () => {
       ...hook,
       analytics,
       errorReporter,
+      logger,
       appLifecycle,
     };
   }
@@ -68,9 +71,12 @@ describe('LocalDateProvider', () => {
 
     // Then
     expect(result.current.currentLocalDateKey).toBe('2026-07-15');
-    expect(analytics.trackEvent).toHaveBeenCalledWith('local_day_changed', {
-      trigger: 'midnight_timer',
-    });
+    expect(analytics.events).toContainEqual([
+      'local_day_changed',
+      {
+        trigger: 'midnight_timer',
+      },
+    ]);
     expect(errorReporter.addBreadcrumb).toHaveBeenCalledWith(
       expect.objectContaining({
         category: 'lifecycle',
@@ -96,9 +102,12 @@ describe('LocalDateProvider', () => {
 
     // Then
     expect(result.current.currentLocalDateKey).toBe('2026-07-15');
-    expect(analytics.trackEvent).toHaveBeenCalledWith('local_day_changed', {
-      trigger: 'foreground',
-    });
+    expect(analytics.events).toContainEqual([
+      'local_day_changed',
+      {
+        trigger: 'foreground',
+      },
+    ]);
   });
 
   it('날짜가 같아도 기기 시간대가 바뀌면 현재 상태를 갱신한다', async () => {
@@ -116,7 +125,7 @@ describe('LocalDateProvider', () => {
     expect(result.current.currentLocalDateKey).toBe('2026-07-14');
     expect(result.current.currentTimezone).toBe('Asia/Tokyo');
     expect(result.current).not.toBe(previousState);
-    expect(analytics.trackEvent).not.toHaveBeenCalled();
+    expect(analytics.events).toHaveLength(0);
   });
 
   it('달력 변경 신호 없이 기기 시간대만 바뀌어도 앱으로 돌아오면 새 시간대의 오늘로 바꾼다', async () => {
@@ -160,13 +169,10 @@ describe('LocalDateProvider', () => {
   it('관측 어댑터 실패가 날짜 변경을 중단시키지 않는다', async () => {
     // Given
     jest.setSystemTime(new Date(2026, 6, 14, 23, 59, 59, 900));
-    const { result, analytics, errorReporter } = await setup();
-    analytics.trackEvent.mockImplementation(() => {
+    const { result, analytics, logger } = await setup();
+    analytics.trackEvent = () => {
       throw new Error('analytics unavailable');
-    });
-    errorReporter.captureException.mockImplementation(() => {
-      throw new Error('reporter unavailable');
-    });
+    };
 
     // When
     await act(() => {
@@ -175,10 +181,9 @@ describe('LocalDateProvider', () => {
 
     // Then
     expect(result.current.currentLocalDateKey).toBe('2026-07-15');
-    expect(errorReporter.captureException).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'analytics unavailable' }),
-      expect.objectContaining({ method: 'LocalDateProvider.trackLocalDateChanged' }),
-    );
+    expect(logger.warn).toHaveBeenCalledWith('analytics.track-event.failed', {
+      eventName: 'local_day_changed',
+    });
   });
 
   it('언마운트 시 앱 수명 구독과 자정 타이머를 모두 정리한다', async () => {
@@ -194,6 +199,6 @@ describe('LocalDateProvider', () => {
 
     // Then
     expect(appLifecycle.getListenerCount()).toBe(0);
-    expect(analytics.trackEvent).not.toHaveBeenCalled();
+    expect(analytics.events).toHaveLength(0);
   });
 });

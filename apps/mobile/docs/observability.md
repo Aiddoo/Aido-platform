@@ -1,6 +1,6 @@
 # 관측(Analytics · Sentry · 로그)
 
-무엇을 언제 어디로 남기는지의 규칙이다. 이벤트 이름·파라미터는 `constants/*.events.ts`의 `AppEventMap`, 퍼널·지표는 [측정 계획](./analytics-measurement-plan.md), 콘솔 값은 [GA 콘솔 설정](./analytics-ga-console.md)에 있다. 서버·앱 공통 로그 키 형식은 [서버 관측](../../api/docs/observability.md#이벤트-키와-필드-서버앱-공통)을 따른다.
+무엇을 언제 어디로 남기는지의 규칙이다. 이벤트 이름·파라미터는 [이벤트 카탈로그](../src/shared/analytics/schemas/analytics-event.schema.ts), 퍼널·지표는 [측정 계획](./analytics-measurement-plan.md), 콘솔 값은 [GA 콘솔 설정](./analytics-ga-console.md)에 있다. 서버·앱 공통 로그 키 형식은 [서버 관측](../../api/docs/observability.md#이벤트-키와-필드-서버앱-공통)을 따른다.
 
 ## 원칙
 
@@ -9,10 +9,10 @@
 - 실패를 조용히 삼키지 않는다. 말한 내용·전사·할 일 제목은 어디에도 남기지 않는다.
 - Crashlytics는 쓰지 않는다. 네이티브 크래시까지 Sentry로 모은다.
 
-| 도구               | 답하는 질문      | 진입점                                                  |
-| ------------------ | ---------------- | ------------------------------------------------------- |
-| Firebase Analytics | 얼마나 많이 쓰나 | `Analytics` 포트 + 타입 카탈로그 `track()`·`useTrack()` |
-| Sentry             | 무엇이 왜 깨졌나 | `ErrorReporter` 포트, `AppLogger` 포트                  |
+| 도구               | 답하는 질문      | 진입점                                 |
+| ------------------ | ---------------- | -------------------------------------- |
+| Firebase Analytics | 얼마나 많이 쓰나 | `AppAnalytics` 포트와 `useTrack()`     |
+| Sentry             | 무엇이 왜 깨졌나 | `ErrorReporter` 포트, `AppLogger` 포트 |
 
 ## 환경별 구현
 
@@ -32,26 +32,26 @@
 
 ### 선언과 이름
 
-- 이벤트는 기능의 `constants/{entity}.events.ts`에서 `declare module '@src/shared/analytics/event-map'`으로 `AppEventMap`을 채워 먼저 정의한다. 기능에 속하지 않는 앱 공통 이벤트(`feature_action_success`, `local_day_changed`, `offline_banner_shown`, `view_tab_changed`, `error_fallback_retry_tapped`)만 `shared/analytics/event-map.ts`에 직접 있다. 맨 `string` 이름·파라미터를 쓰지 않는다.
-- 값의 출처가 도메인이면 도메인 타입을 import한다(`invite_redeem_failed.reason` = `RedeemFailure`). 이벤트가 도메인 타입을 정의하지 않는다.
-- 컴포넌트는 `useTrack().trackEvent(name, params)`, React 밖은 `track(analytics, name, params)`로 보낸다. `analytics.trackEvent('문자열', …)`를 직접 부르지 않는다. 파사드는 선언한 키만 받아 객체 리터럴로 넘긴 선언 밖 키는 typecheck가 실패한다(변수로 넘기면 초과 속성 검사를 지나므로 params는 호출 자리에서 리터럴로 쓴다).
+- `analyticsEventSchemas`에 인자가 없으면 `z.tuple([])`, 하나면 `z.tuple([z.strictObject({ ... })])`로 등록한다. 설정 종류와 값처럼 같이 정해지는 인자는 `z.discriminatedUnion`으로 묶는다. 이름과 인자 타입은 `TrackArguments`가 유도한다.
+- 서버와 같은 값은 `@aido/api/vocabulary`에서 가져온다. 여러 기능이 같은 뜻으로 쓰는 앱 값만 `shared`에 둔다. 기능 모델은 분석 카탈로그에 의존하지 않는다.
+- 화면은 `useTrack().trackEvent(name, params)`, 서비스는 주입받은 `analytics.trackEvent(name, params)`를 호출한다. 인자가 없는 이벤트는 이름만 넘긴다. `createAppAnalytics`가 전송 전에 검사해 정의 밖의 필드와 잘못된 조합을 거른다. 실패한 이벤트 이름만 남기고 원본 값과 SDK 오류 본문은 남기지 않는다.
 - 새 이벤트 이름은 `{entity}_{object?}_{verb}`, 파라미터는 snake_case이고 맨 `string`을 쓰지 않는다(`aido/analytics-event-catalog`). 동사 목록은 그 규칙의 `EVENT_VERBS`(`tooling/oxlint-plugin-aido/rules/observability.mjs`)이고, GA가 보는 기존 이름은 `frozenNames`로 동결해 바꿀 때 별칭 기간을 둔다. 안내는 `{entity}_shown`·`{entity}_dismissed`로 맞춘다. 새 이벤트의 동사는 사용자가 누름이면 `_tapped`, 앱이 보여 줌이면 `_shown`, 앱 밖(푸시·링크·위젯)에서 앱이 열림이면 `_opened`다. 이 기준 밖의 기존 이름(`paywall_viewed`·`weather_opened` 등)은 GA가 보는 이름이라 그대로 둔다.
-- `source`(온 UI)·`surface`(안내가 뜬 자리)의 값은 `shared/analytics/event-vocabulary.ts`의 튜플 한 곳에서 선언하고, 이벤트는 `AnalyticsSource<'settings'>`·`AnalyticsSurface<EntitlementGateSurface>`처럼 그 안에서 고른다(`aido/analytics-event-catalog`의 `vocabularyParams`). 나간 값의 철자는 바꾸지 않고 더하기만 한다. `view_tab_changed.view`도 같은 파일의 목록이고 `ViewTabs`는 그 안의 보기 스키마만 받는다.
-- 파라미터 예약어의 뜻은 정해져 있다: `source`(온 UI), `method`, `reason`, `result`. 앱 이벤트는 GA 예약 구매 이름(`purchase`·`in_app_purchase`·`refund`)을 쓸 수 없다(`AppReservedPurchaseEventGuard` 컴파일 검사).
+- `source`(온 UI)·`surface`(안내가 뜬 자리)의 값은 `shared/analytics/event-vocabulary.ts`의 튜플 한 곳에서 선언하고, 이벤트는 `analyticsSourceSchema.extract(['settings'])`·`analyticsSurfaceSchema`처럼 그 안에서 고른다(`aido/analytics-event-catalog`의 `vocabularyParams`). 나간 값의 철자는 바꾸지 않고 더하기만 한다. `view_tab_changed.view`도 같은 파일의 목록이고 `ViewTabs`는 그 안의 보기 스키마만 받는다.
+- 파라미터 예약어의 뜻은 정해져 있다: `source`(온 UI), `method`, `reason`, `result`. 앱 이벤트는 GA 예약 구매 이름(`purchase`·`in_app_purchase`·`refund`)을 쓸 수 없다(`GaReservedPurchaseEventName`과 카탈로그의 `satisfies` 검사).
 
 ### 어디서 추적하나
 
 보기 종류마다 장치는 하나다. 같은 보기를 두 장치가 세지 않는다.
 
-| 무엇                                                       | 어디서                                                                                          |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 경로 보기(pathname이 바뀜. 시트 route 포함)                | 전역 `screen_view` 하나([화면 조회](#화면-조회)). 화면은 따로 보내지 않는다                     |
-| 경로가 아닌 보기(카드·말풍선·캐러셀 장·받은 내용·오버레이) | `useTrackView(event, { key, params } \| null)`(`shared/analytics`). 마운트 안에서 key마다 한 번 |
-| 같은 경로 안 단계                                          | `useStepper`의 `onStepChange`(entry마다 한 번, 뒤로 가면 다시)                                  |
-| 누름·외부 앱 열기                                          | 핸들러                                                                                          |
-| 서버가 확정한 결과                                         | mutation `onSuccess`·`onError`. `source`는 mutation 변수로 넘긴다                               |
-| 효과 안에서 받은 사건(구독 콜백·Promise 결과·상태 전이)    | `useEffectEvent` 핸들러. 효과는 구독하거나 전이를 판정해 그 핸들러를 부르기만 한다              |
-| 추적하지 않는 층                                           | api, service, repository, store, mapper, model, cache                                           |
+| 무엇                                                       | 어디서                                                                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 경로 보기(pathname이 바뀜. 시트 route 포함)                | 전역 `screen_view` 하나([화면 조회](#화면-조회)). 화면은 따로 보내지 않는다                             |
+| 경로가 아닌 보기(카드·말풍선·캐러셀 장·받은 내용·오버레이) | `useTrackView({ key, event: [name, params] } \| null)`(`shared/analytics`). 마운트 안에서 key마다 한 번 |
+| 같은 경로 안 단계                                          | `useStepper`의 `onStepChange`(entry마다 한 번, 뒤로 가면 다시)                                          |
+| 누름·외부 앱 열기                                          | 핸들러                                                                                                  |
+| 서버가 확정한 결과                                         | mutation `onSuccess`·`onError`. `source`는 mutation 변수로 넘긴다                                       |
+| 효과 안에서 받은 사건(구독 콜백·Promise 결과·상태 전이)    | `useEffectEvent` 핸들러. 효과는 구독하거나 전이를 판정해 그 핸들러를 부르기만 한다                      |
+| 추적하지 않는 층                                           | api, service, repository, store, mapper, model, cache                                                   |
 
 - 노출 이벤트는 보기마다 한 번이다. `useTrackView`는 params 객체를 새로 만들어 다시 그려도, 포커스가 돌아와도, 숨었다 다시 보여도 같은 key를 다시 보내지 않는다. 화면이 다시 마운트되면(뒤로 갔다 다시 열기) 새 보기로 센다. `null`은 아직 보이지 않은 것이라 뒤 탭·숨은 카드는 `null`을 넘긴다.
 - 화면·훅의 효과 안에서 `trackEvent`를 부르지 않는다. 효과 본문과 그 안의 중첩 함수(구독 콜백·`.then`·cleanup)를 모두 본다(`aido/no-tracking-in-effect`). 예외는 줄 단위로 끄고 이유를 적는다: 노출과 닫힘이 한 수명의 짝인 `feature_hub_impression`·`feature_hub_dismissed`·`coachmark_shown`, 보기가 아닌 디바운스 입력 `friend_search_submitted`, 마운트를 넘어 프로세스 수명 store가 막는 `invite_link_opened`.

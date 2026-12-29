@@ -26,6 +26,7 @@ import {
   createHttpClientStub,
   createPendingResponse,
   createPushNotificationGatewayStub,
+  createAnalyticsStub,
   createTestDi,
   createTestQueryClient,
   stubWindowDimensions,
@@ -139,8 +140,14 @@ async function setup({
     }
     return ok({ opened: true });
   });
+  const analytics = createAnalyticsStub();
   const di = createTestDi({
-    ports: { httpClient, pushNotification: gateway, ...(queryClient != null && { queryClient }) },
+    ports: {
+      analytics,
+      httpClient,
+      pushNotification: gateway,
+      ...(queryClient != null && { queryClient }),
+    },
     seeds: { authSessionStore: createAuthSessionStoreStub('authenticated') },
   });
 
@@ -173,7 +180,7 @@ async function setup({
     httpClient,
     queryClient: route.queryClient,
     haptics: di.haptics,
-    analytics: di.analytics,
+    analytics,
   };
 }
 
@@ -206,10 +213,13 @@ describe('리마인드 알림 버튼', () => {
     await waitFor(() => expect(route.getPathname()).toBe(`/todo/${TODO_ID}`));
     expect(await screen.findAllByText('‘저녁 운동’ 완료했어요')).not.toHaveLength(0);
     expect(httpClient.patch).toHaveBeenCalledWith(COMPLETE_PATH, { completed: true });
-    expect(analytics.trackEvent).toHaveBeenCalledWith('todo_reminder_action_tapped', {
-      action: 'complete',
-      outcome: 'succeeded',
-    });
+    expect(analytics.events).toContainEqual([
+      'todo_reminder_action_tapped',
+      {
+        action: 'complete',
+        outcome: 'succeeded',
+      },
+    ]);
   });
 
   it('완료를 누른 때 연결이 끊겼으면 할 일 화면은 열고 연결 오류를 알린다', async () => {
@@ -227,10 +237,13 @@ describe('리마인드 알림 버튼', () => {
     await waitFor(() => expect(route.getPathname()).toBe(`/todo/${TODO_ID}`));
     expect(await screen.findAllByText('인터넷 연결을 확인해주세요')).not.toHaveLength(0);
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith('todo_reminder_action_tapped', {
-        action: 'complete',
-        outcome: 'failed',
-      }),
+      expect(analytics.events).toContainEqual([
+        'todo_reminder_action_tapped',
+        {
+          action: 'complete',
+          outcome: 'failed',
+        },
+      ]),
     );
   });
 
@@ -252,10 +265,13 @@ describe('리마인드 알림 버튼', () => {
 
     // Then
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith('todo_reminder_action_tapped', {
-        action: 'complete',
-        outcome: 'succeeded',
-      }),
+      expect(analytics.events).toContainEqual([
+        'todo_reminder_action_tapped',
+        {
+          action: 'complete',
+          outcome: 'succeeded',
+        },
+      ]),
     );
     expect(httpClient.patch.mock.calls.filter(([url]) => url === COMPLETE_PATH)).toHaveLength(1);
     expect(screen.queryByText('인터넷 연결을 확인해주세요')).not.toBeOnTheScreen();
@@ -280,10 +296,13 @@ describe('리마인드 알림 버튼', () => {
     await waitFor(() => expect(route.getPathname()).toBe(`/todo/${TODO_ID}`));
     await act(() => jest.advanceTimersByTimeAsync(TODO_REMINDER_RECONNECT_WAIT_MS));
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith('todo_reminder_action_tapped', {
-        action: 'complete',
-        outcome: 'failed',
-      }),
+      expect(analytics.events).toContainEqual([
+        'todo_reminder_action_tapped',
+        {
+          action: 'complete',
+          outcome: 'failed',
+        },
+      ]),
     );
     await act(async () => onlineManager.setOnline(true));
 
@@ -332,10 +351,13 @@ describe('리마인드 알림 버튼', () => {
     expect(httpClient.patch.mock.calls.filter(([url]) => url === COMPLETE_PATH)).toHaveLength(
       patchCount,
     );
-    expect(analytics.trackEvent).toHaveBeenCalledWith('todo_reminder_action_tapped', {
-      action: 'complete',
-      outcome,
-    });
+    expect(analytics.events).toContainEqual([
+      'todo_reminder_action_tapped',
+      {
+        action: 'complete',
+        outcome,
+      },
+    ]);
   });
 
   it.each([
@@ -366,10 +388,13 @@ describe('리마인드 알림 버튼', () => {
       // Then
       await waitFor(() => expect(route.getPathname()).toBe(`/todo/${TODO_ID}`));
       await waitFor(() =>
-        expect(analytics.trackEvent).toHaveBeenCalledWith('todo_reminder_action_tapped', {
-          action,
-          outcome: 'not_found',
-        }),
+        expect(analytics.events).toContainEqual([
+          'todo_reminder_action_tapped',
+          {
+            action,
+            outcome: 'not_found',
+          },
+        ]),
       );
       expect(screen.queryByText('할 일을 찾을 수 없어요')).toBeNull();
       expect(haptics.notify).not.toHaveBeenCalledWith('error');
@@ -392,10 +417,13 @@ describe('리마인드 알림 버튼', () => {
     expect(httpClient.post).toHaveBeenCalledWith(SNOOZE_PATH, {
       notificationId: NOTIFICATION_ID,
     });
-    expect(analytics.trackEvent).toHaveBeenCalledWith('todo_reminder_action_tapped', {
-      action: 'snooze',
-      outcome: 'succeeded',
-    });
+    expect(analytics.events).toContainEqual([
+      'todo_reminder_action_tapped',
+      {
+        action: 'snooze',
+        outcome: 'succeeded',
+      },
+    ]);
   });
 
   it('버튼을 처리하면 그 알림을 알림 센터에서 지워 남은 버튼을 다시 누르지 않게 한다', async () => {
@@ -428,10 +456,13 @@ describe('리마인드 알림 버튼', () => {
     await waitFor(() => expect(route.getPathname()).toBe(`/todo/${TODO_ID}`));
     expect(await screen.findAllByText('이미 완료한 할 일이에요')).not.toHaveLength(0);
     expect(haptics.notify).not.toHaveBeenCalledWith('error');
-    expect(analytics.trackEvent).toHaveBeenCalledWith('todo_reminder_action_tapped', {
-      action: 'snooze',
-      outcome: 'already_completed',
-    });
+    expect(analytics.events).toContainEqual([
+      'todo_reminder_action_tapped',
+      {
+        action: 'snooze',
+        outcome: 'already_completed',
+      },
+    ]);
   });
 
   it('같은 버튼 응답이 다시 와도 완료 요청·열림·버튼 결과를 한 번씩만 남긴다', async () => {
@@ -443,19 +474,18 @@ describe('리마인드 알림 버튼', () => {
           todo: createTodoDto({ id: TODO_ID, title: '저녁 운동', completed: true }),
         }),
     });
-    const trackedAnalytics = jest.mocked(analytics);
 
     // When
     await act(async () => gateway.emitResponse(createReminderResponse('complete')));
     await waitFor(() =>
-      expect(getTrackedEvents(trackedAnalytics, 'todo_reminder_action_tapped')).toHaveLength(1),
+      expect(getTrackedEvents(analytics, 'todo_reminder_action_tapped')).toHaveLength(1),
     );
     await act(async () => gateway.emitResponse(createReminderResponse('complete')));
 
     // Then
     expect(route.getPathname()).toBe(`/todo/${TODO_ID}`);
-    expect(getTrackedEvents(trackedAnalytics, 'push_notification_opened')).toHaveLength(1);
-    expect(getTrackedEvents(trackedAnalytics, 'todo_reminder_action_tapped')).toHaveLength(1);
+    expect(getTrackedEvents(analytics, 'push_notification_opened')).toHaveLength(1);
+    expect(getTrackedEvents(analytics, 'todo_reminder_action_tapped')).toHaveLength(1);
     expect(httpClient.patch.mock.calls.filter(([url]) => url === COMPLETE_PATH)).toHaveLength(1);
     expect(httpClient.post.mock.calls.filter(([url]) => url.endsWith('/opened'))).toHaveLength(1);
   });
@@ -502,10 +532,13 @@ describe('리마인드 알림 [완료]를 오프라인에서 누름', () => {
     // Then
     expect(await screen.findByText('저녁 운동')).toBeOnTheScreen();
     expect(completeRequestCount(httpClient)).toBe(0);
-    expect(analytics.trackEvent).toHaveBeenCalledWith('todo_reminder_action_tapped', {
-      action: 'complete',
-      outcome: 'failed',
-    });
+    expect(analytics.events).toContainEqual([
+      'todo_reminder_action_tapped',
+      {
+        action: 'complete',
+        outcome: 'failed',
+      },
+    ]);
   });
 
   it('꺼진 앱이 [완료]로 켜져 상세를 받지 못하면 제한 시간에 끝내고, 늦게 받아도 완료를 보내지 않는다', async () => {
@@ -531,10 +564,13 @@ describe('리마인드 알림 [완료]를 오프라인에서 누름', () => {
     expect(timedOutNotices).not.toHaveLength(0);
     expect(await screen.findByText('저녁 운동')).toBeOnTheScreen();
     expect(completeRequestCount(httpClient)).toBe(0);
-    expect(analytics.trackEvent).toHaveBeenCalledWith('todo_reminder_action_tapped', {
-      action: 'complete',
-      outcome: 'failed',
-    });
+    expect(analytics.events).toContainEqual([
+      'todo_reminder_action_tapped',
+      {
+        action: 'complete',
+        outcome: 'failed',
+      },
+    ]);
   });
 
   it('운영처럼 재시도하는 캐시에서도 상세 조회가 연결 오류면 다시 시도하지 않고 바로 알린다', async () => {
@@ -556,10 +592,13 @@ describe('리마인드 알림 [완료]를 오프라인에서 누름', () => {
     // Then
     expect(httpClient.get.mock.calls.filter(([url]) => url === DETAILS_PATH)).toHaveLength(1);
     expect(await screen.findAllByText('인터넷 연결을 확인해주세요')).not.toHaveLength(0);
-    expect(analytics.trackEvent).toHaveBeenCalledWith('todo_reminder_action_tapped', {
-      action: 'complete',
-      outcome: 'failed',
-    });
+    expect(analytics.events).toContainEqual([
+      'todo_reminder_action_tapped',
+      {
+        action: 'complete',
+        outcome: 'failed',
+      },
+    ]);
     expect(completeRequestCount(httpClient)).toBe(0);
   });
 });

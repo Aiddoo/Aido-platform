@@ -6,7 +6,6 @@ import {
 } from '@src/core/observability/telemetry-event';
 import { ERROR_REPORT_MESSAGES } from '@src/core/observability/telemetry-keys';
 import { AuthSessionPolicy } from '@src/features/identity/auth/domains/auth-session.model';
-import { track } from '@src/shared/analytics';
 import { reportUnexpectedError } from '@src/shared/errors';
 import { useOnAppForeground } from '@src/shared/hooks/use-on-app-foreground';
 import { useCallback, useEffect, useEffectEvent, useSyncExternalStore } from 'react';
@@ -88,9 +87,9 @@ export function useAuthBoot(): void {
         feature: 'auth',
         severity: SESSION_EXPIRED_SEVERITY[reason],
         errorCode: reason,
-        serverErrorCode,
+        ...(serverErrorCode != null && { serverErrorCode }),
       });
-      track(analytics, 'session_expired', { reason });
+      analytics.trackEvent('session_expired', { reason });
     },
   );
 

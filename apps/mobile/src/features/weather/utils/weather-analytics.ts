@@ -1,4 +1,5 @@
 import type { OsPermission } from '@src/core/ports/os-permission';
+import type { AppEventParams } from '@src/shared/analytics/schemas/analytics-event.schema';
 import { isConnectivityError } from '@src/shared/errors/infra-error';
 import { getOsPermissionAccess } from '@src/shared/utils/get-os-permission-access';
 import { match, P } from 'ts-pattern';
@@ -12,22 +13,11 @@ import {
 import type { WeatherEntry } from '../schemas/weather-entry-params.schema';
 
 /** 진입점 파라미터가 없으면(딥 링크·다른 화면에서 되돌아옴) other로 센다 */
-export type WeatherOpenedEntry = WeatherEntry | 'other';
-
-export type WeatherBriefingKind =
-  | 'rainy'
-  | 'stormy'
-  | 'snowy'
-  | 'hot'
-  | 'rain_later'
-  | 'clear'
-  | 'tomorrow_morning'
-  | 'dry'
-  | 'no_scheduled_todos';
-
-export type WeatherLocationRegisteredResult = 'located' | 'denied' | 'unavailable';
-
-export type WeatherReportFailedCause = 'no_location' | 'provider_unavailable' | 'offline' | 'other';
+type WeatherOpenedEntry = AppEventParams<'weather_opened'>['entry'];
+export type WeatherBriefingKind = AppEventParams<'weather_briefing_shown'>['kind'];
+type WeatherLocationRegisteredResult = AppEventParams<'weather_location_registered'>['result'];
+type WeatherReportFailedCause = AppEventParams<'weather_report_failed'>['cause'];
+type WeatherPermissionResult = AppEventParams<'weather_location_permission_result'>['result'];
 
 const BRIEFING_KINDS = {
   rainy: 'rainy',
@@ -71,8 +61,6 @@ export function toWeatherReportFailedCause(error: unknown): WeatherReportFailedC
     .with(P.when(isConnectivityError), () => 'offline')
     .otherwise(() => 'other');
 }
-
-export type WeatherPermissionResult = 'granted' | 'needs_permission' | 'denied';
 
 /** 권한 요청 자체가 실패하면(null) 다시 물을 수 있는 상태로 본다. */
 export function toPermissionResult(permission: OsPermission | null): WeatherPermissionResult {

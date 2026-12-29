@@ -51,9 +51,9 @@ export function Paywall({
   const analyticsFeature = getPremiumGateAnalyticsFeature(feature);
 
   // 한 장면만 보여 주므로 순서는 늘 1이다. 이벤트 칸은 지금까지의 집계와 이어지게 둔다
-  useTrackView('paywall_benefit_viewed', {
+  useTrackView({
     key: analyticsFeature,
-    params: { feature: analyticsFeature, index: 1 },
+    event: ['paywall_benefit_viewed', { feature: analyticsFeature, index: 1 }],
   });
 
   return (

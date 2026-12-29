@@ -9,6 +9,7 @@ import {
 } from '@src/bootstrap/providers/di-context';
 import { createEventChannel } from '@src/core/events/event-channel';
 import type { SpeechLocale } from '@src/core/ports/speech-recognizer';
+import type { VoiceNoteEntry } from '@src/shared/analytics/schemas/voice-analytics-payload.schema';
 import { getNowInstant } from '@src/shared/date/clock';
 import { useIsUnmountedRef } from '@src/shared/hooks/use-is-unmounted-ref';
 import { t } from '@src/shared/i18n';
@@ -28,7 +29,6 @@ import {
 import type { SharedValue } from 'react-native-reanimated';
 import { match } from 'ts-pattern';
 
-import type { VoiceNoteEntry } from '../constants/voice.events';
 import {
   type VoiceCaptureProgress,
   VoiceCaptureProgressPolicy,

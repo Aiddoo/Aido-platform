@@ -1,9 +1,9 @@
 import type { PlanFlagFeatureKey } from '@aido/api/vocabulary';
+import type { EntitlementGateSurface } from '@src/shared/analytics/schemas/subscription-analytics-payload.schema';
 import { useTranslation } from '@src/shared/i18n';
 import { Result, type ResultProps } from '@src/shared/ui';
 import type { Href } from 'expo-router';
 
-import type { EntitlementGateSurface } from '../constants/subscription.events';
 import { useInlinePremiumGate } from '../hooks/use-inline-premium-gate';
 import { getGateTitleKey, getLockedDescriptionKey } from '../utils/upsell.view-model';
 import { PremiumFeatureIcon } from './premium-feature-icon';

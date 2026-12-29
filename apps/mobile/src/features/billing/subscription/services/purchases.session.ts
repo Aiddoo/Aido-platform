@@ -1,6 +1,6 @@
-import type { Analytics } from '@src/core/ports/analytics';
 import type { AppLogger } from '@src/core/ports/app-logger';
 import type { PurchasesGateway } from '@src/core/ports/purchases-gateway';
+import type { AppAnalytics } from '@src/shared/analytics/track';
 import { getErrorMessage } from '@src/shared/errors';
 import { withTimeout } from 'es-toolkit';
 
@@ -16,14 +16,14 @@ export interface SubscriberAttributes {
 interface PurchasesSessionPorts {
   purchases: PurchasesGateway;
   logger: AppLogger;
-  analytics: Pick<Analytics, 'getAnalyticsId'>;
+  analytics: Pick<AppAnalytics, 'getAnalyticsId'>;
   subscriberAttributes: SubscriberAttributes;
 }
 
 export class PurchasesSession {
   readonly #purchases: PurchasesGateway;
   readonly #logger: AppLogger;
-  readonly #analytics: Pick<Analytics, 'getAnalyticsId'>;
+  readonly #analytics: Pick<AppAnalytics, 'getAnalyticsId'>;
   readonly #subscriberAttributes: SubscriberAttributes;
   #configured = false;
   /** logIn·logOut을 하나씩 돌린다. SDK의 로그인·로그아웃이 겹치면 늦게 끝난 쪽 사용자로 남는다 */

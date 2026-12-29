@@ -1,10 +1,10 @@
 import { useTrack } from '@src/shared/analytics';
-import { type Href, useRouter } from 'expo-router';
-
 import type {
   EntitlementGateSurface,
   PremiumGatePresentation,
-} from '../constants/subscription.events';
+} from '@src/shared/analytics/schemas/subscription-analytics-payload.schema';
+import { type Href, useRouter } from 'expo-router';
+
 import type { EntitlementFeature } from '../domains/feature-quota.model';
 import { getPremiumGateAnalyticsFeature } from '../utils/subscription-analytics';
 

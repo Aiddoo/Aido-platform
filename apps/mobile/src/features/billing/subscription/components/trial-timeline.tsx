@@ -59,8 +59,9 @@ export function TrialTimeline({ children, className, ...props }: TrialTimelinePr
 
   // 요금제를 오가며 다시 보여도 페이월을 본 한 번만 센다. 처음 보인 요금제를 남긴다
   useTrackView(
-    'trial_timeline_viewed',
-    visiblePlanType == null ? null : { key: 'paywall', params: { plan_type: visiblePlanType } },
+    visiblePlanType == null
+      ? null
+      : { key: 'paywall', event: ['trial_timeline_viewed', { plan_type: visiblePlanType }] },
   );
 
   useEffect(() => {

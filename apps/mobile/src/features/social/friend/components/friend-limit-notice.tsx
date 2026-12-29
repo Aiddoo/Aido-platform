@@ -1,7 +1,7 @@
 import { INVITE_QUALIFICATION } from '@aido/api/vocabulary';
 import { useInlinePremiumGate } from '@src/features/billing/subscription/hooks/use-inline-premium-gate';
-import type { InviteEntrySource } from '@src/features/social/invite/constants/invite.events';
 import { useInviteEntry } from '@src/features/social/invite/hooks/use-invite-entry';
+import type { InviteEntrySource } from '@src/shared/analytics/schemas/analytics-event.schema';
 import { useTranslation } from '@src/shared/i18n';
 import { Button, HStack, Text, VStack } from '@src/shared/ui';
 import { cn } from '@src/shared/utils/cn';

@@ -8,6 +8,7 @@ import { WeekdayRow } from '@src/features/planning/todo/components/calendar/week
 import { TodoCarryOverCard } from '@src/features/planning/todo/components/todo-carry-over-card';
 import { TodoDaySummary } from '@src/features/planning/todo/components/todo-day-summary/todo-day-summary';
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
+import { RELEASE_2_0_0_STEPS } from '@src/shared/constants/release-steps';
 import { toInstant } from '@src/shared/date/instant';
 import { useFontScaledSize } from '@src/shared/hooks/use-font-scaled-size';
 import { useLayoutSize } from '@src/shared/hooks/use-layout-size';
@@ -47,7 +48,6 @@ import {
 } from 'react-native-gesture-handler';
 import { match } from 'ts-pattern';
 
-import { RELEASE_2_0_0_STEPS } from '../constants/release-2-0-0.constants';
 import { RELEASE_2_0_0, RELEASES } from '../constants/releases.constants';
 import { WhatsNewPolicy } from '../domains/whats-new.model';
 import { useDemoScript } from '../hooks/use-demo-script';

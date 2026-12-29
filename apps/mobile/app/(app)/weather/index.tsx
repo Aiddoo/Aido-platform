@@ -190,12 +190,13 @@ function useWeatherScreenTracking(locationStatus: WeatherLocationStatus['status'
   const [openKey] = useWeatherOpenKey();
   const locationResult = toWeatherLocationRegisteredResult(locationStatus);
 
-  useTrackView('weather_opened', {
+  useTrackView({
     key: openKey,
-    params: { entry: toWeatherOpenedEntry(entry) },
+    event: ['weather_opened', { entry: toWeatherOpenedEntry(entry) }],
   });
   useTrackView(
-    'weather_location_registered',
-    locationResult == null ? null : { key: openKey, params: { result: locationResult } },
+    locationResult == null
+      ? null
+      : { key: openKey, event: ['weather_location_registered', { result: locationResult }] },
   );
 }

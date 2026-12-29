@@ -67,7 +67,7 @@ describe('OfflineBanner', () => {
 
     // Then
     expect(screen.queryByTestId('offline-banner')).not.toBeOnTheScreen();
-    expect(analytics.trackEvent).not.toHaveBeenCalled();
+    expect(analytics.events).toHaveLength(0);
   });
 
   it('떠 있는 채로 앱을 나갔다 와도 그대로 있고 노출은 한 번만 센다', async () => {

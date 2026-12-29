@@ -17,10 +17,6 @@ describe('FeatureAttributionStore', () => {
   it('계정·기능별 CTA를 7일 동안 저장하고 일치하는 성공에서 한 번만 소비한다', () => {
     // Given
     const storage = createMemorySyncStorage();
-    const values = new Map<string, string>();
-    storage.get.mockImplementation((key) => values.get(key));
-    storage.set.mockImplementation((key, value) => values.set(key, value));
-    storage.remove.mockImplementation((key) => values.delete(key));
     const attribution = createFeatureAttributionStore(storage, () => fromEpochMs(now));
 
     // When
@@ -29,6 +25,7 @@ describe('FeatureAttributionStore', () => {
       campaignId: 'feature-discovery-2026-08',
       feature: 'ai_suggestion',
     });
+    const stored = storage.get('aido_feature_attribution_v1:account-a:ai_suggestion');
     const first = attribution.consume({ accountId: 'account-a', feature: 'ai_suggestion' });
     const second = attribution.consume({ accountId: 'account-a', feature: 'ai_suggestion' });
 
@@ -38,8 +35,7 @@ describe('FeatureAttributionStore', () => {
       feature: 'ai_suggestion',
     });
     expect(second).toBeNull();
-    expect(storage.set).toHaveBeenCalledWith(
-      'aido_feature_attribution_v1:account-a:ai_suggestion',
+    expect(stored).toBe(
       JSON.stringify({
         campaignId: 'feature-discovery-2026-08',
         feature: 'ai_suggestion',
@@ -52,10 +48,9 @@ describe('FeatureAttributionStore', () => {
     // Given
     const analytics = createAnalyticsStub();
     const attribution = {
-      record: jest.fn(),
-      consume: jest.fn(() => {
+      consume: () => {
         throw new Error('storage unavailable');
-      }),
+      },
     };
 
     // When
@@ -70,22 +65,20 @@ describe('FeatureAttributionStore', () => {
 
     // Then
     expect(emit).not.toThrow();
-    emit();
-    expect(analytics.trackEvent).not.toHaveBeenCalled();
+    expect(analytics.events).toHaveLength(0);
   });
 
   it('분석 전송 실패도 실제 기능 성공 콜백 밖으로 전파하지 않는다', () => {
     // Given
     const analytics = createAnalyticsStub();
-    analytics.trackEvent.mockImplementation(() => {
+    analytics.trackEvent = () => {
       throw new Error('analytics unavailable');
-    });
+    };
     const attribution = {
-      record: jest.fn(),
-      consume: jest.fn(() => ({
+      consume: () => ({
         campaignId: 'feature-discovery-2026-08',
         feature: 'todo_reorder' as const,
-      })),
+      }),
     };
 
     // When
@@ -105,10 +98,6 @@ describe('FeatureAttributionStore', () => {
   it('다른 계정이나 다른 기능의 실제 행동은 attribution을 소비하지 않는다', () => {
     // Given
     const storage = createMemorySyncStorage();
-    const values = new Map<string, string>();
-    storage.get.mockImplementation((key) => values.get(key));
-    storage.set.mockImplementation((key, value) => values.set(key, value));
-    storage.remove.mockImplementation((key) => values.delete(key));
     const attribution = createFeatureAttributionStore(storage, () => fromEpochMs(now));
     attribution.record({
       accountId: 'account-a',
@@ -133,10 +122,6 @@ describe('FeatureAttributionStore', () => {
   it('7일이 지난 attribution은 성공으로 집계하지 않고 제거한다', () => {
     // Given
     const storage = createMemorySyncStorage();
-    const values = new Map<string, string>();
-    storage.get.mockImplementation((key) => values.get(key));
-    storage.set.mockImplementation((key, value) => values.set(key, value));
-    storage.remove.mockImplementation((key) => values.delete(key));
     let currentTime = now;
     const attribution = createFeatureAttributionStore(storage, () => fromEpochMs(currentTime));
     attribution.record({
@@ -151,43 +136,37 @@ describe('FeatureAttributionStore', () => {
 
     // Then
     expect(result).toBeNull();
-    expect(storage.remove).toHaveBeenCalledWith(
-      'aido_feature_attribution_v1:account-a:friend_search',
-    );
+    expect(storage.get('aido_feature_attribution_v1:account-a:friend_search')).toBeUndefined();
   });
 
-  it('손상되거나 알 수 없는 기능의 저장값은 실패를 던지지 않고 삭제한다', () => {
-    // Given
-    const storage = createMemorySyncStorage();
-    storage.get.mockReturnValueOnce('{broken').mockReturnValueOnce(
-      JSON.stringify({
+  it.each([
+    { label: '손상된 JSON', raw: '{broken' },
+    {
+      label: '알 수 없는 기능',
+      raw: JSON.stringify({
         campaignId: 'feature-discovery-2026-08',
         feature: 'raw-user-query',
         expiresAt: now + FEATURE_ATTRIBUTION_TTL_MS,
       }),
-    );
+    },
+  ])('$label 저장값은 집계에서 빼고 지운다', ({ raw }) => {
+    // Given
+    const storage = createMemorySyncStorage();
+    const key = 'aido_feature_attribution_v1:account-a:ai_suggestion';
+    storage.set(key, raw);
     const attribution = createFeatureAttributionStore(storage, () => fromEpochMs(now));
 
     // When
-    const broken = attribution.consume({ accountId: 'account-a', feature: 'ai_suggestion' });
-    const unknownFeature = attribution.consume({
-      accountId: 'account-a',
-      feature: 'ai_suggestion',
-    });
+    const result = attribution.consume({ accountId: 'account-a', feature: 'ai_suggestion' });
 
     // Then
-    expect(broken).toBeNull();
-    expect(unknownFeature).toBeNull();
-    expect(storage.remove).toHaveBeenCalledTimes(2);
+    expect(result).toBeNull();
+    expect(storage.get(key)).toBeUndefined();
   });
 
   it('실제 성공에서는 계정 ID 없이 캠페인과 기능만 한 번 전송한다', () => {
     // Given
     const storage = createMemorySyncStorage();
-    const values = new Map<string, string>();
-    storage.get.mockImplementation((key) => values.get(key));
-    storage.set.mockImplementation((key, value) => values.set(key, value));
-    storage.remove.mockImplementation((key) => values.delete(key));
     const attribution = createFeatureAttributionStore(storage, () => fromEpochMs(now));
     const analytics = createAnalyticsStub();
     attribution.record({
@@ -213,11 +192,14 @@ describe('FeatureAttributionStore', () => {
     );
 
     // Then
-    expect(analytics.trackEvent).toHaveBeenCalledTimes(1);
-    expect(analytics.trackEvent).toHaveBeenCalledWith('feature_action_success', {
-      campaign_id: 'feature-discovery-2026-08',
-      feature: 'category_reorder',
-    });
-    expect(JSON.stringify(analytics.trackEvent.mock.calls)).not.toContain('raw-account-id');
+    expect(analytics.events).toHaveLength(1);
+    expect(analytics.events).toContainEqual([
+      'feature_action_success',
+      {
+        campaign_id: 'feature-discovery-2026-08',
+        feature: 'category_reorder',
+      },
+    ]);
+    expect(JSON.stringify(analytics.events)).not.toContain('raw-account-id');
   });
 });

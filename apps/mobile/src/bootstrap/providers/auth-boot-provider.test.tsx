@@ -470,9 +470,12 @@ describe('AuthBootProvider', () => {
         errorCode: 'refresh-rejected',
         serverErrorCode: 'SESSION_0704',
       });
-      expect(analytics.trackEvent).toHaveBeenCalledWith('session_expired', {
-        reason: 'refresh-rejected',
-      });
+      expect(analytics.events).toContainEqual([
+        'session_expired',
+        {
+          reason: 'refresh-rejected',
+        },
+      ]);
     });
 
     it('이미 로그아웃된 상태의 만료 이벤트는 잡음이므로 리포팅하지 않는다', async () => {
@@ -487,7 +490,7 @@ describe('AuthBootProvider', () => {
 
       // Then
       expect(errorReporter.captureMessage).not.toHaveBeenCalled();
-      expect(analytics.trackEvent).not.toHaveBeenCalled();
+      expect(analytics.events).toHaveLength(0);
     });
 
     it('만료 이벤트가 연달아 와도 한 번만 리포팅한다', async () => {

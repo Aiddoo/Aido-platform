@@ -1,10 +1,10 @@
-import { SECOND_MS } from '@src/shared/constants/time-units';
-
 import type {
   VoiceCaptureOutcome,
   VoiceDurationBucket,
   VoicePlanAnalyticsSource,
-} from '../constants/voice.events';
+} from '@src/shared/analytics/schemas/voice-analytics-payload.schema';
+import { SECOND_MS } from '@src/shared/constants/time-units';
+
 import { PlannedActionPolicy } from '../domains/planned-action.model';
 import type { VoiceCaptureState } from '../domains/voice-capture.model';
 import type { VoicePlan, VoicePlanSource } from '../domains/voice-plan.model';

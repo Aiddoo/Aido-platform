@@ -63,7 +63,7 @@ describe('TodoThanksSheetRoute', () => {
     expect(await screen.findByText('친구에게 고마운 마음을 전했어요')).toBeOnTheScreen();
     expect(httpClient.put).toHaveBeenCalledTimes(1);
     expect(httpClient.put).toHaveBeenCalledWith(THANKS_PATH, { throughNudgeId: THROUGH_NUDGE_ID });
-    expect(analytics.trackEvent).toHaveBeenCalledWith('nudge_thanks_sent', { recipient_count: 2 });
+    expect(analytics.events).toContainEqual(['nudge_thanks_sent', { recipient_count: 2 }]);
     expect(getTrackedEvents(analytics, 'nudge_thanks_sent')).toHaveLength(1);
 
     // When

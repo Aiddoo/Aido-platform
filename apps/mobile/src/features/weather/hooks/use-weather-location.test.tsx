@@ -88,9 +88,12 @@ describe('useWeatherLocation', () => {
     expect(httpClient.put).toHaveBeenCalledWith('v2/weather/location', SEOUL, {
       signal: expect.any(AbortSignal),
     });
-    expect(analytics.trackEvent).toHaveBeenCalledWith('weather_location_permission_result', {
-      result: 'granted',
-    });
+    expect(analytics.events).toContainEqual([
+      'weather_location_permission_result',
+      {
+        result: 'granted',
+      },
+    ]);
     expect(errorReporter.captureException).not.toHaveBeenCalled();
   });
 

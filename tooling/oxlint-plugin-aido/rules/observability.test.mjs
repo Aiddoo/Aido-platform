@@ -9,67 +9,41 @@ import rules from './observability.mjs';
 const tester = createRuleTester();
 
 const FROZEN = { frozenNames: ['ai_parse_used'] };
-const VOCABULARY = { vocabularyParams: { source: 'AnalyticsSource', surface: 'AnalyticsSurface' } };
+const VOCABULARY = {
+  vocabularyParams: { source: ['analyticsSourceSchema'], surface: ['analyticsSurfaceSchema'] },
+};
 
 tester.run('analytics-event-catalog', rules['analytics-event-catalog'], {
   valid: [
+    'export const analyticsEventSchemas = { offline_banner_shown: z.tuple([]), todo_completed: z.tuple([z.strictObject({ todo_id: z.int() })]) } satisfies Catalog;',
     {
-      code: "declare module '@src/shared/analytics/event-map' { interface AppEventMap { memo_share_tapped: { source: 'toolbar' }; offline_banner_shown: undefined } }",
+      code: 'const analyticsEventSchemas = { ai_parse_used: z.tuple([countSchema]) };',
       options: [FROZEN],
     },
     {
-      code: 'interface AppEventMap { ai_parse_used: { todo_count: number } }',
-      options: [FROZEN],
-    },
-    'interface OtherMap { todoCompleted: { field: string } }',
-    'interface AppEventMap { push_permission_prompt_shown: { step: PushPermissionStep } }',
-    'interface AppEventMap { push_permission_requested: { source: PushPermissionPromptSource } }',
-    'interface AppEventMap { auth_email_verification_resent: undefined; auth_email_verified: undefined }',
-    'interface AppEventMap { auth_password_reset_completed: undefined; auth_password_changed: undefined }',
-    'interface AppEventMap { subscription_management_opened: undefined; support_inquiry_submitted: undefined }',
-    'interface AppEventMap { marketing_push_opted_in: undefined; marketing_push_opted_out: undefined }',
-    "type MemoShareTarget = 'kakao' | 'link';\ninterface AppEventMap { memo_share_tapped: { target: MemoShareTarget } }",
-    "import type { ScreenName } from './screen-name';\ninterface AppEventMap { view_tab_changed: { screen_name: ScreenName } }",
-    "type Step = 'a' | `b_${'x' | 'y'}`;\ninterface AppEventMap { memo_share_tapped: { step: Step } }",
-    'type Loop = Loop;\ninterface AppEventMap { memo_share_tapped: { step: Loop } }',
-    {
-      code: "interface AppEventMap { memo_share_tapped: { source: AnalyticsSource<'toolbar'> }; premium_gate_shown: { surface: AnalyticsSurface<GateSurface> } }",
+      code: "const entry = analyticsSourceSchema.extract(['settings']); const payload = z.strictObject({ source: entry, surface: analyticsSurfaceSchema }).extend({ campaign_id: z.string().regex(/^[a-z]+$/u) });",
       options: [VOCABULARY],
     },
+    'const otherMap = { todoCompleted: { title: 1 } };',
   ],
   invalid: [
-    { code: 'interface AppEventMap { ai_parse_used: undefined }', errors: 1 },
-    { code: 'interface AppEventMap { memo_shared: undefined }', errors: 1 },
-    { code: 'interface AppEventMap { opted_in: undefined }', errors: 1 },
-    { code: 'interface AppEventMap { push_permission_result: undefined }', errors: 1 },
-    { code: 'interface AppEventMap { MemoShareTapped: undefined }', errors: 1 },
-    { code: 'interface AppEventMap { memo_share_tapped: { shareTarget: Target } }', errors: 1 },
-    { code: 'interface AppEventMap { memo_share_tapped: { target: string } }', errors: 1 },
-    { code: 'interface AppEventMap { memo_share_tapped: { target?: string | null } }', errors: 1 },
+    { code: 'const analyticsEventSchemas = { ai_parse_used: z.tuple([]) };', errors: 1 },
+    { code: 'const analyticsEventSchemas = { todoCompleted: z.tuple([]) };', errors: 1 },
+    { code: 'const payload = z.strictObject({ todoId: z.int() });', errors: 1 },
+    { code: 'const payload = todoSchema.extend({ subTitle: z.boolean() });', errors: 1 },
     {
-      code: 'type ViewTabValue = string;\ninterface AppEventMap { view_tab_changed: { view: ViewTabValue } }',
+      code: 'const freeText = z.string().min(1); const payload = z.strictObject({ title: freeText });',
       errors: 1,
     },
+    { code: 'const payload = z.looseObject({ todo_id: z.int() });', errors: 1 },
+    { code: 'const payload = z.object({ todo_id: z.int() });', errors: 1 },
     {
-      code: "type Field = 'title' | 'memo';\nexport type Fields = Field | `${Field},${string}`;\ninterface AppEventMap { todo_updated: { field?: Fields } }",
-      errors: 1,
-    },
-    {
-      code: 'interface AppEventMap { memo_share_tapped: { path: `/${string}` } }',
-      errors: 1,
-    },
-    {
-      code: 'interface AppEventMap { ai_parse_used: { field: string } }',
-      options: [FROZEN],
-      errors: 1,
-    },
-    {
-      code: "interface AppEventMap { memo_share_tapped: { source: 'toolbar' } }",
+      code: "const payload = z.strictObject({ source: z.enum(['settings']) });",
       options: [VOCABULARY],
       errors: 1,
     },
     {
-      code: 'interface AppEventMap { premium_gate_shown: { surface?: GateSurface } }',
+      code: "const bad = z.literal('paywall'); const payload = z.strictObject({ surface: bad });",
       options: [VOCABULARY],
       errors: 1,
     },
