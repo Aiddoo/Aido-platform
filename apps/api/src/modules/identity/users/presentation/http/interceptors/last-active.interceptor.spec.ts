@@ -1,12 +1,13 @@
 import type { IncomingHttpHeaders } from "node:http";
 
 import type { CurrentUserPayload } from "@aido/api/contracts/auth/v1";
-import { ExecutionContextHost } from "@nestjs/core/helpers/execution-context-host.js";
-import { of } from "rxjs";
+import { from, lastValueFrom, type Observable, of, throwError } from "rxjs";
 
+import { sessionRevoked } from "#api/modules/identity/sessions/application/sessions.errors";
 import { UserActivityWriterPort } from "#api/modules/identity/users/application/ports/user-activity-writer.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
+import { createStubExecutionContext } from "#test/doubles/platform/stub-execution-context";
 import {
   createRequestClientReader,
   runWithRequestHeaders,
@@ -60,10 +61,38 @@ describe("LastActiveInterceptor — 사용자 활동 기록", () => {
     interceptor = new LastActiveInterceptor(activityWriter, createRequestClientReader(), clock);
   });
 
-  const intercept = (user: CurrentUserPayload, headers: IncomingHttpHeaders = {}) =>
-    runWithRequestHeaders(headers, () =>
-      interceptor.intercept(new ExecutionContextHost([{ user }, {}]), { handle: () => of("ok") }),
+  const intercept = (user: CurrentUserPayload, headers: IncomingHttpHeaders = {}) => {
+    const { context } = createStubExecutionContext({ user });
+    return runWithRequestHeaders(headers, () =>
+      interceptor.intercept(context, { handle: () => of("ok") }),
     );
+  };
+
+  const interceptRefresh = (response: Observable<unknown>) => {
+    const { context } = createStubExecutionContext({
+      user: { ...userOf("refresh"), refreshToken: "refresh" },
+    });
+    return runWithRequestHeaders({ "x-timezone": "Asia/Seoul", "x-app-version": "1.19.0" }, () =>
+      lastValueFrom(interceptor.intercept(context, { handle: () => response })),
+    );
+  };
+
+  it("세션 폐기 오류를 그대로 전달하고 다음 정상 갱신의 활동만 기록한다", async () => {
+    // Given
+    const error = sessionRevoked();
+    const pendingWrite = Promise.withResolvers<void>();
+    activityWriter.thenSettle(() => pendingWrite.promise);
+
+    // When
+    const rejected = interceptRefresh(throwError(() => error));
+
+    // Then
+    await expect(rejected).rejects.toBe(error);
+    expect(activityWriter.writes).toEqual([]);
+    await expect(interceptRefresh(from(Promise.resolve("ok")))).resolves.toBe("ok");
+    pendingWrite.resolve();
+    expect(activityWriter.writes).toEqual([["user-refresh", "Asia/Seoul", "1.19.0"]]);
+  });
 
   it("X-Timezone의 IANA 이름을 다른 이름으로 바꾸지 않고 활동 writer에 전달한다", () => {
     // Given

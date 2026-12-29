@@ -305,25 +305,28 @@ describe("JwtAuthGuard — access 토큰 검증(Passport 대체)", () => {
 describe("JwtRefreshGuard — refresh 토큰 검증(Passport 대체)", () => {
   const guard = new JwtRefreshGuard(tokenVerifier);
 
-  it("발급자·대상이 맞는 refresh 토큰을 받아 원본 토큰과 함께 req.user에 둔다", async () => {
-    // Given
-    const token = signJwtWithAlgorithm(REFRESH_CLAIMS, JWT.refreshSecret, "HS256");
-    const request: TestRequest = { headers: { authorization: `Bearer ${token}` } };
+  it.each(["Bearer {token}", "bearer {token}", "BEARER\t{token}", "Bearer   {token}"])(
+    "Authorization %s에서 검증한 refresh 토큰만 회전에 넘긴다",
+    async (header) => {
+      // Given
+      const token = signJwtWithAlgorithm(REFRESH_CLAIMS, JWT.refreshSecret, "HS256");
+      const request: TestRequest = { headers: { authorization: header.replace("{token}", token) } };
 
-    // When
-    const outcome = await activate(guard, request);
+      // When
+      const outcome = await activate(guard, request);
 
-    // Then
-    expect(outcome).toBe("accepted");
-    expect(request.user).toEqual({
-      userId: AUTH_FIXTURE_USER_ID,
-      email: "user@example.com",
-      sessionId: AUTH_FIXTURE_SESSION_ID,
-      role: "USER",
-      refreshToken: token,
-      tokenVersion: REFRESH_CLAIMS.tokenVersion,
-    });
-  });
+      // Then
+      expect(outcome).toBe("accepted");
+      expect(request.user).toEqual({
+        userId: AUTH_FIXTURE_USER_ID,
+        email: "user@example.com",
+        sessionId: AUTH_FIXTURE_SESSION_ID,
+        role: "USER",
+        refreshToken: token,
+        tokenVersion: REFRESH_CLAIMS.tokenVersion,
+      });
+    },
+  );
 
   it("버전 claim이 없는 옛 refresh 토큰도 받아들인다", async () => {
     // Given
@@ -337,6 +340,17 @@ describe("JwtRefreshGuard — refresh 토큰 검증(Passport 대체)", () => {
     // Then
     expect(outcome).toBe("accepted");
     expect(request.user).toMatchObject({ refreshToken: token, tokenVersion: undefined });
+  });
+
+  it("갱신 토큰 뒤에 다른 값이 있으면 회전을 거절한다", async () => {
+    // Given
+    const token = signJwtWithAlgorithm(REFRESH_CLAIMS, JWT.refreshSecret, "HS256");
+
+    // When
+    const outcome = await activate(guard, { headers: { authorization: `Bearer ${token} extra` } });
+
+    // Then
+    expect(outcome).toMatchObject({ errorCode: ErrorCode.AUTH_0104 });
   });
 
   it.each([

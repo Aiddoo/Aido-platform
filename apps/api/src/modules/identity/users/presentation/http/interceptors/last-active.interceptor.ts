@@ -9,12 +9,11 @@ import {
 import { LRUCache } from "lru-cache";
 import type { Observable } from "rxjs";
 
+import { interceptSessionActivity } from "#api/modules/identity/sessions/presentation/http/interceptors/session-activity.interceptor";
 import { UserActivityWriterPort } from "#api/modules/identity/users/application/ports/user-activity-writer.port";
 import { UserLogEvent } from "#api/modules/identity/users/application/users.log-events";
-import type { HttpRequest } from "#api/platform/http/http-request";
 import { RequestClientReader } from "#api/platform/http/request-client/request-client.store";
 import { requestTimezoneOrUtc } from "#api/platform/http/request-client/request-timezone";
-import { readRequestUserId } from "#api/platform/http/request-user-id";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -60,16 +59,11 @@ export class LastActiveInterceptor implements NestInterceptor {
     });
   }
 
-  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const request = context.switchToHttp().getRequest<HttpRequest>();
-    const userId = readRequestUserId(request);
-
-    if (userId) {
+  intercept(context: ExecutionContext, next: CallHandler<unknown>): Observable<unknown> {
+    return interceptSessionActivity(context, next, (userId) => {
       const client = this.#requestClientReader.current();
       this.#touchLastActive(userId, requestTimezoneOrUtc(client), client.appVersion ?? undefined);
-    }
-
-    return next.handle();
+    });
   }
 
   #touchLastActive(userId: string, timezone: string, appVersion: string | undefined): void {

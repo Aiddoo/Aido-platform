@@ -29,7 +29,9 @@ export class JwtRefreshGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<HttpRequest>();
-    const user = await this.#authenticate(request.headers.authorization);
+    const user = await this.#authenticate(
+      readBearerToken(request.headers.authorization, "refresh"),
+    );
     if (user == null) {
       throw invalidRefreshToken();
     }
@@ -38,9 +40,8 @@ export class JwtRefreshGuard implements CanActivate {
   }
 
   // 서명·발급자·대상·만료·타입·세션 id 중 하나라도 틀리면 null이고, 거절 코드는 모두 AUTH_0104다
-  async #authenticate(authorization: string | undefined): Promise<RefreshTokenUser | null> {
-    const token = readBearerToken(authorization);
-    if (token == null || authorization == null) {
+  async #authenticate(token: string | null): Promise<RefreshTokenUser | null> {
+    if (token == null) {
       return null;
     }
     const claims = refreshTokenClaimsSchema.safeParse(
@@ -55,8 +56,7 @@ export class JwtRefreshGuard implements CanActivate {
       sessionId: claims.data.sessionId,
       role: claims.data.role,
       tokenVersion: claims.data.tokenVersion,
-      // 회전 대상 hash는 헤더 원문에서 계산해 왔다(Passport 시절과 같은 문자열)
-      refreshToken: authorization.replace("Bearer ", "").trim(),
+      refreshToken: token,
     };
   }
 }
