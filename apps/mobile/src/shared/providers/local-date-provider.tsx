@@ -1,5 +1,4 @@
-import { track } from '@src/shared/analytics';
-import type { LocalDateChangeTrigger } from '@src/shared/analytics/event-map';
+import type { LocalDateChangeTrigger } from '@src/shared/analytics/schemas/analytics-event.schema';
 import {
   getNowInstant,
   isSameLocalDateState,
@@ -8,7 +7,6 @@ import {
   readLocalDateState,
 } from '@src/shared/date/clock';
 import { useAnalytics, useAppLifecycle, useErrorReporter } from '@src/shared/di/shared-di-context';
-import { reportUnexpectedError } from '@src/shared/errors';
 import { refreshAppTimezone } from '@src/shared/infra/localization/app-timezone';
 import {
   type SystemCalendar,
@@ -69,19 +67,9 @@ export function LocalDateProvider({
         data: { previousDate, nextDate, trigger },
       });
 
-      try {
-        track(analytics, 'local_day_changed', { trigger });
-      } catch (error) {
-        try {
-          reportUnexpectedError(errorReporter, error, 'lifecycle', {
-            method: 'LocalDateProvider.trackLocalDateChanged',
-          });
-        } catch {
-          // Analytics와 reporter가 함께 실패해도 앱의 날짜 상태는 이미 안전하게 전환됐다.
-        }
-      }
+      analytics.trackEvent('local_day_changed', { trigger });
     },
-    [addBreadcrumbSafely, analytics, errorReporter],
+    [addBreadcrumbSafely, analytics],
   );
 
   const reconcileCurrentLocalDate = useCallback(

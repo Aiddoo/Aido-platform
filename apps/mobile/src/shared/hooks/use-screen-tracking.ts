@@ -3,12 +3,14 @@ import { useFocusedRouteParams } from '@src/shared/navigation/use-focused-route-
 import { type ScreenName, toScreenName } from '@src/shared/utils/to-screen-name';
 import { usePathname, useSegments } from 'expo-router';
 import { useLayoutEffect, useRef } from 'react';
+import type { z } from 'zod';
 
 /** 넓은 화면에서 목록 화면 옆 칸에 여는 상세 */
 export interface PaneDetailScreen {
   listScreen: ScreenName;
   /** 칸에 연 상세 id를 담는 query 이름. 상세 route의 동적 세그먼트 이름과 같다 */
   param: string;
+  idSchema: z.ZodType<string | number | undefined>;
   /** 좁은 화면이 push하는 상세 route 템플릿. 칸에 연 상세도 이 이름으로 센다 */
   detailScreen: ScreenName;
 }
@@ -86,8 +88,8 @@ function findOpenPane(
   params: Readonly<Record<string, unknown>>,
 ): { pathname: string; screenName: ScreenName } | null {
   const pane = paneDetailScreens.find(({ listScreen }) => listScreen === screenName);
-  const id = pane == null ? undefined : params[pane.param];
-  if (pane == null || typeof id !== 'string' || id === '') {
+  const id = pane?.idSchema.safeParse(params[pane.param]).data;
+  if (pane == null || id == null) {
     return null;
   }
   return {

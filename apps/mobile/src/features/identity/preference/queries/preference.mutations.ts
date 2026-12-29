@@ -4,7 +4,8 @@ import { useTrack } from '@src/shared/analytics';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
 import { isEqual, pickBy } from 'es-toolkit';
 
-import { PREFERENCE_SETTINGS, type PreferenceChange } from '../schemas/preference-request.schema';
+import type { PreferenceChange } from '../schemas/preference-request.schema';
+import { toPreferenceMetrics } from '../utils/preference-analytics';
 import {
   beginPreferenceWrite,
   getCachedPreference,
@@ -34,7 +35,7 @@ export function useUpdatePreferenceMutationOptions({ toggle }: UpdatePreferenceO
   return mutationOptions({
     // 연결이 없을 때 요청을 쥐고 기다리면 낙관적으로 바꾼 토글이 잠긴 채 남는다. 바로 실패해 되돌린다
     networkMode: 'always',
-    scope: toggle == null ? undefined : { id: `preference:${toggle}` },
+    ...(toggle != null && { scope: { id: `preference:${toggle}` } }),
     mutationKey: PREFERENCE_MUTATION_KEYS.writes(),
     mutationFn: async ({ trackAs: _trackAs, ...change }: UpdatePreferenceVariables) =>
       unwrap(await preferenceApi.updatePreference(change)),
@@ -48,11 +49,8 @@ export function useUpdatePreferenceMutationOptions({ toggle }: UpdatePreferenceO
       if (trackAs != null) {
         trackEvent('settings_changed', { setting: trackAs.setting, value: `${trackAs.value}` });
       } else {
-        for (const setting of PREFERENCE_SETTINGS) {
-          const value = change[setting];
-          if (value != null) {
-            trackEvent('settings_changed', { setting, value: `${value}` });
-          }
+        for (const metric of toPreferenceMetrics(change)) {
+          trackEvent('settings_changed', metric);
         }
       }
       // 혼자 끝난 저장은 응답을 바로 써 깜빡임을 막는다. 겹쳤으면 응답이 서버 처리 순서와 달라 다시 받는다

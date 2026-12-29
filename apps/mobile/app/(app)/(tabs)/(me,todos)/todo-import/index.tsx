@@ -8,7 +8,6 @@ import { CalendarPermissionPrompt } from '@src/features/planning/todo-import/com
 import { ImportReviewSummary } from '@src/features/planning/todo-import/components/import-review-summary';
 import { TodoImportCalendarsStep } from '@src/features/planning/todo-import/components/todo-import-calendars-step';
 import { TodoImportCategoriesStep } from '@src/features/planning/todo-import/components/todo-import-categories-step';
-import type { TodoImportStep } from '@src/features/planning/todo-import/constants/todo-import.events';
 import {
   type TodoImportCollection,
   TodoImportCollectionPolicy,
@@ -42,6 +41,7 @@ import {
 } from '@src/features/planning/todo-import/schemas/todo-import-form.schema';
 import { getCalendarPermissionView } from '@src/features/planning/todo-import/utils/todo-import.view-model';
 import { useTrack } from '@src/shared/analytics';
+import type { TodoImportStep } from '@src/shared/analytics/schemas/todo-analytics-payload.schema';
 import { useOpenAppSettings } from '@src/shared/hooks/use-open-app-settings';
 import { useSingleTap } from '@src/shared/hooks/use-single-tap';
 import { type Stepper, useStepper } from '@src/shared/hooks/use-stepper';

@@ -1,47 +1,23 @@
 import { useAnalytics, useFeatureAttribution, useLogger } from '@src/shared/di/shared-di-context';
 
-import { trackAttributedFeatureSuccess as emitAttributedFeatureSuccess } from './feature-attribution';
+import { trackAttributedFeatureSuccess } from './feature-attribution';
 import type { FeatureKey } from './feature-key';
-import { type AppEventArguments, type AppEventName, track } from './track';
+import type { AppAnalytics } from './track';
 
-interface TrackActions {
-  trackEvent: <E extends AppEventName>(eventName: E, ...eventParams: AppEventArguments<E>) => void;
+interface TrackActions extends Pick<AppAnalytics, 'trackEvent' | 'clearUser' | 'resetData'> {
   trackAttributedFeatureSuccess: (success: { accountId: string; feature: FeatureKey }) => void;
-  clearUser: () => void;
-  resetData: () => void;
 }
 
 export function useTrack(): TrackActions {
   const analytics = useAnalytics();
-  const featureAttribution = useFeatureAttribution();
+  const attribution = useFeatureAttribution();
   const logger = useLogger();
 
-  const trackEvent = <E extends AppEventName>(
-    eventName: E,
-    ...eventParams: AppEventArguments<E>
-  ): void => {
-    track(analytics, eventName, ...eventParams);
+  return {
+    trackEvent: analytics.trackEvent,
+    trackAttributedFeatureSuccess: (success) =>
+      trackAttributedFeatureSuccess({ analytics, attribution, logger }, success),
+    clearUser: analytics.clearUser,
+    resetData: analytics.resetData,
   };
-
-  const trackAttributedFeatureSuccess = ({
-    accountId,
-    feature,
-  }: {
-    accountId: string;
-    feature: FeatureKey;
-  }): void =>
-    emitAttributedFeatureSuccess(
-      { analytics, attribution: featureAttribution, logger },
-      { accountId, feature },
-    );
-
-  const clearUser = () => {
-    analytics.clearUser();
-  };
-
-  const resetData = () => {
-    analytics.resetData();
-  };
-
-  return { trackEvent, trackAttributedFeatureSuccess, clearUser, resetData };
 }

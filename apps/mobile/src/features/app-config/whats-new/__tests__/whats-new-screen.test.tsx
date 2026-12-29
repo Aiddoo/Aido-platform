@@ -6,6 +6,7 @@ import { PREFERENCE_QUERY_KEYS } from '@src/features/identity/preference/queries
 import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
 import { createMemoDto, createMemoListDto } from '@src/features/notes/memo/__tests__/memo.fixtures';
+import { RELEASE_1_19_0_STEPS, RELEASE_2_0_0_STEPS } from '@src/shared/constants/release-steps';
 import {
   createAnalyticsStub,
   createAppLifecycleGatewayStub,
@@ -21,8 +22,6 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import WhatsNewScreen from '../../../../../app/(app)/whats-new/index';
-import { RELEASE_1_19_0_STEPS } from '../constants/release-1-19-0.constants';
-import { RELEASE_2_0_0_STEPS } from '../constants/release-2-0-0.constants';
 import { RELEASE_1_19_0, RELEASE_2_0_0 } from '../constants/releases.constants';
 
 const ACCOUNT_ID = 'user-1';

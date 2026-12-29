@@ -1,8 +1,7 @@
+import { whatsNewSourceSchema } from '@src/shared/analytics/event-vocabulary';
 import { z } from 'zod';
 
 import { tourReleaseIdOrLatestSchema } from '../domains/whats-new.model';
-
-const whatsNewSourceSchema = z.enum(['auto', 'feed_reentry', 'mypage']);
 
 export type WhatsNewSource = z.output<typeof whatsNewSourceSchema>;
 

@@ -1,10 +1,11 @@
 import { useUserApi } from '@src/bootstrap/providers/di-context';
 import { unwrap } from '@src/core/errors/result';
 import { useTrack } from '@src/shared/analytics';
+import { profileFieldSchema } from '@src/shared/analytics/schemas/auth-analytics-payload.schema';
 import { mutationOptions, type QueryClient, useQueryClient } from '@tanstack/react-query';
 
 import { type UpdateProfileResult } from '../domains/user.model';
-import { PROFILE_FIELDS, type ProfileChange } from '../schemas/update-profile-request.schema';
+import type { ProfileChange } from '../schemas/update-profile-request.schema';
 import {
   beginProfileWrite,
   getCachedMe,
@@ -53,7 +54,7 @@ export function useUpdateProfileMutationOptions() {
       return { previousData, needsRefetch };
     },
     onSuccess: (data, input, { needsRefetch }) => {
-      for (const field of PROFILE_FIELDS.filter((name) => name in input)) {
+      for (const field of profileFieldSchema.options.filter((name) => name in input)) {
         trackEvent('profile_edited', { field });
       }
       settleProfileWrite(queryClient, {

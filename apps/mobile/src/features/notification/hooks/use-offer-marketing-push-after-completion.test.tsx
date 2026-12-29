@@ -72,9 +72,12 @@ describe('useOfferMarketingPushAfterCompletion', () => {
 
     // Then
     expect(httpClient.get).toHaveBeenCalledWith('v1/auth/preference', expect.anything());
-    expect(analytics.trackEvent).toHaveBeenCalledWith('marketing_push_prompt_shown', {
-      source: 'completion_sheet',
-    });
+    expect(analytics.events).toContainEqual([
+      'marketing_push_prompt_shown',
+      {
+        source: 'completion_sheet',
+      },
+    ]);
   });
 
   it('가입한 날에는 할 일을 끝내도 제안하지 않는다', async () => {
@@ -88,10 +91,7 @@ describe('useOfferMarketingPushAfterCompletion', () => {
     });
 
     // Then
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-      'marketing_push_prompt_shown',
-      expect.anything(),
-    );
+    expect(analytics.events).not.toContainEqual(['marketing_push_prompt_shown', expect.anything()]);
   });
 
   it('완료를 취소한 변경에는 제안하지 않는다', async () => {
@@ -105,10 +105,7 @@ describe('useOfferMarketingPushAfterCompletion', () => {
     });
 
     // Then
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-      'marketing_push_prompt_shown',
-      expect.anything(),
-    );
+    expect(analytics.events).not.toContainEqual(['marketing_push_prompt_shown', expect.anything()]);
   });
 
   it('출시된 앱이 남긴 닫은 시각이 있으면 다시 제안하지 않는다', async () => {
@@ -126,10 +123,7 @@ describe('useOfferMarketingPushAfterCompletion', () => {
     });
 
     // Then
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-      'marketing_push_prompt_shown',
-      expect.anything(),
-    );
+    expect(analytics.events).not.toContainEqual(['marketing_push_prompt_shown', expect.anything()]);
   });
 
   it('알림 설정을 읽는 사이 로그아웃하면 시트를 띄우지 않는다', async () => {
@@ -150,10 +144,7 @@ describe('useOfferMarketingPushAfterCompletion', () => {
     });
 
     // Then
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-      'marketing_push_prompt_shown',
-      expect.anything(),
-    );
+    expect(analytics.events).not.toContainEqual(['marketing_push_prompt_shown', expect.anything()]);
     expect(screen.queryByText('받을게요')).toBeNull();
   });
 
@@ -175,13 +166,16 @@ describe('useOfferMarketingPushAfterCompletion', () => {
     });
 
     // Then
-    expect(analytics.trackEvent).toHaveBeenCalledWith('marketing_push_opted_in', {
-      source: 'completion_sheet',
-    });
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith(
+    expect(analytics.events).toContainEqual([
+      'marketing_push_opted_in',
+      {
+        source: 'completion_sheet',
+      },
+    ]);
+    expect(analytics.events).not.toContainEqual([
       'marketing_push_prompt_dismissed',
       expect.anything(),
-    );
+    ]);
     expect(
       readStoredValue(syncStorage, marketingPushPromptStoredValue, createUser().id).dismissedAt,
     ).toBeNull();

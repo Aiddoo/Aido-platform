@@ -1,10 +1,10 @@
 import { useUpdatePreferenceMutationOptions } from '@src/features/identity/preference/queries/preference.mutations';
+import type { PushPermissionPromptSource } from '@src/shared/analytics/schemas/notification-analytics-payload.schema';
 import { useMutation } from '@tanstack/react-query';
 import { noop } from 'es-toolkit';
 import { match } from 'ts-pattern';
 
 import { PUSH_PERMISSION_STEP } from '../constants/notification.constants';
-import type { PushPermissionPromptSource } from '../constants/notification.events';
 import type { PushPermissionStep } from '../domains/push-permission.model';
 import {
   useOpenPushSettingsMutationOptions,

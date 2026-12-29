@@ -1,6 +1,7 @@
 import { useTodoImportUploadSession } from '@src/bootstrap/providers/di-context';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { useTrack } from '@src/shared/analytics';
+import type { TodoImportResumeTrigger } from '@src/shared/analytics/schemas/todo-analytics-payload.schema';
 import { useOnAppForeground } from '@src/shared/hooks/use-on-app-foreground';
 import { useTranslation } from '@src/shared/i18n';
 import { readStoredValue } from '@src/shared/storage/define-stored-value';
@@ -8,7 +9,6 @@ import { useStoredValueStorage } from '@src/shared/storage/use-stored-value';
 import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
 
-import type { TodoImportResumeTrigger } from '../constants/todo-import.events';
 import { todoImportSessionStoredValue } from '../schemas/todo-import-session-storage.schema';
 
 /** 백그라운드 작업(최소 15분 간격)은 쓰지 않는다. 확정 뒤의 무거운 일은 서버 잡이 한다 */

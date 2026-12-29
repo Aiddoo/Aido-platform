@@ -50,10 +50,7 @@ describe('useRunTodoReminderAction', () => {
 
     // Then
     expect(httpClient.post).toHaveBeenCalledWith(SNOOZE_PATH, { notificationId: 7 });
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-      'todo_reminder_action_tapped',
-      expect.anything(),
-    );
+    expect(analytics.events).not.toContainEqual(['todo_reminder_action_tapped', expect.anything()]);
     expect(screen.queryByText('이미 완료한 할 일이에요')).toBeNull();
   });
 
@@ -86,10 +83,7 @@ describe('useRunTodoReminderAction', () => {
     // Then
     expect(httpClient.get).toHaveBeenCalledWith(DETAILS_PATH, expect.anything());
     expect(httpClient.patch).not.toHaveBeenCalled();
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-      'todo_reminder_action_tapped',
-      expect.anything(),
-    );
+    expect(analytics.events).not.toContainEqual(['todo_reminder_action_tapped', expect.anything()]);
   });
 
   it('이미 연결돼 있으면 기다리지 않고 바로 상세를 받아 완료를 한 번 보낸다', async () => {
@@ -118,10 +112,7 @@ describe('useRunTodoReminderAction', () => {
     // Then
     expect(httpClient.get).not.toHaveBeenCalledWith(DETAILS_PATH, expect.anything());
     expect(httpClient.patch).not.toHaveBeenCalled();
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-      'todo_reminder_action_tapped',
-      expect.anything(),
-    );
+    expect(analytics.events).not.toContainEqual(['todo_reminder_action_tapped', expect.anything()]);
   });
 });
 

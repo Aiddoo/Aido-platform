@@ -1,5 +1,5 @@
 import { completionRate, isAllCompleted } from '@aido/api/vocabulary';
-import { CATEGORY_COLORS } from '@src/features/planning/category/constants/todo-category.constants';
+import { CATEGORY_COLOR } from '@src/shared/constants/category-colors';
 import { DAYS_PER_WEEK } from '@src/shared/constants/time-units';
 import {
   addDaysToDateKey,
@@ -85,9 +85,9 @@ const SAMPLE_COMPLETION_HOUR_WEIGHTS = [
 
 /** 예시 카테고리의 할 일·못 끝낸 할 일 몫. 코치 글처럼 업무가 가장 꾸준하고 운동이 가장 자주 밀린다. 운동은 남은 몫이다 */
 const SAMPLE_CATEGORY_SHARES = {
-  work: { todoShare: 0.45, missedShare: 0.2, color: CATEGORY_COLORS[9] },
-  study: { todoShare: 0.3, missedShare: 0.35, color: CATEGORY_COLORS[11] },
-  workout: { color: CATEGORY_COLORS[6] },
+  work: { todoShare: 0.45, missedShare: 0.2, color: CATEGORY_COLOR.blue },
+  study: { todoShare: 0.3, missedShare: 0.35, color: CATEGORY_COLOR.violet },
+  workout: { color: CATEGORY_COLOR.green },
 } as const;
 
 interface SampleReportContext {

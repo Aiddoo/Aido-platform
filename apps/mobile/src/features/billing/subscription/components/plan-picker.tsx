@@ -72,13 +72,16 @@ function PlanPickerPlans({ offering, ...props }: PlanPickerPlansProps) {
   const annualPlan = SubscriptionOfferingPolicy.findPlanByType(offering, 'annual');
 
   // 요금제를 받아 실제로 보였을 때만 센다(게이트 → 프리미엄 보기 → 페이월 → 결제 퍼널). 못 받은 상태는 세지 않는다
-  useTrackView('paywall_viewed', {
+  useTrackView({
     // 같은 보기·기능으로 다시 그려질 때 두 번 세지 않는 키다. 막힌 기능 없이 연 페이월은 빈 칸이다
     key: `${view}:${feature ?? ''}`,
-    params: {
-      view,
-      ...(feature != null && { feature: getPremiumGateAnalyticsFeature(feature) }),
-    },
+    event: [
+      'paywall_viewed',
+      {
+        view,
+        ...(feature != null && { feature: getPremiumGateAnalyticsFeature(feature) }),
+      },
+    ],
   });
 
   const handleValueChange = (planId: string) => {

@@ -1,10 +1,12 @@
 import type { UserPropertyMap } from '@src/core/observability/telemetry-keys';
 
-export type AnalyticsEventParams = Record<string, unknown>;
+type EventArguments =
+  | [eventName: string]
+  | [eventName: string, params: Record<string, string | number | boolean>];
 
-export interface Analytics {
-  trackEvent(eventName: string, params?: AnalyticsEventParams): void;
-  trackScreenView(screenName: string, params?: AnalyticsEventParams): void;
+export interface Analytics<Args extends EventArguments> {
+  trackEvent(...args: Args): void;
+  trackScreenView(screenName: `/${string}`): void;
   setUserId(userId: string | null): void;
   setUserProperties(properties: UserPropertyMap): void;
   /** 로그아웃: 사용자 id와 모든 사용자 속성을 지워 다음 계정에 남지 않게 한다 */

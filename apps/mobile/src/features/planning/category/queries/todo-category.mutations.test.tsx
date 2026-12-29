@@ -158,7 +158,7 @@ describe('todo-category.mutations', () => {
       await update(1, { name: '새 이름', color: '#3B82F6' });
 
       // Then
-      expect(analytics.trackEvent).toHaveBeenCalledWith('category_updated', { field: 'name' });
+      expect(analytics.events).toContainEqual(['category_updated', { field: 'name' }]);
     });
 
     it('색을 바꾸면 바뀐 칸을 color로 남긴다', async () => {
@@ -173,7 +173,7 @@ describe('todo-category.mutations', () => {
       await update(1, { name: '기본', color: '#51CF66' });
 
       // Then
-      expect(analytics.trackEvent).toHaveBeenCalledWith('category_updated', { field: 'color' });
+      expect(analytics.events).toContainEqual(['category_updated', { field: 'color' }]);
     });
 
     it('이름을 바꾸면 열린 할 일 상세도 다시 받아 바뀐 카테고리 이름을 보인다', async () => {
@@ -261,10 +261,13 @@ describe('todo-category.mutations', () => {
       expect(
         await screen.findAllByText('할 일 12개를 ‘업무’ 카테고리로 옮겼어요'),
       ).not.toHaveLength(0);
-      expect(analytics.trackEvent).toHaveBeenCalledWith('category_deleted', {
-        todo_handling: 'move',
-        todo_count_bucket: '10_49',
-      });
+      expect(analytics.events).toContainEqual([
+        'category_deleted',
+        {
+          todo_handling: 'move',
+          todo_count_bucket: '10_49',
+        },
+      ]);
     });
 
     it('응답으로 고친 카테고리 목록은 다시 받지 않고 할 일 상세는 다시 받는다', async () => {

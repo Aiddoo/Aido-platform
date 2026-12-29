@@ -2,6 +2,7 @@ import '@src/shared/i18n/init';
 import { createAuthSessionStoreStub } from '@src/features/identity/auth/__tests__/create-auth-session-store-stub';
 import { createUser } from '@src/features/identity/user/__tests__/user.fixtures';
 import { USER_QUERY_KEYS } from '@src/features/identity/user/queries/user-query-keys';
+import { RELEASE_ID } from '@src/shared/constants/release-id';
 import { toInstant } from '@src/shared/date/instant';
 import {
   createMemoryObservableSyncStorage,
@@ -14,7 +15,6 @@ import { act, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { RELEASE_2_0_0 } from '../constants/releases.constants';
-import { RELEASE_ID } from '../constants/whats-new.constants';
 import type { WhatsNewCampaignConfig } from '../domains/whats-new-campaign.model';
 import { WHATS_NEW_QUERY_KEYS } from '../queries/whats-new-query-keys';
 import { useWhatsNewFeed } from './use-whats-new-feed';

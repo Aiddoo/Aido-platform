@@ -100,10 +100,10 @@ describe('useStartVoiceNote', () => {
 
     // Then
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith(
+      expect(analytics.events).toContainEqual([
         'limit_reached_shown',
         expect.objectContaining({ surface: 'voice_note' }),
-      ),
+      ]),
     );
     expect(speechRecognizer.getPermission).not.toHaveBeenCalled();
   });
@@ -120,10 +120,13 @@ describe('useStartVoiceNote', () => {
     await waitFor(() => expect(onReadyToRecord).toHaveBeenCalledTimes(1));
     expect(speechRecognizer.getPermission).toHaveBeenCalledWith('note', 'ko-KR');
     expect(screen.queryByTestId('ai-consent-sheet')).toBeNull();
-    expect(analytics.trackEvent).toHaveBeenCalledWith('voice_capture_start_tapped', {
-      mode: 'note',
-      entry: 'quick_voice_upgrade',
-    });
+    expect(analytics.events).toContainEqual([
+      'voice_capture_start_tapped',
+      {
+        mode: 'note',
+        entry: 'quick_voice_upgrade',
+      },
+    ]);
   });
 
   it('마이크 권한을 얻지 못하면 녹음을 시작하지 않는다', async () => {

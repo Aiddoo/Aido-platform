@@ -1,16 +1,40 @@
-import type { Analytics } from '@src/core/ports/analytics';
+import type { TrackArguments } from '@src/shared/analytics/schemas/analytics-event.schema';
+import type { AppAnalytics } from '@src/shared/analytics/track';
+import { noop } from 'es-toolkit';
 
-import { mockMethod } from '../mock-method';
+type AnalyticsEntry =
+  | { kind: 'screen'; name: `/${string}` }
+  | { kind: 'event'; parameters: TrackArguments };
 
-/** 아무것도 기록하지 않는 분석. 아직 사용자 id가 없는 기기라 분석 id도 없다 */
-export function createAnalyticsStub(): jest.Mocked<Analytics> {
+export function createAnalyticsStub() {
+  const entries: AnalyticsEntry[] = [];
+  const userActions: ('clearUser' | 'resetData')[] = [];
+  const adapter: AppAnalytics = {
+    trackEvent: (...parameters) => {
+      entries.push({ kind: 'event', parameters });
+    },
+    trackScreenView: (name) => {
+      entries.push({ kind: 'screen', name });
+    },
+    setUserId: noop,
+    setUserProperties: noop,
+    clearUser: () => {
+      userActions.push('clearUser');
+    },
+    resetData: () => {
+      userActions.push('resetData');
+    },
+    getAnalyticsId: async () => null,
+  };
   return {
-    trackEvent: mockMethod<Analytics['trackEvent']>(),
-    trackScreenView: mockMethod<Analytics['trackScreenView']>(),
-    setUserId: mockMethod<Analytics['setUserId']>(),
-    setUserProperties: mockMethod<Analytics['setUserProperties']>(),
-    clearUser: mockMethod<Analytics['clearUser']>(),
-    resetData: mockMethod<Analytics['resetData']>(),
-    getAnalyticsId: mockMethod<Analytics['getAnalyticsId']>(async () => null),
+    ...adapter,
+    entries,
+    userActions,
+    get events() {
+      return entries.flatMap((entry) => (entry.kind === 'event' ? [entry.parameters] : []));
+    },
+    get screenViews() {
+      return entries.flatMap((entry) => (entry.kind === 'screen' ? [entry.name] : []));
+    },
   };
 }

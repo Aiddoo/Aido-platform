@@ -2,10 +2,12 @@ import type { ErrorCodeType } from '@aido/api/errors';
 import type { Severity } from '@src/core/observability/severity';
 
 /** 세션 유효성은 서버가 진실의 원천이라 클라이언트는 "왜 종료했는가"의 결정 경로만 기록한다. refresh-rejected일 때만 서버 판정(`serverErrorCode`)이 있고, HTTP 상태는 전송 계층 사정이라 이름에 넣지 않는다 */
-export type SessionExpiredReason =
-  | 'refresh-rejected'
-  | 'invalid-refresh-response'
-  | 'tokens-missing';
+export const SESSION_EXPIRED_REASONS = [
+  'refresh-rejected',
+  'invalid-refresh-response',
+  'tokens-missing',
+] as const;
+export type SessionExpiredReason = (typeof SESSION_EXPIRED_REASONS)[number];
 
 /** `reason`은 클라이언트의 결정 경로, `serverErrorCode`는 서버의 판정이라 섞지 않는다 */
 export interface SessionExpiredDetails {

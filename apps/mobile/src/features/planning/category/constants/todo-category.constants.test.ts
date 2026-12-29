@@ -1,6 +1,5 @@
+import { CATEGORY_COLORS } from '@src/shared/constants/category-colors';
 import { getInkColor } from '@src/shared/utils/ink-color';
-
-import { CATEGORY_COLORS } from './todo-category.constants';
 
 describe('CATEGORY_COLORS', () => {
   it('고를 수 있는 색 열여섯 가운데 흰 그림이 묻히는 밝은 색만 어두운 그림을 쓴다', () => {

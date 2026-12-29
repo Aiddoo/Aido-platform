@@ -1,5 +1,5 @@
 import { createTodoCategoryWithCount } from '@src/features/planning/category/__tests__/todo-category.fixtures';
-import { CATEGORY_COLORS } from '@src/features/planning/category/constants/todo-category.constants';
+import { CATEGORY_COLORS } from '@src/shared/constants/category-colors';
 
 import { createTodoImportCollection } from '../__tests__/todo-import.fixtures';
 import {

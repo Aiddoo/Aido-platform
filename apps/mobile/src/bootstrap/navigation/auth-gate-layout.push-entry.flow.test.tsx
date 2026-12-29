@@ -18,7 +18,9 @@ import {
   createHttpClientStub,
   createPendingResponse,
   createPushNotificationGatewayStub,
+  createAnalyticsStub,
   createTestDi,
+  getTrackedEvents,
   stubWindowDimensions,
   createApiError,
   stubInitialUrl,
@@ -309,8 +311,9 @@ async function setup({
 
   const externalLink = createExternalLinkGatewayStub();
   const appLifecycle = createAppLifecycleGatewayStub();
+  const analytics = createAnalyticsStub();
   const di = createTestDi({
-    ports: { externalLink, appLifecycle, httpClient, pushNotification: gateway },
+    ports: { analytics, externalLink, appLifecycle, httpClient, pushNotification: gateway },
     seeds: { authSessionStore },
   });
 
@@ -372,7 +375,7 @@ async function setup({
     hideLog,
     externalLink,
     appLifecycle,
-    analytics: di.analytics,
+    analytics,
   };
 }
 
@@ -415,10 +418,10 @@ describe('AuthGateLayout', () => {
     await waitFor(() => expect(hideLog).toEqual(['/todo/42']));
     expect(focusLog).toEqual(['todo']);
     await waitFor(() => expect(gateway.clearLastResponse).toHaveBeenCalled());
-    expect(analytics.trackEvent).toHaveBeenCalledWith(
+    expect(analytics.events).toContainEqual([
       'push_notification_opened',
       expect.objectContaining({ app_state: 'cold' }),
-    );
+    ]);
   });
 
   it('뒤에 있던 앱의 탭: 한 번만 이동하고 열림을 background로 한 번 남긴다', async () => {
@@ -435,16 +438,12 @@ describe('AuthGateLayout', () => {
     // Then
     await waitFor(() => expect(route.getPathname()).toBe('/todo/42'));
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith(
+      expect(analytics.events).toContainEqual([
         'push_notification_opened',
         expect.objectContaining({ app_state: 'background' }),
-      ),
+      ]),
     );
-    expect(
-      jest
-        .mocked(analytics.trackEvent)
-        .mock.calls.filter(([eventName]) => eventName === 'push_notification_opened'),
-    ).toHaveLength(1);
+    expect(getTrackedEvents(analytics, 'push_notification_opened')).toHaveLength(1);
   });
 
   it('앱 종료 상태 탭: 다른 계정 알림은 버리고 피드로 간다', async () => {
@@ -747,7 +746,7 @@ describe('AuthGateLayout', () => {
 
     // Then
     expect(route.getPathname()).toBe('/todo/43');
-    expect(analytics.trackEvent).toHaveBeenCalledTimes(1);
+    expect(analytics.events).toHaveLength(1);
   });
 
   it('모르는 타입: navigation이 없으면 알림 목록으로 간다', async () => {
@@ -765,10 +764,10 @@ describe('AuthGateLayout', () => {
 
     // Then
     await waitFor(() => expect(route.getPathname()).toBe('/notifications'));
-    expect(analytics.trackEvent).toHaveBeenCalledWith(
+    expect(analytics.events).toContainEqual([
       'push_notification_opened',
       expect.objectContaining({ type: 'UNKNOWN', action: 'DEEP_LINK' }),
-    );
+    ]);
   });
 
   it('모르는 타입: navigation이 있으면 그 목적지로 간다', async () => {
@@ -878,11 +877,7 @@ describe('AuthGateLayout', () => {
     expect(
       httpClient.post.mock.calls.filter(([url]) => url === 'v1/notifications/7/opened'),
     ).toHaveLength(1);
-    expect(
-      jest
-        .mocked(analytics.trackEvent)
-        .mock.calls.filter(([eventName]) => eventName === 'push_notification_opened'),
-    ).toHaveLength(1);
+    expect(getTrackedEvents(analytics, 'push_notification_opened')).toHaveLength(1);
   });
 
   it.each([
@@ -899,10 +894,10 @@ describe('AuthGateLayout', () => {
     // Then
     await waitFor(() => expect(route.getPathname()).toBe('/notifications'));
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith(
+      expect(analytics.events).toContainEqual([
         'push_notification_opened',
         expect.objectContaining({ type: 'UNKNOWN', action: 'DEEP_LINK' }),
-      ),
+      ]),
     );
     expect(httpClient.patch).not.toHaveBeenCalled();
     expect(httpClient.post).not.toHaveBeenCalled();
@@ -924,10 +919,10 @@ describe('AuthGateLayout', () => {
 
         // Then
         await waitFor(() =>
-          expect(analytics.trackEvent).toHaveBeenCalledWith(
+          expect(analytics.events).toContainEqual([
             'push_notification_opened',
             expect.objectContaining({ app_state: 'cold' }),
-          ),
+          ]),
         );
         await waitFor(() => expect(route.getPathname()).toBe(cold.pathname));
         expect(findTab(route.getSegments())).toBe(cold.tab);
@@ -959,10 +954,10 @@ describe('AuthGateLayout', () => {
 
         // Then
         await waitFor(() =>
-          expect(analytics.trackEvent).toHaveBeenCalledWith(
+          expect(analytics.events).toContainEqual([
             'push_notification_opened',
             expect.objectContaining({ app_state: 'background' }),
-          ),
+          ]),
         );
         await waitFor(() => expect(route.getPathname()).toBe(warm.pathname));
         expect(findTab(route.getSegments())).toBe(warm.tab);
@@ -1006,10 +1001,7 @@ describe('AuthGateLayout', () => {
 
         // Then
         await waitFor(() =>
-          expect(analytics.trackEvent).toHaveBeenCalledWith(
-            'push_notification_opened',
-            expect.anything(),
-          ),
+          expect(analytics.events).toContainEqual(['push_notification_opened', expect.anything()]),
         );
         await waitFor(() => expect(route.getPathname()).toBe(expected.pathname));
         expect(findTab(route.getSegments())).toBe(expected.tab);
@@ -1045,10 +1037,7 @@ describe('AuthGateLayout', () => {
 
         // Then
         await waitFor(() =>
-          expect(analytics.trackEvent).toHaveBeenCalledWith(
-            'push_notification_opened',
-            expect.anything(),
-          ),
+          expect(analytics.events).toContainEqual(['push_notification_opened', expect.anything()]),
         );
         await waitFor(() => expect(route.getPathname()).toBe('/friends'));
         expect(findTab(route.getSegments())).toBe(tab);

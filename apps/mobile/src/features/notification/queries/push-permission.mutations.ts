@@ -1,9 +1,9 @@
 import { usePushRegistrationService } from '@src/bootstrap/providers/di-context';
 import { useTrack } from '@src/shared/analytics';
+import type { PushPermissionPromptSource } from '@src/shared/analytics/schemas/notification-analytics-payload.schema';
 import { useOpenAppSettings } from '@src/shared/hooks/use-open-app-settings';
 import { mutationOptions, useQueryClient } from '@tanstack/react-query';
 
-import type { PushPermissionPromptSource } from '../constants/notification.events';
 import { NOTIFICATION_MUTATION_KEYS } from './notification-mutation-keys';
 import { setPushPermissionInCache } from './push-permission-cache';
 

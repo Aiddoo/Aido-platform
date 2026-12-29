@@ -411,7 +411,7 @@ describe('InviteCodeEntryScreen', () => {
     // Then
     await waitFor(() => expect(screen.getByRole('button', { name: '확인' })).toBeEnabled());
     expect(router.replace).not.toHaveBeenCalled();
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith('invite_link_opened', expect.anything());
+    expect(analytics.events).not.toContainEqual(['invite_link_opened', expect.anything()]);
   });
 
   describe('확인 뒤 떠나는 동안', () => {

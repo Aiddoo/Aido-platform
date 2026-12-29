@@ -438,10 +438,10 @@ describe('useVoiceNoteRecording', () => {
     await act(async () => jest.advanceTimersByTimeAsync(2000));
 
     // Then
-    expect(analytics.trackEvent).toHaveBeenCalledWith(
+    expect(analytics.events).toContainEqual([
       'voice_capture_started',
       expect.objectContaining({ mode: 'note', entry: 'quick_voice_upgrade' }),
-    );
+    ]);
     expect(screen.getByTestId('draft-id')).toHaveTextContent('seed-1');
     const saved = di.voiceNoteDraftRepository.find(ACCOUNT_ID, 'seed-1');
     expect(saved?.sentences.map(({ text }) => text)).toEqual(['앞에서 한 말.', '이어서 한 말.']);
@@ -460,7 +460,7 @@ describe('useVoiceNoteRecording', () => {
     await act(async () => speechRecognizer.emit({ type: 'end' }));
 
     // Then
-    expect(JSON.stringify(analytics.trackEvent.mock.calls)).not.toContain('회의');
+    expect(JSON.stringify(analytics.events)).not.toContain('회의');
   });
 
   it('Android에 언어 모델이 없으면 받을지 묻고 거절해도 네트워크 인식으로 시작한다', async () => {
@@ -481,10 +481,13 @@ describe('useVoiceNoteRecording', () => {
       ),
     );
     expect(speechRecognizer.requestOfflineModel).not.toHaveBeenCalled();
-    expect(analytics.trackEvent).toHaveBeenCalledWith('voice_offline_model_requested', {
-      locale: 'ko-KR',
-      result: 'declined',
-    });
+    expect(analytics.events).toContainEqual([
+      'voice_offline_model_requested',
+      {
+        locale: 'ko-KR',
+        result: 'declined',
+      },
+    ]);
   });
 
   it('받기를 거절하면 이 사용자의 그 언어로 기억한다', async () => {

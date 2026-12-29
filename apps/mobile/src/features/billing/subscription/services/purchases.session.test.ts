@@ -70,7 +70,7 @@ describe('RevenueCat Firebase 앱 인스턴스 ID 연동', () => {
   it('SDK 초기화 후 Firebase 앱 인스턴스 ID를 RevenueCat에 설정한다', async () => {
     // Given
     const analytics = createAnalyticsStub();
-    analytics.getAnalyticsId.mockResolvedValue('instance-1');
+    analytics.getAnalyticsId = async () => 'instance-1';
     const { manager, purchases } = createManager({ analytics });
 
     // When
@@ -84,7 +84,7 @@ describe('RevenueCat Firebase 앱 인스턴스 ID 연동', () => {
   it('로그인 후 바뀐 사용자에게도 앱 인스턴스 ID를 다시 설정한다', async () => {
     // Given
     const analytics = createAnalyticsStub();
-    analytics.getAnalyticsId.mockResolvedValue('instance-1');
+    analytics.getAnalyticsId = async () => 'instance-1';
     const { manager, purchases } = createManager({ analytics });
     manager.configure();
     await flushPromises();
@@ -112,7 +112,9 @@ describe('RevenueCat Firebase 앱 인스턴스 ID 연동', () => {
   it('앱 인스턴스 ID 설정이 실패해도 예외 없이 경고만 남긴다', async () => {
     // Given
     const analytics = createAnalyticsStub();
-    analytics.getAnalyticsId.mockRejectedValue(new Error('analytics disabled'));
+    analytics.getAnalyticsId = async () => {
+      throw new Error('analytics disabled');
+    };
     const { manager, purchases, logger } = createManager({ analytics });
     manager.configure();
     await flushPromises();
@@ -330,7 +332,9 @@ describe('PurchasesSession 결제 계정', () => {
   it.each([
     [
       '앱 인스턴스 ID 조회',
-      ({ analytics }: CreatedManager) => analytics.getAnalyticsId.mockImplementation(hang),
+      ({ analytics }: CreatedManager) => {
+        analytics.getAnalyticsId = hang;
+      },
       SUBSCRIPTION_LOG_EVENT.PURCHASES_ANALYTICS_ID_SYNC_FAILED,
     ],
     [

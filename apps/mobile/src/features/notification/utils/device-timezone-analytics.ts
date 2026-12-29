@@ -1,6 +1,6 @@
+import type { TimezoneOffsetBucket } from '@src/shared/analytics/schemas/notification-analytics-payload.schema';
 import { MINUTES_PER_HOUR } from '@src/shared/constants/time-units';
 
-import type { TimezoneOffsetBucket } from '../constants/notification.events';
 import type { DeviceTimezoneChange } from '../domains/device-timezone.model';
 
 /** 측정 전용. 시간대 이름 대신 바뀐 폭만 보낸다 */

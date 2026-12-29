@@ -374,9 +374,15 @@ describe('계정을 떠날 때의 Analytics 정리 순서', () => {
     const session = createAuthSession({ tokens: ACCOUNT_A_TOKENS, ports: { analytics } });
     const calls: string[] = [];
     const statusNow = () => session.container.authSessionStore.getSnapshot().status;
-    analytics.trackEvent.mockImplementation((name) => calls.push(`${name}:${statusNow()}`));
-    analytics.clearUser.mockImplementation(() => calls.push(`clearUser:${statusNow()}`));
-    analytics.resetData.mockImplementation(() => calls.push(`resetData:${statusNow()}`));
+    analytics.trackEvent = (...[name]) => {
+      calls.push(`${name}:${statusNow()}`);
+    };
+    analytics.clearUser = () => {
+      calls.push(`clearUser:${statusNow()}`);
+    };
+    analytics.resetData = () => {
+      calls.push(`resetData:${statusNow()}`);
+    };
     session.authHttp.delete.mockResolvedValue(ok(createDeleteAccountDto()));
     session.authHttp.post.mockResolvedValue(ok({ message: '로그아웃되었습니다.' }));
     return { session, calls };
@@ -1090,7 +1096,7 @@ describe('로그아웃 뒤 늦게 끝난 변경', () => {
       await result.current.logout.mutateAsync();
     });
     await waitFor(() => expect(result.current.status).toBe('unauthenticated'));
-    const eventsBefore = analytics.trackEvent.mock.calls.length;
+    const eventsBefore = analytics.events.length;
 
     // When
     created.settle();
@@ -1100,7 +1106,7 @@ describe('로그아웃 뒤 늦게 끝난 변경', () => {
 
     // Then
     await expect(creating).resolves.toBeDefined();
-    expect(analytics.trackEvent.mock.calls.slice(eventsBefore)).toEqual([]);
+    expect(analytics.events.slice(eventsBefore)).toEqual([]);
     expect(createdEventCount).toBe(0);
     unsubscribeCreated();
   });
@@ -1357,8 +1363,8 @@ describe('토큰 만료', () => {
 
   it('로그아웃 진행 중 세션 만료가 먼저 반영돼도 초안을 지우고 로그아웃 이벤트를 남긴다', async () => {
     // Given
-    const session = createAuthSession({ tokens: ACCOUNT_A_TOKENS });
-    const analytics = session.container.analytics;
+    const analytics = createAnalyticsStub();
+    const session = createAuthSession({ tokens: ACCOUNT_A_TOKENS, ports: { analytics } });
     const logoutRequest = createPendingResponse(ok({ message: '로그아웃되었습니다.' }));
     session.authHttp.delete.mockResolvedValue(ok({}));
     session.authHttp.post.mockReturnValue(logoutRequest.response);
@@ -1387,7 +1393,7 @@ describe('토큰 만료', () => {
     await waitFor(() =>
       expect(session.draftService.restore(memoDraftKey)).toEqual({ status: 'empty' }),
     );
-    expect(analytics.trackEvent).toHaveBeenCalledWith('auth_logout', undefined);
+    expect(analytics.events).toContainEqual(['auth_logout']);
     expect(result.current.status).toBe('unauthenticated');
     await expect(session.tokenStore.getRefreshToken()).resolves.toBeNull();
   });
@@ -1398,7 +1404,8 @@ describe('토큰 만료', () => {
     function givenSessionWithEpoch() {
       const sessionEpoch = createSessionEpoch();
       const tokenStore = withSessionEpoch(createMemoryTokenStore(ACCOUNT_A_TOKENS), sessionEpoch);
-      const session = createAuthSession({ tokenStore, ports: { sessionEpoch } });
+      const analytics = createAnalyticsStub();
+      const session = createAuthSession({ tokenStore, ports: { sessionEpoch, analytics } });
       session.authHttp.delete.mockResolvedValue(ok({}));
       const useSessionProbe = () => ({
         status: useAuthStatus(),
@@ -1408,6 +1415,7 @@ describe('토큰 만료', () => {
       return {
         session,
         tokenStore,
+        analytics,
         useSessionProbe,
         sessionManager: createSessionManager(tokenStore),
       };
@@ -1417,8 +1425,8 @@ describe('토큰 만료', () => {
 
     it('다시 로그인했으면 늦은 응답이 새 세션의 토큰과 상태와 초안을 건드리지 않는다', async () => {
       // Given
-      const { session, tokenStore, useSessionProbe, sessionManager } = givenSessionWithEpoch();
-      const analytics = session.container.analytics;
+      const { session, tokenStore, useSessionProbe, sessionManager, analytics } =
+        givenSessionWithEpoch();
       const logoutRequest = createPendingResponse(ok({ message: '로그아웃되었습니다.' }));
       session.authHttp.post.mockReturnValue(logoutRequest.response);
       const { result } = await session.renderSession(useSessionProbe, 'authenticated');
@@ -1436,7 +1444,7 @@ describe('토큰 만료', () => {
       });
       await waitFor(() => expect(result.current.status).toBe('authenticated'));
       session.draftService.save(memoDraftKey, { content: '새 세션에서 작성 중' });
-      jest.mocked(analytics.clearUser).mockClear();
+      const actionsBefore = analytics.userActions.length;
 
       // When
       await act(async () => {
@@ -1451,8 +1459,8 @@ describe('토큰 만료', () => {
         status: 'restored',
         value: { content: '새 세션에서 작성 중' },
       });
-      expect(analytics.trackEvent).not.toHaveBeenCalledWith('auth_logout', undefined);
-      expect(analytics.clearUser).not.toHaveBeenCalled();
+      expect(analytics.events).not.toContainEqual(['auth_logout']);
+      expect(analytics.userActions.slice(actionsBefore)).not.toContain('clearUser');
     });
 
     it('푸시 해제 중 다시 로그인했으면 새 토큰으로 서버 로그아웃을 보내지 않는다', async () => {
@@ -1494,8 +1502,8 @@ describe('토큰 만료', () => {
 
     it('다시 로그인하지 않았으면 사용자가 나간 것으로 끝낸다', async () => {
       // Given
-      const { session, tokenStore, useSessionProbe, sessionManager } = givenSessionWithEpoch();
-      const analytics = session.container.analytics;
+      const { session, tokenStore, useSessionProbe, sessionManager, analytics } =
+        givenSessionWithEpoch();
       const logoutRequest = createPendingResponse(ok({ message: '로그아웃되었습니다.' }));
       session.authHttp.post.mockReturnValue(logoutRequest.response);
       const { result } = await session.renderSession(useSessionProbe, 'authenticated');
@@ -1519,8 +1527,8 @@ describe('토큰 만료', () => {
       await waitFor(() =>
         expect(session.draftService.restore(memoDraftKey)).toEqual({ status: 'empty' }),
       );
-      expect(analytics.trackEvent).toHaveBeenCalledWith('auth_logout', undefined);
-      expect(analytics.clearUser).toHaveBeenCalledTimes(1);
+      expect(analytics.events).toContainEqual(['auth_logout']);
+      expect(analytics.userActions.filter((action) => action === 'clearUser')).toHaveLength(1);
       await expect(tokenStore.getRefreshToken()).resolves.toBeNull();
     });
   });

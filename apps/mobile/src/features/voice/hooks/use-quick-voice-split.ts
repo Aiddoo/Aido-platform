@@ -1,5 +1,4 @@
 import { useHaptics, useIdGenerator, useLogger } from '@src/bootstrap/providers/di-context';
-import type { LimitReachedTrigger } from '@src/features/billing/subscription/constants/subscription.events';
 import { EntitlementPolicy } from '@src/features/billing/subscription/domains/entitlement.model';
 import { invalidateEntitlements } from '@src/features/billing/subscription/queries/entitlement-cache';
 import { useGetEntitlementsQueryOptions } from '@src/features/billing/subscription/queries/entitlement.queries';
@@ -10,6 +9,7 @@ import { ConsentPolicy } from '@src/features/identity/consent/domains/consent.mo
 import { useGetConsentQueryOptions } from '@src/features/identity/consent/queries/consent.queries';
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { useTrack } from '@src/shared/analytics';
+import type { LimitReachedTrigger } from '@src/shared/analytics/schemas/subscription-analytics-payload.schema';
 import { getNowInstant } from '@src/shared/date/clock';
 import { toEpochMs } from '@src/shared/date/instant';
 import { useReportUnexpectedError } from '@src/shared/hooks/use-report-unexpected-error';

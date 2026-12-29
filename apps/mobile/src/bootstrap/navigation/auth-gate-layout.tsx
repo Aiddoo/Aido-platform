@@ -9,7 +9,7 @@ import { NOTIFICATION_ENTRY_HOLD_MAX_MS } from '@src/features/notification/const
 import { useAppEntrySegmentSync } from '@src/features/notification/hooks/use-app-entry-segment-sync';
 import { usePushNotificationEntry } from '@src/features/notification/hooks/use-push-notification-entry';
 import { usePushNotificationResponse } from '@src/features/notification/hooks/use-push-notification-response';
-import type { feedParamsSchema } from '@src/features/planning/todo/schemas/feed-params.schema';
+import { feedParamsSchema } from '@src/features/planning/todo/schemas/feed-params.schema';
 import { useInstallReferrerCapture } from '@src/features/social/invite/hooks/use-install-referrer-capture';
 import { useResendVoiceNotePlans } from '@src/features/voice/hooks/use-resend-voice-note-plans';
 import { SECOND_MS } from '@src/shared/constants/time-units';
@@ -52,6 +52,7 @@ const PANE_DETAIL_SCREENS = [
   {
     listScreen: '/feed',
     param: 'todoId' satisfies keyof z.output<typeof feedParamsSchema>,
+    idSchema: feedParamsSchema.shape.todoId,
     detailScreen: '/todo/[todoId]',
   },
 ] as const satisfies readonly PaneDetailScreen[];

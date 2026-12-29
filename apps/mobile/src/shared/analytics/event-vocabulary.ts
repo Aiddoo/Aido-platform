@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 // 이벤트 파라미터 source(온 UI)·surface(안내가 뜬 자리)의 값은 여기서만 선언한다. GA 대시보드가 보는 값이라 철자를 바꾸지 않고 더하기만 한다
 
 const ANALYTICS_SOURCES = [
@@ -69,11 +71,18 @@ const ANALYTICS_VIEW_TABS = [
   'transcript',
 ] as const;
 
-type AnalyticsSourceValue = (typeof ANALYTICS_SOURCES)[number];
-export type AnalyticsSurfaceValue = (typeof ANALYTICS_SURFACES)[number];
-export type AnalyticsViewTab = (typeof ANALYTICS_VIEW_TABS)[number];
+export const analyticsSourceSchema = z.enum(ANALYTICS_SOURCES);
+export const analyticsSurfaceSchema = z.enum(ANALYTICS_SURFACES);
+export const analyticsViewTabSchema = z.enum(ANALYTICS_VIEW_TABS);
 
-/** 이벤트의 `source`. 목록 밖 값을 고르면 typecheck가 실패한다(`AnalyticsSource<'settings'>`) */
-export type AnalyticsSource<Value extends AnalyticsSourceValue> = Value;
-/** 이벤트의 `surface`. 목록 밖 값을 고르면 typecheck가 실패한다 */
-export type AnalyticsSurface<Value extends AnalyticsSurfaceValue> = Value;
+export type AnalyticsViewTab = z.infer<typeof analyticsViewTabSchema>;
+
+export const suggestionActionSourceSchema = analyticsSourceSchema.extract([
+  'suggestions_screen',
+  'report_preview',
+]);
+export const whatsNewSourceSchema = analyticsSourceSchema.extract([
+  'auto',
+  'feed_reentry',
+  'mypage',
+]);

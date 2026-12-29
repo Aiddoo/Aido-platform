@@ -168,8 +168,8 @@ describe('마케팅 수신 동의 분석', () => {
       });
 
       // Then
-      expect(analytics.trackEvent).toHaveBeenCalledTimes(1);
-      expect(analytics.trackEvent).toHaveBeenCalledWith(eventName, { source: 'settings' });
+      expect(analytics.events).toHaveLength(1);
+      expect(analytics.events).toContainEqual([eventName, { source: 'settings' }]);
     },
   );
 });

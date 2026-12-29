@@ -6,6 +6,7 @@ import {
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { useTrack } from '@src/shared/analytics';
 import type { FeatureKey } from '@src/shared/analytics/feature-key';
+import type { WhatsNewStep } from '@src/shared/analytics/schemas/analytics-event.schema';
 import { getNowInstant } from '@src/shared/date/clock';
 import { getErrorMessage } from '@src/shared/errors';
 import { useGoBack } from '@src/shared/hooks/use-go-back';
@@ -15,7 +16,6 @@ import type { Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
 import { WHATS_NEW_LOG_EVENT } from '../constants/whats-new-log-events';
-import type { WhatsNewStep } from '../constants/whats-new.events';
 import type { Release } from '../domains/whats-new.model';
 import type { WhatsNewSource } from '../schemas/whats-new-params.schema';
 

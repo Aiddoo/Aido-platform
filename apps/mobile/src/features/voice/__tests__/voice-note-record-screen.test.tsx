@@ -640,10 +640,10 @@ describe('VoiceNoteRecordScreen', () => {
         expect(getTrackedEvents(analytics, 'voice_capture_started')).toHaveLength(1);
         expect(getTrackedEvents(analytics, 'voice_capture_resumed')).toHaveLength(1);
         expect(getTrackedEvents(analytics, 'voice_capture_finished')).toHaveLength(1);
-        expect(analytics.trackEvent).toHaveBeenCalledWith(
+        expect(analytics.events).toContainEqual([
           'voice_capture_finished',
           expect.objectContaining({ mode: 'note', outcome: 'completed', pause_count: 1 }),
-        );
+        ]);
       });
     });
   });

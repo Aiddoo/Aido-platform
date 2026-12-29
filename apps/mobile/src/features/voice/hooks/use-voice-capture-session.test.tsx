@@ -187,7 +187,7 @@ describe('useVoiceCaptureSession', () => {
     expect(speechRecognizer.stop).toHaveBeenCalledTimes(1);
     expect(onCaptured).toHaveBeenCalledTimes(1);
     expect(onCaptured).toHaveBeenCalledWith('내일 장보기');
-    expect(JSON.stringify(analytics.trackEvent.mock.calls)).not.toContain('장보기');
+    expect(JSON.stringify(analytics.events)).not.toContain('장보기');
   });
 
   it('넘기지 못한 글자는 들고 있다가 다시 넘기고, 넘긴 뒤에는 또 넘기지 않는다', async () => {
@@ -368,10 +368,7 @@ describe('useVoiceCaptureSession', () => {
       // Then
       expect(onCaptured).toHaveBeenCalledWith('내일 아침 8시에 영양제 먹기');
       expect(logger.error).not.toHaveBeenCalled();
-      expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-        'voice_capture_failed',
-        expect.anything(),
-      );
+      expect(analytics.events).not.toContainEqual(['voice_capture_failed', expect.anything()]);
     });
 
     it('일시정지는 멈춘 채로 있고 오류를 남기지 않는다', async () => {
@@ -387,10 +384,7 @@ describe('useVoiceCaptureSession', () => {
       // Then
       expect(screen.getByTestId('status')).toHaveTextContent('paused');
       expect(logger.error).not.toHaveBeenCalled();
-      expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-        'voice_capture_failed',
-        expect.anything(),
-      );
+      expect(analytics.events).not.toContainEqual(['voice_capture_failed', expect.anything()]);
     });
 
     it('일시정지 직후 이어 듣기를 눌러도 늦게 온 client가 실패로 만들지 않고 end 뒤에 다시 듣는다', async () => {
@@ -439,10 +433,10 @@ describe('useVoiceCaptureSession', () => {
       // Then
       expect(screen.getByTestId('status')).toHaveTextContent('failed');
       expect(logger.error).toHaveBeenCalledTimes(1);
-      expect(analytics.trackEvent).toHaveBeenCalledWith(
+      expect(analytics.events).toContainEqual([
         'voice_capture_failed',
         expect.objectContaining({ reason: 'client' }),
-      );
+      ]);
     });
 
     it('앞 구간이 끝나 새 구간을 듣는 중에 오는 client는 다시 실패로 본다', async () => {
@@ -586,10 +580,13 @@ describe('useVoiceCaptureSession', () => {
         expect(speechRecognizer.start).toHaveBeenCalledTimes(2);
         expect(speechRecognizer.start).toHaveBeenLastCalledWith(firstOptions);
         expect(screen.getByTestId('status')).toHaveTextContent('listening');
-        expect(analytics.trackEvent).toHaveBeenCalledWith('voice_recognizer_stalled', {
-          mode: 'note',
-          on_device: true,
-        });
+        expect(analytics.events).toContainEqual([
+          'voice_recognizer_stalled',
+          {
+            mode: 'note',
+            on_device: true,
+          },
+        ]);
       });
 
       it('다시 열 때 듣던 글자를 확정해 다음 구간 글자가 덮지 않는다', async () => {
@@ -705,11 +702,14 @@ describe('useVoiceCaptureSession', () => {
 
     // Then
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith('voice_capture_locale_changed', {
-        mode: 'quick',
-        locale: 'en-US',
-        on_device: true,
-      }),
+      expect(analytics.events).toContainEqual([
+        'voice_capture_locale_changed',
+        {
+          mode: 'quick',
+          locale: 'en-US',
+          on_device: true,
+        },
+      ]),
     );
   });
 
@@ -792,10 +792,13 @@ describe('useVoiceCaptureSession', () => {
         reason: 'restart-loop',
         on_device: true,
       });
-      expect(analytics.trackEvent).toHaveBeenCalledWith('voice_capture_failed', {
-        mode: 'note',
-        reason: 'restart-loop',
-      });
+      expect(analytics.events).toContainEqual([
+        'voice_capture_failed',
+        {
+          mode: 'note',
+          reason: 'restart-loop',
+        },
+      ]);
     });
 
     it('시작 신호가 오지 않으면 준비 시간이 지나 실패로 멈추되 Sentry 오류는 남기지 않는다', async () => {
@@ -815,10 +818,13 @@ describe('useVoiceCaptureSession', () => {
         reason: 'preparing-timeout',
         on_device: true,
       });
-      expect(analytics.trackEvent).toHaveBeenCalledWith('voice_capture_failed', {
-        mode: 'note',
-        reason: 'preparing-timeout',
-      });
+      expect(analytics.events).toContainEqual([
+        'voice_capture_failed',
+        {
+          mode: 'note',
+          reason: 'preparing-timeout',
+        },
+      ]);
     });
 
     it('구간 사이가 400ms 이상이면 몇 번이든 다시 연다', async () => {
@@ -973,10 +979,13 @@ describe('useVoiceCaptureSession', () => {
       expect(speechRecognizer.start).toHaveBeenCalledTimes(2);
       expect(speechRecognizer.start).toHaveBeenLastCalledWith(firstOptions);
       expect(screen.getByTestId('status')).toHaveTextContent('listening');
-      expect(analytics.trackEvent).toHaveBeenCalledWith('voice_capture_resumed', {
-        mode: 'note',
-        cause: 'app_background',
-      });
+      expect(analytics.events).toContainEqual([
+        'voice_capture_resumed',
+        {
+          mode: 'note',
+          cause: 'app_background',
+        },
+      ]);
     });
 
     it('통화로 인식기가 끊기면 들은 글자를 든 채 멈춘다', async () => {
@@ -1094,10 +1103,7 @@ describe('useVoiceCaptureSession', () => {
 
       // Then
       expect(speechRecognizer.start).not.toHaveBeenCalled();
-      expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-        'voice_capture_started',
-        expect.anything(),
-      );
+      expect(analytics.events).not.toContainEqual(['voice_capture_started', expect.anything()]);
     });
 
     it('확인이 늦게 실패해도 오류와 실패 이벤트를 남기지 않는다', async () => {
@@ -1110,10 +1116,7 @@ describe('useVoiceCaptureSession', () => {
 
       // Then
       expect(logger.error).not.toHaveBeenCalled();
-      expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-        'voice_capture_failed',
-        expect.anything(),
-      );
+      expect(analytics.events).not.toContainEqual(['voice_capture_failed', expect.anything()]);
     });
 
     it('언어 확인이 늦게 끝나도 다른 세션의 인식기를 멈추지 않는다', async () => {
@@ -1162,10 +1165,13 @@ describe('useVoiceCaptureSession', () => {
 
         // Then
         expect(screen.getByTestId('status')).toHaveTextContent('failed');
-        expect(analytics.trackEvent).toHaveBeenCalledWith('voice_capture_failed', {
-          mode: 'quick',
-          reason: code,
-        });
+        expect(analytics.events).toContainEqual([
+          'voice_capture_failed',
+          {
+            mode: 'quick',
+            reason: code,
+          },
+        ]);
       },
     );
 
@@ -1494,12 +1500,15 @@ describe('useVoiceCaptureSession', () => {
         expect(speechRecognizer.abort).toHaveBeenCalledTimes(1);
         expect(onCaptured).not.toHaveBeenCalled();
         expect(getTrackedEvents(analytics, 'voice_capture_finished')).toHaveLength(1);
-        expect(analytics.trackEvent).toHaveBeenCalledWith('voice_capture_finished', {
-          mode: 'quick',
-          outcome: 'cancelled',
-          duration_bucket: 'lt_30s',
-          pause_count: 0,
-        });
+        expect(analytics.events).toContainEqual([
+          'voice_capture_finished',
+          {
+            mode: 'quick',
+            outcome: 'cancelled',
+            duration_bucket: 'lt_30s',
+            pause_count: 0,
+          },
+        ]);
       });
 
       it('들은 글자 없이 취소하면 결과를 빈 세션으로 남긴다', async () => {
@@ -1510,10 +1519,10 @@ describe('useVoiceCaptureSession', () => {
         await user.press(screen.getByRole('button', { name: 'cancel' }));
 
         // Then
-        expect(analytics.trackEvent).toHaveBeenCalledWith(
+        expect(analytics.events).toContainEqual([
           'voice_capture_finished',
           expect.objectContaining({ outcome: 'empty' }),
-        );
+        ]);
       });
 
       it('듣기 전에 취소하면 인식기를 끊지 않고 결과도 남기지 않는다', async () => {

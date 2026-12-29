@@ -39,10 +39,13 @@ describe('LanguageSettingsScreen', () => {
     // Then
     expect(storage.get('aido_language')).toBe('en');
     expect(i18n.language).toBe('en');
-    expect(analytics.trackEvent).toHaveBeenCalledWith('settings_changed', {
-      setting: 'language',
-      value: 'en',
-    });
+    expect(analytics.events).toContainEqual([
+      'settings_changed',
+      {
+        setting: 'language',
+        value: 'en',
+      },
+    ]);
   });
 
   it('시스템 설정 선택 시 기기 언어 기준으로 i18n 언어가 해석된다', async () => {

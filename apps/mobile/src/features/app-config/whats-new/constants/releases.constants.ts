@@ -1,7 +1,7 @@
+import { RELEASE_ID } from '@src/shared/constants/release-id';
 import { dateKeySchema } from '@src/shared/date/date-key';
 
 import { type ReleaseEntry, releaseEntryListSchema } from '../schemas/release-entry.schema';
-import { RELEASE_ID } from './whats-new.constants';
 
 // 버전과 날짜는 패치 노트(aido.kr/ko/patch-notes)에서 그 기능이 나온 출시를 따른다
 export const RELEASE_2_0_0 = {

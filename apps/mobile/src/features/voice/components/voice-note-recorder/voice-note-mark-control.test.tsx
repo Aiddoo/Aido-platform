@@ -63,9 +63,12 @@ describe('VoiceNoteMarkControl', () => {
 
     // Then
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_shown', {
-        kind: 'voice-note-mark',
-      }),
+      expect(analytics.events).toContainEqual([
+        'coachmark_shown',
+        {
+          kind: 'voice-note-mark',
+        },
+      ]),
     );
   });
 
@@ -78,22 +81,25 @@ describe('VoiceNoteMarkControl', () => {
 
     // Then
     expect(onPress).not.toHaveBeenCalled();
-    expect(analytics.trackEvent).not.toHaveBeenCalled();
+    expect(analytics.events).toHaveLength(0);
   });
 
   it('안내가 떠 있어도 첫 탭이 표시하고 안내를 끝낸다', async () => {
     // Given
     const { analytics, coachmarkRepository, onPress } = await renderMarkControl({});
-    await waitFor(() => expect(analytics.trackEvent).toHaveBeenCalled());
+    await waitFor(() => expect(analytics.events).not.toHaveLength(0));
 
     // When
     await fireEvent.press(screen.getByTestId('voice-note-mark'));
 
     // Then
     expect(onPress).toHaveBeenCalledTimes(1);
-    expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_dismissed', {
-      kind: 'voice-note-mark',
-    });
+    expect(analytics.events).toContainEqual([
+      'coachmark_dismissed',
+      {
+        kind: 'voice-note-mark',
+      },
+    ]);
     expect(coachmarkRepository.hasSeen({ accountId, kind: 'voice-note-mark' })).toBe(true);
   });
 

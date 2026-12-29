@@ -82,8 +82,11 @@ describe('ImportDestinationInput', () => {
     // Then
     expect(await screen.findByText('내 아이두 카테고리')).toBeOnTheScreen();
     expect(hasSeenCoachmark()).toBe(true);
-    expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_dismissed', {
-      kind: COACHMARK_KIND,
-    });
+    expect(analytics.events).toContainEqual([
+      'coachmark_dismissed',
+      {
+        kind: COACHMARK_KIND,
+      },
+    ]);
   });
 });

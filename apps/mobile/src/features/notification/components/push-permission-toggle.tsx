@@ -1,10 +1,10 @@
 import { useGetPreferenceQueryOptions } from '@src/features/identity/preference/queries/preference.queries';
+import type { PushPermissionPromptSource } from '@src/shared/analytics/schemas/notification-analytics-payload.schema';
 import { SettingsListGroup } from '@src/shared/ui';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 
 import { PUSH_PERMISSION_STEP } from '../constants/notification.constants';
-import type { PushPermissionPromptSource } from '../constants/notification.events';
 import { PushPermissionPolicy } from '../domains/push-permission.model';
 import { usePushPermissionAction } from '../hooks/use-push-permission-action';
 import { useGetPushPermissionQueryOptions } from '../queries/push-permission.queries';

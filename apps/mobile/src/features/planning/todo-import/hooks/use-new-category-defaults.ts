@@ -1,4 +1,4 @@
-import { CATEGORY_COLORS } from '@src/features/planning/category/constants/todo-category.constants';
+import { CATEGORY_COLORS } from '@src/shared/constants/category-colors';
 import { useTranslation } from '@src/shared/i18n';
 
 import type { NewCategoryDefaults } from '../domains/todo-import-target.model';

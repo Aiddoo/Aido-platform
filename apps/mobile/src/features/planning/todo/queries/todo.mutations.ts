@@ -535,9 +535,10 @@ export function useUpdateTodoMutationOptions() {
       toast.success(
         t(isFollowingRepeatChanged ? 'todo:toast.followingUpdated' : 'todo:toast.todoUpdated'),
       );
+      const field = toTodoEditedFields(variables.fields, variables.options);
       trackEvent('todo_edited', {
         todo_id: variables.todoId,
-        field: toTodoEditedFields(variables.fields, variables.options),
+        ...(field != null && { field }),
         ...(('priority' in variables.fields || 'reminderMinutes' in variables.fields) &&
           toTodoPreferenceMetrics(saved)),
       });

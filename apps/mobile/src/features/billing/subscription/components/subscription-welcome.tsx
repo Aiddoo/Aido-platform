@@ -1,4 +1,5 @@
 import { useTrack } from '@src/shared/analytics';
+import type { PremiumQuickstartAction } from '@src/shared/analytics/schemas/subscription-analytics-payload.schema';
 import type { DateKey } from '@src/shared/date/date-key';
 import { formatYearAwareDateKeyLabel } from '@src/shared/date/format/date-format';
 import { useDateFormatContext } from '@src/shared/hooks/use-date-format-context';
@@ -8,7 +9,6 @@ import { H3, Mascot, SettingsListGroup, Text, VStack } from '@src/shared/ui';
 import type { Href } from 'expo-router';
 import { Fragment } from 'react';
 
-import type { PremiumQuickstartAction } from '../constants/subscription.events';
 import type { SubscriptionPlan } from '../domains/subscription-plan.model';
 import { useCheckoutRoute } from '../hooks/use-checkout-route';
 import { useResumableFeature } from '../hooks/use-resumable-feature';

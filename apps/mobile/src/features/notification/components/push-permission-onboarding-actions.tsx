@@ -1,5 +1,6 @@
 import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account-id';
 import { useTrack, useTrackView } from '@src/shared/analytics';
+import type { PushPermissionPromptSource } from '@src/shared/analytics/schemas/notification-analytics-payload.schema';
 import { getNowInstant } from '@src/shared/date/clock';
 import { useAndroidBackHandler } from '@src/shared/hooks/use-android-back-handler';
 import { useTranslation } from '@src/shared/i18n';
@@ -8,7 +9,6 @@ import { Button, STACK_CLOSE_ICON } from '@src/shared/ui';
 import { Stack } from 'expo-router';
 
 import { PUSH_PERMISSION_STEP } from '../constants/notification.constants';
-import type { PushPermissionPromptSource } from '../constants/notification.events';
 import { usePushPermissionAction } from '../hooks/use-push-permission-action';
 import { pushPermissionDeferredAtStoredValue } from '../schemas/push-permission-deferred-at-storage.schema';
 
@@ -25,9 +25,9 @@ export function PushPermissionOnboardingActions() {
   );
   const { runStep, isPending } = usePushPermissionAction({ source: SOURCE });
 
-  useTrackView('push_permission_prompt_shown', {
+  useTrackView({
     key: PUSH_PERMISSION_STEP.ASK,
-    params: { source: SOURCE, step: PUSH_PERMISSION_STEP.ASK },
+    event: ['push_permission_prompt_shown', { source: SOURCE, step: PUSH_PERMISSION_STEP.ASK }],
   });
 
   const handleClose = () => {

@@ -42,10 +42,13 @@ describe('useChangeAppIconMutationOptions', () => {
 
     // Then
     expect(cached()).toBe('cream_cat');
-    expect(analytics.trackEvent).toHaveBeenCalledWith('settings_changed', {
-      setting: 'app_icon',
-      value: 'cream_cat',
-    });
+    expect(analytics.events).toContainEqual([
+      'settings_changed',
+      {
+        setting: 'app_icon',
+        value: 'cream_cat',
+      },
+    ]);
   });
 
   it('네이티브가 거절하면 현재 아이콘을 그대로 두고 알린 뒤 오류를 app_icon으로 보고한다', async () => {

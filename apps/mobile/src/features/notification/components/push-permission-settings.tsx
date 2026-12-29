@@ -1,3 +1,4 @@
+import type { PushPermissionPromptSource } from '@src/shared/analytics/schemas/notification-analytics-payload.schema';
 import { useTranslation } from '@src/shared/i18n';
 import { SettingsListGroup, Text } from '@src/shared/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
@@ -5,7 +6,6 @@ import type { ComponentProps } from 'react';
 import { match } from 'ts-pattern';
 
 import { PUSH_PERMISSION_STEP } from '../constants/notification.constants';
-import type { PushPermissionPromptSource } from '../constants/notification.events';
 import { PushPermissionPolicy } from '../domains/push-permission.model';
 import { usePushPermissionAction } from '../hooks/use-push-permission-action';
 import { useOpenPushSettingsMutationOptions } from '../queries/push-permission.mutations';

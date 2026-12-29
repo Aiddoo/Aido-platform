@@ -1,11 +1,11 @@
+import type {
+  TodoImportCountBucket,
+  TodoImportFailureReason,
+} from '@src/shared/analytics/schemas/todo-analytics-payload.schema';
 import { diffDateKeysInDays } from '@src/shared/date/date-key';
 import { sumBy } from 'es-toolkit';
 import { match, P } from 'ts-pattern';
 
-import type {
-  TodoImportCountBucket,
-  TodoImportFailureReason,
-} from '../constants/todo-import.events';
 import type { TodoImportSelection } from '../domains/todo-import-selection.model';
 import type { TodoImport } from '../domains/todo-import.model';
 

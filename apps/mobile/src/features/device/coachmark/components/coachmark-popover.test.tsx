@@ -175,7 +175,7 @@ describe('CoachmarkPopover', () => {
       // Then
       expect(screen.getByTestId('target')).toBeTruthy();
       expect(screen.queryByTestId('hint-popover')).toBeNull();
-      expect(analytics.trackEvent).not.toHaveBeenCalledWith('coachmark_shown', expect.anything());
+      expect(analytics.events).not.toContainEqual(['coachmark_shown', expect.anything()]);
     });
   });
 
@@ -192,11 +192,14 @@ describe('CoachmarkPopover', () => {
       await changeFocus(true);
 
       // Then
-      expect(analytics.trackEvent).not.toHaveBeenCalledWith('coachmark_shown', expect.anything());
+      expect(analytics.events).not.toContainEqual(['coachmark_shown', expect.anything()]);
       expect(await screen.findByTestId('hint-popover', {}, POPOVER_WAIT)).toBeTruthy();
-      expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_shown', {
-        kind: 'voice-note-mark',
-      });
+      expect(analytics.events).toContainEqual([
+        'coachmark_shown',
+        {
+          kind: 'voice-note-mark',
+        },
+      ]);
     });
 
     it('열린 뒤 포커스를 잃으면 닫히지만 끝난 것으로 남기지 않는다', async () => {
@@ -210,10 +213,7 @@ describe('CoachmarkPopover', () => {
 
       // Then
       await waitFor(() => expect(screen.queryByTestId('hint-popover')).toBeNull());
-      expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-        'coachmark_dismissed',
-        expect.anything(),
-      );
+      expect(analytics.events).not.toContainEqual(['coachmark_dismissed', expect.anything()]);
       expect(isPending()).toBe(true);
     });
 
@@ -270,10 +270,7 @@ describe('CoachmarkPopover', () => {
 
       // Then
       await waitFor(() => expect(screen.queryByTestId('hint-popover')).toBeNull());
-      expect(analytics.trackEvent).not.toHaveBeenCalledWith(
-        'coachmark_dismissed',
-        expect.anything(),
-      );
+      expect(analytics.events).not.toContainEqual(['coachmark_dismissed', expect.anything()]);
       expect(isPending()).toBe(true);
     });
 
@@ -306,7 +303,7 @@ describe('CoachmarkPopover', () => {
         // Then
         expect(screen.getByTestId('close-sheet')).toBeTruthy();
         expect(screen.queryByTestId('hint-popover')).toBeNull();
-        expect(analytics.trackEvent).not.toHaveBeenCalledWith('coachmark_shown', expect.anything());
+        expect(analytics.events).not.toContainEqual(['coachmark_shown', expect.anything()]);
       });
     });
   });
@@ -317,9 +314,12 @@ describe('CoachmarkPopover', () => {
 
     // Then
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_shown', {
-        kind: 'quick-voice',
-      }),
+      expect(analytics.events).toContainEqual([
+        'coachmark_shown',
+        {
+          kind: 'quick-voice',
+        },
+      ]),
     );
   });
 
@@ -345,9 +345,12 @@ describe('CoachmarkPopover', () => {
       di: createTestDi({ ports: { httpClient, syncStorage, analytics } }),
     });
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_shown', {
-        kind: 'quick-voice',
-      }),
+      expect(analytics.events).toContainEqual([
+        'coachmark_shown',
+        {
+          kind: 'quick-voice',
+        },
+      ]),
     );
 
     // When
@@ -355,9 +358,12 @@ describe('CoachmarkPopover', () => {
 
     // Then
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_dismissed', {
-        kind: 'quick-voice',
-      }),
+      expect(analytics.events).toContainEqual([
+        'coachmark_dismissed',
+        {
+          kind: 'quick-voice',
+        },
+      ]),
     );
     expect(coachmarkRecords.hasSeen({ accountId, kind: 'quick-voice' })).toBe(true);
   });
@@ -398,9 +404,12 @@ describe('CoachmarkPopover', () => {
 
       // Then
       expect(await screen.findByTestId('hint-popover', {}, POPOVER_WAIT)).toBeTruthy();
-      expect(analytics.trackEvent).toHaveBeenCalledWith('coachmark_shown', {
-        kind: 'calendar-year',
-      });
+      expect(analytics.events).toContainEqual([
+        'coachmark_shown',
+        {
+          kind: 'calendar-year',
+        },
+      ]);
     });
 
     it('아래 끝이 창 밖이면 열지 않고 노출도 남기지 않는다', async () => {
@@ -412,7 +421,7 @@ describe('CoachmarkPopover', () => {
 
       // Then
       expect(screen.queryByTestId('hint-popover')).toBeNull();
-      expect(analytics.trackEvent).not.toHaveBeenCalledWith('coachmark_shown', expect.anything());
+      expect(analytics.events).not.toContainEqual(['coachmark_shown', expect.anything()]);
     });
   });
 
@@ -578,6 +587,6 @@ describe('CoachmarkPopover', () => {
 
     // Then
     expect(await screen.findByTestId('target')).toBeTruthy();
-    expect(analytics.trackEvent).not.toHaveBeenCalled();
+    expect(analytics.events).toHaveLength(0);
   });
 });

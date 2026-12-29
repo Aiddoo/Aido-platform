@@ -58,8 +58,9 @@ export function useIsPushPermissionOffered({
   const step = isOffered ? PushPermissionPolicy.getDeviceStep(permission) : null;
 
   useTrackView(
-    'push_permission_prompt_shown',
-    step == null ? null : { key: step, params: { source: 'feed_card', step } },
+    step == null
+      ? null
+      : { key: step, event: ['push_permission_prompt_shown', { source: 'feed_card', step }] },
   );
 
   return isEnabled && isSettled ? isOffered : null;

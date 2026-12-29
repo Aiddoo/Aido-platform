@@ -1,6 +1,6 @@
 # GA 콘솔 설정
 
-GA4 콘솔(키 이벤트, 커스텀 측정기준·측정항목, 잠재고객, 퍼널, 보고서, 보관, 내부 트래픽)을 바꿀 때 읽는다. 무엇을 보고 결정하는지는 [측정 계획](./analytics-measurement-plan.md), 이벤트 이름·파라미터는 코드의 `AppEventMap`이 원본이다.
+GA4 콘솔(키 이벤트, 커스텀 측정기준·측정항목, 잠재고객, 퍼널, 보고서, 보관, 내부 트래픽)을 바꿀 때 읽는다. 무엇을 보고 결정하는지는 [측정 계획](./analytics-measurement-plan.md), 이벤트 이름·파라미터는 [이벤트 카탈로그](../src/shared/analytics/schemas/analytics-event.schema.ts)가 원본이다.
 
 ## 운영할 때 보는 순서
 

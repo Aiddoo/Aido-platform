@@ -9,8 +9,7 @@ type ViewKey = AnalyticsViewTab | null;
 
 function useTabView(key: ViewKey) {
   useTrackView(
-    'view_tab_changed',
-    key == null ? null : { key, params: { screen_name: '/feed', view: key } },
+    key == null ? null : { key, event: ['view_tab_changed', { screen_name: '/feed', view: key }] },
   );
 }
 
@@ -42,7 +41,7 @@ describe('useTrackView', () => {
     }
 
     // Then
-    expect(analytics.trackEvent.mock.calls).toEqual(
+    expect(analytics.events).toEqual(
       expected.map((view) => ['view_tab_changed', { screen_name: '/feed', view }]),
     );
   });
@@ -65,6 +64,6 @@ describe('useTrackView', () => {
     await rerender(<Activity mode="visible">{probe}</Activity>);
 
     // Then
-    expect(analytics.trackEvent).toHaveBeenCalledTimes(1);
+    expect(analytics.events).toHaveLength(1);
   });
 });

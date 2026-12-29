@@ -51,10 +51,10 @@ describe('PushPermissionSettings', () => {
     // Then
     await waitFor(() => expect(externalLink.openSettings).toHaveBeenCalledTimes(1));
     expect(pushNotification.requestPermission).not.toHaveBeenCalled();
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith(
+    expect(analytics.events).not.toContainEqual([
       'push_permission_settings_opened',
       expect.anything(),
-    );
+    ]);
   });
 
   it('거절해 다시 물을 수 없는 기기는 시스템 창 대신 기기 설정을 열고 설정에서 열었다고 남긴다', async () => {
@@ -73,9 +73,12 @@ describe('PushPermissionSettings', () => {
     await waitFor(() => expect(externalLink.openSettings).toHaveBeenCalledTimes(1));
     expect(pushNotification.requestPermission).not.toHaveBeenCalled();
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith('push_permission_settings_opened', {
-        source: 'settings',
-      }),
+      expect(analytics.events).toContainEqual([
+        'push_permission_settings_opened',
+        {
+          source: 'settings',
+        },
+      ]),
     );
   });
 
@@ -95,10 +98,13 @@ describe('PushPermissionSettings', () => {
     await waitFor(() => expect(pushNotification.requestPermission).toHaveBeenCalledTimes(1));
     expect(externalLink.openSettings).not.toHaveBeenCalled();
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith('push_permission_requested', {
-        source: 'settings',
-        status: 'GRANTED',
-      }),
+      expect(analytics.events).toContainEqual([
+        'push_permission_requested',
+        {
+          source: 'settings',
+          status: 'GRANTED',
+        },
+      ]),
     );
   });
 });

@@ -2,6 +2,7 @@ import { TodoComposerSubmitButton } from '@src/features/planning/todo/components
 import { TodoRow } from '@src/features/planning/todo/components/todo-row';
 import { TodoScheduleChips } from '@src/features/planning/todo/components/todo-schedule-chips';
 import { TodoSearchList } from '@src/features/planning/todo/components/todo-search-list';
+import { RELEASE_1_19_0_STEPS } from '@src/shared/constants/release-steps';
 import { useStepper } from '@src/shared/hooks/use-stepper';
 import { useTranslation } from '@src/shared/i18n';
 import {
@@ -29,7 +30,6 @@ import {
 } from 'react-native-gesture-handler';
 import { match } from 'ts-pattern';
 
-import { RELEASE_1_19_0_STEPS } from '../constants/release-1-19-0.constants';
 import { RELEASE_1_19_0, RELEASES } from '../constants/releases.constants';
 import { WhatsNewPolicy } from '../domains/whats-new.model';
 import { useDemoScript } from '../hooks/use-demo-script';

@@ -1,4 +1,5 @@
-import { RELEASE_ID } from '../constants/whats-new.constants';
+import { RELEASE_ID } from '@src/shared/constants/release-id';
+
 import { whatsNewParamsSchema } from './whats-new-params.schema';
 
 describe('whatsNewParamsSchema', () => {

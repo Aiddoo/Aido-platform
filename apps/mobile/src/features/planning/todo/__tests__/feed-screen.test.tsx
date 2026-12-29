@@ -688,10 +688,13 @@ describe('FeedScreen', () => {
 
       // Then
       await waitFor(() =>
-        expect(analytics.trackEvent).toHaveBeenCalledWith('todo_completed', {
-          todo_id: 1,
-          is_completed: true,
-        }),
+        expect(analytics.events).toContainEqual([
+          'todo_completed',
+          {
+            todo_id: 1,
+            is_completed: true,
+          },
+        ]),
       );
       expect(screen.getByTestId('todo-checkbox-1')).toBeChecked();
     });

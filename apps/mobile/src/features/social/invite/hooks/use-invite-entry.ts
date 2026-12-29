@@ -1,4 +1,5 @@
-import type { InviteEntrySource } from '../constants/invite.events';
+import type { InviteEntrySource } from '@src/shared/analytics/schemas/analytics-event.schema';
+
 import { useIsInviteAvailable } from './use-is-invite-available';
 import { useOpenMyInvite } from './use-open-my-invite';
 

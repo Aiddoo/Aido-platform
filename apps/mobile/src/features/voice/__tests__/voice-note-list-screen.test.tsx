@@ -153,10 +153,13 @@ describe('VoiceNoteListScreen', () => {
       await waitFor(() => expect(screen.getAllByTestId('voice-note-draft')).toHaveLength(1));
       expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, 'draft-digested')).toBeNull();
       expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, 'draft-recorded')).not.toBeNull();
-      expect(analytics.trackEvent).toHaveBeenCalledTimes(1);
-      expect(analytics.trackEvent).toHaveBeenCalledWith('voice_note_deleted', {
-        is_digested: true,
-      });
+      expect(analytics.events).toHaveLength(1);
+      expect(analytics.events).toContainEqual([
+        'voice_note_deleted',
+        {
+          is_digested: true,
+        },
+      ]);
     });
 
     it('줄 끝의 버튼으로 연 시트에서 소리만 지우면 글자와 요약은 남는다', async () => {
@@ -192,7 +195,7 @@ describe('VoiceNoteListScreen', () => {
       // Then
       await waitFor(() => expect(screen.queryByText('이 녹음을 삭제할까요?')).toBeNull());
       expect(di.voiceNoteDraftRepository.find(ACCOUNT_ID, 'draft-digested')).not.toBeNull();
-      expect(analytics.trackEvent).not.toHaveBeenCalled();
+      expect(analytics.events).toHaveLength(0);
     });
 
     it('1.19.0까지가 남긴 녹음이 모두 보인다', async () => {
@@ -220,10 +223,13 @@ describe('VoiceNoteListScreen', () => {
           params: { entry: 'voice_note_list' },
         }),
       );
-      expect(analytics.trackEvent).toHaveBeenCalledWith('voice_capture_start_tapped', {
-        mode: 'note',
-        entry: 'voice_note_list',
-      });
+      expect(analytics.events).toContainEqual([
+        'voice_capture_start_tapped',
+        {
+          mode: 'note',
+          entry: 'voice_note_list',
+        },
+      ]);
     });
 
     it('저장소를 열지 못한 실행이면 녹음이 없다고 말하지 않는다', async () => {

@@ -72,8 +72,9 @@ function WeatherReportGateError({ error, reset }: QueryErrorFallbackProps) {
 
   // 위치 확인이 다시 돌아 로딩과 실패를 오가도 같은 열기의 같은 원인은 한 번만 센다
   useTrackView(
-    'weather_report_failed',
-    isWaitingForLocation ? null : { key: `${openKey}:${cause}`, params: { cause } },
+    isWaitingForLocation
+      ? null
+      : { key: `${openKey}:${cause}`, event: ['weather_report_failed', { cause }] },
   );
 
   const retryButton = <QueryErrorActions.Retry onPress={reset} />;

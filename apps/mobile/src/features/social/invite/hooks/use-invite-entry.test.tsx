@@ -38,9 +38,12 @@ describe('useInviteEntry', () => {
     getOpenInvite()?.();
 
     // Then
-    expect(analytics.trackEvent).toHaveBeenCalledWith('invite_entry_tapped', {
-      entry: 'friend_limit_dialog',
-    });
+    expect(analytics.events).toContainEqual([
+      'invite_entry_tapped',
+      {
+        entry: 'friend_limit_dialog',
+      },
+    ]);
   });
 
   it('초대가 꺼져 있으면 안내를 만들지 않아 구독 안내만 남긴다', async () => {

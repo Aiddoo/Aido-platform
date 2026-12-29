@@ -13,14 +13,14 @@ import {
   type TelemetryData,
   type UserPropertyMap,
 } from '@src/core/observability/telemetry-keys';
-import type { Analytics, AnalyticsEventParams } from '@src/core/ports/analytics';
 import type { AppLogger } from '@src/core/ports/app-logger';
-import { getErrorMessage } from '@src/shared/errors';
+import type { TrackArguments } from '@src/shared/analytics/schemas/analytics-event.schema';
+import type { AppAnalytics } from '@src/shared/analytics/track';
 import { mapValues } from 'es-toolkit';
 
 import { FIREBASE_ANALYTICS_LOG_EVENT } from './firebase-analytics-log-events';
 
-function toFirebaseParams(params?: AnalyticsEventParams) {
+function toFirebaseParams(params: TrackArguments[1]) {
   if (params == null) {
     return undefined;
   }
@@ -28,36 +28,34 @@ function toFirebaseParams(params?: AnalyticsEventParams) {
   return mapValues(params, (value) => (typeof value === 'boolean' ? String(value) : value));
 }
 
-function warn(logger: AppLogger, logEvent: string, error: unknown, extra?: TelemetryData) {
-  logger.warn(logEvent, {
-    ...extra,
-    error: getErrorMessage(error),
-  });
-}
-
-/** fire-and-forget 호출의 동기 예외와 Promise rejection을 모두 로그로만 남긴다 */
 function invokeAsync(
   logger: AppLogger,
   logEvent: string,
   operation: () => Promise<unknown>,
-  extra?: TelemetryData,
+  metadata?: TelemetryData,
 ): void {
+  // SDK 오류에는 입력값이 섞일 수 있어 이벤트 이름과 속성 키만 기록한다
+  const warn = () => {
+    try {
+      logger.warn(logEvent, metadata);
+    } catch {
+      // 분석과 로그가 동시에 실패해도 사용자 작업은 계속한다
+    }
+  };
   try {
-    operation().catch((error) => {
-      warn(logger, logEvent, error, extra);
-    });
-  } catch (error) {
-    // RNFirebase의 인자 검증은 Promise를 만들기 전에 동기 예외를 던질 수 있다.
-    warn(logger, logEvent, error, extra);
+    operation().catch(warn);
+  } catch {
+    // RNFirebase가 Promise를 반환하기 전에 인자 검증에서 실패할 수 있다
+    warn();
   }
 }
 
 /** RNFirebase v26 modular `logEvent`는 native Promise를 반환하지 않아 instance method로 호출해 동기 예외와 rejection을 포트 안에서 격리한다 */
-export function createFirebaseAnalytics(logger: AppLogger): Analytics {
+export function createFirebaseAnalytics(logger: AppLogger): AppAnalytics {
   const firebaseAnalytics = getAnalytics();
 
   return {
-    trackEvent: (eventName: string, params?: AnalyticsEventParams): void => {
+    trackEvent: (...[eventName, params]) => {
       invokeAsync(
         logger,
         FIREBASE_ANALYTICS_LOG_EVENT.TRACK_EVENT_FAILED,
@@ -65,7 +63,7 @@ export function createFirebaseAnalytics(logger: AppLogger): Analytics {
         { eventName },
       );
     },
-    trackScreenView: (screenName: string, params?: AnalyticsEventParams): void => {
+    trackScreenView: (screenName) => {
       invokeAsync(
         logger,
         FIREBASE_ANALYTICS_LOG_EVENT.TRACK_SCREEN_VIEW_FAILED,
@@ -73,9 +71,8 @@ export function createFirebaseAnalytics(logger: AppLogger): Analytics {
           firebaseAnalytics.logEvent('screen_view', {
             screen_name: screenName,
             screen_class: screenName,
-            ...toFirebaseParams(params),
           }),
-        { screenName },
+        { eventName: 'screen_view' },
       );
     },
     setUserId: (userId: string | null): void => {

@@ -76,8 +76,9 @@ export function useIsTodoImportOffered({
   }, [shouldRememberHasTodo, setClosedReason]);
 
   useTrackView(
-    'todo_import_entry_shown',
-    isOffered ? { key: 'feed_card', params: { source: 'feed_card' } } : null,
+    isOffered
+      ? { key: 'feed_card', event: ['todo_import_entry_shown', { source: 'feed_card' }] }
+      : null,
   );
 
   const isSettled =

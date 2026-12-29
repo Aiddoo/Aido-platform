@@ -1,8 +1,8 @@
 import { useTrackView } from '@src/shared/analytics';
+import type { EntitlementGateSurface } from '@src/shared/analytics/schemas/subscription-analytics-payload.schema';
 import { useNavigationTap } from '@src/shared/hooks/use-navigation-tap';
 import { type Href, useRouter } from 'expo-router';
 
-import type { EntitlementGateSurface } from '../constants/subscription.events';
 import type { EntitlementFeature } from '../domains/feature-quota.model';
 import { getPremiumGateAnalyticsFeature } from '../utils/subscription-analytics';
 import { useOpenPaywall } from './use-open-paywall';
@@ -22,9 +22,9 @@ export function useInlinePremiumGate(
   const openPaywall = useOpenPaywall({ surface, onOpen: onSubscribe ?? router.push });
   const analyticsFeature = getPremiumGateAnalyticsFeature(feature);
 
-  useTrackView('premium_gate_shown', {
+  useTrackView({
     key: analyticsFeature,
-    params: { feature: analyticsFeature, surface, presentation: 'inline' },
+    event: ['premium_gate_shown', { feature: analyticsFeature, surface, presentation: 'inline' }],
   });
 
   // 결제 화면을 한 번 여는 누름은 지표도 한 번만 남긴다

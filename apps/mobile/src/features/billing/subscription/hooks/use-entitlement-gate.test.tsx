@@ -148,7 +148,7 @@ describe('useEntitlementGate', () => {
       await user.press(screen.getByRole('button', { name: '시작' }));
 
       // Then
-      const shownEvents = analytics.trackEvent.mock.calls.map(([eventName]) => eventName);
+      const shownEvents = analytics.events.map(([eventName]) => eventName);
       expect(shownEvents).toEqual(
         isPromptShown ? ['limit_reached_shown', 'premium_gate_shown'] : [],
       );
@@ -166,16 +166,22 @@ describe('useEntitlementGate', () => {
     // Then
     expect(await screen.findByText(LIMIT_TITLE)).toBeTruthy();
     expect(screen.getByRole('button', { name: '프리미엄 보기' })).toBeTruthy();
-    expect(analytics.trackEvent).toHaveBeenCalledWith('limit_reached_shown', {
-      feature: 'ai_parse',
-      surface: 'add_todo_sheet',
-      trigger: 'precheck',
-    });
-    expect(analytics.trackEvent).toHaveBeenCalledWith('premium_gate_shown', {
-      feature: 'ai_parse',
-      surface: 'add_todo_sheet',
-      presentation: 'sheet',
-    });
+    expect(analytics.events).toContainEqual([
+      'limit_reached_shown',
+      {
+        feature: 'ai_parse',
+        surface: 'add_todo_sheet',
+        trigger: 'precheck',
+      },
+    ]);
+    expect(analytics.events).toContainEqual([
+      'premium_gate_shown',
+      {
+        feature: 'ai_parse',
+        surface: 'add_todo_sheet',
+        presentation: 'sheet',
+      },
+    ]);
     expect(getTrackedEvents(analytics, 'premium_gate_shown')).toHaveLength(1);
   });
 
@@ -216,11 +222,14 @@ describe('useEntitlementGate', () => {
 
     // Then
     expect(readDismissals().AI_PARSE).toBeDefined();
-    expect(analytics.trackEvent).toHaveBeenLastCalledWith('premium_gate_shown', {
-      feature: 'ai_parse',
-      surface: 'add_todo_sheet',
-      presentation: 'toast',
-    });
+    expect(analytics.events.at(-1)).toEqual([
+      'premium_gate_shown',
+      {
+        feature: 'ai_parse',
+        surface: 'add_todo_sheet',
+        presentation: 'toast',
+      },
+    ]);
     // HeroUI 토스트가 같은 내용을 누를 수 없는 한 벌로 더 그려 첫 번째를 누른다
     const [toastAction] = await screen.findAllByRole('button', { name: '프리미엄 보기' });
     expect(screen.queryByRole('button', { name: '나중에' })).toBeNull();
@@ -232,11 +241,14 @@ describe('useEntitlementGate', () => {
       pathname: '/paywall',
       params: { feature: 'AI_PARSE' },
     });
-    expect(analytics.trackEvent).toHaveBeenCalledWith('premium_gate_cta_tapped', {
-      feature: 'ai_parse',
-      surface: 'add_todo_sheet',
-      presentation: 'toast',
-    });
+    expect(analytics.events).toContainEqual([
+      'premium_gate_cta_tapped',
+      {
+        feature: 'ai_parse',
+        surface: 'add_todo_sheet',
+        presentation: 'toast',
+      },
+    ]);
     expect(getTrackedEvents(analytics, 'premium_upsell_dismissed')).toHaveLength(1);
   });
 
@@ -323,11 +335,14 @@ describe('useEntitlementGate', () => {
       ENTITLEMENT_QUERY_KEYS.snapshot(),
     );
     expect(snapshot && EntitlementPolicy.findRemainingCount(snapshot, 'AI_PARSE')).toBe(0);
-    expect(analytics.trackEvent).toHaveBeenCalledWith('limit_reached_shown', {
-      feature: 'ai_parse',
-      surface: 'add_todo_sheet',
-      trigger: 'server',
-    });
+    expect(analytics.events).toContainEqual([
+      'limit_reached_shown',
+      {
+        feature: 'ai_parse',
+        surface: 'add_todo_sheet',
+        trigger: 'server',
+      },
+    ]);
   });
 
   it('한도를 아직 받지 못했는데 서버가 막으면 무료로 보고 구독 안내 시트를 띄운다', async () => {
@@ -356,6 +371,6 @@ describe('useEntitlementGate', () => {
 
     // Then
     expect(screen.queryByText(LIMIT_TITLE)).toBeNull();
-    expect(analytics.trackEvent).not.toHaveBeenCalled();
+    expect(analytics.events).toHaveLength(0);
   });
 });

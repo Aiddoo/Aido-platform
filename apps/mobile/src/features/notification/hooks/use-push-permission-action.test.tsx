@@ -3,6 +3,7 @@ import { ok } from '@src/core/errors/result';
 import { createPreferenceDto } from '@src/features/identity/preference/__tests__/preference.fixtures';
 import { toPreference } from '@src/features/identity/preference/apis/preference.mapper';
 import { PREFERENCE_QUERY_KEYS } from '@src/features/identity/preference/queries/preference-query-keys';
+import type { PushPermissionPromptSource } from '@src/shared/analytics/schemas/notification-analytics-payload.schema';
 import {
   createAnalyticsStub,
   createExternalLinkGatewayStub,
@@ -16,7 +17,6 @@ import { act, waitFor } from '@testing-library/react-native';
 
 import { createPushDeviceResponseDto } from '../__tests__/notification.fixtures';
 import { PUSH_PERMISSION_STEP } from '../constants/notification.constants';
-import type { PushPermissionPromptSource } from '../constants/notification.events';
 import { usePushPermissionAction } from './use-push-permission-action';
 
 /** 권한 단계를 여는 모든 UI. 새 입구를 더하면 여기에도 더한다 */
@@ -50,7 +50,7 @@ async function renderAction(source: PushPermissionPromptSource) {
     }),
   });
   const getPushPermissionEvents = () =>
-    analytics.trackEvent.mock.calls.filter(([name]) => name.startsWith('push_permission_'));
+    analytics.events.filter(([name]) => name.startsWith('push_permission_'));
 
   return { result, analytics, pushNotification, externalLink, getPushPermissionEvents };
 }
@@ -121,10 +121,13 @@ describe('usePushPermissionAction', () => {
 
     // Then
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith('settings_changed', {
-        setting: 'pushEnabled',
-        value: 'true',
-      }),
+      expect(analytics.events).toContainEqual([
+        'settings_changed',
+        {
+          setting: 'pushEnabled',
+          value: 'true',
+        },
+      ]),
     );
     expect(getPushPermissionEvents()).toEqual([]);
   });

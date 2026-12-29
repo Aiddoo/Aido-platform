@@ -96,7 +96,7 @@ describe('SubscriptionScreen', () => {
     expect(
       screen.getByTestId('subscription-purchase').props.accessibilityState.disabled,
     ).toBeFalsy();
-    expect(analytics.trackEvent).toHaveBeenCalledWith('paywall_viewed', expect.anything());
+    expect(analytics.events).toContainEqual(['paywall_viewed', expect.anything()]);
   });
 
   it.each([
@@ -119,7 +119,7 @@ describe('SubscriptionScreen', () => {
       expect(screen.queryByText('체험 끝나기 전 알림')).toBeNull();
       expect(screen.queryByTestId('subscription-purchase')).toBeNull();
       expect(screen.getAllByRole('button', { name: '다시 시도' })).toHaveLength(1);
-      expect(analytics.trackEvent).not.toHaveBeenCalledWith('paywall_viewed', expect.anything());
+      expect(analytics.events).not.toContainEqual(['paywall_viewed', expect.anything()]);
     },
   );
 
@@ -216,12 +216,15 @@ describe('SubscriptionScreen', () => {
 
     // Then
     await waitFor(() =>
-      expect(analytics.trackEvent).toHaveBeenCalledWith('purchase_cancelled', {
-        plan_type: 'annual',
-        is_trial: false,
-      }),
+      expect(analytics.events).toContainEqual([
+        'purchase_cancelled',
+        {
+          plan_type: 'annual',
+          is_trial: false,
+        },
+      ]),
     );
-    const purchaseEvents = analytics.trackEvent.mock.calls
+    const purchaseEvents = analytics.events
       .map(([eventName]) => eventName)
       .filter(
         (eventName) => eventName.startsWith('purchase') || eventName.startsWith('subscription'),
@@ -297,9 +300,12 @@ describe('SubscriptionScreen', () => {
       expect(
         await screen.findAllByText('결제가 반영되기까지 잠시 걸릴 수 있어요'),
       ).not.toHaveLength(0);
-      expect(analytics.trackEvent).toHaveBeenCalledWith('checkout_step_viewed', {
-        step: 'welcome',
-      });
+      expect(analytics.events).toContainEqual([
+        'checkout_step_viewed',
+        {
+          step: 'welcome',
+        },
+      ]);
     });
 
     it('결제가 끝나기 전에 구독자 화면으로 먼저 바뀌어도 시작 화면을 보여 준다', async () => {
@@ -401,9 +407,12 @@ describe('SubscriptionScreen', () => {
       expect(within(timeline).getByText('3일 전 알림')).toBeTruthy();
       expect(within(timeline).getByText('첫 결제 연 ₩29,900')).toBeTruthy();
       expect(await within(timeline).findByText('체험 끝나기 전 알림')).toBeTruthy();
-      expect(analytics.trackEvent).toHaveBeenCalledWith('trial_timeline_viewed', {
-        plan_type: 'annual',
-      });
+      expect(analytics.events).toContainEqual([
+        'trial_timeline_viewed',
+        {
+          plan_type: 'annual',
+        },
+      ]);
     });
 
     it('체험으로 결제 창에서 취소하면 체험이었다는 것까지 센다', async () => {
@@ -421,10 +430,13 @@ describe('SubscriptionScreen', () => {
 
       // Then
       await waitFor(() =>
-        expect(analytics.trackEvent).toHaveBeenCalledWith('purchase_cancelled', {
-          plan_type: 'annual',
-          is_trial: true,
-        }),
+        expect(analytics.events).toContainEqual([
+          'purchase_cancelled',
+          {
+            plan_type: 'annual',
+            is_trial: true,
+          },
+        ]),
       );
     });
   });
