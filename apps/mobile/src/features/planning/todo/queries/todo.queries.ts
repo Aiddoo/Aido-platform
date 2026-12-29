@@ -12,16 +12,16 @@ import { keyBy, orderBy, take, uniqBy } from 'es-toolkit';
 
 import type { TodoApi } from '../apis/todo.api';
 import { UPCOMING_TODO_WINDOW_DAYS } from '../constants/todo.constants';
+import type { DailyCompletionSummary } from '../domains/daily-completion.model';
 import {
   type CompletionsByDate,
-  DailyCompletionPolicy,
+  DailyCompletionsPolicy,
   type DailyCompletionRange,
   type DailyCompletionsResult,
-  type DailyCompletionSummary,
   getCompletionMonthRange,
   getCompletionMonthsCovering,
   getCompletionYearRange,
-} from '../domains/daily-completion.model';
+} from '../domains/daily-completions.model';
 import {
   type FriendTodoCategoryGroup,
   FriendTodoListPolicy,
@@ -180,7 +180,7 @@ function readDailyCompletions(
 ) {
   return todoDeletionSession.read(
     async () => unwrap(await todoApi.getDailyCompletions(startDate, endDate, signal)),
-    (data, deletions) => DailyCompletionPolicy.withoutDeletedTodos(data, deletions),
+    (data, deletions) => DailyCompletionsPolicy.withoutDeletedTodos(data, deletions),
   );
 }
 

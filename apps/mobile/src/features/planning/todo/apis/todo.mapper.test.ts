@@ -13,7 +13,7 @@ import {
   createTodoListResponseDto,
   createTodoResourceLimitsDto,
 } from '../__tests__/todo.fixtures';
-import { dailyCompletionsResultSchema } from '../domains/daily-completion.model';
+import { dailyCompletionsResultSchema } from '../domains/daily-completions.model';
 import { SubTodoPolicy } from '../domains/sub-todo.model';
 import { todoDetailsSchema } from '../domains/todo-details.model';
 import { todoListResultSchema } from '../domains/todo-list.model';

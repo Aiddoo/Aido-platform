@@ -10,7 +10,7 @@ import {
   createSubTodo,
   createTodoListResult,
 } from '../__tests__/sub-todo.fixtures';
-import { getCompletionMonthRange } from '../domains/daily-completion.model';
+import { getCompletionMonthRange } from '../domains/daily-completions.model';
 import type { Todo } from '../domains/todo.model';
 import { TODO_QUERY_KEYS } from './todo-query-keys';
 

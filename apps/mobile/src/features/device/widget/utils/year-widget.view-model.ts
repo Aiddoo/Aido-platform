@@ -1,10 +1,5 @@
 import { getYearMonths, type YearMonth } from '@src/shared/date/calendar-year';
-import {
-  type DateKey,
-  getMonthStartDateKey,
-  getYearStartDateKey,
-  isSameYearDateKey,
-} from '@src/shared/date/date-key';
+import { type DateKey, getMonthStartDateKey, getYearStartDateKey } from '@src/shared/date/date-key';
 import { formatDateKeyLabel } from '@src/shared/date/format/date-format';
 import { clamp } from 'es-toolkit';
 
@@ -27,17 +22,6 @@ interface YearDotLayer {
 export type YearWidgetView = Omit<YearWidgetProps, 'months'> & {
   months: (Omit<YearWidgetProps['months'][number], 'dots'> & { layers: YearDotLayer[] })[];
 };
-
-/** 그날은 방금 받은 요약이 한 해 조회보다 새것이라 요약으로 정한다 */
-export function getWidgetYearCompleteDates(
-  summary: { date: DateKey; isComplete: boolean },
-  completeDates: readonly DateKey[],
-): DateKey[] {
-  const otherDates = completeDates.filter(
-    (date) => date !== summary.date && isSameYearDateKey(date, summary.date),
-  );
-  return summary.isComplete ? [...otherDates, summary.date] : otherDates;
-}
 
 /** 올해 위젯. 한 해 기록을 받지 못했으면 덜 센 수를 보이지 않도록 null이다 */
 export function getYearWidgetView(

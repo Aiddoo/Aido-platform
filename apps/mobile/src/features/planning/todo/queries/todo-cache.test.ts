@@ -15,7 +15,7 @@ import { createTodoDetails, createTodoSummary } from '../__tests__/todo.fixtures
 import {
   type DailyCompletionsResult,
   getCompletionMonthRange,
-} from '../domains/daily-completion.model';
+} from '../domains/daily-completions.model';
 import type { TodoSearchPage } from '../domains/todo-search.model';
 import type { Todo } from '../domains/todo.model';
 import {

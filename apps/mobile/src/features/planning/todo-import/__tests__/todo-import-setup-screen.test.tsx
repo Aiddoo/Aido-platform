@@ -456,7 +456,7 @@ describe('TodoImportSetupScreen', () => {
       ]);
     });
 
-    it('서버가 넣을 곳을 거절하면 카테고리 단계에서 그 캘린더 줄에 사유를 보이고 넣을 곳을 바꾸면 지운다', async () => {
+    it('거절된 카테고리를 다시 고르면 그 줄의 사유를 남기고 다른 곳을 고르면 지운다', async () => {
       // Given
       const reason = '카테고리가 삭제됐어요. 다른 카테고리를 골라주세요';
       await renderSetup({
@@ -483,7 +483,67 @@ describe('TodoImportSetupScreen', () => {
 
       // When
       await fireEvent.press(screen.getByRole('button', { name: /'회사'의 일정을/ }));
+      await chooseCategory('업무');
+
+      // Then
+      expect(screen.getByText(reason)).toBeOnTheScreen();
+
+      // When
+      await fireEvent.press(screen.getByRole('button', { name: /'회사'의 일정을/ }));
       await chooseCategory('기본');
+
+      // Then
+      await waitFor(() => expect(screen.queryByText(reason)).not.toBeOnTheScreen());
+    });
+
+    it('모두 넣을 기본 카테고리를 다시 고르면 사유가 남고 나눠 넣으면 바뀐 줄에서만 사라진다', async () => {
+      // Given
+      const reason = '카테고리가 삭제됐어요. 다른 카테고리를 골라주세요';
+      await renderSetup({
+        startImport: async () =>
+          fail(
+            createTodoImportApiError({
+              code: ErrorCode.TODO_IMPORT_2303,
+              details: { targets: [{ targetKey: 'category-1', reason: 'CATEGORY_NOT_FOUND' }] },
+            }),
+          ),
+      });
+      await goToCategories();
+      await splitAndMoveWorkTo('업무');
+      await fireEvent.press(screen.getByRole('switch', SPLIT_SWITCH));
+      await goToOptions();
+      await pressImport();
+      await screen.findByText(reason);
+
+      // When
+      await fireEvent.press(screen.getByRole('button', { name: /^넣을 곳, 기본/ }));
+      await chooseCategory('기본');
+
+      // Then
+      expect(screen.getByText(reason)).toBeOnTheScreen();
+
+      // When
+      await fireEvent.press(screen.getByRole('switch', SPLIT_SWITCH));
+
+      // Then
+      expect(
+        await screen.findByRole('button', { name: new RegExp(`'개인'의 일정을.*${reason}`) }),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByRole('button', { name: /'회사'의 일정을 아이두 카테고리 '업무'에 넣기$/ }),
+      ).toBeOnTheScreen();
+
+      // When
+      await fireEvent.press(screen.getByRole('button', { name: /'개인'의 일정을/ }));
+      await chooseCategory('기본');
+
+      // Then
+      expect(screen.getByText(reason)).toBeOnTheScreen();
+
+      // When
+      await fireEvent.press(screen.getByRole('switch', SPLIT_SWITCH));
+      await fireEvent.press(await screen.findByRole('button', { name: /^넣을 곳, 기본/ }));
+      await chooseCategory('업무');
 
       // Then
       await waitFor(() => expect(screen.queryByText(reason)).not.toBeOnTheScreen());

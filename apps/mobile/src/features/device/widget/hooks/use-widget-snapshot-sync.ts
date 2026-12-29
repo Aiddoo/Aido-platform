@@ -8,7 +8,8 @@ import { useMyAccountId } from '@src/features/identity/user/hooks/use-my-account
 import type {
   CompletionsByDate,
   DailyCompletionRange,
-} from '@src/features/planning/todo/domains/daily-completion.model';
+} from '@src/features/planning/todo/domains/daily-completions.model';
+import type { TodoSummary } from '@src/features/planning/todo/domains/todo-summary.model';
 import {
   useGetDailyCompletionsInRangeQueriesOptions,
   useGetTodoSummaryQueryOptions,
@@ -34,14 +35,13 @@ import { noop } from 'es-toolkit';
 import { useEffect, useEffectEvent } from 'react';
 import { match } from 'ts-pattern';
 
-import type { WidgetSummaryInput } from '../apis/widget-snapshot.mapper';
 import { WIDGET_TOP_TODOS_LIMIT } from '../constants/widget.constants';
+import { createWidgetDayCompletion } from '../domains/widget-snapshot-day.model';
 import type {
   WidgetSnapshotContext,
   WidgetSyncResult,
   WidgetSyncService,
 } from '../services/widget-sync.service';
-import { toWidgetDayCompletion } from '../utils/calendar-widget.view-model';
 import type { WidgetTranslateFn } from '../utils/widget-snapshot.view-model';
 
 export type WidgetSyncAuthState = 'authenticated' | 'unauthenticated' | 'resolving';
@@ -65,12 +65,16 @@ function buildContext({
     now: getNowInstant(),
     timezone,
     timeFormat,
-    completions: completions && Object.values(completions).map(toWidgetDayCompletion),
-    yearCompleteDates:
-      yearCompletions &&
-      Object.values(yearCompletions)
+    ...(completions != null && {
+      completions: Object.values(completions).map(({ date, isComplete }) =>
+        createWidgetDayCompletion(date, isComplete),
+      ),
+    }),
+    ...(yearCompletions != null && {
+      yearCompleteDates: Object.values(yearCompletions)
         .filter(({ isComplete }) => isComplete)
         .map(({ date }) => date),
+    }),
   };
 }
 
@@ -92,10 +96,10 @@ interface LatestWidgetSnapshot {
   date: DateKey;
   timezone: string;
   tomorrowDate: DateKey;
-  data?: WidgetSummaryInput;
-  tomorrowData?: WidgetSummaryInput;
-  completions?: CompletionsByDate;
-  yearCompletions?: CompletionsByDate;
+  data: TodoSummary | undefined;
+  tomorrowData: TodoSummary | undefined;
+  completions: CompletionsByDate | undefined;
+  yearCompletions: CompletionsByDate | undefined;
   timeFormat: TimeFormat;
 }
 
@@ -124,8 +128,7 @@ function syncLatest(
       {
         today: latest.data,
         // 서버가 아직 같은 날짜를 돌려주지 않으면 내일 day 없이 쓰고 자정부터 stale을 보인다.
-        tomorrow:
-          latest.tomorrowData?.date === latest.tomorrowDate ? latest.tomorrowData : undefined,
+        ...(latest.tomorrowData?.date === latest.tomorrowDate && { tomorrow: latest.tomorrowData }),
       },
       buildContext(latest),
     ),

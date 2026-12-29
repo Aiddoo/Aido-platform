@@ -16,7 +16,7 @@ import {
   type DailyCompletionRange,
   getCompletionMonthRange,
   getCompletionMonthsCovering,
-} from '../domains/daily-completion.model';
+} from '../domains/daily-completions.model';
 import type { CalendarView, CalendarViewMode } from '../schemas/calendar-view-mode-storage.schema';
 import { type CalendarDayCell, getMonthWeeks, getWeekCells } from './calendar-month.view-model';
 

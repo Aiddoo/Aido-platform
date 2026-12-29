@@ -42,7 +42,7 @@ useWidgetSnapshotSync(authState)
 - 위젯은 받은 props만 그린다. 토큰·네트워크·앱 저장소를 읽지 않는다.
 - 인증 판정 중에는 앞서 쓴 값을 둔다. 로그아웃이 확정되면 안내만 남기고, 쓰는 중이던 요약이 있어도 로그아웃이 마지막으로 남는다(`use-widget-snapshot-sync.test.tsx`). 계정 식별자는 props에 넣지 않는다.
 - 내일 요약은 서버가 그 날짜로 계산한 잠정 값이다. 받지 못하면 다음 자정부터 지난 값이다. 서버 날짜가 요청과 다르면 Query가 5s→10s→20s→40s로 4번만 다시 묻는다(`useGetTodoSummaryQueryOptions`).
-- 오늘을 다 했는지는 달력·한 해 조회보다 새것인 요약으로 정한다. 다 한 날의 규칙은 앱 달력과 같은 `DailyCompletionPolicy.getStatus`다.
+- 오늘은 가장 최근 요약의 `isComplete`를 달력과 한 해 기록에 반영한다. `WidgetSnapshotDayPolicy.isAllDone`은 해당 날짜의 완료 기록을 읽고, 그날 기록이 없는 이전 저장본에서만 개수를 비교한다.
 - 한 해 기록을 아직 받지 못했으면 올해 위젯은 쓰지 않는다. 덜 센 수를 보이는 것보다 앞서 쓴 그림이 낫다.
 - 쓰기 실패는 던지지 않고 결과로 돌려주며 훅이 `feature: 'widget'`으로 보고한다. 앱 시작과 인증을 막지 않는다.
 

@@ -6,7 +6,6 @@ import {
   createWidgetSnapshotContext,
   createWidgetSummary,
 } from '../__tests__/widget-snapshot.fixtures';
-import type { WidgetSummaryInput } from '../apis/widget-snapshot.mapper';
 import { type WidgetSnapshotContext, WidgetSyncService } from './widget-sync.service';
 
 const context: WidgetSnapshotContext = {
@@ -17,14 +16,15 @@ const context: WidgetSnapshotContext = {
   timeFormat: 'TWELVE_HOUR',
 };
 
-const summary: WidgetSummaryInput = {
+const summary = createWidgetSummary({
   date: createDateKey('2026-07-12'),
   totalTodos: 3,
   completedTodos: 1,
   isComplete: false,
+  completionRate: 33,
   currentStreak: 2,
   topTodos: [],
-};
+});
 
 describe('WidgetSyncService', () => {
   it('요약을 스냅샷으로 변환해 브리지에 기록한다', async () => {

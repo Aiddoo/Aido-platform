@@ -37,7 +37,7 @@ import {
 import {
   type DailyCompletionsResult,
   getCompletionMonthRange,
-} from '../domains/daily-completion.model';
+} from '../domains/daily-completions.model';
 import { SubTodoPolicy } from '../domains/sub-todo.model';
 import type { TodoDetails } from '../domains/todo-details.model';
 import type { TodoListResult } from '../domains/todo-list.model';

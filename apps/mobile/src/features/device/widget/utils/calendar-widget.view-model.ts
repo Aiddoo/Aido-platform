@@ -1,8 +1,4 @@
 import {
-  DailyCompletionPolicy,
-  type DailyCompletionSummary,
-} from '@src/features/planning/todo/domains/daily-completion.model';
-import {
   type DateKey,
   getCalendarWeek,
   getDayOfMonth,
@@ -12,15 +8,11 @@ import {
 } from '@src/shared/date/date-key';
 import { type DateFormatContext, formatDateKeyLabel } from '@src/shared/date/format/date-format';
 import { APP_LOCALES } from '@src/shared/i18n/app-locales';
-import { orderBy } from 'es-toolkit';
 import { match } from 'ts-pattern';
 
 import { fillWidgetCount, toTodayWidgetProps } from '../apis/today-widget-props.mapper';
-import {
-  type WidgetDayCompletion,
-  WidgetSnapshotDayPolicy,
-  type WidgetSnapshotStatus,
-} from '../domains/widget-snapshot.model';
+import { WidgetSnapshotDayPolicy } from '../domains/widget-snapshot-day.model';
+import type { WidgetSnapshotStatus } from '../domains/widget-snapshot.model';
 import type { WidgetDay } from '../schemas/widget-day-payload.schema';
 import type {
   CalendarWidgetDay,
@@ -31,36 +23,6 @@ import type {
 const CALENDAR_TIMEZONE = 'UTC';
 /** 하루는 이어 온 것이 아니라 이틀부터 적는다 */
 const MIN_STREAK_DAYS = 2;
-
-/** 다 한 날인지는 앱 달력과 같은 규칙으로 정한다 */
-export function toWidgetDayCompletion(completion: DailyCompletionSummary): WidgetDayCompletion {
-  return {
-    date: completion.date,
-    status: DailyCompletionPolicy.getStatus(completion) === 'complete' ? 'complete' : 'remaining',
-  };
-}
-
-/** 그날이 든 달과 주의 완료 기록. 그날은 방금 받은 요약의 수가 달력 조회보다 새것이라 요약으로 정한다 */
-export function getWidgetCompletions(
-  summary: { date: DateKey; totalTodos: number; isComplete: boolean },
-  completions: readonly WidgetDayCompletion[],
-): WidgetDayCompletion[] {
-  const week = getCalendarWeek(summary.date);
-  const otherDays = completions.filter(
-    ({ date }) =>
-      date !== summary.date &&
-      (isSameMonthDateKey(date, summary.date) ||
-        (week.startDateKey <= date && date <= week.endDateKey)),
-  );
-  if (summary.totalTodos === 0) {
-    return otherDays;
-  }
-  const summaryDay: WidgetDayCompletion = {
-    date: summary.date,
-    status: summary.isComplete ? 'complete' : 'remaining',
-  };
-  return orderBy([...otherDays, summaryDay], [(completion) => completion.date], ['asc']);
-}
 
 export function getDateLabelContext(day: WidgetDay): DateFormatContext {
   return { locale: APP_LOCALES[day.locale].intlLocale, timezone: CALENDAR_TIMEZONE };

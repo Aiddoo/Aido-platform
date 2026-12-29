@@ -79,6 +79,7 @@ import { Suspense, useState } from 'react';
 import {
   Controller,
   type FieldErrors,
+  type FieldPathValue,
   FormState,
   type UseFormReturn,
   useForm,
@@ -178,20 +179,12 @@ function TodoImportSetup() {
     }
   };
 
-  // 서버가 거절한 표시는 그곳을 바꾸면 지운다
-  const changeSingleTarget = (target: TodoImportTarget) => {
-    form.clearErrors('targets');
-    form.setValue('singleTarget', target, { shouldDirty: true });
-  };
-
-  // 다른 캘린더의 표시는 그 캘린더를 바꿀 때까지 남기고, 같은 곳을 다시 고른 캘린더의 표시도 남긴다
   const changeCollectionTarget = (collectionKey: string, target: TodoImportTarget) => {
-    const plan = form.getValues();
-    if (plan.targets[collectionKey] !== target) {
-      form.clearErrors(`targets.${collectionKey}`);
-    }
-    const { targets } = TodoImportPlanPolicy.withTarget(plan, { collectionKey, target });
-    form.setValue('targets', targets, { shouldDirty: true });
+    const { targets } = TodoImportPlanPolicy.withTarget(form.getValues(), {
+      collectionKey,
+      target,
+    });
+    setPlanField(form, 'targets', targets);
   };
 
   return (
@@ -281,10 +274,8 @@ function TodoImportSetup() {
                     <TodoImportCategoriesStep
                       plan={{ collections, categoryMode, singleTarget, targets }}
                       errorMessages={getTargetErrorMessages(errors, collections)}
-                      onCategoryModeChange={(next) =>
-                        form.setValue('categoryMode', next, { shouldDirty: true })
-                      }
-                      onSingleTargetChange={changeSingleTarget}
+                      onCategoryModeChange={(next) => setPlanField(form, 'categoryMode', next)}
+                      onSingleTargetChange={(next) => setPlanField(form, 'singleTarget', next)}
                       onCollectionTargetChange={changeCollectionTarget}
                     />
                   )}
@@ -374,6 +365,26 @@ function TodoImportSetup() {
   );
 }
 
+function setPlanField<Field extends keyof TodoImportPlan>(
+  form: TodoImportForm,
+  field: Field,
+  value: FieldPathValue<TodoImportFormValues, Field>,
+) {
+  const plan = form.getValues();
+  // 서버가 거절한 계획은 제출 전에 기본 넣을 곳까지 singleTarget에 고정돼 있다
+  if (plan.singleTarget != null && form.getFieldState('targets').invalid) {
+    const changedKeys = TodoImportPlanPolicy.getChangedTargetCollectionKeys(
+      plan,
+      { ...plan, [field]: value },
+      plan.singleTarget,
+    );
+    for (const key of changedKeys) {
+      form.clearErrors(`targets.${key}`);
+    }
+  }
+  form.setValue(field, value, { shouldDirty: true });
+}
+
 interface NextActionBarProps {
   form: TodoImportForm;
   onNext: () => void;
@@ -404,7 +415,7 @@ function CalendarsActionBar({ form, onNext }: NextActionBarProps) {
 
   // 고른 캘린더(일정 수 포함)를 고정해 다음 단계와 시작 요청이 화면에 보인 수 그대로 쓴다
   const confirmSelection = async () => {
-    form.setValue('collections', selected, { shouldDirty: true });
+    setPlanField(form, 'collections', selected);
     if (await form.trigger(['range', 'collectionKeys', 'collections'])) {
       onNext();
     }
@@ -470,7 +481,7 @@ function CategoriesActionBar({ form, onNext }: NextActionBarProps) {
   // 처음 넣을 곳을 고른 값으로 고정해 옵션 단계와 시작 요청이 화면에 보인 곳 그대로 보낸다
   const confirmDestination = async () => {
     const destination = TodoImportPlanPolicy.getDestination(plan, defaultTarget);
-    form.setValue('singleTarget', destination, { shouldDirty: true });
+    setPlanField(form, 'singleTarget', destination);
     // targets까지 검사하면 아직 고치지 않은 캘린더의 서버 거절 표시가 지워진다
     if (await form.trigger(['categoryMode', 'singleTarget'])) {
       onNext();
