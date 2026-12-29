@@ -1,10 +1,11 @@
 import type { IncomingHttpHeaders } from "node:http";
 
-import { ExecutionContextHost } from "@nestjs/core/helpers/execution-context-host.js";
-import { of } from "rxjs";
+import { lastValueFrom, type Observable, of, Subject, throwError } from "rxjs";
 
+import { sessionExpired } from "#api/modules/identity/sessions/application/sessions.errors";
 import { FixedClock } from "#test/doubles/platform/fixed-clock";
 import type { RecordingNestLogger } from "#test/doubles/platform/recording-nest-logger";
+import { createStubExecutionContext } from "#test/doubles/platform/stub-execution-context";
 import {
   createRequestClientReader,
   runWithRequestHeaders,
@@ -55,13 +56,54 @@ describe("TimezoneSelfHealInterceptor", () => {
     interceptor = new TimezoneSelfHealInterceptor(refresh, createRequestClientReader(), clock);
   });
 
-  const intercept = (userId: string | undefined, headers: IncomingHttpHeaders) =>
-    runWithRequestHeaders(headers, () =>
-      interceptor.intercept(
-        new ExecutionContextHost([{ user: userId == null ? undefined : { userId } }, {}]),
-        { handle: () => of("ok") },
-      ),
+  const intercept = (userId: string | undefined, headers: IncomingHttpHeaders) => {
+    const user = userId == null ? undefined : { userId };
+    const { context } = createStubExecutionContext({ user });
+    return runWithRequestHeaders(headers, () =>
+      interceptor.intercept(context, { handle: () => of("ok") }),
     );
+  };
+
+  const interceptRefresh = (response: Observable<unknown>) => {
+    const { context } = createStubExecutionContext({
+      user: { userId: "u1", refreshToken: "refresh" },
+    });
+    return interceptor.intercept(context, { handle: () => response });
+  };
+
+  it("세션 만료 오류를 그대로 전달하고 다음 정상 갱신의 시간대만 저장한다", async () => {
+    // Given
+    const error = sessionExpired();
+    const headers = { "x-timezone": "Asia/Seoul" };
+
+    // When
+    const rejected = runWithRequestHeaders(headers, () =>
+      lastValueFrom(interceptRefresh(throwError(() => error))),
+    );
+
+    // Then
+    await expect(rejected).rejects.toBe(error);
+    expect(refresh.commands).toEqual([]);
+    const renewed = runWithRequestHeaders(headers, () => lastValueFrom(interceptRefresh(of("ok"))));
+    await expect(renewed).resolves.toBe("ok");
+    expect(refresh.commands).toEqual([{ userId: "u1", timezone: "Asia/Seoul" }]);
+  });
+
+  it("갱신 도중 구독을 취소하면 핸들러 구독을 해제하고 시간대를 저장하지 않는다", () => {
+    // Given
+    const response = new Subject<string>();
+
+    // When
+    runWithRequestHeaders({ "x-timezone": "Asia/Seoul" }, () => {
+      const subscription = interceptRefresh(response).subscribe();
+      response.next("pending");
+      subscription.unsubscribe();
+    });
+
+    // Then
+    expect(response.observed).toBe(false);
+    expect(refresh.commands).toEqual([]);
+  });
 
   it("인증 유저 + 유효한 X-Timezone이면 자가치유를 요청한다", () => {
     // When

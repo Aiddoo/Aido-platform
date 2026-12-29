@@ -50,7 +50,7 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest<HttpRequest>();
-    const claims = await this.#verify(readBearerToken(request.headers.authorization));
+    const claims = await this.#verify(readBearerToken(request.headers.authorization, "access"));
     if (claims == null) {
       throw invalidAccessToken(INVALID_ACCESS_TOKEN_REASON);
     }

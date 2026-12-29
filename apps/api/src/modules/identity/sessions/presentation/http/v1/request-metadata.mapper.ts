@@ -50,9 +50,14 @@ export function buildOAuthErrorParams(error: unknown, state: string): URLSearchP
   });
 }
 
-// passport-jwt fromAuthHeaderAsBearerToken과 같은 규칙: 앞 두 덩어리 중 scheme이 bearer(대소문자 무시)일 때만 토큰이다.
-// 그쪽 정규식 /(\S+)\s+(\S+)/은 공백 없는 긴 헤더에서 길이의 제곱만큼 걸려 인증 전 요청이 서버를 멈출 수 있다
-export function readBearerToken(authorization: string | undefined): string | null {
-  const [scheme, token] = authorization?.trim().split(/\s+/, 2) ?? [];
-  return scheme?.toLowerCase() === "bearer" && token != null ? token : null;
+// access는 출시 앱의 Passport 파싱 규칙을 유지한다. refresh는 회전할 토큰을 하나만 허용한다.
+export function readBearerToken(
+  authorization: string | undefined,
+  purpose: "access" | "refresh",
+): string | null {
+  const [scheme, token, extra] = authorization?.trim().split(/\s+/, 3) ?? [];
+  if (scheme?.toLowerCase() !== "bearer" || (purpose === "refresh" && extra != null)) {
+    return null;
+  }
+  return token ?? null;
 }

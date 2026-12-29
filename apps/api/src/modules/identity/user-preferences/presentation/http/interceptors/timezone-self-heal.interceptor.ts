@@ -1,4 +1,3 @@
-import type { CurrentUserPayload } from "@aido/api/contracts/auth/v1";
 import {
   type CallHandler,
   type ExecutionContext,
@@ -9,6 +8,7 @@ import {
 import { LRUCache } from "lru-cache";
 import type { Observable } from "rxjs";
 
+import { interceptSessionActivity } from "#api/modules/identity/sessions/presentation/http/interceptors/session-activity.interceptor";
 import { RequestClientReader } from "#api/platform/http/request-client/request-client.store";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import { toErrorType } from "#api/shared/application/utils/error-message.util";
@@ -52,17 +52,13 @@ export class TimezoneSelfHealInterceptor implements NestInterceptor {
     });
   }
 
-  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const user = context.switchToHttp().getRequest<{ user?: CurrentUserPayload }>().user;
-
-    if (user?.userId) {
+  intercept(context: ExecutionContext, next: CallHandler<unknown>): Observable<unknown> {
+    return interceptSessionActivity(context, next, (userId) => {
       const { timezone } = this.#requestClientReader.current();
       if (timezone != null) {
-        this.#heal(user.userId, timezone);
+        this.#heal(userId, timezone);
       }
-    }
-
-    return next.handle();
+    });
   }
 
   #heal(userId: string, timezone: string): void {
