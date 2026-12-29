@@ -12,7 +12,6 @@ import { BroadcastDeliveryOutcomeReaderPort } from "./application/ports/broadcas
 import { BroadcastDeliveryReceiptRepositoryPort } from "./application/ports/broadcast-delivery-receipt.repository.port.js";
 import { BroadcastJobEnqueuerPort } from "./application/ports/broadcast-job-enqueuer.port.js";
 import { BroadcastRecipientReaderPort } from "./application/ports/broadcast-recipient.reader.port.js";
-import { BroadcastNotificationUseCase } from "./application/use-cases/broadcast-notification.use-case.js";
 import { CreateBroadcastCampaignUseCase } from "./application/use-cases/create-broadcast-campaign.use-case.js";
 import { DeliverBroadcastGroupUseCase } from "./application/use-cases/deliver-broadcast-group.use-case.js";
 import { FailBroadcastCampaignUseCase } from "./application/use-cases/fail-broadcast-campaign.use-case.js";
@@ -51,9 +50,6 @@ export const OPERATIONS_BROADCAST_CAMPAIGNS_PROVIDERS = [
     jobEnqueuer: BroadcastJobEnqueuerPort,
     clock: ClockPort,
     logger: loggerFor(CreateBroadcastCampaignUseCase),
-  }),
-  provideUseCase(BroadcastNotificationUseCase, {
-    createBroadcastCampaign: CreateBroadcastCampaignUseCase,
   }),
   provideUseCase(FanOutBroadcastCampaignUseCase, {
     unitOfWork: UnitOfWorkPort,

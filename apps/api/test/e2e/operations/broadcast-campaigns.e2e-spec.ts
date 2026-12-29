@@ -52,7 +52,11 @@ describe("관리자 알림 발송·브로드캐스트 캠페인 E2E", () => {
         // Then
         expect(response.body.success).toBe(true);
         expect(response.body.data.totalTargets).toBeGreaterThanOrEqual(1);
-        expect(response.body.data.successCount).toBeGreaterThanOrEqual(1);
+        expect(response.body.data).toEqual({
+          totalTargets: response.body.data.totalTargets,
+          successCount: response.body.data.totalTargets,
+          failCount: 0,
+        });
       });
 
       it("비관리자가 호출하면 403을 반환한다", async () => {
