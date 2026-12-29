@@ -9,14 +9,11 @@ import { type ApiError, isApiError } from '@src/core/errors/api-error';
 import { isLimitedFeatureError } from '@src/features/billing/subscription/domains/entitlement.error';
 import { isTransientError } from '@src/shared/errors';
 import { isMatching, match, P } from 'ts-pattern';
-import type { z } from 'zod';
 
 import type { TodoImportSelection } from './todo-import-selection.model';
 
 /** 자리 부족이면 지금 수·가져올 수·한도가 함께 온다 */
-export type TodoImportTargetRejection = z.infer<
-  typeof todoImportTargetsRejectedErrorDetailsSchema
->['targets'][number];
+export type TodoImportTargetRejection = ReturnType<typeof getRejectedTargets>[number];
 
 /** 자리 부족으로 거절된 카테고리에 더 넣을 수 있는 수. 서버가 수를 주지 않으면 0이다 */
 export function calculateRemainingCapacity(rejection: TodoImportTargetRejection) {
@@ -33,7 +30,7 @@ export function findActiveTodoImportId(error: unknown): string | null {
 }
 
 // 대상 거절이 아니면 빈 목록이다
-function getRejectedTargets(error: unknown): TodoImportTargetRejection[] {
+function getRejectedTargets(error: unknown) {
   if (!isApiError(error) || !error.hasCode(ErrorCode.TODO_IMPORT_2303)) {
     return [];
   }

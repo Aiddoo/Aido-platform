@@ -10,9 +10,9 @@ import { ToastErrorIcon } from '../icon/icons';
 import { getTouchTargetInset } from '../touch-target/touch-target';
 import { VStack } from '../v-stack/v-stack';
 
-export type AppToastVariant = 'default' | 'success' | 'warning' | 'danger';
+type AppToastVariant = 'default' | 'success' | 'warning' | 'danger';
 
-export interface AppToastAction {
+interface AppToastAction {
   label: string;
   onPress?: () => void;
 }

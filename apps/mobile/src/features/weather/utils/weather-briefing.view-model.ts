@@ -31,7 +31,7 @@ export interface BriefingRow {
 }
 
 /** 날씨에 맞춰 제안하는 할 일의 계기. Analytics 값으로도 쓴다. */
-export type TodoSuggestionReason = 'rain_later' | 'clear';
+type TodoSuggestionReason = 'rain_later' | 'clear';
 
 export type BriefingAction =
   | { kind: 'reschedule'; reason: WeatherRescheduleReason; label: BriefingCopy; todoIds: number[] }

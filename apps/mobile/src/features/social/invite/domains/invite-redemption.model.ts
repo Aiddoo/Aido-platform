@@ -1,6 +1,10 @@
-import { INVITE_FRIENDSHIP, REDEEM_OUTCOME } from '@aido/api/vocabulary';
+import {
+  INVITE_FRIENDSHIP,
+  type InviteFriendship,
+  REDEEM_OUTCOME,
+  type RedeemOutcome,
+} from '@aido/api/vocabulary';
 import { userSummarySchema } from '@src/shared/domains/user-summary.model';
-import { match } from 'ts-pattern';
 import { z } from 'zod';
 
 import { InviteRewardPolicy, inviteRewardSchema } from './invite-reward.model';
@@ -39,7 +43,7 @@ type MissingRewardReason = 'already-claimed' | 'existing-account';
 
 export const InviteRedemptionPolicy = {
   // 이미 친구였으면 친구 상태가 바뀌지 않아 null이다
-  findFriendship(result: RedemptionResult): 'FRIENDS' | 'REQUESTED' | null {
+  findFriendship(result: RedemptionResult): InviteFriendship | null {
     return result.outcome === REDEEM_OUTCOME.ALREADY_FRIENDS ? null : result.friendship;
   },
 
@@ -64,12 +68,16 @@ export const InviteRedemptionPolicy = {
 
   // 같은 기기·신원으로 이미 받았거나 이미 쓰던 계정이라 보상이 없다
   findMissingRewardReason(result: RedemptionResult): MissingRewardReason | null {
-    return match({ outcome: result.outcome, hasReward: this.getGrantedPremiumDays(result) > 0 })
-      .returnType<MissingRewardReason | null>()
-      .with({ hasReward: true }, () => null)
-      .with({ outcome: REDEEM_OUTCOME.REDEEMED }, () => 'already-claimed')
-      .with({ outcome: REDEEM_OUTCOME.CONNECTED }, () => 'existing-account')
-      .with({ outcome: REDEEM_OUTCOME.ALREADY_FRIENDS }, () => null)
-      .exhaustive();
+    if (this.getGrantedPremiumDays(result) > 0) {
+      return null;
+    }
+
+    const reasonByOutcome = {
+      [REDEEM_OUTCOME.REDEEMED]: 'already-claimed',
+      [REDEEM_OUTCOME.CONNECTED]: 'existing-account',
+      [REDEEM_OUTCOME.ALREADY_FRIENDS]: null,
+    } satisfies Record<RedeemOutcome, MissingRewardReason | null>;
+
+    return reasonByOutcome[result.outcome];
   },
 };

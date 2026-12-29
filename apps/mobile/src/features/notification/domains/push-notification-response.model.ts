@@ -12,7 +12,6 @@ export const marketingOptOutActionSchema = z.literal('MARKETING_OPT_OUT');
 
 /** 리마인드 알림의 완료·다시 알림 버튼. 앱이 서버 categoryId(TODO_REMINDER)에 등록하고, 누르면 이 id로 돌아온다 */
 export const todoReminderActionSchema = z.enum(['complete', 'snooze']);
-export type TodoReminderAction = z.infer<typeof todoReminderActionSchema>;
 
 /** 사용자가 누른 푸시 하나. 처리가 끝날 때까지 진입 슬롯에 남는다 */
 export const pushNotificationResponseSchema = z.object({
