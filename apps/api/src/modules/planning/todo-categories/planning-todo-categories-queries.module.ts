@@ -7,9 +7,9 @@ import { TodoCategoryCountReaderPort } from "./application/ports/todo-category-c
 import { TodoCategoryProvisionerPort } from "./application/ports/todo-category-provisioner.port.js";
 import { TodoCategoryReaderPort } from "./application/ports/todo-category.reader.port.js";
 import { TodoCategoryRepositoryPort } from "./application/ports/todo-category.repository.port.js";
-import { DefaultTodoCategoryProvisionerAdapter } from "./infrastructure/adapters/default-todo-category-provisioner.adapter.js";
 import { TodoCategoryCacheAdapter } from "./infrastructure/adapters/todo-category-cache.adapter.js";
 import { TodoCategoryReaderAdapter } from "./infrastructure/adapters/todo-category-reader.adapter.js";
+import { DrizzleTodoCategoryProvisionerAdapter } from "./infrastructure/persistence/drizzle-todo-category-provisioner.adapter.js";
 import { DrizzleTodoCategoryRepository } from "./infrastructure/persistence/drizzle-todo-category.repository.js";
 
 // 다른 Context와 todos가 카테고리를 읽는 포트만 두고 다른 Module을 import하지 않는다.
@@ -20,7 +20,7 @@ import { DrizzleTodoCategoryRepository } from "./infrastructure/persistence/driz
     provideUseCase(TodoCategoryReaderAdapter, { repository: TodoCategoryRepositoryPort }),
     { provide: TodoCategoryReaderPort, useExisting: TodoCategoryReaderAdapter },
     { provide: TodoCategoryCountReaderPort, useExisting: TodoCategoryReaderAdapter },
-    { provide: TodoCategoryProvisionerPort, useClass: DefaultTodoCategoryProvisionerAdapter },
+    { provide: TodoCategoryProvisionerPort, useClass: DrizzleTodoCategoryProvisionerAdapter },
     { provide: TodoCategoryCachePort, useClass: TodoCategoryCacheAdapter },
   ],
   exports: [

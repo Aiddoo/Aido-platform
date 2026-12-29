@@ -1,80 +1,82 @@
-import {
-  categoryBreakdownItemSchema,
-  dailyCompletionItemSchema,
-  dayPatternItemSchema,
-  reportStatsSchema,
-  timePatternItemSchema,
-} from "@aido/api/contracts/ai/v1";
-import { resolveSupportedLocale } from "@aido/api/vocabulary";
+import { DAYS_OF_WEEK, resolveSupportedLocale, TODO_CATEGORY_ICONS } from "@aido/api/vocabulary";
 import { z } from "zod";
 
 import type { aiReport } from "#api/platform/database/schema/ai-assistance.schema";
 
 import { AiReport } from "../../domain/ai-report.aggregate.js";
-import {
-  type DailyCompletionItem,
-  REPORT_CONTENT_SOURCES,
-  type StoredCategoryBreakdownItem,
-} from "../../domain/ai-reports.constants.js";
+import { REPORT_CONTENT_SOURCES } from "../../domain/ai-reports.constants.js";
 
 type AiReportRow = typeof aiReport.$inferSelect;
 type AiReportInsertRow = typeof aiReport.$inferInsert;
 
-const DEFAULT_STATS = {
-  totalTodos: 0,
-  completedTodos: 0,
-  completionRate: 0,
-  prevCompletionRate: null,
-  streakDays: 0,
-} as const;
-
-const contentSourceSchema = z.enum(REPORT_CONTENT_SOURCES);
-const dailyCompletionsSchema = z.array(dailyCompletionItemSchema);
-
-// jsonb 칸이 계약 모양과 다르면 옛 행도 읽히도록 빈 값으로 둔다
-function parseArray<T>(schema: z.ZodType<T[]>, raw: unknown): T[] {
-  const result = schema.safeParse(raw);
-  return result.success ? result.data : [];
-}
-
-// 2.0.0 전 행의 항목에는 그림이 없어 그림 없는 카테고리로 읽는다
-function parseCategoryBreakdown(raw: unknown): StoredCategoryBreakdownItem[] {
-  return parseArray(z.array(categoryBreakdownItemSchema), raw).map((item) => ({
-    ...item,
-    icon: item.icon ?? null,
-  }));
-}
-
-// 1.16.0 전 행은 칸이 비어 있고, 모양이 다르면 차트를 숨기도록 날짜별 값 없음으로 읽는다
-function parseDailyCompletions(raw: unknown): DailyCompletionItem[] | null {
-  const result = dailyCompletionsSchema.safeParse(raw);
-  if (!result.success) {
-    return null;
-  }
-  return result.data.map((item) => ({ ...item, date: Temporal.PlainDate.from(item.date) }));
-}
+const countSchema = z.int().nonnegative();
+const rateSchema = z.number().min(0).max(100);
+const counts = { total: countSchema, completed: countSchema };
+const statsSchema = z
+  .object({
+    totalTodos: countSchema,
+    completedTodos: countSchema,
+    completionRate: rateSchema,
+    prevCompletionRate: rateSchema.nullable(),
+    streakDays: countSchema,
+  })
+  .catch({
+    totalTodos: 0,
+    completedTodos: 0,
+    completionRate: 0,
+    prevCompletionRate: null,
+    streakDays: 0,
+  });
+const categoryBreakdownSchema = z
+  .array(
+    z.object({
+      name: z.string(),
+      color: z.string(),
+      // 2.0.0 전에는 그림을 저장하지 않았다.
+      icon: z.enum(TODO_CATEGORY_ICONS).nullable().catch(null),
+      ...counts,
+      rate: rateSchema,
+    }),
+  )
+  .catch([]);
+const dayPatternsSchema = z
+  .array(z.object({ day: z.enum(DAYS_OF_WEEK), ...counts, rate: rateSchema }))
+  .catch([]);
+const timePatternsSchema = z
+  .array(z.object({ hour: z.int().min(0).max(23), count: countSchema }))
+  .catch([]);
+const aiTipsSchema = z.array(z.string()).catch([]);
+const contentSourceSchema = z.enum(REPORT_CONTENT_SOURCES).nullable().catch(null);
+// 1.16.0 전 행과 날짜별 기록을 읽지 못한 행은 차트를 숨긴다.
+const dailyCompletionsSchema = z
+  .array(
+    z.object({
+      date: z.iso.date().transform((date) => Temporal.PlainDate.from(date)),
+      ...counts,
+    }),
+  )
+  .nullable()
+  .catch(null);
 
 export function toAiReport(row: AiReportRow): AiReport {
-  const stats = reportStatsSchema.safeParse(row.stats);
-  const contentSource = contentSourceSchema.safeParse(row.contentSource);
   return AiReport.reconstitute({
     id: row.id,
     userId: row.userId,
     type: row.type,
     year: row.year,
     period: row.period,
-    stats: stats.success ? stats.data : { ...DEFAULT_STATS },
-    categoryBreakdown: parseCategoryBreakdown(row.categoryBreakdown),
-    dayPatterns: parseArray(z.array(dayPatternItemSchema), row.dayPatterns),
-    timePatterns: parseArray(z.array(timePatternItemSchema), row.timePatterns),
+    stats: statsSchema.parse(row.stats),
+    categoryBreakdown: categoryBreakdownSchema.parse(row.categoryBreakdown),
+    dayPatterns: dayPatternsSchema.parse(row.dayPatterns),
+    timePatterns: timePatternsSchema.parse(row.timePatterns),
     aiSummary: row.aiSummary,
-    aiTips: parseArray(z.array(z.string()), row.aiTips),
+    aiTips: aiTipsSchema.parse(row.aiTips),
     locale: resolveSupportedLocale(row.locale),
     hasActivity: row.hasActivity,
     generatedAt: row.generatedAt,
-    contentSource: contentSource.success ? contentSource.data : null,
+    contentSource: contentSourceSchema.parse(row.contentSource),
     promptVersion: row.promptVersion,
-    dailyCompletions: parseDailyCompletions(row.dailyCompletions),
+    dailyCompletions: dailyCompletionsSchema.parse(row.dailyCompletions),
   });
 }
 

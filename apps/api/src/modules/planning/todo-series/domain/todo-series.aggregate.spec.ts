@@ -3,8 +3,8 @@ import { TODO_ITEM_LIMITS } from "@aido/api/vocabulary";
 
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
+import type { ChecklistTemplateItem } from "../../shared/domain/checklist-template.vo.js";
 import { TodoTitle } from "../../shared/domain/todo-title.vo.js";
-import type { ChecklistTemplateItem } from "./checklist-template.vo.js";
 import { RepeatRule } from "./repeat-rule.vo.js";
 import { TodoSeriesId } from "./todo-series-id.vo.js";
 import { TodoSeries } from "./todo-series.aggregate.js";

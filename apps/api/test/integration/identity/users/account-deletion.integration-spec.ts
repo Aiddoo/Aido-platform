@@ -54,7 +54,7 @@ import { NodeVerificationCodeSecurityAdapter } from "#api/modules/identity/verif
 import { VerificationEmailCapAdapter } from "#api/modules/identity/verifications/infrastructure/adapters/verification-email-cap.adapter";
 import { DrizzleVerificationRepository } from "#api/modules/identity/verifications/infrastructure/persistence/drizzle-verification.repository";
 import { AdminEventNotifierPort } from "#api/modules/operations/admin-notices/operations-admin-notices.public";
-import { DefaultTodoCategoryProvisionerAdapter } from "#api/modules/planning/todo-categories/infrastructure/adapters/default-todo-category-provisioner.adapter";
+import { DrizzleTodoCategoryProvisionerAdapter } from "#api/modules/planning/todo-categories/infrastructure/persistence/drizzle-todo-category-provisioner.adapter";
 import { CacheStorePort } from "#api/platform/cache/cache-store.port";
 import { jwtConfig } from "#api/platform/config/jwt.config";
 import { requireRecord } from "#api/platform/database/database-error.util";
@@ -212,7 +212,7 @@ describe("회원 탈퇴 통합 테스트 (실제 DB)", () => {
         },
         DrizzleUserConsentRepository,
         DrizzleUserPreferenceRepository,
-        DefaultTodoCategoryProvisionerAdapter,
+        DrizzleTodoCategoryProvisionerAdapter,
         provisioningSeederTestProvider,
         retentionEnrollerTestProvider,
         sessionPushDeviceReleaserTestProvider,

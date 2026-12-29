@@ -17,11 +17,17 @@ import {
 import { omit } from "es-toolkit";
 
 import {
-  requireRecord,
+  databaseConstraint,
   isUniqueConstraintViolation,
+  requireRecord,
 } from "#api/platform/database/database-error.util";
 import type { DrizzleTransactionalAdapter } from "#api/platform/database/database.client";
-import { todo, todoCategory, todoSeries } from "#api/platform/database/schema/index";
+import {
+  todo,
+  TODO_CATEGORY_NAME_CONSTRAINT,
+  todoCategory,
+  todoSeries,
+} from "#api/platform/database/schema/planning.schema";
 import { nextSequenceValue } from "#api/platform/database/sequence";
 import { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -41,11 +47,13 @@ import {
   toTodoCategoryWithCountReadModel,
 } from "./todo-category-row.mapper.js";
 
-/**
- * TodoCategoryRepositoryPort의 Drizzle 어댑터.
- * 쓰기·단건은 TodoCategory 애그리게잇을, 개수 포함 읽기는 프로젝션을 반환한다.
- * 트랜잭션은 CLS(TransactionHost.tx)로 전파되며, 이름 유니크 위반(SQLSTATE 23505)은 TODO_CATEGORY_0853으로 번역한다.
- */
+function isCategoryNameConflict(error: unknown): boolean {
+  return (
+    isUniqueConstraintViolation(error) &&
+    databaseConstraint(error) === TODO_CATEGORY_NAME_CONSTRAINT
+  );
+}
+
 @Injectable()
 export class DrizzleTodoCategoryRepository implements TodoCategoryRepositoryPort {
   readonly #transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
@@ -65,7 +73,7 @@ export class DrizzleTodoCategoryRepository implements TodoCategoryRepositoryPort
     try {
       await this.#db.insert(todoCategory).values(toTodoCategoryRow(category));
     } catch (error) {
-      if (isUniqueConstraintViolation(error)) {
+      if (isCategoryNameConflict(error)) {
         throw duplicateCategoryName(category.name.value);
       }
       throw error;
@@ -81,7 +89,7 @@ export class DrizzleTodoCategoryRepository implements TodoCategoryRepositoryPort
         .returning({ id: todoCategory.id });
       requireRecord(row);
     } catch (error) {
-      if (isUniqueConstraintViolation(error)) {
+      if (isCategoryNameConflict(error)) {
         throw duplicateCategoryName(category.name.value);
       }
       throw error;

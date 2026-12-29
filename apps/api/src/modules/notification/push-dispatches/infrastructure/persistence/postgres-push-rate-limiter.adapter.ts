@@ -1,10 +1,11 @@
+import { Inject, Injectable } from "@nestjs/common";
 import { and, count, eq, gt, inArray, max } from "drizzle-orm";
 import { retry } from "es-toolkit";
 
 import { isTransactionWriteConflict } from "#api/platform/database/database-error.util";
-import type { Database } from "#api/platform/database/database.client";
+import { type Database, DRIZZLE } from "#api/platform/database/database.client";
 import { pushDispatch, pushRateLimitReservation } from "#api/platform/database/schema/index";
-import type { ClockPort } from "#api/shared/application/ports/clock.port";
+import { ClockPort } from "#api/shared/application/ports/clock.port";
 
 import type {
   EngagementPushRateLimitRequest,
@@ -57,12 +58,12 @@ interface ReservationDecisions {
   readonly newRecords: readonly ReservationRecord[];
 }
 
-/** Drizzle ORM과 Serializable 트랜잭션으로 구현한 영속 푸시 rate limiter. */
+@Injectable()
 export class PostgresPushRateLimiterAdapter implements PushRateLimiterPort {
   readonly #db: Database;
   readonly #clock: ClockPort;
 
-  constructor(db: Database, clock: ClockPort) {
+  constructor(@Inject(DRIZZLE) db: Database, clock: ClockPort) {
     this.#db = db;
     this.#clock = clock;
   }

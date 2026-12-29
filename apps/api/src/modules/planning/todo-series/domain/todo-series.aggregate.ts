@@ -4,9 +4,12 @@ import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import { AggregateRoot } from "#api/shared/domain/model/aggregate-root";
 import { localDateIn } from "#api/shared/domain/time/timezone-name";
 
+import {
+  ChecklistTemplate,
+  type ChecklistTemplateItem,
+} from "../../shared/domain/checklist-template.vo.js";
 import { TodoReminderMinutes } from "../../shared/domain/todo-reminder-minutes.vo.js";
 import { TodoTitle } from "../../shared/domain/todo-title.vo.js";
-import { ChecklistTemplate, type ChecklistTemplateItem } from "./checklist-template.vo.js";
 import { occurrenceHorizon } from "./occurrence-horizon.domain-service.js";
 import { RepeatRule, type RepeatRuleProps } from "./repeat-rule.vo.js";
 import {

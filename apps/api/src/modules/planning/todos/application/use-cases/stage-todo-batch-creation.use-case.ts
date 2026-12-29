@@ -7,6 +7,7 @@ import { DomainException } from "#api/shared/domain/exceptions/domain.exception"
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import type { Timezone } from "#api/shared/domain/time/timezone.vo";
 
+import { ChecklistTemplate } from "../../../shared/domain/checklist-template.vo.js";
 import { toTodoTimezone } from "../../../shared/domain/todo-calendar.domain-service.js";
 import { TodoReminderMinutes } from "../../../shared/domain/todo-reminder-minutes.vo.js";
 import { appendSortOrders } from "../../../shared/domain/todo-sort-order.domain-service.js";
@@ -39,7 +40,7 @@ interface BuiltTodoDraft {
   readonly visibility: TodoVisibility;
   readonly priority: TodoPriority;
   readonly reminderMinutes: TodoReminderMinutes;
-  readonly items: readonly { title: string }[];
+  readonly checklist: ChecklistTemplate;
 }
 
 interface OrderedOutcome {
@@ -147,7 +148,10 @@ export class StageTodoBatchCreationUseCase {
     );
     await todoRepository.insertMany(todos);
     await todoRepository.createChecklists(
-      zip(drafts, todos).map(([draft, todo]) => ({ todoId: todo.id, items: draft.items })),
+      zip(drafts, todos).map(([draft, todo]) => ({
+        todoId: todo.id,
+        items: draft.checklist.value,
+      })),
     );
     await applyTodoEvents.execute(todos.flatMap((todo) => todo.pullDomainEvents()));
     return zip(drafts, todos).map(([draft, todo]) => ({
@@ -186,7 +190,7 @@ function buildDraft(draft: TodoBatchDraft, index: number, timezone: Timezone): D
         visibility: draft.visibility,
         priority: draft.priority,
         reminderMinutes: TodoReminderMinutes.create(draft.reminderMinutes),
-        items: draft.items ?? [],
+        checklist: ChecklistTemplate.create(draft.items ?? []),
       },
     };
   } catch (error) {

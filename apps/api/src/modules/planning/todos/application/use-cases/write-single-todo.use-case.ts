@@ -4,6 +4,7 @@ import type { TodoCategoryId } from "#api/modules/planning/todo-categories/plann
 import type { ClockPort } from "#api/shared/application/ports/clock.port";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
+import { ChecklistTemplate } from "../../../shared/domain/checklist-template.vo.js";
 import { TodoCategoryCapacity } from "../../../shared/domain/todo-category-capacity.vo.js";
 import { sortOrderAfterLast } from "../../../shared/domain/todo-sort-order.domain-service.js";
 import { TodoTitle } from "../../../shared/domain/todo-title.vo.js";
@@ -74,7 +75,8 @@ export class WriteSingleTodoUseCase {
   }
 
   async execute(input: WriteSingleTodoInput): Promise<CreatedTodo> {
-    const { spec, items } = input;
+    const { spec } = input;
+    const items = ChecklistTemplate.create(input.items ?? []).value;
     const { todoRepository } = this.#dependencies;
     await this.#dependencies.categoryOwnership.validateOwnership(spec.categoryId, spec.userId);
     const activeCount = await todoRepository.countCategoryUsage(spec.userId, spec.categoryId);
@@ -95,7 +97,7 @@ export class WriteSingleTodoUseCase {
       now: this.#dependencies.clock.now(),
     });
     await todoRepository.insert(todo);
-    if (items != null && items.length > 0) {
+    if (items.length > 0) {
       await todoRepository.createInlineItems(todo.id, items);
     }
     // 리마인더 예약과 planning.todo.created는 행과 함께 커밋한다. 옛 todo.created는 커밋 뒤 따로 나간다

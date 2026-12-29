@@ -1,9 +1,9 @@
 import type { TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 import { isEqual } from "es-toolkit";
 
+import type { ChecklistTemplateItem } from "../../shared/domain/checklist-template.vo.js";
 import type { TodoReminderMinutes } from "../../shared/domain/todo-reminder-minutes.vo.js";
 import { TodoTitle } from "../../shared/domain/todo-title.vo.js";
-import type { ChecklistTemplateItem } from "./checklist-template.vo.js";
 import type { RepeatRule } from "./repeat-rule.vo.js";
 
 export interface TodoSeriesChanges {

@@ -2,7 +2,7 @@ import type { TodoPriority, TodoVisibility } from "@aido/api/vocabulary";
 
 import { toIsoString } from "#api/shared/domain/time/instant";
 
-import type { ChecklistTemplateItem } from "../../domain/checklist-template.vo.js";
+import type { ChecklistTemplateItem } from "../../../shared/domain/checklist-template.vo.js";
 import type { RepeatSpec } from "../../domain/repeat-rule.vo.js";
 import type { TodoSeries } from "../../domain/todo-series.aggregate.js";
 

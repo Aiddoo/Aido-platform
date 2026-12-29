@@ -2,7 +2,6 @@ import type { Provider } from "@nestjs/common";
 import type { ConfigType } from "@nestjs/config";
 import type { Redis } from "ioredis";
 
-import { DRIZZLE, type Database } from "#api/platform/database/database.client";
 import { loggerFor, provideUseCase } from "#api/platform/di/provide-use-case";
 import { REDIS_COMMAND_CLIENT } from "#api/platform/redis/redis.constants";
 import { AfterCommitTaskRegistryPort } from "#api/shared/application/ports/after-commit-task.registry.port";
@@ -78,14 +77,6 @@ import { DrizzlePushReceiptRepository } from "./infrastructure/persistence/drizz
 import { PostgresPushRateLimiterAdapter } from "./infrastructure/persistence/postgres-push-rate-limiter.adapter.js";
 import { notificationPushDispatchesConfig } from "./notification-push-dispatches.config.js";
 
-// 운영은 PostgreSQL, 설정으로 Redis·메모리를 고른다
-const postgresPushRateLimiterProvider = {
-  provide: PostgresPushRateLimiterAdapter,
-  useFactory: (database: Database, clock: ClockPort) =>
-    new PostgresPushRateLimiterAdapter(database, clock),
-  inject: [DRIZZLE, ClockPort],
-} satisfies Provider;
-
 const pushRateLimiterProvider = {
   provide: PushRateLimiterPort,
   useFactory: (
@@ -141,7 +132,7 @@ const pushChannelRegistryProvider = {
 const NOTIFICATION_PUSH_DISPATCHES_EXTERNAL_PROVIDERS = [
   ExpoPushChannelAdapter,
   pushChannelRegistryProvider,
-  postgresPushRateLimiterProvider,
+  PostgresPushRateLimiterAdapter,
   pushRateLimiterProvider,
   { provide: MarketingPushOptOutTokenPort, useClass: HmacMarketingPushOptOutTokenAdapter },
 ] satisfies Provider[];

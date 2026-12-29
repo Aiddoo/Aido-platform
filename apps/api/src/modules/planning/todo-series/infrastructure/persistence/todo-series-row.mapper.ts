@@ -1,4 +1,5 @@
 import { match } from "ts-pattern";
+import { z } from "zod";
 
 import type { todoSeries } from "#api/platform/database/schema/index";
 
@@ -6,6 +7,9 @@ import { restoreRepeatRule } from "../../domain/repeat-rule-restoration.domain-s
 import { TodoSeries } from "../../domain/todo-series.aggregate.js";
 
 type TodoSeriesRow = typeof todoSeries.$inferSelect;
+
+// 규칙을 저장할 때 함께 다시 쓰므로 예전 항목과 추가 필드를 보존한다.
+const checklistTemplateSchema = z.array(z.looseObject({ title: z.string() }));
 
 export function toTodoSeries(row: TodoSeriesRow): TodoSeries {
   return TodoSeries.reconstitute({
@@ -21,7 +25,7 @@ export function toTodoSeries(row: TodoSeriesRow): TodoSeries {
     timezone: row.timezone,
     rule: restoreRepeatRule(row).toPrimitives(),
     startDate: row.startDate,
-    checklistTemplate: row.checklistTemplate,
+    checklistTemplate: checklistTemplateSchema.parse(row.checklistTemplate),
     nextOccurrenceDate: row.nextOccurrenceDate,
     generatedCount: row.generatedCount,
     createdAt: row.createdAt,
