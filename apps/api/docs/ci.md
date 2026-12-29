@@ -51,4 +51,4 @@ CI는 PostgreSQL service를 띄우지 않는다. 통합·계약 테스트는 러
 - CodeQL(actions, JavaScript/TypeScript)은 PR마다 돌리지 않고 기본 브랜치를 주 1회 스캔한다([codeql.yml](../../../.github/workflows/codeql.yml)). schedule은 저장소 기본 브랜치에서만 돌므로 기본 브랜치는 `main`이어야 한다.
 
 - `pnpm audit --prod --audit-level high`가 high 이상 취약점을 막는다. 패치 버전이 없어 위험을 수용한 advisory는 `pnpm-workspace.yaml`의 `audit.ignore`에 사유·제거 조건 주석과 함께 둔다. 지금 수용한 advisory와 사유는 그 파일의 주석이 정본이다.
-- API와 migrate를 Trivy로 검사해 수정 가능한 HIGH·CRITICAL이 없을 때만 발행한다. Docker Bake가 낸 config digest와 원격 ARM64 manifest가 일치해야 서명한다. 빌드 실행·시도별 태그와 SHA 태그는 같은 버전을 가리킨다. [재배포와 보존 정책](deployment.md#롤백의-범위)을 따른다.
+- API와 migrate를 Trivy로 검사해 수정 가능한 HIGH·CRITICAL이 없을 때만 발행한다. 두 실행 태그의 ARM64 manifest를 [Docker Bake의 `containerimage.digest`](https://docs.docker.com/reference/cli/docker/buildx/bake/#metadata-file)와 대조한 뒤 SHA 태그를 발행한다. 두 SHA 태그도 같은 digest를 가리킬 때만 서명한다. [재배포와 보존 정책](deployment.md#롤백의-범위)을 따른다.

@@ -263,29 +263,34 @@ jobs:
         id: push
         env:
           IMAGE_TAG: ${{ github.sha }}
-          API_CONFIG: ${{ fromJSON(steps.bake.outputs.metadata).api['containerimage.config.digest'] }}
-          MIGRATE_CONFIG: ${{ fromJSON(steps.bake.outputs.metadata).migrate['containerimage.config.digest'] }}
+          API_DIGEST: ${{ fromJSON(steps.bake.outputs.metadata).api['containerimage.digest'] }}
+          MIGRATE_DIGEST: ${{ fromJSON(steps.bake.outputs.metadata).migrate['containerimage.digest'] }}
         run: |
           set -euo pipefail
-          for image in api migrate; do
-            repository="ghcr.io/aiddoo/aido-platform-$image"
-            ref="$repository:$IMAGE_TAG"
-            run_ref="$repository:ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-            config="$API_CONFIG"
-            if [[ "$image" == migrate ]]; then config="$MIGRATE_CONFIG"; fi
-            [[ "$config" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
-            docker image tag "$ref" "$run_ref"
-            docker push --platform linux/arm64 "$run_ref"
-            digest="$(docker buildx imagetools inspect "$run_ref" --format '{{.Manifest.Digest}}')"
-            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
-            # Docker 저장 방식에 따라 로컬 ID가 달라질 수 있어 Bake가 만든 config와 비교한다.
-            docker buildx imagetools inspect "$repository@$digest" --raw \
-              | jq -e --arg config "$config" '.config.digest == $config' >/dev/null
-            printf '%s_digest=%s\n' "$image" "$digest" >> "$GITHUB_OUTPUT"
+          for digest in "$API_DIGEST" "$MIGRATE_DIGEST"; do
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] \
+              || { echo "::error::Bake의 ARM64 manifest digest가 없거나 올바르지 않다"; exit 1; }
           done
-          for image in api migrate; do
-            docker push --platform linux/arm64 "ghcr.io/aiddoo/aido-platform-$image:$IMAGE_TAG"
+
+          publish_image() {
+            local image="$1" expected="$2" tag="$3" actual
+            local repository="ghcr.io/aiddoo/aido-platform-$image"
+            local ref="$repository:$tag"
+            if [[ "$tag" != "$IMAGE_TAG" ]]; then
+              docker image tag "$repository:$IMAGE_TAG" "$ref"
+            fi
+            docker push "$ref"
+            actual="$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')"
+            [[ "$actual" == "$expected" ]] \
+              || { echo "::error::$image:$tag manifest가 Bake 결과와 다르다"; exit 1; }
+          }
+
+          # 두 실행 태그 모두 검증한 뒤에만 복구용 SHA 태그를 갱신한다.
+          for tag in "ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$IMAGE_TAG"; do
+            publish_image api "$API_DIGEST" "$tag"
+            publish_image migrate "$MIGRATE_DIGEST" "$tag"
           done
+          printf 'api_digest=%s\nmigrate_digest=%s\n' "$API_DIGEST" "$MIGRATE_DIGEST" >> "$GITHUB_OUTPUT"
 
       # 출처 증명은 GitHub attestations API에만 저장한다. registry에 올리면 GHCR 버전이 늘어 아래 보존 개수를 잠식한다.
       - name: Attest api image provenance
