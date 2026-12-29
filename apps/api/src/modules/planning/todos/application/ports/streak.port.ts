@@ -1,6 +1,6 @@
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
-/** 완료 토글 커밋 뒤 센 그날(사용자 현지 날짜) 할 일 현황 */
+/** 완료 토글과 같은 트랜잭션에서 센 사용자 현지 날짜의 할 일 현황 */
 export interface TodayCompletionStats {
   readonly date: Temporal.PlainDate;
   readonly total: number;
