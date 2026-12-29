@@ -104,12 +104,20 @@
 | 서버만 아는 업무 값                    | slice `domain/<slice>.constants.ts` 튜플 | 같은 방식. 손으로 쓴 리터럴 유니온 금지                           |
 | 서버 설정 값                           | config schema 안 튜플                    | 같은 방식(예: `ADMIN_NOTIFIER_PROVIDERS`)                         |
 | 외부 공급자 값                         | `*.wire.ts` Zod                          | `z.infer`                                                         |
-| HTTP 요청·응답                         | `@aido/api` 계약 Zod                     | `z.infer`                                                         |
+| HTTP 요청·응답                         | `@aido/api` 계약 Zod                     | 파싱 전 `z.input`, 파싱 후 `z.output` 또는 `z.infer`              |
 | DB 행                                  | Drizzle 테이블                           | `$inferSelect`/`$inferInsert`                                     |
 
 - `pgEnum`은 튜플로만 선언한다. 리터럴 배열 `pgEnum`은 Oxlint `aido/no-pg-enum-literal`이 막는다. 튜플의 값 목록·순서는 DB enum과 같아야 하고 `db:generate`가 빈 diff여야 한다. 계약 튜플과 순서만 다르면(`AccountProvider`) 소유 slice에 DB 순서 튜플을 두고 `satisfies`로 같은 값만 담게 한다.
 - 유도하는 모양과 값이 같아도 합치지 않는 경우는 [상수와 enum](../../../../docs/conventions/ownership.md#상수와-enum)이다.
 - vocabulary에는 Zod를 넣지 않는다. 도메인 모델은 계약·DB 타입과 독립이고 변환은 매퍼 한 곳이다.
+
+### 경계마다 필요한 타입
+
+- 직접 설계한 Command·Query·ReadModel·Props·Dependencies는 `interface`와 `readonly`로 선언한다. 추론한 타입, 유니온, 튜플, `Pick`처럼 조합한 결과는 `type`을 쓴다. 상태와 행동은 [도메인 모델](domain-modeling.md)에 둔다.
+- 주입 토큰은 런타임 값이 있는 `abstract class`다. UseCase는 실제로 호출하는 메서드만 `Pick`으로 받는다. Nest 조립에 쓰는 토큰은 값으로 import한다.
+- HTTP 검증이 끝나면 업무 입력에 필요한 필드만 선택한다. 가입 시 선택 동의의 기본값은 계약에서 적용하고 비밀번호 확인은 검증에서 끝낸다. 응답에 변환이 있으면 서버가 보내는 원문과 앱이 읽은 결과를 구별한다.
+- 검증 규칙은 같은 의미일 때만 `.shape`·`.pick()`·`.omit()`으로 재사용한다. 원본에 교차 검사가 있으면 `.safeExtend()`로 보존하고 오류 경로를 확인한다.
+- Drizzle 추론은 저장 매퍼에서 끝낸다. 부분 조회는 선택한 열에서 타입을 유도한다. JSONB의 `$type`은 실행 중 데이터를 검증하지 않으므로 과거 형식도 읽는 저장 스키마를 둔다.
 
 ## 서버에서 지키는 코드 규칙
 

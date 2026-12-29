@@ -31,8 +31,8 @@
 끝의 링크가 그 규칙의 원본이다. 괄호 안 이름은 그 규칙을 막는 검사다.
 
 - **새 업무 slice마다 클래스 기반 Aggregate Root를 하나 둔다.** [상태 소유권과 팩토리](docs/architecture/domain-modeling.md#원칙)를 먼저 정한다. 다른 Context는 [공개 면](docs/architecture/structure.md#공개-면과-재수출)으로만 읽는다.
-- **Domain·Application은 Nest·ORM·SDK·platform·계약을 모른다.** `@aido/api`는 `/vocabulary`·`/errors`만 쓴다(`no-restricted-imports`, [아키텍처](docs/architecture/structure.md)).
-- **이름은 사전을 따른다.** 역할 접미사는 루트 `.ls-lint.yml` 목록 하나, UseCase 공개 메서드는 `execute` 하나, 축약어(`ctx`·`tx`·`repo`)를 쓰지 않는다(`aido/use-case-single-execute`, [이름 사전](docs/architecture/conventions.md)).
+- **Domain·Application은 공개 파일을 거쳐서도 Nest·ORM·SDK·platform·HTTP 계약을 불러오지 않는다.** `@aido/api`는 `/vocabulary`·`/errors`만 쓴다(`no-restricted-imports`, [아키텍처](docs/architecture/structure.md)).
+- **이름과 타입은 사전을 따른다.** 역할 접미사는 루트 `.ls-lint.yml` 목록 하나, UseCase 공개 메서드는 `execute` 하나, 축약어(`ctx`·`tx`·`repo`)를 쓰지 않는다(`aido/use-case-single-execute`, [이름 사전](docs/architecture/conventions.md)).
 - **상태 전이는 바뀌면 `true`, 이미 그 상태면 `false`다.** `false`면 UseCase가 저장·발송을 건너뛴다. 이벤트는 Aggregate가 `raise`하고 UseCase가 `pullDomainEvents()`를 publish한다([도메인 모델](docs/architecture/domain-modeling.md)).
 - **업무 오류는 `<slice>.errors.ts`의 이름 있는 함수다.** 거부는 `ApplicationException`, 불변식은 `DomainException`이다(`aido/no-inline-coded-exception`, [도메인 모델](docs/architecture/domain-modeling.md)).
 - **외부 기술은 어댑터에서 조립한다.** [표준 API와 라이브러리](../../docs/conventions/functions.md#라이브러리-기능을-쓰는-순서)를 먼저 확인한다. 포트는 abstract class이자 DI 토큰이다. 조립은 `*.providers.ts`의 `provideUseCase`, 의존성 타입은 `Pick<Port, "…">`다([아키텍처](docs/architecture/structure.md)).

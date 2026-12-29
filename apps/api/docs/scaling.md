@@ -5,14 +5,21 @@
 ## 운영 구성
 
 - 운영은 서버 한 대(EC2 2 vCPU·RAM 1.8GB)의 API 컨테이너 하나(512MB, 힙 384MiB)와 RDS `db.t4g.micro` 하나다. 한 프로세스가 HTTP·worker·정기 작업을 모두 돌린다.
-- DB 연결은 프로세스당 앱 풀 `DATABASE_POOL_MAX` 10 + pg-boss `JOB_POOL_MAX` 3 = 최대 13이고 `max_connections`는 79다. 배포 중에는 두 컨테이너가 겹쳐 최대 26 + migrate다.
-- worker 슬롯(`defineQueue`의 `worker.localConcurrency`를 `work` 호출마다 더한 값)은 50개로 앱 풀 10보다 크다(DLQ 4개, 거래성 푸시·AI 지금 받기·시간대 재시도 worker 포함). handler의 DB 작업은 HTTP와 같은 앱 풀을 나눠 쓰고, pg-boss 풀 3은 작업 꺼내기·완료 표시·유지보수에 쓴다. 몰리면 handler가 연결을 기다리다 `DATABASE_POOL_CONNECTION_TIMEOUT_MS`(5초)에 실패해 재시도되고 HTTP는 503이 된다. 지금은 이 한계를 알고 둔다.
-- 앱 풀 대기는 [runtime-stats](../src/platform/observability/runtime-stats.ts)가 60초마다 재고 30초 넘게 이어지면 `runtime.pool.waiting.sustained` 경보다. 상세 상태에서 앱 풀은 `runtime.pool`, 작업 전용 풀은 `queues.pool`의 `waitingCount`로 나눠 본다. 풀을 열지 않았거나 수집을 지원하지 않으면 `null`이다. worker 동시성·프로세스 수를 바꿀 때는 (프로세스 수 × 13)이 79 안에 드는지와 함께 본다.
-- 병목은 연결 수가 아니라 RDS 메모리다. 연결 하나가 수 MB를 쓰므로 풀을 키우지 않는다.
+- 기본 프로세스는 앱 풀 10개와 pg-boss 풀 3개, 배포 중 두 슬롯은 최대 26개를 쓴다. [작업 등록 신호](#작업-등록-신호)를 켜면 worker 프로세스마다 전용 연결 하나를 더한다.
+- worker 슬롯(`defineQueue`의 `worker.localConcurrency`를 `work` 호출마다 더한 값)은 50개로 앱 풀 10보다 크다(DLQ 4개, 거래성 푸시·AI 지금 받기·시간대 재시도 worker 포함). handler의 DB 작업은 HTTP와 같은 앱 풀을 나눠 쓰고, pg-boss 풀 3은 작업 꺼내기·완료 표시·유지보수에 쓴다. 몰리면 handler가 연결을 기다리다 `DATABASE_POOL_CONNECTION_TIMEOUT_MS`(5초)에 실패해 재시도되고 HTTP는 503이 된다. 작업 슬롯 합계로 풀 크기를 정하지 않는다.
+- 앱 풀 대기는 [runtime-stats](../src/platform/observability/runtime-stats.ts)가 60초마다 재고 30초 넘게 이어지면 `runtime.pool.waiting.sustained` 경보다. 상세 상태에서 앱 풀은 `runtime.pool`, 작업 전용 풀은 `queues.pool`의 `waitingCount`로 나눠 본다. 풀을 열지 않았거나 수집을 지원하지 않으면 `null`이다. 표본 사이에 5초 획득 제한이 먼저 끝날 수 있으므로 연결 오류와 HTTP 지연도 함께 본다.
+- 풀 증설 전에는 RDS 메모리·쿼리 지연·잠금 대기를 함께 본다. 긴 트랜잭션과 반복 조회부터 줄인다.
 - `CACHE_TYPE=memory`이고 운영 env에 `REDIS_URL`을 두지 않는다. 프로세스가 상시 둘 이상이 될 때 아래 체크리스트대로 켠다.
 - 실제 연결 수는 `SELECT application_name, state, count(*) FROM pg_stat_activity WHERE backend_type = 'client backend' GROUP BY 1, 2`로 본다(`aido-api`·`aido-pg-boss`).
 
 시간대별 알림은 한 번에 최대 세 그룹을 처리한다. 실패한 그룹만 `notification.timezone-reminder-retry.v1`에 넣고 완료 시각도 같은 트랜잭션에서 기록한다. 재시도 워커 하나가 최대 다섯 건씩 꺼내 순서대로 처리한다. 원래 시각부터 15분을 넘으면 보내지 않는다. 매분 실행하는 스케줄은 기존 하나다.
+
+## 연결 예산
+
+1. 운영의 `SHOW max_connections`, `SHOW superuser_reserved_connections`, `SELECT rolconnlimit FROM pg_roles WHERE rolname = current_user`로 배포 대상의 두 한도를 확인한다. 앱 역할 한도는 60개, DB 전체는 79개 중 관리자 예약 3개다. 역할별 한도가 먼저 찰 수 있다.
+2. 각 프로세스의 `DATABASE_POOL_MAX`와 `JOB_POOL_MAX`, 전용 수신 연결을 더한다. 구·신 슬롯이 겹치는 구간에 같은 역할을 쓰는 작업까지 합산한다. 현재 설정으로 5개 프로세스를 동시에 열면 최대 65개가 필요하다.
+3. 다른 역할·마이그레이션·점검·장애 대응 연결까지 더해 전체 한도를 확인한다. 여유가 없으면 인스턴스 수를 늘리기 전에 풀과 배치 동시성을 다시 정한다.
+4. DB 대기와 HTTP 지연이 같이 늘면 느린 쿼리·잠금을 먼저 확인한다. 큐만 밀리면 공급자 제한과 실패·재시도를 본다. 작업을 지우지 않고 낮춘 동시성을 복구한 뒤 누락과 중복을 확인한다.
 
 ## 대기 작업 읽기
 
@@ -71,7 +78,7 @@
 프로세스가 상시 둘 이상이면(같은 서버에서 API와 worker를 나누는 것 포함) 아래를 함께 한다.
 
 - [ ] `CACHE_TYPE=redis` + `REDIS_URL`. 안 하면 worker가 지운 캐시를 API가 TTL까지 모른다(권한 10분, 세션 30초)
-- [ ] API 프로세스는 `JOB_WORKER_ENABLED=false`, worker를 켠 프로세스는 반드시 하나 이상. 풀은 `DATABASE_POOL_MAX`·`JOB_POOL_MAX`로 프로세스마다 정하고 합계가 RDS 한도 안인지 계산한다
+- [ ] API 프로세스는 `JOB_WORKER_ENABLED=false`, worker를 켠 프로세스는 반드시 하나 이상. [연결 예산](#연결-예산)과 역할별 준비 상태·종료·인계 절차를 확인한다
 - [ ] pg-boss는 그대로다(작업 꺼내기는 `SKIP LOCKED`, 정기 작업 발행은 DB가 회차마다 하나로 조정). 푸시 rate limit은 기본이 Postgres다
 - [ ] Expo 초당 발송 한도(`EXPO_PUSH_CHANNEL_CONFIG.messagesPerSecond` 500)는 프로세스별이다. 푸시를 보내는 프로세스가 둘 이상이면 그 수로 나눈다
 - [ ] 커밋 뒤 캐시 정리(after-commit 구독)는 커밋한 프로세스 안에서 돈다. 캐시가 Redis면 모든 프로세스가 같이 본다
@@ -94,7 +101,7 @@
 | 2. DB 수직 확장                   | `aido-rds-swap-high` 경보, 또는 여유 메모리가 급락하며 스왑이 함께 는다                               | 인스턴스를 한 단계 위로                                                    | 없음                                                                                                                                    |
 | 3. 서버 2대 이상                  | CPU가 계속 높다, 서버 한 대 장애를 견딘다                                                             | ALB, 관리형 Redis·Valkey. ALB 유휴 시간보다 Node `keepAliveTimeout`을 길게 | 설정 + Expo 한도 상수                                                                                                                   |
 | 4. 연결 풀러(RDS Proxy·PgBouncer) | 연결 수가 한도에 가깝다                                                                               | 트랜잭션 모드                                                              | advisory lock은 트랜잭션 단위, pg-boss LISTEN/NOTIFY는 이미 끔. 세션 시작 옵션은 전달되지 않으므로 타임아웃을 DB 역할 기본값으로 옮긴다 |
-| 5. 읽기 복제본                    | 읽기가 primary를 누른다                                                                               | Drizzle `withReplicas(primary, [replica])`                                 | 트랜잭션 밖 Reader만 복제본. UoW 안 읽기는 primary                                                                                      |
+| 5. 읽기 복제본                    | 읽기가 primary를 누른다                                                                               | Drizzle `withReplicas(primary, [replica])`                                 | 지연을 허용한 Reader만 복제본. UoW·권한·할당량·쓰기 직후 읽기는 primary                                                                 |
 | 6. 큐를 브로커로                  | 다른 서비스가 같은 이벤트를 구독한다                                                                  | `JobQueuePort` 어댑터 교체                                                 | 아래                                                                                                                                    |
 
 큐를 바꿀 때 필요한 outbox·릴레이는 [작업과 이벤트](architecture/jobs-and-events.md#외부-메시지-큐로-바꿀-때)에 있다.

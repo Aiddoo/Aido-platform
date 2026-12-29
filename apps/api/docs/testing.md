@@ -140,7 +140,7 @@ DB 프로젝트는 worker마다 자기 DB를 받아 파일을 병렬로 돌리�
 
 ## 실행 자원과 flake
 
-- worker 수: API unit·`packages/api`·Mobile Jest는 `AIDO_TEST_WORKERS`(양의 정수 또는 `1%`~`100%`, 기본 코어의 `25%`), DB 프로젝트는 `AIDO_TEST_DB_WORKERS`(기본 2~4)를 읽는다. 여러 suite·에이전트가 함께 돌 때 이 값으로 줄이고, 잘못된 값은 바로 실패한다([tooling/vitest](../../../tooling/vitest/README.md)).
+- worker 수와 기본값은 [테스트 실행 설정](../../../tooling/vitest/README.md)을 따른다. 로컬 실행 대기열이 동시성을 관리하는 환경에서는 별도 worker 수를 지정하지 않는다.
 - 테스트 PostgreSQL은 Non-Durable Settings(`fsync`·`synchronous_commit`·`full_page_writes` off)와 tmpfs로 뜬다. DB가 느려서 통과하는 테스트를 남기지 않는다.
 - 비교마다 시각 출처는 하나다. DB 기본값(`now()`)·`CURRENT_TIMESTAMP`와 비교할 시각은 DB 시계(`clock_timestamp()`)에서 읽거나 행에 고정 시각을 넣고, 호스트 `new Date()`와 섞지 않는다. `timestamp(3)` 열은 ms로 반올림돼 방금 쓴 행이 바로 뒤 `CURRENT_TIMESTAMP`보다 늦을 수 있어, 그런 열은 같은 정밀도(`LOCALTIMESTAMP(3)`)와 비교한다.
 - 경쟁 순서는 시간이 아니라 barrier와 lock 대기(`pg_stat_activity`·`pg_locks`)로 강제한다.
@@ -151,9 +151,9 @@ DB 프로젝트는 worker마다 자기 DB를 받아 파일을 병렬로 돌리�
 
 프로세스 안 저장소·타이머가 새지 않는지는 `performance` 프로젝트의 소크 테스트(수동)로 본다. 규칙은 [확장](scaling.md#메모리)에 있다.
 
-- 프로세스 안 저장소·타이머를 바꾸면 [메모리 소크](../test/performance/memory-soak.performance-spec.ts)를 혼자 돌린다. 실제 pg-boss로 띄운 앱에 주요 경로 5천 번·큐 작업 1천 건을 보내고 `global.gc()` 뒤 힙 증가가 4MB 미만인지 본다. 기본 `test`·CI에는 없다.
+- 프로세스 안 저장소·타이머를 바꾸면 [메모리 소크](../test/performance/memory-soak.performance-spec.ts)를 혼자 돌린다. 실제 pg-boss로 띄운 앱에 주요 경로 5천 번·큐 작업 1천 건을 보내고 `global.gc()` 뒤 힙 증가가 4 MiB 미만인지 본다. 기본 `test`·CI에는 없다.
 - [종료 handle 검사](../test/e2e/platform/app-shutdown-handles.e2e-spec.ts)는 E2E에 있다. `app.close()` 뒤 stdio 말고 남은 타이머·소켓이 없어야 한다.
 
 ```sh
-AIDO_TEST_DB_WORKERS=2 pnpm --filter @aido/server exec vitest run --project performance test/performance/memory-soak.performance-spec.ts
+pnpm --filter @aido/server exec vitest run --project performance test/performance/memory-soak.performance-spec.ts
 ```
