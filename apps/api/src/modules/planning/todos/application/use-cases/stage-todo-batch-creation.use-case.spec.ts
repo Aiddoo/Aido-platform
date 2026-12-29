@@ -1,5 +1,6 @@
 import type { Todo as TodoResponse } from "@aido/api/contracts/todo/v1";
-import { TODO_LIMITS } from "@aido/api/vocabulary";
+import { ErrorCode } from "@aido/api/errors";
+import { TODO_ITEM_LIMITS, TODO_LIMITS } from "@aido/api/vocabulary";
 
 import { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -96,6 +97,48 @@ function openTodosInOwnCategory(count: number): PlanningTodoRecord[] {
 }
 
 describe("StageTodoBatchCreationUseCase", () => {
+  it("체크리스트가 잘못된 초안만 거부하고 남은 한 자리에 20개 항목을 순서대로 저장한다", async () => {
+    // Given
+    const usage = TODO_LIMITS.MAX_PER_CATEGORY - 1;
+    const { records, eventPublisher, useCase } = setUp(openTodosInOwnCategory(usage));
+    const items = Array.from({ length: TODO_ITEM_LIMITS.MAX_PER_TODO }, (_, index) => ({
+      title: `항목 ${index}`,
+    }));
+
+    // When
+    const staged = await useCase.execute({
+      userId: USER_ID,
+      timezone: "Asia/Seoul",
+      drafts: [
+        draft({ key: "blank", items: [{ title: "정상" }, { title: "" }] }),
+        draft({ key: "extra", items: [...items, { title: "초과" }] }),
+        draft({ key: "valid", items }),
+      ],
+    });
+
+    // Then
+    expect(staged.outcomes).toMatchObject([
+      {
+        kind: "rejected",
+        key: "blank",
+        reason: "INVALID",
+        error: { errorCode: ErrorCode.SYS_0002 },
+      },
+      {
+        kind: "rejected",
+        key: "extra",
+        reason: "INVALID",
+        error: { errorCode: ErrorCode.TODO_0821 },
+      },
+      { kind: "created", key: "valid" },
+    ]);
+    const created = staged.outcomes[2];
+    const record = created?.kind === "created" ? records.get(created.todoId.value) : null;
+    expect(record?.items.map((item) => item.title)).toEqual(items.map((item) => item.title));
+    expect(records.size).toBe(usage + 1);
+    expect(eventPublisher.publishedEvents).toHaveLength(1);
+  });
+
   it("입력 순서대로 결과를 주고 잘못된 초안·남의 카테고리·자리 없는 초안은 이유와 함께 건너뛴다", async () => {
     // Given
     const usage = TODO_LIMITS.MAX_PER_CATEGORY - 2;

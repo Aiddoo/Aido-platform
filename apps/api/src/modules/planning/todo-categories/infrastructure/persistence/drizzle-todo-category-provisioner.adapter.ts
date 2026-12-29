@@ -10,9 +10,8 @@ import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 import type { TodoCategoryProvisionerPort } from "../../application/ports/todo-category-provisioner.port.js";
 import { DEFAULT_CATEGORIES } from "../../domain/todo-categories.constants.js";
 
-/** 회원가입의 활성 CLS 트랜잭션에서 기본 카테고리를 일괄 생성한다. */
 @Injectable()
-export class DefaultTodoCategoryProvisionerAdapter implements TodoCategoryProvisionerPort {
+export class DrizzleTodoCategoryProvisionerAdapter implements TodoCategoryProvisionerPort {
   readonly #transactionHost: TransactionHost<DrizzleTransactionalAdapter>;
   readonly #clock: ClockPort;
 

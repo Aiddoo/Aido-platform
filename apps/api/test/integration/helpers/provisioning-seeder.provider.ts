@@ -15,21 +15,21 @@ import {
   type ProvisioningConsent,
   UserProvisioningSeederPort,
 } from "#api/modules/identity/users/application/ports/user-provisioning-seeder.port";
-import { DefaultTodoCategoryProvisionerAdapter } from "#api/modules/planning/todo-categories/infrastructure/adapters/default-todo-category-provisioner.adapter";
+import { DrizzleTodoCategoryProvisionerAdapter } from "#api/modules/planning/todo-categories/infrastructure/persistence/drizzle-todo-category-provisioner.adapter";
 import type { UserId } from "#api/shared/domain/identifiers/user-id.vo";
 
 export const provisioningSeederTestProvider: Provider = {
   provide: UserProvisioningSeederPort,
   useFactory: (
     preferenceRepository: DrizzleUserPreferenceRepository,
-    defaultTodoCategorySeeder: DefaultTodoCategoryProvisionerAdapter,
+    categoryProvisioner: DrizzleTodoCategoryProvisionerAdapter,
   ): UserProvisioningSeederPort => ({
     async seedDefaultSettings(userId: UserId, consent: ProvisioningConsent): Promise<void> {
       await preferenceRepository.save(UserPreference.create({ userId, consent }));
     },
     async seedDefaultCategories(userId, locale): Promise<void> {
-      await defaultTodoCategorySeeder.seed(userId, locale);
+      await categoryProvisioner.seed(userId, locale);
     },
   }),
-  inject: [DrizzleUserPreferenceRepository, DefaultTodoCategoryProvisionerAdapter],
+  inject: [DrizzleUserPreferenceRepository, DrizzleTodoCategoryProvisionerAdapter],
 };

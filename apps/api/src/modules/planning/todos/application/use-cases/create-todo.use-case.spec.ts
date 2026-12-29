@@ -1,5 +1,10 @@
 import { ErrorCode } from "@aido/api/errors";
-import { type DayOfWeek, TODO_LIMITS, TODO_SERIES_LIMITS } from "@aido/api/vocabulary";
+import {
+  type DayOfWeek,
+  TODO_ITEM_LIMITS,
+  TODO_LIMITS,
+  TODO_SERIES_LIMITS,
+} from "@aido/api/vocabulary";
 
 import { TodoCategoryId } from "#api/modules/planning/todo-categories/planning-todo-categories.public";
 import { UserId } from "#api/shared/domain/identifiers/user-id.vo";
@@ -74,7 +79,7 @@ describe("할 일 생성", () => {
       categoryId: TodoCategoryId.reconstitute(1),
       startDate: Temporal.PlainDate.from("2026-05-16"),
       timezone: "UTC",
-      items: [{ title: "첫 항목" }, { title: "둘째 항목" }],
+      items: [{ title: "첫 항목" }, { title: " 둘째 항목 " }],
     });
     const result = todos[0];
     if (result == null) {
@@ -92,13 +97,46 @@ describe("할 일 생성", () => {
       title: "새 할 일",
       startDate: "2026-05-16",
     });
-    expect(result.items.map((item) => item.title)).toEqual(["첫 항목", "둘째 항목"]);
+    expect(result.items.map((item) => item.title)).toEqual(["첫 항목", " 둘째 항목 "]);
     expect(fixture.eventPublisher.publishedEvents.map((event) => event.toPayload())).toEqual([
       { todoId: result.id, userId: fixture.userId, occurredAt: expect.any(String) },
     ]);
     expect(fixture.todoCache.categoryUsers.has(fixture.userId)).toBe(false);
     expect(series).toBeNull();
   });
+  it.each([
+    { name: "빈 제목", items: [{ title: "" }], code: ErrorCode.SYS_0002 },
+    {
+      name: "너무 긴 제목",
+      items: [{ title: "가".repeat(TODO_LIMITS.TITLE_MAX_LENGTH + 1) }],
+      code: ErrorCode.SYS_0002,
+    },
+    {
+      name: "항목 수 초과",
+      items: Array.from({ length: TODO_ITEM_LIMITS.MAX_PER_TODO + 1 }, () => ({ title: "항목" })),
+      code: ErrorCode.TODO_0821,
+    },
+  ])("체크리스트가 잘못되면 할 일과 이벤트를 남기지 않는다 [$name]", async ({ items, code }) => {
+    // Given
+    fixture.records.clear();
+    const input = {
+      userId: UserId.reconstitute(fixture.userId),
+      categoryId: TodoCategoryId.reconstitute(1),
+      title: "장보기",
+      startDate: plainDateFromDate(PLANNING_TIME),
+      timezone: "UTC",
+      items,
+    };
+
+    // When
+    const result = useCase.execute(input);
+
+    // Then
+    await expect(result).rejects.toMatchObject({ errorCode: code });
+    expect(fixture.records.size).toBe(0);
+    expect(fixture.eventPublisher.publishedEvents).toEqual([]);
+  });
+
   it("다른 소유자의 카테고리와 잘못된 제목을 거부하고 저장 상태를 보존한다", async () => {
     // Given
     fixture.categoryOwners.set(1, "other-user");

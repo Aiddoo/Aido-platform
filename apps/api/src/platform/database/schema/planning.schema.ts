@@ -150,6 +150,8 @@ export const todoItem = pgTable(
   ],
 );
 
+export const TODO_CATEGORY_NAME_CONSTRAINT = "TodoCategory_userId_name_key";
+
 export const todoCategory = pgTable(
   "TodoCategory",
   {
@@ -179,7 +181,7 @@ export const todoCategory = pgTable(
       table.userId.asc().nullsLast(),
       table.sortOrder.asc().nullsLast(),
     ),
-    unique("TodoCategory_userId_name_key").on(table.userId, table.name),
+    unique(TODO_CATEGORY_NAME_CONSTRAINT).on(table.userId, table.name),
   ],
 );
 

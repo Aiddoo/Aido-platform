@@ -79,7 +79,7 @@ export function describeTodoCategoryRepositoryContract(
       const { categoryRepository } = await createContext();
       await insertCategory(categoryRepository, { name: "업무" });
       const other = await insertCategory(categoryRepository, { name: "개인", sortOrder: 1 });
-      await insertCategory(categoryRepository, {
+      const foreign = await insertCategory(categoryRepository, {
         userId: TODO_FIXTURE_OTHER_USER_ID,
         name: "업무",
       });
@@ -95,15 +95,17 @@ export function describeTodoCategoryRepositoryContract(
         "업무",
         other.id,
       );
+      const saved = await categoryRepository.findByIdAndUserId(foreign.id, foreign.userId);
 
       // Then
       const duplicated = {
         status: "rejected",
-        reason: { errorCode: ErrorCode.TODO_CATEGORY_0853 },
+        reason: { errorCode: ErrorCode.TODO_CATEGORY_0853, details: { name: "업무" } },
       };
       expect(inserted).toMatchObject(duplicated);
       expect(renamed).toMatchObject(duplicated);
       expect(isNameTaken).toBe(true);
+      expect(saved?.name.value).toBe("업무");
     });
 
     it("save는 이름·색·순서·수정 시각을 쓰고 다시 읽으면 같은 값이다", async () => {

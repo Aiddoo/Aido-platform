@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import type {
   todoImport as todoImportTable,
   todoImportItem as todoImportItemTable,
@@ -15,8 +17,37 @@ type TodoImportItemRow = Pick<
 >;
 type TodoImportItemInsertRow = typeof todoImportItemTable.$inferInsert;
 
+// 확정·진행 상태를 저장할 때 JSONB도 다시 쓰므로 모르는 칸은 보존한다.
+const targetsSchema = z.array(
+  z.discriminatedUnion("kind", [
+    z.looseObject({
+      kind: z.literal("NEW_CATEGORY"),
+      targetKey: z.string(),
+      name: z.string(),
+      color: z.string(),
+      categoryId: z.int().positive().nullable(),
+    }),
+    z.looseObject({
+      kind: z.literal("EXISTING_CATEGORY"),
+      targetKey: z.string(),
+      categoryId: z.int().positive(),
+    }),
+  ]),
+);
+const collectionsSchema = z.array(
+  z.looseObject({
+    collectionKey: z.string(),
+    targetKey: z.string(),
+    expectedItemCount: z.int().nonnegative(),
+  }),
+);
+
 export function toTodoImport(row: TodoImportRow): TodoImport {
-  return TodoImport.reconstitute(row);
+  return TodoImport.reconstitute({
+    ...row,
+    targets: targetsSchema.parse(row.targets),
+    collections: collectionsSchema.parse(row.collections),
+  });
 }
 
 export function toTodoImportRow(todoImport: TodoImport): TodoImportInsertRow {

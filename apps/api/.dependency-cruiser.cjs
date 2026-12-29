@@ -201,7 +201,19 @@ module.exports = {
         path: "^src/modules/",
         pathNot: "/infrastructure/persistence/",
       },
-      to: { path: "node_modules/drizzle-orm/" },
+      to: {
+        path: [
+          "node_modules/(?:drizzle-orm/|@nestjs-cls/transactional)",
+          "^src/platform/database/(?:schema/|database\\.client\\.ts$)",
+        ],
+      },
+    },
+    {
+      name: "persistence-independent-of-http-contracts",
+      comment: "저장 형식은 HTTP 계약이 바뀌어도 과거 행을 복원할 수 있어야 한다.",
+      severity: "error",
+      from: { path: "^src/modules/.+/infrastructure/persistence/" },
+      to: { path: "(?:node_modules/@aido/api/|packages/api/(?:src|dist)/)contracts/" },
     },
     {
       name: "persistence-no-side-effects",

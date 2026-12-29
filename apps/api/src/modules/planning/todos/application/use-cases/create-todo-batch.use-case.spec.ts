@@ -174,6 +174,12 @@ describe("할 일 한 번에 만들기", () => {
       ErrorCode.SYS_0002,
     ],
     ["없는 시각", line("막힘", { scheduledTime: "25:00" }), ErrorCode.SYS_0002],
+    ["빈 항목 제목", line("막힘", { items: [{ title: "" }] }), ErrorCode.SYS_0002],
+    [
+      "빈 반복 항목 제목",
+      line("막힘", { repeat: THREE_DAYS, items: [{ title: "" }] }),
+      ErrorCode.SYS_0002,
+    ],
     [
       "종료일이 있는 반복",
       line("막힘", { endDate: Temporal.PlainDate.from("2026-05-16"), repeat: THREE_DAYS }),
